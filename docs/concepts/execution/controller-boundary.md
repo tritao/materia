@@ -125,14 +125,14 @@ the stop is latched: the device refuses new queues until a new session starts.
 
 | Piece | Where |
 |---|---|
-| Protocol schema and generated codecs (Rust, C++) | `robotkit/schema/device_wire6.wire.idl`, `robotkit/runtime/DEVICE_PROTOCOL.md` |
-| Conformance vectors and tests | `robotkit/schema/device_frame6_vectors.tsv`, `robotkit/device_protocol/tests/` |
-| Reference device core (Rust, `no_std`, no allocator) | `robotkit/device_protocol`: `ScheduledCore`, `StepGenerator`, `DeviceEvents`, `InputCapture`, the `Board` trait |
+| Protocol schema and generated codecs (Rust, C++) | `robotics/robotkit/schema/device_wire6.wire.idl`, `robotics/robotkit/runtime/DEVICE_PROTOCOL.md` |
+| Conformance vectors and tests | `robotics/robotkit/schema/device_frame6_vectors.tsv`, `robotics/robotkit/device_protocol/tests/` |
+| Reference device core (Rust, `no_std`, no allocator) | `robotics/robotkit/device_protocol`: `ScheduledCore`, `StepGenerator`, `DeviceEvents`, `InputCapture`, the `Board` trait |
 | Process controllers | `boards/heater.rs` (PID, runaway watchdog), `boards/welder_retrofit.rs` |
 | Bench board | `boards/nucleo-g474re` (minimal profile; no motors connected) |
-| Virtual device | `robotkit/device_virtual` (full profile; simulated link latency, jitter and loss) |
+| Virtual device | `robotics/robotkit/device_virtual` (full profile; simulated link latency, jitter and loss) |
 | Host side | `Rkd6Endpoint` (runtime), `DeviceBinding` and `DeviceLayout` (actuator-to-channel mapping) |
-| Deployment | `robotkit/deployment/*` (model, layout, controller id, timing) |
+| Deployment | `robotics/robotkit/deployment/*` (model, layout, controller id, timing) |
 
 Two device **profiles** exist: the **full** profile (degree-5 segments, step
 generation, events, homing) and a **minimal** profile (degree-1 segments, small

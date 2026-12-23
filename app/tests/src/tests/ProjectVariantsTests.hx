@@ -57,7 +57,8 @@ import std.toml.TomlTable;
     check(ProjectVariants.entrypoint(Toml.parse('defaultEntrypoint = "old"\n').unwrap(), null) == "old",
       "projects without variants remain valid");
     var mill = Toml.parse(std.fs.Files
-      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.toml")).unwrap()).unwrap();
+      .readText(app.RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.toml"))
+      .unwrap()).unwrap();
     var millConfigs = ProjectVariants.decode(mill).filter(v -> v.kind == "configuration");
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
       && millConfigs[2].id == "drill-tap",
@@ -66,7 +67,7 @@ import std.toml.TomlTable;
     check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
     var bench = Toml.parse(std.fs.Files.readText(app.RepositoryFiles
-      .resolve("machinekit/examples/bench-mill/materia.bench.project.toml")).unwrap()).unwrap();
+      .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.toml")).unwrap()).unwrap();
     var benchVariants = ProjectVariants.decode(bench);
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");

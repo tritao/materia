@@ -127,7 +127,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 
 | Piece | Where |
 |---|---|
-| Element maps, naming rules, per-operation adapters | `cadkit/core/src/naming.cpp`, `naming_adapters.hpp` |
+| Element maps, naming rules, per-operation adapters | `core/cadkit/core/src/naming.cpp`, `naming_adapters.hpp` |
 | Names, aliases, stamping, scheme | `Shape.elementNames`, `elementAliases`, `stamped`, `instance`, `namingScheme` |
 | Matching and labels; naming bodies | `ElementNames`, `ElementMatch`; `Part.named`, `Solids.named` (MachineKit) |
 | References and resolution | `TopologyReference`, `TopologyFingerprint`, `ReferenceState`, `TopologyResolver`, `ResolutionMethod`, `TopologyRemapReport` |
@@ -137,7 +137,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 | Document ids | `FeatureId`, `ElementId`, `DocumentId`, `PersistentReference` |
 | Assembly ids and paths | `materia.assembly.AssemblyDefinition`, `AssemblyDefinitionFlattener`, `AssemblyBodies` |
 | Robot ids | `robotkit.model.JointId`, `LinkId`, `FrameId` |
-| Scene ids | `nativekit.scene.NodeId`, entities in [SceneKit](../../../scenekit/README.md) |
+| Scene ids | `nativekit.scene.NodeId`, entities in [SceneKit](../../../core/scenekit/README.md) |
 | Editor id-to-node map | `SceneBridge` in `app/src/EditorScene.hx` |
 
 ## What it isn't
@@ -167,12 +167,12 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 - **`Remapped` does not mean "found by geometry".** The plan (TN-D9) reports a
   whole-shape fingerprint match as `Remapped`, but `prepareRemap` sets
   `Remapped` after any successful remap, by name too; only `resolvedBy()`
-  tells them apart (`cadkit/haxe/src/cadkit/parametric/TopologyReference.hx:234`).
+  tells them apart (`core/cadkit/haxe/src/cadkit/parametric/TopologyReference.hx:234`).
 - **Stale comment about history.** `TopologyReference.hx:23` says the
   fallback selection is used "when identity/history cannot resolve", though
   cross-recompute history was removed (TN-D2).
 - **Plan layout and scheme storage are out of date.**
-  `cadkit/plans/TOPOLOGICAL_NAMING.md` lists a `core/src/naming/` directory (line 300)
+  `core/cadkit/plans/TOPOLOGICAL_NAMING.md` lists a `core/src/naming/` directory (line 300)
   (the code is `naming.cpp`, `naming.hpp`, `naming_adapters.hpp`) and says
   documents record the scheme at the root (TN-D13, line 166; TN4.5 moved it onto each name).
   TN-D13/TN-D14 also describe a legacy-document path, while
@@ -183,7 +183,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
   RobotKit), and scene nodes are 64-bit counters. No shared id type or rule
   says which is used where.
 - **A robot joint's id defaults to its display name.**
-  `robotkit/core/haxe/robotkit/model/Joint.hx:38` sets `id = name` when no id is
+  `robotics/robotkit/core/haxe/robotkit/model/Joint.hx:38` sets `id = name` when no id is
   passed, so hand-built models (such as `robotd`'s `"left wheel joint"`) use
   labels as identities.
 - **Link ids follow a body's root occurrence** (`AssemblyBodies.of`). Changing

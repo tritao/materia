@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase gate for robotkit/RESTRUCTURE_PLAN.md. Run from any directory.
+# Phase gate for robotics/robotkit/RESTRUCTURE_PLAN.md. Run from any directory.
 # Usage: robotkit-restructure-suite.sh BUILD_ROOT [all|workspace|compile|robotkit|consumers|native]
 # Every phase requires all stages; separate calls let interrupted gates resume.
 set -euo pipefail
@@ -16,7 +16,7 @@ build_root=$(cd "$build_root" && pwd)
 cd "$root"
 
 # CAD is needed by consumers in the workspace, the worker demo and the welder.
-cmake -S cadkit -B "$build_root/cad" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+cmake -S core/cadkit -B "$build_root/cad" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCADKIT_OCCT_DIR="$CADKIT_OCCT_DIR" -DCADKIT_BUILD_TESTS=ON
 cmake --build "$build_root/cad"
 export LD_LIBRARY_PATH="$build_root/cad/core:$CADKIT_OCCT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -37,15 +37,15 @@ fi
 
 if [[ "$stage" == all || "$stage" == robotkit ]]; then
 # The TCP harness owns the peers needed by the workspace's peer-tagged project.
-CADKIT_BUILD_ROOT="$build_root/cad" ROBOTKIT_BUILD_ROOT="$build_root/native" robotkit/tests/run-all.sh
+CADKIT_BUILD_ROOT="$build_root/cad" ROBOTKIT_BUILD_ROOT="$build_root/native" robotics/robotkit/tests/run-all.sh
 fi
 
 if [[ "$stage" == all || "$stage" == consumers ]]; then
-haxeon/scripts/haxeon run --project robotkit/robotd/haxeon.toml -- --in-memory
+haxeon/scripts/haxeon run --project robotics/robotkit/robotd/haxeon.toml -- --in-memory
 haxeon/scripts/haxeon run --project tools/humanoid/tests/haxeon.toml
-haxeon/scripts/haxeon run --project machinekit/examples/robot-welder/haxeon.toml
+haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/robot-welder/haxeon.toml
 # VisionKit's RobotKit perception tests are in no workspace project.
-haxeon/scripts/haxeon run --project visionkit/tests/haxeon-robotkit.toml
+haxeon/scripts/haxeon run --project robotics/visionkit/tests/haxeon-robotkit.toml
 haxeon/scripts/haxeon build --project app/haxeon.toml
 app/run-built.sh --snapshot --worker-demo=rack-to-table --worker-demo-step=1000 \
     > "$build_root/worker-demo.log"
@@ -59,11 +59,11 @@ PY
 fi
 
 if [[ "$stage" == all || "$stage" == native ]]; then
-cmake -S motionkit/native -B "$build_root/motion-release" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S robotics/motionkit/native -B "$build_root/motion-release" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "$build_root/motion-release"
 ctest --test-dir "$build_root/motion-release" --output-on-failure -j 1
 cmake --build "$build_root/motion-release" --target motionkit_runtime_fixtures
 "$build_root/motion-release/motionkit_runtime_fixtures" > "$build_root/runtime-fixtures.hpp"
-cmake -E compare_files "$build_root/runtime-fixtures.hpp" robotkit/runtime/tests/runtime_trajectory_fixtures.hpp
+cmake -E compare_files "$build_root/runtime-fixtures.hpp" robotics/robotkit/runtime/tests/runtime_trajectory_fixtures.hpp
 ctest --test-dir "$build_root/cad" --output-on-failure -j 1
 fi

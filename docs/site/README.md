@@ -87,7 +87,7 @@ package resolution checks:
 
 ```sh
 w=$(mktemp -d)/src && git worktree add --detach "$w" HEAD
-borrowed="haxeon collisionkit/native/vendor/coal collisionkit/native/vendor/v-hacd kinematicskit/native/vendor/proxsuite motionkit/native/vendor/eaik"
+borrowed="haxeon core/collisionkit/native/vendor/coal core/collisionkit/native/vendor/v-hacd robotics/kinematicskit/native/vendor/proxsuite robotics/motionkit/native/vendor/eaik"
 for s in $borrowed; do rmdir "$w/$s" && ln -s "$PWD/$s" "$w/$s"; done
 MATERIA_API_SOURCE="$w" docs/api/generate.py; for s in $borrowed; do rm "$w/$s"; done; git worktree remove --force "$w"
 ```

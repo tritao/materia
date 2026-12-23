@@ -111,9 +111,9 @@ CamKit turns them into programs.
 | Editor | Cut planning panel (`SheetWorkflowPanel`, `app`) |
 
 Examples: the picking station plans plywood sheets and records cuts
-(`machinekit/examples/picking-station/`); the box mold, panel tooling and bench
+(`manufacturing/machinekit/examples/picking-station/`); the box mold, panel tooling and bench
 mill examples generate casting tooling; the sheet router produces the frame
-weld packet (`machinekit/examples/sheet-router/fabrication/`).
+weld packet (`manufacturing/machinekit/examples/sheet-router/fabrication/`).
 
 **Implemented:** sheet plans, inventory and cut records; panel tooling; box and
 multi-core mold planning; the phase-5 fabrication review package; fill, cure

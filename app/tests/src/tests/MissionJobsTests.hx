@@ -39,7 +39,7 @@ import std.toml.TomlValue;
   }
 
   static function run():Void {
-    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.toml");
+    var manifest = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.toml");
     var manifestText = std.fs.Files.readText(manifest).unwrap();
     var root = Toml.parse(manifestText).unwrap();
     var jobs = ProjectVariants.decode(root);
@@ -60,7 +60,8 @@ import std.toml.TomlValue;
         default:
           throw "Not a project";
       };
-      check(source == "machinekit/examples/robot-welder/materia.project.toml", "presets share one source");
+      check(source == "manufacturing/machinekit/examples/robot-welder/materia.project.toml",
+        "presets share one source");
       var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
       check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
         "loader selects the requested entrypoint");

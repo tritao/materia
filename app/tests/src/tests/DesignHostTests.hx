@@ -13,7 +13,7 @@ class DesignHostTests {
     Files.createDirectory(directory).unwrap();
     RecipeSceneSmoke.run(directory + "/assembly.hxd");
     final path = directory + "/building.hxd";
-    final source = Embed.text("../../../../archkit/examples/house.hxd");
+    final source = Embed.text("../../../../aec/archkit/examples/house.hxd");
     Files.writeText(path, source).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();

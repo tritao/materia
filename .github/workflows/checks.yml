@@ -20,19 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check device wire6 generated code
-        run: python3 -B -m tools.wire check --config robotkit/wire6.json
+        run: python3 -B -m tools.wire check --config robotics/robotkit/wire6.json
       - name: Check machinekit operator_link generated code
-        run: python3 -B -m tools.wire check --config machinekit/operator_link.json
+        run: python3 -B -m tools.wire check --config manufacturing/machinekit/operator_link.json
       - name: Check sensorkit wire generated code
-        run: python3 -B -m tools.wire check --config sensorkit/wire.json
+        run: python3 -B -m tools.wire check --config robotics/sensorkit/wire.json
       - name: Check RKF1 protocol schema lock
-        run: python3 -B -m tools.wire.rkf1 check --source robotkit/remote/haxe/robotkit/protocol --lock robotkit/schema/rkf1.lock.json
+        run: python3 -B -m tools.wire.rkf1 check --source robotics/robotkit/remote/haxe/robotkit/protocol --lock robotics/robotkit/schema/rkf1.lock.json
       - name: Run wire generator unit tests
         run: python3 -B -m unittest discover -s tools/wire/tests
       - name: Run supplier catalogue unit tests
         run: python3 -B -m unittest discover -s tools/suppliers/tests
       - name: Run sensorkit wire schema unit tests
-        run: python3 -B -m unittest sensorkit/tests/test_wire_schema.py
+        run: python3 -B -m unittest robotics/sensorkit/tests/test_wire_schema.py
       - name: Run app tool unit tests
         run: |
           set -euo pipefail
@@ -41,12 +41,12 @@ jobs:
       - name: Run machinekit hermetic Python unit tests
         run: |
           set -euo pipefail
-          python3 -B machinekit/tests/test-bom-gate-compare.py
-          python3 -B -m unittest discover -s machinekit/examples/zeroerr-arm -p 'test_cover_regression.py'
-          python3 -B -m unittest discover -s machinekit/examples/zeroerr-arm -p 'test_j2_bench.py'
-          python3 -B -m unittest discover -s machinekit/examples/sheet-router/fem -p 'test_jerk_limits.py'
-          python3 -B -m unittest discover -s machinekit/examples/sheet-router/fem/tests -p 'test_mount_mass.py'
-          python3 -B -c "import sys, unittest; sys.path.insert(0, 'machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
+          python3 -B manufacturing/machinekit/tests/test-bom-gate-compare.py
+          python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_cover_regression.py'
+          python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_j2_bench.py'
+          python3 -B -m unittest discover -s manufacturing/machinekit/examples/sheet-router/fem -p 'test_jerk_limits.py'
+          python3 -B -m unittest discover -s manufacturing/machinekit/examples/sheet-router/fem/tests -p 'test_mount_mass.py'
+          python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
 
@@ -58,23 +58,23 @@ jobs:
       - name: Test host Rust crates
         run: |
           set -euo pipefail
-          cargo test --offline --manifest-path robotkit/device_protocol/Cargo.toml --features std
-          cargo test --offline --manifest-path robotkit/device_virtual/Cargo.toml
-          cargo test --offline --manifest-path machinekit/operator_link/Cargo.toml
-          cargo test --offline --manifest-path machinekit/pendant_core/Cargo.toml
-          cargo test --offline --manifest-path machinekit/cabinet_node/Cargo.toml
-          cargo test --offline --manifest-path machinekit/pendant_virtual/Cargo.toml
+          cargo test --offline --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std
+          cargo test --offline --manifest-path robotics/robotkit/device_virtual/Cargo.toml
+          cargo test --offline --manifest-path manufacturing/machinekit/operator_link/Cargo.toml
+          cargo test --offline --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml
+          cargo test --offline --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml
+          cargo test --offline --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml
       - name: Clippy host Rust crates
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          # robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
+          # robotics/robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
           # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
-          cargo clippy --offline --all-targets --manifest-path robotkit/device_virtual/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path machinekit/operator_link/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path machinekit/pendant_core/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path machinekit/cabinet_node/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path machinekit/pendant_virtual/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml -- -D warnings
 
   native-ctest:
     name: Fast native C++ CTest suites
@@ -89,31 +89,31 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/CMakeLists.txt', 'kinematicskit/native/src/**', 'kinematicskit/native/include/**', 'kinematicskit/native/tests/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**', 'sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'robotics/kinematicskit/native/CMakeLists.txt', 'robotics/kinematicskit/native/src/**', 'robotics/kinematicskit/native/include/**', 'robotics/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       - name: Check out lightweight native submodules
         run: |
           git submodule update --init --depth 1 \
-            collisionkit/native/vendor/coal \
-            collisionkit/native/vendor/v-hacd \
-            robotkit/vendor/mcap \
-            robotkit/vendor/lz4 \
-            motionkit/native/vendor/ruckig \
-            motionkit/native/vendor/eigen \
-            motionkit/native/vendor/toppra \
-            motionkit/native/vendor/eaik \
-            kinematicskit/native/vendor/proxsuite \
-            simkit/vendor/mujoco \
-            simkit/vendor/mujoco-deps/ccd \
-            simkit/vendor/mujoco-deps/lodepng \
-            simkit/vendor/mujoco-deps/marchingcubecpp \
-            simkit/vendor/mujoco-deps/miniz \
-            simkit/vendor/mujoco-deps/qhull \
-            simkit/vendor/mujoco-deps/tinyobjloader \
-            simkit/vendor/mujoco-deps/tinyxml2 \
+            core/collisionkit/native/vendor/coal \
+            core/collisionkit/native/vendor/v-hacd \
+            robotics/robotkit/vendor/mcap \
+            robotics/robotkit/vendor/lz4 \
+            robotics/motionkit/native/vendor/ruckig \
+            robotics/motionkit/native/vendor/eigen \
+            robotics/motionkit/native/vendor/toppra \
+            robotics/motionkit/native/vendor/eaik \
+            robotics/kinematicskit/native/vendor/proxsuite \
+            sim/simkit/vendor/mujoco \
+            sim/simkit/vendor/mujoco-deps/ccd \
+            sim/simkit/vendor/mujoco-deps/lodepng \
+            sim/simkit/vendor/mujoco-deps/marchingcubecpp \
+            sim/simkit/vendor/mujoco-deps/miniz \
+            sim/simkit/vendor/mujoco-deps/qhull \
+            sim/simkit/vendor/mujoco-deps/tinyobjloader \
+            sim/simkit/vendor/mujoco-deps/tinyxml2 \
             haxeon
-          git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+          git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit
           git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
       - name: Install build tools and native dependencies
@@ -124,43 +124,43 @@ jobs:
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
       - name: Build and test trajectorykit
         run: |
-          cmake -S trajectorykit/native -B build/ci/trajectorykit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S robotics/trajectorykit/native -B build/ci/trajectorykit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci/trajectorykit --output-on-failure --parallel "$(nproc)"
       - name: Build and test stockkit
         run: |
-          cmake -S stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S manufacturing/stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/stockkit --parallel "$(nproc)"
           ctest --test-dir build/ci/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit
         run: |
-          cmake -S collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S core/collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/collisionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/collisionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test robotkit
         run: |
-          cmake -S robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON \
+          cmake -S robotics/robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
       - name: Build and test motionkit
         run: |
-          cmake -S motionkit/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S robotics/motionkit/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test kinematicskit
         run: |
-          cmake -S kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S robotics/kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/kinematicskit --parallel "$(nproc)"
           ctest --test-dir build/ci/kinematicskit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core
         run: |
-          cmake -S simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
@@ -174,7 +174,7 @@ jobs:
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
       - name: Build and test simkit/sim_mujoco
         run: |
-          cmake -S simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
@@ -189,8 +189,8 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           project(ci_robotkit_simkit LANGUAGES C CXX)
           include(CTest)
-          add_subdirectory("${MATERIA_ROOT}/simkit" simkit)
-          add_subdirectory("${MATERIA_ROOT}/robotkit" robotkit)
+          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
           CMAKE
           cmake -S build/ci/robotkit-simkit-src -B build/ci/robotkit-simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
@@ -203,9 +203,9 @@ jobs:
           ctest --test-dir build/ci/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
         run: |
-          # sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
+          # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
-          cmake -S sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S robotics/sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=OFF
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
@@ -226,36 +226,36 @@ jobs:
           - shard: core
             apt_packages: ninja-build ccache libeigen3-dev
             submodules: >-
-              collisionkit/native/vendor/coal
-              collisionkit/native/vendor/v-hacd
-              robotkit/vendor/mcap
-              robotkit/vendor/lz4
+              core/collisionkit/native/vendor/coal
+              core/collisionkit/native/vendor/v-hacd
+              robotics/robotkit/vendor/mcap
+              robotics/robotkit/vendor/lz4
           - shard: motion
             apt_packages: ninja-build ccache libboost-dev libeigen3-dev
             submodules: >-
-              motionkit/native/vendor/ruckig
-              motionkit/native/vendor/eigen
-              motionkit/native/vendor/toppra
-              motionkit/native/vendor/eaik
-              kinematicskit/native/vendor/proxsuite
+              robotics/motionkit/native/vendor/ruckig
+              robotics/motionkit/native/vendor/eigen
+              robotics/motionkit/native/vendor/toppra
+              robotics/motionkit/native/vendor/eaik
+              robotics/kinematicskit/native/vendor/proxsuite
           - shard: scene-sim-sensor
             apt_packages: ninja-build ccache libgl-dev
             submodules: >-
               haxeon
-              robotkit/vendor/mcap
-              robotkit/vendor/lz4
+              robotics/robotkit/vendor/mcap
+              robotics/robotkit/vendor/lz4
           - shard: mujoco
             apt_packages: ninja-build ccache libgl-dev
             submodules: >-
               haxeon
-              simkit/vendor/mujoco
-              simkit/vendor/mujoco-deps/ccd
-              simkit/vendor/mujoco-deps/lodepng
-              simkit/vendor/mujoco-deps/marchingcubecpp
-              simkit/vendor/mujoco-deps/miniz
-              simkit/vendor/mujoco-deps/qhull
-              simkit/vendor/mujoco-deps/tinyobjloader
-              simkit/vendor/mujoco-deps/tinyxml2
+              sim/simkit/vendor/mujoco
+              sim/simkit/vendor/mujoco-deps/ccd
+              sim/simkit/vendor/mujoco-deps/lodepng
+              sim/simkit/vendor/mujoco-deps/marchingcubecpp
+              sim/simkit/vendor/mujoco-deps/miniz
+              sim/simkit/vendor/mujoco-deps/qhull
+              sim/simkit/vendor/mujoco-deps/tinyobjloader
+              sim/simkit/vendor/mujoco-deps/tinyxml2
     env:
       SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
@@ -271,7 +271,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -279,7 +279,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/CMakeLists.txt', 'kinematicskit/native/src/**', 'kinematicskit/native/include/**', 'kinematicskit/native/tests/**') }}
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'robotics/kinematicskit/native/CMakeLists.txt', 'robotics/kinematicskit/native/src/**', 'robotics/kinematicskit/native/include/**', 'robotics/kinematicskit/native/tests/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-motion-
       - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
@@ -287,7 +287,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'robotics/sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
       - name: Cache ccache (ASan+UBSan, mujoco)
@@ -295,7 +295,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**') }}
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
       - name: Check out native submodules (${{ matrix.shard }})
@@ -303,7 +303,7 @@ jobs:
           set -euo pipefail
           git submodule update --init --depth 1 ${{ matrix.submodules }}
           if [ "${{ matrix.shard }}" = "motion" ]; then
-            git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+            git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ] || [ "${{ matrix.shard }}" = "mujoco" ]; then
             git -C haxeon submodule update --init --depth 1 vendor/nativekit
             git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
@@ -317,7 +317,7 @@ jobs:
       - name: Build and test trajectorykit (ASan+UBSan)
         if: matrix.shard == 'core'
         run: |
-          cmake -S trajectorykit/native -B build/ci-asan/trajectorykit -G Ninja \
+          cmake -S robotics/trajectorykit/native -B build/ci-asan/trajectorykit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -329,7 +329,7 @@ jobs:
       - name: Build and test stockkit (ASan+UBSan)
         if: matrix.shard == 'core'
         run: |
-          cmake -S stockkit/native -B build/ci-asan/stockkit -G Ninja \
+          cmake -S manufacturing/stockkit/native -B build/ci-asan/stockkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -343,8 +343,8 @@ jobs:
         run: |
           # Upstream coal (v3.0.4) intentionally casts ConvexBase* to dummy tag SmallConvex*
           # in getSupportFuncTpl for overload dispatch; suppress only that vptr check.
-          echo "vptr:collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
-          cmake -S collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
+          echo "vptr:core/collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
+          cmake -S core/collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -357,7 +357,7 @@ jobs:
       - name: Build and test robotkit (ASan+UBSan)
         if: matrix.shard == 'core'
         run: |
-          cmake -S robotkit -B build/ci-asan/robotkit -G Ninja \
+          cmake -S robotics/robotkit -B build/ci-asan/robotkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -369,7 +369,7 @@ jobs:
       - name: Build and test motionkit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
-          cmake -S motionkit/native -B build/ci-asan/motionkit -G Ninja \
+          cmake -S robotics/motionkit/native -B build/ci-asan/motionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -381,7 +381,7 @@ jobs:
       - name: Build and test kinematicskit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
-          cmake -S kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
+          cmake -S robotics/kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -393,7 +393,7 @@ jobs:
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
-          cmake -S simkit -B build/ci-asan/simkit -G Ninja \
+          cmake -S sim/simkit -B build/ci-asan/simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -418,8 +418,8 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           project(ci_robotkit_simkit LANGUAGES C CXX)
           include(CTest)
-          add_subdirectory("${MATERIA_ROOT}/simkit" simkit)
-          add_subdirectory("${MATERIA_ROOT}/robotkit" robotkit)
+          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
           CMAKE
           cmake -S build/ci-asan/robotkit-simkit-src -B build/ci-asan/robotkit-simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -437,9 +437,9 @@ jobs:
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
-          # sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
+          # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
-          cmake -S sensorkit -B build/ci-asan/sensorkit -G Ninja \
+          cmake -S robotics/sensorkit -B build/ci-asan/sensorkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -455,10 +455,10 @@ jobs:
         run: |
           # Vendored MuJoCo passes NULL with length 0 to memcpy/memset in mju_copy/mju_zero/mju_copyInt.
           cat > /tmp/mujoco_ubsan.supp <<'SUPP'
-          nonnull-attribute:simkit/vendor/mujoco/src/engine/engine_util_blas.c
-          nonnull-attribute:simkit/vendor/mujoco/src/engine/engine_util_misc.c
+          nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_blas.c
+          nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_misc.c
           SUPP
-          cmake -S simkit -B build/ci-asan/simkit-mujoco -G Ninja \
+          cmake -S sim/simkit -B build/ci-asan/simkit-mujoco -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -488,20 +488,20 @@ jobs:
         run: |
           set -euo pipefail
           manifests=(
-            archkit/benchmarks/haxeon.toml
-            archkit/examples/haxeon.toml
-            archkit/ifc/haxeon.toml
-            machinekit/examples/bench-mill/haxeon.checks.toml
-            machinekit/examples/cabinet-assembly/haxeon.checks.toml
-            machinekit/examples/dh-gripper/haxeon.checks.toml
-            machinekit/examples/machine-tending/haxeon.checks.toml
-            machinekit/examples/press-brake/haxeon.sheet-simulation.toml
-            machinekit/examples/sheet-router/haxeon.checks.toml
-            machinekit/examples/spindle-drive-study/haxeon.catalog.toml
-            machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+            aec/archkit/benchmarks/haxeon.toml
+            aec/archkit/examples/haxeon.toml
+            aec/archkit/ifc/haxeon.toml
+            manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
+            manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml
+            manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
+            manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
+            manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
+            manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
+            manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
+            manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
             machines/flexspline-hobber/haxeon.enclosure.toml
-            processkit/tests/laser/haxeon.replay.toml
-            projectkit/tests/decoding/haxeon.toml
+            robotics/processkit/tests/laser/haxeon.replay.toml
+            core/projectkit/tests/decoding/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
             echo "::group::$manifest"
@@ -514,16 +514,16 @@ jobs:
         run: |
           set -euo pipefail
           suites=(
-            spatialkit/tests/haxeon.toml
-            sensorkit/tests/haxeon.toml
-            projectkit/tests/haxeon.toml
-            kinematicskit/tests/haxeon.toml
-            gearkit/tests/haxeon.toml
-            toolpathkit/tests/haxeon.toml
-            manufacturingkit/tests/haxeon.toml
-            scenekit/scene_interaction/tests/gizmo/haxeon.toml
-            machinekit/tests/enclosure/haxeon.toml
-            machinekit/tests/actuator/haxeon.toml
+            core/spatialkit/tests/haxeon.toml
+            robotics/sensorkit/tests/haxeon.toml
+            core/projectkit/tests/haxeon.toml
+            robotics/kinematicskit/tests/haxeon.toml
+            manufacturing/gearkit/tests/haxeon.toml
+            manufacturing/toolpathkit/tests/haxeon.toml
+            manufacturing/manufacturingkit/tests/haxeon.toml
+            core/scenekit/scene_interaction/tests/gizmo/haxeon.toml
+            manufacturing/machinekit/tests/enclosure/haxeon.toml
+            manufacturing/machinekit/tests/actuator/haxeon.toml
           )
           for suite in "${suites[@]}"; do
             echo "::group::$suite"
@@ -535,14 +535,14 @@ jobs:
         run: |
           set -euo pipefail
           suites=(
-            materialkit/tests/haxeon.toml
-            steelkit/tests/haxeon.toml
-            componentkit/tests/haxeon.toml
-            bimkit/core/tests/haxeon.toml
-            projectkit/authoring/tests/haxeon.toml
-            cabinetrykit/tests/haxeon.toml
-            framingkit/tests/haxeon.toml
-            archkit/tests/haxeon.toml
+            core/materialkit/tests/haxeon.toml
+            aec/steelkit/tests/haxeon.toml
+            core/componentkit/tests/haxeon.toml
+            aec/bimkit/core/tests/haxeon.toml
+            core/projectkit/authoring/tests/haxeon.toml
+            aec/cabinetrykit/tests/haxeon.toml
+            aec/framingkit/tests/haxeon.toml
+            aec/archkit/tests/haxeon.toml
           )
           for suite in "${suites[@]}"; do
             echo "::group::$suite"

@@ -136,17 +136,17 @@ that computes handles and drag proposals; committing the move is the caller's.
 
 | Piece | Where |
 |---|---|
-| Scene, transactions, snapshots, change sets | `nativekit.scene.Scene`, `Transaction`, `SceneSnapshot`, `ChangeSet`, `SceneFrame` (`scenekit/scene`) |
+| Scene, transactions, snapshots, change sets | `nativekit.scene.Scene`, `Transaction`, `SceneSnapshot`, `ChangeSet`, `SceneFrame` (`core/scenekit/scene`) |
 | Identities and nodes | `NodeId`, `SceneNode`; entity ids as `Int64` source values |
 | Resources | `Geometry`/`GeometryData`, `Material`/`MaterialData`, `Image`, `Texture`, `Sampler`, `Camera`, `Light` |
-| View and presentation rules | `SceneView`, `SceneViewPolicy`, `SceneViewFilter`, `VisibilityFilter` (`scenekit/scene_render`) |
+| View and presentation rules | `SceneView`, `SceneViewPolicy`, `SceneViewFilter`, `VisibilityFilter` (`core/scenekit/scene_render`) |
 | Planning and GPU execution | `SceneRenderer` (render, `renderImageStep`, `captureRgba8`), native `RenderPlan`, `NativeKitGpuExecutor` |
 | One-owner frame loop | `SceneSession` |
 | Spatial queries and CPU picking | `SpatialIndex` (`pickRayWithView`, `pickRayWithViewEdges`, `queryBounds`) |
 | GPU picking | `SceneRenderer.pickPixel`, `pickPixelAsync`, `PickRequest`, `PickResult` |
-| Selection and hover | `SelectionSet`; `SceneInteraction`, `ScenePresentation` (`scenekit/scene_interaction`) |
+| Selection and hover | `SelectionSet`; `SceneInteraction`, `ScenePresentation` (`core/scenekit/scene_interaction`) |
 | Gizmos | `nativekit.scene.gizmo`: `TranslationGizmo`, `RotationGizmo`, `ScaleGizmo` |
-| Kit README | [`scenekit/`](../../../scenekit/README.md) |
+| Kit README | [`core/scenekit/`](../../../core/scenekit/README.md) |
 
 The editor keeps one `Scene` for the open project
 (`app/src/EditorScene.hx`). It commits document edits with change sets, hands
@@ -189,24 +189,24 @@ back through a transaction instead (see
 
 - **The README's gizmo sections describe another project.** They refer to
   "Beartooth" and a "Documents" preview as the consumer and test host
-  (`scenekit/README.md:129,137,146,148,169`); nothing in Materia uses the
+  (`core/scenekit/README.md:129,137,146,148,169`); nothing in Materia uses the
   gizmo package outside its own tests.
 - **The interaction library is not wired into the kit package.**
-  `scenekit/haxeon.toml` lists only the scene and render interfaces and
+  `core/scenekit/haxeon.toml` lists only the scene and render interfaces and
   source roots, and the app builds only `scene` and `scene_render`
   (`app/haxeon.toml:96-97`), so `SceneInteraction` and SceneKit's
   `ScenePresentation` are unused; the editor has its own
   `app.editor.ScenePresentation` (`app/src/editor/ScenePresentation.hx:25`)
   with the same name.
 - **Three names for one kit.** SceneKit is `nativekit.scene` in Haxe,
-  `nkscene_` in C and `NKSCENE_` in CMake (`scenekit/README.md:56`), a remnant
+  `nkscene_` in C and `NKSCENE_` in CMake (`core/scenekit/README.md:56`), a remnant
   of living inside NativeKit.
 - **Change sets are opaque from Haxe.** The C interface exposes only a change
-  set's revision (`scenekit/scene/include/nativekit_scene.h`,
+  set's revision (`core/scenekit/scene/include/nativekit_scene.h`,
   `nkscene_change_set_get_revision`); the changed nodes and domains exist only
   in C++ (`nativekit_scene.hpp:425`).
 - **Any pose override change recompiles the plan.** The pose signature hashes
-  every override's matrix (`scenekit/scene_render/src/render_items.cpp:424`)
+  every override's matrix (`core/scenekit/scene_render/src/render_items.cpp:424`)
   and a changed signature recompiles in `update`
   (`render_compiler.cpp:182-188`), so the editor's Play view, which moves its
   poses every frame, never takes the incremental path.
@@ -216,8 +216,8 @@ back through a transaction instead (see
   scene revision recompiles (`render_compiler.cpp:934-940`).
 - **The robot simulation renders through a private scene.**
   `SimulationSpace` creates its own `Scene`
-  (`robotkit/sim/haxe/robotkit/runtime/SimulationSpace.hx:63`); the editor
+  (`robotics/robotkit/sim/haxe/robotkit/runtime/SimulationSpace.hx:63`); the editor
   copies its poses into view overrides rather than sharing one scene.
 - **Small boundary leaks.** `PickResult` sits in the scene library but imports
-  the render bindings (`scenekit/scene/bindings/haxe/nativekit/scene/PickResult.hx:3`),
+  the render bindings (`core/scenekit/scene/bindings/haxe/nativekit/scene/PickResult.hx:3`),
   and `SceneSession`/`SceneFrame` are unused outside SceneKit.

@@ -13,7 +13,7 @@ from vallder import DEFAULT_OUTPUT, now, write_json
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPONENTS = ROOT / "machinekit/haxe/src/machinekit"
+COMPONENTS = ROOT / "manufacturing/machinekit/haxe/src/machinekit"
 # Candidate families only: matching a category never qualifies a supplier part.
 FAMILIES = {
     "aluminum-profiles": ["structural/TSlotExtrusion"],

@@ -12,8 +12,8 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name('hg-reference.json')
-TARGET = ROOT / 'machinekit/haxe/src/machinekit/motion/HgReferenceData.hx'
-DATA = ROOT / 'machinekit/haxe/src/machinekit/motion/hg-reference-data.json'
+TARGET = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/motion/HgReferenceData.hx'
+DATA = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/motion/hg-reference-data.json'
 
 
 def models():

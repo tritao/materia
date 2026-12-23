@@ -1,0 +1,12 @@
+version = 1
+entry = "CableHarnessCheck"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "../../../../build/suppliers/lcsccable/cad-check"
+
+[package]
+name = "machinekit-cable-harness-check"
+
+[dependencies]
+machinekit = { workspace = true }

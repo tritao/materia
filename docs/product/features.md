@@ -153,11 +153,11 @@ expect yet; none has a date.
   in code.
 
 <!--
-Planned items are distilled from: simkit/plans/FIDELITY.md (SF1–SF5),
-robotkit/plans/TOOL_CHANGE.md (TC0–TC6), motionkit/plans/ONLINE_MOTION.md,
-machinekit/examples/printer/PLAN.md (PL1–PL12), machinekit/examples/lathe/PLAN.md,
-machinekit/examples/foam-cutter/PLAN.md, machinekit/examples/circular-spline-skiver/PLAN.md,
-machinekit/GRIPPER_PLAN.md, machinekit/examples/sheet-router/PLAN.md, docs/OPEN_CORE.md.
+Planned items are distilled from: sim/simkit/plans/FIDELITY.md (SF1–SF5),
+robotics/robotkit/plans/TOOL_CHANGE.md (TC0–TC6), robotics/motionkit/plans/ONLINE_MOTION.md,
+manufacturing/machinekit/examples/printer/PLAN.md (PL1–PL12), manufacturing/machinekit/examples/lathe/PLAN.md,
+manufacturing/machinekit/examples/foam-cutter/PLAN.md, manufacturing/machinekit/examples/circular-spline-skiver/PLAN.md,
+manufacturing/machinekit/GRIPPER_PLAN.md, manufacturing/machinekit/examples/sheet-router/PLAN.md, docs/OPEN_CORE.md.
 The facility-format line comes from the "What exists today" note on the
 facilities concept page; no plan schedules it.
 -->

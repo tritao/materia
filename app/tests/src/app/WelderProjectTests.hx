@@ -321,7 +321,8 @@ class WelderProjectTests {
         beads:WeldBeads
       } {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/" + example + "/" + manifestName).unwrap().toString();
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + example + "/"
+      + manifestName).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (adjust != null) adjust(generated);
     var session = new ProjectDocumentSession(null, false);
@@ -412,7 +413,7 @@ class WelderProjectTests {
     });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString());
+      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     var live = beads.referenceOf(0);
@@ -468,7 +469,7 @@ class WelderProjectTests {
     var cell = openWelder(root, "materia.post.project.toml");
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-welder/materia.post.project.toml").unwrap().toString());
+      + "/manufacturing/machinekit/examples/robot-welder/materia.post.project.toml").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     check(weld.path.length == 4, "the post's step is a path of four sides");
@@ -524,7 +525,8 @@ class WelderProjectTests {
    */
   public static function checkWeldInTheAir(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root
+      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
@@ -564,7 +566,8 @@ class WelderProjectTests {
 
   public static function checkRobotWelderOn(root:String, backend:Int, label:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root
+      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,

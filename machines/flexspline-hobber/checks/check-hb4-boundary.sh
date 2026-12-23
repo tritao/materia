@@ -5,13 +5,13 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$root"
 evidence=${HB4_BOUNDARY_EVIDENCE:-"$root/build/flexspline-hb4-boundary-check"}
 native=${HB4_PROBE_NATIVE:-"$root/build/flexspline-shared-sweep/native-pair"}
-input=${HB4_BOUNDARY_INPUT:-"$root/stockkit/tests/metrology/fixtures/hb4-boundary.json"}
+input=${HB4_BOUNDARY_INPUT:-"$root/manufacturing/stockkit/tests/metrology/fixtures/hb4-boundary.json"}
 [[ -f "$native/libstockkit_core.so" ]] || { echo 'Set HB4_PROBE_NATIVE to an existing StockKit native provider.' >&2; exit 2; }
 mkdir -p "$evidence"
 exec 9>"$evidence/run.lock"
 flock -n 9 || { echo 'Boundary diagnostic already running in this evidence directory.' >&2; exit 2; }
-HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/core/haxeon.toml > "$evidence/build.log" 2>&1
-cp stockkit/tests/core/build/host/main.hl "$evidence/main.hl"
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon build --compiler-only --project=manufacturing/stockkit/tests/core/haxeon.toml > "$evidence/build.log" 2>&1
+cp manufacturing/stockkit/tests/core/build/host/main.hl "$evidence/main.hl"
 export HB4_BOUNDARY_EVIDENCE="$evidence" HB4_BOUNDARY_INPUT="$input"
 export LD_LIBRARY_PATH="$native:$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python3 - "$evidence" "$native" "$input" <<'PYMETA'

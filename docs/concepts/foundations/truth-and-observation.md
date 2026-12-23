@@ -87,21 +87,21 @@ shortcut, visible at the place it is chosen, not a back door.
 
 | Piece | Where |
 |---|---|
-| Sensor models, schedule, timing | `sensorkit/sensor_core`: `nksensor::Sensor`, `SensorTiming`, `SensorTick`, `SensorSampleHeader` |
+| Sensor models, schedule, timing | `robotics/sensorkit/sensor_core`: `nksensor::Sensor`, `SensorTiming`, `SensorTick`, `SensorSampleHeader` |
 | Measurement models | `ImuSensor`, `LidarSensor`, `CameraSensor`, `DepthSensor`, `SegmentationSensor`, `GaussianNoise` |
 | Scheduling many sensors | `SensorRuntime` (producers, capture-time order) |
-| Truth from simulation and scene | `sensorkit/sensor_sim`: `ImuTruthAdapter` (SimKit snapshot), `SceneLidarAdapter` (SceneKit snapshot) |
-| Rendered cameras | `sensorkit/sensor_render`: `SceneCameraAdapter` (RGB, depth, segmentation) |
-| Wire format, fan-out, replay | `sensorkit/sensor_io`: `SensorWireCodec`, `PacketFanout`, `PacketBuffer` |
+| Truth from simulation and scene | `robotics/sensorkit/sensor_sim`: `ImuTruthAdapter` (SimKit snapshot), `SceneLidarAdapter` (SceneKit snapshot) |
+| Rendered cameras | `robotics/sensorkit/sensor_render`: `SceneCameraAdapter` (RGB, depth, segmentation) |
+| Wire format, fan-out, replay | `robotics/sensorkit/sensor_io`: `SensorWireCodec`, `PacketFanout`, `PacketBuffer` |
 | Robot sensors in the model | `robotkit.model.Sensor` (kind, mount frame, rate, noise, seed) |
 | Sensors the runtime samples itself | `RobotRuntimeSensorBlueprint.isNativeKind`: encoders, IMU, LiDAR, switches, at-speed, presence, brake feedback |
 | Sensors published from outside | `isExternalKind` (camera, vacuum, contact, force-torque, GNSS, …) via `RobotRuntime.publishSensorFrame` |
-| Simulated external sensors | `robotkit/sim`: `SimulatedSuctionTool`, `SimulatedSwitchSensorAdapter`, `SimulatedPresenceInputAdapter`, `SimulatedRobotZoneAdapter` |
+| Simulated external sensors | `robotics/robotkit/sim`: `SimulatedSuctionTool`, `SimulatedSwitchSensorAdapter`, `SimulatedPresenceInputAdapter`, `SimulatedRobotZoneAdapter` |
 | The observation | `robotkit.core.SensorFrame`, `RobotSnapshot`, `SensorStreams` |
 | Estimates from observations | `robotkit.perception.Perception`, `robotkit.localization.Localization` |
 | Declared truth shortcuts | `GroundTruthPerception`, `SimulationTruthLocalization` |
-| Camera geometry and markers | [VisionKit](../../../visionkit/README.md): calibration, PnP, `MarkerDetector`; RobotKit's `VisionKitFiducialDetector` |
-| Kit README | [SensorKit](../../../sensorkit/README.md) |
+| Camera geometry and markers | [VisionKit](../../../robotics/visionkit/README.md): calibration, PnP, `MarkerDetector`; RobotKit's `VisionKitFiducialDetector` |
+| Kit README | [SensorKit](../../../robotics/sensorkit/README.md) |
 
 Sensors that the native runtime samples are part of its tick: after each
 SimKit step it reads the session snapshot, computes each due sensor's value,
@@ -146,13 +146,13 @@ perception then lifts into the robot's frames.
 
 - **Two sensor models.** RobotKit's native runtime samples encoders, IMU,
   LiDAR and presence itself, with its own rate, Gaussian noise and seed
-  (`robotkit/runtime/src/simulation_robot.cpp:436-565`,
-  `robotkit/runtime/include/robotkit_runtime.h:327-339`), and has no latency,
+  (`robotics/robotkit/runtime/src/simulation_robot.cpp:436-565`,
+  `robotics/robotkit/runtime/include/robotkit_runtime.h:327-339`), and has no latency,
   jitter, dropout, bias or quantization. SensorKit models all of these but no
-  package uses it; only a spike test and `robotkit/tests/haxeon.toml:9`
+  package uses it; only a spike test and `robotics/robotkit/tests/haxeon.toml:9`
   reach `sensor_io`.
 - **Delivery time is stamped, not enforced.** `SensorRuntime::poll` returns a
-  sample at its capture tick (`sensorkit/sensor_core/src/sensor_core.cpp:234-257`)
+  sample at its capture tick (`robotics/sensorkit/sensor_core/src/sensor_core.cpp:234-257`)
   and nothing in the repository reads `delivery_time`, so latency exists only
   as a field a consumer may honour.
 - **Editor missions localise on truth.** `MissionPlayer` drives mobile bases
@@ -161,12 +161,12 @@ perception then lifts into the robot's frames.
   exercise the robot's own pose estimate.
 - **The SensorKit README contradicts itself on cameras.** It says the first
   slice is RGB only and that segmentation, distortion, exposure and noise "can
-  reuse" the render path (`sensorkit/README.md:115-121`), while the paragraphs
+  reuse" the render path (`robotics/sensorkit/README.md:115-121`), while the paragraphs
   above describe the post-processing as implemented and
   `SceneCameraAdapter::capture_segmentation` exists
-  (`sensorkit/sensor_render/include/nativekit_sensor_render.hpp:52`).
+  (`robotics/sensorkit/sensor_render/include/nativekit_sensor_render.hpp:52`).
 - **`sensor_sim` is not only SimKit.** The README lists it as "SimKit truth
-  adapters" (`sensorkit/README.md:23`), but `SceneLidarAdapter` reads a
+  adapters" (`robotics/sensorkit/README.md:23`), but `SceneLidarAdapter` reads a
   SceneKit snapshot.
 - **Two names for one kit.** As with SimKit, the code is SensorKit but its
   targets, namespace and headers are NativeKit's (`NativeKit::sensor_core`,

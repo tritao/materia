@@ -9,7 +9,8 @@ class BeltDisplayTests {
 
   public static function main():Int {
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/machinekit/examples/gantry-picker/materia.project.toml").isOk()) {
+    while (!std.fs.Files.metadata(root
+      + "/manufacturing/machinekit/examples/gantry-picker/materia.project.toml").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
@@ -17,7 +18,8 @@ class BeltDisplayTests {
       root = parent;
     }
     std.fs.Files.setWorkingDirectory(root).unwrap();
-    var manifest = std.fs.Files.canonical("machinekit/examples/gantry-picker/materia.project.toml").unwrap().toString();
+    var manifest = std.fs.Files.canonical("manufacturing/machinekit/examples/gantry-picker/materia.project.toml")
+      .unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false);
     project.openGeneratedProject(generated, manifest);

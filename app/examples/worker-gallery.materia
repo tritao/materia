@@ -126,7 +126,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius/worker-ual.glb",
+    "asset": "sim/animkit/assets/quaternius/worker-ual.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-0-part\",\"hand\":\"right\",\"from\":\"gallery-0-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,1.1]}},{\"action\":\"place\",\"onto\":\"gallery-0-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
     "migrationNote": null,
     "zones": [
@@ -236,7 +236,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius-ual/ual-work.glb",
+    "asset": "sim/animkit/assets/quaternius-ual/ual-work.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-1-part\",\"hand\":\"right\",\"from\":\"gallery-1-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,7.1]}},{\"action\":\"place\",\"onto\":\"gallery-1-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
     "migrationNote": null,
     "zones": [
@@ -346,7 +346,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius-ual/ual-work.glb",
+    "asset": "sim/animkit/assets/quaternius-ual/ual-work.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-2-part\",\"hand\":\"right\",\"from\":\"gallery-2-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,13.1]}},{\"action\":\"place\",\"onto\":\"gallery-2-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
     "migrationNote": null,
     "zones": [
@@ -456,7 +456,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius-ual/ual-work.glb",
+    "asset": "sim/animkit/assets/quaternius-ual/ual-work.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-3-part\",\"hand\":\"right\",\"from\":\"gallery-3-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,19.1]}},{\"action\":\"place\",\"onto\":\"gallery-3-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
     "migrationNote": null,
     "zones": [
@@ -566,7 +566,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius-ual/ual-work.glb",
+    "asset": "sim/animkit/assets/quaternius-ual/ual-work.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-4-part\",\"hand\":\"left\",\"from\":\"gallery-4-rack\"},{\"action\":\"place\",\"onto\":\"gallery-4-table\",\"hand\":\"left\",\"retreat\":\"backward\"}]}",
     "migrationNote": null,
     "zones": [
@@ -676,7 +676,7 @@
    "visible": true,
    "width": 0.6379895508289337,
    "worker": {
-    "asset": "animkit/assets/quaternius-ual/ual-work.glb",
+    "asset": "sim/animkit/assets/quaternius-ual/ual-work.glb",
     "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-5-part\",\"hand\":\"both\",\"from\":\"gallery-5-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,31.1]}},{\"action\":\"place\",\"onto\":\"gallery-5-table\",\"hand\":\"both\",\"retreat\":\"backward\"},{\"action\":\"press\",\"target\":{\"point\":[1.2,33.2,1.2000000000000002]},\"hand\":\"right\"}]}",
     "migrationNote": null,
     "zones": [

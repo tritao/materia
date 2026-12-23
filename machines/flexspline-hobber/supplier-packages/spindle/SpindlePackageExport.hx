@@ -77,7 +77,7 @@ class SpindlePackageExport {
     }
     var motor = spindle.motor.rating;
     var data = {
-      source: "materia machinekit/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",
+      source: "materia manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",
       units: "mm; section x = radial, y = axial from the housing rear datum (tool face at 180) for cartridge parts, from the gauge face for the arbor",
       spindleInterface: spindle.interfaceName(),
       motor: {

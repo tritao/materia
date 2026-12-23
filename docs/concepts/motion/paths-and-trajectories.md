@@ -89,7 +89,7 @@ same limits. Downstream, nothing knows which planner made it.
 |---|---|
 | Path samples `q(s)`, `q'(s)`, `q''(s)` (with the curvature jump where a line meets an arc) | `motionkit.planner.JointPathSamples` |
 | Path timing limits: per-joint velocity and acceleration, per-span feed caps, start and end path speeds | `motionkit.planner.PathTimingLimits` |
-| TOPP-RA timing, whole or streamed in windows | `motionkit.planner.ToppraPathTiming` (fork in `motionkit/native/vendor/toppra`) |
+| TOPP-RA timing, whole or streamed in windows | `motionkit.planner.ToppraPathTiming` (fork in `robotics/motionkit/native/vendor/toppra`) |
 | A timed path: its trajectory plus the distance-to-time law | `motionkit.planner.TimedPath` |
 | Ruckig state-to-state moves | `motionkit.trajectory.Trajectory.generateStateToState` |
 | Which program step uses which | `ProgramCompiler`: `MoveL`, `MoveC` and `FollowPath` are timed paths; `MoveJ` is a free move |
@@ -101,7 +101,7 @@ same limits. Downstream, nothing knows which planner made it.
   moves become paths (see [Toolpaths](../process/toolpaths.md)).
 - **Path timing does not limit jerk yet.** Plans made by path timing record
   jerk as *unchecked*, not as passed. Jerk-limited path timing is required
-  work (OM-R1 in `motionkit/plans/ONLINE_MOTION.md`).
+  work (OM-R1 in `robotics/motionkit/plans/ONLINE_MOTION.md`).
 - **A free move is not collision-checked by construction.** Ruckig moves are
   used where the motion has its own collision admission; certified routes stay
   with path timing.

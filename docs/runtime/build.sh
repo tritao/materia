@@ -12,10 +12,10 @@ mkdir -p "$out"
 # The compiler runs as HashLink bytecode, built once per content of its sources.
 compiler=$("$haxeon/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 hashlink=$("$haxeon/scripts/hashlink-path.sh")
-kits=("$repo/cnckit/haxe" "$repo/toolpathkit/haxe")
+kits=("$repo/manufacturing/cnckit/haxe" "$repo/manufacturing/toolpathkit/haxe")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
-libraries=("$repo/spatialkit/haxe" "$repo/robotkit/core/haxe" "$repo/projectkit/src" "$repo/trajectorykit/haxe" "$repo/collisionkit/haxe")
+libraries=("$repo/core/spatialkit/haxe" "$repo/robotics/robotkit/core/haxe" "$repo/core/projectkit/src" "$repo/robotics/trajectorykit/haxe" "$repo/core/collisionkit/haxe")
 sources=("$here/src/DocsRuntime.hx")
 for kit in "${kits[@]}"; do
 	while IFS= read -r file; do sources+=("$file"); done < <(find "$kit" -name '*.hx' | sort)

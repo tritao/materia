@@ -126,7 +126,7 @@
       "visible": true,
       "width": 0.6379895508289337,
       "worker": {
-        "asset": "animkit/assets/quaternius/worker-ual.glb",
+        "asset": "sim/animkit/assets/quaternius/worker-ual.glb",
         "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"worker-demo-part\",\"hand\":\"right\",\"from\":\"worker-demo-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,1.1]}},{\"action\":\"place\",\"onto\":\"worker-demo-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
         "zones": [
           "worker-demo-rack",

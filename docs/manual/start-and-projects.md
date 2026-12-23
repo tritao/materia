@@ -25,7 +25,7 @@ a demo or a preview goes straight to the model instead.
 ## Open a project from the command line
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.toml
 ```
 
 `--project` takes a `materia.project.toml` manifest or a prebuilt `.mtrg`

@@ -2,6 +2,6 @@ schema = 1
 pcbkit_revision = "26b04524067e066b0a6385a6f53294e61d1752e4"
 
 [boards.pendant]
-path = "machinekit/examples/pendant/electronics/pendant"
+path = "manufacturing/machinekit/examples/pendant/electronics/pendant"
 [boards.pendant.commands]
 check = "checks.py"

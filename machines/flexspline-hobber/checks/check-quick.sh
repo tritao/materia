@@ -40,8 +40,8 @@ failed=0
 for test_case in force errors app; do
   [[ "$case_name" == all || "$case_name" == "$test_case" ]] || continue
   case "$test_case" in
-    force) manifest=stockkit/tests/haxeon.toml; binary=stockkit/tests/build/host/main.hl; args=(--only HobbingForceTests quick);;
-    errors) manifest=stockkit/tests/core/haxeon.toml; binary=stockkit/tests/core/build/host/main.hl; args=(--only HobbingErrorTests physical);;
+    force) manifest=manufacturing/stockkit/tests/haxeon.toml; binary=manufacturing/stockkit/tests/build/host/main.hl; args=(--only HobbingForceTests quick);;
+    errors) manifest=manufacturing/stockkit/tests/core/haxeon.toml; binary=manufacturing/stockkit/tests/core/build/host/main.hl; args=(--only HobbingErrorTests physical);;
     app) manifest=app/haxeon.project-source.toml; binary=app/build/host/main.hl; args=();;
   esac
   printf 'Running %s check...\n' "$test_case"

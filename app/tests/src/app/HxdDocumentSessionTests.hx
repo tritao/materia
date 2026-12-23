@@ -21,7 +21,7 @@ class HxdDocumentSessionTests {
   static function repoRoot():String {
     var cursor = Files.workingDirectory().toString();
     while (true) {
-      if (Files.metadata(cursor + "/cadkit/examples/mounting-plate.part.hxd").isOk()) return cursor;
+      if (Files.metadata(cursor + "/core/cadkit/examples/mounting-plate.part.hxd").isOk()) return cursor;
       final parent = Path.of(cursor).parent();
       if (parent == null || parent.toString() == cursor) {
         throw new Exception("Could not locate Materia repository root for HXD example fixtures");
@@ -43,7 +43,7 @@ class HxdDocumentSessionTests {
   }
 
   static function testMountingPlatePartSession(root:String):Void {
-    final path = root + "/cadkit/examples/mounting-plate.part.hxd";
+    final path = root + "/core/cadkit/examples/mounting-plate.part.hxd";
     final session = HxdDocumentSession.openPath(path).unwrap();
     try {
       check(session.kind == HxdDocumentKind.Part, "openPath dispatches .part.hxd to Part");
@@ -233,7 +233,7 @@ class HxdDocumentSessionTests {
   }
 
   static function testBracketAssemblySession(root:String):Void {
-    final path = root + "/projectkit/examples/bracket-assembly.assembly.hxd";
+    final path = root + "/core/projectkit/examples/bracket-assembly.assembly.hxd";
     final session = HxdDocumentSession.openPath(path).unwrap();
     try {
       check(session.kind == HxdDocumentKind.Assembly, "openPath dispatches .assembly.hxd to Assembly");
@@ -351,7 +351,7 @@ class HxdDocumentSessionTests {
   }
 
   static function testStudioFacilitySession(root:String):Void {
-    final path = root + "/bimkit/examples/studio.hxd";
+    final path = root + "/aec/bimkit/examples/studio.hxd";
     final session = HxdDocumentSession.openPath(path).unwrap();
     try {
       check(session.kind == HxdDocumentKind.Facility, "openPath dispatches studio.hxd by header to Facility");
@@ -494,7 +494,7 @@ part "Mini Block" #c001 {
   }
 
   static function testLug(root:String):Void {
-    final session = HxdDocumentSession.openPath(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final session = HxdDocumentSession.openPath(root + "/core/cadkit/examples/lug.part.hxd").unwrap();
     defer session.dispose();
     final source = session.source;
     final row = session.inspectorRow("41", "length");
@@ -509,7 +509,7 @@ part "Mini Block" #c001 {
   }
 
   static function testSketchInput(root:String):Void {
-    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap()
+    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap()
       .replace("#aa03 {", '#aa03 { length_unit = "cm"');
     final session = HxdDocumentSession.openPart(source).unwrap();
     defer session.dispose();
@@ -532,7 +532,7 @@ part "Mini Block" #c001 {
   static function dimensionDrafts(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("dimensions-" + std.time.Clock.unixTime()
       + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap()
+    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap()
       .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -591,7 +591,7 @@ part "Mini Block" #c001 {
     for (key in ["7", "Enter"]) session.scene.sketchKey(key);
     check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
       "correct the draft and preserve the dependent formula");
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final multi = session.scene.part ?? throw new Exception("Missing two-sketch part");
     check(session.scene.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"), "protect target while editing");
     check(session.scene.cancelSelectedSketchEdit(), "shared cancel command");
@@ -599,7 +599,7 @@ part "Mini Block" #c001 {
   }
 
   static function desktopPart(root:String):Void {
-    final file = root + "/cadkit/examples/lug.part.hxd";
+    final file = root + "/core/cadkit/examples/lug.part.hxd";
     final path =
       std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final session = new ProjectDocumentSession(null, false);
@@ -681,7 +681,7 @@ part "Mini Block" #c001 {
   static function pickProjectedEdge(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     final source = part.current.source;
@@ -732,7 +732,7 @@ part "Mini Block" #c001 {
   static function timelineFaces(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     final source = part.current.source;
@@ -1026,7 +1026,7 @@ part "Mini Block" #c001 {
     final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
       + ".part.hxd").toString();
     final source =
-      Files.readText(root + "/cadkit/examples/transition.part.hxd").unwrap().split('  loft "Transition"')[0]
+      Files.readText(root + "/core/cadkit/examples/transition.part.hxd").unwrap().split('  loft "Transition"')[0]
       + '  block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
 }';
     Files.writeText(path, source).unwrap();
@@ -1063,7 +1063,7 @@ part "Mini Block" #c001 {
     check(saved.edit("a3", "z", Units.lengthMm(60), saved.revision).unwrap(), "lengthen reducer");
     session.save();
     near(volume(open(path)), expected + Math.PI / 3 * 10 * 837, "reopen lengthened reducer");
-    final ring = open(root + "/cadkit/examples/swept-ring.part.hxd");
+    final ring = open(root + "/core/cadkit/examples/swept-ring.part.hxd");
     check(ring.beginFeature(2), "edit ring");
     final sweep = ring.featureDraft?.solid ?? throw new Exception("Missing sweep");
     sweep.choices[1].value = "a1";
@@ -1095,7 +1095,7 @@ part "Mini Block" #c001 {
   static function recoverElbow(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime()
       + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/tube-elbow.part.hxd").unwrap();
     final broken = source.replace("hxd-b1:side", "hxd-dead:side");
     Files.writeText(path, broken).unwrap();
     defer Files.delete(path).unwrap();
@@ -1164,7 +1164,7 @@ part "Mini Block" #c001 {
   static function openGuide(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("guide-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/bent-tube.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/bent-tube.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = new ProjectDocumentSession(null, false);
@@ -1208,7 +1208,7 @@ part "Mini Block" #c001 {
   static function tubeElbow(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/tube-elbow.part.hxd").unwrap();
     // Simulate losing the same named arc in both operations. A partial fix must not load as a valid elbow.
     var trial = source.replace("hxd-b1:side", "hxd-dead:side");
     check(cadkit.parametric.DocumentHxd.parse(trial).isErr(), "missing elbow guide");
@@ -1338,7 +1338,7 @@ part "Mini Block" #c001 {
         default:
       }
     }
-    session.open(root + "/cadkit/examples/bolt-circle.part.hxd");
+    session.open(root + "/core/cadkit/examples/bolt-circle.part.hxd");
     final flange = session.scene.part ?? throw new Exception("Missing flange");
     near(model(flange).result().volume(), Math.PI * 8 * (36 * 36 - 6 * 9), "six patterned cuts");
     check(flange.beginFeature(2), "edit patterned tool");
@@ -1351,7 +1351,7 @@ part "Mini Block" #c001 {
   static function solidFeatures(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/turning-blank.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/turning-blank.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = new ProjectDocumentSession(null, false);
@@ -1487,7 +1487,7 @@ part "Mini Block" #c001 {
   static function historicalEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime()
       + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap()
+    final source = Files.readText(root + "/core/cadkit/examples/two-sketch-lug.part.hxd").unwrap()
       .replace('source = "a2" amount = 12mm', 'source = "a2" amount = 15mm - extrude.body.amount');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -1534,7 +1534,7 @@ part "Mini Block" #c001 {
     check(scene.applySelectedSketchEdit() && part.current.source.contains("70mm") && part.historyStep == null
       && scene.records()[0].visible,
       "commit sketch through common draft");
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final lug = session.scene.part ?? throw new Exception("Missing lug");
     check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyFeature().unwrap()
       && lug.current.source.contains("reversed = true"), "reverse independent extrusion");
@@ -1543,7 +1543,7 @@ part "Mini Block" #c001 {
   static function timelineDrag(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part");
     final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
     final source = part.current.source;
@@ -1574,7 +1574,7 @@ part "Mini Block" #c001 {
       + ".part.hxd").toString();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part");
     final source = part.current.source;
     function volume(host:HxdPartProject):Float
@@ -1624,7 +1624,7 @@ part "Mini Block" #c001 {
   static function partTimeline(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part");
     final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
     final source = part.current.source;
@@ -1654,7 +1654,7 @@ part "Mini Block" #c001 {
   }
 
   static function faceExtrusions(root:String):Void {
-    final fixture = root + "/cadkit/examples/face-sketch-lug.part.hxd";
+    final fixture = root + "/core/cadkit/examples/face-sketch-lug.part.hxd";
     final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime()
       + ".part.hxd").toString();
     final source = Files.readText(fixture).unwrap();
@@ -1714,7 +1714,7 @@ part "Mini Block" #c001 {
   static function referenceRepairs(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/stepped-plate.part.hxd");
+    session.open(root + "/core/cadkit/examples/stepped-plate.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing plate");
     scene.selectAtRay(0.015, 0, 1, 0, 0, -1);
@@ -1746,7 +1746,7 @@ part "Mini Block" #c001 {
   }
 
   static function namedSupports(root:String):Void {
-    final fixture = root + "/cadkit/examples/stepped-plate.part.hxd";
+    final fixture = root + "/core/cadkit/examples/stepped-plate.part.hxd";
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     for (floor in [false, true]) {
@@ -1825,7 +1825,7 @@ part "Mini Block" #c001 {
   static function faceSketch(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final scene = session.scene;
     function plane():cadkit.modeling.Plane
       return (scene.sketchSpace() ?? throw new Exception("Missing workplane")).plane;
@@ -1878,7 +1878,7 @@ part "Mini Block" #c001 {
   static function pickProjectedFace(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     final source = part.current.source;
@@ -1926,7 +1926,7 @@ part "Mini Block" #c001 {
   }
 
   static function projectedEdges(root:String):Void {
-    final path = root + "/cadkit/examples/projected-edge-lug.part.hxd";
+    final path = root + "/core/cadkit/examples/projected-edge-lug.part.hxd";
     final source = Files.readText(path).unwrap();
     final doc = cadkit.parametric.DocumentHxd.parse(source).unwrap();
     defer doc.close();
@@ -1963,7 +1963,7 @@ part "Mini Block" #c001 {
   static function patternsAndSplit(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     function volume(host:HxdPartProject):Float
@@ -2128,7 +2128,7 @@ part "Mini Block" #c001 {
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap();
     final guides =
       '
     point #70 { x = -44mm y = -4mm }
@@ -2190,7 +2190,7 @@ part "Mini Block" #c001 {
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap();
     final extra =
       '
     // Repère — these IDs and comments must survive
@@ -2254,7 +2254,7 @@ part "Mini Block" #c001 {
   static function defineAndFillet(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     function volume(host:HxdPartProject):Float
@@ -2299,7 +2299,7 @@ part "Mini Block" #c001 {
   static function drivingDimensions(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     final original = part.current.source;
@@ -2363,7 +2363,7 @@ part "Mini Block" #c001 {
   static function dimensionsAndClipboard(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing lug");
     function volume(host:HxdPartProject):Float
@@ -2445,7 +2445,7 @@ part "Mini Block" #c001 {
   static function tangentChain(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     pickTool(part, "line");
@@ -2473,7 +2473,7 @@ part "Mini Block" #c001 {
 
     // Off-axis pointer positions trigger horizontal inference. Warm starts used to
     // place this free arc differently from a fresh solve of the same source.
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final free = session.scene.part ?? throw new Exception("Missing second part");
     drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, false, 0.3);
     check(session.scene.sketchKey("a"), "tangent shortcut after inference");
@@ -2487,7 +2487,7 @@ part "Mini Block" #c001 {
   static function arcDraft(root:String, clockwise:Bool):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("arcs-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = new ProjectDocumentSession(null, false);
@@ -2544,7 +2544,7 @@ part "Mini Block" #c001 {
   static function geometricConstraints(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing lug");
     drawProfile(part, "guide", -40, 0, -30, 0, true);
@@ -2581,7 +2581,7 @@ part "Mini Block" #c001 {
   static function lineChain(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = new ProjectDocumentSession(null, false);
@@ -2666,7 +2666,7 @@ part "Mini Block" #c001 {
   static function mixedSketch(root:String, cm:Bool):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final fixture = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap();
+    final fixture = Files.readText(root + "/core/cadkit/examples/two-sketch-lug.part.hxd").unwrap();
     final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -2720,7 +2720,7 @@ part "Mini Block" #c001 {
   static function sketchMoves(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part host");
     function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution()
@@ -2789,7 +2789,7 @@ part "Mini Block" #c001 {
   static function sketchRelationships(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part host");
     final scene = session.scene;
     function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
@@ -2877,7 +2877,7 @@ part "Mini Block" #c001 {
   static function sketchProfiles(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part host");
     function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
     function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();

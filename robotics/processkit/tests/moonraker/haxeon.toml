@@ -1,0 +1,16 @@
+version = 1
+entry = "MoonrakerTests"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "processkit-moonraker-tests"
+
+[dependencies]
+collisionkit-native = { workspace = true }
+processkit = { workspace = true }
+
+[native]
+cmake = { target = "moonraker_native", inputs = ["native/CMakeLists.txt", "../../../../haxeon/vendor/nativekit/CMakeLists.txt", "../../../../haxeon/vendor/nativekit/include/nativekit_transport.h", "../../../../haxeon/vendor/nativekit/src/transport/transport.cpp", "../../../../haxeon/vendor/nativekit/src/transport/transport_web.cpp"], libraries = ["nativekit"], source = "native" }

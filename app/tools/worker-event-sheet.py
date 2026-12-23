@@ -6,7 +6,7 @@ guess misses the grasp or the release, so this first runs the job headless with 
 reads when each action began, and then captures a frame just after each, with the action's name on its tile.
 
     python3 app/tools/worker-event-sheet.py --out /tmp/events --crop 700,300,1700,1000
-    python3 app/tools/worker-event-sheet.py --asset animkit/assets/quaternius-ual/ual-work.glb --surface 0.55
+    python3 app/tools/worker-event-sheet.py --asset sim/animkit/assets/quaternius-ual/ual-work.glb --surface 0.55
 
 --asset and --surface make a temporary variant of the demo (the character, and the height of the rack and table tops)
 and put the example back afterwards. The captures run in real time, so a frame lands a little before the traced moment;

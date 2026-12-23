@@ -17,15 +17,14 @@ start.
 | [`haxeon/`](haxeon) | Haxe-compatible compiler, HashLink runtime, and project CLI |
 | [`haxeon/vendor/nativekit/`](haxeon/vendor/nativekit) | Windows, surfaces, input, GPU, and native runtime services |
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
-| [`scenekit/`](scenekit) | Retained scene data, rendering, picking, and interaction |
-| [`simkit/`](simkit) | Deterministic simulation orchestration and physics integration |
-| [`sensorkit/`](sensorkit) | Backend-independent sensor scheduling and measurement models |
-| [`robotkit/`](robotkit) | Complete robotics layer: runtime, protocol, world orchestration, and hosts |
-| [`motionkit/`](motionkit) | Transport-neutral trajectories, machine-axis views, and motion planning |
-| [`automationkit/`](automationkit) | Facility, mission, task, fleet, and traffic models above RobotKit |
-| [`cadkit/`](cadkit) | Headless CAD core and C ABI above Open CASCADE |
-| [`animkit/`](animkit) | glTF character import and skeletal animation above ozz-animation |
-| [`humankit/`](humankit) | Standard humanoid skeleton, pose landmarks, and bone attachments above AnimKit |
+| [`core/`](core) | Core kits: `cadkit`, `collisionkit`, `componentkit`, `drawingkit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit` |
+| [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `framingkit`, `geokit`, `steelkit`, `terrainkit` |
+| [`robotics/`](robotics) | Robotics kits: `automationkit`, `kinematicskit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
+| [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
+| [`manufacturing/`](manufacturing) | Manufacturing kits: `camkit`, `cnckit`, `gearkit`, `machinekit`, `manufacturingkit`, `pcbkit`, `stockkit`, `toolpathkit` |
+| [`machines/`](machines) | Complete machine definitions |
+| [`docs/`](docs) | Concepts, manual, tutorials, API reference generator, and docs site |
+| [`tools/`](tools) | Verification scripts, wire codegen, supplier tooling, and checks |
 
 NativeKit is pinned by Haxeon under `haxeon/vendor/nativekit`; its managed
 platform and GPU APIs live in `haxeon/packages/platform` and
@@ -75,8 +74,8 @@ appended immediately. A managed failure adds its error, stack trace, and availab
 editor state. Use `--record=PATH` to choose the file explicitly:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record
-./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record=/tmp/materia-actions.jsonl
+./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.toml --record
+./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.toml --record=/tmp/materia-actions.jsonl
 ```
 
 This launches the existing build without checking the native and Haxe build
@@ -87,7 +86,7 @@ For an edit and relaunch loop, run:
 
 ```sh
 ./haxeon/scripts/haxeon run --watch --project app/haxeon.toml -- \
-  --project=cadkit/examples/modeling/materia.project.toml
+  --project=core/cadkit/examples/modeling/materia.project.toml
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
@@ -100,7 +99,7 @@ For in-process Haxe code updates, use the development entry point:
 ```sh
 ./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.toml \
   --output build/host/live.hl -- \
-  --project=cadkit/examples/modeling/materia.project.toml
+  --project=core/cadkit/examples/modeling/materia.project.toml
 ```
 
 Compatible function edits patch the running module between event pump steps.
@@ -133,10 +132,10 @@ and host integration details.
 Use the package README files for focused native build and test commands:
 
 - [NativeKit](haxeon/vendor/nativekit/README.md) and [UIKit](haxeon/packages/ui/README.md) for platform and UI work;
-- [SceneKit](scenekit/README.md) and [SimKit](simkit/README.md) for scene and simulation work;
-- [CadKit](cadkit/README.md) for the headless CAD core;
-- [AnimKit](animkit/README.md) for glTF characters and skeletal animation;
-- [HumanKit](humankit/README.md) for humanoid rigs, landmarks, and held props;
+- [SceneKit](core/scenekit/README.md) and [SimKit](sim/simkit/README.md) for scene and simulation work;
+- [CadKit](core/cadkit/README.md) for the headless CAD core;
+- [AnimKit](sim/animkit/README.md) for glTF characters and skeletal animation;
+- [HumanKit](sim/humankit/README.md) for humanoid rigs, landmarks, and held props;
 - [Haxeon](haxeon/README.md) for compiler, runtime, and project-tool development.
 
 When changing a submodule, publish its commit before updating the corresponding

@@ -10,7 +10,8 @@ import std.Int64;
 @:access(toolpathkit.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
   public static function run(root:String):Void {
-    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/cube/materia.project.toml").unwrap()
+    var manifest =
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/cube/materia.project.toml").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false);

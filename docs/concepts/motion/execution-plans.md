@@ -111,9 +111,9 @@ is slowed or held.
 | Program compiler: TOPP-RA for paths, Ruckig for free moves, events, barriers | `motionkit.robot.ProgramCompiler`, `PlanCertification` |
 | Drive feasibility | `motionkit.robot.PlanCheck`, `PlanCheckOptions` (`rejects`), findings on `ExecutionPlan.checked` |
 | Streaming to the runtime | `motionkit.robot.PlanExecutor`; `robotkit.execution.ExecutionPlanSubmission`, `SegmentArrays` |
-| Submission checks and per-tick evaluation | `RobotRuntime` (`robotkit/runtime`) |
+| Submission checks and per-tick evaluation | `RobotRuntime` (`robotics/robotkit/runtime`) |
 | Lowering for a controller | `compile_device_segments6` (see [The controller boundary](../execution/controller-boundary.md)) |
-| Decisions | `motionkit/plans/CONTRACTS.md`, `robotkit/RESTRUCTURE_PLAN.md` |
+| Decisions | `robotics/motionkit/plans/CONTRACTS.md`, `robotics/robotkit/RESTRUCTURE_PLAN.md` |
 
 Plan-check findings have stable names used in logs and tests:
 `stepper-stall`, `servo-peak-torque`, `servo-rated-torque`, `accuracy` and

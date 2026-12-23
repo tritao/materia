@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# H4 acceptance gate (robotkit/plans/HUMANOID.md): Unitree's pretrained G1
+# H4 acceptance gate (robotics/robotkit/plans/HUMANOID.md): Unitree's pretrained G1
 # walking policy through the RobotKit runtime in MuJoCo. Runs the humanoid
 # test project (stand, 1 m/s for 30 s, turns, pushes, MCAP record and replay)
 # on the checked-in 12-joint G1 fixture. With a directory from fetch-g1.sh it
@@ -17,7 +17,7 @@ haxeon="$repo_dir/haxeon/scripts/haxeon"
 "$haxeon" run --project "$script_dir/tests/haxeon.toml"
 
 if [[ -n "$g1" ]]; then
-  spec="$repo_dir/robotkit/policy/models/unitree-g1/policy-menagerie.json"
+  spec="$repo_dir/robotics/robotkit/policy/models/unitree-g1/policy-menagerie.json"
   model="$g1/model/robot.json"
   for scenario in "10 0 0 0" "10 0.5 0 0" "30 1.0 0 0"; do
     echo "Menagerie G1: seconds vx vy wz = $scenario"

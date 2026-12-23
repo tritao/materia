@@ -163,18 +163,18 @@ Who owns what:
 ## Open questions
 
 - **Plan-check findings are writable by anyone.** `ExecutionPlan.checked` is
-  a plain public field (`motionkit/haxe/motionkit/trajectory/ExecutionPlan.hx:22`),
+  a plain public field (`robotics/motionkit/haxe/motionkit/trajectory/ExecutionPlan.hx:22`),
   while `endsAtRest` next to it is restricted to `PlanCertification`.
 - **Two `RobotSnapshot` types.** `robotkit.core.RobotSnapshot`
   (`positions`, `velocities`) and `robotkit.runtime.RobotSnapshot` (`q`, `dq`)
   describe the same observation with different field names
-  (`robotkit/core/haxe/robotkit/core/RobotSnapshot.hx`,
-  `robotkit/core/haxe/robotkit/runtime/RobotSnapshot.hx`).
+  (`robotics/robotkit/core/haxe/robotkit/core/RobotSnapshot.hx`,
+  `robotics/robotkit/core/haxe/robotkit/runtime/RobotSnapshot.hx`).
 - **Revisions are chosen by the caller.** `RobotRuntimeCompiler.compile`
-  defaults `revision` to 1 (`robotkit/core/haxe/robotkit/runtime/RobotRuntimeCompiler.hx:29`),
+  defaults `revision` to 1 (`robotics/robotkit/core/haxe/robotkit/runtime/RobotRuntimeCompiler.hx:29`),
   so a plan's revision check only tells models apart when the caller bumps it,
   as the editor does (`app/src/ApplicationSimulation.hx:273`).
 - **Shallow values.** `TrajectoryState` holds plain arrays in `final` fields
-  (`motionkit/haxe/motionkit/trajectory/TrajectoryState.hx:5-8`), and
+  (`robotics/motionkit/haxe/motionkit/trajectory/TrajectoryState.hx:5-8`), and
   `RobotRuntimeBlueprint`'s arrays are edited after compilation in tests
-  (`machinekit/examples/machine-tending/TendingElectricGripperPhysicsChecks.hx:33`).
+  (`manufacturing/machinekit/examples/machine-tending/TendingElectricGripperPhysicsChecks.hx:33`).

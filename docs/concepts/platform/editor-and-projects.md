@@ -152,7 +152,7 @@ is code in the app itself, which depends on the kits directly.
 | Variants | `ProjectVariants`, `ProjectVariantController` |
 | Source vs. prebuilt `.mtrg` | `ProjectSourceLoader` |
 | Generator projects and how haxeon runs them | `MateriaProjectRunner.buildGenerator`, `HaxeonLaunchPlan` |
-| Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../projectkit/README.md)) |
+| Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../core/projectkit/README.md)) |
 | Assembly definition and state | `materia.assembly.AssemblyDefinition`, `AssemblyStateRecord` |
 | Loading and preparation | `ProjectArtifactLoader`, `ProjectScenePreparation`, `PreparedProjectCache` |
 | Background open | `ProjectLoadJob`, `ExampleLoadJob` |
@@ -197,12 +197,12 @@ those. See [Web vs. native](web-and-native.md).
 
 - **ProjectKit's README gives old schema numbers.** It says `MTRG` version 29
   and assembly schema 10 in one place, 11 in another
-  (`projectkit/README.md:14,43,83`); the code is 41
+  (`core/projectkit/README.md:14,43,83`); the code is 41
   (`SceneArtifact.VERSION`, `SceneArtifact.hx:925`) and 11
   (`AssemblyDefinitionCodec.hx:19`).
 - **The legacy `AssemblyRecord` is gone but still documented.** ProjectKit's
   README says artifacts carry a legacy `assembly` record that the tree view is
-  built from (`projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
+  built from (`core/projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
   frames and connectors.
 - **The manifest `cnc` block does not exist.** `app/README.md:224-230`
   describes a `cnc` field in `materia.project.toml`; no code reads it, and

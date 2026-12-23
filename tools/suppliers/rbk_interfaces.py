@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name('rbk-interfaces.json')
-TARGET = ROOT / 'machinekit/haxe/src/machinekit/assembly/RbkMountData.hx'
+TARGET = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/assembly/RbkMountData.hx'
 
 
 def render(data):

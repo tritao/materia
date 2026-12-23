@@ -27,9 +27,9 @@ jobs:
       # Resolving a package checks its native sources even for `haxeon doc`: the vendored libraries the editor's native
       # packages build from.
       - run: |
-          git submodule update --init --depth 1 collisionkit/native/vendor/coal collisionkit/native/vendor/v-hacd \
-            kinematicskit/native/vendor/proxsuite motionkit/native/vendor/eaik
-          git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+          git submodule update --init --depth 1 core/collisionkit/native/vendor/coal core/collisionkit/native/vendor/v-hacd \
+            robotics/kinematicskit/native/vendor/proxsuite robotics/motionkit/native/vendor/eaik
+          git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
         working-directory: .
       # Fails when docs/api/data no longer matches the kits' public API. Regenerate it in the same change with
       # `python3 docs/api/generate.py` (set MATERIA_API_SOURCE to a clean checkout to ignore uncommitted work).

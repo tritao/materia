@@ -11,5 +11,5 @@
   "width": 1280,
   "height": 800,
   "inspectionZoom": 1,
-  "project": "machinekit/examples/enclosure-kit/materia.project.toml"
+  "project": "manufacturing/machinekit/examples/enclosure-kit/materia.project.toml"
 }

@@ -114,14 +114,14 @@ controller must reset safety.
 |---|---|
 | The robot interface and world | `robotkit.core.Robot`, `robotkit.world.RobotWorld` |
 | Adapters | `RuntimeRobotAdapter`, `SimulatedRobot`, `SerialRobot`, `RemoteRobot` |
-| The runtime | `robotkit.runtime.RobotRuntime` (Haxe) over the native runtime in `robotkit/runtime` |
+| The runtime | `robotkit.runtime.RobotRuntime` (Haxe) over the native runtime in `robotics/robotkit/runtime` |
 | Building a runtime from a model | `RobotRuntimeCompiler.compile(model, profile)` → runtime blueprint |
 | Model and profile | `RobotModel` (mechanics), `RobotProfile` (roles such as a mobile base) |
 | Endpoints | native `RobotEndpoint`: simulation, `Rkd6Endpoint`, `VirtualDeviceEndpoint`, in-memory |
 | Simulation | `robotkit.simulation.Simulation` as a participant in a SimKit session |
-| Snapshots, streams, recording | `RobotSnapshot`, `SensorStreams`, `robotkit/recording` (MCAP) |
-| Daemon | `robotkit/robotd` |
-| Architecture | `robotkit/ARCHITECTURE.md`, `robotkit/RESTRUCTURE_PLAN.md` |
+| Snapshots, streams, recording | `RobotSnapshot`, `SensorStreams`, `robotics/robotkit/recording` (MCAP) |
+| Daemon | `robotics/robotkit/robotd` |
+| Architecture | `robotics/robotkit/ARCHITECTURE.md`, `robotics/robotkit/RESTRUCTURE_PLAN.md` |
 
 ## What it isn't
 

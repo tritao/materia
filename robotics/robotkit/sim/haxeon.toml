@@ -1,0 +1,50 @@
+version = 1
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+[package]
+name = "robotkit-sim"
+
+[dependencies]
+collisionkit = { workspace = true }
+kinematicskit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+
+[ffi]
+interfaces = ["../runtime/bindings/robotkit-simkit.hxi"]
+projections = ["../runtime/bindings/robotkit-simkit.hxmap"]
+
+[[ffi.audit]]
+header = "../runtime/bindings/robotkit_simkit_import.h"
+output = "../runtime/bindings/robotkit-simkit.hxi"
+library = "robotkit_runtime"
+interface = "RobotKitSimKit"
+profile = "portable"
+depends = ["RobotKitRuntime", "NativeKitSim"]
+dependencyHxi = [
+  "../runtime/bindings/robotkit-runtime.hxi",
+  "../../../haxeon/packages/platform/bindings/nativekit.hxi",
+  "../../../core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "../../../sim/simkit/sim_core/bindings/nativekit-sim.hxi",
+]
+includes = [
+  "../runtime/include",
+  "../../../sim/simkit/sim_core/include",
+  "../../../core/scenekit/scene/include",
+  "../../../haxeon/vendor/nativekit/include",
+]
+excludeHeaders = [
+  "../runtime/include/robotkit_runtime.h",
+  "../../../sim/simkit/sim_core/include/nativekit_sim.h",
+  "../../../sim/simkit/sim_core/include/nativekit_sim_session.h",
+  "../../../core/scenekit/scene/include/nativekit_scene.h",
+  "../../../haxeon/vendor/nativekit/include/nativekit.h",
+]
+sourceLabel = "runtime/bindings/robotkit_simkit_import.h"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

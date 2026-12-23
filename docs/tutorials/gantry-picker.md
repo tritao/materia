@@ -52,7 +52,7 @@ kits) and takes a while. Later builds reuse them.
 Start the editor with the example's project file:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.toml
 ```
 
 You can also start `./app/run-built.sh` on its own and pick **Gantry picker**
@@ -94,12 +94,12 @@ cartons are free bodies: a bad move would knock them over.
 ## 4. Read the machine's code
 
 The whole machine is defined in two files in
-`machinekit/examples/gantry-picker/`.
+`manufacturing/machinekit/examples/gantry-picker/`.
 
 `GantryPicker.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L61 -->
+<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPicker.hx#L25-L61 -->
 ```haxe
   public function new(?headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -154,7 +154,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 
 `GantryPickerPreview.hx` turns the machine into a scene and gives it its job:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPickerPreview.hx#L10-L63 -->
+<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPickerPreview.hx#L10-L63 -->
 ```haxe
   static function build(yaw:Bool):Bytes {
     var picker = new GantryPicker(yaw
@@ -222,7 +222,7 @@ The example has a second project file with a rotating C axis on the head. It
 turns each carton by 90°, alternating direction:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.yaw.project.toml
 ```
 
 Press Play again and compare: the same mission, with one more joint to plan.

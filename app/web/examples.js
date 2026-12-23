@@ -41,7 +41,7 @@ const MateriaExamples = {
                 ![".mtrg", ".materia", ".glb"].some(extension => file.url === `objects/${file.sha256}${extension}`) ||
                 !Number.isInteger(file.bytes) || file.bytes <= 0 || file.bytes > 150000000 ||
                 typeof file.path !== "string" || file.path.includes("..") || paths.has(file.path) ||
-                !["/files/examples/", "/app/examples/", "/animkit/assets/"].some(prefix => file.path.startsWith(prefix)))
+                !["/files/examples/", "/app/examples/", "/sim/animkit/assets/"].some(prefix => file.path.startsWith(prefix)))
               throw new Error("invalid example resource");
             paths.add(file.path);
           }

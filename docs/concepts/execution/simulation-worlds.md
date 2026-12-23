@@ -138,14 +138,14 @@ model different physics. See [Determinism](../foundations/determinism.md).
 
 | Piece | Where |
 |---|---|
-| World, bodies, joints, shapes, clock | `simkit/sim_core`: `nativekit_sim.h`, Haxe `nativekit.sim.SimWorld`, `Body`, `Joint`, `Shape` |
+| World, bodies, joints, shapes, clock | `sim/simkit/sim_core`: `nativekit_sim.h`, Haxe `nativekit.sim.SimWorld`, `Body`, `Joint`, `Shape` |
 | Session, objects, actors, frames | `nativekit_sim_session.h`, Haxe `SimSession`, `SimObject`, `SimActor`, `SimFrame` |
 | Participants | native `nksim_participant_desc` (prepare, discard, submit, publish, reset) |
 | Snapshots and step results | `SimSnapshot`, `StepResult`, `SceneChanges` |
 | Owner-thread host for a bare world | `nativekit_sim_host.h` (`nksim_host`) |
-| MuJoCo backend | `simkit/sim_mujoco`, Haxe `nativekit.sim.MujocoSimWorld` |
+| MuJoCo backend | `sim/simkit/sim_mujoco`, Haxe `nativekit.sim.MujocoSimWorld` |
 | Scene, world and session together | `robotkit.simulation.SimulationSpace` (`DETERMINISTIC` or `MUJOCO`) |
-| Robots in a session | `robotkit.simulation.Simulation`, native `robotkit/runtime/src/simulation.cpp` |
+| Robots in a session | `robotkit.simulation.Simulation`, native `robotics/robotkit/runtime/src/simulation.cpp` |
 | The editor's simulation | `app.ApplicationSimulation`, members joining through `app.SessionParticipant` |
 | People | `humankit.sim.HumanActor` over session actors |
 | Sensors from simulated truth | SensorKit `sensor_sim` (reads an immutable `nksim_snapshot`) |
@@ -182,12 +182,12 @@ on the UI thread.
 ## Open questions
 
 - **The test backend is described as having no collisions.**
-  `simkit/sim_core/README.md` calls it "gravity-only, no-collision", but it
+  `sim/simkit/sim_core/README.md` calls it "gravity-only, no-collision", but it
   resolves oriented-box contacts for free dynamic bodies.
 - **MuJoCo is still called "planned".** The same README says
   `NativeKit::sim_mujoco` "is the first engine adapter planned", though it is
   the editor's default backend.
-- **Two names for one kit.** The code lives in `simkit/` but its targets,
+- **Two names for one kit.** The code lives in `sim/simkit/` but its targets,
   prefix and package are NativeKit's (`NativeKit::sim_core`, `nksim_`,
   `nativekit.sim`), and the README is titled "NativeKit simulation core".
 - **Session objects are listed as box, sphere and capsule only.** The session

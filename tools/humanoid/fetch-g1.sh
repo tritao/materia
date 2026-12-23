@@ -7,14 +7,14 @@
 #
 # The model is not vendored: it stays under the licence in its LICENSE file
 # (BSD-3-Clause, Unitree Robotics). Output goes to the directory given as the
-# first argument, default robotkit/build/humanoid/g1.
+# first argument, default robotics/robotkit/build/humanoid/g1.
 #
 # Usage: fetch-g1.sh [output-directory] [path-to-robotkit_mjcf_import]
 set -euo pipefail
 
 menagerie_commit=c96a32d28fb5da84da38c1da4d749e7a13212855
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-robotkit_dir=$(cd "$script_dir/../../robotkit" && pwd)
+robotkit_dir=$(cd "$script_dir/../../robotics/robotkit" && pwd)
 output=${1:-"$robotkit_dir/build/humanoid/g1"}
 importer=${2:-robotkit_mjcf_import}
 source_dir="$output/menagerie"

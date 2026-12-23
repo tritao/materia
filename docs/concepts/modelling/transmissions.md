@@ -132,7 +132,7 @@ axis ends up where a real one would.
 | Drive kinds in the robot model | `ActuatorDrive`: `StepperDrive`, `ServoDrive`; `TorqueSpeedCurve` |
 | Derived limits | `RobotModel.coupledLimits`, `SteadyLoads` |
 | Plan check and slip | `PlanCheck`, `PlanSlip`, `StepperSlip` |
-| Decisions | `machinekit/TRANSMISSION_PLAN.md` (X0–X10) |
+| Decisions | `manufacturing/machinekit/TRANSMISSION_PLAN.md` (X0–X10) |
 
 Encoders sit on a joint too, and the joint decides what they see: on the
 motor's own joint an encoder sees lost steps; on a joint beyond the

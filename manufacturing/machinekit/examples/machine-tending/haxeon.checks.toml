@@ -1,0 +1,23 @@
+version = 1
+entry = "MachineTendingChecksRunner"
+sourceRoots = [".", "../bench-mill", "../cnc-router", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build/checks"
+
+[package]
+name = "machinekit-machine-tending-checks"
+
+[dependencies]
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+machinekit-dh-gripper-example = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit = { workspace = true }
+toolpathkit = { workspace = true }

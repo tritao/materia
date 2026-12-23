@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Compare the checked-out ComponentKit sources with a separate Haxeon SDK.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+sdk=$(cd "${1:-$root/../haxeon}" && pwd)
+bt=$(cd "${2:-$root/../beartooth}" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/tests/src" "$work/componentkit"
+cp -R "$root/core/componentkit/src" "$work/componentkit/"
+cp "$root/core/componentkit/tests/src/"*.hx "$root/core/componentkit/compatibility/Fixtures.hx" "$work/tests/src/"
+cp "$root/aec/archkit/examples/window-hosts.hxd" "$root/aec/archkit/schemas/building.schema.hxd" \
+   "$root/manufacturing/machinekit/tests/authoring/motor-mount.hxd" "$bt/libs/document-procedural/examples/boxes.bt" "$work/tests/"
+ln -s "$sdk/packages" "$work/packages"
+cat > "$work/componentkit/haxeon.toml" <<'TOML'
+version = 1
+compat = ["haxe"]
+rootPackage = "componentkit"
+sourceRoots = ["src"]
+publish = false
+[package]
+name = "componentkit"
+[dependencies]
+haxeon-document = { path = "../packages/document" }
+haxeon-expression = { path = "../packages/expression" }
+haxeon-schema = { path = "../packages/schema" }
+TOML
+cat > "$work/tests/haxeon.toml" <<'TOML'
+version = 1
+compat = ["haxe"]
+sourceRoots = ["src"]
+scopeSourceRoots = false
+publish = false
+[package]
+name = "componentkit-compatibility"
+[dependencies]
+componentkit = { path = "../componentkit" }
+haxeon-document = { path = "../packages/document" }
+haxeon-expression = { path = "../packages/expression" }
+haxeon-schema = { path = "../packages/schema" }
+TOML
+"$sdk/scripts/haxeon" test --project "$work/tests"

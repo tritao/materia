@@ -45,7 +45,7 @@ class BrowserExamples {
         var file:BrowserExampleFile = {url: url, sha256: sha256, bytes: bytes, path: path};
         if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000
           || !file.url.startsWith("objects/" + file.sha256) || !(file.path.startsWith("/files/examples/")
-          || file.path.startsWith("/app/examples/") || file.path.startsWith("/animkit/assets/"))
+          || file.path.startsWith("/app/examples/") || file.path.startsWith("/sim/animkit/assets/"))
           || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
         entry.files.push(file);
       }

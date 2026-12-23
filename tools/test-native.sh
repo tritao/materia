@@ -19,27 +19,27 @@ command -v ninja >/dev/null 2>&1 && generator=(-G Ninja)
 
 # name | source directory | extra configure arguments | ctest arguments
 kits=(
-  "cadkit|cadkit|-DCADKIT_BUILD_TESTS=ON|"
-  "collisionkit|collisionkit/native|-DBUILD_TESTING=ON|"
-  "motionkit|motionkit/native|-DBUILD_TESTING=ON|"
-  "trajectorykit|trajectorykit/native|-DBUILD_TESTING=ON|"
-  "stockkit|stockkit/native|-DBUILD_TESTING=ON|"
-  "robotkit|robotkit|-DRK_BUILD_TESTS=ON|"
-  "scenekit|scenekit|-DNK_BUILD_TESTS=ON|-L scene"
-  "simkit|simkit|-DNK_BUILD_TESTS=ON|-L sim"
-  "sensorkit|sensorkit|-DNK_BUILD_TESTS=ON|-L sensor"
-  "visionkit|visionkit/native|-DVK_BUILD_TESTS=ON|"
+  "cadkit|core/cadkit|-DCADKIT_BUILD_TESTS=ON|"
+  "collisionkit|core/collisionkit/native|-DBUILD_TESTING=ON|"
+  "motionkit|robotics/motionkit/native|-DBUILD_TESTING=ON|"
+  "trajectorykit|robotics/trajectorykit/native|-DBUILD_TESTING=ON|"
+  "stockkit|manufacturing/stockkit/native|-DBUILD_TESTING=ON|"
+  "robotkit|robotics/robotkit|-DRK_BUILD_TESTS=ON|"
+  "scenekit|core/scenekit|-DNK_BUILD_TESTS=ON|-L scene"
+  "simkit|sim/simkit|-DNK_BUILD_TESTS=ON|-L sim"
+  "sensorkit|robotics/sensorkit|-DNK_BUILD_TESTS=ON|-L sensor"
+  "visionkit|robotics/visionkit/native|-DVK_BUILD_TESTS=ON|"
 )
 
 # Host crates only: the pendant firmware and the Nucleo board crate build for an embedded target
 # (.cargo/config.toml) and have no host tests.
 crates=(
-  machinekit/cabinet_node
-  machinekit/operator_link
-  machinekit/pendant_core
-  machinekit/pendant_virtual
-  robotkit/device_protocol
-  robotkit/device_virtual
+  manufacturing/machinekit/cabinet_node
+  manufacturing/machinekit/operator_link
+  manufacturing/machinekit/pendant_core
+  manufacturing/machinekit/pendant_virtual
+  robotics/robotkit/device_protocol
+  robotics/robotkit/device_virtual
 )
 
 wanted() {

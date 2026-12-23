@@ -179,7 +179,8 @@ class CoreProjectSourceTests {
 
   public static function checkBackgroundLaunch(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root
+      + "/manufacturing/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
     var workspace =
       std.process.Environment.temporaryDirectory().join("materia-background-launch-"
@@ -305,9 +306,10 @@ class CoreProjectSourceTests {
     checkHullCollision(1, true);
     checkHullCollision(1, false);
     checkWedgeContact();
-    var manifest = std.fs.Files.canonical(root + "/cadkit/examples/modeling/materia.project.toml").unwrap().toString();
+    var manifest =
+      std.fs.Files.canonical(root + "/core/cadkit/examples/modeling/materia.project.toml").unwrap().toString();
     var machineManifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/materia.project.toml").unwrap().toString();
     var requirement = MateriaProjectRunner.executionRequirement(machineManifest);
     check(requirement.kind == "requires-project-code"
       && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()

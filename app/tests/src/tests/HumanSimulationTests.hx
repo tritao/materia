@@ -32,7 +32,7 @@ class HumanSimulationTests {
       null,
       null,
       TwoRobotSetupScript.REFERENCE);
-    editor.enableCharacterPreview(requirePath(TestPaths.of("animkit/assets/quaternius/worker.glb")));
+    editor.enableCharacterPreview(requirePath(TestPaths.of("sim/animkit/assets/quaternius/worker.glb")));
     editor.tick();
     check(editor.simulation.pending(editor.sensors, editor.scene), "a new person requires a rebuild");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),

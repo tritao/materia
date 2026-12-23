@@ -13,7 +13,7 @@ class RecipeSceneSmoke {
   public static function run(path:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    final source = Embed.text("../../../../machinekit/tests/authoring/motor-mount.hxd");
+    final source = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd");
     std.fs.Files.writeText(path, source).unwrap();
     session.open(path);
     final project = session.mechanical ?? throw new Exception("Missing motor mount");
@@ -44,7 +44,8 @@ class RecipeSceneSmoke {
     rejected = false;
     try session.open(path) catch (_:Exception) rejected = true;
     check(rejected && session.scene == scene && !project.current.isClosed(), "Invalid recipe replaced the scene");
-    std.fs.Files.writeText(path, Embed.text("../../../../machinekit/tests/authoring/plate-stack.hxd")).unwrap();
+    std.fs.Files.writeText(path,
+      Embed.text("../../../../manufacturing/machinekit/tests/authoring/plate-stack.hxd")).unwrap();
     session.openExample(path);
     check(session.path == null && project.current.isClosed() && session.scene.items().length == 2,
       "Lost stack or leaked CAD");

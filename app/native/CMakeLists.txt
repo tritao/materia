@@ -40,8 +40,8 @@ endif()
 # Build the scene model and spatial queries used by the editor document.
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}")
 set(NK_LIBRARY_TYPE SHARED)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene" scene)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene_render" scene_render)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/scenekit/scene" scene)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/scenekit/scene_render" scene_render)
 
 # Sensor editing can atomically compile and rebuild the same RobotKit/SimKit
 # runtime used by robotd. Reuse the already-created SceneKit targets instead of
@@ -57,22 +57,22 @@ set(VK_BUILD_CALIBRATE OFF CACHE BOOL "Disable the VisionKit calibration CLI in 
 set(MATERIA_ENABLE_MUJOCO ON CACHE BOOL "Build the MuJoCo backend for application simulation" FORCE)
 set(NKSIM_BUILD_MUJOCO ${MATERIA_ENABLE_MUJOCO} CACHE BOOL "Build selectable MuJoCo backend" FORCE)
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "Use SimKit's pinned MuJoCo" FORCE)
-set(NK_MUJOCO_SOURCE_DIR "${MATERIA_SOURCE_ROOT}/simkit/vendor/mujoco" CACHE PATH
+set(NK_MUJOCO_SOURCE_DIR "${MATERIA_SOURCE_ROOT}/sim/simkit/vendor/mujoco" CACHE PATH
     "Path to the pinned MuJoCo checkout" FORCE)
 set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "Keep MuJoCo compatible with the application linker" FORCE)
 set(NK_LIBRARY_TYPE SHARED)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit/sim_core" sim_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sim/simkit/sim_core" sim_core)
 if(MATERIA_ENABLE_MUJOCO)
-    add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit/sim_mujoco" sim_mujoco)
+    add_subdirectory("${MATERIA_SOURCE_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
 endif()
-add_subdirectory("${MATERIA_SOURCE_ROOT}/robotkit" robotkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/robotkit" robotkit)
 if(NOT TARGET motionkit_core)
-    add_subdirectory("${MATERIA_SOURCE_ROOT}/motionkit/native" motionkit)
+    add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/motionkit/native" motionkit)
 endif()
 
 # SensorKit models the cell's cameras: a ray-traced camera over the simulation's SceneKit scene.
-add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_sim" sensor_sim)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/sensorkit/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/sensorkit/sensor_sim" sensor_sim)
 
 # CadKit is built by its own package (cadkit/haxeon.toml), not by this aggregate.
 

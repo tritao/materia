@@ -8,7 +8,7 @@ import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
 /**
- * Sim-to-sim conformance (robotkit/plans/HUMANOID.md, HU-D5). Replays the
+ * Sim-to-sim conformance (robotics/robotkit/plans/HUMANOID.md, HU-D5). Replays the
  * torque sequence that robotkit_mjcf_reference applied in plain MuJoCo, on the
  * same model imported into RobotKit, and compares the trajectories.
  *

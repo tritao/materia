@@ -38,34 +38,34 @@ add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/ui/native" uikit)
 
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/vendor/nativekit")
 set(NK_LIBRARY_TYPE STATIC)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene" scene)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene_render" scene_render)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/scenekit/scene" scene)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/scenekit/scene_render" scene_render)
 
 # Simulation: SimKit's core and its MuJoCo backend. The editor steps sessions itself, so neither starts a thread;
 # embedded MuJoCo builds single-threaded and without its JavaScript bindings. Its dependencies come through
 # FetchContent (see build.sh for offline sources).
-set(NKSIM_SCENEKIT_DIR "${MATERIA_SOURCE_ROOT}/scenekit")
+set(NKSIM_SCENEKIT_DIR "${MATERIA_SOURCE_ROOT}/core/scenekit")
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "" FORCE)
-set(NK_MUJOCO_SOURCE_DIR "${MATERIA_SOURCE_ROOT}/simkit/vendor/mujoco" CACHE PATH "" FORCE)
+set(NK_MUJOCO_SOURCE_DIR "${MATERIA_SOURCE_ROOT}/sim/simkit/vendor/mujoco" CACHE PATH "" FORCE)
 # Emscripten provides libm through its standard libraries. libCCD's older
 # find_library check expects a physical archive; preserve its portable -lm link.
 set(LIBM_LIBRARY m)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit/sim_core" sim_core)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit/sim_mujoco" sim_mujoco)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sim/simkit/sim_core" sim_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
 
 # RobotKit's runtime and its SimKit simulation, without the serial and simulated-board devices (no ports or cargo
 # here). Its trajectory core is shared with MotionKit.
 set(RK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(RK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(RK_BUILD_SIMKIT ON CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/robotkit" robotkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/robotkit" robotkit)
 
 # Mission planning runs the same native motion and kinematics kernels as desktop.
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(MK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/motionkit/native" motionkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/motionkit/native" motionkit)
 set(KK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/kinematicskit/native" kinematicskit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/kinematicskit/native" kinematicskit)
 
 # AnimKit (ozz-animation, glTF import) and StockKit (stock removal). StockKit's worker pool runs every job on the
 # calling thread in a build without threads.
@@ -73,12 +73,12 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(AK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 set(SK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/stockkit/native" stockkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/manufacturing/stockkit/native" stockkit)
 
 # CollisionKit: the collision world on coal and convex decomposition (V-HACD, single-threaded here), which
 # process planning's clearance checks use (collisionkit/plans/COLLISION.md CL-D2, CL8).
 set(CK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/collisionkit/native" collisionkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/collisionkit/native" collisionkit)
 
 # SensorKit's simulated cameras, which see the simulation's bodies.
 add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
@@ -93,7 +93,7 @@ if(MATERIA_WEB_OCCT_DIR)
     set(CADKIT_OCCT_DIR "${MATERIA_WEB_OCCT_DIR}" CACHE PATH "" FORCE)
     set(CADKIT_BUILD_SHARED OFF CACHE BOOL "" FORCE)
     set(CADKIT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    add_subdirectory("${MATERIA_SOURCE_ROOT}/cadkit" cadkit)
+    add_subdirectory("${MATERIA_SOURCE_ROOT}/core/cadkit" cadkit)
 endif()
 
 # The SDK host: the memory contract's exports and the module's entry, linked with the kits. The host heap ends at
@@ -119,7 +119,7 @@ target_link_options(materia_web PRIVATE
     "-sSTACK_OVERFLOW_CHECK=1")
 # Files the kits open by path, embedded into the in-memory filesystem where desktop builds find them relative to the
 # working directory (the filesystem root here): AnimKit's default worker model.
-foreach(asset animkit/assets/quaternius/worker-ual.glb animkit/assets/quaternius/worker.glb)
+foreach(asset sim/animkit/assets/quaternius/worker-ual.glb sim/animkit/assets/quaternius/worker.glb)
     target_link_options(materia_web PRIVATE "--embed-file=${MATERIA_SOURCE_ROOT}/${asset}@/${asset}")
     set_property(TARGET materia_web APPEND PROPERTY LINK_DEPENDS "${MATERIA_SOURCE_ROOT}/${asset}")
 endforeach()

@@ -401,7 +401,7 @@ class ProjectLoadingTests {
         "gantry-picker/materia.yaw.project.toml",
         "gantry-welder/materia.project.toml"
       ]) {
-        var manifest = installation + "/machinekit/examples/" + relative;
+        var manifest = installation + "/manufacturing/machinekit/examples/" + relative;
         var started = std.time.Clock.unixTime();
         var first = MateriaProjectRunner.loadProject(manifest);
         var cold = std.time.Clock.unixTime() - started;

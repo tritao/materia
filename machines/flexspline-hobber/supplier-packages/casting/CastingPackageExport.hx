@@ -323,7 +323,7 @@ class CastingPackageExport {
       plate: [MineralCastBed.FOOT_PLATE_WIDTH, MineralCastBed.FOOT_PLATE_WIDTH, MineralCastBed.FOOT_PLATE_THICKNESS]
     });
     var datumScheme = body.foundationDatumScheme();
-    var data = {source: "materia machinekit/haxe/src/machinekit/hobbing/"
+    var data = {source: "materia manufacturing/machinekit/haxe/src/machinekit/hobbing/"
       + (kind == "bed" ? "MineralCastBed.hx" : "MineralCastColumn.hx")
       + " (HobberFoundationSizing, FoundationLayout), as FlexsplineHobber installs it",
       units: "mm, kg; casting frame: x/y centred on the body, z = 0 at the cast underside, +z up",

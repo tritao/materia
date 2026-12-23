@@ -85,7 +85,7 @@ assembly connects or re-exposes them.
 | Value provenance | `machinekit.transmission.ValueBasis`, `EngineeringMetadata`, `AssumedCatalogComponent` |
 | Bill of materials | `MachineAssembly.billOfMaterials()`, `AssemblyInventory`, `Bom` |
 | Ports and services | `ComponentPort`, `ServiceNetwork` |
-| Supplier STEP parts and sourcing | `SupplierCadComponent`, `SupplierOffer`, `SourcingPlan` (`machinekit/examples/supplier-fasteners`) |
+| Supplier STEP parts and sourcing | `SupplierCadComponent`, `SupplierOffer`, `SourcingPlan` (`manufacturing/machinekit/examples/supplier-fasteners`) |
 
 `addTo(model, id)` registers a component and its connectors in a CadKit
 assembly; from there components are joined with the assembly API (see
@@ -111,7 +111,7 @@ assembly; from there components are joined with the assembly API (see
 
 ## Open questions
 
-- **The bill of materials is not yet a product.** `machinekit/BOM_PLAN.md`
+- **The bill of materials is not yet a product.** `manufacturing/machinekit/BOM_PLAN.md`
   (B1–B8, not started) adds stable part numbers with revision fingerprints, a
   required make-or-buy kind for every line, purchase units, and one JSON export.
   Today part numbers can contain raw floats, fasteners are missing, and

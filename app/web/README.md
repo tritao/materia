@@ -30,7 +30,7 @@ python3 -m http.server --directory app/build/web/site 8080
 ### CadKit and OCCT
 
 CadKit links when `MATERIA_WEB_OCCT_DIR` names an Emscripten install of the
-pinned OCCT source (`cadkit/third_party/occt`); without it CadKit stays
+pinned OCCT source (`core/cadkit/third_party/occt`); without it CadKit stays
 unavailable. OCCT takes long to build, so build it once into a shared prefix,
 with the toolkits CadKit uses, static, and with `-fwasm-exceptions` like the
 rest of the host. `-UOCC_CONVERT_SIGNALS` drops OCCT's conversion of signals to
@@ -40,7 +40,7 @@ exceptions (V8: "br_table: label arity inconsistent").
 
 ```sh
 source haxeon/vendor/nativekit/.tools/emsdk/emsdk_env.sh
-emcmake cmake -S cadkit/third_party/occt -B <build> -G Ninja \
+emcmake cmake -S core/cadkit/third_party/occt -B <build> -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=<prefix> \
   "-DCMAKE_CXX_FLAGS=-fwasm-exceptions -UOCC_CONVERT_SIGNALS" \
   "-DCMAKE_C_FLAGS=-fwasm-exceptions -UOCC_CONVERT_SIGNALS" \
@@ -55,7 +55,7 @@ ninja -C <build> -j8 && cmake --install <build>
 MATERIA_WEB_OCCT_DIR=<prefix> ./app/web/build.sh
 ```
 
-The toolkit list is the one `cadkit/CMakeLists.txt` builds for the desktop.
+The toolkit list is the one `core/cadkit/CMakeLists.txt` builds for the desktop.
 
 `app/web/test.sh` opens the page in headless Chrome and checks that the editor
 starts and draws. `--click X,Y` clicks after startup and `--screenshot PATH`

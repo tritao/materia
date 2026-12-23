@@ -1,0 +1,20 @@
+version = 1
+entry = "robotd.Main"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "robotd"
+
+[dependencies]
+haxeon-platform = { workspace = true }
+robotkit = { workspace = true }
+robotkit-inference = { workspace = true }
+
+[native]
+cmake = { target = "robotd_native", inputs = ["native/CMakeLists.txt", "../CMakeLists.txt", "../runtime/CMakeLists.txt", "../runtime/include/robotkit_runtime.h", "../runtime/include/robotkit_runtime.hpp", "../runtime/include/robotkit_simkit.h", "../runtime/src/runtime.cpp", "../device_protocol/src/scheduled_core.rs", "../../trajectorykit/native/src/trajectory.cpp", "../../trajectorykit/native/src/validation.cpp", "../../trajectorykit/native/CMakeLists.txt", "../../trajectorykit/native/include/trajectory_core.h", "../../trajectorykit/native/include/trajectory_core.hpp", "../../../haxeon/vendor/nativekit/CMakeLists.txt", "../../../sim/simkit/CMakeLists.txt", "../inference/CMakeLists.txt", "../inference/src/inference.cpp", "../inference/include/robotkit_inference.h", "../policy/CMakeLists.txt", "../policy/src/policy.cpp", "../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "native" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

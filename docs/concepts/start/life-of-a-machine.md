@@ -11,7 +11,7 @@ way to see how they fit is to follow one machine through all of them. This page
 follows the **gantry picker**: a three-axis Cartesian gantry with a suction cup
 that moves six cartons from one table to another.
 
-The picker is built in code (`machinekit/examples/gantry-picker/`), opened in the
+The picker is built in code (`manufacturing/machinekit/examples/gantry-picker/`), opened in the
 editor from the Start page, and played in simulation. Every step below names the
 concept it relies on and links to the page that explains it. Where the picker
 does not exercise a stage, the step says so and names the example that does.
@@ -52,7 +52,7 @@ meshes (tessellation) and mass properties (volume times material density).
 
 The picker builds its parts directly in code. It does not use CadKit's
 parametric documents, which add features, sketches, recompute and persistent
-face names; for those, see the editable examples in `machinekit/examples/` and
+face names; for those, see the editable examples in `manufacturing/machinekit/examples/` and
 [CAD documents](../modelling/cad-documents.md).
 
 **Concepts:** [CAD documents](../modelling/cad-documents.md),
@@ -246,7 +246,7 @@ line), and tests check it. The picker does not yet produce fabrication output.
 
 The sheet router shows the full path: from the same kind of model it produces a
 shop packet for its welded frame: cut lists and stock totals, a frame and jig
-layout, weld joints, sequences and stitches, and a gated shop release (`machinekit/examples/sheet-router/fabrication/`).
+layout, weld joints, sequences and stitches, and a gated shop release (`manufacturing/machinekit/examples/sheet-router/fabrication/`).
 
 **Concepts:** [Machine components](../modelling/machine-components.md),
 [Manufacturing outputs](../process/manufacturing-outputs.md)

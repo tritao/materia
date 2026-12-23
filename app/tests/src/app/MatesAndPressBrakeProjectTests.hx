@@ -295,7 +295,7 @@ class MatesAndPressBrakeProjectTests {
   }
 
   public static function checkPressBrake(root:String):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.project.toml";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.toml";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";
@@ -549,7 +549,7 @@ class MatesAndPressBrakeProjectTests {
 
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
   public static function checkBendingStock(root:String):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.stock.project.toml";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.toml";
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
@@ -652,7 +652,7 @@ class MatesAndPressBrakeProjectTests {
 
   /** Both real controller runtimes receive their own channels and safe startup image. */
   public static function checkBendingControllers(root:String):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.controllers.project.toml";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.toml";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);

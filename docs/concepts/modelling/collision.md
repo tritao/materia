@@ -125,7 +125,7 @@ failure, or one flag per set.
 | Margins | `CollisionMargins`, `CollisionMarginClass` |
 | The cell's description | `CollisionDescription` → `build` → `CollisionBuild` (layout errors, held-part transfer) |
 | A model's bodies and pairs | `collisionkit.kinematics.ModelBodies`, `kinematicskit.KinematicBodyPairs` |
-| Native backend on coal | `collisionkit.native.NativeCollisionWorld`, C ABI `ck_*` in `collisionkit/native/include/collisionkit.h` |
+| Native backend on coal | `collisionkit.native.NativeCollisionWorld`, C ABI `ck_*` in `core/collisionkit/native/include/collisionkit.h` |
 | Convex decomposition | `ConvexDecomposer`, `NativeConvexDecomposer` (V-HACD 4) |
 | Robot and cell geometry | `robotkit.model.CollisionShape`, `RobotCollision`, `CollisionSceneBuilder`, cadbridge `CellCollisionSnapshot` |
 | Simulation excludes | `RobotCollision.simulationExcludes`, fed to SimKit |
@@ -133,7 +133,7 @@ failure, or one flag per set.
 | Avoidance rows | `kinematicskit.AvoidanceRows` |
 | Free-space planner | `motionkit.planner.RrtConnect` behind `MotionPlanner` |
 | Editor overlay | `app/src/SceneCollision.hx` |
-| Kit overview | [`collisionkit/`](../../../collisionkit/README.md) |
+| Kit overview | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
 
 coal is vendored from Materia's fork, which adds height-field distance;
 patches stay small and meant for upstream. Above 512 checked pairs the native
@@ -163,19 +163,19 @@ world switches from a pair loop to coal's dynamic AABB tree.
 
 ## Open questions
 
-- **The plan's pair classes are not the code's.** `collisionkit/plans/COLLISION.md`
+- **The plan's pair classes are not the code's.** `core/collisionkit/plans/COLLISION.md`
   (CL-D4, lines 185-187) names self, robot-environment and robot-robot classes
   with `ds`/`di` defaults of 5/30 and 10/50 mm; the code has
   `CollisionMarginClass` (Air, Installed, Tool, Work, Held) with air and
   contact tables, a 5 mm default (`CollisionClearance.MARGIN`), and the
   influence distance only on `kinematicskit.AvoidancePair`.
-- **The README undersells the pure half.** `collisionkit/README.md:16` says
+- **The README undersells the pure half.** `core/collisionkit/README.md:16` says
   the caller turns `KinematicBodyPairs` into rules, but
   `collisionkit.kinematics.ModelBodies` does it, and the README does not
   mention `CollisionDescription` at all.
 - **A deleted type is still imported.**
-  `robotkit/tests/src/tests/PressFingerContactTests.hx:7` imports
+  `robotics/robotkit/tests/src/tests/PressFingerContactTests.hx:7` imports
   `CollisionShape.CollisionPrimitive`, which CL9a removed.
 - **A fixture keeps a retired name.** `ClearanceBodyData`, deleted by CL9c,
   survives as a test typedef in
-  `motionkit/tests/clearance-validation/src/ClearanceBodyData.hx`.
+  `robotics/motionkit/tests/clearance-validation/src/ClearanceBodyData.hx`.

@@ -48,11 +48,11 @@ After importing, run:
 ```sh
 python3 tools/suppliers/audit.py
 python3 tools/suppliers/cad_library.py
-./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.cad-check.json
+./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.cad-check.json
 python3 tools/suppliers/validate_cad.py
 python3 tools/suppliers/profile_sections.py
 python3 tools/suppliers/coverage.py
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.toml
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.toml
 python3 tools/suppliers/coverage.py
 ```
 
@@ -89,7 +89,7 @@ and X runs across the slot. No STEP download is required.
 Run the focused native check after generating coverage:
 
 ```sh
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.slot-hardware.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.slot-hardware.json
 ```
 
 It validates all seven threaded models and recipe/BOM identities, then checks
@@ -161,7 +161,7 @@ supplier SKU or offer.
 
 ```sh
 python3 tools/suppliers/coverage.py
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.motor-mounts.json -- --supplier-cad
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.motor-mounts.json -- --supplier-cad
 ```
 
 The native check covers NEMA 17/23/34 geometry, both profile grids, assembly and
@@ -231,7 +231,7 @@ measured CAD; metadata retains the drawing values and discrepancies. Confirm
 the physical part before manufacturing mating plates from either source.
 
 ```sh
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.rbk-mounts.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.rbk-mounts.json
 ```
 
 The focused check compares connector planes and passage probes with the pinned
@@ -308,7 +308,7 @@ previous code-only behavior.
 Run the portable-profile checks without a supplier cache:
 
 ```sh
-./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.profile-recipes.json
+./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.profile-recipes.json
 ```
 
 They cover assembly and document reload, editable cut length, material and section
@@ -375,7 +375,7 @@ does not infer it from product names or price. Estimates retain their currency
 and tax basis per line and are not summed across currencies. Persist selections
 separately from the assembly. The helper reads the version-one procurement
 view and does not implement the later RFQ layer.
-The export contract is documented in [BOM_SCHEMA.md](../../machinekit/scripts/BOM_SCHEMA.md).
+The export contract is documented in [BOM_SCHEMA.md](../../manufacturing/machinekit/scripts/BOM_SCHEMA.md).
 
 The example also runs sourcing checks for optional selection, multiple suppliers,
 SKU-to-part mismatches, stock status, integer price calculations, defensive
@@ -395,7 +395,7 @@ Run the worked axis and its checks with:
 
 ```sh
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run \
-  --project machinekit/examples/supplier-fasteners/haxeon.sfu-axis.json -- --export-step
+  --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.sfu-axis.json -- --export-step
 ```
 
 This builds a 400 mm screw / 200 mm travel reference axis with RBK12-57, BF12,
@@ -413,7 +413,7 @@ assumed tapped depths remain explicit limits.
 The worked axis uses `OPENBUILDS-NEMA23-56`, a separate named motor variant.
 Its native analytic geometry is adapted from bd_warehouse's StepperMotor at
 revision `e6ae6e7bae74cb3a50cbde395930ba24a1051f88` (Apache-2.0; attribution and
-license in `machinekit/third-party/bd_warehouse`). It preserves the shaped housing,
+license in `manufacturing/machinekit/third-party/bd_warehouse`). It preserves the shaped housing,
 0.1 mm inset stack, end caps, 4.8 mm front flange and mounting ears, 5.1 mm
 clearance holes, pilot and D shaft. It does not drill cylindrical access channels
 through a generic motor body. The shaft tip is 20.6 mm from the mounting face;
@@ -446,7 +446,7 @@ top and mount connectors as the nominal drawing plus the sides and seals that dr
 omits. The geometry is the Matis-hosted HIWIN reference, dimensionally compatible
 with Vallder's HGH_15CA table; it is not presented as Vallder's own STEP file or
 a claim about the purchased item's manufacturer. Prepare it with
-`python3 machinekit/examples/linear-rail-reference/prepare.py` before generation.
+`python3 manufacturing/machinekit/examples/linear-rail-reference/prepare.py` before generation.
 It loads on demand from `cad/assets/<sha256>.step` under `MATERIA_HG_REFERENCE`, or `build/suppliers/vallder/hg-reference`
 below `MATERIA_ROOT`. No network download occurs while modeling.
 
@@ -454,7 +454,7 @@ Run the connection and legacy-persistence regressions with:
 
 ```sh
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run \
-  --project machinekit/examples/supplier-fasteners/haxeon.axis-connections.json
+  --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.axis-connections.json
 ```
 
 Detailed block clearance also requires the riser-to-base M6 heads to be recessed.
@@ -484,8 +484,8 @@ from the larger individual drawings. No 130G geometry is generated from that row
 python3 tools/suppliers/hzmotion.py --write-haxe
 python3 tools/suppliers/hzmotion.py --offline --check
 python3 -m unittest discover -s tools/suppliers/tests -p test_hzmotion.py
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion.json
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
 ```
 
 The importer pins and caches `Motor_Bracket.pdf` and `Ballscrew_support_unit.pdf`
@@ -507,7 +507,7 @@ STEP is the `hzmotion` drawing; its measured interfaces apply whichever drawing 
 change the part number. Set `MATERIA_HZMOTION_ROOT` to relocate the supplier cache. No KK body/adapter CAD link was listed on the
 public KK page, and EF12 has not yet been downloaded.
 
-Open `machinekit/examples/supplier-fasteners/materia.hzmotion.project.toml` in
+Open `manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.toml` in
 Materia. The default catalog entry shows editable model/revision/bearing-grade
 recipes. The axis entry shows a separate worked Leadshine Y-drive stack.
 The command-line preview also writes `catalog.mtrg` and `y-drive.mtrg` under
@@ -586,7 +586,7 @@ original interference, verify the installed stack and retain saved identities.
 Reproduce the raw cylindrical-face/bounds audit (no modeling-time network):
 
 ```sh
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion-cad.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-cad.json
 ```
 
 It writes `build/suppliers/hzmotion/cad/import-audit.json`. This verifies nominal
@@ -601,7 +601,7 @@ per-style/part completeness matrix. The initial snapshot has 90 wire-style
 entries, 25 gauge options, 467 housings and 52 contacts; selectors are not a
 compatibility matrix. Repeated style names and reported voltages are preserved.
 
-The [cable harness example](../../machinekit/examples/cable-harness/README.md)
+The [cable harness example](../../manufacturing/machinekit/examples/cable-harness/README.md)
 provides the commands, recipe schema, reviewed JST XH evidence, compatibility
 validator, BOM, connection schedule, nominal CAD and STEP checks. Its explicit
 unknowns prevent catalogue descriptions or assumed wire diameters from becoming

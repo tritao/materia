@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 ROOT=Path(__file__).resolve().parents[2]
 MANIFEST=Path(__file__).with_name('sfu-reference.json')
-TARGET=ROOT/'machinekit/haxe/src/machinekit/motion/SfuFamilyData.hx'
+TARGET=ROOT/'manufacturing/machinekit/haxe/src/machinekit/motion/SfuFamilyData.hx'
 def models():return json.loads(MANIFEST.read_text())['models']
 def generated():
     lines=['package machinekit.motion;',

@@ -19,7 +19,7 @@ haxeon_launch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(haxeon_launch)
 VIEWS = (
     ("socket", "see-inside", "machines/flexspline-hobber/build/socket-fixture/socket-fixture-assembled.mtrg"),
-    ("gripper", "jaw-detail", "machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg"),
+    ("gripper", "jaw-detail", "manufacturing/machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg"),
 )
 
 

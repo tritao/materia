@@ -31,7 +31,7 @@ are proposed pages; the [site map](#site-map) lists them.
 |---|---|---|
 | CONTRIBUTING.md | keep | DCO, licences, submodule rule. GitHub convention; links to `docs/contributing/` once it exists. |
 | README.md | keep | **Stale.** Pitches "a native application stack for 3D, CAD, simulation and editor software", which does not match `docs/README.md` ("design, simulate, plan and run machines"). Layout table lists 11 of 23 kits (no MachineKit, MotionKit siblings, CncKit, CamKit, StockKit, ...). Run/watch/live-reload section → `docs/guides/build-from-source.md`. |
-| TODO.md | deleted | Item 1 done; item 2 (queued-trajectory pause) is restated in `motionkit/README.md:115`. Move it to a MotionKit TODO. |
+| TODO.md | deleted | Item 1 done; item 2 (queued-trajectory pause) is restated in `robotics/motionkit/README.md:115`. Move it to a MotionKit TODO. |
 
 ## app
 
@@ -93,7 +93,7 @@ are proposed pages; the [site map](#site-map) lists them.
 
 | File | Tag | Notes |
 |---|---|---|
-| PLAN.md | deleted | Self-described "historical CNC roadmap"; every phase checked. Superseded by `cnckit/README.md` and `toolpathkit/docs/ADR-001-toolpath-ir.md`. |
+| PLAN.md | deleted | Self-described "historical CNC roadmap"; every phase checked. Superseded by `manufacturing/cnckit/README.md` and `manufacturing/toolpathkit/docs/ADR-001-toolpath-ir.md`. |
 | README.md | merge | G-code import/export → `docs/guides/gcode.md`; printer dialect → `docs/guides/printer-gcode.md`. |
 | tests/fixtures/README.md | internal | Fixture provenance. |
 
@@ -397,7 +397,7 @@ section; it does not copy them.
 | ARCHITECTURE.md | merge | 1,889 lines; object model and frame conventions → `concepts/execution/robot-runtime.md`, `concepts/foundations/conventions.md`; the rest stays as a contributor document (internal). |
 | CONSTRUCTION_ROADMAP.md | internal | Done roadmap (M0–M12). |
 | FOLLOWUP_PLAN.md | internal | Follow-ups to the roadmap. |
-| MOTION_ARCHITECTURE_GAP_MAP.md | deleted | Self-described "historical snapshot from before Lane A"; superseded by `runtime/DEVICE_PROTOCOL.md` and the completed IMPLEMENTATION_PLAN. Drop the reference in `motionkit/IMPLEMENTATION_PLAN.md`. |
+| MOTION_ARCHITECTURE_GAP_MAP.md | deleted | Self-described "historical snapshot from before Lane A"; superseded by `runtime/DEVICE_PROTOCOL.md` and the completed IMPLEMENTATION_PLAN. Drop the reference in `robotics/motionkit/IMPLEMENTATION_PLAN.md`. |
 | README.md | merge | 557 lines; package table stays; control snapshots/streams → `concepts/execution/robot-runtime.md`. |
 | RESTRUCTURE_PLAN.md | internal | Plan (R0–R6 done). |
 | TODO.md | internal | |
@@ -407,7 +407,7 @@ section; it does not copy them.
 | haxe/README.md | keep | 3-line package note; no H1 title. |
 | plans/HUMANOID.md | internal | Plan. |
 | plans/MIXED_SCENE.md | internal | Investigation. |
-| plans/PERCEPTION.md | internal | **Stale status:** "plan, not started", but `robotkit/autonomy/.../perception/` exists. |
+| plans/PERCEPTION.md | internal | **Stale status:** "plan, not started", but `robotics/robotkit/autonomy/.../perception/` exists. |
 | plans/SENSORKIT_CAMERA.md | internal | Spike decision. |
 | plans/TOOL_CHANGE.md | internal | Plan. |
 | robotd/README.md | keep | Executable README. |
@@ -526,7 +526,7 @@ in the Haxeon repo). "Workspace" means a test project in
 | simkit | unstable | 142 commits; native ctest; MuJoCo backend used by every Play; fidelity levels planned. |
 | stockkit | experimental | 55 commits; workspace tests; phase 7 (multi-axis) and tiling open. |
 | toolpathkit | experimental | 79 commits; workspace tests; NATIVE_PROGRAM_PLAN NP-D2 would change tool identity in the format. |
-| trajectorykit | experimental | 13 commits; new split from MotionKit/RobotKit; native tests in `trajectorykit/native/tests`. |
+| trajectorykit | experimental | 13 commits; new split from MotionKit/RobotKit; native tests in `robotics/trajectorykit/native/tests`. |
 | visionkit | experimental | 11 commits; only RobotKit autonomy uses it; plan status stale. |
 | haxeon-platform | unstable | 14 commits; every native app depends on it. |
 | haxeon-ui | unstable | 101 commits; 71 test files; the editor UI; moved from Materia's uikit recently. |

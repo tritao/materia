@@ -89,28 +89,28 @@ sit on the other side of a published interface, never a private hook. See
 | Platform | Haxeon | Compiler, HashLink runtime, `haxeon` CLI, packages | [`haxeon/`](../../../haxeon/README.md) |
 | Platform | NativeKit | Windows, surfaces, input, GPU | `haxeon/vendor/nativekit/` |
 | UI and scene | Haxeon UI | Layout, text, widgets, docking | [`haxeon/packages/ui/`](../../../haxeon/packages/ui/README.md) |
-| UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`scenekit/`](../../../scenekit/README.md) |
-| Shared data | ProjectKit | Scene artifacts, assembly records, units | [`projectkit/`](../../../projectkit/README.md) |
-| Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`cadkit/`](../../../cadkit/README.md) |
-| Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`machinekit/`](../../../machinekit/README.md) |
-| Modelling | CollisionKit | Collision world and distance queries over coal | [`collisionkit/`](../../../collisionkit/README.md) |
-| Modelling | GearKit | Gear geometry, tooth profiles, inspection | `gearkit/` |
-| Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`bimkit/`](../../../bimkit/README.md) |
-| Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`animkit/`](../../../animkit/README.md), [`humankit/`](../../../humankit/README.md) |
-| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`kinematicskit/`](../../../kinematicskit/README.md) |
-| Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`motionkit/`](../../../motionkit/README.md) |
-| Motion | TrajectoryKit | Joint polynomials and immutable execution plans | [`trajectorykit/`](../../../trajectorykit/README.md) |
-| Process | ProcessKit | Work surfaces, process paths, welding, finishing, screwdriving skills | [`processkit/`](../../../processkit/README.md) |
-| Process | ToolpathKit | The machining path format shared by CAM, CNC and stock | [`toolpathkit/`](../../../toolpathkit/README.md) |
-| Process | CamKit | Toolpaths from geometry: 2.5D milling, slicing, hobbing | [`camkit/`](../../../camkit/README.md) |
-| Process | CncKit | LinuxCNC G-code in and out | [`cnckit/`](../../../cnckit/README.md) |
-| Process | StockKit | Material-removal simulation on a tri-dexel stock | [`stockkit/`](../../../stockkit/README.md) |
-| Process | ManufacturingKit | Sheet-stock planning and cut records; tooling contracts | [`manufacturingkit/`](../../../manufacturingkit/README.md) |
-| Execution | SimKit | Simulation sessions; MuJoCo backend | [`simkit/`](../../../simkit/README.md) |
-| Execution | SensorKit | Sensor scheduling and measurement models | [`sensorkit/`](../../../sensorkit/README.md) |
-| Execution | RobotKit | Robot model, runtime, device protocol, `robotd`, autonomy | [`robotkit/`](../../../robotkit/README.md) |
-| Execution | VisionKit | Camera geometry over OpenCV | [`visionkit/`](../../../visionkit/README.md) |
-| Execution | AutomationKit | Facilities, missions, fleets, traffic | [`automationkit/`](../../../automationkit/README.md) |
+| UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`core/scenekit/`](../../../core/scenekit/README.md) |
+| Shared data | ProjectKit | Scene artifacts, assembly records, units | [`core/projectkit/`](../../../core/projectkit/README.md) |
+| Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`core/cadkit/`](../../../core/cadkit/README.md) |
+| Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machinekit/`](../../../manufacturing/machinekit/README.md) |
+| Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
+| Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
+| Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bimkit/`](../../../aec/bimkit/README.md) |
+| Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/animkit/`](../../../sim/animkit/README.md), [`sim/humankit/`](../../../sim/humankit/README.md) |
+| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`robotics/kinematicskit/`](../../../robotics/kinematicskit/README.md) |
+| Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`robotics/motionkit/`](../../../robotics/motionkit/README.md) |
+| Motion | TrajectoryKit | Joint polynomials and immutable execution plans | [`robotics/trajectorykit/`](../../../robotics/trajectorykit/README.md) |
+| Process | ProcessKit | Work surfaces, process paths, welding, finishing, screwdriving skills | [`robotics/processkit/`](../../../robotics/processkit/README.md) |
+| Process | ToolpathKit | The machining path format shared by CAM, CNC and stock | [`manufacturing/toolpathkit/`](../../../manufacturing/toolpathkit/README.md) |
+| Process | CamKit | Toolpaths from geometry: 2.5D milling, slicing, hobbing | [`manufacturing/camkit/`](../../../manufacturing/camkit/README.md) |
+| Process | CncKit | LinuxCNC G-code in and out | [`manufacturing/cnckit/`](../../../manufacturing/cnckit/README.md) |
+| Process | StockKit | Material-removal simulation on a tri-dexel stock | [`manufacturing/stockkit/`](../../../manufacturing/stockkit/README.md) |
+| Process | ManufacturingKit | Sheet-stock planning and cut records; tooling contracts | [`manufacturing/manufacturingkit/`](../../../manufacturing/manufacturingkit/README.md) |
+| Execution | SimKit | Simulation sessions; MuJoCo backend | [`sim/simkit/`](../../../sim/simkit/README.md) |
+| Execution | SensorKit | Sensor scheduling and measurement models | [`robotics/sensorkit/`](../../../robotics/sensorkit/README.md) |
+| Execution | RobotKit | Robot model, runtime, device protocol, `robotd`, autonomy | [`robotics/robotkit/`](../../../robotics/robotkit/README.md) |
+| Execution | VisionKit | Camera geometry over OpenCV | [`robotics/visionkit/`](../../../robotics/visionkit/README.md) |
+| Execution | AutomationKit | Facilities, missions, fleets, traffic | [`robotics/automationkit/`](../../../robotics/automationkit/README.md) |
 | Editor | App | The editor, desktop and web | [`app/`](../../../app/README.md) |
 
 The groups are a reading aid, not strict layers inside the domain: motion
@@ -120,7 +120,7 @@ packages depend on KinematicsKit, CollisionKit and VisionKit.
 Three things do not follow the "one language" rule, by design. The native
 cores are C and C++ (CadKit's core, StockKit's core, the trajectory core,
 the runtime). The reference controller's device core
-(`robotkit/device_protocol`) is Rust, so it can run on a microcontroller.
+(`robotics/robotkit/device_protocol`) is Rust, so it can run on a microcontroller.
 And machines can be written as Haxe code or edited as CAD documents; both
 produce the same assembly.
 
@@ -171,8 +171,8 @@ produce the same assembly.
   rig types now live in `haxeon/packages/animation`; the root README still
   describes AnimKit as glTF import above ozz-animation (`README.md:27`).
 - **SensorKit is not wired into the editor.** No package depends on it; only
-  RobotKit's tests reach `sensorkit/sensor_io` by source path
-  (`robotkit/tests/haxeon.toml:9`).
+  RobotKit's tests reach `robotics/sensorkit/sensor_io` by source path
+  (`robotics/robotkit/tests/haxeon.toml:9`).
 - **ManufacturingKit sits below CadKit.** CadKit's sheet-metal blanks use
-  `materia.sheet` (`cadkit/haxeon.toml:17`), so a process-side kit is a
+  `materia.sheet` (`core/cadkit/haxeon.toml:17`), so a process-side kit is a
   dependency of the CAD layer.

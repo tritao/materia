@@ -16,7 +16,7 @@ Where this page and a `LICENSE` file disagree, the `LICENSE` file wins.
 |---|---|
 | Code in this repository and in Haxeon (compiler, runtime, packages) | [Apache-2.0](../../LICENSE) |
 | NativeKit (windows, input, GPU, audio), a Haxeon submodule | Apache-2.0 |
-| Machine designs in `machinekit/examples/` and their generated outputs (BOMs, cut lists, drawings, weld sequences) | Apache-2.0, the same as the code |
+| Machine designs in `manufacturing/machinekit/examples/` and their generated outputs (BOMs, cut lists, drawings, weld sequences) | Apache-2.0, the same as the code |
 | Documentation in `docs/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Apache-2.0 lets you use, change and sell what you build with Materia,
@@ -70,7 +70,7 @@ licences the repository records today.
 
 MuJoCo's own dependencies (libccd, lodepng, MarchingCubeCpp, miniz, qhull,
 tinyobjloader, tinyxml2) are vendored with their licence files under
-`simkit/vendor/mujoco-deps/`. NativeKit's text, audio and networking libraries
+`sim/simkit/vendor/mujoco-deps/`. NativeKit's text, audio and networking libraries
 are submodules of NativeKit with their own licences. Neither group has been
 added to a single inventory yet.
 
@@ -124,10 +124,10 @@ Product names and a trademark policy are not decided yet.
 <!--
 Sources: docs/OPEN_CORE.md; LICENSE, NOTICE, CONTRIBUTING.md; haxeon/LICENSE;
 haxeon/vendor/nativekit/LICENSE (Apache-2.0, nativekit 2489d27f);
-cadkit/third_party/occt/README.md and OCCT_LGPL_EXCEPTION.txt; cadkit/README.md
-(OCCT V8_0_1); motionkit/native/THIRD_PARTY.md; kinematicskit/native/THIRD_PARTY.md;
-collisionkit/native/THIRD_PARTY.md; visionkit/native/THIRD_PARTY.md;
-haxeon/packages/animation/native/THIRD_PARTY.md; simkit/vendor/mujoco/LICENSE;
-robotkit/vendor/mcap/LICENSE, robotkit/vendor/lz4/LICENSE and robotkit/CMakeLists.txt;
+core/cadkit/third_party/occt/README.md and OCCT_LGPL_EXCEPTION.txt; core/cadkit/README.md
+(OCCT V8_0_1); robotics/motionkit/native/THIRD_PARTY.md; robotics/kinematicskit/native/THIRD_PARTY.md;
+core/collisionkit/native/THIRD_PARTY.md; robotics/visionkit/native/THIRD_PARTY.md;
+haxeon/packages/animation/native/THIRD_PARTY.md; sim/simkit/vendor/mujoco/LICENSE;
+robotics/robotkit/vendor/mcap/LICENSE, robotics/robotkit/vendor/lz4/LICENSE and robotics/robotkit/CMakeLists.txt;
 .gitmodules.
 -->

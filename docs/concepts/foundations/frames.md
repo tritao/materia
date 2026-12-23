@@ -129,7 +129,7 @@ silently trusted one.
 | Static frame trees | `FrameTree3`, `FrameTransform3` (RobotKit); `FrameTree2` for planar localization; `BimFrameBridge` |
 | Tool frames | `robotkit.tool.Tool` (`flange_T_tcp`), `EndEffectorBridge`; scene tools' `contact` (`SceneArtifactRobotTool`) |
 | Work frames | `KinematicGroup.workFrame` (RobotKit); `WorkSurface`, `ToolpathPoint.work_T_tcp` (ProcessKit); `Setup.workOrigin`, `ToolpathFrame` (ToolpathKit) |
-| Definition of the joint-frame convention | `robotkit/ARCHITECTURE.md` (Joint-frame convention) |
+| Definition of the joint-frame convention | `robotics/robotkit/ARCHITECTURE.md` (Joint-frame convention) |
 
 The three transform types use the same formulas, so a model compiled from an
 assembly and one compiled from a robot give the same poses; they differ in
@@ -164,23 +164,23 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
 
 - **Three spellings of `A_T_B` in code.** `FrameTransform3.parent_T_child`,
   `WorkSurface.frame_T_surface` and `ToolpathPoint.work_T_tcp` use the
-  underscored form; `Tool.flangeTTcp` (`robotkit/core/haxe/robotkit/tool/Tool.hx:15`)
+  underscored form; `Tool.flangeTTcp` (`robotics/robotkit/core/haxe/robotkit/tool/Tool.hx:15`)
   and `KinematicModel.jointParentTJoint` / `jointJointTChild`
-  (`kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
-- **Many pose types despite "one 3D pose type".** `robotkit/CONSTRUCTION_ROADMAP.md:67`
+  (`robotics/kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
+- **Many pose types despite "one 3D pose type".** `robotics/robotkit/CONSTRUCTION_ROADMAP.md:67`
   asks for `Transform3` only, but `motionkit.kinematics.Pose3`,
   `visionkit.Pose3` and `robotkit.mobile.Pose3` also exist, alongside
   `AssemblyFrame` and `kinematicskit.Transform`.
 - **Connector approach axis differs by origin.** MachineKit connectors put
-  faces and axes on +Y (`machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);
+  faces and axes on +Y (`manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);
   CadKit geometric connectors put the feature direction on +Z
-  (`cadkit/haxe/src/cadkit/parametric/GeometricConnectors.hx:44`) and editor
+  (`core/cadkit/haxe/src/cadkit/parametric/GeometricConnectors.hx:44`) and editor
   mates use axis +Z (`app/src/ProjectDocumentSession.hx:668`). Each record
   states its axis, so this works, but the default is not one convention.
 - **Two routes to a tool frame, only one converts.** `EndEffectorBridge`
   turns a MachineKit +Y connector into a RobotKit +Z tool frame
   (`EndEffectorFrames.approachYToZ`,
-  `machinekit/haxe/src/machinekit/robotics/EndEffectorFrames.hx:11`); the
+  `manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorFrames.hx:11`); the
   editor's `AssemblyRobotBuilder.add`'s `mountFrame` (`app/src/AssemblyRobotBuilder.hx:366`) uses the
   contact connector's frame unchanged.
 - **Hard-coded millimetres at some frame seams.** `EndEffectorFrames.toMetres`
@@ -189,10 +189,10 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   the conversion reads `metresPerUnit`.
 - **Row-major rotation matrices.** `AssemblyFrames.fromRotationMatrix` and
   `toRotationMatrix` take and return row-major 3×3 matrices
-  (`projectkit/src/materia/assembly/AssemblyFrames.hx:21`), against the
+  (`core/projectkit/src/materia/assembly/AssemblyFrames.hx:21`), against the
   column-major convention.
 - **Work coordinates cannot rotate.** `Setup.workOrigin` is a translation only
-  (`toolpathkit/haxe/toolpathkit/setup/Setup.hx:9`), so a rotated fixture or
+  (`manufacturing/toolpathkit/haxe/toolpathkit/setup/Setup.hx:9`), so a rotated fixture or
   a tilted setup has no representation in a toolpath program.
 - **Static and moving frames do not meet.** `FrameTree3` is used by BIM and
   ProcessKit only; no code registers a robot's link or tool frames into it, so

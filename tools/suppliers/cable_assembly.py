@@ -13,7 +13,7 @@ from lcsccable import write_json
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name('lcsccable-reference.json')
-EXAMPLE = ROOT / 'machinekit/examples/cable-harness/xh-two-wire.json'
+EXAMPLE = ROOT / 'manufacturing/machinekit/examples/cable-harness/xh-two-wire.json'
 
 
 def positive(value, name, zero=False):

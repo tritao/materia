@@ -40,7 +40,8 @@ class HobberMoldPreview {
       >= 0 ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
     var foundation = foundation(casting);
     var document = HobberMoldSetup.document(foundation, casting), cwd = std.fs.Files.workingDirectory().toString();
-    var root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machines/flexspline-hobber" : cwd;
+    var root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
+      ? cwd + "/machines/flexspline-hobber" : cwd;
     CastingShopExport.write(document,
       HobberMoldSetup.options(document.input),
       foundation,

@@ -177,7 +177,7 @@ class WorkerDemoTests {
     if (cleanedWorker == null
       || cleanedWorker.zones.indexOf("missing-zone") >= 0) throw "Dangling zone remained selected";
     try editor.scene.setWorkerData("worker-demo",
-      {asset: "animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
+      {asset: "sim/animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
       throw 'Bad asset edit failed: $error';
     var failedPreview = scene.snapshot();
     var failedPreviewNodes = failedPreview.nodeCount();

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 ROOT=Path(__file__).resolve().parents[2]
 MANIFEST=Path(__file__).with_name('support-reference.json')
-TARGET=ROOT/'machinekit/haxe/src/machinekit/motion/VallderSupportData.hx'
+TARGET=ROOT/'manufacturing/machinekit/haxe/src/machinekit/motion/VallderSupportData.hx'
 
 def models():return json.loads(MANIFEST.read_text())['models']
 

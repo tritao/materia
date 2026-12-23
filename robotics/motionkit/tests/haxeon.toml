@@ -1,0 +1,24 @@
+version = 1
+entry = "MotionKitBootstrapTests"
+sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "../../processkit/tests/src", "../../../manufacturing/machinekit/examples/corexy", "../../robotkit/tests/support", "../../../manufacturing/machinekit/examples/sheet-router/fem/contour-sampler"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "motionkit-tests"
+
+[dependencies]
+cadbridge = { workspace = true }
+collisionkit-native = { workspace = true }
+haxeon-platform = { workspace = true }
+machinekit = { workspace = true }
+machinekit-motion = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+robotkit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+
+[native]
+cmake = { target = "robotd_native", inputs = ["../../robotkit/robotd/native/CMakeLists.txt", "../../robotkit/CMakeLists.txt", "../../robotkit/runtime/CMakeLists.txt", "../../robotkit/runtime/include/robotkit_runtime.h", "../../robotkit/runtime/include/robotkit_runtime.hpp", "../../robotkit/runtime/include/robotkit_simkit.h", "../../robotkit/runtime/src/runtime.cpp", "../../robotkit/device_protocol/src/scheduled_core.rs", "../native/CMakeLists.txt", "../native/include/motionkit.h", "../../trajectorykit/native/src/trajectory.cpp", "../../trajectorykit/native/src/validation.cpp", "../../trajectorykit/native/CMakeLists.txt", "../../trajectorykit/native/include/trajectory_core.h", "../../trajectorykit/native/include/trajectory_core.hpp", "../native/src", "../native/vendor/ruckig/CMakeLists.txt", "../native/vendor/toppra/cpp/CMakeLists.txt", "../../../haxeon/vendor/nativekit/CMakeLists.txt", "../../../sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../robotkit/robotd/native" }

@@ -18,8 +18,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "app/examples/worker-rack-to-table.materia"
 OUTPUT = ROOT / "app/examples/worker-gallery.materia"
-BUNDLED = "animkit/assets/quaternius/worker-ual.glb"
-LIBRARY = "animkit/assets/quaternius-ual/ual-work.glb"
+BUNDLED = "sim/animkit/assets/quaternius/worker-ual.glb"
+LIBRARY = "sim/animkit/assets/quaternius-ual/ual-work.glb"
 SPACING = 6.0
 
 # name, character, top height, top size, kind

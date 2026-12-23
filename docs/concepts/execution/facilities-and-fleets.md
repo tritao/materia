@@ -124,11 +124,11 @@ releases the route when the task ends.
 | Tasks | `materia.automation.task`: `Task`, `TaskKind`, `Transport`, `Pick`, `Place`, `Charge` |
 | Missions | `materia.automation.mission`: `Mission`, `MissionStatus`, `MissionExecutor`, `MissionExecutionStatus`, `TaskSkillFactory` |
 | Fleet and traffic | `materia.automation.fleet`: `Fleet`, `FleetAssignment`, `Dispatcher`, `TrafficManager`, `TrafficSpeedZone` |
-| The skill interface | `robotkit.skill.Skill`, `SkillRunner` (`robotkit/core`) |
-| Mobile and handling skills | `robotkit.skill`: `FollowPath`, `GoTo`, `Dock`, `Charge`, `PickPallet`, `PlacePallet`, `HandlePart` (`robotkit/autonomy`) |
+| The skill interface | `robotkit.skill.Skill`, `SkillRunner` (`robotics/robotkit/core`) |
+| Mobile and handling skills | `robotkit.skill`: `FollowPath`, `GoTo`, `Dock`, `Charge`, `PickPallet`, `PlacePallet`, `HandlePart` (`robotics/robotkit/autonomy`) |
 | Process skills | `processkit.skill`: welding, finishing, scanning, earthwork |
-| People on the floor | `humankit/facility`: walks and fetch jobs along facility routes |
-| Tests | `automationkit/tests` (simulated transport mission, recorded and replayed through MCAP); `robotkit/tests/integration` (`WorldTcpIntegration`: the same mission through `robotd`) |
+| People on the floor | `sim/humankit/facility`: walks and fetch jobs along facility routes |
+| Tests | `robotics/automationkit/tests` (simulated transport mission, recorded and replayed through MCAP); `robotics/robotkit/tests/integration` (`WorldTcpIntegration`: the same mission through `robotd`) |
 
 What exists today: the data model, routing, dispatch, traffic reservations and
 the executor, all in code and tested headless. A facility is built in code;

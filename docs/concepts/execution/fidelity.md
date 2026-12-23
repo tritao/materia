@@ -8,7 +8,7 @@ status: draft
 
 > **Planned, not implemented.** Today every simulation in Materia runs at full
 > physical detail. This page describes the level model the project has adopted
-> (`simkit/plans/FIDELITY.md`, steps SF0–SF6) so that pages, tests and results
+> (`sim/simkit/plans/FIDELITY.md`, steps SF0–SF6) so that pages, tests and results
 > can already use the same words.
 
 ## The problem

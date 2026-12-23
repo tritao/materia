@@ -18,7 +18,7 @@ import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
 /**
- * Mixed-scene safety (robotkit/plans/MIXED_SCENE.md): a UR-class arm, an XYZ
+ * Mixed-scene safety (robotics/robotkit/plans/MIXED_SCENE.md): a UR-class arm, an XYZ
  * CNC gantry and an imported floating-base humanoid (Unitree G1 from
  * fetch-g1.sh) share one MuJoCo session.
  *

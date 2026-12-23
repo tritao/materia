@@ -27,7 +27,8 @@ PROCURED = re.compile(r'\.procured\s*\(')
 CONSTRUCTS = re.compile(r'\bnew\s+([A-Z]\w*)\s*\(')
 CLASS = re.compile(r'^\s*(?:@:\w+(?:\([^)]*\))?\s+)*(?:(?:final|abstract|private)\s+)*class\s+(\w+)(?:<[^>]*>)?(?:\s+extends\s+([\w.]+))?',
   re.MULTILINE)
-EXCLUDED_TOP = {'cadkit', 'haxeon', 'build', 'docs'}
+EXCLUDED_TOP = {'haxeon', 'build', 'docs'}
+EXCLUDED_PREFIXES = ('core/cadkit/',)
 # Test fixtures stand in for parts; they move to recordings when touched. Checks beside an example are tests too.
 EXCLUDED_PARTS = {'build', 'out', 'vendor', 'node_modules', '.git', 'tests'}
 CHECKS = re.compile(r'(?:Checks|Tests)\.hx$')
@@ -36,7 +37,7 @@ CHECKS = re.compile(r'(?:Checks|Tests)\.hx$')
 def sources():
     for path in sorted(ROOT.rglob('*.hx')):
         relative = path.relative_to(ROOT)
-        if relative.parts[0] in EXCLUDED_TOP or EXCLUDED_PARTS & set(relative.parts) or CHECKS.search(relative.name):
+        if relative.parts[0] in EXCLUDED_TOP or relative.as_posix().startswith(EXCLUDED_PREFIXES) or EXCLUDED_PARTS & set(relative.parts) or CHECKS.search(relative.name):
             continue
         yield relative.as_posix(), path.read_text(errors='ignore')
 

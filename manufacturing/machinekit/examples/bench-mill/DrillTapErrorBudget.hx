@@ -1,0 +1,174 @@
+import machinekit.transmission.ValueBasis;
+
+/** One error contribution, micrometres. `compensable`: the controller can map it out (pitch or thermal tables). */
+typedef BudgetTerm = {name:String, microns:Float, basis:ValueBasis, source:String, compensable:Bool};
+
+/** DT10 error budget for the drill-tap configuration (DRILL_TAP_PLAN.md DT10): each target's contributors, from the model
+ * where it gives them (travels, screw stiffness, feature radii and depths) and from labelled assumptions otherwise.
+ * Static structure, modes and the spindle's thermal map wait for the FEM and measurements; this budget names what limits
+ * each target so those studies know what to resolve.
+ */
+class DrillTapErrorBudget {
+  public static inline var SCREW = "BSC-AAM-SFSR-032-32";
+  static inline var STEEL_EXPANSION:Float = 11.7e-6;
+  /** Screw temperature left after warm-up without a thermal model, K. */
+  static inline var THERMAL_RESIDUAL:Float = 1.0;
+  /** Lead variation within one revolution for C5 (JIS B 1192); pitch tables remove it only at spacing ≤ lead/8. */
+  static inline var C5_VARIATION:Float = 8;
+  static inline var SERVO_REPEATABILITY:Float = 1.0;
+  static inline var SPINDLE_RUNOUT:Float = 2.0;
+  /** Z travel squareness to the table, µm per 300 mm (alignment target). */
+  static inline var SQUARENESS:Float = 10;
+  static inline var GUIDE_STRAIGHTNESS:Float = 3.0;
+  static inline var BORING_FORCE:Float = 20;
+  static inline var BORING_BAR:Float = 32;
+  static inline var SETTER_REPEATABILITY:Float = 1.0;
+
+  static var assertions = 0;
+
+  static function check(ok:Bool, label:String):Void {
+    assertions++;
+    if (!ok) throw label;
+  }
+
+  static function term(name:String, microns:Float, basis:ValueBasis, source:String, compensable:Bool = false):BudgetTerm
+    return {name: name, microns: microns, basis: basis, source: source, compensable: compensable};
+
+  static function rss(terms:Array<BudgetTerm>):Float {
+    var sum = 0.0;
+    for (t in terms) if (!t.compensable) sum += t.microns * t.microns;
+    return Math.sqrt(sum);
+  }
+
+  static function worst(terms:Array<BudgetTerm>):Float {
+    var sum = 0.0;
+    for (t in terms) if (!t.compensable) sum += t.microns;
+    return sum;
+  }
+
+  static function largest(terms:Array<BudgetTerm>):BudgetTerm {
+    var best = terms[0];
+    for (t in terms) if (!t.compensable && (best.compensable || t.microns > best.microns)) best = t;
+    return best;
+  }
+
+  public static function main():Void {
+    var l = new DrillTapLayout(),
+      c = l.capacity,
+      housing = l.housing,
+      spans = DrillTapAxisSizing.spans(DrillTapStudy.build(l));
+    var arcsec = Math.PI / 648000,
+      index = l.indexer.number("indexAccuracy"),
+      repeat = l.indexer.number("repeatability");
+    var shoulder = housing.feature("bearing-shoulder"), front = housing.feature("front-face");
+    var stack = front.entry.z - (shoulder.entry.z - shoulder.depth());
+    var socket = housing.feature("link-socket"), socketRadius = socket.diameter() / 2;
+    var socketFloor = socket.entry.y - socket.approach.y * socket.depth(),
+      socketFromA = Math.abs(socketFloor - ReferenceHousing.BAR_CENTRE.y);
+    var zStroke = c.zTravel + l.toolChangeHeight;
+    var budgets:Array<{target:String, limit:Float, terms:Array<BudgetTerm>}> = [];
+
+    // Positioning after pitch compensation, per axis: thermal growth of the screw is the floor without a thermal model.
+    for (axis in [{name: "X", travel: c.xTravel}, {name: "Y", travel: c.yTravel}, {name: "Z", travel: zStroke}])
+      budgets.push({
+        target: 'positioning ${axis.name}', limit: 5, terms: [
+          term("lead variation within a turn (C5)", C5_VARIATION, Catalog,
+            "JIS B 1192 C5; pitch table at ≤ lead/8 spacing removes it", true),
+          term("screw growth over travel at " + THERMAL_RESIDUAL + " K",
+            axis.travel * STEEL_EXPANSION * THERMAL_RESIDUAL * 1000, Derived,
+            "travel x steel expansion; no thermal model"),
+          term("servo and friction repeatability", SERVO_REPEATABILITY, Assumed,
+            "Leadshine 23-bit encoder; stick-slip allowance")
+        ]
+      });
+    budgets.push({
+      target: "repeatability (any axis)",
+      limit: 3,
+      terms: [
+        term("servo and friction repeatability", SERVO_REPEATABILITY, Assumed,
+          "Leadshine 23-bit encoder; stick-slip allowance"),
+        term("short-term screw temperature drift (0.2 K)", zStroke * STEEL_EXPANSION * 0.2 * 1000, Derived,
+          "between repeats")
+      ]
+    });
+
+    // Bore coaxiality: the Op 1 stack is bored at one index in one clamping, down the bore depth.
+    var bar = Math.PI * Math.pow(BORING_BAR, 4) / 64, reach = l.tooling.get("T12").stickout;
+    var boringDeflection = BORING_FORCE * Math.pow(reach, 3) / (3 * 200000 * bar) * 1000;
+    budgets.push({
+      target: "bore coaxiality (Ø0.01 over the stack)",
+      limit: 10,
+      terms: [
+        term("spindle radial runout", SPINDLE_RUNOUT, Assumed, "BT30 cartridge purchase target"),
+        term('Z squareness over the ${Math.round(stack * 10) / 10} mm stack', SQUARENESS * stack / 300, Derived,
+          "alignment target per 300 mm"),
+        term("Z guide straightness over the stack", GUIDE_STRAIGHTNESS, Assumed, "HG25 H class, short stroke"),
+        term("fine-boring bar deflection", boringDeflection, Derived,
+          'Ø$BORING_BAR bar, ${reach} mm reach, $BORING_FORCE N'),
+        term("screw stiffness under the boring force", BORING_FORCE / DrillTapAxisSizing.axialStiffness(SCREW, spans.x),
+          Derived,
+          'SFS 31x32 shaft over the placed ${Math.round(spans.x)} mm X span, and nut')
+      ]
+    });
+
+    // Socket position (39 ± 0.05 from datum A): cut at index 90 against the bore datum cut at index 0.
+    budgets.push({
+      target: "socket floor position (±0.05)",
+      limit: 50,
+      terms: [
+        term("4th-axis indexing at the socket", index * socketFromA * 1000, Assumed,
+          '${Math.round(index / arcsec)}" at ${Math.round(socketFromA * 10) / 10} mm'),
+        term("Z positioning", Math.sqrt(Math.pow(C5_VARIATION, 2) + Math.pow(zStroke * STEEL_EXPANSION * 1000, 2)),
+          Derived, "uncompensated C5 and 1 K"),
+        term("tool length setting", SETTER_REPEATABILITY, Assumed, "tool setter repeatability")
+      ]
+    });
+    budgets.push({
+      target: "socket squareness to A (0.02)",
+      limit: 20,
+      terms: [
+        term("4th-axis indexing across the socket", index * 2 * socketRadius * 1000, Assumed, "index error across Ø58"),
+        term("4th-axis repeatability across the socket", repeat * 2 * socketRadius * 1000, Assumed, "worm indexer"),
+        term("A axis tram to X travel", SQUARENESS * 2 * socketRadius / 300, Derived, "alignment target per 300 mm")
+      ]
+    });
+
+    var rows:Array<Dynamic> = [];
+    for (b in budgets) {
+      var r = rss(b.terms), w = worst(b.terms), limit = largest(b.terms);
+      var verdict = r <= b.limit
+        ? (w <= b.limit ? "meets it worst-case" : "meets it statistically") : 'limited by ${limit.name}';
+      rows.push({
+        target: b.target,
+        limitMicrons: b.limit,
+        rssMicrons: r,
+        worstMicrons: w,
+        verdict: verdict,
+        terms: b.terms
+      });
+      println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
+    }
+    function row(prefix:String):Dynamic {
+      for (r in rows) if (r.target.startsWith(prefix)) return r;
+      throw 'No budget $prefix';
+    }
+    // Acceptance: the bore targets are met; where a target is not, the budget names the limit.
+    for (prefix in ["bore coaxiality", "socket floor", "socket squareness", "repeatability"])
+      check(row(prefix).rssMicrons <= row(prefix).limitMicrons, '$prefix meets its target');
+    for (r in rows) check(r.rssMicrons <= r.limitMicrons || r.verdict.startsWith("limited by"),
+      '${r.target} names its limit');
+    // The DT0 setup sheet gives the shoulder at 62.5 mm from the stock face, which sits above the faced front.
+    var stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;
+    check(Math.abs(stack + stockTop - front.entry.z - 62.5) < 1e-9,
+      "Bore stack depth agrees with the setup sheet: " + stack);
+    var dir = std.process.Environment.variable("MATERIA_ROOT")
+      + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
+    std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.writeText(dir + "/error-budget.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      status: "DT10 analytical budget; FEM compliance, modes and measured thermal map pending",
+      screw: SCREW,
+      budgets: rows
+    }), "  ")).unwrap();
+    println('Drill-tap error budget: $assertions assertions');
+  }
+}

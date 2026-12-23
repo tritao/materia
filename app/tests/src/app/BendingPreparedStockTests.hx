@@ -11,7 +11,8 @@ class BendingPreparedStockTests {
     var args = Environment.arguments();
     var generated = args.length > 0
       ? new ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
-      : MateriaProjectRunner.loadProject(root + "/machinekit/examples/press-brake/materia.cell.project.toml");
+      : MateriaProjectRunner.loadProject(root
+      + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.toml");
     run(root, generated);
   }
 
@@ -20,7 +21,8 @@ class BendingPreparedStockTests {
     var simulation = new ApplicationSimulation(new robotkit.world.RobotWorld());
     var prepared:Null<ApplicationSimulation> = null;
     try {
-      project.openGeneratedProject(generated, root + "/machinekit/examples/press-brake/materia.cell.project.toml");
+      project.openGeneratedProject(generated,
+        root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.toml");
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       var job = new SimulationBuildJob(simulation, project.sensors, project.scene, project);
       while (!job.isFinished()) Clock.sleep(0.005);

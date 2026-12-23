@@ -160,19 +160,19 @@ temporarily widened to a stated finite limit, never switched off.
 - **Two Cartesian mappings for one gantry.** Missions plan a gantry through a
   `Manipulator` and IK over its joints (`app/src/MissionPlayer.hx`), while CNC
   plans it through a `MotionSystem` and `AxisKinematics`
-  (`toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx`). The picker builds a `MotionSystem` only for
+  (`manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx`). The picker builds a `MotionSystem` only for
   homing.
 - **Explicit axis mappings are "deprecated" but used.** `MotionAxisBlueprint`
   marks authored scales and offsets as deprecated
-  (`motionkit/haxe/motionkit/axis/MotionAxisBlueprint.hx`), yet
+  (`robotics/motionkit/haxe/motionkit/axis/MotionAxisBlueprint.hx`), yet
   `CncProgramPlayer`, `MissionPlayer.configureHoming` and
   `PrintingMotionBinding` all pass them.
 - **Follower expansion depends on home switches.** `MotionSystem` runs
   `MotionAxisCouplings.expand`/`derived` only when the model has home
-  switches (`motionkit/robot/haxe/motionkit/robot/MotionSystem.hx`, the
+  switches (`robotics/motionkit/robot/haxe/motionkit/robot/MotionSystem.hx`, the
   `hasHomes` test); without them the view relies on the blueprint's own
   mapping.
-- **Stale plan and README text.** `motionkit/plans/LANE_D_REDUNDANCY_SERVO.md`
+- **Stale plan and README text.** `robotics/motionkit/plans/LANE_D_REDUNDANCY_SERVO.md`
   still calls itself a stub "not yet scheduled" and names `CoordinatedGroup`
   and `CoordinatedKinematics`, which no longer exist (their work frame lives
   in `KinematicGroup`). The MotionKit README still describes software homing

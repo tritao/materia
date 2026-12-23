@@ -192,7 +192,7 @@ def main():
     gallery = editor.report()
     assert sum(item['type'] == 'human-worker' for item in gallery['objects']) == 6, 'Worker gallery was not loaded'
     assert gallery['simulationRunning'] and not gallery['simulationError'], 'Worker example did not start'
-    assert page.evaluate('materia.nativeAssets["/animkit/assets/quaternius-ual/ual-work.glb"]') > 4000000, 'Native asset was not staged'
+    assert page.evaluate('materia.nativeAssets["/sim/animkit/assets/quaternius-ual/ual-work.glb"]') > 4000000, 'Native asset was not staged'
     async_js('materia.filesSettled()')
     print('reload', flush=True)
     page.command('Page.reload')

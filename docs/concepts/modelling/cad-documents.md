@@ -148,7 +148,7 @@ meshes never enter the file, and a file of another schema version is rejected.
 
 | Piece | Where |
 |---|---|
-| Core C ABI over OCCT | `cadkit/core/include/cadkit.h`, `cadkit/core/src` |
+| Core C ABI over OCCT | `core/cadkit/core/include/cadkit.h`, `core/cadkit/core/src` |
 | Haxe wrappers | `cadkit.Shape`, `Operation`, `Face`, `Edge`, `ElementNames` |
 | Immediate modelling | `cadkit.modeling`: `Part`, `Sketch`, `Plane`, `BuildPart`, `Selection` (the kernel features evaluate with; frozen for new parts, `tools/check-immediate-geometry.py`) |
 | Document graph | `cadkit.parametric`: `Document`, `Feature`, `Parameter`, `NamedParameter`, `ParameterExpression` |
@@ -164,7 +164,7 @@ meshes never enter the file, and a file of another schema version is rejected.
 | Saving | `DocumentCodec` |
 | Editor | `CadDocumentSession`, `CadSketchEditSession` (`app/src`) |
 
-See the [CadKit README](../../../cadkit/README.md) for building the core and
+See the [CadKit README](../../../core/cadkit/README.md) for building the core and
 its prebuilt OCCT.
 
 ## What it isn't
@@ -194,12 +194,12 @@ its prebuilt OCCT.
 
 - **`ARCHITECTURE.md` describes a schema migration that no longer exists.** It
   says format version 2 migrates version 1 input; `DocumentCodec.VERSION` is
-  16 and any other version is rejected (`cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx:90`, `:261`).
+  16 and any other version is rejected (`core/cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx:90`, `:261`).
 - **`ParameterKind` keeps "backward-compatible names"** for `QuantityKind`, two
   names for one set of values
-  (`cadkit/haxe/src/cadkit/parametric/ParameterKind.hx:3`).
+  (`core/cadkit/haxe/src/cadkit/parametric/ParameterKind.hx:3`).
 - **Sketch status is a free string.** `SolveDiagnostic.status` uses
   `"fully-constrained"`, `"under-constrained"`, `"redundant"`, `"conflicting"`
-  and `"nonconvergent"` (`cadkit/haxe/src/cadkit/sketch/SketchSolver.hx:181`,
+  and `"nonconvergent"` (`core/cadkit/haxe/src/cadkit/sketch/SketchSolver.hx:181`,
   `:190`), while assembly solves report their own vocabulary; there is no
   shared status type.

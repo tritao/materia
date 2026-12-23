@@ -21,7 +21,7 @@ def load_manifest(path: Path) -> dict:
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-configs = {name: load_manifest(resolve_manifest(ROOT / 'robotkit' / name)) for name in PACKAGES}
+configs = {name: load_manifest(resolve_manifest(ROOT / 'robotics/robotkit' / name)) for name in PACKAGES}
 assert set(configs['core']['dependencies']) == {
     'collisionkit',
     'haxeon-platform',
@@ -31,7 +31,7 @@ assert set(configs['core']['dependencies']) == {
 }, 'Core dependency boundary changed'
 assert all('simkit' not in config['dependencies'] for name, config in configs.items() if name != 'sim'), 'SimKit must enter through robotkit-sim'
 assert all('visionkit' not in config['dependencies'] for name, config in configs.items() if name not in ('autonomy', 'inference')), 'VisionKit must enter through robotkit-autonomy or robotkit-inference'
-umbrella = load_manifest(resolve_manifest(ROOT / 'robotkit'))
+umbrella = load_manifest(resolve_manifest(ROOT / 'robotics/robotkit'))
 assert not {'robotkit-inference', 'robotkit-policy'} & set(umbrella['dependencies']), 'ONNX packages must be explicit opt-ins'
 
 def load_workspace_deps() -> dict[str, Path]:
@@ -60,7 +60,7 @@ def closure(manifest):
             closure(WORKSPACE_DEPS[dep_name])
         else:
             closure(manifest.parent / dep['path'])
-closure(resolve_manifest(ROOT / 'robotkit/core'))
+closure(resolve_manifest(ROOT / 'robotics/robotkit/core'))
 assert {load_manifest(path)['package']['name'] for path in seen} == {
     'collisionkit',
     'haxeon-document',
@@ -75,7 +75,7 @@ assert {load_manifest(path)['package']['name'] for path in seen} == {
     'spatialkit',
     'trajectorykit',
 }, 'Core has an unexpected transitive dependency'
-for path in (ROOT / 'robotkit/core/haxe').rglob('*.hx'):
+for path in (ROOT / 'robotics/robotkit/core/haxe').rglob('*.hx'):
     source = path.read_text()
     for forbidden in ('import visionkit.', 'import kinematicskit.', 'import nativekit.sim.', 'import robotkit.inference.', 'import robotkit.policy.'):
         assert forbidden not in source, f'{path}: forbidden core import {forbidden}'

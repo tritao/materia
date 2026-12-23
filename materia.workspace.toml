@@ -5,28 +5,28 @@ buildDir = "build/workspace"
 warningsAsErrors = true
 
 [dependencies]
-animkit = { path = "animkit" }
+animkit = { path = "sim/animkit" }
 app = { path = "app" }
-archkit = { path = "archkit" }
-archkit-ifc = { path = "archkit/ifc" }
-bimkit = { path = "bimkit" }
-"bimkit.core" = { path = "bimkit/core" }
-"bimkit.geometry" = { path = "bimkit/geometry" }
-cabinetrykit = { path = "cabinetrykit" }
-cadbridge = { path = "machinekit/cadbridge" }
-cadbridge-process = { path = "machinekit/cadbridge/process" }
-cadkit = { path = "cadkit" }
-camkit = { path = "camkit" }
-cnckit = { path = "cnckit" }
-collisionkit = { path = "collisionkit" }
-collisionkit-native = { path = "collisionkit/native" }
-componentkit = { path = "componentkit" }
-drawingkit = { path = "drawingkit" }
+archkit = { path = "aec/archkit" }
+archkit-ifc = { path = "aec/archkit/ifc" }
+bimkit = { path = "aec/bimkit" }
+"bimkit.core" = { path = "aec/bimkit/core" }
+"bimkit.geometry" = { path = "aec/bimkit/geometry" }
+cabinetrykit = { path = "aec/cabinetrykit" }
+cadbridge = { path = "manufacturing/machinekit/cadbridge" }
+cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
+cadkit = { path = "core/cadkit" }
+camkit = { path = "manufacturing/camkit" }
+cnckit = { path = "manufacturing/cnckit" }
+collisionkit = { path = "core/collisionkit" }
+collisionkit-native = { path = "core/collisionkit/native" }
+componentkit = { path = "core/componentkit" }
+drawingkit = { path = "core/drawingkit" }
 flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
-framingkit = { path = "framingkit" }
-"framingkit.geometry" = { path = "framingkit/geometry" }
-gearkit = { path = "gearkit" }
-geokit = { path = "geokit" }
+framingkit = { path = "aec/framingkit" }
+"framingkit.geometry" = { path = "aec/framingkit/geometry" }
+gearkit = { path = "manufacturing/gearkit" }
+geokit = { path = "aec/geokit" }
 haxeon-animation = { path = "haxeon/packages/animation" }
 haxeon-document = { path = "haxeon/packages/document" }
 haxeon-editor = { path = "haxeon/packages/editor" }
@@ -36,54 +36,54 @@ haxeon-http = { path = "haxeon/packages/http" }
 haxeon-platform = { path = "haxeon/packages/platform" }
 haxeon-schema = { path = "haxeon/packages/schema" }
 haxeon-ui = { path = "haxeon/packages/ui" }
-humankit = { path = "humankit" }
-humankit-facility = { path = "humankit/facility" }
-humankit-sim = { path = "humankit/sim" }
-kinematicskit = { path = "kinematicskit" }
-kinematicskit-native = { path = "kinematicskit/native" }
-machinekit = { path = "machinekit" }
-machinekit-actuator = { path = "machinekit/actuator/core" }
-machinekit-dh-gripper-example = { path = "machinekit/examples/dh-gripper" }
-machinekit-motion = { path = "machinekit/motion" }
-machinekit-pendant-native = { path = "machinekit/pendant_virtual" }
-machinekit-picking-station-example = { path = "machinekit/examples/picking-station" }
-machinekit-process = { path = "machinekit/process" }
-machinekit-robot = { path = "machinekit/robot" }
-"machinekit.authoring" = { path = "machinekit/authoring" }
-manufacturingkit = { path = "manufacturingkit" }
-materia-automation = { path = "automationkit" }
+humankit = { path = "sim/humankit" }
+humankit-facility = { path = "sim/humankit/facility" }
+humankit-sim = { path = "sim/humankit/sim" }
+kinematicskit = { path = "robotics/kinematicskit" }
+kinematicskit-native = { path = "robotics/kinematicskit/native" }
+machinekit = { path = "manufacturing/machinekit" }
+machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
+machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
+machinekit-motion = { path = "manufacturing/machinekit/motion" }
+machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
+machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
+machinekit-process = { path = "manufacturing/machinekit/process" }
+machinekit-robot = { path = "manufacturing/machinekit/robot" }
+"machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
+manufacturingkit = { path = "manufacturing/manufacturingkit" }
+materia-automation = { path = "robotics/automationkit" }
 materia-sourcing = { path = "tools/suppliers" }
-materialkit = { path = "materialkit" }
-motionkit = { path = "motionkit" }
-motionkit-robot = { path = "motionkit/robot" }
-processkit = { path = "processkit" }
-processkit-session = { path = "processkit/session" }
-projectkit = { path = "projectkit" }
-"projectkit.authoring" = { path = "projectkit/authoring" }
-robotd = { path = "robotkit/robotd" }
-robotkit = { path = "robotkit" }
-robotkit-autonomy = { path = "robotkit/autonomy" }
-robotkit-core = { path = "robotkit/core" }
-robotkit-inference = { path = "robotkit/inference" }
-robotkit-policy = { path = "robotkit/policy" }
-robotkit-recording = { path = "robotkit/recording" }
-robotkit-remote = { path = "robotkit/remote" }
-robotkit-serial = { path = "robotkit/serial" }
-robotkit-sim = { path = "robotkit/sim" }
-scenekit = { path = "scenekit" }
-sensorkit = { path = "sensorkit" }
-sensorkit-laser = { path = "sensorkit/laser" }
-sensorkit-render = { path = "sensorkit/render" }
-simkit = { path = "simkit" }
-spatialkit = { path = "spatialkit" }
-steelkit = { path = "steelkit" }
-stockkit = { path = "stockkit" }
-stockkit-cad = { path = "stockkit/cad" }
-terrainkit = { path = "terrainkit" }
-toolpathkit = { path = "toolpathkit" }
-toolpathkit-motion = { path = "toolpathkit/motion" }
-trajectorykit = { path = "trajectorykit" }
-visionkit = { path = "visionkit" }
+materialkit = { path = "core/materialkit" }
+motionkit = { path = "robotics/motionkit" }
+motionkit-robot = { path = "robotics/motionkit/robot" }
+processkit = { path = "robotics/processkit" }
+processkit-session = { path = "robotics/processkit/session" }
+projectkit = { path = "core/projectkit" }
+"projectkit.authoring" = { path = "core/projectkit/authoring" }
+robotd = { path = "robotics/robotkit/robotd" }
+robotkit = { path = "robotics/robotkit" }
+robotkit-autonomy = { path = "robotics/robotkit/autonomy" }
+robotkit-core = { path = "robotics/robotkit/core" }
+robotkit-inference = { path = "robotics/robotkit/inference" }
+robotkit-policy = { path = "robotics/robotkit/policy" }
+robotkit-recording = { path = "robotics/robotkit/recording" }
+robotkit-remote = { path = "robotics/robotkit/remote" }
+robotkit-serial = { path = "robotics/robotkit/serial" }
+robotkit-sim = { path = "robotics/robotkit/sim" }
+scenekit = { path = "core/scenekit" }
+sensorkit = { path = "robotics/sensorkit" }
+sensorkit-laser = { path = "robotics/sensorkit/laser" }
+sensorkit-render = { path = "robotics/sensorkit/render" }
+simkit = { path = "sim/simkit" }
+spatialkit = { path = "core/spatialkit" }
+steelkit = { path = "aec/steelkit" }
+stockkit = { path = "manufacturing/stockkit" }
+stockkit-cad = { path = "manufacturing/stockkit/cad" }
+terrainkit = { path = "aec/terrainkit" }
+toolpathkit = { path = "manufacturing/toolpathkit" }
+toolpathkit-motion = { path = "manufacturing/toolpathkit/motion" }
+trajectorykit = { path = "robotics/trajectorykit" }
+visionkit = { path = "robotics/visionkit" }
 
 [format]
 indent = "spaces"
@@ -126,67 +126,67 @@ allowWarningsAsErrorsOptOut = [
 forbidScopeSourceRootsFalse = true
 allowScopeSourceRootsFalse = [
   "app",
-  "processkit/session",
+  "robotics/processkit/session",
 ]
 
 [[projects]]
-path = "archkit/tests/haxeon.toml"
+path = "aec/archkit/tests/haxeon.toml"
 name = "archkit"
 
 [[projects]]
-path = "archkit/ifc/tests/haxeon.toml"
+path = "aec/archkit/ifc/tests/haxeon.toml"
 name = "archkit-ifc"
 tags = ["cadkit"]
 
 [[projects]]
-path = "bimkit/core/tests/haxeon.toml"
+path = "aec/bimkit/core/tests/haxeon.toml"
 name = "bimkit-core"
 
 [[projects]]
-path = "bimkit/geometry/tests/haxeon.toml"
+path = "aec/bimkit/geometry/tests/haxeon.toml"
 name = "bimkit-geometry"
 tags = ["cadkit"]
 
 [[projects]]
-path = "cabinetrykit/tests/haxeon.toml"
+path = "aec/cabinetrykit/tests/haxeon.toml"
 name = "cabinetrykit"
 
 [[projects]]
-path = "componentkit/tests/haxeon.toml"
+path = "core/componentkit/tests/haxeon.toml"
 name = "componentkit"
 
 [[projects]]
-path = "framingkit/tests/haxeon.toml"
+path = "aec/framingkit/tests/haxeon.toml"
 name = "framingkit"
 
 [[projects]]
-path = "framingkit/geometry/tests/haxeon.toml"
+path = "aec/framingkit/geometry/tests/haxeon.toml"
 name = "framingkit-geometry"
 tags = ["cadkit"]
 
 [[projects]]
-path = "materialkit/tests/haxeon.toml"
+path = "core/materialkit/tests/haxeon.toml"
 name = "materialkit"
 
 [[projects]]
-path = "steelkit/tests/haxeon.toml"
+path = "aec/steelkit/tests/haxeon.toml"
 name = "steelkit"
 
 [[projects]]
-path = "animkit/tests/haxeon.toml"
+path = "sim/animkit/tests/haxeon.toml"
 name = "animkit"
 
 [[projects]]
-path = "automationkit/tests/haxeon.toml"
+path = "robotics/automationkit/tests/haxeon.toml"
 name = "automationkit"
 
 [[projects]]
-path = "camkit/tests/haxeon.toml"
+path = "manufacturing/camkit/tests/haxeon.toml"
 name = "camkit"
 tags = ["cadkit"]
 
 [[projects]]
-path = "cnckit/tests/haxeon.toml"
+path = "manufacturing/cnckit/tests/haxeon.toml"
 name = "cnckit"
 
 [[projects]]
@@ -198,7 +198,7 @@ path = "docs/components/haxeon.toml"
 name = "docs-components"
 
 [[projects]]
-path = "gearkit/tests/haxeon.toml"
+path = "manufacturing/gearkit/tests/haxeon.toml"
 name = "gearkit"
 
 [[projects]]
@@ -206,21 +206,21 @@ path = "haxeon/packages/editor/tests/haxeon.toml"
 name = "haxeon-editor"
 
 [[projects]]
-path = "humankit/tests/haxeon.toml"
+path = "sim/humankit/tests/haxeon.toml"
 name = "humankit"
 
 [[projects]]
-path = "humankit/sim/tests/haxeon.toml"
+path = "sim/humankit/sim/tests/haxeon.toml"
 name = "humankit-sim"
 tags = ["mujoco"]
 
 [[projects]]
-path = "machinekit/tests/authoring/haxeon.toml"
+path = "manufacturing/machinekit/tests/authoring/haxeon.toml"
 name = "machinekit-authoring"
 tags = ["cadkit"]
 
 [[projects]]
-path = "machinekit/tests/haxeon.toml"
+path = "manufacturing/machinekit/tests/haxeon.toml"
 name = "machinekit"
 tags = ["cadkit"]
 shards = 4
@@ -232,101 +232,101 @@ tags = ["cadkit"]
 shards = 2
 
 [[projects]]
-path = "manufacturingkit/tests/haxeon.toml"
+path = "manufacturing/manufacturingkit/tests/haxeon.toml"
 name = "manufacturingkit"
 
 [[projects]]
-path = "motionkit/tests/haxeon.toml"
+path = "robotics/motionkit/tests/haxeon.toml"
 name = "motionkit"
 shards = 4
 
 [[projects]]
-path = "machinekit/examples/cabinet-assembly/haxeon.checks.toml"
+path = "manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml"
 name = "machinekit-cabinet-assembly-checks"
 tags = ["cadkit"]
 
 [[projects]]
-path = "machinekit/examples/printer/benchmark/haxeon.toml"
+path = "manufacturing/machinekit/examples/printer/benchmark/haxeon.toml"
 name = "printing-gate"
 tags = ["cadkit"]
 
 [[projects]]
-path = "processkit/tests/haxeon.toml"
+path = "robotics/processkit/tests/haxeon.toml"
 name = "processkit"
 
 [[projects]]
-path = "processkit/tests/moonraker/haxeon.toml"
+path = "robotics/processkit/tests/moonraker/haxeon.toml"
 name = "processkit-moonraker"
 
 [[projects]]
-path = "projectkit/authoring/tests/haxeon.toml"
+path = "core/projectkit/authoring/tests/haxeon.toml"
 name = "projectkit-authoring"
 
 [[projects]]
-path = "projectkit/tests/haxeon.toml"
+path = "core/projectkit/tests/haxeon.toml"
 name = "projectkit"
 
 [[projects]]
-path = "sensorkit/tests/haxeon.toml"
+path = "robotics/sensorkit/tests/haxeon.toml"
 name = "sensorkit"
 
 [[projects]]
-path = "spatialkit/tests/haxeon.toml"
+path = "core/spatialkit/tests/haxeon.toml"
 name = "spatialkit"
 
 [[projects]]
-path = "robotkit/core/tests/haxeon.toml"
+path = "robotics/robotkit/core/tests/haxeon.toml"
 name = "robotkit-core"
 
 [[projects]]
-path = "robotkit/tests/haxeon.toml"
+path = "robotics/robotkit/tests/haxeon.toml"
 name = "robotkit"
 
 [[projects]]
-path = "robotkit/tests/integration/haxeon.toml"
+path = "robotics/robotkit/tests/integration/haxeon.toml"
 name = "robotkit-integration"
 tags = ["peer"]
 cache = false
 
 [[projects]]
-path = "machinekit/cadbridge/tests/haxeon.toml"
+path = "manufacturing/machinekit/cadbridge/tests/haxeon.toml"
 name = "cadbridge"
 tags = ["cadkit"]
 
 [[projects]]
-path = "stockkit/tests/core/haxeon.toml"
+path = "manufacturing/stockkit/tests/core/haxeon.toml"
 name = "stockkit-core"
 
 [[projects]]
-path = "stockkit/tests/haxeon.toml"
+path = "manufacturing/stockkit/tests/haxeon.toml"
 name = "stockkit"
 tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "toolpathkit/tests/haxeon.toml"
+path = "manufacturing/toolpathkit/tests/haxeon.toml"
 name = "toolpathkit"
 
 [[projects]]
-path = "toolpathkit/motion/tests/haxeon.toml"
+path = "manufacturing/toolpathkit/motion/tests/haxeon.toml"
 name = "toolpathkit-motion"
 
 [[projects]]
-path = "machinekit/tests/gearing/haxeon.toml"
+path = "manufacturing/machinekit/tests/gearing/haxeon.toml"
 name = "hobber-gearing"
 
 [[projects]]
-path = "visionkit/tests/haxeon.toml"
+path = "robotics/visionkit/tests/haxeon.toml"
 name = "visionkit"
 tags = ["opencv"]
 
 [[projects]]
-path = "robotkit/tests/mujoco/haxeon.toml"
+path = "robotics/robotkit/tests/mujoco/haxeon.toml"
 name = "robotkit-mujoco"
 tags = ["mujoco"]
 
 [[projects]]
-path = "machinekit/cadbridge/tests/mujoco/haxeon.toml"
+path = "manufacturing/machinekit/cadbridge/tests/mujoco/haxeon.toml"
 name = "cadbridge-mujoco"
 tags = ["mujoco", "cadkit"]
 
@@ -337,42 +337,42 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "kinematicskit/tests/haxeon.toml"
+path = "robotics/kinematicskit/tests/haxeon.toml"
 name = "kinematicskit"
 
 [[projects]]
-path = "kinematicskit/native/tests/haxeon.toml"
+path = "robotics/kinematicskit/native/tests/haxeon.toml"
 name = "kinematicskit-native"
 
 [[projects]]
-path = "collisionkit/native/tests/haxeon.toml"
+path = "core/collisionkit/native/tests/haxeon.toml"
 name = "collisionkit-native"
 
 [[projects]]
-path = "scenekit/scene_interaction/tests/gizmo/haxeon.toml"
+path = "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml"
 name = "scenekit-gizmo"
 
 [[projects]]
-path = "cadkit/haxe/tests/haxeon.toml"
+path = "core/cadkit/haxe/tests/haxeon.toml"
 name = "cadkit"
 tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "machinekit/pendant_virtual/tests/haxeon.toml"
+path = "manufacturing/machinekit/pendant_virtual/tests/haxeon.toml"
 name = "machinekit-pendant_virtual"
 tags = ["cadkit"]
 
 [[projects]]
-path = "machinekit/tests/core/haxeon.toml"
+path = "manufacturing/machinekit/tests/core/haxeon.toml"
 name = "machinekit-core"
 tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "machinekit/tests/enclosure/haxeon.toml"
+path = "manufacturing/machinekit/tests/enclosure/haxeon.toml"
 name = "machinekit-enclosure"
 
 [[projects]]
-path = "machinekit/tests/actuator/haxeon.toml"
+path = "manufacturing/machinekit/tests/actuator/haxeon.toml"
 name = "machinekit-actuator"

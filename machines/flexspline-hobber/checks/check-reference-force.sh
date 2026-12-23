@@ -10,7 +10,7 @@ case_name=${1:-run}
 cache=${HOBBER_NATIVE_CACHE:-"$root/app/build/host/native"}
 stock=${HOBBER_STOCK_NATIVE:-"$root/build/flexspline-force-parallel/native"}
 if [[ -z "${HOBBER_STOCK_NATIVE:-}" ]]; then
-  cmake -S stockkit/native -B "$stock" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON > "$evidence/native-build.log" 2>&1
+  cmake -S manufacturing/stockkit/native -B "$stock" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON > "$evidence/native-build.log" 2>&1
   cmake --build "$stock" --target stockkit_core -j2 >> "$evidence/native-build.log" 2>&1
 fi
 export HAXEON_COMPILER_SERVER=0
@@ -18,8 +18,8 @@ export LD_LIBRARY_PATH="$stock:${CADKIT_OCCT_DIR:+$CADKIT_OCCT_DIR/lib:}$root/ha
 for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$provider"; done
 export LD_LIBRARY_PATH
 ulimit -s 65536
-./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/hobbing-forces/haxeon.toml > "$evidence/build.log" 2>&1
-cp stockkit/tests/hobbing-forces/build/host/main.hl "$evidence/force-main.hl"
+./haxeon/scripts/haxeon build --compiler-only --project=manufacturing/stockkit/tests/hobbing-forces/haxeon.toml > "$evidence/build.log" 2>&1
+cp manufacturing/stockkit/tests/hobbing-forces/build/host/main.hl "$evidence/force-main.hl"
 if [[ "$case_name" == run ]]; then
   ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.toml >> "$evidence/build.log" 2>&1
   cp machines/flexspline-hobber/tests/build/host/main.hl "$evidence/ratings-main.hl"

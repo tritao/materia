@@ -12,8 +12,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../../../.."))
-CCX = REPO + "/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx"
-LIB = REPO + "/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/lib/x86_64-linux-gnu"
+CCX = REPO + "/manufacturing/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx"
+LIB = REPO + "/manufacturing/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/lib/x86_64-linux-gnu"
 HEAVY = os.environ.get("MATERIA_HEAVY_RUN", "")
 WORK = os.environ.get("CUPFEM_WORK", HERE + "/work")
 

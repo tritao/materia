@@ -122,12 +122,12 @@ including arc extremes, against the machine's reach.
 | Piece | Where |
 |---|---|
 | The format: `ToolpathProgram`, `ToolpathOp`, `ToolLibrary`, `Setup`, `SetupStock`, `TravelEnvelope`, `Provenance` | `toolpathkit` (no dependencies) |
-| Machine binding and lowering to motion | `toolpathkit/motion`: `MachineBinding`, `ToolpathMotion`, `ToolpathLowering`, `ToolpathMotionBinding`, `MachiningRun` |
+| Machine binding and lowering to motion | `manufacturing/toolpathkit/motion`: `MachineBinding`, `ToolpathMotion`, `ToolpathLowering`, `ToolpathMotionBinding`, `MachiningRun` |
 | CAM | `camkit`: `CamJob`, `CamContour`, `CamSheetProfiles`, `CamToolingPanels` |
 | G-code in and out | `cnckit`: `CncController`, `CncCompiler`, `CncWriter` |
 | Material removal | `stockkit`: `CutMoves.fromProgram` |
 | Playing a job in the editor | `CncProgramPlayer` (`app`) |
-| Design decisions | `toolpathkit/docs/ADR-001-toolpath-ir.md` |
+| Design decisions | `manufacturing/toolpathkit/docs/ADR-001-toolpath-ir.md` |
 
 Examples: the CNC router's mount plate and the bench mill's bearing block are
 CAM jobs exported as G-code; the flexspline hobber uses a hobbing job; the
@@ -157,7 +157,7 @@ printer benchmark uses sliced programs.
 
 - **Programs are not yet the hand-off format.** Every example and the editor
   go CAM → G-code text → `CncCompiler` → program; there is no file form of a
-  program. `toolpathkit/docs/NATIVE_PROGRAM_PLAN.md` (NP0–NP5, not started)
+  program. `manufacturing/toolpathkit/docs/NATIVE_PROGRAM_PLAN.md` (NP0–NP5, not started)
   makes the program itself what runs on Materia's own controller, with G-code
   as an export.
 - **`CamJob.finish` does not check the setup's stock.** Stock and fixture

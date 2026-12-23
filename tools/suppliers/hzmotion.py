@@ -13,7 +13,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name('hzmotion-reference.json')
-TARGET = ROOT / 'machinekit/haxe/src/machinekit/assembly/HzMotionData.hx'
+TARGET = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/assembly/HzMotionData.hx'
 
 
 def validate(data):

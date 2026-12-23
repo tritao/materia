@@ -139,13 +139,13 @@ walks into and is never pushed back.
 | Press brake and bend planning | `machinekit.pressbrake`, `machinekit.pressbrake.planning` |
 | Gear teeth, hobs, inspection | `gearkit`: `GearSpec`, `ToothProfile`, `ConjugateRack`, `HobDesign`, `GearMeasurement`, `Iso1328` |
 | Transmission gears as parts | `machinekit.transmission`: `SpurGear`, `HelicalPinion` |
-| BIM façade, vocabulary, IFC | [`bimkit`](../../../bimkit/README.md): `BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter` |
+| BIM façade, vocabulary, IFC | [`bimkit`](../../../aec/bimkit/README.md): `BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter` |
 | GlTF import, clips, blending, IK | [`haxeon/packages/animation`](../../../haxeon/packages/animation/README.md): `AnimationAsset`, `AnimationInstance`, `ClipPlayer` |
 | Standard skeleton and landmarks | `haxeon.animation.rig`: `HumanBone`, `RigMapping`, `HumanoidRig`, `HumanPose` |
-| SceneKit presentation | [`animkit`](../../../animkit/README.md): `animkit.scene.SkinnedModel` |
-| Worker, attachments, body, walking | [`humankit`](../../../humankit/README.md): `HumanCharacter`, `HumanGrip`, `HumanDescription`, `HumanBodyProxy`, `HumanBody`, `HumanWalker` |
+| SceneKit presentation | [`animkit`](../../../sim/animkit/README.md): `animkit.scene.SkinnedModel` |
+| Worker, attachments, body, walking | [`humankit`](../../../sim/humankit/README.md): `HumanCharacter`, `HumanGrip`, `HumanDescription`, `HumanBodyProxy`, `HumanBody`, `HumanWalker` |
 | Jobs and actions | `humankit.job` (`HumanJobSpec`, `HumanJobBuilder`), `humankit.action` |
-| People in simulation and facilities | `humankit.sim` (`HumanActor`, `HumanWorker`), `humankit/facility` (`FacilityWalk`) |
+| People in simulation and facilities | `humankit.sim` (`HumanActor`, `HumanWorker`), `sim/humankit/facility` (`FacilityWalk`) |
 
 ## What it isn't
 
@@ -179,21 +179,21 @@ walks into and is never pushed back.
 
 - **Two involute implementations.** `machinekit.transmission.SpurGear`
   samples its own involute flank and drops to the root on a radial step
-  (`machinekit/haxe/src/machinekit/transmission/SpurGear.hx:22`), while
+  (`manufacturing/machinekit/haxe/src/machinekit/transmission/SpurGear.hx:22`), while
   GearKit's `ToothProfile` has the analytic flank and trochoidal fillet. A
   transmission gear and a hobbed gear of the same spec do not share geometry.
 - **The BimKit README describes a legacy reader.** It says `BimCodec.decode()`
-  imports BimKit format v2 (`bimkit/README.md:3`); the code accepts only the
+  imports BimKit format v2 (`aec/bimkit/README.md:3`); the code accepts only the
   current CadKit document version and throws otherwise
-  (`bimkit/haxe/src/bimkit/BimCodec.hx:12`).
+  (`aec/bimkit/haxe/src/bimkit/BimCodec.hx:12`).
 - **The HumanKit README predates the move to Haxeon.** It lists only the
-  Quaternius and Mixamo presets (`humankit/README.md:43`; `RigMapping` also has
-  `universal`) and calls the IK "AnimKit's" (`humankit/README.md:82`). The
+  Quaternius and Mixamo presets (`sim/humankit/README.md:43`; `RigMapping` also has
+  `universal`) and calls the IK "AnimKit's" (`sim/humankit/README.md:82`). The
   AnimKit README says `ClipPlayer` plays one clip at a time
-  (`animkit/README.md:20`); Haxeon's describes crossfades plus a whole-body
+  (`sim/animkit/README.md:20`); Haxeon's describes crossfades plus a whole-body
   overlay.
 - **Solid-to-sheet conversion is decided but unbuilt.** `SheetConvert` and a
-  `sheet-convert` feature (SM-D7, SM5 in `cadkit/plans/SHEET_METAL.md`) were
+  `sheet-convert` feature (SM-D7, SM5 in `core/cadkit/plans/SHEET_METAL.md`) were
   deferred; only the native face-ancestry queries landed.
 - **Strain-wave tooth design is all planned.** TD0–TD10 in
-  `gearkit/TOOTH_DESIGN_PLAN.md` have not started; GearKit is involute-only.
+  `manufacturing/gearkit/TOOTH_DESIGN_PLAN.md` have not started; GearKit is involute-only.

@@ -143,7 +143,7 @@ function indexPage(catalogue) {
 		"from a datasheet; **supplier** parts carry one supplier's data, **reference** models are drawings and",
 		"studies to check against, and **machine parts** were designed for one example machine. An **envelope shape**",
 		"is still a placeholder of the part's outer size; the plan to replace them is in",
-		"[the component geometry plan](https://github.com/tritao/materia/blob/main/machinekit/COMPONENT_GEOMETRY_PLAN.md).",
+		"[the component geometry plan](https://github.com/tritao/materia/blob/main/manufacturing/machinekit/COMPONENT_GEOMETRY_PLAN.md).",
 		"",
 		'<div class="part-filters">',
 		'<input type="search" placeholder="Search components" aria-label="Search components" data-part-search>',
