@@ -20,7 +20,7 @@ class InterferenceResults {
     final found = report.interfering.length;
     var text = found == 0 ? (report.complete() ? "No interference" : "No interference found")
       : found + (found == 1 ? " interfering pair" : " interfering pairs");
-    text += " · " + report.checkedPairs + " pairs checked";
+    text += " · " + report.checkedPairs + (report.checkedPairs == 1 ? " pair checked" : " pairs checked");
     if (report.allowed.length > 0) text += " · " + report.allowed.length + " within allowance";
     if (!report.complete()) text = "Incomplete check · " + text + " · " + report.unchecked.length
       + " pairs unchecked, " + report.missing.length + " parts without geometry";
@@ -34,7 +34,7 @@ class InterferenceResults {
     return text;
   }
 
-  static function volume(value:Float):String return value < 0.001 ? '$value' : '${Math.round(value * 1000) / 1000}';
+  static function volume(value:Float):String return value < 0.001 ? '$value' : '${Math.fround(value * 1000) / 1000}';
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, blocked:Void->Bool,
       warning:Color):Void {

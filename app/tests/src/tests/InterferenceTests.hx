@@ -52,6 +52,13 @@ class InterferenceTests {
     final exceeded = InterferenceCheck.run(solids, (_, _) -> 1.0);
     check(exceeded.interfering.length == 1 && exceeded.interfering[0].allowance == 1, "Exceeded allowance");
 
+    final invalid = InterferenceCheck.run(solids, (_, _) -> Math.NaN);
+    check(!invalid.clear() && invalid.checkedPairs == 2 && invalid.unchecked.length == 1, "Invalid allowance");
+    final unavailable = InterferenceCheck.run(solids, (_, _) -> throw new Exception("No allowance data"));
+    check(unavailable.checkedPairs == 2 && unavailable.unchecked.length == 1, "Pair counted twice");
+    final large = InterferenceResults.describe({a: "a", b: "b", volume: 3000000.125, allowance: 0.001}, id -> id);
+    check(large.contains("3000000.125"), "Volume display overflow: " + large);
+
     final failed = InterferenceCheck.run([solid("a", cube.shape), solid("b", shifted.shape)], null,
       (_, _, _, _) -> throw new Exception("Injected boolean failure"));
     check(!failed.clear() && !failed.complete() && failed.checkedPairs == 0 && failed.unchecked.length == 1

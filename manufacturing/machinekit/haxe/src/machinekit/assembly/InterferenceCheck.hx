@@ -98,13 +98,18 @@ class InterferenceCheck {
       try {
         final volume = measure(first, firstBox, second, secondBox);
         if (!Math.isFinite(volume) || volume < -VOLUME_TOLERANCE) throw new Exception("invalid volume " + volume);
-        report.checkedPairs++;
-        if (volume <= VOLUME_TOLERANCE) continue;
+        if (volume <= VOLUME_TOLERANCE) {
+          report.checkedPairs++;
+          continue;
+        }
         final declared = allowance == null ? null : allowance(a, b);
+        if (declared != null && (Math.isNaN(declared) || declared < 0))
+          throw new Exception("Invalid engagement allowance");
         final limit = declared == null ? VOLUME_TOLERANCE : Math.max(declared, VOLUME_TOLERANCE);
         final pair = {a: a, b: b, volume: volume, allowance: limit};
         if (volume > limit) report.interfering.push(pair);
         else report.allowed.push(pair);
+        report.checkedPairs++;
       } catch (error:Exception) {
         report.unchecked.push({a: a, b: b, reason: error.message});
       }
