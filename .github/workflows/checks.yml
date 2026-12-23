@@ -508,7 +508,7 @@ jobs:
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
-            machines/flexspline-hobber/haxeon.enclosure.toml
+            machines/flexspline-hobber/haxeon.toml
             robotics/processkit/tests/laser/haxeon.replay.toml
             core/projectkit/tests/decoding/haxeon.toml
           )

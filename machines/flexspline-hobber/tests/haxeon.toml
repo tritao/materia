@@ -1,6 +1,6 @@
 version = 1
 entry = "FlexsplineHobberTests"
-sourceRoots = ["src", "hobber/src", "hobbing/src", "../machine", "../scenes", "../checks", "../studies"]
+sourceRoots = ["src", "hobber/src", "hobbing/src"]
 target = "host"
 outputDir = "build"
 
@@ -10,6 +10,7 @@ name = "flexspline-hobber-tests"
 [dependencies]
 cadbridge = { workspace = true }
 camkit = { workspace = true }
+flexspline-hobber = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
 materia-sourcing = { workspace = true }

@@ -1,6 +1,6 @@
 project "Flexspline hobber" {
   version = 1
-  manifest = "haxeon.enclosure.toml"
+  manifest = "haxeon.toml"
   defaultEntrypoint = "machine"
   defaultVariant = "machine"
 

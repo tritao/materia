@@ -1,6 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["../src", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sourceRoots = ["../src", "${workspace}/robotics/processkit/tests/moonraker"]
 target = "host"
 outputDir = "build"
 
@@ -9,13 +9,18 @@ name = "project-source-tests"
 
 [dependencies]
 app = { workspace = true }
+casting-shop = { workspace = true }
+flexspline-hobber = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-corexy-printer-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-overhead-arm-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }

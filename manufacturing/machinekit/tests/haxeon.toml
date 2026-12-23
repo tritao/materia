@@ -1,7 +1,7 @@
 version = 1
 entry = "MachineKitSmoke"
-sources = ["../examples/bench-mill/EnclosedBenchMill.hx", "../examples/robot-screwdriver/ScrewdrivingCell.hx", "../examples/bench-mill/BenchMill.hx", "../examples/machine-tending/TendingReach.hx", "../examples/picking-station/src/pickingstation/OperatorBench.hx", "../examples/picking-station/src/pickingstation/PickingStation.hx", "../examples/press-brake/PressBrake.hx", "../examples/foam-cutter/FoamCutter.hx", "../examples/reference-arms/FixtureExport.hx", "../examples/sheet-router/SheetRouter.hx", "../examples/sheet-router/SheetRouterAtcCover.hx", "../examples/sheet-router/SheetValveServiceStand.hx", "src/AssemblyIntegrityTests.hx", "src/AxisBuilderChecks.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
-sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations", "${workspace}/core/projectkit/tests/src", "${workspace}/machines/flexspline-hobber/tests/hobbing/src", "${workspace}/machines/flexspline-hobber/tests/hobber/src", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "../examples/box-mold", "../examples/sheet-router", "../examples/press-brake", "../examples", "../examples/foam-cutter", "../examples/bench-mill", "${workspace}/machines/casting-shop", "../examples/machine-tending", "../examples/robot-screwdriver"]
+sources = ["../examples/robot-screwdriver/ScrewdrivingCell.hx", "../examples/picking-station/src/pickingstation/OperatorBench.hx", "../examples/picking-station/src/pickingstation/PickingStation.hx", "../examples/foam-cutter/FoamCutter.hx", "../examples/reference-arms/FixtureExport.hx", "../examples/sheet-router/SheetRouter.hx", "../examples/sheet-router/SheetRouterAtcCover.hx", "../examples/sheet-router/SheetValveServiceStand.hx", "src/AssemblyIntegrityTests.hx", "src/AxisBuilderChecks.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
+sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations", "${workspace}/core/projectkit/tests/src", "${workspace}/machines/flexspline-hobber/tests/hobbing/src", "${workspace}/machines/flexspline-hobber/tests/hobber/src", "../examples/box-mold", "../examples/sheet-router", "../examples", "../examples/foam-cutter", "../examples/robot-screwdriver"]
 target = "host"
 outputDir = "build"
 
@@ -12,9 +12,12 @@ name = "machinekit-tests"
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
+flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
@@ -22,10 +25,12 @@ machinekit-corexy-printer-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-gantry-welder-example = { workspace = true }
 machinekit-linear-stage-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-overhead-arm-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }

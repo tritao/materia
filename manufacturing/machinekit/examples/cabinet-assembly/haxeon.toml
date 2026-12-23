@@ -1,7 +1,7 @@
 version = 1
 entry = "CabinetAssembly"
-sources = ["CabinetAssembly.hx", "CabinetBackplateAssembly.hx", "CabinetBackplateCell.hx", "CabinetBackplateLayout.hx", "CabinetChecks.hx", "CabinetClosureCell.hx", "CabinetClosureExecution.hx", "CabinetCollisionProxies.hx", "CabinetControllerSequence.hx", "CabinetHarnessExecution.hx", "CabinetHarnessPlan.hx", "CabinetLifterTool.hx", "CabinetPanelTransfer.hx", "CabinetParts.hx", "CabinetPathPlanner.hx", "CabinetPlacementCell.hx", "CabinetPlanningRobot.hx", "CabinetPoseInput.hx", "CabinetProcessExecution.hx", "CabinetProcessProgram.hx", "CabinetProduct.hx", "CabinetRecipeExecution.hx", "CabinetScrewdrivingCell.hx", "CabinetTappedSupport.hx", "CabinetToolDock.hx", "CabinetToolExchange.hx", "CabinetToolSet.hx", "CabinetUiExtension.hx", "../machine-tending/PartTray.hx"]
-sourceRoots = [".", "../machine-tending"]
+sources = ["CabinetAssembly.hx", "CabinetBackplateAssembly.hx", "CabinetBackplateCell.hx", "CabinetBackplateLayout.hx", "CabinetChecks.hx", "CabinetClosureCell.hx", "CabinetClosureExecution.hx", "CabinetCollisionProxies.hx", "CabinetControllerSequence.hx", "CabinetHarnessExecution.hx", "CabinetHarnessPlan.hx", "CabinetLifterTool.hx", "CabinetPanelTransfer.hx", "CabinetParts.hx", "CabinetPathPlanner.hx", "CabinetPlacementCell.hx", "CabinetPlanningRobot.hx", "CabinetPoseInput.hx", "CabinetProcessExecution.hx", "CabinetProcessProgram.hx", "CabinetProduct.hx", "CabinetRecipeExecution.hx", "CabinetScrewdrivingCell.hx", "CabinetTappedSupport.hx", "CabinetToolDock.hx", "CabinetToolExchange.hx", "CabinetToolSet.hx", "CabinetUiExtension.hx"]
+sourceRoots = ["."]
 target = "host"
 outputDir = "build"
 
@@ -14,6 +14,7 @@ cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 motionkit-robot = { workspace = true }

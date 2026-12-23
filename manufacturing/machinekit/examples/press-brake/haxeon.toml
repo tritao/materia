@@ -52,10 +52,9 @@ sources = [
   "BendingTransfers.hx",
   "BendingVacuumTool.hx",
   "BendingVacuumToolChecks.hx",
-  "PressBrakeDeviceChecks.hx",
-  "../machine-tending/TendingCellRiser.hx"
+  "PressBrakeDeviceChecks.hx"
 ]
-sourceRoots = [".", "../machine-tending"]
+sourceRoots = ["."]
 target = "host"
 outputDir = "build"
 
@@ -69,6 +68,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 motionkit-robot = { workspace = true }

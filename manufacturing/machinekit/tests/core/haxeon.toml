@@ -41,7 +41,7 @@ sources = [
   "../src/TestSlab.hx",
   "../src/WayCoverTests.hx",
 ]
-sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/bench-mill", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/manufacturing/manufacturingkit/tests/tooling/src"]
+sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "${workspace}/manufacturing/manufacturingkit/tests/tooling/src"]
 target = "host"
 outputDir = "build"
 
@@ -52,8 +52,11 @@ name = "machinekit-core-tests"
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
+flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-linear-stage-example = { workspace = true }

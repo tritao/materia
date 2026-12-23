@@ -1,7 +1,7 @@
 version = 1
 entry = "app.SheetPressIntegrationTests"
-sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
-unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
+sourceRoots = ["src", "tests/src", "${workspace}/robotics/processkit/tests/modbus"]
+unscopedSourceRoots = ["${workspace}/robotics/processkit/tests/modbus"]
 target = "host"
 outputDir = "build"
 
@@ -28,8 +28,11 @@ humankit = { workspace = true }
 humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-pendant-native = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 "machinekit.authoring" = { workspace = true }

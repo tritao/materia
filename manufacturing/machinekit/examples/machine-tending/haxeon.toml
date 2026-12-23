@@ -1,12 +1,12 @@
 version = 1
 entry = "TendingReach"
-sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "../bench-mill/EnclosedBenchMill.hx", "../bench-mill/BenchMill.hx", "TendingEndEffectorPreview.hx"]
-sourceRoots = [".", "../bench-mill", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "TendingEndEffectorPreview.hx"]
+sourceRoots = ["."]
 target = "host"
 outputDir = "build"
 
 [package]
-name = "machinekit-tending-reach"
+name = "machinekit-machine-tending-example"
 
 [dependencies]
 cadbridge = { workspace = true }
@@ -15,6 +15,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }

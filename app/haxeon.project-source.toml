@@ -1,7 +1,7 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
-unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
+sourceRoots = ["src", "tests/src", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/robotics/processkit/tests/moonraker"]
+unscopedSourceRoots = ["${workspace}/robotics/processkit/tests/modbus", "${workspace}/robotics/processkit/tests/moonraker"]
 target = "host"
 outputDir = "build"
 
@@ -17,6 +17,7 @@ bimkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
@@ -28,8 +29,11 @@ humankit = { workspace = true }
 humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-pendant-native = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 "machinekit.authoring" = { workspace = true }
