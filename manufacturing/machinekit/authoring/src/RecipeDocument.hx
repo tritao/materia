@@ -55,6 +55,9 @@ class RecipeDocument {
     return validate(binding, doc, issues);
   }
 
+  /** IDs are scoped to this assembly's project, independent of occurrence IDs. */
+  public function referencesPart(id:String):Bool return binding.partSources.exists(id);
+
   /** Desktop hosts can opt into the built-in generator registry. Explicit contracts
       remain available for hosts with a narrower allowlist or custom validation. */
   public static function loadRegistered(doc:Document, ?parts:Map<String, String>):Result<RecipeDocument, String> {

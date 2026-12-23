@@ -870,6 +870,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     tabDocuments.busy = () -> startLoading != null
       || tabVariants.isLoading() || simulationBuild != null || simulationStop != null;
+    tabSession.onPartSaved = refreshDependentAssemblies;
     tabDocuments.openDesignProject = openProjectRoot;
     tabDocuments.openArtifact = path -> openProjectInBackground(path);
     return {
@@ -958,6 +959,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (session.designProject == selection.project) workspace.close("start");
     } catch (failure:Exception) {
       documents.fail(failure);
+    }
+    invalidateView();
+  }
+
+  function refreshDependentAssemblies(saved:String):Void {
+    for (tab in openTabs) {
+      final warning = tab.session.refreshSavedPart(saved);
+      if (warning != null) log(warning);
     }
     invalidateView();
   }
@@ -1425,6 +1434,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
+    session.onPartSaved = refreshDependentAssemblies;
     documents.openDesignProject = openProjectRoot;
     documents.openArtifact = path -> openProjectInBackground(path);
     openTabs.push({

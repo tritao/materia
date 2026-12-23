@@ -174,6 +174,8 @@ class ProjectDocumentSession implements Observable {
       staleProjectRecord = oldRecord;
     }));
   }
+  public var onPartSaved:Null<String->Void> = null;
+  public var assemblyRefreshError(default, null):Null<String> = null;
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
@@ -259,6 +261,11 @@ class ProjectDocumentSession implements Observable {
     }
     if (root.kind != "assembly" && root.kind != "components")
       throw new Exception("Unsupported design document " + root.kind);
+    openMechanical(absolute, parsed, parts);
+  }
+
+  function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
+      background:Bool = false):Void {
     final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts) {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
@@ -274,7 +281,7 @@ class ProjectDocumentSession implements Observable {
       nextSensors = new SensorConfiguration(null, project.document);
       final empty = new BimDocument();
       handedOff = true;
-      replace(next, nextSensors, absolute, null, empty, project.document);
+      replace(next, nextSensors, absolute, null, empty, project.document, background);
       mechanical = project;
     } catch (error:Exception) {
       if (!handedOff) {
@@ -307,6 +314,29 @@ class ProjectDocumentSession implements Observable {
       case Assembly, Building: openDesign(absolute, item.document.source, item.parts);
     }
     designProject = selection.project;
+  }
+
+  /** Refresh only dependent read-only tabs. A failed rebuild leaves the previous projection live. */
+  internal function refreshSavedPart(saved:String):Null<String> {
+    final project = designProject;
+    final assembly = mechanical;
+    if (project == null || assembly == null) return null;
+    final source = assembly.current.source;
+    if (!project.links.exists(link -> project.location(link) == saved && source.referencesPart(link.id))) return null;
+    final link = project.links.find(candidate -> project.location(candidate) == path);
+    if (link == null) return null;
+    try {
+      if (isDirty()) throw new Exception("The assembly has unsaved changes.");
+      final item = project.read(link.id).item;
+      if (item.document.source != source.document.source)
+        throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
+      openMechanical(path, item.document, item.parts, true);
+      designProject = project;
+      return null;
+    } catch (failure:Exception) {
+      assemblyRefreshError = 'Showing previous geometry for ${link.label}. ${failure.message}';
+      return assemblyRefreshError;
+    }
   }
 
   internal function attachProject(project:DesignProject):Void {
@@ -1650,6 +1680,8 @@ class ProjectDocumentSession implements Observable {
       path = absolute;
       document.markSaved();
       scene.markSaved();
+      final notify = onPartSaved;
+      if (notify != null) notify(absolute);
       return;
     }
     if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
@@ -1717,6 +1749,7 @@ class ProjectDocumentSession implements Observable {
       throw failure;
     }
     final previousMechanical = mechanical;
+    assemblyRefreshError = null;
     designProject = null;
     mechanical = null;
     architecture = null;

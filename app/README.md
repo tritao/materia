@@ -165,7 +165,7 @@ placement #d1 { member = "c1" x = -50mm }
 
 Look up `b1` in the project manifest. Give each occurrence and placement its own ID. Renaming a link keeps its references intact. Remove all occurrences before unlinking the part.
 
-The assembly reads saved parts when it opens. After saving a part, close the assembly tab and reopen it from **Documents** to refresh the geometry. The desktop assembly view is read-only. Linked parts currently use millimetres and support translation and yaw. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
+Saving a part in Materia refreshes its occurrences in open assemblies. Unsaved edits stay in the part tab. If a rebuild fails or the assembly or its manifest changed on disk, the assembly keeps its previous geometry and displays a warning in the inspector. Reopen the project to load external changes. Closed assemblies read the latest saved parts when opened. The desktop assembly view is read-only. Linked parts currently use millimetres and support translation and yaw. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
 ## Browsing a design project
 

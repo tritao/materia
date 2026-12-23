@@ -3,6 +3,8 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import projectkit.authoring.ProjectFiles;
+import std.expression.Units;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -43,6 +45,57 @@ class DesignProjectTests {
     var failed = false;
     try session.tryOpenDesign(path) catch (_:Exception) failed = true;
     check(failed && session.mechanical == previous, "Bad reference replaced working assembly");
+    Files.writeText(part, lug).unwrap();
+    Files.writeText(assembly, pair).unwrap();
+    refreshOnSave(directory, path, pair, volume);
+  }
+
+  static function refreshOnSave(directory:String, path:String, pair:String, volume:Float):Void {
+    final original = ProjectFiles.open(path).unwrap();
+    final second = ProjectFiles.edit(path, original.source, CreateLink("Second", "second.hxd", pair)).unwrap();
+    final motor = Embed.text("../../../templates/motor.assembly.hxd");
+    _ = ProjectFiles.edit(path, second.source, CreateLink("Motor", "motor.hxd", motor)).unwrap();
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(cast TestPaths.font());
+    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    defer editor.dispose();
+    editor.documents.requestOpenPath(path);
+    final first = editor.session;
+    final project = first.designProject ?? throw new Exception("Missing project");
+    final old = first.mechanical ?? throw new Exception("Missing assembly");
+    editor.openProjectLink(project, project.links[2]);
+    final other = editor.session;
+    final previous = other.mechanical ?? throw new Exception("Missing second assembly");
+    editor.openProjectLink(project, project.links[3]);
+    final unrelated = editor.session;
+    final untouched = unrelated.mechanical;
+    editor.openProjectLink(project, project.links[1]);
+    final active = editor.session;
+    final part = active.scene.part ?? throw new Exception("Missing editable part");
+    check(part.edit("b1", "amount", Units.lengthMm(24), part.revision).unwrap(), "Edit linked thickness");
+    check(first.mechanical == old && active.isDirty(), "Draft triggered a refresh");
+    final stale = directory + "/second.hxd";
+    Files.writeText(stale, pair + "// external edit").unwrap();
+    editor.documents.save();
+    check(editor.session == active && !active.isDirty() && editor.documents.error == null
+      && active.scene.part == part && active.document.canUndo, "Save invalidated active edit history");
+    final fresh = first.mechanical ?? throw new Exception("Lost first assembly");
+    check(first.designProject == project && old.current.isClosed()
+      && Math.abs(fresh.current.volume("c1") - volume * 2) < 0.01
+      && Math.abs(fresh.current.volume("c2") - volume * 2) < 0.01, "Saved geometry did not propagate");
+    check(other.mechanical == previous && !previous.current.isClosed() && other.assemblyRefreshError != null,
+      "External change discarded the previous assembly");
+    Files.writeText(stale, pair).unwrap();
+    check(part.edit("b1", "amount", Units.lengthMm(18), part.revision).unwrap(), "Edit after refresh");
+    editor.documents.save();
+    final recovered = other.mechanical ?? throw new Exception("Lost second assembly");
+    check(previous.current.isClosed() && other.assemblyRefreshError == null
+      && Math.abs(recovered.current.volume("c1") - volume * 1.5) < 0.01, "Stale assembly did not recover");
+    check(unrelated.mechanical == untouched && editor.openTabs.length == 4, "Unrelated assembly changed");
+    editor.switchTab(0);
+    editor.submit(new LayoutFrame(1320, 900));
+    check(editor.session == first && first.scene.records().length == 2, "Regenerated tab unavailable");
   }
 
   public static function run():Void {

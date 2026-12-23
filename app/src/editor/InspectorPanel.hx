@@ -85,11 +85,15 @@ import spatialkit.Radians;
       final selected = scene.object(scene.selectedId);
       final title = group != null ? group.label : selected == null ? "Mechanical assembly" : selected.label;
       final info = mechanical.current.lines().length + " BOM lines · Read-only";
-      return scrollingRows([
+      final rows = [
         new Keyed("heading", sectionHeading(title)),
-        new Keyed("recipe-summary", new Text(info)),
-        new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null))
-      ], style);
+        new Keyed("recipe-summary", new Text(info))
+      ];
+      final warning = session.assemblyRefreshError;
+      if (warning != null) rows.push(new Keyed("refresh-warning",
+        new Text(warning, null, app.appearance.theme.tokens.danger)));
+      rows.push(new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null)));
+      return scrollingRows(rows, style);
     }
     if (group != null) {
       var editable = !app.documents.blocked();
