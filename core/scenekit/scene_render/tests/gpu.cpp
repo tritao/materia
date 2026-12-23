@@ -4,6 +4,7 @@
 #include "nativekit_window.h"
 
 #include "scene_internal.hpp"
+#include "surface_lod.hpp"
 
 #include <array>
 #include <cassert>
@@ -117,7 +118,22 @@ void surface_lod_regression(nkgpu_renderer renderer) {
         mesh.bounds.maximum[2] = 0.128f;
         scene->publish();
         nkscene::refresh(plan,scene->snapshot(),view);
-        capture(); // Small curved surface permits LOD at this target size.
+        // Geometry that keeps changing is not simplified, and is once it has stayed as it is for a while. The small
+        // curved surface permits LOD at this target size.
+        nkgpu_renderer_stats changing{}, settled{};
+        changing.struct_size = settled.struct_size = sizeof(changing);
+        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames * 2; ++frame) {
+            mesh.edit_payload().vertices.front().position[2] = 0.128f - 0.0001f * float(frame % 2);
+            scene->publish();
+            nkscene::refresh(plan,scene->snapshot(),view);
+            capture();
+            if (frame == 0) assert(nkgpu_renderer_get_stats(renderer,&changing) == NKGPU_OK);
+        }
+        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
+        assert(changing.buffers_live == settled.buffers_live);
+        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames; ++frame) capture();
+        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
+        assert(settled.buffers_live > changing.buffers_live);
         view.camera.enabled = true;
         view.camera.view_projection[0] = view.camera.view_projection[5] = 1000000;
         nkscene::refresh(plan,scene->snapshot(),view);

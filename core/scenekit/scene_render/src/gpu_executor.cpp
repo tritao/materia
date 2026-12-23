@@ -219,6 +219,9 @@ bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapsh
         }
     }
 
+    if (state_->renderer.id && !simplify_settled_geometry(*state_, snapshot, stats))
+        return false;
+
     state_->plan_identity = plan.gpu_identity_;
     state_->plan_revision = plan.gpu_revision_;
     state_->plan_initialized = true;

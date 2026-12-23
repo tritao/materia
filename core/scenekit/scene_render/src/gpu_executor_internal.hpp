@@ -223,6 +223,8 @@ struct GpuExecutorState {
     struct GeometryGpu {
         struct Lod { nkgpu_buffer buffer{}; std::uint32_t index_count = 0; float error = 0; };
         std::vector<Lod> lods;
+        unsigned lod_wait = 0; // Frames left before it is simplified again, while in settling_geometries.
+        unsigned lod_rebuilds = 0; // How often that has happened.
         nkgpu_buffer buffer{};
         nkgpu_buffer index_buffer{};
         std::shared_ptr<const GeometryPayload> index_payload;
@@ -350,6 +352,7 @@ struct GpuExecutorState {
     std::uint32_t pick_width = 0;
     std::uint32_t pick_height = 0;
     std::unordered_map<GeometryId, GeometryGpu> geometry_resources;
+    std::vector<GeometryId> settling_geometries; // Changed since they were last simplified.
     std::unordered_map<MaterialId, std::uint64_t> material_revisions;
     std::unordered_map<MaterialId, MaterialGpu> material_resources;
     std::vector<BatchGpu> batches;
@@ -585,6 +588,8 @@ std::vector<DesiredBatch> desired_batches(const RenderPlan &plan,
 bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired,
                             nkgpu_buffer &out_buffer, GpuExecutionStats &stats);
 bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, GpuExecutionStats &stats);
+// Once a frame: simplifies geometry that has stopped changing, at most one a frame.
+bool simplify_settled_geometry(GpuExecutorState &state, const SceneSnapshot &snapshot, GpuExecutionStats &stats);
 bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resource,
                           GpuExecutionStats &stats);
 nkgpu_image_format gpu_image_format(ImageFormat format) noexcept;

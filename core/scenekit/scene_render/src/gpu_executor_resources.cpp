@@ -251,6 +251,36 @@ bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired
     ++stats.instance_buffers_created;
     return true;
 }
+namespace {
+
+// Adds the simplified index buffers of a geometry whose vertices are packed_vertices.
+bool build_geometry_lods(GpuExecutorState &state, const GeometryResource &resource,
+                         const std::vector<SceneVertex> &packed_vertices,
+                         typename GpuExecutorState::GeometryGpu &cached, GpuExecutionStats &stats) {
+    if (resource.payload->stroke_segments.empty() && !packed_vertices.empty() &&
+        std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
+            return v.color == packed_vertices.front().color;
+        })) {
+        const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
+            packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices);
+        for (const auto &level : levels) {
+            nkgpu_buffer_desc descriptor{};
+            descriptor.struct_size = sizeof(descriptor);
+            descriptor.usage = NKGPU_BUFFER_INDEX;
+            descriptor.size = static_cast<std::uint32_t>(level.indices.size() * sizeof(std::uint32_t));
+            descriptor.data = reinterpret_cast<const std::uint8_t *>(level.indices.data());
+            descriptor.data_size = descriptor.size;
+            nkgpu_buffer buffer{};
+            const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor, &buffer);
+            if (result != NKGPU_OK) return set_failure(state, stats, result);
+            cached.lods.push_back({buffer, static_cast<std::uint32_t>(level.indices.size()), level.error});
+        }
+    }
+    return true;
+}
+
+} // namespace
+
 bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, GpuExecutionStats &stats) {
     const bool profile_sample = state.capture_profiler && state.capture_profiler->active();
     const auto packing_started = profile_sample ? std::chrono::steady_clock::now()
@@ -378,24 +408,15 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
     }
-    if (resource.payload->stroke_segments.empty() && !packed_vertices.empty() &&
-        std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
-            return v.color == packed_vertices.front().color;
-        })) {
-        const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
-            packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices);
-        for (const auto &level : levels) {
-            nkgpu_buffer_desc descriptor{};
-            descriptor.struct_size = sizeof(descriptor);
-            descriptor.usage = NKGPU_BUFFER_INDEX;
-            descriptor.size = static_cast<std::uint32_t>(level.indices.size() * sizeof(std::uint32_t));
-            descriptor.data = reinterpret_cast<const std::uint8_t *>(level.indices.data());
-            descriptor.data_size = descriptor.size;
-            nkgpu_buffer buffer{};
-            const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor, &buffer);
-            if (result != NKGPU_OK) return set_failure(state, stats, result);
-            cached.lods.push_back({buffer, static_cast<std::uint32_t>(level.indices.size()), level.error});
-        }
+    if (inserted) {
+        if (!build_geometry_lods(state, resource, packed_vertices, cached, stats))
+            return false;
+    } else {
+        cached.lod_wait = render_internal::surface_lod_settle_frames
+                          << std::min(cached.lod_rebuilds, render_internal::surface_lod_settle_doublings);
+        auto &settling = state.settling_geometries;
+        if (std::find(settling.begin(), settling.end(), resource.id) == settling.end())
+            settling.push_back(resource.id);
     }
     cached.index_payload = resource.payload;
     cached.revision = resource.revision;
@@ -409,6 +430,34 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
         ++stats.geometry_resources_created;
     else if (revision_changed)
         ++stats.geometry_resources_updated;
+    return true;
+}
+
+bool simplify_settled_geometry(GpuExecutorState &state, const SceneSnapshot &snapshot, GpuExecutionStats &stats) {
+    auto &settling = state.settling_geometries;
+    bool built = false;
+    for (std::size_t index = 0; index < settling.size();) {
+        const auto found = state.geometry_resources.find(settling[index]);
+        const auto *resource = snapshot.find_geometry(settling[index]);
+        if (found != state.geometry_resources.end() && resource) {
+            auto &cached = found->second;
+            if (cached.lod_wait > 0)
+                --cached.lod_wait;
+            if (cached.lod_wait > 0 || built) {
+                ++index;
+                continue;
+            }
+            auto &packed_vertices = state.geometry_vertices;
+            if (!pack_geometry_vertices(*resource, packed_vertices))
+                return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
+            if (!build_geometry_lods(state, *resource, packed_vertices, cached, stats))
+                return false;
+            ++cached.lod_rebuilds;
+            built = true;
+        }
+        settling[index] = settling.back();
+        settling.pop_back();
+    }
     return true;
 }
 
