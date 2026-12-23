@@ -1737,6 +1737,45 @@
      ]
     },
     {
+     "name": "DetailNote",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SectionDetail.hx",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "DetailPoint",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SectionDetail.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "DimensionLock",
      "kind": "class",
      "file": "aec/archkit/src/DimensionLock.hx",
@@ -5481,7 +5520,7 @@
       {
        "name": "bounds",
        "kind": "method",
-       "signature": "(levels:Array<Storey>, ?columns:Array<Column>):{east:Int, north:Int, south:Int, west:Int}",
+       "signature": "(levels:Array<Storey>, ?columns:Array<Column>, decks:Bool = true):{east:Int, north:Int, south:Int, west:Int}",
        "static": true,
        "doc": "Baseline extent, shared by the desktop camera and the SVG projection."
       },
@@ -7464,6 +7503,20 @@
        "name": "remove",
        "kind": "method",
        "signature": "(plan:Plan, id:String):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SectionDetail",
+     "kind": "class",
+     "file": "aec/archkit/src/SectionDetail.hx",
+     "doc": "One window of a cross-section, clipped to its frame, with every visible material named once.",
+     "fields": [
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(drawing:Orthographic, v:ViewportInput):Viewport",
        "static": true
       }
      ]
@@ -9783,6 +9836,30 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "cropLeft",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "cropBottom",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "cropWidth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "cropHeight",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "services",
        "kind": "var",
        "signature": ":String",
@@ -9827,7 +9904,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(services:String, dimensions:Bool, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
+       "signature": "(cropLeft:Quantity, cropBottom:Quantity, cropWidth:Quantity, cropHeight:Quantity, services:String, dimensions:Bool, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
       }
      ]
     },

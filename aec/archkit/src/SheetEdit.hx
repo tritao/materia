@@ -35,7 +35,18 @@ class SheetEdit {
       final settings = fields(original.header.id ?? "", ["paper", "portrait"]);
       if (settings != "") source += " " + settings + "\n";
       for (v in original.viewport) {
-        final values = fields(v.header.id ?? "", ["view", "scale", "x", "y", "dimensions"]);
+        final values = fields(v.header.id ?? "", [
+          "view",
+          "scale",
+          "x",
+          "y",
+          "dimensions",
+          "services",
+          "cropLeft",
+          "cropBottom",
+          "cropWidth",
+          "cropHeight"
+        ]);
         source += '  viewport ${quote(v.header.labels[0])} #${allocate()} {$values }\n';
       }
     }

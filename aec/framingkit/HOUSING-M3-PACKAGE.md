@@ -1,0 +1,69 @@
+# Casa Pátio · M3 review package
+
+[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv)
+
+**One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
+
+## Make the package
+
+Run from the Materia root. PDF export needs `uv`.
+
+```sh
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+out="$PWD/aec/framingkit/build/housing/package"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$out"
+cp aec/framingkit/examples/housing-m3-release-review.csv "$out/open-decisions.csv"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- "$house" "$out/house.ifc"
+```
+
+The last command adds the 3D model and takes several minutes. `index.md` lists every sheet and file. Its revision comes from the house file, so any edit gives a new one. Drawing code can change too, so record the Materia commit with each issue. Send a complete folder and never mix revisions.
+
+## Who needs what
+
+| Reader | Files |
+| --- | --- |
+| Structural engineer | `drawings.pdf`, `house.ifc`, `assembly-manual.html`, `cut-list.csv`, `machining.csv`, `connection-audit.csv`, `raft-edge.csv` |
+| Steel supplier | [Request text](PATAIAS-RFQ.md), `cut-list.csv`, `machining.csv`, `kit-list.csv`, `house.ifc` |
+| Window supplier | [Request text](PATAIAS-VAOS.md), `openings.csv`, `opening-installation.csv`, sheets A201 and A501 |
+| Façade and roof | Sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
+| Plumber and electrician | Sheets M101, M102 and E101, `services.csv`, `electrical.csv`, `rainwater.csv` |
+| Owner | `index.md`, `costs.csv`, `open-decisions.csv` |
+
+Remove `costs.csv` before sending the folder to a supplier.
+
+## Order of work
+
+This is the proposed order for review. The engineer sets bracing, lifting and safe erection.
+
+1. **Ground.** Survey, set levels, then lay drains, sleeves and the two rainwater gullies. Keep finished ground 150 mm below the raft top.
+2. **Raft.** Pour with the 490 mm edge beam. Check flatness and wall lines before drilling anchors. Apply edge waterproofing, XPS and plinth coat.
+3. **Exterior walls.** Receive kits against `kit-list.csv`. Stand and brace the nine walls, then join the corners.
+4. **Interior walls.** Stand the nine walls and check door openings.
+5. **Roof frame.** Fit the two cassettes as a pair with the ridge closed. Keep the walls braced until the engineer releases them.
+6. **Sheathing and roof edge.** Board the walls. Fit and tape the airtight rim board, then seal every roof chord that crosses a gable.
+7. **Roof panels.** Lay them over a compressed foam strip. Foam the ridge joint and fit its inner closure before the outer flashing.
+8. **Weathertight.** Install windows, exterior insulation, render, fascia, soffit, gutters and downpipes.
+9. **Services.** Run water, waste, extract ducts and cables. Pressure-test pipes and test airtightness while the seals are visible.
+10. **Inside.** Fill the walls, board them, then lay floor insulation, screed and tiles. Dry the house before closing the ceiling and its 45 mm wool.
+11. **Fit out.** Waterproof the bathroom, then fit the kitchen, sanitary ware, doors and equipment. Commission the fans before handover.
+
+The steel steps follow the stages in `assembly-manual.html`. Trial one wall bay, one eave and one ridge before ordering the full kit.
+
+## Decisions still open
+
+The register holds 22 decisions with an owner and the evidence needed. All are open. The first 17 carry over from M2 and the last five come from the raft edge, rainwater, roof and service studies.
+
+| Before | Decisions |
+| --- | --- |
+| Committing to a plot | M3-01 |
+| Freezing the design | M3-02 to M3-05 |
+| Pouring the raft | M3-06, M3-07, M3-18, M3-19 |
+| Ordering steel | M3-08 to M3-12, M3-22 |
+| Ordering the envelope and windows | M3-13, M3-14, M3-20, M3-21 |
+| Fit-out, issue and handover | M3-15 to M3-17 |
+
+## What the drawings leave out
+
+- Sheet A403 names every material at the raft edge, eave, ridge and gable. Tapes, foam strips, flashings and fixings are described in the [roof](HOUSING-M3-ROOF.md) and [raft edge](HOUSING-M3-EDGE.md) notes and are not drawn.
+- The set has no reinforcement, anchor design, bracing plan, electrical schematic or plot drawing. Those come from the appointed designers.
+- M102 stops at the last chamber on the west side because the plot is unknown.

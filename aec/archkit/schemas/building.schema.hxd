@@ -256,6 +256,10 @@ schema "Building" {
   }
   block "viewport" {
     labels = 1
+    field "cropLeft" { type = "quantity:length" default = 0mm }
+    field "cropBottom" { type = "quantity:length" default = 0mm }
+    field "cropWidth" { type = "quantity:length" default = 0mm }
+    field "cropHeight" { type = "quantity:length" default = 0mm }
     field "services" { type = "String" default = "" }
     field "dimensions" { type = "Bool" default = false }
     field "view" { type = "String" }

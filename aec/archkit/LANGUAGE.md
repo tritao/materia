@@ -402,7 +402,13 @@ sheet "Floor plans" #f10 {
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
 
-For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+
+A viewport of a named section can show one enlarged detail. Set `cropWidth` and `cropHeight` to the size of the window and `cropLeft` and `cropBottom` to its lower left corner, in section coordinates. The detail names each visible material once with its built thickness. Allow 66 mm of paper to the right of the window for these notes.
+
+```hxd
+viewport "Eave" #f6d { view = "f1" scale = 10 x = 14mm y = 14mm cropLeft = -650mm cropBottom = 2600mm cropWidth = 1100mm cropHeight = 850mm }
+```
 
 A viewport may also reference a named material schedule. Use `scale = 1` for paper content. The schedule supplies the current title, ordered columns, live values and totals. Positions and viewport IDs belong to the sheet. For example, with schedule `#f2a` in the same building, a sheet can include
 

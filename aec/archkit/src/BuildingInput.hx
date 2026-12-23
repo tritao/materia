@@ -580,6 +580,10 @@ struct SheetInput {
 }
 
 struct ViewportInput {
+  public final cropLeft:Quantity;
+  public final cropBottom:Quantity;
+  public final cropWidth:Quantity;
+  public final cropHeight:Quantity;
   public final services:String;
   public final dimensions:Bool;
   public final header:BlockHeader;

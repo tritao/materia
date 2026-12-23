@@ -7,6 +7,7 @@ Review [M3 foundation, sleeves, drainage and waterproofing](HOUSING-M3-FOUNDATIO
 Review [M3 external insulation, openings, terrace and roof junctions](HOUSING-M3-ENVELOPE.md).
 Review [M3-C01 window and door installation](HOUSING-M3-INSTALLATION.md).
 Review [M3-D01 exterior floors, thresholds and passive drainage](HOUSING-M3-OUTDOORS.md).
+Start with the [M3 review package](HOUSING-M3-PACKAGE.md) for the drawings, registers and order of work.
 Review [M3-G01 roof edges and condensation](HOUSING-M3-ROOF.md).
 Review [M3-F01 raft edge, ground level and waterproofing](HOUSING-M3-EDGE.md).
 Review [M3-E01 gutters, downpipes and buried rainwater drains](HOUSING-M3-RAINWATER.md).

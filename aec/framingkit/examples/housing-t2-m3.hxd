@@ -217,8 +217,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   schedule "Room areas" #a10 { type = "rooms" groupBy = "storey" columns = ["name","use","usable"] }
   sheet "Plan and rooms" #a11 {
     number = "A101"
-    viewport "Ground floor" #a12 { view = "10" scale = 60 x = 25mm y = 31mm }
-    viewport "Room schedule" #a13 { view = "a10" scale = 1 x = 244mm y = 42mm }
+    viewport "Ground floor" #a12 { view = "10" dimensions = true scale = 60 x = 25mm y = 31mm }
+    viewport "Room schedule" #a13 { view = "a10" scale = 1 x = 300mm y = 42mm }
   }
   sheet "Elevations" #a20 {
     number = "A201"
@@ -264,10 +264,17 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   section "Entry threshold" #ab9 { plane = "yz" offset = 1650mm }
   sheet "Ground floor and raft" #ab4 {
     number = "A402"
-    viewport "Section through entrance wall" #ab5 { view = "ab9" scale = 40 x = 14mm y = 52mm }
+    viewport "Section through entrance wall" #ab5 { view = "ab9" scale = 50 x = 14mm y = 52mm }
     viewport "Floor" #ab6 { view = "ab1" scale = 1 x = 278mm y = 28mm }
     viewport "Raft" #ab7 { view = "ab2" scale = 1 x = 278mm y = 125mm }
     viewport "Skirting" #ab8 { view = "ab3" scale = 1 x = 278mm y = 190mm }
+  }
+  sheet "Edge details" #dea0 {
+    number = "A403"
+    viewport "Raft edge at the south wall" #dea1 { view = "f3" scale = 10 x = 14mm y = 14mm cropLeft = -650mm cropBottom = -420mm cropWidth = 1100mm cropHeight = 850mm }
+    viewport "Eave at the south wall" #dea2 { view = "f3" scale = 10 x = 212mm y = 14mm cropLeft = -650mm cropBottom = 2600mm cropWidth = 1100mm cropHeight = 850mm }
+    viewport "Ridge" #dea3 { view = "f3" scale = 10 x = 14mm y = 134mm cropLeft = 3650mm cropBottom = 3570mm cropWidth = 1100mm cropHeight = 850mm }
+    viewport "Gable at the west wall" #dea4 { view = "f4" scale = 10 x = 212mm y = 134mm cropLeft = -650mm cropBottom = 2750mm cropWidth = 1100mm cropHeight = 850mm }
   }
   schedule "Doors" #be1 {
     type = "doors" groupBy = "none"
@@ -526,7 +533,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   serviceRun "East distribution" #ed161 { system = "electrical" diameter = 40mm path = ["ec134", "ec155", "ec158", "ec160", "ec162", "ec164", "ec166", "ec168", "ec170", "ec172", "ec174", "ec177", "ec179", "ec182", "ec184"] }
   sheet "Electrical coordination study" #ef91 {
     number = "E101"
-    viewport "DB board    L light    S switch    P socket    A appliance    /    Numbers indicate circuit groups" #ef92 { view = "10" services = "electrical" scale = 50 x = 87mm y = 16mm }
+    viewport "DB board    L light    S switch    P socket    A appliance    /    Numbers indicate circuit groups" #ef92 { view = "10" services = "electrical" scale = 60 x = 100mm y = 20mm }
   }
   servicePoint "South gully" #af200 { level = "10" x = 176mm y = -315mm z = -150mm }
   servicePoint "South gully outlet" #af201 { level = "10" x = 176mm y = -315mm z = -569mm }

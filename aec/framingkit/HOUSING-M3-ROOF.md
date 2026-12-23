@@ -50,6 +50,8 @@ PT70 is a placeholder. PT33 still prices the ceiling with 160 mm of wool. Ask fo
 - The check is steady and one-dimensional. It leaves out the ridge, rim and panel joints, steel bridging, clear-sky cooling and summer heat. A building physicist should review those junctions before ordering.
 - Results depend on working bathroom and kitchen extraction. A tenant who switches it off will raise the humidity.
 
+Sheet A403 in the [review package](HOUSING-M3-PACKAGE.md) shows the eave, ridge and gable at 1:10.
+
 ## Reproduce
 
 ```sh

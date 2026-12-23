@@ -1,5 +1,7 @@
 # Casa Pátio T2 · Assembly study M2-A01
 
+This study records M2. Use the [M3 review package](HOUSING-M3-PACKAGE.md) for the current house.
+
 [Generate the manual, labels and wall guide](#regenerate) · [Assembly sequence and kit checklist](examples/housing-assembly.md) · [Receiving register](examples/housing-kit-list.csv) · [House model](examples/housing-t2-m2.hxd)
 
 This review uses loose machined members. The 100 kits organise 817 pieces of steel for receiving and staging. A kit groups parts for the same host, subassembly and delivery group. It has no structural meaning. The model retains the original eave-seat arrangement from the [manufacturing study](HOUSING-MANUFACTURING.md).

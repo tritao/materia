@@ -72,6 +72,14 @@ function main():Void {
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
     return;
   }
+  if (args.length > 0 && args[0] == "--package") {
+    if (args.length != 3) throw new Exception("Usage: --package building.hxd output-directory");
+    switch HousingPackage.write(args[1], args[2]) {
+      case Ok(summary): println(summary);
+      case Err(message): throw new Exception(message);
+    }
+    return;
+  }
   if (args.length > 0 && args[0] == "--deck-raft") {
     if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxd");
     final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
