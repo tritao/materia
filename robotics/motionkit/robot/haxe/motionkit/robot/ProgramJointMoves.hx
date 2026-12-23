@@ -3,6 +3,7 @@ package motionkit.robot;
 import motionkit.program.Blend;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.ProgramCompiler.PendingMotion;
 import motionkit.trajectory.Trajectory;
 import std.Int64;
@@ -134,10 +135,9 @@ class ProgramJointMoves {
     var path = plan.waypoints;
     if (path == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
     var scale = publishedJointScale(compiler, velocity, acceleration, jerk, pathActiveJoints(path));
-    var timing = new JointPathTiming([for (joint in 0...velocity.length) {
-      velocity: velocity[joint] * scale,
-      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale
-    }]);
+    var timing =
+      new JointPathTiming([for (joint in 0...velocity.length) new JointMotionRates(velocity: velocity[joint] * scale,
+      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale)]);
     return timing.trajectory(path);
   }
 
@@ -205,10 +205,9 @@ class ProgramJointMoves {
         throw 'Motion program op $index cannot fly by';
     }
     var scale = publishedJointScale(compiler, velocity, acceleration, jerk, pathActiveJoints(path));
-    var timing = new JointPathTiming([for (joint in 0...velocity.length) {
-      velocity: velocity[joint] * scale,
-      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale
-    }]);
+    var timing =
+      new JointPathTiming([for (joint in 0...velocity.length) new JointMotionRates(velocity: velocity[joint] * scale,
+      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale)]);
     var began = std.time.Clock.unixTime();
     var trajectory = timing.blended(path, space);
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")

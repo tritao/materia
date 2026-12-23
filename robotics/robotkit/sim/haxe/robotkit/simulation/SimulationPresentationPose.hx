@@ -1,10 +1,10 @@
 package robotkit.simulation;
 
 /** One immutable body pose copied from a shared simulation presentation. */
-typedef SimulationPresentationPose = {
-  var kind:Int;
-  var robotIndex:Int;
-  var linkIndex:Int;
-  var position:Array<Float>;
-  var rotation:Array<Float>;
+struct SimulationPresentationPose {
+  public final kind:Int;
+  public final robotIndex:Int;
+  public final linkIndex:Int;
+  public final position:Array<Float>;
+  public final rotation:Array<Float>;
 }

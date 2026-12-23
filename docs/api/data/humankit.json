@@ -2705,71 +2705,98 @@
     },
     {
      "name": "Stance",
-     "kind": "typedef",
+     "kind": "class",
      "file": "sim/humankit/haxe/humankit/action/Stance.hx",
+     "doc": "Where a worker stands and how it holds its body to reach a point: what StancePlanner weighs between.",
      "fields": [
       {
-       "name": "comfortable",
+       "name": "failure",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Why this depth cannot reach the point, or null when it can."
       },
       {
        "name": "crouch",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "failure",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "hinge",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "How deep a crouch, 0 upright to 1 the full crouch."
       },
       {
        "name": "kneel",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lateral",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "How deep a kneel, 0 upright to 1 the lowest; a stance is a crouch or a kneel, not both."
       },
       {
        "name": "lean",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "shortfall",
+       "name": "hinge",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far the body bends at the hips on top of the lean, in radians."
       },
       {
        "name": "standDistance",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far back from the point, along the line to it, the shoulder's root stands."
       },
       {
-       "name": "tight",
+       "name": "shortfall",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far short of clearing the surface's edge the belly falls once the lean and the stretch are spent."
       },
       {
        "name": "ux",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "The unit direction from the worker to the point on the floor."
       },
       {
        "name": "uy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lateral",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "comfortable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the point is no further below the shoulder than the arm comfortably reaches."
+      },
+      {
+       "name": "tight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the reach ends within `reachMargin` of the arm's limit: possible, but only just."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(failure:Null<String>, crouch:Float, kneel:Float, lean:Float, hinge:Float, standDistance:Float, shortfall:Float, ux:Float, uy:Float, lateral:Float, comfortable:Bool, tight:Bool)",
+       "doc": "Where a worker stands and how it holds its body to reach a point: what StancePlanner weighs between."
       }
-     ],
-     "doc": "Where a worker stands and how it holds its body to reach a point: what StancePlanner weighs between."
+     ]
     },
     {
      "name": "StancePlanner",

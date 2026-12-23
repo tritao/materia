@@ -21,6 +21,7 @@ import motionkit.trajectory.ValidationLimits;
 import robotkit.model.JointCoupling;
 import spatialkit.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Lowers an authored program to validated, exact-stop plans. */
 @:allow(motionkit.robot.ProgramJointMoves)
@@ -549,7 +550,7 @@ class PendingMotion {
   public var geometryMergeBudget:Null<PathMergeBudget> = null;
 
   public function new(opIndex:Int,
-      startQ:Array<Float>,
+      startQ:ReadonlyArray<Float>,
       endQ:Array<Float>,
       trajectory:Trajectory,
       events:Array<TimedEvent>,

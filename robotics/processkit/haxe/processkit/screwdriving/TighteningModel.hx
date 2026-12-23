@@ -14,18 +14,18 @@ typedef TighteningJoint = {
   var stripTorque:Float;
 };
 /** One sampled screw/axis state. Angle is unwrapped tightening rotation from cycle start. */
-typedef TighteningInput = {
-  var screwPresent:Bool;
-  var vacuum:Bool;
-  var start:Bool;
-  var angle:Float;
-  var strokeMm:Float;
-  var radialErrorMm:Float;
-  var axialErrorMm:Float;
-  var axisAngle:Float;
+struct TighteningInput {
+  public final screwPresent:Bool;
+  public final vacuum:Bool;
+  public final start:Bool;
+  public final angle:Float;
+  public final strokeMm:Float;
+  public final radialErrorMm:Float;
+  public final axialErrorMm:Float;
+  public final axisAngle:Float;
   /** A damaged lead-in blocks advancement; its measured torque rises with rotation. */
-  var damagedLeadIn:Bool;
-};
+  public final damagedLeadIn:Bool;
+}
 
 /** Deterministic torque/angle process, independent of the arm and physics backend. */
 class TighteningModel {
@@ -260,15 +260,13 @@ class TighteningModel {
     shaftSpeed = 0;
     return commit();
   }
-  function snapshot():ScrewdriverReading return {
-    torqueNm: torqueNm,
-    angle: angle,
+  function snapshot():ScrewdriverReading return new ScrewdriverReading(torqueNm:,
+    angle:,
     speed: shaftSpeed,
-    strokeMm: strokeMm,
-    phase: phase,
-    result: result,
-    vacuum: vacuum
-  };
+    strokeMm:,
+    phase:,
+    result:,
+    vacuum:);
   function commit():ScrewdriverReading {
     reading = snapshot();
     return snapshot();

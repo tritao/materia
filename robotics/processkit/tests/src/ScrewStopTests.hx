@@ -43,15 +43,14 @@ private class StopOutputs implements ScrewdriverOutputs {
 
   public function vacuum(on:Bool):Void held = on;
 
-  public function reading(result:Int = 0, speed:Float = 0, angle:Float = 1):ScrewdriverReading return {
-    torqueNm: 0.1,
-    angle: angle,
-    speed: speed,
+  public function reading(result:Int = 0, speed:Float = 0,
+      angle:Float = 1):ScrewdriverReading return new ScrewdriverReading(torqueNm: 0.1,
+    angle:,
+    speed:,
     strokeMm: 2,
     phase: ScrewdriverContract.RUN_DOWN,
-    result: result,
-    vacuum: held
-  };
+    result:,
+    vacuum: held);
 }
 
 /** Owner acknowledgement supplements speed; this fixture contains no physics. */

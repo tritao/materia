@@ -586,19 +586,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     var whole = advanced.shape([[0.0, 0.02]], [[0.5, 0.5]]);
     advanced.dispose();
     var authoredShaping = [new ShaperImpulses([0.0, 0.02], [0.5, 0.5])];
-    var settings:MotionFilterSettings = {
-      pressureAdvance: 0.03,
+    var settings:MotionFilterSettings = new MotionFilterSettings(pressureAdvance: 0.03,
       pressureAdvanceWindow: 0.04,
       shaping: authoredShaping,
-      shapingDelay: 0.01
-    };
+      shapingDelay: 0.01);
     var state = new TimedMotionBuffer(settings, null, 0, 0.1);
-    var mutatedSettings:MotionFilterSettings = {
-      pressureAdvance: 0.0,
-      pressureAdvanceWindow: settings.pressureAdvanceWindow,
-      shaping: settings.shaping,
-      shapingDelay: settings.shapingDelay
-    };
+    var mutatedSettings:MotionFilterSettings = settings with {pressureAdvance: 0.0};
     _ = mutatedSettings;
     authoredShaping[0].delays[1] = 1.0;
     near(state.lagSeconds, 0.01, "filter settings are snapshotted", 1e-12);
@@ -771,13 +764,15 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     check(state.finished() && chunks > 10, "final filter context flushes once across many publications");
     near(Int64.toFloat(published) * 1e-9, whole.durationSeconds(), "shaper tail is emitted only at the true end", 2e-9);
     state.dispose();
-    var a = new TimedMotionBuffer({pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null,
-      shapingDelay: 0.0},
+    var a = new TimedMotionBuffer(new MotionFilterSettings(pressureAdvance: 0.03, pressureAdvanceWindow: 0.04,
+      shaping: null,
+      shapingDelay: 0.0),
       null,
       0,
       0.1);
-    var b = new TimedMotionBuffer({pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null,
-      shapingDelay: 0.0},
+    var b = new TimedMotionBuffer(new MotionFilterSettings(pressureAdvance: 0.03, pressureAdvanceWindow: 0.04,
+      shaping: null,
+      shapingDelay: 0.0),
       null,
       0,
       0.1);
@@ -804,12 +799,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       1e-10);
     left.dispose();
     right.dispose();
-    var events = new TimedMotionBuffer({
-      pressureAdvance: 0.0,
+    var events = new TimedMotionBuffer(new MotionFilterSettings(pressureAdvance: 0.0,
       pressureAdvanceWindow: 0.04,
       shaping: null,
-      shapingDelay: 0.0
-    },
+      shapingDelay: 0.0),
       null,
       null,
       0.1,
@@ -819,12 +812,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     early.dispose();
     check(events.preview() == null, "event lead prevents premature prefix publication");
     events.dispose();
-    var ticks = new TimedMotionBuffer({
-      pressureAdvance: 0.0,
+    var ticks = new TimedMotionBuffer(new MotionFilterSettings(pressureAdvance: 0.0,
       pressureAdvanceWindow: 0.04,
       shaping: [ShaperImpulses.delay(0.4e-9)],
-      shapingDelay: 0.4e-9
-    },
+      shapingDelay: 0.4e-9),
       null,
       null,
       null,

@@ -4,6 +4,7 @@ import robotkit.policy.ObservationBuilder;
 import robotkit.policy.PolicySpec;
 import robotkit.policy.PolicySpec.ObservationTerm;
 import robotkit.policy.PolicySpecHxd;
+import robotkit.policy.VelocityReference.VelocityCommand;
 import std.expression.Units;
 import std.schema.HxdPath;
 
@@ -108,15 +109,13 @@ class PolicyHxdTests {
     final q = [for (i in 0...12) jsonSpec.defaultPose[i] + 0.01 * (i + 1)];
     final dq = [for (i in 0...12) 0.1 * (i + 1)];
     final lastAction = [for (i in 0...12) 0.5 - 0.1 * i];
-    final observed = {
-      q: q,
-      dq: dq,
+    final observed:Observed = new Observed(q:,
+      dq:,
       angularVelocity: [1.0, -2.0, 4.0],
       down: [0.0, 0.1, -0.99],
-      command: {vx: 0.5, vy: -0.25, wz: 1.0},
-      lastAction: lastAction,
-      gaitTime: 0.2
-    };
+      command: new VelocityCommand(vx: 0.5, vy: -0.25, wz: 1.0),
+      lastAction:,
+      gaitTime: 0.2);
     final obsJson = new ObservationBuilder(jsonSpec).build(observed);
     final obsHxd = new ObservationBuilder(hxdSpec).build(observed);
     floatArraysEqual(obsHxd, obsJson, "ObservationBuilder output");

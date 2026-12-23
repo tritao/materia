@@ -32,26 +32,23 @@ class WeldBeadWorkTests {
       0.003 / Math.sqrt(2),
       "wire first meets the bead face");
     check(grounded.distance(0.0055, 0.001, 0.001) < 0, "inside deposited metal is signed");
-    var model = new WeldArcModel({maxCurrentA: 250.0, efficiency: 0.85, wireDiameterMm: 1.2, stickoutMm: 15.0});
+    var model = new WeldArcModel(new WeldArcConfig(maxCurrentA: 250.0, efficiency: 0.85, wireDiameterMm: 1.2,
+      stickoutMm: 15.0));
     var tip = grounded.distance(0.0055, 0.0025, 0.0025);
     var wire = grounded.ray(0.0055, 0.0025, 0.0025, 0, -Math.sqrt(0.5), -Math.sqrt(0.5), 0.005);
-    var input:processkit.tool.WeldArcModel.WeldArcInput = {
-      arcCommanded: false,
+    var input:processkit.tool.WeldArcModel.WeldArcInput = new WeldArcInput(arcCommanded: false,
       wireSpeed: 8.0,
       voltageSet: 24.0,
       supplyReady: true,
       tipDistance: tip,
-      wireDistance: wire
-    };
+      wireDistance: wire);
     check(model.step(0.0, input).touch, "touch senses the root with the arc off");
-    var struck:processkit.tool.WeldArcModel.WeldArcInput = {
-      arcCommanded: true,
+    var struck:processkit.tool.WeldArcModel.WeldArcInput = new WeldArcInput(arcCommanded: true,
       wireSpeed: 8.0,
       voltageSet: 24.0,
       supplyReady: true,
       tipDistance: tip,
-      wireDistance: wire
-    };
+      wireDistance: wire);
     var reading = model.step(0.1, struck);
     check(reading.arc && !reading.touch,
       'later pass strikes on the root without any base hull: arc=${reading.arc}, touch=${reading.touch}, fault=${reading.fault}');

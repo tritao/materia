@@ -9,6 +9,7 @@ import motionkit.trajectory.ExecutionPlan;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /**
   Runs manipulator programs and evaluates host-side barriers. A program is
@@ -91,7 +92,7 @@ class ManipulatorMotion {
       compiler:ProgramCompiler,
       input:String->Null<EventValue>,
       eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
-      ?jointIndices:Array<Int>,
+      ?jointIndices:ReadonlyArray<Int>,
       ?completionPositionTolerance:Array<Float>,
       ?springFrequencies:Array<Float>,
       ?pathClock:PublishedPathClockSettings) {
@@ -543,9 +544,9 @@ class ManipulatorMotion {
       std.time.Clock.sleep(0.005);
     }
   }
-  public function firedEvents():Array<FiredProcessEvent> {
+  public function firedEvents():ReadonlyArray<FiredProcessEvent> {
     collectEvents();
-    return events.copy();
+    return events;
   }
   function sourceProgress(source:ExecutionPlan, elapsed:Float):Null<ManipulatorProgress> {
     var owned = source.retainContext();

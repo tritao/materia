@@ -386,7 +386,7 @@ class MoonrakerTests {
     run(() -> live().message == "", "clearing the large message");
     // An update leaves out what did not change, and the socket keeps it.
     var calm = socket.updates;
-    fake.bed = {temperature: fake.bed.temperature, target: 60.0};
+    fake.bed = fake.bed with {target: 60.0};
     fake.advance(0.0);
     for (_ in 0...20) turn();
     check(socket.updates == calm && live().bed.target == 60.0 && live().filename == "tab.gcode",
@@ -419,7 +419,7 @@ class MoonrakerTests {
     fake.announceKlippy("notify_klippy_ready");
     run(() -> socket.klippyProblem == null, "subscribing again");
     var again = socket.updates;
-    fake.extruder = {temperature: 33.0, target: 0.0};
+    fake.extruder = new MoonrakerHeater(temperature: 33.0, target: 0.0);
     fake.advance(0.0);
     run(() -> socket.updates > again && live().extruder.temperature == 33.0, "the state after Klippy came back");
 

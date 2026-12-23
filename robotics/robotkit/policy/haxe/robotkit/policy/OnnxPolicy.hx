@@ -6,7 +6,11 @@ import RobotKitRuntime;
 import std.text.StringBuilder;
 
 /** One named tensor of a loaded model. */
-typedef PolicyTensor = {name:String, elements:Int, offset:Int};
+struct PolicyTensor {
+  public final name:String;
+  public final elements:Int;
+  public final offset:Int;
+}
 
 /**
  * A learned policy: an ONNX model run on the CPU by ONNX Runtime. It is a
@@ -51,7 +55,7 @@ class OnnxPolicy implements std.Disposable {
       if (code == 0) break;
       name.appendChar(code);
     }
-    return {name: name.toString(), elements: value.get_elements(), offset: value.get_offset()};
+    return new PolicyTensor(name: name.toString(), elements: value.get_elements(), offset: value.get_offset());
   }
 
   /** The input tensor called `name`; throws for an unknown name. */

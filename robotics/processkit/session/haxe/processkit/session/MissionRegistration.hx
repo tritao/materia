@@ -24,6 +24,7 @@ import robotkit.spatial.SpatialOps;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** A work frame accepted by contact: where it is in the map and from the arm's root, and the observations behind it. */
 internal typedef RegisteredWorkEvidence = {
@@ -42,7 +43,7 @@ internal class MissionRegistration {
   public private(set) var work = new Map<String, RegisteredWorkEvidence>();
   /** What the last probe was planned clear of, when a mission without a welding torch probes. */
   public private(set) var clearance:Null<CollisionClearance> = null;
-  var joints:Array<Int> = [];
+  var joints:ReadonlyArray<Int> = [];
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
   final mission:SceneArtifactMission;
   final robot:AssemblyRobot;

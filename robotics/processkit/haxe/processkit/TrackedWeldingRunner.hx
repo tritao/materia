@@ -13,6 +13,7 @@ import motionkit.robot.PlanningLimits;
 import motionkit.robot.ServoPlan.ServoPlanOptions;
 import motionkit.robot.ServoSession;
 import motionkit.robot.StructuredJointPathPlanner;
+import processkit.WeldTrackingMotion.WeldTrackingReference;
 import processkit.WelderProcessDevice.WelderChannels;
 import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 import processkit.perception.LaserSeamTracker;
@@ -28,6 +29,7 @@ import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 private enum TrackingPhase {
   Idle;
@@ -398,7 +400,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
           recoveringEntry ? overlapEnd : 0.0)))
       ];
     } else {
-      future = advance -> ({pose: reference, linear: linear, angular: angular});
+      future = advance -> (new WeldTrackingReference(pose: reference, linear:, angular:));
       events = null;
     }
     var result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, root, future, events);
@@ -485,7 +487,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     return [for (index in group.jointIndices()) values.get(index)];
   }
 
-  static function vector(values:Array<Float>):Vec3 return new Vec3(values[0], values[1], values[2]);
+  static function vector(values:ReadonlyArray<Float>):Vec3 return new Vec3(values[0], values[1], values[2]);
 
   static function line(from:Transform3, to:Transform3, feed:Float):PoseLine
     return new PoseLine(new PoseWaypoint(from, 0.00005, 0.002), new PoseWaypoint(to, 0.00005, 0.002),

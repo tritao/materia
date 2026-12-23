@@ -62,13 +62,11 @@ class ScrewScenePlan {
     var body = head.compose(frame(job.socket).inverse()).compose(Transform3.from(Vec3.fromArray(center),
       Quat.identity()));
     var hole = live.compose(frame(job.hole));
-    return {
-      head: head,
+    return new ScrewdriverWorkState(head:,
       screwPose: body,
       engagementPoint: hole.translation().toArray(),
       hole: hole.translation().toArray(),
       direction: hole.transformVectorVec(new Vec3(0, 0, 1)).toArray(),
-      damagedLeadIn: damagedLeadIn
-    };
+      damagedLeadIn:);
   }
 }

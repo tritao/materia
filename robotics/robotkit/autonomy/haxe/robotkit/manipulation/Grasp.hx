@@ -5,9 +5,9 @@ import spatialkit.Vec3;
 
 
 /** A planar face from the part's local CAD frame. */
-typedef GraspPlane = {
-  var origin:Vec3;
-  var normal:Vec3;
+struct GraspPlane {
+  public final origin:Vec3;
+  public final normal:Vec3;
 }
 
 /** A face-derived parallel-jaw grasp, in the part's local frame. */

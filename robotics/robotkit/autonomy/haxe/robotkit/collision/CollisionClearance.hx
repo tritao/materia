@@ -21,12 +21,12 @@ import robotkit.tool.ConvexSolid;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 
-private typedef ClearanceWindow = {
-  var aName:String;
-  var bName:String;
-  var a:Array<Int>;
-  var b:Array<Int>;
-  var margin:Null<Float>;
+private struct ClearanceWindow {
+  public final aName:String;
+  public final bName:String;
+  public final a:Array<Int>;
+  public final b:Array<Int>;
+  public final margin:Null<Float>;
 }
 
 /**
@@ -227,7 +227,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
           window.a) || overlaps(first, window.b) || overlaps(second, window.a) || overlaps(second,
           window.b)) throw 'Clearance window $a / $b overlaps an open window';
         if (margin != null && !(margin >= 0.0)) throw 'Clearance window $a / $b needs a nonnegative margin';
-        windows.push({aName: a, bName: b, a: first, b: second, margin: margin});
+        windows.push(new ClearanceWindow(aName: a, bName: b, a: first, b: second, margin:));
         invalidateMarginCaches();
         descriptionBuild().openObjectWindow(first, second, margin);
       case CloseWindow(a, b):

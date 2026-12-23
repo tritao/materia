@@ -8,6 +8,7 @@ import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
 import robotkit.world.RobotWorld;
+import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
 @:access(app.ApplicationSimulation) @:access(processkit.session.MissionPlayer) @:access(processkit.session
@@ -495,7 +496,7 @@ import robotkit.world.RobotWorld;
       var armJoints = arm.jointIndices();
       var registrationStart:Null<Array<Float>> = null;
       var stowClearance:Null<robotkit.collision.CollisionClearance> = null;
-      var stowJoints:Array<Int> = [];
+      var stowJoints:ReadonlyArray<Int> = [];
       while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
         simulation.step();
         tick++;

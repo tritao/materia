@@ -13,6 +13,7 @@ import robotkit.model.DriveLoads;
 import robotkit.model.DriveLoads.AxisLoad;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
+import std.collections.ReadonlyArray;
 
 /**
  * What a plan check assumes about the machine and how much it asks of the drives. The friction
@@ -263,7 +264,7 @@ class PlanCheckOptions {
   public function checks():Bool return loads.length > 0;
 
   /** The checked axes' loads, for reports. */
-  public function axisLoads():Array<AxisLoad> return loads.copy();
+  public function axisLoads():ReadonlyArray<AxisLoad> return loads;
 
   /** Checks `plan`, made from op `opIndex` at programmed speed `feed` (m/s, 0 when not a path move). */
   public function check(plan:ExecutionPlan, opIndex:Int, feed:Float):PlanCheckResult {

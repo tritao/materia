@@ -78,8 +78,7 @@ class PlanningScrewTests {
         "Geometry must follow the retained pickup and prepared entry");
       check(cell.pose("driver").translation().sub(entry.translation()).norm() < 1e-9,
         "Planning entry must not add physical preload penetration");
-      return {
-        screwPresent: true,
+      return new TighteningInput(screwPresent: true,
         vacuum: true,
         start: false,
         angle: 0,
@@ -87,8 +86,7 @@ class PlanningScrewTests {
         radialErrorMm: mode == "invalid-sample" ? Math.NaN : 0.0,
         axialErrorMm: 0.0,
         axisAngle: 0.0,
-        damagedLeadIn: mode == "damaged"
-      };
+        damagedLeadIn: mode == "damaged");
     },
       engage: () -> {
       engaged++;

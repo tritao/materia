@@ -1,6 +1,7 @@
 package motionkit.path;
 
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 
 /**
@@ -8,13 +9,13 @@ import spatialkit.Transform3;
   base frame: linear in m/m and 1/m, angular in rad/m and rad/m².
 **/
 class PoseDerivatives {
-  public final linear:Array<Float>;
-  public final angular:Array<Float>;
-  public final linearSecond:Array<Float>;
-  public final angularSecond:Array<Float>;
+  public final linear:ReadonlyArray<Float>;
+  public final angular:ReadonlyArray<Float>;
+  public final linearSecond:ReadonlyArray<Float>;
+  public final angularSecond:ReadonlyArray<Float>;
 
-  public function new(linear:Array<Float>,
-      angular:Array<Float>, linearSecond:Array<Float>, angularSecond:Array<Float>) {
+  public function new(linear:ReadonlyArray<Float>,
+      angular:ReadonlyArray<Float>, linearSecond:ReadonlyArray<Float>, angularSecond:ReadonlyArray<Float>) {
     requireVector(linear);
     requireVector(angular);
     requireVector(linearSecond);
@@ -25,7 +26,7 @@ class PoseDerivatives {
     this.angularSecond = angularSecond;
   }
 
-  static function requireVector(vector:Array<Float>):Void {
+  static function requireVector(vector:ReadonlyArray<Float>):Void {
     if (vector == null || vector.length != 3) throw "Pose derivatives need three components each";
     for (value in vector) if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
   }

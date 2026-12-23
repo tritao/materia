@@ -203,12 +203,12 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-  public function copyStartPositions():Array<Float> return storedStartPositions.copy();
-  public function copyStartVelocities():Array<Float> return storedStartVelocities.copy();
-  public function copyStartAccelerations():Array<Float> return storedStartAccelerations.copy();
-  public function copyPositionTolerances():Array<Float> return storedPositionTolerances.copy();
-  public function copyVelocityTolerances():Array<Float> return storedVelocityTolerances.copy();
-  public function copyAccelerationTolerances():Array<Float> return storedAccelerationTolerances.copy();
+  public function startPositions():ReadonlyArray<Float> return storedStartPositions;
+  public function startVelocities():ReadonlyArray<Float> return storedStartVelocities;
+  public function startAccelerations():ReadonlyArray<Float> return storedStartAccelerations;
+  public function positionTolerances():ReadonlyArray<Float> return storedPositionTolerances;
+  public function velocityTolerances():ReadonlyArray<Float> return storedVelocityTolerances;
+  public function accelerationTolerances():ReadonlyArray<Float> return storedAccelerationTolerances;
 
   /** Does not infer derivatives from degree-1 chords; callers supply the authored state. */
   public static function create(trajectory:Trajectory,

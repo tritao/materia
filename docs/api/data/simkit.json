@@ -631,41 +631,54 @@
     },
     {
      "name": "SimContact",
-     "kind": "typedef",
+     "kind": "class",
      "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContact.hx",
+     "doc": "One measured world contact, including object/object and robot/object pairs. SI units.",
      "fields": [
-      {
-       "name": "active",
-       "kind": "var",
-       "signature": ":Bool"
-      },
       {
        "name": "bodyA",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "bodyB",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "distance",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "force",
+       "name": "active",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "wrenchValid",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "force",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "World-axis contact force acting on bodyA; negate it for bodyB (newtons)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bodyA:Int, bodyB:Int, distance:Float, active:Bool, wrenchValid:Bool, force:Array<Float>)",
+       "doc": "One measured world contact, including object/object and robot/object pairs. SI units."
       }
-     ],
-     "doc": "One measured world contact, including object/object and robot/object pairs. SI units."
+     ]
     },
     {
      "name": "SimContactFilter",
@@ -1308,7 +1321,7 @@
       {
        "name": "convexVertices",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
        "name": "compoundConvex",
@@ -1320,7 +1333,7 @@
       {
        "name": "convexPieceCounts",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "boundingRadius",

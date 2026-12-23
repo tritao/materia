@@ -6,6 +6,7 @@ import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.TrajectorySegment;
 import robotkit.manipulation.Manipulator;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Settings for servoing through streamed plan chunks (see `ServoSession`). */
 class ServoPlanOptions {
@@ -59,7 +60,7 @@ class ServoPlan {
 
   public final options:ServoPlanOptions;
   final jointCount:Int;
-  final indices:Array<Int>;
+  final indices:ReadonlyArray<Int>;
   /** A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding. */
   public final accelerationLimits:Array<Float>;
   /** Effective velocity cap for each arm joint, clamped to hardware limits. */

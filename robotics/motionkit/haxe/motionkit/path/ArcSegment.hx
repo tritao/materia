@@ -1,5 +1,7 @@
 package motionkit.path;
 
+import std.collections.ReadonlyArray;
+
 /** Planar circular arc in the XY plane with a constant Z coordinate. */
 class ArcSegment implements PathPrimitive {
   public function kind():PathPrimitiveKind return PathPrimitiveKind.Arc;
@@ -34,7 +36,7 @@ class ArcSegment implements PathPrimitive {
     return pointAtAngle(startAngle + sweepAngle * alpha);
   }
 
-  public function tangentAt(distance:Float):Array<Float> {
+  public function tangentAt(distance:Float):ReadonlyArray<Float> {
     if (!Math.isFinite(distance)
       || distance < 0.0 || distance > arcLength) throw "Arc-segment distance is outside its length";
     if (arcLength <= 0.0) return [0.0, 0.0, 0.0];

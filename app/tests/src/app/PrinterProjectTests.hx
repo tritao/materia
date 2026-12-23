@@ -1003,7 +1003,7 @@ class PrinterProjectTests {
     for (joint in definition.joints) if (joint.id == job.axes[0]) upper = joint.limits.upper;
     if (upper == null) throw "the printer's X axis has no upper limit";
     function status(x:Float):MoonrakerStatus {
-      var cold = {temperature: 20.0, target: 0.0};
+      var cold = new processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
       return new MoonrakerStatus("printing", "part.gcode", 0.5, [x, 20.0, 5.0, 3.0], 0.0, 0.0, [x, 20.0, 5.0, 3.0],
         cold,
         cold, "");
@@ -1231,7 +1231,7 @@ class PrinterProjectTests {
       "reconnecting");
     check(link.connected() && link.error == null, "it is up again");
     pump(() -> events.indexOf("Print paused") != events.lastIndexOf("Print paused"), "a pause sent while it was down");
-    fake.bed = {temperature: 44.0, target: 0.0};
+    fake.bed = new MoonrakerHeater(temperature: 44.0, target: 0.0);
     fake.advance(0.0);
     pump(() -> link.summary().indexOf("bed 44/0") >= 0, "the live state after reconnecting");
     link.disconnect();
@@ -1244,7 +1244,7 @@ class PrinterProjectTests {
     pump(() -> link.configMismatches != null, "an install");
     check(last().indexOf("Klipper runs the config") >= 0 && link.summary().indexOf("Klipper runs") < 0,
       "the result is told, and the summary keeps to the machine");
-    fake.bed = {temperature: 51.0, target: 0.0};
+    fake.bed = new MoonrakerHeater(temperature: 51.0, target: 0.0);
     pump(() -> {
       fake.advance(0.0);
       return link.summary().indexOf("bed 51/0") >= 0;

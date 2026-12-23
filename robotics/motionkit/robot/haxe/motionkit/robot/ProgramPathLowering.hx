@@ -23,6 +23,7 @@ import motionkit.robot.ProgramCompiler.PreparedProgramPath;
 import motionkit.trajectory.Trajectory;
 import spatialkit.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Cartesian path sampling, differential kinematics, timing, and event lowering for `ProgramCompiler`. */
 class ProgramPathLowering {
@@ -480,8 +481,8 @@ class ProgramPathLowering {
   /** dq/ds for a pose moving at `linear` and `angular` per metre of path, or null at a singularity. */
   public static function jointRate(compiler:ProgramCompiler,
       q:Array<Float>,
-      linear:Array<Float>,
-      angular:Array<Float>,
+      linear:ReadonlyArray<Float>,
+      angular:ReadonlyArray<Float>,
       ?redundancyRate:Array<Float>,
       ?freedom:OrientationPolicy):Null<Array<Float>> return compiler.solver.solveDifferential(q,
     new Twist6(linear[0], linear[1], linear[2], angular[0], angular[1], angular[2]),

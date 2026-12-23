@@ -306,8 +306,7 @@ class StancePlanner {
     return finalRise;
   }
 
-  static function failed(message:String):Stance return {
-    failure: message,
+  static function failed(message:String):Stance return new Stance(failure: message,
     crouch: 0.0,
     kneel: 0.0,
     lean: 0.0,
@@ -318,8 +317,7 @@ class StancePlanner {
     uy: 0.0,
     lateral: 0.0,
     comfortable: false,
-    tight: false
-  };
+    tight: false);
 
   /** What is left of a reach of `radius` once `sideways` of it is spent off to one side. */
   static function inPlane(radius:Float,
@@ -362,18 +360,16 @@ private class StanceDraft {
     this.comfortable = comfortable;
   }
 
-  public function toStance():Stance return {
-    failure: failure,
-    crouch: crouch,
-    kneel: kneel,
-    lean: lean,
-    hinge: hinge,
-    standDistance: standDistance,
-    shortfall: shortfall,
-    ux: ux,
-    uy: uy,
-    lateral: lateral,
-    comfortable: comfortable,
-    tight: tight
-  };
+  public function toStance():Stance return new Stance(failure:,
+    crouch:,
+    kneel:,
+    lean:,
+    hinge:,
+    standDistance:,
+    shortfall:,
+    ux:,
+    uy:,
+    lateral:,
+    comfortable:,
+    tight:);
 }

@@ -4,13 +4,13 @@ import motionkit.planner.PathTimingSnapshot.RetainedPathLaw;
 import motionkit.trajectory.Trajectory;
 import std.Int64;
 
-private typedef TimedRange = {
-  var timed:TimedPath;
-  var begin:Int64;
-  var end:Int64;
-  var firstDistance:Float;
-  var lastDistance:Float;
-  var firstStage:Int;
+private struct TimedRange {
+  public final timed:TimedPath;
+  public final begin:Int64;
+  public final end:Int64;
+  public final firstDistance:Float;
+  public final lastDistance:Float;
+  public final firstStage:Int;
 }
 
 /** One owner's retained clock laws. Streaming keeps only filter/event context;
@@ -42,14 +42,12 @@ class TimedPathSeries implements std.Disposable {
       || lastDistance <= firstDistance || firstStage < 0) throw "Invalid retained timing range";
     var next = Int64.add(end, timed.trajectory.durationNanoseconds());
     if (Int64.compare(next, end) <= 0) throw "Retained timing duration is empty or overflows";
-    ranges.push({
-      timed: timed,
+    ranges.push(new TimedRange(timed:,
       begin: end,
       end: next,
-      firstDistance: firstDistance,
-      lastDistance: lastDistance,
-      firstStage: firstStage
-    });
+      firstDistance:,
+      lastDistance:,
+      firstStage:));
     end = next;
   }
 
@@ -109,8 +107,8 @@ class TimedPathSeries implements std.Disposable {
       endNs) > 0 || Int64.compare(beginNs, ranges[0].begin) < 0 || Int64.compare(endNs,
       end) > 0) throw "Path timing snapshot needs covered clock bounds and a positive range budget";
     var selected:Array<TimedRange> = [];
-    for (range in ranges) if ((Int64.compare(range.end,
-      beginNs) > 0 || range == ranges[ranges.length - 1] && Int64.compare(range.end,
+    for (index => range in ranges) if ((Int64.compare(range.end,
+      beginNs) > 0 || index == ranges.length - 1 && Int64.compare(range.end,
       beginNs) == 0) && Int64.compare(range.begin,
       endNs) <= 0) {
       if (selected.length == maxRanges) throw "Path timing snapshot exceeds its retained range budget";

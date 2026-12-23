@@ -91,18 +91,14 @@ class ProgramShaping {
       ?geometry:JointPathSamples):MotionFilterSettings {
     if (shapingSources != null && geometry != null) {
       var active = ShaperImpulses.coordinated(shapingSources, geometry.constantJoints());
-      return {
-        pressureAdvance: pressureAdvance,
-        pressureAdvanceWindow: pressureAdvanceWindow,
+      return new MotionFilterSettings(pressureAdvance:,
+        pressureAdvanceWindow:,
         shaping: active.impulses,
-        shapingDelay: active.meanDelay
-      };
+        shapingDelay: active.meanDelay);
     }
-    return {
-      pressureAdvance: pressureAdvance,
-      pressureAdvanceWindow: pressureAdvanceWindow,
-      shaping: shaping,
-      shapingDelay: shapingDelay
-    };
+    return new MotionFilterSettings(pressureAdvance:,
+      pressureAdvanceWindow:,
+      shaping:,
+      shapingDelay:);
   }
 }

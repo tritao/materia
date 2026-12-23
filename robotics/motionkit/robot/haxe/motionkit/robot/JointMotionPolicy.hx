@@ -3,10 +3,10 @@ package motionkit.robot;
 import robotkit.model.JointLimits;
 import robotkit.model.JointType;
 
-typedef JointMotionRates = {
-  var velocity:Float;
-  var acceleration:Float;
-  var jerk:Float;
+struct JointMotionRates {
+  public final velocity:Float;
+  public final acceleration:Float;
+  public final jerk:Float;
 }
 
 /** Requested joint planning rates, in radians or metres per second powers.
@@ -46,6 +46,6 @@ class JointMotionPolicy {
       if (ceiling <= 0) throw "The mechanical acceleration limit does not permit joint motion";
       acceleration = Math.min(acceleration, ceiling);
     }
-    return {velocity: velocity, acceleration: acceleration, jerk: jerk};
+    return new JointMotionRates(velocity:, acceleration:, jerk:);
   }
 }

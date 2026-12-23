@@ -2,6 +2,7 @@ package motionkit.robot;
 
 import motionkit.robot.HomingDriver.HomingObservation;
 import motionkit.robot.HomingDriver.HomingSwitchObservation;
+import motionkit.robot.HomingGroupDriver.HomingGroupTarget;
 import std.Int64;
 
 private enum PairedHomingPhase {
@@ -174,7 +175,8 @@ class PairedHomingCycle implements HomingProcedure {
     }
     if (!(distance > 0)) throw "Paired homing exhausted physical travel";
     targets = [for (v in o) v.setpointPosition + direction * distance];
-    driver.moveGroup([for (i in 0...2) {joint: groups[index][i].joint, position: targets[i]}], velocity,
+    driver.moveGroup([for (i in 0...2) new HomingGroupTarget(joint: groups[index][i].joint, position: targets[i])],
+      velocity,
       acceleration());
   }
 
@@ -281,7 +283,8 @@ class PairedHomingCycle implements HomingProcedure {
               // Keep the already captured member stationary; retain the original
               // fresh-edge baselines for the member that has not crossed yet.
               driver.moveGroup([
-                {joint: axis.joint, position: axis.switches[0].side < 0 ? axis.lowerTravel : axis.upperTravel}
+                new HomingGroupTarget(joint: axis.joint,
+                  position: axis.switches[0].side < 0 ? axis.lowerTravel : axis.upperTravel)
               ], speed(2), acceleration());
             }
           }
@@ -289,7 +292,8 @@ class PairedHomingCycle implements HomingProcedure {
           if (rest) {
             enter(Return, o);
             targets = [for (a in groups[index]) a.home];
-            driver.moveGroup([for (a in groups[index]) {joint: a.joint, position: a.home}], speed(0), acceleration());
+            driver.moveGroup([for (a in groups[index]) new HomingGroupTarget(joint: a.joint, position: a.home)],
+              speed(0), acceleration());
           }
         case Return:
           if (rest && (moved || elapsed > groups[index][0].timestep * 3)) {

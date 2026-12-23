@@ -2,6 +2,7 @@ package motionkit.path;
 
 import MotionKitNative;
 import TrajectoryCore;
+import std.collections.ReadonlyArray;
 
 /** Planar quintic Hermite blend, parameterized numerically by arc length. */
 class QuinticBlend implements PathPrimitive {
@@ -112,12 +113,12 @@ class QuinticBlend implements PathPrimitive {
 
   public function pointAt(distance:Float):PathPoint return bezier(parameter(distance), controls);
 
-  public function tangentAt(distance:Float):Array<Float> {
+  public function tangentAt(distance:Float):ReadonlyArray<Float> {
     var t = parameter(distance);
     // Retain the Hermite endpoint jets instead of reconstructing them by
     // cancellation of translated Bezier controls at very small corners.
-    if (distance == 0.0) return startTangent.copy();
-    if (distance == blendLength) return endTangent.copy();
+    if (distance == 0.0) return startTangent;
+    if (distance == blendLength) return endTangent;
     var d = derivative(t);
     var magnitude = Math.sqrt(d.x * d.x + d.y * d.y);
     return magnitude <= 0.0 ? [0.0, 0.0, 0.0] : [d.x / magnitude, d.y / magnitude, 0.0];

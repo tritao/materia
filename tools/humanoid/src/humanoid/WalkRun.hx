@@ -132,10 +132,8 @@ class WalkRun {
     var controller = new PolicyController(spec, policy, model);
     if (scenario.truthObservations) controller.debugTruth = () -> {
       var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
-      return {
-        down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
-        angularVelocity: rotateInverse(pose.rotation, velocity.angular)
-      };
+      return new DebugTruth(down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
+        angularVelocity: rotateInverse(pose.rotation, velocity.angular));
     };
     var session = new PolicySession(robot, controller, null, PHYSICS_STEP);
     session.start(scenario.warmup);
@@ -160,7 +158,7 @@ class WalkRun {
       // The command is a cyclic reference: refreshed every tick with a deadline a few ticks ahead.
       var segment = scenario.commands[0];
       for (candidate in scenario.commands) if (candidate.from <= t + 1e-9) segment = candidate;
-      session.commandFor({vx: segment.vx, vy: segment.vy, wz: segment.wz}, 5.0 * spec.controlPeriod);
+      session.commandFor(new VelocityCommand(vx: segment.vx, vy: segment.vy, wz: segment.wz), 5.0 * spec.controlPeriod);
       for (push in scenario.pushes) if (t + 1e-9 >= push.at
         && t < push.at + push.duration - 1e-9) simulation.applyRobotForce(0,
         push.force);
@@ -253,10 +251,8 @@ class WalkRun {
       wz += sample.wz;
       count++;
     }
-    return count == 0 ? {
-      vx: 0.0, vy: 0.0, wz: 0.0
-    }
-      : {vx: vx / count, vy: vy / count, wz: wz / count};
+    return count == 0 ? new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0)
+      : new VelocityCommand(vx: vx / count, vy: vy / count, wz: wz / count);
   }
 
   public static function sampleAt(result:WalkResult, t:Float):WalkSample {

@@ -1,5 +1,7 @@
 package robotkit.policy;
 
+import std.collections.ReadonlyArray;
+
 /**
  * The direction of gravity in the base frame, estimated from a gyroscope and
  * an accelerometer alone, as a robot's own controller has to: it has no
@@ -47,7 +49,7 @@ class GravityEstimator {
    * force (m/s^2) and the time since the previous sample. Returns the unit
    * down vector.
    */
-  public function update(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):Array<Float> {
+  public function update(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):ReadonlyArray<Float> {
     var norm = Math.sqrt(specificForce[0]
       * specificForce[0] + specificForce[1] * specificForce[1] + specificForce[2] * specificForce[2]);
     var measured = norm > 1e-6 ? [-specificForce[0] / norm, -specificForce[1] / norm, -specificForce[2] / norm] : null;
@@ -61,7 +63,7 @@ class GravityEstimator {
         if (Math.abs(norm - gravity) <= trust * gravity && rate <= stillRate) down = measured;
         started = true;
       }
-      return down.copy();
+      return down;
     }
     // The body turns by w * dt, so the world's down turns by the opposite rotation in the body
     // frame. Rotate exactly, by Rodrigues' formula, using the rate at the end of the step, which is
@@ -91,6 +93,6 @@ class GravityEstimator {
     }
     var length = Math.sqrt(rotated[0] * rotated[0] + rotated[1] * rotated[1] + rotated[2] * rotated[2]);
     down = [rotated[0] / length, rotated[1] / length, rotated[2] / length];
-    return down.copy();
+    return down;
   }
 }

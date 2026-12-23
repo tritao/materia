@@ -1243,7 +1243,7 @@
       {
        "name": "hermite",
        "kind": "method",
-       "signature": "(start:Array<Float>, end:Array<Float>, first:Array<Float>, last:Array<Float>, second:Array<Float>, before:Array<Float>, h:Float):Array<Array<Float>>",
+       "signature": "(start:Array<Float>, end:Array<Float>, first:ReadonlyArray<Float>, last:ReadonlyArray<Float>, second:ReadonlyArray<Float>, before:ReadonlyArray<Float>, h:Float):Array<Array<Float>>",
        "static": true
       },
       {
@@ -1372,7 +1372,7 @@
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(distance:Float):Array<Float>",
+       "signature": "(distance:Float):ReadonlyArray<Float>",
        "doc": "Unit tangent in increasing path-distance direction."
       },
       {
@@ -1557,7 +1557,7 @@
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(distance:Float):Array<Float>",
+       "signature": "(distance:Float):ReadonlyArray<Float>",
        "doc": "Unit tangent in increasing path-distance direction."
       },
       {
@@ -1685,7 +1685,8 @@
       {
        "name": "intervals",
        "kind": "var",
-       "signature": "(get, never):Array<DriveInterval>",
+       "signature": ":ReadonlyArray<DriveInterval>",
+       "final": true,
        "doc": "The nominal intervals, in order, rebased so that the path starts at 0."
       },
       {
@@ -1704,7 +1705,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(joint:Int, intervals:Array<DriveInterval>, pathLength:Float, ramp:Float)"
+       "signature": "(joint:Int, intervals:ReadonlyArray<DriveInterval>, pathLength:Float, ramp:Float)"
       },
       {
        "name": "slice",
@@ -1752,26 +1753,35 @@
     },
     {
      "name": "DriveInterval",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/haxe/motionkit/path/DistanceDrive.hx",
+     "doc": "A stretch of a path along which the driven joint turns at a nominal rate per metre of path.",
      "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "end",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "rate",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Float, end:Float, rate:Float)",
+       "doc": "A stretch of a path along which the driven joint turns at a nominal rate per metre of path."
       }
-     ],
-     "doc": "A stretch of a path along which the driven joint turns at a nominal rate per metre of path."
+     ]
     },
     {
      "name": "FixedWeaveFrame",
@@ -1921,7 +1931,7 @@
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(distance:Float):Array<Float>",
+       "signature": "(distance:Float):ReadonlyArray<Float>",
        "doc": "Unit tangent in increasing path-distance direction."
       },
       {
@@ -2094,7 +2104,7 @@
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(distance:Float):Array<Float>",
+       "signature": "(distance:Float):ReadonlyArray<Float>",
        "doc": "Unit tangent in increasing path-distance direction."
       },
       {
@@ -2376,31 +2386,31 @@
       {
        "name": "linear",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "final": true
       },
       {
        "name": "angular",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "final": true
       },
       {
        "name": "linearSecond",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "final": true
       },
       {
        "name": "angularSecond",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":ReadonlyArray<Float>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(linear:Array<Float>, angular:Array<Float>, linearSecond:Array<Float>, angularSecond:Array<Float>)"
+       "signature": "(linear:ReadonlyArray<Float>, angular:ReadonlyArray<Float>, linearSecond:ReadonlyArray<Float>, angularSecond:ReadonlyArray<Float>)"
       },
       {
        "name": "ofGeometry",
@@ -3039,7 +3049,7 @@
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(distance:Float):Array<Float>",
+       "signature": "(distance:Float):ReadonlyArray<Float>",
        "doc": "Unit tangent in increasing path-distance direction."
       },
       {
@@ -3757,48 +3767,61 @@
     },
     {
      "name": "PathSourceBlock",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingSource.hx",
      "fields": [
       {
        "name": "beginDistance",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "endDistance",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "generatingAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "generatingJerk",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "generatingVelocity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxJerk",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "maxVelocity",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "generatingVelocity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "generatingAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "generatingJerk",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(beginDistance:Float, endDistance:Float, maxVelocity:Float, maxAcceleration:Float, maxJerk:Float, generatingVelocity:Float, generatingAcceleration:Float, generatingJerk:Float)"
       }
      ]
     },
@@ -5977,7 +6000,7 @@
       {
        "name": "takeBlocks",
        "kind": "method",
-       "signature": "():Array<ProgramBlock>",
+       "signature": "():ReadonlyArray<ProgramBlock>",
        "doc": "Transfer plan ownership once to the execution queue."
       },
       {
@@ -7189,18 +7212,25 @@
     },
     {
      "name": "HomingGroupTarget",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingGroupDriver.hx",
      "fields": [
       {
        "name": "joint",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:Int, position:Float)"
       }
      ]
     },
@@ -7695,23 +7725,31 @@
     },
     {
      "name": "JointMotionRates",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointMotionPolicy.hx",
      "fields": [
       {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "acceleration",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "jerk",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "velocity",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "new",
+       "kind": "method",
+       "signature": "(velocity:Float, acceleration:Float, jerk:Float)"
       }
      ]
     },
@@ -8434,7 +8472,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:Array<Int>, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>, ?pathClock:PublishedPathClockSettings)"
+       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:ReadonlyArray<Int>, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>, ?pathClock:PublishedPathClockSettings)"
       },
       {
        "name": "sessionState",
@@ -8511,7 +8549,7 @@
       {
        "name": "firedEvents",
        "kind": "method",
-       "signature": "():Array<FiredProcessEvent>"
+       "signature": "():ReadonlyArray<FiredProcessEvent>"
       },
       {
        "name": "progress",
@@ -8724,31 +8762,43 @@
     },
     {
      "name": "MotionFilterSettings",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "doc": "The settings of the transforms, from the compiler.",
      "fields": [
       {
        "name": "pressureAdvance",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "The extruder's lead on its velocity averaged over the window, seconds; zero for none."
       },
       {
        "name": "pressureAdvanceWindow",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "shaping",
        "kind": "var",
-       "signature": ":Null<Array<ShaperImpulses>>"
+       "signature": ":Null<Array<ShaperImpulses>>",
+       "final": true,
+       "doc": "Each shaped joint's impulses, or null for no shaping, and the mean delay the shaped motion lags the lowered one by, seconds."
       },
       {
        "name": "shapingDelay",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressureAdvance:Float, pressureAdvanceWindow:Float, shaping:Null<Array<ShaperImpulses>>, shapingDelay:Float)",
+       "doc": "The settings of the transforms, from the compiler."
       }
-     ],
-     "doc": "The settings of the transforms, from the compiler."
+     ]
     },
     {
      "name": "MotionProgramSkill",
@@ -9573,7 +9623,7 @@
       {
        "name": "cone",
        "kind": "method",
-       "signature": "(orientation:Quat, omega:Array<Float>, alpha:Array<Float>, axis:Array<Float>):OrientationMotion",
+       "signature": "(orientation:Quat, omega:ReadonlyArray<Float>, alpha:ReadonlyArray<Float>, axis:Array<Float>):OrientationMotion",
        "static": true,
        "doc": "Differentiate the minimal rotation aligning tool Z to a fixed cone axis."
       }
@@ -9891,31 +9941,41 @@
     },
     {
      "name": "PathSample",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathSampler.hx",
+     "doc": "A joint-space sample of a path: where, on which primitive, and the primitive arriving there.",
      "fields": [
-      {
-       "name": "arriving",
-       "kind": "var",
-       "signature": ":Null<{local:Float, primitive:PosePrimitive}>"
-      },
       {
        "name": "distance",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "local",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "primitive",
        "kind": "var",
-       "signature": ":PosePrimitive"
+       "signature": ":PosePrimitive",
+       "final": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "arriving",
+       "kind": "var",
+       "signature": ":Null<{local:Float, primitive:PosePrimitive}>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(distance:Float, primitive:PosePrimitive, local:Float, arriving:Null<{local:Float, primitive:PosePrimitive}>)",
+       "doc": "A joint-space sample of a path: where, on which primitive, and the primitive arriving there."
       }
-     ],
-     "doc": "A joint-space sample of a path: where, on which primitive, and the primitive arriving there."
+     ]
     },
     {
      "name": "PathSampler",
@@ -10152,7 +10212,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(opIndex:Int, startQ:Array<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
+       "signature": "(opIndex:Int, startQ:ReadonlyArray<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
       },
       {
        "name": "opDistances",
@@ -10329,7 +10389,7 @@
       {
        "name": "axisLoads",
        "kind": "method",
-       "signature": "():Array<AxisLoad>",
+       "signature": "():ReadonlyArray<AxisLoad>",
        "doc": "The checked axes' loads, for reports."
       },
       {
@@ -11590,7 +11650,7 @@
       {
        "name": "jointRate",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, q:Array<Float>, linear:Array<Float>, angular:Array<Float>, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "signature": "(compiler:ProgramCompiler, q:Array<Float>, linear:ReadonlyArray<Float>, angular:ReadonlyArray<Float>, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
        "static": true,
        "doc": "dq/ds for a pose moving at `linear` and `angular` per metre of path, or null at a singularity."
       },
@@ -12294,7 +12354,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(limits:Array<Float>, spent:Float = 0.0)"
+       "signature": "(limits:ReadonlyArray<Float>, spent:Float = 0.0)"
       },
       {
        "name": "nativeAllowance",
@@ -12317,7 +12377,7 @@
       {
        "name": "allowances",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
        "name": "combine",
@@ -12644,7 +12704,7 @@
       {
        "name": "check",
        "kind": "method",
-       "signature": "(world:ClearanceWorld, submission:ExecutionPlanSubmission, indices:Array<Int>, periodSeconds:Float, contact:Bool = false, ?brakingAcceleration:Array<Float>, ?contactAt:(Array<Float>, Float) -> Bool):Void",
+       "signature": "(world:ClearanceWorld, submission:ExecutionPlanSubmission, indices:ReadonlyArray<Int>, periodSeconds:Float, contact:Bool = false, ?brakingAcceleration:Array<Float>, ?contactAt:(Array<Float>, Float) -> Bool):Void",
        "static": true
       }
      ]
@@ -13899,7 +13959,7 @@
       {
        "name": "requiredAngular",
        "kind": "method",
-       "signature": "(actual:Transform3, angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float>",
+       "signature": "(actual:Transform3, angular:ReadonlyArray<Float>, policy:Null<OrientationPolicy>):ReadonlyArray<Float>",
        "static": true,
        "doc": "Angular path rate that the hard task actually requires, in the path frame."
       },
@@ -14558,34 +14618,34 @@
        "doc": "A separately disposable owner of this same immutable certified plan."
       },
       {
-       "name": "copyStartPositions",
+       "name": "startPositions",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
-       "name": "copyStartVelocities",
+       "name": "startVelocities",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
-       "name": "copyStartAccelerations",
+       "name": "startAccelerations",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
-       "name": "copyPositionTolerances",
+       "name": "positionTolerances",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
-       "name": "copyVelocityTolerances",
+       "name": "velocityTolerances",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
-       "name": "copyAccelerationTolerances",
+       "name": "accelerationTolerances",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
        "name": "create",

@@ -43,11 +43,7 @@ class RequiredFasteningTests {
             == original ? first.screw : setup.screw == spare ? recovery.replacement.screw : null;
           if (identity != null && injected.indexOf(identity) < 0) {
             var before = setup.work;
-            setup.work = () -> {
-              var work = before();
-              work.damagedLeadIn = true;
-              return work;
-            };
+            setup.work = () -> before() with {damagedLeadIn: true};
             injected.push(identity);
           }
         }

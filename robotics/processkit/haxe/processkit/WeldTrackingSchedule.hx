@@ -9,12 +9,12 @@ import processkit.WeldTrackingMotion.WeldTrackingReference;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Vec3;
 
-private typedef TrackingStage = {
-  timed:TimedPath,
-  startTime:Float,
-  startDistance:Float,
-  path:JointPathSamples
-};
+private struct TrackingStage {
+  public final timed:TimedPath;
+  public final startTime:Float;
+  public final startDistance:Float;
+  public final path:JointPathSamples;
+}
 
 /** Retains MotionKit's timing of the checked weld sections, including their
  * exact stops. Live transverse correction never replaces this distance law. */
@@ -57,7 +57,7 @@ class WeldTrackingSchedule implements std.Disposable {
           timed.trajectory.dispose();
           throw "Tracked welding requires an invertible checked distance law";
         }
-        stages.push({timed: timed, startTime: time, startDistance: distance, path: curve});
+        stages.push(new TrackingStage(timed:, startTime: time, startDistance: distance, path: curve));
         time += timed.trajectory.durationSeconds();
         distance += section.length();
       }
@@ -93,11 +93,9 @@ class WeldTrackingSchedule implements std.Disposable {
     var jacobian = arm.tcpJacobian(q), twist = [for (_ in 0...6) 0.0];
     if (seconds > 0 && seconds < durationSeconds) for (axis in 0...6) for (joint in 0...q.length)
       twist[axis] += jacobian[axis * q.length + joint] * state.velocities[joint];
-    return {
-      pose: arm.tcpPose(q),
+    return new WeldTrackingReference(pose: arm.tcpPose(q),
       linear: new Vec3(twist[0], twist[1], twist[2]),
-      angular: new Vec3(twist[3], twist[4], twist[5])
-    };
+      angular: new Vec3(twist[3], twist[4], twist[5]));
   }
 
   public function dispose():Void {

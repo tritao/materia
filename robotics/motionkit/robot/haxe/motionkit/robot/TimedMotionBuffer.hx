@@ -228,12 +228,10 @@ class TimedMotionBuffer implements std.Disposable {
       begin,
       finish,
       finalInput && finish == end,
-      {
-        pressureAdvance: pressureAdvance,
-        pressureAdvanceWindow: pressureWindow,
-        shaping: impulses,
-        shapingDelay: lagSeconds
-      },
+      new MotionFilterSettings(pressureAdvance:,
+      pressureAdvanceWindow: pressureWindow,
+      shaping: impulses,
+      shapingDelay: lagSeconds),
       projection,
       drivenJoint);
     catch (error:Exception) {

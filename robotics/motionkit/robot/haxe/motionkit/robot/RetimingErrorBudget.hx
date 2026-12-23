@@ -2,6 +2,7 @@ package motionkit.robot;
 
 import runtime.FloatBits;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Flat geometry proof: per-joint reserved allowance and the accumulated
  * uniform error of materialized restarts. No preceding trajectory is retained.
@@ -10,7 +11,7 @@ class RetimingErrorBudget {
   public static inline final NATIVE_SHARE = 0.5;
   final limits:Array<Float>;
   public final spent:Float;
-  public function new(limits:Array<Float>, spent:Float = 0.0) {
+  public function new(limits:ReadonlyArray<Float>, spent:Float = 0.0) {
     if (limits == null || limits.length == 0
       || !Math.isFinite(spent) || spent < 0) throw "Retiming needs finite reserved geometry allowances";
     this.limits = limits.copy();
@@ -31,11 +32,11 @@ class RetimingErrorBudget {
   public static function reserve(original:Array<Float>):RetimingErrorBudget return new RetimingErrorBudget([for (value in original)
     value - nativeAllowance(value)]);
   public function jointCount():Int return limits.length;
-  public function allowances():Array<Float> return limits.copy();
+  public function allowances():ReadonlyArray<Float> return limits;
   public static function combine(values:Array<RetimingErrorBudget>):RetimingErrorBudget {
     if (values == null
       || values.length == 0 || values[0] == null) throw "Retiming needs every source's geometry reserve";
-    var limits = values[0].allowances(), spent = 0.0;
+    var limits = values[0].allowances().copy(), spent = 0.0;
     for (value in values) {
       if (value == null
         || value.jointCount() != limits.length) throw "Retiming sources have different geometry budgets";
