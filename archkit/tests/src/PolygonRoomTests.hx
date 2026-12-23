@@ -436,3 +436,26 @@ import std.test.Expect;
   Expect.that(Math.abs(summary.total.volumeM3-plain.total.volumeM3) < 0.000001);
   Expect.that(Math.abs(summary.total.knownKg-88.64*(0.18*2400+0.02*700)) < 0.000001);
 }
+
+@:test function polygonPointerSnaps():Void {
+  final level = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap().levels[0];
+  final mid = archkit.PolygonSnap.pick(level,6002,4001,1,100);
+  Expect.equal(mid.label,"Midpoint");
+  Expect.that(mid.x == 6000 && mid.y == 4000);
+  final wall = archkit.PolygonSnap.pick(level,6146,3856,1,100);
+  Expect.that(wall.label == "Wall" && wall.x == 6145 && wall.y == 3855);
+  final corner = archkit.PolygonSnap.pick(level,6996,3003,1,100);
+  Expect.that(corner.label == "Corner" && corner.x == 7000 && corner.y == 3000);
+  final off = archkit.PolygonSnap.pick(level,6996,3003,1,1);
+  Expect.that(off.x == 6996 && off.y == 3003 && off.label == "");
+  final draft = [{x:8111,y:147},{x:12017,y:147},{x:12017,y:3403}];
+  final line = archkit.PolygonSnap.pick(level,8115,3400,1,100,draft);
+  Expect.that(line.x == 8111 && line.y == 3403 && line.guideX == 147 && line.guideY == 12017);
+  Expect.that(archkit.PolygonSnap.pick(level,8115,149,1,1,draft).close);
+  Expect.equal(archkit.PolygonSnap.pick(level,8115,3400,3,100,draft).label,"Grid");
+  final p = level.polygons[0].corners[3];
+  final drag = archkit.PolygonSnap.pick(level,5202,4798,1,100,null,p);
+  Expect.that(drag.label == "Grid" && drag.x == 5200 && drag.y == 4800);
+  final aligned = archkit.PolygonSnap.pick(level,7003,5620,1,100,null,p);
+  Expect.that(aligned.x == 7000 && aligned.guideX == 3000 && aligned.y == 5600);
+}

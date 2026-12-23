@@ -16,35 +16,9 @@ struct OpeningSymbol {
 
 /** Drawing geometry and pick priority in building millimetres. */
 class PlanDrawing {
-  /** Prefer existing corners, then the closest whole-mm point on a wall.
-      A rounded projection alone can miss a diagonal by a fraction of a mm. */
   public static function polygonSnap(level:Storey,x:Float,y:Float,radius:Float):Null<{x:Int,y:Int}> {
-    var best = radius*radius;
-    var hit:Null<{x:Int,y:Int}> = null;
-    function consider(u:Int,v:Int):Void {
-      final d = (x-u)*(x-u)+(y-v)*(y-v);
-      if (d <= best) {
-        best = d;
-        hit = {x:u,y:v};
-      }
-    }
-    for (room in level.polygons) for (p in room.corners) consider(Math.round(p.x),Math.round(p.y));
-    if (hit != null) return hit;
-    for (room in level.polygons) for (i in 0...room.corners.length) {
-      final a = room.corners[i], b = room.corners[(i+1)%room.corners.length];
-      final dx = b.x-a.x, dy = b.y-a.y;
-      final t = ((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy);
-      if (t <= 0 || t >= 1) continue;
-      var n = Math.abs(dx), m = Math.abs(dy);
-      while (m > 0) {
-        final rest = n%m;
-        n = m;
-        m = rest;
-      }
-      final k = Math.round(t*n);
-      consider(Math.round(a.x+k*dx/n),Math.round(a.y+k*dy/n));
-    }
-    return hit;
+    final hit = PolygonSnap.geometry(level,x,y,radius);
+    return hit == null ? null : {x:hit.x,y:hit.y};
   }
 
   public static function stair(plan:Plan, level:Storey, x:Float, y:Float):Null<String> {
