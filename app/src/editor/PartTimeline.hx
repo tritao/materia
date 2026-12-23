@@ -42,7 +42,8 @@ class PartTimeline {
     final strip = new LayoutStyle();
     strip.width = LayoutAxis.stretch();
     strip.height = LayoutAxis.fixed(38);
-    final children = [new Keyed("steps", new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
+    final children = [new Keyed("steps",
+      new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
     if (last > 0 && !part.editingFeature) {
       final marker = new LayoutStyle();
       marker.width = LayoutAxis.grow();

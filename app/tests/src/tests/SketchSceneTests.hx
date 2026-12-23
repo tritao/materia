@@ -279,7 +279,9 @@ class SketchSceneTests {
   /** The controller works without a scene, CAD session or source document. */
   static function independentDraft():Void {
     var refreshes = 0;
-    final controller = new app.editor.SketchEditController(() -> { refreshes++; });
+    final controller = new app.editor.SketchEditController(() -> {
+      refreshes++;
+    });
     defer controller.close();
     final source = new cadkit.sketch.ConstrainedSketch(cadkit.modeling.Plane.XY(), "cm");
     final draft = new app.editor.SketchDraft(source);
@@ -392,7 +394,8 @@ class SketchSceneTests {
     check(scene.applySelectedSketchEdit(), "apply placed draft");
     final loaded = new EditorScene(app.SceneCodec.decode(app.SceneCodec.encode(scene)));
     defer loaded.dispose();
-    final feature:cadkit.parametric.features.ConstrainedSketchFeature = cast loaded.cadSession(id).document.featureAt(0);
+    final feature:cadkit.parametric.features.ConstrainedSketchFeature =
+      cast loaded.cadSession(id).document.featureAt(0);
     final saved = feature.solvedSketch() ?? throw "missing CAD solution";
     near(saved.x("p1"), -27, "reopened CAD local x");
     near(saved.y("p1"), 4, "reopened CAD local y");

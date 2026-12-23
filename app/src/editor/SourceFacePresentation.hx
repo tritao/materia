@@ -23,10 +23,13 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
     final targets:Array<{id:String, label:String, faces:Array<Int>}> = [];
     if (project != null) {
       final focus = project.focusedStep;
-      if (focus != null) targets.push({id:project.objectId, label:focus.id, faces:project.highlightedFaces});
+      if (focus != null) targets.push({id: project.objectId, label: focus.id, faces: project.highlightedFaces});
     } else if (selected != null) {
-      for (feature in selected()) targets.push({id:"project:" + feature.occurrence, label:feature.id,
-        faces:feature.whole ? [-1] : feature.faces});
+      for (feature in selected()) targets.push({
+        id: "project:" + feature.occurrence,
+        label: feature.id,
+        faces: feature.whole ? [-1] : feature.faces
+      });
     }
     active = [];
     var stale:Array<String> = [];

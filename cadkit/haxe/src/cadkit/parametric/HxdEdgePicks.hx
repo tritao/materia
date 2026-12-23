@@ -52,13 +52,14 @@ class HxdEdgePicks {
       seen.set(index, true);
       fields(index);
     }
-    indices.resize(0);
+    indices.truncate(0);
     for (index in next) indices.push(index);
   }
 
   function fields(index:Int):String {
     final shape = doc.featureByBlockId(producer)?.currentShape() ?? throw new ParametricError("Missing input solid");
-    if (index < 0 || index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) throw new ParametricError("Select an edge again");
+    if (index < 0
+      || index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) throw new ParametricError("Select an edge again");
     final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
     defer edge.close();
     return HxdEdgeSelector.fields(shape, edge);

@@ -1,5 +1,5 @@
-import processkit.testing.ModbusFixture;
 import processkit.modbus.ModbusWelder;
+import processkit.testing.ModbusFixture;
 
 class ModbusTcpTests {
   public static function run():Void {

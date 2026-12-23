@@ -75,7 +75,7 @@ class SketchDimensions {
     // removes a degree of freedom even when the overall status stays redundant.
     final after = editor.diagnostic();
     if (!result.ok || (after != null && after.status == "redundant"
-        && after.degreesOfFreedom >= solved.diagnostic.degreesOfFreedom)) {
+      && after.degreesOfFreedom >= solved.diagnostic.degreesOfFreedom)) {
       // It would repeat or fight what is held: keep it as a measurement instead.
       if (result.ok)
         editor.undo();

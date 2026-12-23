@@ -196,9 +196,10 @@ class FeatureCodecContext {
       new JsonField("axis", JsonValue.Object(encodeVector(selection.axis))),
       new JsonField("expectedCount", JsonValue.Integer(Int64.ofInt(selection.expectedCount))),
       new JsonField("tolerance", JsonValue.Number(selection.tolerance)),
-      new JsonField("elementName", selection.elementName == null ? JsonValue.Null : JsonValue.Text(selection.elementName)),
-      new JsonField("picks", selection.selectionSet == null ? JsonValue.Null :
-        JsonValue.List([for (member in selection.selectionSet.members()) JsonValue.Object(JsonObject.of([
+      new JsonField("elementName",
+        selection.elementName == null ? JsonValue.Null : JsonValue.Text(selection.elementName)),
+      new JsonField("picks", selection.selectionSet == null ? JsonValue.Null
+        : JsonValue.List([for (member in selection.selectionSet.members()) JsonValue.Object(JsonObject.of([
           new JsonField("name", JsonValue.Text(member.elementName ?? throw new ParametricError("Missing edge name"))),
           new JsonField("geometry", JsonValue.Text(member.geometry))
         ]))]))
@@ -216,7 +217,7 @@ class FeatureCodecContext {
       number(record, "tolerance"), optionalString(record, "elementName"),
       picks == null ? null : new SelectionSet([for (item in picks) {
         final pick = item.asObject() ?? throw new ParametricError("Missing edge pick");
-        new SelectionRecipe("edge", string(pick, "geometry"), elementName:string(pick, "name"));
+        new SelectionRecipe("edge", string(pick, "geometry"), elementName: string(pick, "name"));
       }]));
   }
 }

@@ -16,8 +16,10 @@ class MaterialLibrary {
   public static function validateMachiningProperties(item:MaterialDef):Void
     materialkit.MaterialLibrary.validateMachiningProperties(item);
   public static function specs():Array<String> return materialkit.MaterialLibrary.specs();
-  public static function validateCustom(items:Array<MaterialDef>):Void materialkit.MaterialLibrary.validateCustom(items);
-  public static function validateSheetProperties(item:MaterialDef):Void materialkit.MaterialLibrary.validateSheetProperties(item);
+  public static function validateCustom(items:Array<MaterialDef>):Void materialkit.MaterialLibrary
+    .validateCustom(items);
+  public static function validateSheetProperties(item:MaterialDef):Void materialkit.MaterialLibrary
+    .validateSheetProperties(item);
   public static function fromSpec(spec:Null<String>):String return materialkit.MaterialLibrary.fromSpec(spec);
 
   public static function appearance(id:String):Appearance {

@@ -117,7 +117,8 @@ class HxdSketchPatch {
     function add(text:String):Void structure.push(Insert(target, text));
     function length(value:Float):String return '${value * mm}mm';
     function change(id:String, name:String, amount:Float):Void changes.push({
-      id:id, name:name, value:name == "angle" ? std.expression.Units.angle(amount) : std.expression.Units.lengthMm(amount * mm)
+      id: id, name: name,
+      value: name == "angle" ? std.expression.Units.angle(amount) : std.expression.Units.lengthMm(amount * mm)
     });
     for (p in candidate.points()) {
       final old = points.get(p.id);
@@ -134,18 +135,18 @@ class HxdSketchPatch {
       if (old != null) {
         if (old == e) continue;
         if (old.kind == "circle" && e.kind == "arc" && old.first == e.first && !e.clockwise) {
-          arcs.push({id:id, start:ref(e.second), end:ref(e.third)});
+          arcs.push({id: id, start: ref(e.second), end: ref(e.third)});
         } else {
           if (old.radius != e.radius && e.kind == "circle") change(id, "radius", e.radius);
           if (old.kind != e.kind || (old.radius != e.radius && e.kind != "circle") || old.clockwise != e.clockwise
-              || (e.kind != "line" && old.first != e.first)) return Err('Unsupported change to entity #$id');
+            || (e.kind != "line" && old.first != e.first)) return Err('Unsupported change to entity #$id');
           final line = e.kind == "line";
           if ((line ? old.first : old.second) != (line ? e.first : e.second))
-            changes.push({id:id, name:"start", value:Value.Text(ref(line ? e.first : e.second))});
+            changes.push({id: id, name: "start", value: Value.Text(ref(line ? e.first : e.second))});
           if ((line ? old.second : old.third) != (line ? e.second : e.third))
-            changes.push({id:id, name:"end", value:Value.Text(ref(line ? e.second : e.third))});
+            changes.push({id: id, name: "end", value: Value.Text(ref(line ? e.second : e.third))});
         }
-        if (old.construction != e.construction) toggles.push({id:id, construction:e.construction});
+        if (old.construction != e.construction) toggles.push({id: id, construction: e.construction});
         continue;
       }
       final construction = e.construction ? " construction = true" : "";
@@ -163,15 +164,17 @@ class HxdSketchPatch {
       final old = constraints.get(c.id);
       final id = assign(c.id, old != null);
       if (old == c) continue;
-      if ((c.reference && HxdSketch.dimensionField(c.kind) == null) || c.inactive) return Err("Unsupported sketch constraint");
+      if ((c.reference && HxdSketch.dimensionField(c.kind) == null)
+        || c.inactive) return Err("Unsupported sketch constraint");
       if (old != null) {
         if (c.kind == "rotated" && old.kind == c.kind && old.first == c.first && old.second == c.second) {
           if (old.value != c.value) change(id, "angle", c.value);
-          if (old.third != c.third) changes.push({id:id, name:"center", value:Value.Text(ref(c.third))});
+          if (old.third != c.third) changes.push({id: id, name: "center", value: Value.Text(ref(c.third))});
           continue;
         }
         final field = HxdSketch.dimensionField(c.kind);
-        if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second || old.third != c.third || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
+        if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second
+          || old.third != c.third || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
         if (old.value != c.value) change(id, field, c.value);
         continue;
       }
@@ -224,16 +227,17 @@ class HxdSketchPatch {
         add('pattern #$id { count = ${p.count} members = ${references(p.members)} links = ${references(p.links)}$helpers }');
       } else {
         if (p.helpers.length != old.helpers.length)
-          resized.push({id:id, name:"helpers", text:references(p.helpers)});
+          resized.push({id: id, name: "helpers", text: references(p.helpers)});
         if (old.count == p.count) continue;
-        resized.push({id:id, name:"count", text:'${p.count}'});
-        resized.push({id:id, name:"members", text:references(p.members)});
-        resized.push({id:id, name:"links", text:references(p.links)});
+        resized.push({id: id, name: "count", text: '${p.count}'});
+        resized.push({id: id, name: "members", text: references(p.members)});
+        resized.push({id: id, name: "links", text: references(p.links)});
       }
     }
     for (child in target.children) {
       final id = child.id;
-      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
+      if (id != null && !ids.exists(id)
+        && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
         for (field in child.fields) switch field.expression {
           case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
           case Items(values) if (child.kind == "pattern"):
@@ -271,7 +275,7 @@ class HxdSketchPatch {
       if (field == null) {
         staged = try staged.setField(toggle.id, "construction", toggle.construction ? "true" : "false");
       } else {
-        changes.push({id:toggle.id, name:"construction", value:Value.Boolean(toggle.construction)});
+        changes.push({id: toggle.id, name: "construction", value: Value.Boolean(toggle.construction)});
       }
     }
     final edits:Array<{field:Field, value:Value}> = [];
@@ -280,7 +284,7 @@ class HxdSketchPatch {
       if (field == null) return Err('Missing field #${item.id}.${item.name}');
       switch field.expression {
         case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
-          edits.push({field:field, value:item.value});
+          edits.push({field: field, value: item.value});
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }
     }
@@ -291,7 +295,8 @@ class HxdSketchPatch {
   public function matches(actual:SolvedSketch):Bool {
     for (p in candidate.points()) {
       final id = ref(p.id);
-      if (Math.abs(actual.x(id) - solved.x(p.id)) > 1e-5 || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) return false;
+      if (Math.abs(actual.x(id) - solved.x(p.id)) > 1e-5
+        || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) return false;
     }
     for (e in candidate.entities()) if (e.kind == "circle"
       && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) return false;

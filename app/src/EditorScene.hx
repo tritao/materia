@@ -898,7 +898,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function addSketchDraftRectangleBetween(startX:Float,
-      startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(startX, startY, endX, endY);
+      startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(startX, startY, endX,
+    endY);
 
   public function canClearSketchDraft():Bool return sketchController.canClearDraft();
 
@@ -2172,7 +2173,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
-  public function canMoveObject(id:String):Bool return part == null && object(id) != null && !kinematicOccurrences.exists(id)
+  public function canMoveObject(id:String):Bool return part == null && object(id) != null
+    && !kinematicOccurrences.exists(id)
     && !extrusionPlacement.isMounted(id);
 
   /** Rebuilds selected-object descriptors after project-owned assembly settings change. */
@@ -2641,7 +2643,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (!(feature is ConstrainedSketchFeature)
         || !feature.active) throw "sketch draft must reference an active constrained sketch feature";
       var sketchFeature:ConstrainedSketchFeature = cast feature;
-      openCadSketch(owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch), sketchFeature.workplane());
+      openCadSketch(owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch),
+        sketchFeature.workplane());
       selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
     }
     selection.selectedId = owner.id;
@@ -2754,7 +2757,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function setPartEdges(cad:CadGeometryData, indices:Array<Int>):Void {
     partEdgeIndices = indices.copy();
     selection.selectedCadEdgeIndex = indices.length == 0 ? -1 : indices[indices.length - 1];
-    partEdgeSegments = indices.length == 0 ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment];
+    partEdgeSegments = indices.length == 0
+      ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment];
   }
 
   function selectHit(hit:PickResult, toggle:Bool = false):String {
@@ -2764,7 +2768,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var id = idForHit(hit);
     // A missed toggle must leave the current edge set intact.
     if ((part?.pickingEdges == true || (toggle && prior.length > 0))
-        && (id != selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) return selectedId;
+      && (id != selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) return selectedId;
     // Keep a selected feature-tree row while picking a replacement face on the same part.
     if (id != selectedId || (activeSketchEdit != null && selectedFeatureKey != null)) select(id);
     clearSelectedCadFace();
@@ -2780,7 +2784,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
       final snapshot = item.meshSnapshot;
       final project = part;
-      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference || project.pickingEdges) && !project.rolledBack && snapshot != null) {
+      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference
+        || project.pickingEdges) && !project.rolledBack && snapshot != null) {
         final mesh = generatedGeometry.get(snapshot);
         if (mesh is CadGeometryData) {
           final cad:CadGeometryData = cast mesh;
@@ -2810,7 +2815,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var previousPicked = selection.pickedFace;
     selection.pickedFace = pickedFaceOf(id, item, hit, subelement);
     final focused = syncPartPick(id);
-    if (focused || prior.length != partEdgeIndices.length || previousFace != selectedCadFaceIndex || previousEdge != selectedCadEdgeIndex
+    if (focused || prior.length != partEdgeIndices.length || previousFace != selectedCadFaceIndex
+      || previousEdge != selectedCadEdgeIndex
       || !samePickedFace(previousPicked, selection.pickedFace)) selection.changed(this);
     return id;
   }

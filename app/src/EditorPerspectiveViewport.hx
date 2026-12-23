@@ -659,7 +659,13 @@ class EditorPerspectiveViewport implements View implements Observable {
   var extrusionPickCancelled:Null<Void->Void> = null;
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   var sketchGesture:Bool = false;
-  @:unobservable var lastPartClick:Null<{step:cadkit.parametric.DocumentHxd.HxdTimelineStep, face:Int, x:Float, y:Float, time:Float}>;
+  @:unobservable var lastPartClick:Null<{
+    step:cadkit.parametric.DocumentHxd.HxdTimelineStep,
+    face:Int,
+    x:Float,
+    y:Float,
+    time:Float
+  }>;
   /** The last press that went to a sketch tool (seconds, viewport pixels), to tell a double click. */
   @:unobservable var sketchLastPressTime:Float = -1.0;
   @:unobservable var sketchLastPressX:Float = 0.0;
@@ -1168,7 +1174,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible));
       var sourceSelection = scene.sourceSelection;
       var sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(readOnly || scene.part?.focusedStep != null || (sourceFeatures != null && sourceFeatures.length > 0));
+      view.setFullDetail(readOnly || scene.part?.focusedStep != null
+        || (sourceFeatures != null && sourceFeatures.length > 0));
       retainedRenderView = view;
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();
@@ -1679,7 +1686,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       && Math.abs(y - prior.y) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
       part.beginFeature(part.timeline.indexOf(step));
       host.requestFrame();
-    } else lastPartClick = {step:step, face:pick.index, x:x, y:y, time:now};
+    } else lastPartClick = {step: step, face: pick.index, x: x, y: y, time: now};
   }
 
   function selectAt(localX:Float, localY:Float, toggle:Bool = false):String {
@@ -2308,7 +2315,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       }
       if (pattern != null && pattern.replaced.exists(curve.entityId)) continue;
       if ((removal != null && removal.edges.contains(curve.entityId))
-          || (pattern != null && pattern.removed.exists(curve.entityId))) {
+        || (pattern != null && pattern.removed.exists(curve.entityId))) {
         if (strokePolyline(deletion, curve.points, project)) marked = true;
         continue;
       }
@@ -2787,7 +2794,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         // value, and dragging a dimension's label moves it.
         final tool = scene.sketchToolName();
         final pickLabels = tool == null || tool == "select" || tool == "dimension";
-        var label = sketchPainter == null || !pickLabels ? null : sketchPainter.constraintAt(event.localX, event.localY);
+        var label = sketchPainter == null
+          || !pickLabels ? null : sketchPainter.constraintAt(event.localX, event.localY);
         if (label != null) {
           var dimension = sketchPainter != null && sketchPainter.isDimensionAt(event.localX, event.localY);
           if (clicks == 2 && dimension) {
@@ -2960,7 +2968,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         assemblyDrag = null;
         assemblyDragRevision++;
       } else if (event.kind == UiEventKind.PointerUp
-        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY, event.modifiers.contains(UiModifier.Control));
+        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY,
+        event.modifiers.contains(UiModifier.Control));
       else lastPartClick = null;
       navigationPointer = null;
       navigationMode = 0;

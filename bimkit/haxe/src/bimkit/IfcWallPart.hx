@@ -10,10 +10,10 @@ enum IfcPartGeometry {
 }
 
 enum IfcWallPartKind {
-  Rivet(diameter:Float,grip:Float);
-  AnchorBolt(diameter:Float,grip:Float);
-  SuspensionRod(diameter:Float,grip:Float);
-  Dowel(diameter:Float,grip:Float);
+  Rivet(diameter:Float, grip:Float);
+  AnchorBolt(diameter:Float, grip:Float);
+  SuspensionRod(diameter:Float, grip:Float);
+  Dowel(diameter:Float, grip:Float);
   Member;
   Stud;
   Panel;

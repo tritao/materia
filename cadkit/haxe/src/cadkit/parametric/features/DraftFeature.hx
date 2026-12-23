@@ -1,7 +1,6 @@
 package cadkit.parametric.features;
 
 import cadkit.Operation;
-import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
@@ -39,7 +38,9 @@ class DraftFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     final shape = context.shape(source);
     final faces = selection.resolve(shape);
-    defer { for (face in faces) face.close(); }
+    defer {
+      for (face in faces) face.close();
+    }
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw new ParametricError("Draft requires one solid");
     final solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
     defer solid.close();

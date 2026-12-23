@@ -18,7 +18,7 @@ class SketchPatternActions {
     for (id in selection.entities().concat(selection.constraints())) hits.set(id, true);
     for (c in sketch.viewConstraints())
       if ((c.kind == "rotated" || c.kind == "translated")
-          && (selection.hasPoint(c.first) || (c.second != null && selection.hasPoint(c.second))))
+        && (selection.hasPoint(c.first) || (c.second != null && selection.hasPoint(c.second))))
         hits.set(c.id, true);
     var result:Array<SketchPattern> = [];
     for (p in patterns)

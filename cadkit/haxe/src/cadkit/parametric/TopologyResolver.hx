@@ -86,9 +86,12 @@ class TopologyResolver {
       final candidates = exact.copy();
       if (aliases != null) for (index in 0...aliases.length)
         if (aliases[index].contains(reference) && !candidates.contains(index)) candidates.push(index);
-      if (candidates.length == 1) return new TopologyResolution(candidates[0], ReferenceState.Resolved, ResolutionMethod.Name);
-      if (candidates.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, candidates);
-      if (relative.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, relative);
+      if (candidates.length == 1) return new TopologyResolution(candidates[0], ReferenceState.Resolved,
+        ResolutionMethod.Name);
+      if (candidates.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
+        candidates);
+      if (relative.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
+        relative);
       return null;
     }
     if (exact.length == 1) return new TopologyResolution(exact[0], ReferenceState.Resolved, ResolutionMethod.Name);

@@ -1,7 +1,7 @@
 package cadkit.parametric;
 
-import cadkit.modeling.Vector;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.sketch.FaceWorkplane;
 import std.json.Json;
 
@@ -11,7 +11,8 @@ class HxdFaceSupport {
   public final name:String;
   public final plane:Plane;
 
-  public static function recipe(normal:Vector, name:Null<String>, position:String, explicitPosition:Bool):SelectionRecipe {
+  public static function recipe(normal:Vector, name:Null<String>, position:String,
+      explicitPosition:Bool):SelectionRecipe {
     if (name == null) return new SelectionRecipe("face", "plane", normal, position, normal);
     if (explicitPosition) throw new ParametricError("Choose either face_name or face_position");
     DocumentHxd.requireStableName(name);
@@ -20,7 +21,8 @@ class HxdFaceSupport {
 
   public function new(doc:DocumentHxd, index:Int, xDirection:Vector->Vector) {
     final shape = doc.result();
-    if (index < 0 || index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new ParametricError("Select a face again");
+    if (index < 0
+      || index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new ParametricError("Select a face again");
     final face = shape.subshape(CadKit.ShapeKind.Face, index);
     defer face.close();
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new ParametricError("Select a flat face");

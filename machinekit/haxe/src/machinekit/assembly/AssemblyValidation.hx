@@ -17,15 +17,15 @@ class AssemblyValidation {
     final result = new Diagnostics();
     // Engineering rules rely on a solvable graph.
     try assembly.solvedPoses() catch (error:Exception) {
-      result.error("assembly.solve","",error.message);
+      result.error("assembly.solve", "", error.message);
       return result;
     }
     for (rule in rules) {
       try {
         final findings = rule(assembly);
-        for (item in findings.items) result.add(item.severity,item.code,item.subject,item.message);
+        for (item in findings.items) result.add(item.severity, item.code, item.subject, item.message);
       } catch (error:Exception) {
-        result.error("assembly.rule","",error.message);
+        result.error("assembly.rule", "", error.message);
       }
     }
     return result;

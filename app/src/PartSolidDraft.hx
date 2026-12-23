@@ -18,7 +18,10 @@ import std.json.Json;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.SweepFeature;
 
-typedef SolidOption = { final value:String; final label:String; }
+typedef SolidOption = {
+  final value:String;
+  final label:String;
+}
 
 class SolidChoice implements std.Observable {
   public final key:String;
@@ -68,7 +71,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public var sections(default, null):Null<PartLoftSections>;
   public var pathLabel(default, null):Null<String>;
   public final dimensions:Array<SolidDimension> = [];
-  final create:Null<String->Result<String,String>>;
+  final create:Null<String->Result<String, String>>;
 
   public static function title(kind:String):String return switch kind {
     case "revolve": "Revolve";
@@ -91,20 +94,24 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       && cast(feature, cadkit.parametric.features.ConstrainedSketchFeature).openPath;
   }
 
-  public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String, ?until:String):Array<SolidOption> {
+  public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String,
+      ?until:String):Array<SolidOption> {
     final result:Array<SolidOption> = [];
     for (step in steps) {
       if (step.id == until) break;
       if (!step.active || doc.featureByBlockId(step.id) == null) continue;
       final profile = step.kind == "constrained" || step.kind == "sketch" || step.kind == "profile";
       if (profile && kind != "guide" && isPath(doc, step.id)) continue;
-      if ((kind == "revolve" || kind == "sweep" || kind == "loft" || kind == "guide") == profile) result.push({value:step.id, label:step.label + " #" + step.id});
+      if ((kind == "revolve" || kind == "sweep" || kind == "loft" || kind == "guide") == profile) result.push({
+        value: step.id,
+        label: step.label + " #" + step.id
+      });
     }
     return result;
   }
 
   public function new(session:HxdDocumentSession, steps:Array<HxdTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport, ?edgeSource:HxdTimelineStep) {
+      ?create:String->Result<String, String>, ?preferred:String, ?support:HxdFaceSupport, ?edgeSource:HxdTimelineStep) {
     this.id = id;
     this.kind = kind;
     this.create = create;
@@ -112,7 +119,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     final options = inputs(doc, steps, kind, id);
     final block = doc.blockById(id);
     final feature = doc.featureByBlockId(id);
-    if (create == null && (feature == null || block == null)) throw new Exception("Assign a persistent feature ID first");
+    if (create == null
+      && (feature == null || block == null)) throw new Exception("Assign a persistent feature ID first");
     function choice(key:String, label:String, items:Array<SolidOption>, value:String):Void {
       final field = block?.field(key);
       choices.push(new SolidChoice(key, label, items, value, field == null || field.expression.match(Text(_))));
@@ -154,7 +162,10 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       final loft:Null<LoftFeature> = cast feature;
       sections = new PartLoftSections(doc, id, loft, options, reference);
       final ruled = block?.field("ruled");
-      choices.push(new SolidChoice("ruled", "Surface", [{value:"false", label:"Smooth"}, {value:"true", label:"Ruled"}],
+      choices.push(new SolidChoice("ruled", "Surface", [
+        {value: "false", label: "Smooth"},
+        {value: "true", label: "Ruled"}
+      ],
         loft?.ruled == true ? "true" : "false", ruled == null || ruled.expression.match(Boolean(_))));
       return;
     }
@@ -164,7 +175,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       final output = doc.document.outputFeature();
       final target = options.find(item -> item.value == preferred)
         ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 2];
-      final other = options[options.length - 1].value == target.value ? options[options.length - 2] : options[options.length - 1];
+      final other = options[options.length - 1].value == target.value
+        ? options[options.length - 2] : options[options.length - 1];
       choice("first", "Target", options, operation == null ? target.value : reference(operation.first));
       choice("second", "Tool", options, operation == null ? other.value : reference(operation.second));
       final mode = operation == null ? "cut" : switch operation.operation {
@@ -172,19 +184,23 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
         case Fuse: "fuse";
         case Common: "common";
       };
-      choice("operation", "Operation", [{value:"cut", label:"Cut"}, {value:"fuse", label:"Fuse"},
-        {value:"common", label:"Intersect"}], mode);
+      choice("operation", "Operation", [
+        {value: "cut", label: "Cut"},
+        {value: "fuse", label: "Fuse"},
+        {value: "common", label: "Intersect"}
+      ], mode);
       return;
     }
     function dimension(key:String, label:String, value:Float):Void {
-      dimensions.push(new SolidDimension(key, label, value, block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true));
+      dimensions.push(new SolidDimension(key, label, value,
+        block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true));
     }
     final mm = doc.document.metresPerUnit * 1000;
     final directions = ["[1, 0, 0]", "[0, 1, 0]", "[0, 0, 1]"];
     function axisChoice(key:String, label:String, axis:String):Void {
       final names = key == "normal" ? ["YZ", "XZ", "XY"] : ["X", "Y", "Z"];
-      final axes:Array<SolidOption> = [for (i => value in directions) {value:value, label:names[i]}];
-      if (axes.find(item -> item.value == axis) == null) axes.push({value:axis, label:"Custom " + axis});
+      final axes:Array<SolidOption> = [for (i => value in directions) {value: value, label: names[i]}];
+      if (axes.find(item -> item.value == axis) == null) axes.push({value: axis, label: "Custom " + axis});
       final vector = block?.field(key);
       var editable = true;
       if (vector != null) switch vector.expression {
@@ -231,18 +247,24 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
           final ring:Null<PolarPatternFeature> = cast feature;
           axisChoice("axis", "Axis", ring == null ? directions[2] : vector(ring.axisDirection));
           final orient = block?.field("orient");
-          choices.push(new SolidChoice("orient", "Orientation", [{value:"true", label:"Rotate with pattern"},
-            {value:"false", label:"Keep orientation"}], ring == null || ring.orientInstances ? "true" : "false",
+          choices.push(new SolidChoice("orient", "Orientation", [
+            {value: "true", label: "Rotate with pattern"},
+            {value: "false", label: "Keep orientation"}
+          ], ring == null || ring.orientInstances ? "true" : "false",
             orient == null || orient.expression.match(Boolean(_))));
           dimension("count", "Instances", ring == null ? 6 : ring.count.value);
-          dimension("radius", "Radius", ring == null ? Math.ceil(Math.sqrt(width*width + depth*depth) * 1.1) : ring.radius.value * mm);
+          dimension("radius", "Radius",
+            ring == null ? Math.ceil(Math.sqrt(width * width + depth * depth) * 1.1) : ring.radius.value * mm);
           dimension("start", "Start (°)", ring == null ? 0 : degrees(ring.startAngle.value * 180 / Math.PI));
           dimension("span", "Span (°)", ring == null ? 360 : degrees(ring.angularSpan.value * 180 / Math.PI));
         case "mirror":
           final mirror:Null<MirrorFeature> = cast feature;
           axisChoice("normal", "Plane", mirror == null ? directions[0] : vector(mirror.planeNormal));
-          choice("mode", "Result", [{value:"both", label:"Keep both"}, {value:"copy", label:"Reflected only"},
-            {value:"fuse", label:"Fuse"}], mirror == null ? "both" : mirror.mode);
+          choice("mode", "Result", [
+            {value: "both", label: "Keep both"},
+            {value: "copy", label: "Reflected only"},
+            {value: "fuse", label: "Fuse"}
+          ], mirror == null ? "both" : mirror.mode);
           dimension("offset", "Plane offset", mirror == null ? Math.ceil(high.get_x() * mm + width * 0.1)
             : mirror.planeNormal.dot(mirror.planeOrigin) * mm);
         default:
@@ -274,7 +296,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     axisChoice("axis", "Axis", axis);
     dimension("angle", "Angle (°)", rev == null ? 360 : degrees(rev.angle.value * 180 / Math.PI));
-    for (i => component in ["x","y","z"]) dimension("origin_" + component, "Origin " + component.toUpperCase(), origin[i]);
+    for (i => component in ["x", "y", "z"]) dimension("origin_" + component, "Origin " + component.toUpperCase(),
+      origin[i]);
   }
 
   // Suppress round-trip noise from radians while retaining precise fractional input.
@@ -286,7 +309,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public static function validAngle(radians:Float):Bool
     return Math.isFinite(radians) && radians != 0 && Math.abs(radians) <= 2 * Math.PI;
 
-  public function candidate(doc:DocumentHxd):Result<String,String> {
+  public function candidate(doc:DocumentHxd):Result<String, String> {
     final insert = create;
     var next = doc.hxd;
     final fields:Array<String> = [];
@@ -298,7 +321,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     for (pick in choices) {
       if (insert == null && pick.value == pick.original) continue;
-      if (!pick.editable || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
+      if (!pick.editable
+        || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
       final value = switch pick.key {
         case "axis", "pull", "normal", "direction", "orient", "ruled": pick.value;
         default: Json.print(Text(pick.value));
@@ -310,7 +334,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (insert == null && field.original == field.text) continue;
       if (!field.editable) return Err("Edit the driving expression in HXD");
       final input = DimensionInput.parse(field.text, field.type, doc.part.length_unit);
-      if (!input.ok || input.name != null || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
+      if (!input.ok || input.name != null
+        || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
       final value = switch field.type {
         case ParameterKind.Count:
           if (input.canonical < 2) return Err("Choose at least two instances");
@@ -332,11 +357,12 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     final feature = doc.featureByBlockId(id) ?? throw new Exception("Missing solid feature");
     final shape = feature.currentShape() ?? throw new Exception("Missing result");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
-        || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
+      || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
     if (feature is BooleanFeature) {
       final operation:BooleanFeature = cast feature;
       final target = operation.first.currentShape() ?? throw new Exception("Missing target");
-      if (operation.operation.match(Cut) && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");
+      if (operation.operation.match(Cut)
+        && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");
     }
   }
 }

@@ -25,7 +25,7 @@ import haxeon.ui.core.UiKey;
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && app.scene.part?.featureDraft == null
       && (app.scene.part?.editingSketch == true ? app.scene.sketchEditor()?.canUndo() == true
-        : app.session.document.canUndo || app.machineControlPanel.dragging())));
+      : app.session.document.canUndo || app.machineControlPanel.dragging())));
     app.commands.register(new Command("editor.redo", "Redo", () -> {
       if (app.scene.part?.editingSketch == true) {
         app.scene.sketchRedo();
@@ -37,7 +37,7 @@ import haxeon.ui.core.UiKey;
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && app.scene.part?.featureDraft == null && (app.scene.part?.editingSketch == true
-        ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
+      ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
     app.commands.register(new Command("editor.new",
       "New",
       () -> app.documents.requestNew(),

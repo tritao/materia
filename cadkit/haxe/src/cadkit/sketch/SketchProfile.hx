@@ -156,7 +156,7 @@ class SketchProfile {
     if (segments.length == 0 && circles.length == 0)
       throw new ProfileError("empty", [], "sketch has no profile geometry");
 
-    return {canonical:canonical, tolerance:tolerance, segments:segments, circles:circles};
+    return {canonical: canonical, tolerance: tolerance, segments: segments, circles: circles};
   }
 
   /** Traverse one open chain from an endpoint. The first authored segment sets travel direction. */
@@ -596,7 +596,8 @@ class SketchProfile {
     }
   }
 
-  private static function connectedChains(segments:Array<ProfileSegment>, tolerance:Float, open:Bool = false):Array<Array<ProfileSegment>> {
+  private static function connectedChains(segments:Array<ProfileSegment>, tolerance:Float,
+      open:Bool = false):Array<Array<ProfileSegment>> {
     var loops:Array<Array<ProfileSegment>> = [];
     var used:Array<Bool> = [];
     for (_ in segments)
@@ -630,7 +631,8 @@ class SketchProfile {
           }
         }
         if (count == 0 && open) {
-          if (loop.length != segments.length) throw new ProfileError("disconnected", ids(loop), "Path has disconnected geometry");
+          if (loop.length != segments.length) throw new ProfileError("disconnected", ids(loop),
+            "Path has disconnected geometry");
           break;
         }
         if (count == 0)

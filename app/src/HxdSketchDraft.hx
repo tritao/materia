@@ -1,16 +1,16 @@
 package app;
 
-import app.editor.SketchDraft;
 import app.editor.ProjectGeometryTool;
 import app.editor.ProjectionFaces;
+import app.editor.SketchDraft;
 import cadkit.Shape;
-import cadkit.parametric.features.ExternalProjection;
 import cadkit.modeling.Vector;
-import cadkit.parametric.HxdEdgeProjection;
 import cadkit.parametric.Feature;
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.sketch.edit.SketchActionResult;
+import cadkit.parametric.HxdEdgeProjection;
 import cadkit.parametric.HxdSketchPatch;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExternalProjection;
+import cadkit.sketch.edit.SketchActionResult;
 
 /** Binds one shared editor draft to its original HXD projection. */
 class HxdSketchDraft {
@@ -53,7 +53,8 @@ class HxdSketchDraft {
         case CadKit.CurveKind.Circle: 64;
         default: 0;
       };
-      edges.push(steps == 0 ? [] : [for (j in 0...(steps + 1)) Vector.fromNative(edge.positionAt(j / steps)).scale(scale)]);
+      edges.push(steps == 0
+        ? [] : [for (j in 0...(steps + 1)) Vector.fromNative(edge.positionAt(j / steps)).scale(scale)]);
     }
     return edges;
   }
@@ -75,10 +76,11 @@ class HxdSketchDraft {
         defer picked.close();
         if (!face) return project(doc, sourceId, source, [picked], false);
         if (picked.surfaceKind() == CadKit.SurfaceKind.Plane
-            && Math.abs(Vector.fromNative(picked.faceNormal()).dot(view.sketch.plane.normal)) < 1e-9)
+          && Math.abs(Vector.fromNative(picked.faceNormal()).dot(view.sketch.plane.normal)) < 1e-9)
           return SketchActionResult.failure("This face projects to a line. Pick an edge instead.");
         final document:cadkit.parametric.DocumentHxd = doc;
-        return ExternalProjection.withOutline(picked, view.sketch.plane, 1, edges -> project(document, sourceId, source, edges, true));
+        return ExternalProjection.withOutline(picked, view.sketch.plane, 1,
+          edges -> project(document, sourceId, source, edges, true));
       } catch (problem:Exception) {
         return SketchActionResult.failure(problem.message);
       }
@@ -95,7 +97,8 @@ class HxdSketchDraft {
     final batch:Array<HxdEdgeProjection> = [];
     var next = serial;
     for (edge in edges) {
-      if (existing.find(item -> item.source == source && item.fingerprint != null && item.fingerprint.score(edge) >= 0) != null)
+      if (existing.find(item -> item.source == source && item.fingerprint != null && item.fingerprint.score(edge) >= 0)
+        != null)
         continue;
       var id = "e" + next++;
       while (doc.blockById(id) != null) id = "e" + next++;
@@ -126,7 +129,8 @@ class HxdSketchDraft {
     if (!draft.active || !draft.sketch.isSolved || solved == null) return Err("Resolve the sketch before applying");
     final candidate = draft.sketch.snapshot();
     if (newBlock != null && candidate.viewEntities().find(e -> !e.construction) == null)
-      return Err(view.openPath ? "Draw a connected path before applying" : "Draw a closed profile on the face before applying");
+      return Err(view.openPath
+        ? "Draw a connected path before applying" : "Draw a closed profile on the face before applying");
     return HxdSketchPatch.build(doc, view.id, view.sketch, candidate, solved, projections, newBlock);
   }
 }

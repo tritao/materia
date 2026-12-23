@@ -1,9 +1,9 @@
 package app;
 
+import app.editor.SketchDraft;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchSession;
-import app.editor.SketchDraft;
 
 /** Isolated constrained-sketch draft attached to a persistent editor CAD session. */
 class CadSketchEditSession {

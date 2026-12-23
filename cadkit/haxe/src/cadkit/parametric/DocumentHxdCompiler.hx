@@ -71,7 +71,8 @@ class DocumentHxdCompiler {
     return current;
   }
 
-  static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void, ?producer:String):Result<CompileOutput, String> {
+  static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void,
+      ?producer:String):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -215,26 +216,33 @@ class DocumentHxdCompiler {
             if (support == null && (axis != null || data.face_name != null || node.field("face_position") != null))
               throw new ParametricError("A face selector requires a sketch support");
             if (support != null && (axis == null || node.field("plane") != null || node.field("x") != null
-                || node.field("y") != null || node.field("z") != null))
+              || node.field("y") != null || node.field("z") != null))
               throw new ParametricError("An attached sketch requires face_axis and cannot specify a fixed plane or origin");
             final attachment = if (support != null && axis != null) {
               final normal = resolveVector(axis, 'constrained "$path" face_axis');
               final source = compileByRef(support, 'constrained "$path" support');
-              final recipe = HxdFaceSupport.recipe(normal, data.face_name, data.face_position, node.field("face_position") != null);
-              {source:source, recipe:recipe, x:cadkit.sketch.FaceWorkplane.xForNormal(normal)};
+              final recipe = HxdFaceSupport.recipe(normal, data.face_name, data.face_position,
+                node.field("face_position") != null);
+              {
+                source:source, recipe:recipe, x:cadkit.sketch.FaceWorkplane.xForNormal(normal)
+              };
             } else null;
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw new ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
               final recipe = buildEdgeSelection(p.edge_geometry, p.edge_name, p.edge_parallel, p.edge_position,
-                p.edge_axis, 1, 'projectEdge #$key') ?? throw new ParametricError('Missing selector for projectEdge #$key');
-              {key:key, source:source, recipe:recipe};
+                p.edge_axis, 1,
+                'projectEdge #$key') ?? throw new ParametricError('Missing selector for projectEdge #$key');
+              {
+                key:key, source:source, recipe:recipe
+              };
             }];
             if (attachment != null || projections.length > 0) cadDoc.recompute();
             final plane = attachment == null
               ? resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
-                  ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false, new EvaluationContext(cadDoc));
+              ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
+              new EvaluationContext(cadDoc));
             final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
             {
@@ -294,7 +302,9 @@ class DocumentHxdCompiler {
               case "new":
                 final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
                 final solid = cadDoc.add(ExtrudeFeature.along(src, amount, dir, data.reversed, data.symmetric));
-                {editable:solid, output:solid};
+                {
+                  editable:solid, output:solid
+                };
               case "pad", "pocket":
                 if (!(src is ConstrainedSketchFeature)) throw new ParametricError("Choose a sketch on a solid face");
                 final sketch:ConstrainedSketchFeature = cast src;
@@ -304,15 +314,20 @@ class DocumentHxdCompiler {
                 if (data.operation == "pad") {
                   final tool = cadDoc.add(ExtrudeFeature.along(src, amount, sketch.workplane().normal));
                   final joined = cadDoc.add(new BooleanFeature(target, tool, BooleanOperation.Fuse));
-                  {editable:tool, output:joined};
+                  {
+                    editable:tool, output:joined
+                  };
                 } else {
                   final cut = cadDoc.add(PocketFeature.blind(target, sketch, amount));
-                  {editable:cut, output:cut};
+                  {
+                    editable:cut, output:cut
+                  };
                 }
               case other: throw new ParametricError('Unknown extrusion operation "$other"');
             };
             {
-              header:data.header, outputFeature:extrusion.output, editableFeature:extrusion.editable, isActive:data.active, isSolid:true
+              header:data.header, outputFeature:extrusion.output, editableFeature:extrusion.editable,
+                isActive:data.active, isSolid:true
             };
           case "revolve":
             final data = revolves.get(path);
@@ -336,7 +351,8 @@ class DocumentHxdCompiler {
             final target = compileByRef(data.target, 'hole "${labelOf(data.header)}" target');
             final faceAxis = resolveVector(data.face_axis, 'hole "${labelOf(data.header)}" face_axis');
             final xDir = DocumentHxd.holeXDirection(faceAxis);
-            final faceSel = HxdFaceSupport.recipe(faceAxis, data.face_name, data.face_position, node.field("face_position") != null);
+            final faceSel = HxdFaceSupport.recipe(faceAxis, data.face_name, data.face_position,
+              node.field("face_position") != null);
             final holeTool = cadDoc.add(new HoleFeature(target,
               faceSel,
               xDir,
@@ -395,7 +411,9 @@ class DocumentHxdCompiler {
             if (data.count < 2) throw new ParametricError("Choose at least two instances");
             final feat = cadDoc.add(new LinearPatternFeature(source, data.count, data.spacing.value / mmPerUnit,
               resolveVector(data.direction, "pattern direction")));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "circularPattern":
             final data = circles.get(path) ?? throw new ParametricError('Missing circular pattern at $path');
             final source = solidInput(data.source, path);
@@ -407,16 +425,21 @@ class DocumentHxdCompiler {
               : resolveVector(data.radial, "pattern radial direction");
             final feat = cadDoc.add(new PolarPatternFeature(source, data.count, data.radius.value / mmPerUnit,
               data.span.value, new Vector(), axis, radial, data.orient, data.start.value));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "sweep":
             final data = sweeps.get(path) ?? throw new ParametricError('Missing sweep at $path');
             final profile = profileInput(data.profile, path);
-            final edge = data.edge_name == null ? null : HxdEdgeSelector.recipe(data.edge_name, data.edge_geometry ?? "any");
+            final edge = data.edge_name == null ? null : HxdEdgeSelector.recipe(data.edge_name,
+              data.edge_geometry ?? "any");
             if (edge == null && data.edge_geometry != null) throw new ParametricError("Choose a named path edge");
             final spine = edge == null ? profileInput(data.path, path, true) : solidInput(data.path, path);
             if (profile == spine) throw new ParametricError("Choose a different path and profile");
             final feat = cadDoc.add(new SweepFeature(profile, spine, edge));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "loft":
             final data = lofts.get(path) ?? throw new ParametricError('Missing loft at $path');
             final sections:Array<Feature> = [];
@@ -426,26 +449,37 @@ class DocumentHxdCompiler {
               sections.push(section);
             }
             final feat = cadDoc.add(new LoftFeature(sections, data.ruled));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "shell":
             final data = shells.get(path) ?? throw new ParametricError('Missing shell at $path');
             final source = solidInput(data.source, path);
-            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "opening normal"), data.face_name, "all", false);
+            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "opening normal"), data.face_name,
+              "all", false);
             final feat = cadDoc.add(new ShellFeature(source, data.thickness.value / mmPerUnit, selection));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "draft":
             final data = drafts.get(path) ?? throw new ParametricError('Missing draft at $path');
             final source = solidInput(data.source, path);
-            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name, "all", false);
+            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name, "all",
+              false);
             final feat = cadDoc.add(new DraftFeature(source, selection, resolveVector(data.pull, "pull direction"),
               data.offset.value / mmPerUnit, data.angle.value));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "mirror":
             final data = mirrors.get(path) ?? throw new ParametricError('Missing mirror at $path');
             final source = solidInput(data.source, path);
             final normal = resolveVector(data.normal, "mirror normal");
-            final feat = cadDoc.add(new MirrorFeature(source, normal.scale(data.offset.value / mmPerUnit), normal, data.mode));
-            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+            final feat = cadDoc.add(new MirrorFeature(source, normal.scale(data.offset.value / mmPerUnit), normal,
+              data.mode));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
           case "boolean":
             final data = booleans.get(path);
             if (data == null) throw new ParametricError('Missing bound boolean at $path');
@@ -535,7 +569,8 @@ class DocumentHxdCompiler {
 
       final explicitOutput = part.output;
       if (producer == null && explicitOutput != null) {
-        cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput, 'part "${labelOf(part.header)}" output')));
+        cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput,
+          'part "${labelOf(part.header)}" output')));
       } else if (producer == null && lastSolidFeature != null) {
         cadDoc.setOutput(visibleOutput(lastSolidFeature));
       }
@@ -595,7 +630,8 @@ class DocumentHxdCompiler {
         throw new ParametricError("The pad must join the supporting solid");
       final change = after.volume() - before.volume();
       if (!Math.isFinite(change) || ((hole || pocket) ? change >= 0 : change <= 0))
-        throw new ParametricError(hole ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
+        throw new ParametricError(hole
+          ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
     }
   }
 
@@ -608,7 +644,7 @@ class DocumentHxdCompiler {
       owner:String, ?edges:Array<cadkit.parametric.DocumentHxdSchema.HxdPartEdge>):Null<SelectionRecipe> {
     if (edges != null && edges.length > 0) {
       if (name != null || geometry != null || parallel != null || position != null || axis != null
-          || (expectedCount != null && expectedCount != edges.length))
+        || (expectedCount != null && expectedCount != edges.length))
         throw new ParametricError('$owner has conflicting edge selectors or count');
       return new SelectionSet([for (edge in edges) {
         if (edge.header.id == null) throw new ParametricError("Assign a persistent ID to each edge");

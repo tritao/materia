@@ -17,7 +17,8 @@ class PartHoleDraft implements std.Observable implements app.PartFeatureDraft.Pa
   final originalMode:String;
   final create:Null<String->Result<String, String>>;
 
-  public function new(session:HxdDocumentSession, id:String, ?create:String->Result<String, String>, x:Float = 0, y:Float = 0) {
+  public function new(session:HxdDocumentSession, id:String, ?create:String->Result<String, String>, x:Float = 0,
+      y:Float = 0) {
     final doc = session.partDocument ?? throw new Exception("Missing part");
     final tool = create == null ? doc.holeByBlockId(id) : null;
     if (create == null && tool == null) throw new Exception("Give the hole a persistent ID first");
@@ -41,9 +42,12 @@ class PartHoleDraft implements std.Observable implements app.PartFeatureDraft.Pa
       field("x", "X", tool == null ? x : tool.x.value * mm),
       field("y", "Y", tool == null ? y : tool.y.value * mm),
       field("diameter", "Diameter", tool == null ? 5 : tool.diameter.value * mm),
-      field("depth", "Depth", tool == null || (tool.mode != "blind" && block?.field("depth") == null) ? 5 : tool.depth.value * mm),
-      field("recess_diameter", "Recess Ø", tool == null || (tool.style == "plain" && block?.field("recess_diameter") == null) ? 9 : tool.recessDiameter.value * mm),
-      field("recess_depth", "Recess depth", tool == null || (tool.style != "counterbore" && block?.field("recess_depth") == null) ? 2 : tool.recessDepth.value * mm),
+      field("depth", "Depth",
+        tool == null || (tool.mode != "blind" && block?.field("depth") == null) ? 5 : tool.depth.value * mm),
+      field("recess_diameter", "Recess Ø", tool == null
+        || (tool.style == "plain" && block?.field("recess_diameter") == null) ? 9 : tool.recessDiameter.value * mm),
+      field("recess_depth", "Recess depth", tool == null
+        || (tool.style != "counterbore" && block?.field("recess_depth") == null) ? 2 : tool.recessDepth.value * mm),
       field("included_angle", "Angle", tool == null ? 90 : tool.includedAngle.value * 180 / Math.PI)
     ];
   }
@@ -82,8 +86,10 @@ class PartHoleDraft implements std.Observable implements app.PartFeatureDraft.Pa
         if (!introduced || doc.blockById(id)?.field(key) != null) continue;
       }
       final angle = key == "included_angle";
-      final input = DimensionInput.parse(field.text, angle ? ParameterKind.Angle : ParameterKind.Length, doc.part.length_unit);
-      if (!input.ok || input.name != null || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
+      final input = DimensionInput.parse(field.text, angle ? ParameterKind.Angle : ParameterKind.Length,
+        doc.part.length_unit);
+      if (!input.ok || input.name != null
+        || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
       if (key != "x" && key != "y" && input.canonical <= 0) return Err(field.label + " must be positive");
       final value = angle ? input.shown + "deg" : input.canonical + "mm";
       if (insert == null) next = try next.setField(id, key, value);

@@ -13,7 +13,8 @@ class PartLoftSections implements std.Observable {
   public final values:Array<String> = [];
   final original:Array<String>;
 
-  public function new(doc:DocumentHxd, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>, reference:Feature->String) {
+  public function new(doc:DocumentHxd, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>,
+      reference:Feature->String) {
     if (options.length < 2) throw new Exception("Choose at least two sections");
     this.options = options;
     final field = doc.blockById(id)?.field("sections");

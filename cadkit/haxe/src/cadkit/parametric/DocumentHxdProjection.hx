@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.DocumentHxdCompiler.FeatureEntry;
 import cadkit.parametric.DocumentHxdSchema.HxdPart;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBlock;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBody;
@@ -15,9 +16,9 @@ import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.SketchFeature;
 import spatialkit.Millimetres;
@@ -28,7 +29,6 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.schema.Quantity;
-import cadkit.parametric.DocumentHxdCompiler.FeatureEntry;
 
 typedef ProjectionResult = {
   final canApplyInPlace:Bool;
@@ -133,7 +133,8 @@ class DocumentHxdProjection {
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
       case "extrude":
-        final amt = feature is PocketFeature ? cast(feature, PocketFeature).depth : cast(feature, ExtrudeFeature).amount;
+        final amt = feature is PocketFeature ? cast(feature, PocketFeature).depth : cast(feature,
+          ExtrudeFeature).amount;
         if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
         final revFeature:RevolveFeature = cast feature;
@@ -181,7 +182,8 @@ class DocumentHxdProjection {
         [for (h in prev.hole) projectHole(h, evaluator, dirty)],
         [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
         [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep, prev.loft);
+        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep,
+        prev.loft);
     } catch (_:Exception) {
       return null;
     }
@@ -203,7 +205,8 @@ class DocumentHxdProjection {
       [for (h in prev.hole) projectHole(h, evaluator, dirty)],
       [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
       [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep, prev.loft);
+      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep,
+      prev.loft);
   }
 
   static function projectParam(prev:HxdPartParam,

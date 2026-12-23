@@ -104,8 +104,8 @@ import haxeon.ui.widgets.text.TextField;
             scene.sketchCommand(command, key + "=" + text);
             app.invalidateView();
           }, onDiagnostics: state -> {
-            if (!state.focused) scene.previewPattern(id, command, key, null);
-          });
+          if (!state.focused) scene.previewPattern(id, command, key, null);
+        });
         result.push(new Keyed("pattern-" + id + label, new Text(label)));
         result.push(new Keyed("pattern-" + id + label + value, input));
       }
@@ -120,9 +120,9 @@ import haxeon.ui.widgets.text.TextField;
         var vector = editor.peek().viewEntities().find(e -> e.id == link.third);
         if (vector != null) for (c in editor.peek().viewConstraints())
           if (!c.reference && c.first == vector.first && c.second == vector.second
-              && (c.kind == "horizontalDistance" || c.kind == "verticalDistance"))
-            field((c.kind == "horizontalDistance" ? "X" : "Y") + " step (" + editor.peek().units + ")",
-              formatValue(c), "dimension", c.id);
+          && (c.kind == "horizontalDistance" || c.kind == "verticalDistance"))
+          field((c.kind == "horizontalDistance" ? "X" : "Y") + " step (" + editor.peek().units + ")",
+          formatValue(c), "dimension", c.id);
       }
     }
     var groups = ["create" => "DRAW", "modify" => "MODIFY", "constrain" => "DIMENSION"];
@@ -131,12 +131,14 @@ import haxeon.ui.widgets.text.TextField;
 
       var buttons:Array<Keyed> = [];
       for (tool in SketchCommands.tools())
-        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(button("sketch-tool-" + tool[0], "sketch.tool." + tool[0], tool[1]));
+        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(button("sketch-tool-" + tool[0],
+          "sketch.tool." + tool[0], tool[1]));
       if (buttons.length == 0) continue;
       result.push(sectionHeader(app, group, title == null ? group : title));
       pack(result, "sketch-" + group, buttons, rowStyle);
     }
-    if (scene.sketchToolName() == "move") result.push(new Keyed("move-hint", new Text("Shift-drag to move fixed anchors")));
+    if (scene.sketchToolName() == "move") result.push(new Keyed("move-hint",
+      new Text("Shift-drag to move fixed anchors")));
     if (scene.sketchRemoval() != null)
       result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
     result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
@@ -210,7 +212,8 @@ import haxeon.ui.widgets.text.TextField;
 
   static function describe(constraint:SketchConstraint, editor:cadkit.sketch.edit.SketchEditor):String {
     final pose = editor.solution();
-    var value = constraint.reference && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
+    var value = constraint.reference
+      && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
       : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
     return constraint.kind + " · " + constraint.id + value + (constraint.reference ? " (ref)" : "")
       + (constraint.inactive ? " (off)" : "");
@@ -286,7 +289,7 @@ import haxeon.ui.widgets.text.TextField;
     var buttons:Array<Keyed> = [];
     for (tool in SketchCommands.tools()) if (app.scene.sketchSupportsTool(tool[0]))
       buttons.push(new Keyed("sketch-strip-" + tool[0],
-        new CommandButton("sketch.tool." + tool[0], app.commands, displayLabel: tool[1])));
+      new CommandButton("sketch.tool." + tool[0], app.commands, displayLabel: tool[1])));
     return new Row(buttons, style);
   }
 }

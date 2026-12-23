@@ -396,7 +396,8 @@ class BimDocument implements Observable implements std.Disposable {
   }
 
   private function isContainable(classification:String):Bool return classification == BimSchema.Space
-    || classification == BimSchema.Wall || classification == BimSchema.Column || classification == BimSchema.Beam || classification == BimSchema.Stair || classification == BimSchema.Roof
+    || classification == BimSchema.Wall || classification == BimSchema.Column || classification == BimSchema.Beam
+    || classification == BimSchema.Stair || classification == BimSchema.Roof
     || classification == BimSchema.Window || classification == BimSchema.Door || classification == BimSchema.Slab;
 
   private function canAggregate(parent:String,
@@ -497,23 +498,27 @@ class BimDocument implements Observable implements std.Disposable {
     if (feature == null) throw new BimError("wall authored feature is unresolved: " + id.value);
     if (element.property("bim.profileWall")?.value == "polygon") {
       function dimension(key:String):Float {
-        final field = element.property("bim.profile."+key);
+        final field = element.property("bim.profile." + key);
         if (field == null || field.type != QuantityKind.Length || field.unit != "mm")
-          throw new BimError("Missing wall profile "+key);
+          throw new BimError("Missing wall profile " + key);
         return cast field.value;
       }
-      return new WallRole(id,feature,{length:dimension("length"),thickness:dimension("thickness"),height:dimension("height")});
+      return new WallRole(id, feature, {
+        length: dimension("length"),
+        thickness: dimension("thickness"),
+        height: dimension("height")
+      });
     }
     return new WallRole(id, feature);
   }
 
-  public function installProfileWall(id:ElementId,body:Feature,length:Float,depth:Float,height:Float):Void {
-    installWall(id,body);
+  public function installProfileWall(id:ElementId, body:Feature, length:Float, depth:Float, height:Float):Void {
+    installWall(id, body);
     final element = cad.element(id);
-    element.setProperty(TypedProperty.text("bim.profileWall","polygon"));
-    element.setProperty(TypedProperty.quantity("bim.profile.length",QuantityKind.Length,length,"mm"));
-    element.setProperty(TypedProperty.quantity("bim.profile.thickness",QuantityKind.Length,depth,"mm"));
-    element.setProperty(TypedProperty.quantity("bim.profile.height",QuantityKind.Length,height,"mm"));
+    element.setProperty(TypedProperty.text("bim.profileWall", "polygon"));
+    element.setProperty(TypedProperty.quantity("bim.profile.length", QuantityKind.Length, length, "mm"));
+    element.setProperty(TypedProperty.quantity("bim.profile.thickness", QuantityKind.Length, depth, "mm"));
+    element.setProperty(TypedProperty.quantity("bim.profile.height", QuantityKind.Length, height, "mm"));
   }
 
   public function allWallRoles():Array<WallRole> {
@@ -921,7 +926,8 @@ class BimDocument implements Observable implements std.Disposable {
     }
     final layers = WallLayers.detach(this, wall);
     if (wall.output == role.uncutOutput) wall.setOutput(output);
-    wall.setProperty(TypedProperty.featureReference("bim.authoredFeature", PersistentReference.feature(cad, output.id)));
+    wall.setProperty(TypedProperty.featureReference("bim.authoredFeature",
+      PersistentReference.feature(cad, output.id)));
     rebuildWall(wallId);
     WallLayers.restore(this, wall, layers);
     if (role.extension != null) cad.setFeatureActive(role.uncutOutput, false);

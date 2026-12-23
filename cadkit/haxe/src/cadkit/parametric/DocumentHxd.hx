@@ -2,24 +2,23 @@ package cadkit.parametric;
 
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxdCompiler.CompileOutput;
+import cadkit.parametric.DocumentHxdCompiler.FeatureEntry;
+import cadkit.parametric.DocumentHxdProjection.ProjectionResult;
 import cadkit.parametric.DocumentHxdSchema.HxdPart;
 import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.PocketFeature;
 import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
-import std.expression.Evaluator;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
 import std.schema.Binding;
 import std.schema.HxdDocument;
 import std.schema.Schema;
-import cadkit.parametric.DocumentHxdCompiler.FeatureEntry;
-import cadkit.parametric.DocumentHxdCompiler.CompileOutput;
-import cadkit.parametric.DocumentHxdProjection.ProjectionResult;
 
 /** An authored operation ends at its output, after any generated tools. */
 typedef HxdTimelineStep = {
@@ -106,7 +105,13 @@ class DocumentHxd implements std.Disposable {
         else if (entry.outputFeature is BooleanFeature) kind = "pad";
       }
       final id = entry.blockId ?? entry.path;
-      steps.push({id:id, label:entry.label == "" ? kind + " #" + id : entry.label, kind:kind, nativeIndex:index, active:entry.outputFeature.active});
+      steps.push({
+        id: id,
+        label: entry.label == "" ? kind + " #" + id : entry.label,
+        kind: kind,
+        nativeIndex: index,
+        active: entry.outputFeature.active
+      });
     }
     return steps;
   }
@@ -132,13 +137,14 @@ class DocumentHxd implements std.Disposable {
       include(owner, face.index);
       if (maker != null && maker != owner) include(maker, face.index);
     }
-    return {names:names, owners:owners, byStep:byStep};
+    return {names: names, owners: owners, byStep: byStep};
   }
 
   // Include generated tools when testing the inputs of an authored operation.
   static function uses(entry:FeatureEntry, input:Feature):Bool {
     return entry.outputFeature.dependencyFeatures().indexOf(input) >= 0
-      || (entry.editableFeature != entry.outputFeature && entry.editableFeature.dependencyFeatures().indexOf(input) >= 0);
+      || (entry.editableFeature != entry.outputFeature
+      && entry.editableFeature.dependencyFeatures().indexOf(input) >= 0);
   }
 
   /** Stage a literal activation edit. The caller publishes only after successful regeneration. */
@@ -154,7 +160,8 @@ class DocumentHxd implements std.Disposable {
         if (other.outputFeature.active && uses(other, feature)) return Err(other.label + " depends on " + entry.label);
     } else {
       for (other in entriesByPath)
-        if (!other.outputFeature.active && uses(entry, other.outputFeature)) return Err("Restore " + other.label + " first");
+        if (!other.outputFeature.active
+          && uses(entry, other.outputFeature)) return Err("Restore " + other.label + " first");
     }
     return Ok((try hxd.setField(id, "active", feature.active ? "false" : "true")).source);
   }
@@ -259,10 +266,11 @@ class DocumentHxd implements std.Disposable {
           else {
             final before = later ? moving : other;
             final after = later ? other : moving;
-            if (uses(after, before.outputFeature) || containsRelated(node, fields)) reason = after.label + " depends on " + before.label;
+            if (uses(after, before.outputFeature) || containsRelated(node, fields)) reason = after.label
+              + " depends on " + before.label;
             else if (uses(before, after.outputFeature)) reason = before.label + " depends on " + after.label;
             else if (moving.solid && other.solid && ((part.output == null && (index == lastSolid || i == lastSolid))
-                || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid))))
+              || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid))))
               reason = "Set an explicit output before changing the final solid";
             previous = node.start;
           }
@@ -292,7 +300,7 @@ class DocumentHxd implements std.Disposable {
       blocks.push(node);
     }
     return switch hxd.document.reorderSiblings(blocks) {
-      case Ok(next): Ok({source:next.source, order:order});
+      case Ok(next): Ok({source: next.source, order: order});
       case Err(problem): Err(problem.describe(source));
     };
   }
@@ -306,7 +314,8 @@ class DocumentHxd implements std.Disposable {
 
   /** A suppressed finishing operation exposes its base solid, never its tool or sketch. */
   /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
-  public static function parse(source:String, ?schema:Schema, ?context:Context, ?onFailure:String->Void):Result<DocumentHxd, String> {
+  public static function parse(source:String, ?schema:Schema, ?context:Context,
+      ?onFailure:String->Void):Result<DocumentHxd, String> {
     final resolvedContext = context ?? Units.metricMm();
     final doc = schema == null
       ? try DocumentHxdSchema.open(source, resolvedContext)
@@ -333,7 +342,8 @@ class DocumentHxd implements std.Disposable {
   static function repairSupport(hxd:HxdDocument<HxdPart>, producer:String):Result<DocumentHxd, String>
     return buildFresh(hxd, null, producer);
 
-  static function buildFresh(hxd:HxdDocument<HxdPart>, ?onFailure:String->Void, ?producer:String):Result<DocumentHxd, String> {
+  static function buildFresh(hxd:HxdDocument<HxdPart>, ?onFailure:String->Void,
+      ?producer:String):Result<DocumentHxd, String> {
     final compiled = try DocumentHxdCompiler.compile(hxd.binding, onFailure, producer);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);

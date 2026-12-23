@@ -43,8 +43,7 @@ class SketchCodecSmoke {
   }
 
   static function fixtures():Array<{name:String, build:Void->ConstrainedSketch}> {
-    return [
-      {name: "every-kind", build: () -> everyKind(false)},
+    return [{name: "every-kind", build: () -> everyKind(false)},
       {name: "inches-on-offset-plane", build: () -> everyKind(true)},
       {name: "pattern", build: () -> {
         var seed = new ConstrainedSketch();
@@ -53,10 +52,11 @@ class SketchCodecSmoke {
         editor.selection.addEntity("hole");
         if (!cadkit.sketch.edit.SketchArrays.linear(editor, 4, 0, 3).ok) throw "create pattern";
         return editor.sketch();
-      }},
+      }
+    },
       {name: "empty", build: () -> new ConstrainedSketch()},
       {name: "unsolvable", build: unsolvable},
-    ];
+      ];
   }
 
   /** One of each entity kind (with and without construction) and one constraint of every kind. */

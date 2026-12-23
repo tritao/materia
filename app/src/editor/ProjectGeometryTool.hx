@@ -17,7 +17,8 @@ class ProjectGeometryTool implements SketchTool {
   final accept:Int->SketchActionResult;
   final hint:String;
 
-  public function new(label:String, edges:Array<Array<Vector>>, accept:Int->SketchActionResult, ?faces:ProjectionFaces) {
+  public function new(label:String, edges:Array<Array<Vector>>, accept:Int->SketchActionResult,
+      ?faces:ProjectionFaces) {
     this.faces = faces;
     this.edges = edges;
     this.accept = accept;

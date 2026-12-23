@@ -125,25 +125,25 @@ class FastenerDataTests {
   static function checkSocketHulls():Void {
     function hulls(screw:SocketHeadCapScrew):Array<Array<Float>>
       return (CollisionHullFacet.of(screw) ?? throw new Exception("Missing screw collision hulls")).hulls;
-    function checkBounds(pieces:Array<Array<Float>>,length:Float,height:Float):Void {
+    function checkBounds(pieces:Array<Array<Float>>, length:Float, height:Float):Void {
       var low = 0.0, high = 0.0;
       for (piece in pieces) for (i in 0...(piece.length / 3).toInt()) {
-        low = Math.min(low,piece[i * 3 + 2]);
-        high = Math.max(high,piece[i * 3 + 2]);
+        low = Math.min(low, piece[i * 3 + 2]);
+        high = Math.max(high, piece[i * 3 + 2]);
       }
-      near(low,-length,"individual screw length");
-      near(high,height,"socket head height");
+      near(low, -length, "individual screw length");
+      near(high, height, "socket head height");
     }
     final first = hulls(SocketHeadCapScrew.metric("M8", 16));
-    checkBounds(first,16,8);
+    checkBounds(first, 16, 8);
     final ring = first[first.length - 1];
     final original = ring[0];
     ring[0] += 100;
     final longer = hulls(SocketHeadCapScrew.metric("M8", 50));
-    checkBounds(longer,50,8);
-    near(longer[longer.length - 1][0],original,"screws must own independent socket vertices");
-    checkBounds(hulls(SocketHeadCapScrew.lowHead("M8", 16)),16,5);
-    checkBounds(hulls(SocketHeadCapScrew.metric("M8", 16)),16,8);
+    checkBounds(longer, 50, 8);
+    near(longer[longer.length - 1][0], original, "screws must own independent socket vertices");
+    checkBounds(hulls(SocketHeadCapScrew.lowHead("M8", 16)), 16, 5);
+    checkBounds(hulls(SocketHeadCapScrew.metric("M8", 16)), 16, 8);
   }
 
   static function checkFastener(fastener:ScrewFastener, size:String):Void {

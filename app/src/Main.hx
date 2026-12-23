@@ -2460,7 +2460,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
       DockPanelContent.observing("sketch", context -> app.editor.SketchPanel.build(this, context)),
       DockPanelContent.observing("sensors", context -> scene.part == null ? SensorPanel.build(this, context)
-        : new Text("Sensor editing is available in scene documents.")),
+      : new Text("Sensor editing is available in scene documents.")),
       DockPanelContent.observing("console", context -> consolePanel(context)),
       DockPanelContent.observing("telemetry",
       _ -> telemetry.build(currentFramePresentation,
@@ -3294,7 +3294,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
-    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return scene.part == null && session.scriptOwnership
+    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return scene.part == null
+    && session.scriptOwnership
     == null && !documents.blocked()
     && !simulation.isActive() && kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());

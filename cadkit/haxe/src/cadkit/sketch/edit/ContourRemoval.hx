@@ -53,7 +53,7 @@ class ContourRemoval {
     for (edge in entities) {
       final deleting = removed.exists(edge.id);
       if (!deleting && !edge.construction) remaining = true;
-      for (p in edge.pointIds()) (deleting ? candidates : used).set(p, true);
+      for (p in edge.pointIds())(deleting ? candidates : used).set(p, true);
     }
     if (!remaining) return Err("Keep at least one profile in the sketch");
     for (point in sketch.points()) if (candidates.exists(point.id) && !used.exists(point.id)) {

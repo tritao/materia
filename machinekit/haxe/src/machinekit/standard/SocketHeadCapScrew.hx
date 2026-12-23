@@ -288,7 +288,12 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     pieces = pieces.concat([CollisionHullFacet.cylinder(spec.headDiameter / 2, 0, floor)]);
     // Length and thread affect the shank only. Custom heads can share a size
     // designation while differing in any of these four dimensions.
-    final key = machinekit.component.PartNumbers.exactKey([spec.headDiameter, spec.headHeight, spec.socketSize, spec.socketDepth]);
+    final key = machinekit.component.PartNumbers.exactKey([
+      spec.headDiameter,
+      spec.headHeight,
+      spec.socketSize,
+      spec.socketDepth
+    ]);
     final ring = socketRings.get(key, () -> {
       final part = machinekit.component.PartRecordings
         .evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));

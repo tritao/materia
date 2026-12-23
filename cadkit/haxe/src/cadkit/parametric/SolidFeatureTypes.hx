@@ -86,7 +86,7 @@ class SolidFeatureTypes {
       expectedCount: selection.expectedCount,
       tolerance: selection.tolerance,
       picks: selection.selectionSet == null ? null : [for (member in selection.selectionSet.members())
-        {name:member.elementName ?? throw new ParametricError("Missing edge name"), geometry:member.geometry}],
+        {name: member.elementName ?? throw new ParametricError("Missing edge name"), geometry: member.geometry}],
       elementName: selection.elementName
     };
 
@@ -95,7 +95,7 @@ class SolidFeatureTypes {
       record.parallel == null ? null : fromVector(record.parallel), record.position, fromVector(record.axis),
       record.expectedCount, record.tolerance, record.elementName,
       record.picks == null ? null : new SelectionSet([for (pick in record.picks)
-        new SelectionRecipe("edge", pick.geometry, elementName:pick.name)]));
+      new SelectionRecipe("edge", pick.geometry, elementName: pick.name)]));
 
   public static function encodeEdges(references:Array<TopologyReference>):Null<Array<SolidFingerprintRecord>> {
     if (references.length == 0) return null;
@@ -670,7 +670,13 @@ private class ConstrainedSketchCodec extends SolidCodec {
       supportFlipped: value.supportFlipped,
       openPath: value.openPath ? true : null,
       regions: regions == null ? null : regions.copy(),
-      patterns: [for (p in sketch.patterns()) {id:p.id, count:p.count, members:p.members, links:p.links, helpers:p.helpers}],
+      patterns: [for (p in sketch.patterns()) {
+        id: p.id,
+        count: p.count,
+        members: p.members,
+        links: p.links,
+        helpers: p.helpers
+      }],
       externals: externalRecords
     };
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
@@ -709,7 +715,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
       sketch.addPattern(new cadkit.sketch.SketchPattern(p.id, p.count, p.members, p.links, p.helpers));
     var feature:ConstrainedSketchFeature;
     if (data.support == null) {
-      feature = new ConstrainedSketchFeature(sketch, openPath:data.openPath == true);
+      feature = new ConstrainedSketchFeature(sketch, openPath: data.openPath == true);
     } else {
       var xDir = data.supportXDirection;
       if (xDir == null) throw new ParametricError("document field is missing: supportXDirection");
@@ -717,7 +723,8 @@ private class ConstrainedSketchCodec extends SolidCodec {
         SolidFeatureTypes.fromSelection(data.supportSelection), SolidFeatureTypes.fromVector(xDir),
         data.supportOffset, data.supportFlipped, null,
         data.supportFaceFingerprint == null ? null
-        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face), data.openPath == true);
+        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face),
+        data.openPath == true);
     }
     if (data.regions != null) feature.restoreRegionSelection(data.regions);
     if (data.externals != null) {

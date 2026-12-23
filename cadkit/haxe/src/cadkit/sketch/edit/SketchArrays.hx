@@ -20,16 +20,17 @@ class SketchArrays {
       return SketchActionResult.failure("an array needs at least two copies");
     if (dx == 0 && dy == 0)
       return SketchActionResult.failure("the step must be more than nothing");
-    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
-      var s = w.point(middle[0], middle[1]), e = w.point(middle[0] + dx, middle[1] + dy);
-      var vector = w.line(s, e, true);
-      w.add(SketchConstraint.horizontalDistance(group + ".dx", s, e, dx));
-      w.add(SketchConstraint.verticalDistance(group + ".dy", s, e, dy));
-      helpers.push(vector);
-      helpers.push(group + ".dx");
-      helpers.push(group + ".dy");
-      return translation(vector, dx, dy);
-    });
+    return build(editor, count,
+      function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
+        var s = w.point(middle[0], middle[1]), e = w.point(middle[0] + dx, middle[1] + dy);
+        var vector = w.line(s, e, true);
+        w.add(SketchConstraint.horizontalDistance(group + ".dx", s, e, dx));
+        w.add(SketchConstraint.verticalDistance(group + ".dy", s, e, dy));
+        helpers.push(vector);
+        helpers.push(group + ".dx");
+        helpers.push(group + ".dy");
+        return translation(vector, dx, dy);
+      });
   }
 
   /**
@@ -50,11 +51,12 @@ class SketchArrays {
         centre = point.id;
         break;
       }
-    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
-      var pivot:String = centre ?? w.point(cx, cy);
-      if (centre == null) helpers.push(pivot);
-      return rotation(pivot, cx, cy, step);
-    });
+    return build(editor, count,
+      function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
+        var pivot:String = centre ?? w.point(cx, cy);
+        if (centre == null) helpers.push(pivot);
+        return rotation(pivot, cx, cy, step);
+      });
   }
 
   /** The angle between neighbours that spreads `count` copies evenly round a full circle. */
@@ -71,7 +73,8 @@ class SketchArrays {
   }
 
   static function rotation(pivot:String, cx:Float, cy:Float, step:Float):CopyRule {
-    return new CopyRule(index -> new PatternPlacement(cx, cy, step, index), function(w:SketchDraftWriter, id:String, from:String,
+    return new CopyRule(index -> new PatternPlacement(cx, cy, step, index),
+      function(w:SketchDraftWriter, id:String, from:String,
         to:String):Void w.add(SketchConstraint.rotated(id, to, from, pivot, step)));
   }
 
@@ -241,10 +244,10 @@ class SketchArrays {
 
 /** How copies are made: where copy number k of a point lies, and the constraint that ties a copy's point to the previous copy's. */
 private class CopyRule {
-  public final place:Int -> PatternPlacement;
+  public final place:Int->PatternPlacement;
   public final tie:(SketchDraftWriter, String, String, String) -> Void;
 
-  public function new(place:Int -> PatternPlacement,
+  public function new(place:Int->PatternPlacement,
       tie:(SketchDraftWriter, String, String, String) -> Void) {
     this.place = place;
     this.tie = tie;

@@ -1,7 +1,7 @@
 package machinekit.assembly;
 
-import cadkit.modeling.CompiledAssembly;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.CompiledAssembly;
 import machinekit.assembly.MachineAssembly.PortRef;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition;

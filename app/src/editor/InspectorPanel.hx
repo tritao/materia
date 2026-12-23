@@ -59,10 +59,12 @@ import spatialkit.Radians;
       if (replacement != null) {
         if (replacement.picking) return new Text(replacement.repair.edge
           ? "Select an edge on the source solid" : "Select a flat face on the source solid", style);
-        return new Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part", style);
+        return new Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part",
+          style);
       }
-      if (draft != null) return new Text(draft.pending ? "Waiting for input" :
-        (draft.validSource == null ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind) : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
+      if (draft != null) return new Text(draft.pending ? "Waiting for input" : (draft.validSource == null
+        ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind)
+        : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
       final rows = PartInspector.rows(part);
       final focus = part.focusedStep;
       final title = focus == null ? "Part dimensions" : focus.label;

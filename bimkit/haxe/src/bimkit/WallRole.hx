@@ -14,9 +14,10 @@ class WallRole {
   public final extension:Null<Feature>;
   public final levelBody:Null<LevelBoxFeature>;
 
-  final profile:Null<{length:Float,thickness:Float,height:Float}>;
+  final profile:Null<{length:Float, thickness:Float, height:Float}>;
 
-  public function new(elementId:ElementId, uncutOutput:Feature, ?profile:{length:Float,thickness:Float,height:Float}) {
+  public function new(elementId:ElementId, uncutOutput:Feature,
+      ?profile:{length:Float, thickness:Float, height:Float}) {
     this.profile = profile;
     this.elementId = elementId;
     this.uncutOutput = uncutOutput;
@@ -32,7 +33,8 @@ class WallRole {
       this.levelBody = (cast LevelBoxFeature:Class<LevelBoxFeature>).downcast(uncutOutput);
       this.extension = null;
     }
-    if (profile == null && body == null && levelBody == null) throw new BimError("straight wall requires a corner block or level-box feature");
+    if (profile == null && body == null
+      && levelBody == null) throw new BimError("straight wall requires a corner block or level-box feature");
   }
 
   public var length(get, never):Float;

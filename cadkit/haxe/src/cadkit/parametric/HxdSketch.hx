@@ -15,7 +15,8 @@ import std.schema.BlockHeader;
 class HxdSketch {
   public static function dimensionField(kind:String):Null<String> {
     return switch kind {
-      case "distance", "radius", "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength": "length";
+      case "distance", "radius", "horizontalDistance", "verticalDistance", "lineDistance", "diameter",
+        "arcLength": "length";
       case "angle": "angle";
       default: null;
     }
@@ -27,7 +28,8 @@ class HxdSketch {
 
   public static function build(data:HxdPartConstrained, plane:Plane, units:String,
       projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>,
-      ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector}, ?owner:std.document.Block):ConstrainedSketchFeature {
+      ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector},
+      ?owner:std.document.Block):ConstrainedSketchFeature {
     final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
     // SketchProfile scales its local coordinates to mm. DocumentHxd already
     // normalizes all geometry (including the plane and extrusion) to model
@@ -41,7 +43,8 @@ class HxdSketch {
       final edge = p.recipe.resolve(shape)[0];
       defer edge.close();
       final curve = ExternalProjection.edge(edge, plane, 1);
-      final external = new ExternalGeometry(key, "edge", curve.shape, source, "reference", 0, TopologyFingerprint.capture(edge));
+      final external = new ExternalGeometry(key, "edge", curve.shape, source, "reference", 0,
+        TopologyFingerprint.capture(edge));
       ExternalProjection.build(external, curve, sketch);
       externals.push(external);
     }
@@ -73,9 +76,11 @@ class HxdSketch {
     for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
     for (c in data.distance)
-      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.value / mmPerUnit).asReference(c.reference));
+      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end,
+        c.length.value / mmPerUnit).asReference(c.reference));
     for (c in data.radius)
-      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.value / mmPerUnit).asReference(c.reference));
+      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity,
+        c.length.value / mmPerUnit).asReference(c.reference));
     for (c in data.horizontalDistance)
       sketch.addConstraint(SketchConstraint.horizontalDistance(id(c.header), c.start, c.end,
         c.length.value / mmPerUnit).asReference(c.reference));
@@ -91,7 +96,8 @@ class HxdSketch {
     for (c in data.arcLength)
       sketch.addConstraint(SketchConstraint.arcLength(id(c.header), c.entity,
         c.length.value / mmPerUnit).asReference(c.reference));
-    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second, c.angle.value).asReference(c.reference));
+    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second,
+      c.angle.value).asReference(c.reference));
     for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
     for (c in data.concentric) sketch.addConstraint(SketchConstraint.concentric(id(c.header), c.first, c.second));
     for (c in data.translated)
@@ -108,8 +114,9 @@ class HxdSketch {
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
     for (p in data.pattern)
       sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = attachment == null ? new ConstrainedSketchFeature(sketch, openPath:data.open_path)
-      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x, openPath:data.open_path);
+    final feature = attachment == null ? new ConstrainedSketchFeature(sketch, openPath: data.open_path)
+      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x,
+      openPath: data.open_path);
     if (externals.length > 0) feature.restoreExternals(externals);
     return feature;
   }

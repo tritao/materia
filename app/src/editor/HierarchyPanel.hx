@@ -77,13 +77,15 @@ import haxeon.ui.widgets.text.TextField;
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
-      if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId && app.scene.selectedCadEdgeIndex >= 0) {
+      if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId
+        && app.scene.selectedCadEdgeIndex >= 0) {
         final project:app.HxdPartProject = part;
         function dress(kind:String):Void {
           project.beginEdgeSet(kind, app.scene.partEdgeIndices);
           app.invalidateView();
         }
-        rows.push(new Keyed("edge-count", new Text(app.scene.partEdgeIndices.length + " selected • Ctrl+click to toggle")));
+        rows.push(new Keyed("edge-count",
+          new Text(app.scene.partEdgeIndices.length + " selected • Ctrl+click to toggle")));
         rows.push(new Keyed("edge-actions", new Row([
           new Keyed("fillet", new Button("Fillet", null, () -> dress("fillet"), enabled)),
           new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
@@ -95,7 +97,8 @@ import haxeon.ui.widgets.text.TextField;
       for (target in part.referenceTargets()) {
         final project:app.HxdPartProject = part;
         final owner = project.timeline.find(step -> step.id == target.owner);
-        final title = part.failedStep == null ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
+        final title = part.failedStep == null
+          ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
         rows.push(new Keyed("replace-" + target.id, new Button(title, null, () -> {
           project.beginReferenceRepair(target.id);
           app.invalidateView();
@@ -107,7 +110,8 @@ import haxeon.ui.widgets.text.TextField;
         final state:app.PartFeatureDraft = trial;
         final trialDoc = project.current.partDocument;
         final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
-        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null ? state.input.kind : PartSolidDraft.title(state.input.kind)) : "EDIT • " + focus.label)));
+        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null
+          ? state.input.kind : PartSolidDraft.title(state.input.kind)) : "EDIT • " + focus.label)));
         function queue():Void {
           state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
@@ -122,7 +126,8 @@ import haxeon.ui.widgets.text.TextField;
               app.invalidateView();
             }, enabled && (edge ? app.scene.selectedCadEdgeIndex >= 0 : app.scene.pickedFace != null))));
           } else {
-            if (state.validSource == null) rows.push(new Keyed("staged", new Text("Staged • choose next repair above")));
+            if (state.validSource == null) rows.push(new Keyed("staged",
+              new Text("Staged • choose next repair above")));
             rows.push(new Keyed("repair-again", new Button("Pick again", null, () -> {
               project.repickReference();
               app.invalidateView();
@@ -134,10 +139,11 @@ import haxeon.ui.widgets.text.TextField;
         if (picks != null) {
           if (part.pickingEdges) {
             rows.push(new Keyed("pick-help", new Text("Click edges to add or remove")));
-            rows.push(new Keyed("preview-edges", new Button("Preview edges (" + app.scene.partEdgeIndices.length + ")", null, () -> {
-              project.previewEdges();
-              app.invalidateView();
-            }, enabled && app.scene.partEdgeIndices.length > 0)));
+            rows.push(new Keyed("preview-edges",
+              new Button("Preview edges (" + app.scene.partEdgeIndices.length + ")", null, () -> {
+                project.previewEdges();
+                app.invalidateView();
+              }, enabled && app.scene.partEdgeIndices.length > 0)));
           } else rows.push(new Keyed("edit-edges", new Button("Edit edges (" + picks.indices.length + ")", null, () -> {
             project.editEdges();
             app.invalidateView();
@@ -150,8 +156,9 @@ import haxeon.ui.widgets.text.TextField;
           rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
             draft.setInput(text, draft.reversed);
             queue();
-          }, label: label, enabled: enabled)));
-          if (draft.canReverse) rows.push(new Keyed("reverse", new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
+          }, label:, enabled:)));
+          if (draft.canReverse) rows.push(new Keyed("reverse",
+            new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
             null, () -> {
               project.previewLength(draft.text, !draft.reversed);
               app.invalidateView();
@@ -164,7 +171,8 @@ import haxeon.ui.widgets.text.TextField;
           final sections = solid.sections;
           if (sections != null) {
             final loft:app.PartLoftSections = sections;
-            rows.push(new Keyed("section-hint", new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
+            rows.push(new Keyed("section-hint",
+              new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
             final options = [for (item in loft.options) new SelectOption<String>(item.value, item.label, item.value)];
             final sectionRow = new LayoutStyle();
             final sectionStyle = new LayoutStyle();
@@ -174,17 +182,15 @@ import haxeon.ui.widgets.text.TextField;
             sectionRow.childAlignY = haxeon.ui.LayoutStyle.LayoutAlignmentY.Center;
             for (index => id in loft.values) {
               final label = "Section " + (index + 1);
-              rows.push(new Keyed("section-" + index, new Row([
-                new Keyed("order", new Text("" + (index + 1))),
+              rows.push(new Keyed("section-" + index, new Row([new Keyed("order", new Text("" + (index + 1))),
                 new Keyed("profile", new Select<String>(options, id, value -> {
                   loft.choose(index, value);
                   queue();
                 }, sectionStyle, enabled && loft.editable, label)),
-                new Keyed("remove", new Button("−", null, () -> {
-                  loft.remove(index);
-                  queue();
-                }, enabled && loft.editable && loft.values.length > 2))
-              ], sectionRow)));
+                  new Keyed("remove", new Button("−", null, () -> {
+                loft.remove(index);
+                queue();
+              }, enabled && loft.editable && loft.values.length > 2))], sectionRow)));
             }
             rows.push(new Keyed("more", new Button("Add section", null, () -> {
               loft.add();
@@ -207,7 +213,7 @@ import haxeon.ui.widgets.text.TextField;
             rows.push(new Keyed("field-" + field.key, new TextField(field.text, text -> {
               field.text = text;
               queue();
-            }, label:field.label, enabled:enabled && field.editable)));
+            }, label: field.label, enabled: enabled && field.editable)));
           }
         }
         final drilling = state.hole;
@@ -236,19 +242,17 @@ import haxeon.ui.widgets.text.TextField;
             rows.push(new Keyed(field.key, new TextField(field.text, text -> {
               field.text = text;
               queue();
-            }, label: label, enabled: enabled && field.editable)));
+            }, label:, enabled: enabled && field.editable)));
           }
         }
-        rows.push(new Keyed("finish", new Row([
-          new Keyed("apply", new Button("Apply", null, () -> {
-            _ = project.applyFeature();
-            app.invalidateView();
-          }, enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
+        rows.push(new Keyed("finish", new Row([new Keyed("apply", new Button("Apply", null, () -> {
+          _ = project.applyFeature();
+          app.invalidateView();
+        }, enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
           new Keyed("cancel", new Button("Cancel", null, () -> {
-            project.cancelFeature();
-            app.invalidateView();
-          }))
-        ], ReferenceEditorApp.actionRowStyle())));
+          project.cancelFeature();
+          app.invalidateView();
+        }))], ReferenceEditorApp.actionRowStyle())));
       }
       if (focus != null && !part.rolledBack && !part.editingFeature) {
         final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
@@ -258,7 +262,8 @@ import haxeon.ui.widgets.text.TextField;
         function perform(result:Result<Bool, String>):Void {
           switch result {
             case Ok(_): app.invalidateView();
-            case Err(reason): project.report(reason); app.invalidateView();
+            case Err(reason): project.report(reason);
+              app.invalidateView();
           }
         }
         rows.push(new Keyed("feature", app.sectionHeading(step.label)));
@@ -270,8 +275,10 @@ import haxeon.ui.widgets.text.TextField;
         rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
           () -> perform(part.toggleStep(step.id, revision)), enabled)));
         rows.push(new Keyed("order", new Row([
-          new Keyed("earlier", new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
-          new Keyed("later", new Button("Later", null, () -> perform(part.moveStep(step.id, 1, revision)), enabled && index + 1 < part.timeline.length))
+          new Keyed("earlier",
+            new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
+          new Keyed("later", new Button("Later", null, () -> perform(part.moveStep(step.id, 1, revision)),
+            enabled && index + 1 < part.timeline.length))
         ])));
       }
       if (part.rolledBack) {
@@ -281,7 +288,8 @@ import haxeon.ui.widgets.text.TextField;
           app.invalidateView();
         }, enabled)));
       } else if (part.creatingSketch) {
-        rows.push(new Keyed("new-face-sketch", new Text(selectedSketch?.openPath == true ? "Draw one open chain of lines and arcs" : "Draw a closed profile on the face")));
+        rows.push(new Keyed("new-face-sketch", new Text(selectedSketch?.openPath == true
+          ? "Draw one open chain of lines and arcs" : "Draw a closed profile on the face")));
       } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
         final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
@@ -304,7 +312,8 @@ import haxeon.ui.widgets.text.TextField;
         final doc = project.current.partDocument;
         final label = "Depth (" + (doc == null ? "mm" : doc.part.length_unit) + ")";
         rows.push(new Keyed("depth-label", new Text(label)));
-        rows.push(new Keyed("depth", new TextField(project.extrusionDepth, text -> project.extrusionDepth = text, label: label)));
+        rows.push(new Keyed("depth",
+          new TextField(project.extrusionDepth, text -> project.extrusionDepth = text, label:)));
         function extrude(operation:String):Void {
           _ = project.extrudeSketch(operation, project.extrusionDepth);
           app.invalidateView();
@@ -319,11 +328,13 @@ import haxeon.ui.widgets.text.TextField;
         function actions(key:String, kinds:Array<String>):Void {
           final operations:Array<Keyed> = [];
           for (kind in kinds) if (project.canAddSolid(kind))
-            operations.push(new Keyed(kind, new Button(kind == "sweep" && project.hasSweepEdge() ? "Sweep edge" : PartSolidDraft.title(kind), null, () -> {
+            operations.push(new Keyed(kind, new Button(kind == "sweep"
+            && project.hasSweepEdge() ? "Sweep edge" : PartSolidDraft.title(kind), null, () -> {
               project.beginSolid(kind);
               app.invalidateView();
             }, enabled)));
-          if (operations.length > 0) rows.push(new Keyed(key, new Row(operations, ReferenceEditorApp.actionRowStyle())));
+          if (operations.length > 0) rows.push(new Keyed(key,
+            new Row(operations, ReferenceEditorApp.actionRowStyle())));
         }
         actions("solid-actions", ["revolve", "boolean", "mirror"]);
         actions("profile-actions", ["sweep", "loft"]);
@@ -348,7 +359,8 @@ import haxeon.ui.widgets.text.TextField;
         if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
       }
       if (part.sketchMessage != "") {
-        final guidance = (part.recovering && trial == null) || (trial?.replacement?.picking == false && trial?.validSource == null);
+        final guidance = (part.recovering && trial == null)
+          || (trial?.replacement?.picking == false && trial?.validSource == null);
         rows.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
           : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       }

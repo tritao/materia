@@ -16,7 +16,8 @@ class ProjectionFaces {
     final data = mesh.vertices;
     vertices = [for (i in 0...mesh.vertexCount) {
       final offset = i * 24;
-      new Vector(data.getDouble(offset) * scale, data.getDouble(offset + 8) * scale, data.getDouble(offset + 16) * scale);
+      new Vector(data.getDouble(offset) * scale, data.getDouble(offset + 8) * scale,
+        data.getDouble(offset + 16) * scale);
     }];
   }
 

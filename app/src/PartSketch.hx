@@ -19,14 +19,17 @@ class PartSketch {
   var cachedDeflection:Float = -1;
   var profile:Array<Array<Float>> = [];
 
-  public static function fromFeature(id:String, feature:ConstrainedSketchFeature, units:String, revision:Int):PartSketch {
+  public static function fromFeature(id:String, feature:ConstrainedSketchFeature, units:String,
+      revision:Int):PartSketch {
     final sketch = feature.sketch().withPlane(feature.workplane());
     final output = feature.document?.outputFeatureOrNull();
     final onOutput = output != null && feature.support == output;
-    return new PartSketch(id, sketch, units, revision, onOutput, feature.solvedSketch() ?? throw new Exception("Unsolved sketch"), feature.openPath);
+    return new PartSketch(id, sketch, units, revision, onOutput,
+      feature.solvedSketch() ?? throw new Exception("Unsolved sketch"), feature.openPath);
   }
 
-  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, onOutput:Bool, ?solved:SolvedSketch, openPath:Bool = false) {
+  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, onOutput:Bool,
+      ?solved:SolvedSketch, openPath:Bool = false) {
     this.id = id;
     this.revision = revision;
     this.sketch = sketch;

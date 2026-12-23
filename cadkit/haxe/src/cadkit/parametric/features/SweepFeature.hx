@@ -5,12 +5,12 @@ import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.modeling.Model;
 import cadkit.modeling.Vector;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
+import cadkit.parametric.ParametricError;
+import cadkit.parametric.SelectionRecipe;
 
 class SweepFeature extends Feature {
   public final profile:Feature;
@@ -47,7 +47,10 @@ class SweepFeature extends Feature {
     if (path is ConstrainedSketchFeature && cast(path, ConstrainedSketchFeature).openPath)
       checkTangents(wire);
     return EvaluationResult.fromOperation(new Operation(CadKit.sweepOperationChecked(section.borrowHandle(),
-      wire.borrowHandle()), [section, spine]));
+      wire.borrowHandle()), [
+        section,
+        spine
+      ]));
   }
 
   // MakePipe needs continuous tangents. Keep sharp corners editable in the sketch.
@@ -65,7 +68,9 @@ class SweepFeature extends Feature {
   function pathWire(shape:Shape):Shape {
     if (pathEdge == null) return WireFeature.singleWire(shape);
     final edges = pathEdge.resolve(shape);
-    defer { for (edge in edges) edge.close(); }
+    defer {
+      for (edge in edges) edge.close();
+    }
     return Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
   }
 }

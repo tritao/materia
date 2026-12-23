@@ -20,7 +20,7 @@ class HxdEdgeSelector {
     final found = recipe(name, geometry).resolve(shape)[0];
     defer found.close();
     if (!found.sameAs(edge)) throw new ParametricError("The edge cannot be identified uniquely");
-    return {name:name, geometry:geometry};
+    return {name: name, geometry: geometry};
   }
 
   public static function fields(shape:Shape, edge:Shape):String {

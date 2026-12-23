@@ -1,6 +1,7 @@
 package cadkit.parametric;
 
 import cadkit.modeling.Vector;
+import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.LinearPatternFeature;
@@ -10,7 +11,6 @@ import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.PolylineFeature;
 import cadkit.parametric.features.ProjectFeature;
 import cadkit.parametric.features.ShellFeature;
-import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.threads.ThreadSpec;
@@ -126,7 +126,8 @@ private class SweepCodec extends ModelingCodec {
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new SweepFeature(context.feature(context.integer(data, "profile")),
       context.feature(context.integer(data, "path")),
-      context.optionalField(data, "pathEdge") == null ? null : context.decodeSelection(context.field(data, "pathEdge")));
+      context.optionalField(data, "pathEdge") == null
+      ? null : context.decodeSelection(context.field(data, "pathEdge")));
 }
 
 private class OffsetCodec extends ModelingCodec {
@@ -163,7 +164,8 @@ private class DraftCodec extends ModelingCodec {
   }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
-    return new DraftFeature(context.feature(context.integer(data, "source")), context.decodeSelection(context.field(data, "selection")),
+    return new DraftFeature(context.feature(context.integer(data, "source")),
+      context.decodeSelection(context.field(data, "selection")),
       context.decodeVector(context.field(data, "pull")), context.number(data, "offset"), context.number(data, "angle"));
 }
 

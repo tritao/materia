@@ -25,11 +25,13 @@ class PartInspector {
       if (!visible) continue;
       // Solver seeds are not driving dimensions.
       if (node.kind == "point" || node.kind == "circle") continue;
-      if (cadkit.parametric.HxdSketch.dimensionField(node.kind) != null && session.isReferenceDimension(node.id)) continue;
+      if (cadkit.parametric.HxdSketch.dimensionField(node.kind) != null
+        && session.isReferenceDimension(node.id)) continue;
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {
-          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole" || node.kind == "draft" || node.kind == "revolve") && dimension == Units.ANGLE)):
+          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole"
+            || node.kind == "draft" || node.kind == "revolve") && dimension == Units.ANGLE)):
             final angular = dimension == Units.ANGLE;
             final displayed = angular ? amount * 180 / Math.PI : amount;
             final options = new PropertyDescriptorOptions();
@@ -39,11 +41,12 @@ class PartInspector {
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {
-              case Float(amount): switch project.edit(node.id, field, angular ? Units.angleDeg(amount) : Units.lengthMm(amount), revision) {
-                case Ok(true): Applied;
-                case Ok(false): Unchanged;
-                case Err(reason): Rejected(reason);
-              };
+              case Float(amount): switch project.edit(node.id, field,
+                angular ? Units.angleDeg(amount) : Units.lengthMm(amount), revision) {
+                  case Ok(true): Applied;
+                  case Ok(false): Unchanged;
+                  case Err(reason): Rejected(reason);
+                };
               default: Rejected(angular ? "Enter an angle in degrees" : "Enter a length in mm");
             };
             final title = switch field {

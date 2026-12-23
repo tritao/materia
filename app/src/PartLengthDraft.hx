@@ -18,7 +18,8 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
   public var reversed(default, null):Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>, ?edges:cadkit.parametric.HxdEdgePicks) {
+  public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>,
+      ?edges:cadkit.parametric.HxdEdgePicks) {
     this.kind = kind;
     this.id = id;
     this.create = create;
@@ -47,7 +48,8 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
       final standalone:Null<ExtrudeFeature> = feature is ExtrudeFeature ? cast feature : null;
       final direction = block.field("reversed");
       reverse = standalone != null && standalone.reversed;
-      reversible = standalone != null && !standalone.symmetric && (direction == null || direction.expression.match(Boolean(_)));
+      reversible = standalone != null && !standalone.symmetric
+        && (direction == null || direction.expression.match(Boolean(_)));
     }
     originalAmount = amount;
     originalDirection = reverse;

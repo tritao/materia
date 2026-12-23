@@ -38,7 +38,9 @@ class LoftFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var shapes:Array<Shape> = [];
-    defer { for (shape in shapes) shape.close(); }
+    defer {
+      for (shape in shapes) shape.close();
+    }
     for (section in sections) shapes.push(WireFeature.singleWire(context.shape(section)));
     return EvaluationResult.fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1,
       ruled ? 1 : 0),

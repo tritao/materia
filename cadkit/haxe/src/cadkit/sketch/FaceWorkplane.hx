@@ -7,8 +7,8 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferenceState;
-import cadkit.parametric.TopologyResolver;
 import cadkit.parametric.SelectionRecipe;
+import cadkit.parametric.TopologyResolver;
 
 /** Derives an oriented workplane from exactly one selected planar face. */
 class FaceWorkplane {

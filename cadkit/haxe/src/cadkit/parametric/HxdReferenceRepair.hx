@@ -38,7 +38,7 @@ class HxdReferenceRepair {
       final id = block.id;
       final producer = literal(block.kind == "edge" ? owner : block, source);
       if (id == null || producer == null || literal(block, field) == null) return;
-      result.push({id:id, owner:stableOwner, field:field, producer:producer, label:label});
+      result.push({id: id, owner: stableOwner, field: field, producer: producer, label: label});
     }
     switch owner.kind {
       case "fillet", "chamfer":
@@ -65,10 +65,13 @@ class HxdReferenceRepair {
     };
     final issues:Array<HxdPickTarget> = [];
     final supports = new Map<String, DocumentHxd>();
-    defer { for (support in supports) support.close(); }
+    defer {
+      for (support in supports) support.close();
+    }
     final blocked = new Map<String, Bool>();
     function active(block:Block):Bool {
-      return block.field("active") == null || !hxd.model.resolve(hxd.blockPath(block) + ".active").match(Ok(Boolean(false)));
+      return block.field("active") == null
+        || !hxd.model.resolve(hxd.blockPath(block) + ".active").match(Ok(Boolean(false)));
     }
     function inspect(owner:Block):Void {
       if (!active(owner)) return;
@@ -93,9 +96,9 @@ class HxdReferenceRepair {
           } else {
             final axis = switch hxd.model.resolve(hxd.blockPath(block) + ".face_axis") {
               case Ok(List(values)): [for (v in values) switch v {
-                case Number(n, _): n;
-                default: throw new ParametricError("Invalid normal");
-              }];
+                  case Number(n, _): n;
+                  default: throw new ParametricError("Invalid normal");
+                }];
               default: [0.0, 0.0, 1.0];
             };
             HxdFaceSupport.recipe(DocumentHxdCompiler.resolveVector(axis, target.id), name, "all", false);

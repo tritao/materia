@@ -22,7 +22,8 @@ class ContourTool implements SketchTool {
       case Ok(plan):
         original = sketch;
         removal = plan;
-        message = 'Remove ${plan.edges.length} curve(s), ${plan.points.length} point(s), ${plan.constraints.length} constraint(s)?';
+        message =
+          'Remove ${plan.edges.length} curve(s), ${plan.points.length} point(s), ${plan.constraints.length} constraint(s)?';
     }
   }
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {}

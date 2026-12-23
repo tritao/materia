@@ -22,7 +22,7 @@ class PatternPreview {
       var members = existing.members;
       for (i in existing.width()...members.length)
         if (i >= existing.width() * count) removed.set(members[i], true);
-        else replaced.set(members[i], true);
+      else replaced.set(members[i], true);
     }
     copies = [for (i in 1...count) new PatternPlacement(x, y, angle, i)];
     signature = '$count/$x/$y/$angle';
@@ -72,7 +72,8 @@ class PatternPreview {
       }
     }
     var first = [for (id in p.links.slice(0, p.stride())) id => true];
-    var points = [for (c in sketch.viewConstraints()) if (first.exists(c.id) && c.kind != "equal" && c.second != null) c.second];
+    var points =
+      [for (c in sketch.viewConstraints()) if (first.exists(c.id) && c.kind != "equal" && c.second != null) c.second];
     return new PatternPreview(p.members.slice(0, p.width()), points, count, x, y, angle, p);
   }
 }

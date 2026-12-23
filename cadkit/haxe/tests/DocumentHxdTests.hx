@@ -290,8 +290,10 @@ part "Turned Bushing" #b001 {
     defer tray.close();
     final tapered = tray.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper");
     near(tapered.volume(), 48000 - 8000 * Math.tan(8 * Math.PI / 180), "draft removes a wedge");
-    check(tapered.elementNames(CadKit.ShapeKind.Face).contains("hxd-b2:draft(hxd-b1:box.+x)"), "persistent drafted wall");
-    final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tray.document));
+    check(tapered.elementNames(CadKit.ShapeKind.Face).contains("hxd-b2:draft(hxd-b1:box.+x)"),
+      "persistent drafted wall");
+    final copy =
+      cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tray.document));
     defer copy.close();
     near(copy.result().volume(), tray.result().volume(), "native draft and shell round trip");
     final centered = tray.editField("b2", "offset", Units.lengthMm(10)).unwrap();
@@ -318,8 +320,10 @@ part "Turned Bushing" #b001 {
     for (i in 0...6) check(names.contains("hxd-b3:i" + i + ":hxd-b2:cyl.side"), "persistent drill instance " + i);
     check(DocumentHxd.parse(flange.replace("count = 6", "count = 1")).isErr(), "reject a singleton pattern");
     check(DocumentHxd.parse(flange.replace("span = 360deg", "span = 361deg")).isErr(), "reject repeated arcs");
-    check(DocumentHxd.parse(flange.replace("span = 360deg", "radial = [0,0,1]")).isErr(), "reject radial direction parallel to axis");
-    final source = 'part "Array" #aa {
+    check(DocumentHxd.parse(flange.replace("span = 360deg", "radial = [0,0,1]")).isErr(),
+      "reject radial direction parallel to axis");
+    final source =
+      'part "Array" #aa {
       length_unit = "cm"
       param "Pitch" #cc { value = 2cm }
       body "Row" #ab {
@@ -344,9 +348,10 @@ part "Turned Bushing" #b001 {
     final expected = 20 * Math.PI * (90 + 15 * Math.PI);
     near(tube.result().volume(), expected, "annular sweep with a tangent quarter bend");
     final names = tube.result().elementNames(CadKit.ShapeKind.Face);
-    for (id in ["30","31","32"])
+    for (id in ["30", "31", "32"])
       check(names.find(n -> n.contains("hxd-a2:e." + id)) != null, "stable face from guide segment " + id);
-    final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tube.document));
+    final copy =
+      cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tube.document));
     defer copy.close();
     near(copy.result().volume(), expected, "open guide survives graph round trip");
     final reversed = source.replace('start = "21" end = "23"', 'start = "23" end = "21" clockwise = true')
@@ -383,7 +388,8 @@ part "Turned Bushing" #b001 {
     check(guide.result().subshapeCount(CadKit.ShapeKind.Edge) == 3, "sharp guide remains editable");
     switch DocumentHxd.parse(corner) {
       case Err(reason): check(reason.contains("tangent arc"), "explain how to fix sharp corners");
-      case Ok(bad): bad.close(); throw new Exception("Sweep accepted a sharp corner");
+      case Ok(bad): bad.close();
+        throw new Exception("Sweep accepted a sharp corner");
     }
     check(DocumentHxd.parse(polyline.replace('x = 70mm y = 80mm', 'x = -20mm y = -30mm')).isErr(),
       "reject crossing between first and last segments");
@@ -392,12 +398,14 @@ part "Turned Bushing" #b001 {
   }
 
   static function profileOperations():Void {
-    final profiles = 'part "Transition" #aa { output = "b1"
+    final profiles =
+      'part "Transition" #aa { output = "b1"
       sketch "Base" #a1 { profile = "circle" width = 8mm }
       sketch "Top" #a2 { profile = "circle" width = 4mm z = 12mm }
     ';
     final reducer = profiles + 'loft "Reducer" #b1 { sections = ["a1", "a2"] ruled = true } }';
-    final rod = 'part "Rod" #aa { output = "b2"
+    final rod =
+      'part "Rod" #aa { output = "b2"
       sketch "Section" #a1 { profile = "circle" width = 2mm x = -20mm y = -10mm }
       block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
       sweep "Rod" #b2 { profile = "a1" path = "b1" ';
@@ -414,13 +422,16 @@ part "Turned Bushing" #b001 {
       final doc = DocumentHxd.parse(source).unwrap();
       defer doc.close();
       near(doc.result().volume(), Math.PI * (source == reducer ? 448 : 40), "section operation volume");
-      final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
+      final copy =
+        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
       defer copy.close();
       near(copy.result().volume(), doc.result().volume(), "section operation codec");
     }
-    for (invalid in ['loft "Bad" #b1 { sections = ["a1"] }',
-        'loft "Bad" #b1 { sections = ["a1", "a1"] }',
-        'sweep "Bad" #b1 { profile = "a2" path = "a2" }'])
+    for (invalid in [
+      'loft "Bad" #b1 { sections = ["a1"] }',
+      'loft "Bad" #b1 { sections = ["a1", "a1"] }',
+      'sweep "Bad" #b1 { profile = "a2" path = "a2" }'
+    ])
       check(DocumentHxd.parse(profiles + invalid + '}').isErr(), "reject invalid sections");
   }
 

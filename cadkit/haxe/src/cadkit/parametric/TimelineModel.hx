@@ -45,7 +45,7 @@ class TimelineModel {
         if (next == null) break;
         owner = next;
       }
-      result.push({index:index, name:names[index], creator:creator, owner:owner});
+      result.push({index: index, name: names[index], creator: creator, owner: owner});
     }
     return result;
   }

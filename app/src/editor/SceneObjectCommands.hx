@@ -128,7 +128,8 @@ import haxeon.ui.core.UiKey;
     app.commands.register(new Command("scene.apply-sketch", "Apply sketch draft", () -> {
       app.runSceneEdit("Could not apply sketch draft", () -> app.scene.applySelectedSketchEdit());
 
-    }, null, () -> (app.scene.part == null ? app.canEditObjects() : !app.documents.blocked() && !app.simulation.isActive())
+    }, null,
+      () -> (app.scene.part == null ? app.canEditObjects() : !app.documents.blocked() && !app.simulation.isActive())
       && app.scene.canApplySelectedSketchEdit()));
     app.commands.register(new Command("scene.cancel-sketch", "Cancel sketch draft", () -> {
       app.scene.cancelSelectedSketchEdit();

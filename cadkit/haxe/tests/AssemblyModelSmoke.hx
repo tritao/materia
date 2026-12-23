@@ -57,7 +57,8 @@ class AssemblyModelSmoke {
     near(source.occurrences[0].initialPose.x, 100, "computed frames are detached from input");
     source.occurrences[0].initialPose.x = 200;
     near(leaf.x, 115, "earlier solve remains detached");
-    final updated = CompiledAssembly.solveDefaultPoses(source).get("leaf") ?? throw new Exception("Missing edited leaf");
+    final updated = CompiledAssembly.solveDefaultPoses(source).get("leaf")
+      ?? throw new Exception("Missing edited leaf");
     near(updated.x, 215, "fresh solve sees edited placement");
     source.schemaVersion = -1;
     throws(() -> CompiledAssembly.solveDefaultPoses(source), "unsupported");

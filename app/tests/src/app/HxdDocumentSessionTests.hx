@@ -530,7 +530,8 @@ part "Mini Block" #c001 {
   }
 
   static function dimensionDrafts(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("dimensions-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("dimensions-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap()
       .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
     Files.writeText(path, source).unwrap();
@@ -582,7 +583,8 @@ part "Mini Block" #c001 {
     check(session.scene.sketchBeginDimensionEdit("41"), "open dependent reach");
     for (key in ["7", ".", "5", "Enter"]) session.scene.sketchKey(key);
     check(!session.scene.applySelectedSketchEdit() && driven.editingSketch && driven.sketchMessage != ""
-      && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh && !session.document.canUndo,
+      && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh
+      && !session.document.canUndo,
       "failed zero-depth extrusion keeps draft, source and mesh");
     check(driven.sketchMessage.indexOf("unwrap()") < 0 && session.scene.sketchUndo()
       && session.scene.sketchBeginDimensionEdit("41"), "failed Apply keeps an editable draft with a clean diagnostic");
@@ -598,7 +600,8 @@ part "Mini Block" #c001 {
 
   static function desktopPart(root:String):Void {
     final file = root + "/cadkit/examples/lug.part.hxd";
-    final path = std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     final controller = new SceneDocumentController(session, (_, _, done) -> done(file, null),
@@ -688,8 +691,8 @@ part "Mini Block" #c001 {
     function pick(x:Float, y:Float):Void {
       pickTool(part, "project-edge");
       final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
-      tool.pick(x, y, v -> new app.PerspectiveCamera.PerspectiveScreenPoint(
-        (v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+      tool.pick(x, y,
+        v -> new app.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, y / 10, 0.1);
     }
     pick(-800, 0);
@@ -699,7 +702,8 @@ part "Mini Block" #c001 {
     pick(-540, 0);
     check(scene.sketchToolName() == "select" && part.current.source == source, "project into draft only");
     near(scene.sketchDraftSolution()?.x("e0.a") ?? 0, -60, "projected X");
-    check(scene.sketchUndo() && !part.applySketch().unwrap() && part.current.source == source, "undo leaves no selector");
+    check(scene.sketchUndo() && !part.applySketch().unwrap() && part.current.source == source,
+      "undo leaves no selector");
     pick(-540, 0);
     check(scene.sketchUndo() && scene.sketchRedo(), "restore draft projection");
     pick(-540, 0);
@@ -707,14 +711,17 @@ part "Mini Block" #c001 {
     publishSketch(part);
     final after = part.current.source;
     check(after.split("projectEdge #").length == 2 && after.contains('source = "b1" edge_geometry = "line"')
-      && after.contains('edge_name = "E(') && !after.contains("ext.") && !after.contains("point #e0."), "write only a selector");
-    check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+      && after.contains('edge_name = "E(') && !after.contains("ext.") && !after.contains("point #e0."),
+      "write only a selector");
+    check(session.document.undo() && part.current.source == source && session.document.redo()
+      && part.current.source == after,
       "project edge is a single document edit");
     check(part.focusStep(2) && part.beginReferenceRepair("e0"), "choose projected edge " + part.sketchMessage);
     final replacement = part.featureDraft?.replacement ?? throw new Exception("Missing edge replacement");
     replacement.index = 3;
     check(part.previewFeature() && part.applyFeature().unwrap(), "replace projected edge " + part.sketchMessage);
-    check(part.current.source != after && session.document.undo() && part.current.source == after, "undo projected edge replacement");
+    check(part.current.source != after && session.document.undo() && part.current.source == after,
+      "undo projected edge replacement");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize with picked projection");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen picked projection");
     near(scene.sketchDraftSolution()?.x("e0.a") ?? 0, -70, "picked edge follows body");
@@ -756,17 +763,21 @@ part "Mini Block" #c001 {
       "empty viewport clears timeline and highlight");
     check(part.showStep(3) && part.highlightedFaces.length > 0, "rolled-back tool owns its own faces");
     scene.selectAtRay(-0.046, 0, 1, 0, 0, -1);
-    check(part.focusedStep?.id == "b2" && part.showStep(4) && scene.selectedId == "scene", "rollback excludes future owners");
+    check(part.focusedStep?.id == "b2" && part.showStep(4) && scene.selectedId == "scene",
+      "rollback excludes future owners");
     check(part.focusStep(1) && part.highlightedFaces.contains(top.index) && scene.records()[0].meshSnapshot == original
-      && part.current.source == source && !session.document.canUndo && !session.isDirty(), "selection only changes presentation");
+      && part.current.source == source && !session.document.canUndo && !session.isDirty(),
+      "selection only changes presentation");
     check(part.beginFeature(1) && part.highlightedFaces.length == 0, "trial mesh ignores committed face indices");
     part.cancelFeature();
     check(part.highlightedFaces.contains(top.index), "cancel restores highlight");
   }
 
   static function holeFeatures():Void {
-    final path = std.process.Environment.temporaryDirectory().join("hole-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = 'part "Plate" #aa { output = "b1"
+    final path =
+      std.process.Environment.temporaryDirectory().join("hole-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source =
+      'part "Plate" #aa { output = "b1"
       // offset mesh
       block "Base" #b1 { x = 40mm y = 30mm z = 10mm align = ["min", "min", "min"] }
     }';
@@ -829,11 +840,13 @@ part "Mini Block" #c001 {
       check(reopened.beginFeature(1), "edit " + style);
       final edit = reopened.featureDraft?.hole ?? throw new Exception("Missing reopened input");
       set(edit, "diameter", "3 mm");
-      check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "resize " + style + " " + reopened.sketchMessage);
+      check(reopened.previewFeature() && reopened.applyFeature().unwrap(),
+        "resize " + style + " " + reopened.sketchMessage);
       final updated = reopened.current.partDocument ?? throw new Exception("Missing edited model");
       check(updated.result().volume() > expected, "smaller bore removes less material");
       if (style == "plain") {
-        check(reopened.edit("b2", "x", Units.lengthMm(100), reopened.revision).isErr(), "inspector rejects missed bore");
+        check(reopened.edit("b2", "x", Units.lengthMm(100), reopened.revision).isErr(),
+          "inspector rejects missed bore");
         check(reopened.edit("b1", "x", Units.lengthMm(50), reopened.revision).unwrap(), "resize supporting plate");
         final resized = reopened.current.partDocument ?? throw new Exception("Missing resized plate");
         near(resized.result().volume(), 15000 - 22.5 * Math.PI, "width edit retains bore diameter");
@@ -844,7 +857,8 @@ part "Mini Block" #c001 {
       }
     }
     final driven = source.replace('output = "b1"', 'output = "b2"').replace('// offset mesh',
-      'param "Bore" #f1 { value = 4mm }').replace('    }', '    hole "Drill" #b2 { target = "b1" diameter = param.bore.value }
+      'param "Bore" #f1 { value = 4mm }').replace('    }',
+      '    hole "Drill" #b2 { target = "b1" diameter = param.bore.value }
     }');
     Files.writeText(path, driven).unwrap();
     session.open(path);
@@ -857,14 +871,16 @@ part "Mini Block" #c001 {
     set(drill, "recess_depth", "6");
     check(!part.previewFeature(), "reject recess deeper than blind hole");
     set(drill, "recess_depth", "1.5");
-    check(part.previewFeature() && part.applyFeature().unwrap() && part.current.source.contains("diameter = param.bore.value")
+    check(part.previewFeature() && part.applyFeature().unwrap()
+      && part.current.source.contains("diameter = param.bore.value")
       && part.current.source.contains("recess_depth = 1.5mm"), "changing style preserves driving formula");
     trace("HXD hole creation and editing passed");
   }
 
   @:access(app.EditorScene)
   static function edgeSets():Void {
-    final path = std.process.Environment.temporaryDirectory().join("sets-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("sets-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Block" #aa { output = "b1"
   block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
 }';
@@ -883,36 +899,45 @@ part "Mini Block" #c001 {
       final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
       final loss = kind == "fillet" ? 10 * (4 - Math.PI) : 20.0;
       near(doc.result().volume(), 8000 - 2 * loss, "both edges finished");
-      check(saved.contains("expected_count = 2") && saved.split("edge #").length == 3 && part.timeline.length == 2, "one set feature");
-      final nativeCopy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
+      check(saved.contains("expected_count = 2") && saved.split("edge #").length == 3 && part.timeline.length == 2,
+        "one set feature");
+      final nativeCopy =
+        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
       defer nativeCopy.close();
       near(nativeCopy.result().volume(), doc.result().volume(), "native set round trip");
       check(cadkit.parametric.DocumentHxd.parse(saved.replace("expected_count = 2", "expected_count = 3")).isErr()
-        && cadkit.parametric.DocumentHxd.parse(saved.replace("box.+x", "box.-x")).isErr(), "reject changed cardinality and duplicate names");
-      check(session.document.undo() && part.current.source == source && session.document.redo(), "one undo for both edges");
+        && cadkit.parametric.DocumentHxd.parse(saved.replace("box.+x", "box.-x")).isErr(),
+        "reject changed cardinality and duplicate names");
+      check(session.document.undo() && part.current.source == source && session.document.redo(),
+        "one undo for both edges");
       session.save();
       session.open(path);
       final reopened = session.scene.part ?? throw new Exception("Missing reopened set");
-      check(reopened.focusStep(1) && reopened.referenceTargets().length == 2 && reopened.beginReferenceRepair("e1"), "individual picks");
+      check(reopened.focusStep(1) && reopened.referenceTargets().length == 2 && reopened.beginReferenceRepair("e1"),
+        "individual picks");
       final input = reopened.featureDraft?.replacement ?? throw new Exception("Missing repair");
       input.index = 0;
       check(!reopened.previewFeature() && reopened.applyFeature().isErr(), "cannot repair onto the other member");
       input.index = 2;
       check(reopened.previewFeature() && reopened.applyFeature().unwrap() && reopened.current.source.contains("box.+y")
-        && reopened.current.source.contains("box.-y") && session.document.undo() && reopened.current.source == saved, "replace only second member");
+        && reopened.current.source.contains("box.-y") && session.document.undo() && reopened.current.source == saved,
+        "replace only second member");
       check(reopened.beginFeature(1) && reopened.editEdges() && session.scene.partEdgeIndices.length == 2
         && reopened.applyFeature().isErr(), "edit edges on input solid");
       session.scene.showPartEdges(reopened.objectId, []);
       check(!reopened.previewEdges() && reopened.pickingEdges, "empty picks cannot apply");
       session.scene.showPartEdges(reopened.objectId, [4]);
       check(reopened.previewEdges() && reopened.applyFeature().unwrap(), "remove an edge " + reopened.sketchMessage);
-      check(reopened.current.source.contains("edge #e1") && !reopened.current.source.contains("edge #e0"), "survivor keeps ID");
-      near((reopened.current.partDocument ?? throw new Exception("Missing result")).result().volume(), 8000 - loss, "one remaining edge");
+      check(reopened.current.source.contains("edge #e1") && !reopened.current.source.contains("edge #e0"),
+        "survivor keeps ID");
+      near((reopened.current.partDocument ?? throw new Exception("Missing result")).result().volume(), 8000 - loss,
+        "one remaining edge");
       check(reopened.beginFeature(1) && reopened.editEdges(), "add another edge");
       session.scene.showPartEdges(reopened.objectId, [4, 2]);
       check(reopened.previewEdges() && reopened.previewLength("1", false) && reopened.applyFeature().unwrap(),
         "change selection and size together " + reopened.sketchMessage);
-      check(reopened.current.source.contains("expected_count = 2") && reopened.current.source.contains("edge #e1"), "keep first edge on addition");
+      check(reopened.current.source.contains("expected_count = 2") && reopened.current.source.contains("edge #e1"),
+        "keep first edge on addition");
 
       Files.writeText(path, saved.replace("hxd-b1:box.", "hxd-dead:box.")).unwrap();
       session.open(path);
@@ -930,7 +955,8 @@ part "Mini Block" #c001 {
   }
 
   static function faceFinishes():Void {
-    final path = std.process.Environment.temporaryDirectory().join("tray-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("tray-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Tray" #aa { output = "b1"
   block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
 }';
@@ -941,11 +967,14 @@ part "Mini Block" #c001 {
     session.open(path);
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing blank");
-    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing trial");
-    function volume(p:HxdPartProject):Float return (p.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid
+      ?? throw new Exception("Missing trial");
+    function volume(p:HxdPartProject):Float return (p.current.partDocument
+      ?? throw new Exception("Missing CAD")).result().volume();
     check(!part.beginSolid("draft") && !part.beginSolid("shell"), "require a selected face");
     scene.selectAtRay(1, 0, 0.01, -1, 0, 0);
-    check(part.beginSolid("draft") && part.featureDraft?.validSource != null, "draft picked wall " + part.sketchMessage);
+    check(part.beginSolid("draft") && part.featureDraft?.validSource != null,
+      "draft picked wall " + part.sketchMessage);
     final draft = input(part);
     draft.choices[0].value = "[1, 0, 0]";
     check(!part.previewFeature() && part.applyFeature().isErr(), "reject pull normal to wall");
@@ -966,31 +995,38 @@ part "Mini Block" #c001 {
     input(part).dimensions[0].text = "-2mm";
     check(part.previewFeature() && part.applyFeature().unwrap(), "shell tapered blank " + part.sketchMessage);
     final tray = part.current.source;
-    check(tray.contains('face_name = "hxd-b1:box.+z"') && tray.contains('thickness = -2mm'), "persist opening and signed thickness");
+    check(tray.contains('face_name = "hxd-b1:box.+z"') && tray.contains('thickness = -2mm'),
+      "persist opening and signed thickness");
     near(volume(part), 11602.185, "open tray");
-    check(session.document.undo() && part.current.source == tapered && session.document.redo() && part.current.source == tray, "one undo for shell");
+    check(session.document.undo() && part.current.source == tapered && session.document.redo()
+      && part.current.source == tray, "one undo for shell");
     session.save();
     session.open(path);
     final reopened = session.scene.part ?? throw new Exception("Missing tray");
     check(reopened.beginFeature(2), "edit signed shell " + reopened.sketchMessage);
     input(reopened).dimensions[0].text = "-1";
-    check(reopened.previewFeature() && reopened.applyFeature().unwrap() && volume(reopened) < 11602, "thin shell " + reopened.sketchMessage);
+    check(reopened.previewFeature() && reopened.applyFeature().unwrap() && volume(reopened) < 11602,
+      "thin shell " + reopened.sketchMessage);
     check(reopened.beginReferenceRepair("b3"), "replace opening");
     session.scene.selectAtRay(0, 0, -1, 0, 0, 1);
-    check(reopened.previewReplacement() && reopened.applyFeature().unwrap() && reopened.current.source.contains("hxd-b1:box.-z"),
+    check(reopened.previewReplacement() && reopened.applyFeature().unwrap()
+      && reopened.current.source.contains("hxd-b1:box.-z"),
       "open opposite side " + reopened.sketchMessage);
     check(session.document.undo() && session.document.undo() && reopened.current.source == tray, "restore tray");
     check(reopened.beginFeature(1), "edit historical draft");
     input(reopened).dimensions[0].text = "-4";
-    check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "reverse taper through shell " + reopened.sketchMessage);
+    check(reopened.previewFeature() && reopened.applyFeature().unwrap(),
+      "reverse taper through shell " + reopened.sketchMessage);
     check(reopened.toggleStep("b3", reopened.revision).unwrap(), "suppress shell");
     near(volume(reopened), 48000 + 8000 * Math.tan(4 * Math.PI / 180), "expanded blank");
   }
 
   @:access(app.EditorScene)
   static function profileOperations(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime() + ".part.hxd").toString();
-    final source = Files.readText(root + "/cadkit/examples/transition.part.hxd").unwrap().split('  loft "Transition"')[0]
+    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
+    final source =
+      Files.readText(root + "/cadkit/examples/transition.part.hxd").unwrap().split('  loft "Transition"')[0]
       + '  block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
 }';
     Files.writeText(path, source).unwrap();
@@ -1036,13 +1072,16 @@ part "Mini Block" #c001 {
     check(ring.edit("a1", "width", Units.lengthMm(5), ring.revision).unwrap(), "resize ring");
     near(volume(ring), 2 * Math.PI * Math.PI * 26 * 25, "ring rebuild");
     check(session.document.undo(), "restore ring");
-    Files.writeText(path, 'part "Rod" #aa { output = "b1"
+    Files.writeText(path,
+      'part "Rod" #aa { output = "b1"
       sketch "Section" #a1 { profile = "circle" width = 2mm x = -20mm y = -10mm }
       block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
-    }').unwrap();
+    }')
+      .unwrap();
     final rod = open(path);
     session.scene.showPartEdges(rod.objectId, [0]);
-    check(rod.beginSolid("sweep") && rod.previewFeature() && rod.applyFeature().unwrap(), "edge sweep " + rod.sketchMessage);
+    check(rod.beginSolid("sweep") && rod.previewFeature() && rod.applyFeature().unwrap(),
+      "edge sweep " + rod.sketchMessage);
     check(rod.current.source.contains("edge_name"), "persist named path");
     session.save();
     final reopened = open(path);
@@ -1054,7 +1093,8 @@ part "Mini Block" #c001 {
   @:access(app.EditorScene)
   @:access(app.HxdPartProject)
   static function recoverElbow(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
     final broken = source.replace("hxd-b1:side", "hxd-dead:side");
     Files.writeText(path, broken).unwrap();
@@ -1076,7 +1116,8 @@ part "Mini Block" #c001 {
       for (i in 0...guide.subshapeCount(CadKit.ShapeKind.Edge)) {
         final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
         defer edge.close();
-        if (edge.curveKind() == CadKit.CurveKind.Circle && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+        if (edge.curveKind() == CadKit.CurveKind.Circle
+          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
       }
       check(index >= 0, "find the original arc");
       session.scene.showPartEdges(part.objectId, [index]);
@@ -1096,7 +1137,8 @@ part "Mini Block" #c001 {
     part.cancelFeature();
     pick("b2");
     pick("b3");
-    check(part.featureDraft?.validSource == source && part.current.source == broken, "complete preview stays unpublished");
+    check(part.featureDraft?.validSource == source && part.current.source == broken,
+      "complete preview stays unpublished");
     check(part.applyFeature().unwrap() && !part.recovering && part.current.source == source, "commit both picks");
     check(session.document.undo() && !session.document.canUndo && part.recovering && part.current.source == broken,
       "undo restores the recoverable original");
@@ -1111,14 +1153,17 @@ part "Mini Block" #c001 {
       "failed upstream edit preserves the last good model");
     pick("b2");
     pick("b3");
-    check(part.applyFeature().unwrap() && part.current.source == source.replace("30mm", "40mm"), "keep the upstream edit");
-    check(session.document.undo() && part.current.source == source && !part.recovering, "one undo restores the good model");
+    check(part.applyFeature().unwrap() && part.current.source == source.replace("30mm", "40mm"),
+      "keep the upstream edit");
+    check(session.document.undo() && part.current.source == source && !part.recovering,
+      "one undo restores the good model");
     session.open(path);
     check(session.scene.part?.recovering == false, "saved document opens normally");
   }
 
   static function openGuide(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("guide-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("guide-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/bent-tube.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -1131,8 +1176,10 @@ part "Mini Block" #c001 {
     function volume(part:HxdPartProject):Float
       return (part.current.partDocument ?? throw new Exception("Missing tube document")).result().volume();
     final part = open();
-    check(part.timeline.length == 3 && part.canAddSolid("sweep") && !part.canAddSolid("loft"), "guide only available as a path");
-    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01).length == 3 && part.showStep(2), "wire history overlay");
+    check(part.timeline.length == 3 && part.canAddSolid("sweep") && !part.canAddSolid("loft"),
+      "guide only available as a path");
+    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01).length == 3 && part.showStep(2),
+      "wire history overlay");
     check(part.beginFeature(1) && part.activeSketch?.openPath == true, "edit path in shared sketcher");
     part.cancelFeature();
     check(part.beginFeature(2), "edit a sweep on an open guide");
@@ -1148,7 +1195,8 @@ part "Mini Block" #c001 {
     check(part.activeSketch?.openPath == true && part.activeSketch?.onOutput == false, "save path without a face");
     check(part.beginSolid("sweep"), "start sweep on new guide");
     final next = part.featureDraft?.solid ?? throw new Exception("Missing straight sweep");
-    check(next.choices[1].value == "f1" && part.applyFeature().unwrap(), "prefer active open path " + part.sketchMessage);
+    check(next.choices[1].value == "f1" && part.applyFeature().unwrap(),
+      "prefer active open path " + part.sketchMessage);
     near(volume(part), 20 * Math.PI * 30, "straight tube");
     session.save();
     final reopened = open();
@@ -1158,7 +1206,8 @@ part "Mini Block" #c001 {
   }
 
   static function tubeElbow(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
     // Simulate losing the same named arc in both operations. A partial fix must not load as a valid elbow.
     var trial = source.replace("hxd-b1:side", "hxd-dead:side");
@@ -1171,7 +1220,8 @@ part "Mini Block" #c001 {
       for (i in 0...guide.subshapeCount(CadKit.ShapeKind.Edge)) {
         final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
         defer edge.close();
-        if (edge.curveKind() == CadKit.CurveKind.Circle && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+        if (edge.curveKind() == CadKit.CurveKind.Circle
+          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
       }
       check(index >= 0, "locate guide on rebuilt support");
       trial = repair.replace(index).unwrap();
@@ -1193,7 +1243,8 @@ part "Mini Block" #c001 {
     }
     final part = open();
     verify(part, 30, 1);
-    check(part.beginFeature(4) && part.featureDraft?.solid?.pathLabel == "Bend guide #b1", "identify named edge producer");
+    check(part.beginFeature(4) && part.featureDraft?.solid?.pathLabel == "Bend guide #b1",
+      "identify named edge producer");
     part.cancelFeature();
     check(part.edit("a3", "width", Units.lengthMm(2), part.revision).isErr(), "protect bore expression");
     check(part.edit("c1", "value", Units.lengthMm(40), part.revision).unwrap(), "change bend radius");
@@ -1208,7 +1259,8 @@ part "Mini Block" #c001 {
   }
 
   static function solidPatterns(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("copies-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("copies-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Plate" #aa { output = "b1"
   block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
 }';
@@ -1218,12 +1270,14 @@ part "Mini Block" #c001 {
     defer session.dispose();
     function model(p:HxdPartProject):cadkit.parametric.DocumentHxd
       return p.current.partDocument ?? throw new Exception("Missing patterned solid");
-    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing pattern");
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid
+      ?? throw new Exception("Missing pattern");
     for (kind in ["linearPattern", "circularPattern", "mirror"]) {
       Files.writeText(path, source).unwrap();
       session.open(path);
       final part = session.scene.part ?? throw new Exception("Missing seed");
-      check(part.beginSolid(kind) && part.featureDraft?.validSource != null, "preview " + kind + " " + part.sketchMessage);
+      check(part.beginSolid(kind) && part.featureDraft?.validSource != null,
+        "preview " + kind + " " + part.sketchMessage);
       final draft = input(part);
       if (kind == "mirror") {
         draft.dimensions[0].text = "10mm";
@@ -1243,12 +1297,14 @@ part "Mini Block" #c001 {
       check(part.previewFeature() && part.applyFeature().unwrap(), "apply " + kind + " " + part.sketchMessage);
       final shape = model(part).result();
       final count = kind == "mirror" ? 2 : kind == "linearPattern" ? 3 : 4;
-      check(shape.subshapeCount(CadKit.ShapeKind.Solid) == count && part.timeline.length == 2, "one feature for all copies");
+      check(shape.subshapeCount(CadKit.ShapeKind.Solid) == count && part.timeline.length == 2,
+        "one feature for all copies");
       near(shape.volume(), 240 * count, "combined volume");
       near(shape.bounds().get_max().get_x(), 25, "extent of " + kind);
       if (kind == "linearPattern") near(shape.bounds().get_min().get_x(), -25, "centered line");
       if (kind == "circularPattern") near(shape.bounds().get_max().get_y(), 25, "quarter turn rotates the section");
-      final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(model(part).document));
+      final copy =
+        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(model(part).document));
       defer copy.close();
       near(copy.result().volume(), shape.volume(), "native round trip " + kind);
       final saved = part.current.source;
@@ -1271,27 +1327,30 @@ part "Mini Block" #c001 {
           edit.dimensions[3].text = "180";
         default:
       }
-      check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "update " + kind + " " + reopened.sketchMessage);
+      check(reopened.previewFeature() && reopened.applyFeature().unwrap(),
+        "update " + kind + " " + reopened.sketchMessage);
       final updated = model(reopened).result();
       switch kind {
         case "mirror": near(updated.bounds().get_min().get_x(), 15, "copy only");
         case "linearPattern": near(updated.bounds().get_max().get_y(), 23, "line along Y");
-        case "circularPattern": near(updated.bounds().get_max().get_y(), 20 * Math.sin(Math.PI/3) + 3, "partial arc with fixed orientation");
+        case "circularPattern": near(updated.bounds().get_max().get_y(), 20 * Math.sin(Math.PI / 3) + 3,
+          "partial arc with fixed orientation");
         default:
       }
     }
     session.open(root + "/cadkit/examples/bolt-circle.part.hxd");
     final flange = session.scene.part ?? throw new Exception("Missing flange");
-    near(model(flange).result().volume(), Math.PI * 8 * (36*36 - 6*9), "six patterned cuts");
+    near(model(flange).result().volume(), Math.PI * 8 * (36 * 36 - 6 * 9), "six patterned cuts");
     check(flange.beginFeature(2), "edit patterned tool");
     input(flange).dimensions[0].text = "8";
     check(flange.previewFeature() && flange.applyFeature().unwrap(), "change tool count");
-    near(model(flange).result().volume(), Math.PI * 8 * (36*36 - 8*9), "eight patterned cuts");
+    near(model(flange).result().volume(), Math.PI * 8 * (36 * 36 - 8 * 9), "eight patterned cuts");
     check(session.document.undo(), "undo patterned cut");
   }
 
   static function solidFeatures(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/turning-blank.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -1299,8 +1358,10 @@ part "Mini Block" #c001 {
     defer session.dispose();
     session.open(path);
     final part = session.scene.part ?? throw new Exception("Missing blank");
-    function volume(p:HxdPartProject):Float return (p.current.partDocument ?? throw new Exception("Missing solid")).result().volume();
-    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing trial");
+    function volume(p:HxdPartProject):Float return (p.current.partDocument
+      ?? throw new Exception("Missing solid")).result().volume();
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid
+      ?? throw new Exception("Missing trial");
     check(part.beginSolid("boolean") && part.current.source == source, "start boolean");
     final cut = input(part);
     check(cut.choices[0].value == "b1" && cut.choices[1].value == "b2", "select target and tool");
@@ -1317,15 +1378,18 @@ part "Mini Block" #c001 {
       check(part.previewFeature() && part.applyFeature().unwrap(), "switch boolean " + part.sketchMessage);
       near(volume(part), mode == "common" ? 15 * 144 * Math.PI : 37500 + 2 * 144 * Math.PI, "boolean " + mode);
     }
-    check(session.document.undo() && session.document.undo() && session.document.undo() && part.current.source == source, "undo boolean history");
-    check(part.beginSolid("revolve") && part.featureDraft?.validSource != null, "preview full turn " + part.sketchMessage);
+    check(session.document.undo() && session.document.undo() && session.document.undo()
+      && part.current.source == source, "undo boolean history");
+    check(part.beginSolid("revolve") && part.featureDraft?.validSource != null,
+      "preview full turn " + part.sketchMessage);
     final turn = input(part);
     for (bad in ["0", "361deg", "5mm"]) {
       turn.dimensions[0].text = bad;
       check(!part.previewFeature() && part.applyFeature().isErr(), "reject invalid turn " + bad);
     }
     turn.dimensions[0].text = "300";
-    check(part.previewFeature() && part.featureDraft?.validSource?.contains("angle = 300deg") == true, "clean angle literal");
+    check(part.previewFeature() && part.featureDraft?.validSource?.contains("angle = 300deg") == true,
+      "clean angle literal");
     turn.dimensions[0].text = "180deg";
     check(part.previewFeature() && part.applyFeature().unwrap(), "half turn " + part.sketchMessage);
     near(volume(part), 2250 * Math.PI, "half sleeve");
@@ -1344,10 +1408,12 @@ part "Mini Block" #c001 {
     reopened.cancelFeature();
     near(volume(reopened), 4500 * Math.PI, "cancel offset");
     check(session.document.undo() && reopened.current.source == half, "one undo restores partial turn");
-    final row = app.editor.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle") ?? throw new Exception("Missing turn angle");
+    final row = app.editor.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle")
+      ?? throw new Exception("Missing turn angle");
     final commit = row.commit ?? throw new Exception("Missing angle edit");
     final context = new haxeon.ui.core.Command.CommandContext(session.document);
-    check(!commit(context, Float(400), null).isApplied() && commit(context, Float(90), null).isApplied(), "inspector angle in degrees");
+    check(!commit(context, Float(400), null).isApplied() && commit(context, Float(90), null).isApplied(),
+      "inspector angle in degrees");
     near(volume(reopened), 1125 * Math.PI, "quarter sleeve");
     check(session.document.undo(), "undo angle");
     final computed = half.replace("angle = 180deg", "angle = 90deg * 2");
@@ -1357,7 +1423,8 @@ part "Mini Block" #c001 {
     final driven = session.scene.part ?? throw new Exception("Missing driven sleeve");
     check(driven.beginFeature(3) && !input(driven).dimensions[0].editable, "protect angle formula");
     input(driven).dimensions[1].text = "2mm";
-    check(driven.previewFeature() && driven.applyFeature().unwrap() && driven.current.source.contains("angle = 90deg * 2"),
+    check(driven.previewFeature() && driven.applyFeature().unwrap()
+      && driven.current.source.contains("angle = 90deg * 2"),
       "retain angle expression when moving the axis");
     check(driven.beginSolid("boolean") && input(driven).choices[0].value == "b3", "use current output as target");
     input(driven).choices[1].value = "b1";
@@ -1366,7 +1433,8 @@ part "Mini Block" #c001 {
   }
 
   static function edgeFeatures():Void {
-    final path = std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Block" #aa { output = "b1"
   block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
 }';
@@ -1385,14 +1453,17 @@ part "Mini Block" #c001 {
       check(part.beginEdgeFeature(kind, 0) && part.current.source == source && session.isDirty()
         && !session.document.isDirty && !session.document.canUndo, "unpublished edge trial " + part.sketchMessage);
       part.cancelFeature();
-      check(!part.editingFeature && !session.isDirty() && session.scene.records()[0].meshSnapshot == original, "cancel restores block");
-      check(part.beginEdgeFeature(kind, 0) && part.previewLength("2mm", false), "preview " + kind + " " + part.sketchMessage);
+      check(!part.editingFeature && !session.isDirty() && session.scene.records()[0].meshSnapshot == original,
+        "cancel restores block");
+      check(part.beginEdgeFeature(kind, 0) && part.previewLength("2mm", false),
+        "preview " + kind + " " + part.sketchMessage);
       final good = session.scene.records()[0].meshSnapshot;
       check(!part.previewLength("-1", false) && part.applyFeature().isErr()
         && session.scene.records()[0].meshSnapshot == good, "invalid trial keeps good mesh");
       check(part.previewLength("2", false) && part.applyFeature().unwrap(), "commit " + kind);
       final result = volume(part);
-      check(result < 8000 && part.current.source.contains('output = "b2"') && part.current.source.contains("expected_count = 1")
+      check(result < 8000 && part.current.source.contains('output = "b2"')
+        && part.current.source.contains("expected_count = 1")
         && part.current.source.contains('edge_name = "E(hxd-b1:box.-x|hxd-b1:box.-y)"')
         && part.focusedStep?.kind == kind && part.highlightedFaces.length > 0, "persist selector and focus " + kind);
       check(session.document.undo() && part.current.source == source && !session.document.canUndo
@@ -1414,7 +1485,8 @@ part "Mini Block" #c001 {
   }
 
   static function historicalEdits(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap()
       .replace('source = "a2" amount = 12mm', 'source = "a2" amount = 15mm - extrude.body.amount');
     Files.writeText(path, source).unwrap();
@@ -1438,7 +1510,8 @@ part "Mini Block" #c001 {
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
     check(refused && Files.readText(path).unwrap() == source, "cannot save a trial");
-    check(part.previewLength("11", false) && part.failedStep == null && part.affected.length == 0, "repair failed trial");
+    check(part.previewLength("11", false) && part.failedStep == null && part.affected.length == 0,
+      "repair failed trial");
     part.cancelFeature();
     check(part.current.source == source && scene.records()[0].meshSnapshot == original && !session.isDirty()
       && !session.document.canUndo, "cancel restores original part");
@@ -1452,11 +1525,14 @@ part "Mini Block" #c001 {
     check(!draft.ready(0.3) && draft.ready(0.5) && part.applyFeature().unwrap()
       && part.historyStep == null && part.lengthDraft == null && part.revision == 1, "apply extrusion once");
     check(part.current.source == source.replace("amount = 12mm", "amount = 10mm")
-      && session.document.undo() && !session.document.canUndo && part.current.source == source, "one undo restores depth and formula");
-    check(part.beginFeature(0) && part.editingSketch && part.historyStep?.id == "a1" && !scene.records()[0].visible, "draft replaces historical profile");
+      && session.document.undo() && !session.document.canUndo && part.current.source == source,
+      "one undo restores depth and formula");
+    check(part.beginFeature(0) && part.editingSketch && part.historyStep?.id == "a1" && !scene.records()[0].visible,
+      "draft replaces historical profile");
     check(scene.sketchBeginDimensionEdit("41"), "edit historical dimension");
     for (key in ["7", "0", "Enter"]) scene.sketchKey(key);
-    check(scene.applySelectedSketchEdit() && part.current.source.contains("70mm") && part.historyStep == null && scene.records()[0].visible,
+    check(scene.applySelectedSketchEdit() && part.current.source.contains("70mm") && part.historyStep == null
+      && scene.records()[0].visible,
       "commit sketch through common draft");
     session.open(root + "/cadkit/examples/lug.part.hxd");
     final lug = session.scene.part ?? throw new Exception("Missing lug");
@@ -1484,7 +1560,8 @@ part "Mini Block" #c001 {
       && part.moveStepTo("a2", 2, 0).isErr(), "drag carries comments and rejects stale revision");
     check(session.document.undo() && !session.document.canUndo && part.current.source == source
       && session.document.redo() && part.current.source == moved, "one history operation for the entire drag");
-    check(part.moveStepTo("a2", 2, part.revision).unwrap() && part.current.source == source, "drop later restores exact source");
+    check(part.moveStepTo("a2", 2, part.revision).unwrap() && part.current.source == source,
+      "drop later restores exact source");
     final linked = cadkit.parametric.DocumentHxd.parse(source.replace('source = "a2" amount = 12mm',
       'source = "a2" amount = extrude.body.amount')).unwrap();
     defer linked.close();
@@ -1493,7 +1570,8 @@ part "Mini Block" #c001 {
   }
 
   static function timelineEdits(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("history-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("history-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
@@ -1508,7 +1586,8 @@ part "Mini Block" #c001 {
     check(part.showStep(1) && part.toggleStep("f1", 0).isErr() && part.moveStep("a2", -1, 0).isErr()
       && part.showStep(5), "preview locks history edits");
     check(part.moveStep("a2", -1, 0).unwrap() && part.timeline[1].id == "a2"
-      && part.current.source.indexOf("// Keep") < part.current.source.indexOf('extrude "Body"'), "move independent sketch with comment");
+      && part.current.source.indexOf("// Keep") < part.current.source.indexOf('extrude "Body"'),
+      "move independent sketch with comment");
     check(part.moveStep("a2", 1, 0).isErr(), "stale history edit");
     final moved = part.current.source;
     final linked = cadkit.parametric.DocumentHxd.parse(moved.replace('source = "a2" amount = 12mm',
@@ -1524,7 +1603,8 @@ part "Mini Block" #c001 {
       "generated pad tool consumes face sketch");
     final padded = part.current.source;
     check(part.toggleStep("b4", part.revision).unwrap() && !part.timeline[6].active
-      && part.current.source.contains('output = "b4"') && part.current.source.contains("active = false"), "persist suppression");
+      && part.current.source.contains('output = "b4"') && part.current.source.contains("active = false"),
+      "persist suppression");
     near(volume(part), base, "suppression shows supporting solid");
     final suppressed = part.current.source;
     check(session.document.undo() && part.current.source == padded && session.document.redo()
@@ -1554,7 +1634,8 @@ part "Mini Block" #c001 {
     final rows = app.editor.PartInspector.rows(part);
     check(rows.length == 1 && rows[0].id == "part.b1.amount", "inspect focused extrusion");
     check(part.showStep(0) && part.rolledBack && part.activeSketch == null, "preview planar sketch");
-    check(!part.focusStep(2) && !part.showStep(6) && part.shownIndex == 0, "reject future selection and invalid marker");
+    check(!part.focusStep(2) && !part.showStep(6) && part.shownIndex == 0,
+      "reject future selection and invalid marker");
     check(part.showStep(1) && doc.document.displayedShape().volume() > volume, "solid before drilling");
     check(!part.beginSketch() && !part.beginFaceSketch(0) && !part.selectSketch("f1")
       && part.edit("b1", "amount", Units.lengthMm(16), part.revision).isErr(), "history is read only");
@@ -1568,12 +1649,14 @@ part "Mini Block" #c001 {
     check(part.extrudeSketch("pad", "5").unwrap() && part.timeline.length == 7
       && part.timeline[6].kind == "pad" && part.timeline[6].nativeIndex == 7, "hide generated pad tool");
     check(part.showStep(4) && session.isDirty() && session.document.undo() && !part.rolledBack
-      && part.timeline.length == 6 && session.document.redo() && part.shownIndex == 6, "undo and redo rebuild timeline");
+      && part.timeline.length == 6 && session.document.redo() && part.shownIndex == 6,
+      "undo and redo rebuild timeline");
   }
 
   static function faceExtrusions(root:String):Void {
     final fixture = root + "/cadkit/examples/face-sketch-lug.part.hxd";
-    final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     final source = Files.readText(fixture).unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -1593,7 +1676,8 @@ part "Mini Block" #c001 {
       final after = part.current.source;
       check(part.focusStep(6) && part.highlightedFaces.length > 0, "authored faces of " + operation);
       check(part.timeline.length == 7 && part.timeline[6].kind == operation, "one authored step for " + operation);
-      check(after.contains('output = "b4"') && after.contains('operation = "$operation"') && after.contains("amount = 5mm"),
+      check(after.contains('output = "b4"') && after.contains('operation = "$operation"')
+        && after.contains("amount = 5mm"),
         "persist extrusion and explicit output");
       near(volume(part), initial + area * 5, "signed volume");
       check(part.beginFeature(5) && session.scene.records()[0].visible, "face sketch shows support");
@@ -1604,7 +1688,8 @@ part "Mini Block" #c001 {
       near(volume(part), initial + area * 5, "trial leaves committed geometry intact");
       part.cancelFeature();
       check(part.extrudeSketch(operation, "2").isErr() && part.current.source == after, "protect downstream solid");
-      check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+      check(session.document.undo() && part.current.source == source && session.document.redo()
+        && part.current.source == after,
         "undo and redo operation and output together");
       check(part.edit("b4", "amount", Units.lengthMm(2), part.revision).unwrap(), "edit extrusion depth");
       near(volume(part), initial + area * 2, "edited depth");
@@ -1612,7 +1697,8 @@ part "Mini Block" #c001 {
       near(volume(part), initial + area * 32 / 9, "updated profile");
       session.save(path);
       session.open(path);
-      near(volume(session.scene.part ?? throw new Exception("Missing reopened part")), initial + area * 32 / 9, "reopen " + operation);
+      near(volume(session.scene.part ?? throw new Exception("Missing reopened part")), initial + area * 32 / 9,
+        "reopen " + operation);
       final side = after.replace("[0, 0, 1]", "[-1, 0, 0]").replace('  output = "b4"', "");
       final vertical = cadkit.parametric.DocumentHxd.parse(side).unwrap();
       defer vertical.close();
@@ -1636,10 +1722,12 @@ part "Mini Block" #c001 {
     final before = part.current.source;
     for (cancel in [true, false]) {
       final result = part.edit("b2", "to", Units.lengthMm(9.5), part.revision);
-      check(result.isErr() && part.failedStep == "b6" && part.current.source == before, "lost boss " + result + " " + part.failedStep);
+      check(result.isErr() && part.failedStep == "b6" && part.current.source == before,
+        "lost boss " + result + " " + part.failedStep);
       check(part.beginReferenceRepair("b6") && part.pickingReference, "open failed support " + part.sketchMessage);
       scene.selectAtRay(0, 0, 1, 0, 0, -1);
-      check(part.previewReplacement() && !part.pickingReference && part.current.source == before, "preview new face " + part.sketchMessage);
+      check(part.previewReplacement() && !part.pickingReference && part.current.source == before,
+        "preview new face " + part.sketchMessage);
       if (cancel) {
         part.cancelFeature();
         check(part.current.source == before && !part.editingFeature, "discard upstream edit and replacement");
@@ -1652,7 +1740,8 @@ part "Mini Block" #c001 {
     }
     final after = part.current.source;
     check(after.contains('face_name = "hxd-b1:box.+z"') && after.contains("9.5mm"), "keep both edits " + after);
-    check(session.document.undo() && part.current.source == before && session.document.redo() && part.current.source == after,
+    check(session.document.undo() && part.current.source == before && session.document.redo()
+      && part.current.source == after,
       "restore both edits together");
   }
 
@@ -1678,18 +1767,21 @@ part "Mini Block" #c001 {
       check(part.current.source.contains('face_name = "$name"'), "save the picked identity");
       final tool = cut.holeByBlockId("b6") ?? throw new Exception("Missing drill");
       near(tool.x.value, 0, "offset uses the original face centre", 0.001);
-      final roundTrip = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(cut.document));
+      final roundTrip =
+        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(cut.document));
       defer roundTrip.close();
       near(roundTrip.result().volume(), cut.result().volume(), "named hole through the native document codec");
       check(session.document.undo() && !session.document.canUndo, "undo named hole");
       scene.selectAtRay(x, 0, 1, 0, 0, -1);
       check(scene.createFaceSketch(), "sketch on a stepped face " + part.sketchMessage);
-      near((scene.sketchSpace() ?? throw new Exception("Missing draft plane")).plane.origin.z, z, "correct picked level");
+      near((scene.sketchSpace() ?? throw new Exception("Missing draft plane")).plane.origin.z, z,
+        "correct picked level");
       drawProfile(part, "circle", 0, 0, 2, 0, true);
       publishSketch(part);
       final saved = part.current.source;
       check(saved.contains('face_name = "$name"'), "sketch and hole use the same persistent reference");
-      final shifted = saved.replace('block "Plate"', 'block "Unrelated" #cc { x = 1mm y = 1mm z = 1mm }\n  block "Renamed"')
+      final shifted = saved.replace('block "Plate"',
+        'block "Unrelated" #cc { x = 1mm y = 1mm z = 1mm }\n  block "Renamed"')
         .replace("radius = 6mm", "radius = 9mm")
         .replace("to = 18mm", "to = 25mm").replace("from = 6mm", "from = 4mm");
       final reopened = cadkit.parametric.DocumentHxd.parse(shifted).unwrap();
@@ -1709,9 +1801,11 @@ part "Mini Block" #c001 {
       near(restoredSketch.workplane().origin.z, floor ? 5 : 10, "sketch reference survives the document codec");
       check(cadkit.parametric.DocumentHxd.parse(saved.replace(name, "hxd-dead:box.+z")).isErr(),
         "missing identity never falls back to highest face");
-      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_name =", 'face_position = "max" face_name =')).isErr(),
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_name =",
+        'face_position = "max" face_name =')).isErr(),
         "reject competing face selectors");
-      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_axis = [0, 0, 1]", "face_axis = [0, 0, -1]")).isErr(),
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_axis = [0, 0, 1]",
+        "face_axis = [0, 0, -1]")).isErr(),
         "reject a reversed workplane");
       if (!floor) {
         final split = saved.replace('support = "b5"', 'support = "e2"').replace('constrained "Face sketch',
@@ -1720,7 +1814,8 @@ part "Mini Block" #c001 {
   constrained "Face sketch');
         switch cadkit.parametric.DocumentHxd.parse(split) {
           case Err(message): check(message.contains("ambiguous"), "diagnose a split support " + message);
-          case Ok(unexpected): unexpected.close(); throw new Exception("A split face needs repair");
+          case Ok(unexpected): unexpected.close();
+            throw new Exception("A split face needs repair");
         }
       }
     }
@@ -1768,12 +1863,14 @@ part "Mini Block" #c001 {
     check(lines.length == 1 && lines[0].length > 8 && attached.profileLines(0.01) == lines,
       "display and reuse the saved circle outline");
     check(session.document.undo() && part.current.source == source && part.activeSketch?.id == "a1"
-      && session.document.redo() && part.current.source == after && part.activeSketch?.id == "f1", "undo and redo creation");
+      && session.document.redo() && part.current.source == after && part.activeSketch?.id == "f1",
+      "undo and redo creation");
     check(part.edit("b1", "amount", Units.lengthMm(16), part.revision).unwrap(), "increase body height");
     check(part.beginSketch(), "reopen attached profile");
     near(plane().origin.z, 16, "workplane follows resized support");
     part.cancelSketch();
-    check(HxdDocumentSession.openPart(after.replace('support = "b3"', 'support = "f1"')).isErr(), "reject support cycle");
+    check(HxdDocumentSession.openPart(after.replace('support = "b3"', 'support = "f1"')).isErr(),
+      "reject support cycle");
     check(HxdDocumentSession.openPart(after.replace("face_axis", 'plane = "XY" face_axis')).isErr(),
       "reject competing plane definitions");
   }
@@ -1791,8 +1888,8 @@ part "Mini Block" #c001 {
     function pick(x:Float, action:String = "project-face"):Void {
       pickTool(part, action);
       final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
-      tool.pick(x, 0, v -> new app.PerspectiveCamera.PerspectiveScreenPoint(
-        (v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+      tool.pick(x, 0,
+        v -> new app.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, 0, 0.1);
     }
     pick(30);
@@ -1801,19 +1898,23 @@ part "Mini Block" #c001 {
     check(scene.sketchToolName() == "project-face" && !scene.sketchUndo(), "edge-on face leaves draft unchanged");
     pick(-300);
     final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
-    check(editor.selection.entities().length == 5 && part.current.source == source, "select outer profile and inner loop");
+    check(editor.selection.entities().length == 5 && part.current.source == source,
+      "select outer profile and inner loop");
     check(scene.sketchUndo() && editor.peek().entities().length == 1 && !scene.sketchUndo(), "undo whole boundary");
     check(scene.sketchRedo() && editor.peek().entities().length == 6, "redo whole boundary");
     pick(-300);
     check(scene.sketchToolName() == "project-face" && scene.sketchUndo(), "duplicate outline adds no history");
     pick(-540, "project-edge");
     pick(-300);
-    check(editor.selection.entities().length == 4 && editor.peek().entities().length == 6, "reuse the existing top edge");
+    check(editor.selection.entities().length == 4 && editor.peek().entities().length == 6,
+      "reuse the existing top edge");
     publishSketch(part);
     final after = part.current.source;
     check(after.split("projectEdge #").length == 6 && after.split('edge_geometry = "circle"').length == 3
-      && after.contains('edge_name = "E(') && !after.contains("ext."), "five persistent selectors including the arc and the hole");
-    check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+      && after.contains('edge_name = "E(') && !after.contains("ext."),
+      "five persistent selectors including the arc and the hole");
+    check(session.document.undo() && part.current.source == source && session.document.redo()
+      && part.current.source == after,
       "publish as one document edit");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize upstream solid");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen projected outline");
@@ -1897,8 +1998,10 @@ part "Mini Block" #c001 {
     publishSketch(part);
     final expected = initial - 7 * Math.PI * 4 * 12;
     near(volume(part), expected, "seven patterned holes and unchanged split outline");
-    check(session.document.undo() && part.current.source == original && session.document.redo(), "one pattern transaction");
-    final path = std.process.Environment.temporaryDirectory().join("patterns-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    check(session.document.undo() && part.current.source == original && session.document.redo(),
+      "one pattern transaction");
+    final path = std.process.Environment.temporaryDirectory().join("patterns-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
@@ -1920,8 +2023,10 @@ part "Mini Block" #c001 {
     near(pose.y(rotations[0].first), 13 * Math.sin(2 * Math.PI / 3), "rotated center");
     publishSketch(loaded);
     near(volume(loaded), expected, "spacing edit preserves holes");
-    final linear = sketch.patterns().find(p -> p.first(sketch).kind == "translated") ?? throw new Exception("Missing linear pattern");
-    final circular = sketch.patterns().find(p -> p.first(sketch).kind == "rotated") ?? throw new Exception("Missing circular pattern");
+    final linear = sketch.patterns().find(p -> p.first(sketch).kind == "translated")
+      ?? throw new Exception("Missing linear pattern");
+    final circular = sketch.patterns().find(p -> p.first(sketch).kind == "rotated")
+      ?? throw new Exception("Missing circular pattern");
     check(loaded.beginSketch(), "resize reopened patterns");
     final current = session.scene;
     final revision = current.sketchRevision();
@@ -1949,7 +2054,8 @@ part "Mini Block" #c001 {
     final row = draft.patterns().find(p -> p.id == linear.id) ?? throw new Exception("Lost linear id");
     final ring = draft.patterns().find(p -> p.id == circular.id) ?? throw new Exception("Lost circular id");
     check(row.count == 3 && row.members.join(",") == linear.members.slice(0, 3).join(",")
-      && ring.count == 4 && ring.members.slice(0, 3).join(",") == circular.members.join(","), "keep surviving member IDs");
+      && ring.count == 4 && ring.members.slice(0, 3).join(",") == circular.members.join(","),
+      "keep surviving member IDs");
     near(ring.first(draft).value, Math.PI / 2, "full turn redistributed", 1e-7);
     check(session.scene.sketchCommand("pattern-angle", ring.id + "=85"), "edit step in degrees");
     check(session.scene.sketchCommand("pattern-count", row.id + "=4"), "grow linear pattern");
@@ -1977,9 +2083,11 @@ part "Mini Block" #c001 {
     sketchClick(resized, before.x(instance.first) + 2, before.y(instance.first), 0.02);
     check(active.selection.entities().length == 1 && active.selection.hasEntity(instance.id),
       "picking a copy keeps the individual selection");
-    check(host.sketchOverlay(0.1).filter(e -> ring.members.contains(e.entityId) && (e.selected || e.hovered)).length == 4,
+    check(host.sketchOverlay(0.1).filter(e -> ring.members.contains(e.entityId) && (e.selected || e.hovered)).length
+      == 4,
       "all related curves highlighted");
-    check(host.sketchCommand("pattern-select", ring.id) && active.selection.entities().length == 4, "select complete ring");
+    check(host.sketchCommand("pattern-select", ring.id) && active.selection.entities().length == 4,
+      "select complete ring");
     final radius = moved.constraints().find(c -> c.kind == "radius" && c.first == ring.members[0])
       ?? throw new Exception("Missing seed radius");
     check(host.sketchCommand("dimension", radius.id + "=1.5"), "resize repeated holes before releasing them");
@@ -2018,9 +2126,11 @@ part "Mini Block" #c001 {
   static function chamferMirrorOffset(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    final path = std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
-    final guides = '
+    final guides =
+      '
     point #70 { x = -44mm y = -4mm }
     point #71 { x = -36mm y = -4mm }
     point #72 { x = -36mm y = 4mm }
@@ -2078,9 +2188,11 @@ part "Mini Block" #c001 {
   static function modifySketch(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
-    final path = std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
-    final extra = '
+    final extra =
+      '
     // Repère — these IDs and comments must survive
     point #70 { x = -40mm y = 5mm }
     point #71 { x = -30mm y = 5mm }
@@ -2171,7 +2283,8 @@ part "Mini Block" #c001 {
       "preserve dimensioned virtual corner");
     check(session.document.undo() && session.document.undo() && part.current.source == original
       && session.document.redo() && session.document.redo(), "history restores source");
-    final path = std.process.Environment.temporaryDirectory().join("fillet-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("fillet-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
@@ -2201,7 +2314,8 @@ part "Mini Block" #c001 {
     sketchClick(part, -30, 8, 0.05);
     check(scene.sketchKey("m") && scene.sketchKey("Enter"), "place horizontal distance");
     final id = editor.selection.constraints()[0];
-    check(scene.sketchBeginDimensionEdit(id) && scene.sketchKey("1") && scene.sketchKey("2") && scene.sketchKey("Enter"),
+    check(scene.sketchBeginDimensionEdit(id) && scene.sketchKey("1") && scene.sketchKey("2")
+      && scene.sketchKey("Enter"),
       "existing redundancy elsewhere does not turn a driving dimension into a measurement");
     publishSketch(part);
     final after = part.current.source;
@@ -2241,7 +2355,8 @@ part "Mini Block" #c001 {
     publishSketch(part);
     check(part.beginSketch(), "reopen construction arcs");
     final arcs = scene.sketchDraftSnapshot() ?? throw new Exception("Missing arcs");
-    check(arcs.entities().filter(e -> e.kind == "arc" && e.construction).length == 2, "pasted arcs remain construction");
+    check(arcs.entities().filter(e -> e.kind == "arc" && e.construction).length == 2,
+      "pasted arcs remain construction");
     part.cancelSketch();
   }
 
@@ -2289,7 +2404,8 @@ part "Mini Block" #c001 {
     near(volume(part), initial + Math.PI * (64 - 8) * 12, "construction circle and two holes");
     final edited = part.current.source;
     check(edited.indexOf("construction = true") >= 0, "insert optional construction flag");
-    final path = std.process.Environment.temporaryDirectory().join("clipboard-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("clipboard-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
@@ -2308,7 +2424,8 @@ part "Mini Block" #c001 {
     final pose = reopened.sketchDraftSolution() ?? throw new Exception("Missing pasted pose");
     near(pose.x(copies[1].first), -25, "clipboard offset");
     near(pose.y(copies[1].first), 0, "clipboard offset y");
-    check(sketch.constraints().find(c -> c.kind == "fixed" && c.first == copies[1].first) == null, "paste omits fixed anchors");
+    check(sketch.constraints().find(c -> c.kind == "fixed" && c.first == copies[1].first) == null,
+      "paste omits fixed anchors");
     final current = reopened.sketchEditor() ?? throw new Exception("Missing editor");
     current.selection.selectEntity("25");
     check(reopened.sketchCommand("construction"), "restore original contour");
@@ -2316,8 +2433,10 @@ part "Mini Block" #c001 {
     near(volume(loaded), initial - Math.PI * 8 * 12, "restore pin cut");
     final diameter = refs.find(c -> c.kind == "diameter") ?? throw new Exception("Missing diameter");
     check(!reopened.sketchBeginDimensionEdit(diameter.id) && !loaded.editingSketch
-      && loaded.editDimension("a1", diameter.id, "18", loaded.revision).isErr(), "reject measured edits outside the draft");
-    check(loaded.editDimension("a1", "42", "9", loaded.revision).unwrap() && loaded.beginSketch(), "change driving radius");
+      && loaded.editDimension("a1", diameter.id, "18", loaded.revision).isErr(),
+      "reject measured edits outside the draft");
+    check(loaded.editDimension("a1", "42", "9", loaded.revision).unwrap() && loaded.beginSketch(),
+      "change driving radius");
     final updated = reopened.sketchDraftSolution() ?? throw new Exception("Missing updated pose");
     near(updated.measured(diameter.id), 18, "diameter follows radius");
     loaded.cancelSketch();
@@ -2338,7 +2457,8 @@ part "Mini Block" #c001 {
     check(scene.sketchKey("l"), "resume straight segments");
     sketchClick(part, -40, 0, 0.05);
     publishSketch(part);
-    final path = std.process.Environment.temporaryDirectory().join("tangent-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("tangent-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
@@ -2365,7 +2485,8 @@ part "Mini Block" #c001 {
   }
 
   static function arcDraft(root:String, clockwise:Bool):Void {
-    final path = std.process.Environment.temporaryDirectory().join("arcs-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("arcs-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -2382,14 +2503,14 @@ part "Mini Block" #c001 {
     sketchClick(part, -30, 0, 0.05);
     scene.sketchPointer(1, -24, 0, 0.05);
     check(scene.sketchKey("5") && scene.sketchKey("Enter"), "set arc radius");
-    scene.sketchPointer(1, -30, sign*6, 0.05);
+    scene.sketchPointer(1, -30, sign * 6, 0.05);
     check(scene.sketchKey("9") && scene.sketchKey("0") && scene.sketchKey("Enter"), "set arc sweep");
-    drawProfile(part, "line", -30, sign*5, -25, 0, false, 0.05);
+    drawProfile(part, "line", -30, sign * 5, -25, 0, false, 0.05);
     publishSketch(part);
     final after = part.current.source;
-    check(after.indexOf("clockwise = " + clockwise) >= 0 && after.indexOf("angle = " + sign*90 + "deg") >= 0,
+    check(after.indexOf("clockwise = " + clockwise) >= 0 && after.indexOf("angle = " + sign * 90 + "deg") >= 0,
       "direction and signed angular quantity");
-    near(volume(part), initial - (Math.PI/4 - 0.5)*25*12, "circular segment cut");
+    near(volume(part), initial - (Math.PI / 4 - 0.5) * 25 * 12, "circular segment cut");
     check(session.document.undo() && part.current.source == source && session.document.redo(), "arc history");
     session.save();
     session.open(path);
@@ -2399,22 +2520,23 @@ part "Mini Block" #c001 {
     final arc = sketch.entities().find(e -> e.kind == "arc" && e.id != "24") ?? throw new Exception("Missing arc");
     check(arc.clockwise == clockwise, "arc orientation");
     final sweep = sketch.constraints().find(c -> c.kind == "angle") ?? throw new Exception("Missing sweep");
-    near(sweep.value, sign*Math.PI/2, "signed radians", 1e-8);
+    near(sweep.value, sign * Math.PI / 2, "signed radians", 1e-8);
     check(session.scene.sketchBeginDimensionEdit(sweep.id), "open sweep from label");
     if (clockwise) check(session.scene.sketchKey("-"), "negative sweep");
-    check(session.scene.sketchKey("6") && session.scene.sketchKey("0") && session.scene.sketchKey("Enter"), "change sweep");
+    check(session.scene.sketchKey("6") && session.scene.sketchKey("0") && session.scene.sketchKey("Enter"),
+      "change sweep");
     publishSketch(loaded);
-    near(volume(loaded), initial - (Math.PI/3 - Math.sin(Math.PI/3))*25*6, "edited sweep");
-    check(loaded.editDimension("a1", sweep.id, "" + sign*90, loaded.revision).unwrap(), "restore sweep in degrees");
-    near(volume(loaded), initial - (Math.PI/4 - 0.5)*25*12, "restored sweep");
+    near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "edited sweep");
+    check(loaded.editDimension("a1", sweep.id, "" + sign * 90, loaded.revision).unwrap(), "restore sweep in degrees");
+    near(volume(loaded), initial - (Math.PI / 4 - 0.5) * 25 * 12, "restored sweep");
     final row = app.editor.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
       ?? throw new Exception("Missing sweep inspector");
     final commit = row.commit ?? throw new Exception("Missing edit");
     final context = new haxeon.ui.core.Command.CommandContext(session.document);
     check(commit(context, Float(sign * 60), null).isApplied(), "inspector edits degrees");
-    near(volume(loaded), initial - (Math.PI/3 - Math.sin(Math.PI/3))*25*6, "inspector sweep");
+    near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "inspector sweep");
     check(session.document.undo(), "undo inspector edit");
-    Files.writeText(path, after.replace("angle = " + sign*90 + "deg", "angle = " + sign*45 + "deg * 2")).unwrap();
+    Files.writeText(path, after.replace("angle = " + sign * 90 + "deg", "angle = " + sign * 45 + "deg * 2")).unwrap();
     session.open(path);
     check(!session.scene.sketchBeginDimensionEdit(sweep.id), "protect computed angle");
   }
@@ -2441,7 +2563,8 @@ part "Mini Block" #c001 {
     constrain("symmetric", ["p0", "p2"], ["line2"]);
     constrain("symmetric", ["p0", "p2", "p1"], []);
     publishSketch(part);
-    final path = std.process.Environment.temporaryDirectory().join("relations-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("relations-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
@@ -2456,7 +2579,8 @@ part "Mini Block" #c001 {
   }
 
   static function lineChain(root:String):Void {
-    final path = std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -2540,7 +2664,8 @@ part "Mini Block" #c001 {
   }
 
   static function mixedSketch(root:String, cm:Bool):Void {
-    final path = std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final fixture = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap();
     final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
     Files.writeText(path, source).unwrap();
@@ -2555,18 +2680,18 @@ part "Mini Block" #c001 {
     function volume(host:HxdPartProject):Float
       return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume() / (k * k * k);
     final expected = volume(part) + (400 - Math.PI * 9) * 12;
-    drawProfile(part, "circle", -25*k, 0, -22*k, 0, false, pixel);
+    drawProfile(part, "circle", -25 * k, 0, -22 * k, 0, false, pixel);
     pickTool(part, "contour");
-    sketchClick(part, -25*k, 3*k, pixel);
+    sketchClick(part, -25 * k, 3 * k, pixel);
     check(part.applySketch().isErr() && scene.sketchKey("Enter"), "require removal confirmation");
     check(!part.applySketch().unwrap() && part.current.source == source && !session.document.canUndo, "net zero draft");
 
-    drawProfile(part, "guide", -40*k, -8*k, -30*k, 0, false, pixel);
-    drawProfile(part, "circle", -30*k, 0, -26*k, 0, false, pixel);
+    drawProfile(part, "guide", -40 * k, -8 * k, -30 * k, 0, false, pixel);
+    drawProfile(part, "circle", -30 * k, 0, -26 * k, 0, false, pixel);
     pickTool(part, "move");
-    scene.sketchPointer(0, -35*k, -4*k, pixel, true);
-    scene.sketchPointer(1, -32*k, 0, pixel);
-    scene.sketchPointer(2, -32*k, 0, pixel);
+    scene.sketchPointer(0, -35 * k, -4 * k, pixel, true);
+    scene.sketchPointer(1, -32 * k, 0, pixel);
+    scene.sketchPointer(2, -32 * k, 0, pixel);
     function type(id:String, keys:Array<String>):Void {
       check(scene.sketchBeginDimensionEdit(id), "open " + id);
       for (key in keys) check(scene.sketchKey(key), "type " + key);
@@ -2585,9 +2710,9 @@ part "Mini Block" #c001 {
     final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
     check(loaded.current.source == edited && loaded.beginSketch(), "reopen mixed draft");
     final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
-    near(pose.x("d1"), -27*k, "attached center x");
-    near(pose.y("d1"), 4*k, "attached center y");
-    near(pose.x("11"), -70*k, "reach");
+    near(pose.x("d1"), -27 * k, "attached center x");
+    near(pose.y("d1"), 4 * k, "attached center y");
+    near(pose.x("11"), -70 * k, "reach");
     near(volume(loaded), expected, "reopened volume");
     loaded.cancelSketch();
   }
@@ -2598,7 +2723,8 @@ part "Mini Block" #c001 {
     session.open(root + "/cadkit/examples/lug.part.hxd");
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part host");
-    function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
+    function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution()
+      ?? throw new Exception("Missing pose");
     function start(x:Float, y:Float, shift:Bool):Void {
       pickTool(part, "move");
       scene.sketchPointer(0, x, y, 0.1, shift);
@@ -2641,7 +2767,8 @@ part "Mini Block" #c001 {
     scene.sketchPointer(2, -35, -15, 0.1);
     publishSketch(part);
     check(part.current.source.indexOf("pointOn #") >= 0, "persist slide");
-    final path = std.process.Environment.temporaryDirectory().join("drag-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path =
+      std.process.Environment.temporaryDirectory().join("drag-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final protectedSource = original.replace("    point #10", '    point #d1 { x = -30mm - 5mm y = 0mm }\n'
       + '    line #d2 { start = "11" end = "d1" construction = true }\n'
       + '    fixed #d3 { point = "d1" }\n    point #10');
@@ -2696,7 +2823,8 @@ part "Mini Block" #c001 {
     check(part.current.source == guided && session.document.undo() && part.current.source == drilled, "undo deletion");
     pick(-47.5, -10);
     confirm();
-    check(part.current.source.indexOf("construction = true") < 0 && part.current.source.indexOf("point #d0") >= 0, "keep circle center");
+    check(part.current.source.indexOf("construction = true") < 0 && part.current.source.indexOf("point #d0") >= 0,
+      "keep circle center");
     near(volume(), initial - Math.PI * 16 * 12, "guide removed");
     check(session.document.undo() && session.document.undo() && session.document.undo()
       && part.current.source == original, "restore original");
@@ -2713,7 +2841,8 @@ part "Mini Block" #c001 {
     draw("guide", -35, 0, -21, 3);
     final paired = part.current.source;
     pick(-32.5, -10);
-    check(scene.sketchRemoval() == null && scene.sketchMessage().indexOf("midpoint") >= 0 && part.current.source == paired,
+    check(scene.sketchRemoval() == null && scene.sketchMessage().indexOf("midpoint") >= 0
+      && part.current.source == paired,
       "refuse dependent deletion: " + scene.sketchMessage());
     part.cancelSketch();
     check(session.document.undo() && session.document.undo() && part.current.source == original, "no rejected history");
@@ -2735,7 +2864,8 @@ part "Mini Block" #c001 {
     check(part.current.source == original, "delete diagonal");
     draw("rectangle", -39, 6, -29, 13);
     pick(-34, 6);
-    check(scene.sketchRemoval()?.edges?.length == 4 && scene.sketchRemoval()?.points?.length == 4, "pick complete rectangle: " + scene.sketchMessage());
+    check(scene.sketchRemoval()?.edges?.length == 4 && scene.sketchRemoval()?.points?.length == 4,
+      "pick complete rectangle: " + scene.sketchMessage());
     confirm();
     check(part.current.source == original, "delete rectangle and dimensions");
     pick(8, 0);
@@ -2762,7 +2892,8 @@ part "Mini Block" #c001 {
     check(paint.value == 5, "solved outline can be cached during tracked paint");
     sketchClick(part, -38, -7, 0.1);
     scene.sketchPointer(1, -31, 4, 0.1);
-    check((scene.sketchPreview()?.lines?.length ?? 0) > 0 && part.current.source == source, "preview without publishing");
+    check((scene.sketchPreview()?.lines?.length ?? 0) > 0 && part.current.source == source,
+      "preview without publishing");
     check(!part.selectSketch("a2"), "protect unfinished draft");
     part.cancelSketch();
     check(part.selectSketch("a2") && !part.selectSketch("b1") && active().id == "a2", "select drill sketch");
@@ -2792,7 +2923,8 @@ part "Mini Block" #c001 {
     check(scene.sketchKey("Escape") && part.current.source == both, "cancel drawing");
     drawProfile(part, "rectangle", -20, 0, -20, 8);
     check(!part.applySketch().unwrap() && part.current.source == both && session.document.canRedo, "reject zero width");
-    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
+      + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);

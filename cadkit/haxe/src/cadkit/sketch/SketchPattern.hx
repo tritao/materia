@@ -35,7 +35,8 @@ class SketchPattern {
   public function stride():Int return (linkIds.length / (count - 1)).toInt();
 
   public function first(sketch:ConstrainedSketch):SketchConstraint
-    return sketch.viewConstraints().find(c -> c.id == linkIds[0]) ?? throw new PatternError('Missing pattern link in $id');
+    return sketch.viewConstraints().find(c -> c.id == linkIds[0])
+      ?? throw new PatternError('Missing pattern link in $id');
 
   /** Check ownership before any edit can detach a copy or silently repurpose a link. */
   public function validate(sketch:ConstrainedSketch):Void {
@@ -81,7 +82,8 @@ class SketchPattern {
           equal.set(row.first, other);
         } else {
           require(row.kind == firstRow.kind && row.third == firstRow.third && row.value == firstRow.value
-            && !mapping.exists(other) && (i == 1 || (current.length < previous.length && previous[current.length] == other)));
+            && !mapping.exists(other)
+            && (i == 1 || (current.length < previous.length && previous[current.length] == other)));
           require(!seen.exists(row.first));
           seen.set(row.first, true);
           mapping.set(other, row.first);

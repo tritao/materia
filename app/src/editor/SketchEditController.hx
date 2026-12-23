@@ -1,30 +1,30 @@
 package app.editor;
 
 import cadkit.modeling.Plane;
+import cadkit.parametric.ParameterKind;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
-import cadkit.sketch.edit.DimensionTool;
-import cadkit.sketch.edit.SketchOperationTool;
-import cadkit.sketch.edit.HudField;
-import cadkit.sketch.edit.SketchActionResult;
-import cadkit.sketch.edit.SketchArrays;
-import cadkit.sketch.edit.SketchPatternActions;
+import cadkit.sketch.edit.ContourTool;
 import cadkit.sketch.edit.DimensionInput;
-import cadkit.parametric.ParameterKind;
+import cadkit.sketch.edit.DimensionTool;
+import cadkit.sketch.edit.HudField;
+import cadkit.sketch.edit.MoveTool;
+import cadkit.sketch.edit.SketchActionResult;
 import cadkit.sketch.edit.SketchAnnotation;
 import cadkit.sketch.edit.SketchAnnotations;
+import cadkit.sketch.edit.SketchArrays;
 import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.sketch.edit.SketchDiagnosisTools;
 import cadkit.sketch.edit.SketchDimensions;
 import cadkit.sketch.edit.SketchEditor;
-import cadkit.sketch.edit.ContourTool;
-import cadkit.sketch.edit.MoveTool;
 import cadkit.sketch.edit.SketchFullyDefine;
 import cadkit.sketch.edit.SketchKeymap;
+import cadkit.sketch.edit.SketchOperationTool;
+import cadkit.sketch.edit.SketchPatternActions;
 import cadkit.sketch.edit.SketchPointerEvent;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
@@ -211,8 +211,26 @@ class SketchEditController implements Observable {
   public function supportsTool(name:String):Bool {
     if (name == "project-edge" || name == "project-face") return draft?.projectGeometry != null;
     if (draft?.profilesOnly != true) return true;
-    return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour",
-      "trim", "extend", "fillet", "chamfer", "mirror", "offset", "split", "linear-pattern", "circular-pattern"].contains(name);
+    return [
+      "select",
+      "line",
+      "arc",
+      "circle",
+      "rectangle",
+      "dimension",
+      "guide",
+      "move",
+      "contour",
+      "trim",
+      "extend",
+      "fillet",
+      "chamfer",
+      "mirror",
+      "offset",
+      "split",
+      "linear-pattern",
+      "circular-pattern"
+    ].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -320,7 +338,7 @@ class SketchEditController implements Observable {
       if (action == "redo") return redo();
       if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");
       if (name != "Escape" && name != "Enter" && name != "Tab" && name != "Backspace"
-          && !SketchEditor.isNumberKey(name)) return false;
+        && !SketchEditor.isNumberKey(name)) return false;
     }
     var used = current.keyDown(name);
     if (used) toolMessage(current);
@@ -411,8 +429,10 @@ class SketchEditController implements Observable {
     if (!active.profilesOnly) return true;
     return switch name {
       case "constrain": active.supportsConstraint(argument);
-      case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete", "pattern-dissolve": true;
-      case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy", "paste": true;
+      case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete",
+        "pattern-dissolve": true;
+      case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy",
+        "paste": true;
       default: false;
     }
   }
@@ -448,7 +468,8 @@ class SketchEditController implements Observable {
         final split = argument.indexOf("=");
         final id = argument.substr(0, split);
         final count = name == "pattern-count";
-        final input = DimensionInput.parse(argument.substr(split + 1), count ? ParameterKind.Count : ParameterKind.Angle,
+        final input = DimensionInput.parse(argument.substr(split + 1),
+          count ? ParameterKind.Count : ParameterKind.Angle,
           current.peek().units);
         if (split < 1 || !input.ok) SketchActionResult.failure(input.error ?? "Enter a pattern value");
         else if (!count) SketchArrays.setStep(current, id, input.canonical);
@@ -461,7 +482,8 @@ class SketchEditController implements Observable {
           : SketchActionResult.failure("nothing is in conflict");
       case "resolve":
         final owner:SketchDraft = active;
-        final repair = SketchDiagnosisTools.resolutionSets(current).find(set -> set.restores && owner.canRepair(set.constraintIds));
+        final repair = SketchDiagnosisTools.resolutionSets(current).find(set -> set.restores
+          && owner.canRepair(set.constraintIds));
         repair == null ? SketchActionResult.failure("No safe repair available. Review the highlighted constraints.")
           : SketchDiagnosisTools.resolve(current, repair);
       case "remove-redundant":
@@ -503,7 +525,8 @@ class SketchEditController implements Observable {
 
   static function previewSignature(preview:SketchPreview):String {
     var snap = preview.snap;
-    return (preview.pattern?.signature ?? "") + "|" + preview.lines.join(",") + "|" + preview.circles.join(",") + "|" + preview.arcs.join(",") + "|"
+    return (preview.pattern?.signature ?? "") + "|" + preview.lines.join(",") + "|" + preview.circles.join(",") + "|"
+      + preview.arcs.join(",") + "|"
       + preview.ellipses.join(",") + "|" + preview.guides.join(",") + "|"
       + (preview.box == null ? "" : preview.box.join(",")) + "|"
       + (snap == null ? "" : snap.x + "," + snap.y + "," + snap.kind) + "|" + preview.hint;

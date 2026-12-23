@@ -24,7 +24,7 @@ class SketchDraft {
     if (!profilesOnly) return true;
     return switch kind {
       case "coincident", "horizontal", "vertical", "auto", "parallel", "perpendicular", "tangent", "equal",
-          "midpoint", "fix", "collinear", "concentric", "symmetric": true;
+        "midpoint", "fix", "collinear", "concentric", "symmetric": true;
       default: false;
     }
   }

@@ -29,14 +29,15 @@ class SelectionRecipe {
       ?selectionSet:SelectionSet) {
     this.selectionSet = selectionSet;
     if (selectionSet != null && (kind != "edge" || elementName != null || parallel != null || geometry != "any"
-        || position != "all" || expectedCount != selectionSet.count))
+      || position != "all" || expectedCount != selectionSet.count))
       throw new ParametricError("Invalid explicit edge set");
     if (elementName != null) {
       if (position != "all" || expectedCount != 1 || elementName == "" || !cadkit.ElementNames.isStrong(elementName))
         throw new ParametricError("A named pick requires one strong topology name");
       if (kind == "face" && (geometry != "plane" || parallel == null))
         throw new ParametricError("A named support needs a plane normal");
-      if (kind == "edge" && parallel != null) throw new ParametricError("A named edge cannot specify a direction query");
+      if (kind == "edge"
+        && parallel != null) throw new ParametricError("A named edge cannot specify a direction query");
     }
     if (kind != "edge" && kind != "face") throw new ParametricError("selection kind must be edge or face");
     if (geometry != "any" && !(kind == "edge" && (geometry == "line" || geometry == "circle"))
@@ -69,7 +70,7 @@ class SelectionRecipe {
       if (kind == "edge") {
         final edge = shape.subshape(target, match.index);
         if ((geometry == "line" && edge.curveKind() != CadKit.CurveKind.Line)
-            || (geometry == "circle" && edge.curveKind() != CadKit.CurveKind.Circle)) {
+          || (geometry == "circle" && edge.curveKind() != CadKit.CurveKind.Circle)) {
           edge.close();
           throw new ParametricError("The selected edge changed curve type", ReferenceState.Unresolved);
         }
@@ -78,9 +79,10 @@ class SelectionRecipe {
       final face = shape.subshape(target, match.index);
       final normal = parallel;
       if (normal == null || face.surfaceKind() != CadKit.SurfaceKind.Plane
-          || Vector.fromNative(face.faceNormal()).normalized().dot(normal) < 1 - 1e-8) {
+        || Vector.fromNative(face.faceNormal()).normalized().dot(normal) < 1 - 1e-8) {
         face.close();
-        throw new ParametricError("The support face changed orientation or is no longer planar", ReferenceState.Unresolved);
+        throw new ParametricError("The support face changed orientation or is no longer planar",
+          ReferenceState.Unresolved);
       }
       return [face];
     }

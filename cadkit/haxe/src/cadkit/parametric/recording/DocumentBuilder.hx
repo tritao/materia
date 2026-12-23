@@ -1001,7 +1001,8 @@ class DocumentBuilder implements std.Disposable {
     return feature;
   }
 
-  public function draft(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Dimension, angle:Dimension):DraftFeature {
+  public function draft(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Dimension,
+      angle:Dimension):DraftFeature {
     check();
     var feature = document.add(new DraftFeature(source, selection, pull, offset.number(), angle.number()));
     bind(offset, feature, "draft.offset");
