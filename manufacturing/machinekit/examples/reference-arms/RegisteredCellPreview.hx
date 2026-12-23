@@ -156,7 +156,7 @@ class RegisteredCellPreview {
       mountZ:AssemblyFrame,
       tcpA:AssemblyFrame,
       pedestalWidth:Float,
-      seats:Array<Dynamic>):Void {
+      seats:Array<std.json.JsonObject>):Void {
     var output:SceneArtifactData = {
       lengthUnit: "m",
       metresPerUnit: 1,
@@ -181,10 +181,10 @@ class RegisteredCellPreview {
     var definition:AssemblyDefinition = SceneDefinitions.of(output);
     var stock = [for (o in definition.occurrences) if (o.id == "mill/mill/stock") o][0];
     for (seat in seats) definition.occurrences.push({
-      id: "inventory/" + '${seat.name}',
+      id: "inventory/" + StudyInput.text(seat, "name"),
       definition: stock.definition,
       grounded: true,
-      initialPose: scaled(CellRegistration.readFrame(seat.frame), 0.001)
+      initialPose: scaled(CellRegistration.readFrame(StudyInput.object(seat, "frame")), 0.001)
     });
     var moving = [for (j in definition.joints) if (j.type != "fixed") j];
     var state = new cadkit.modeling.AssemblyState(definition);
@@ -231,7 +231,7 @@ class RegisteredCellPreview {
     std.fs.Files.write(ROOT + "/" + id + "-cell.mtrg", bytes).unwrap();
     var meshDirectory = ROOT + "/" + id + "-preview";
     std.fs.Files.createDirectory(meshDirectory).unwrap();
-    var entries:Array<Dynamic> = [];
+    var entries:Array<std.json.JsonObject> = [];
     for (part in saved.parts) {
       var stem = part.id.split("/").join("_");
       std.fs.Files.write(meshDirectory + "/" + stem + ".vertices", part.vertices).unwrap();
@@ -239,12 +239,12 @@ class RegisteredCellPreview {
     }
     for (o in (cast saved.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in saved.parts) if (p.id == o.definition) p][0];
-      entries.push({
-        id: o.id,
-        stem: part.id.split("/").join("_"),
-        pose: actual.worldPose(o.id),
-        color: [part.red, part.green, part.blue]
-      });
+      entries.push(StudyReport.row([
+        "id" => o.id,
+        "stem" => part.id.split("/").join("_"),
+        "pose" => actual.worldPose(o.id),
+        "color" => [part.red, part.green, part.blue]
+      ]));
     }
     std.fs.Files.writeText(meshDirectory + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
     println(id + " saved registered CAD review with checked physical tool TCP");

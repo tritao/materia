@@ -4,20 +4,19 @@ import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
+import std.json.JsonObject;
 
 /** Equal-pose hull diagnostics; synthetic travel is not vendor commissioned travel. */
 class OriginalArmReview {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var probePath = root + "/build/straight/required-probes.json";
-    var probeData:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(probePath).unwrap());
     var loadProbePath = root + "/build/original-evaluation/load-probes.json";
-    var loadProbeData:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(loadProbePath).unwrap());
-    var probes:Array<Array<Float>> = StudyInput.table(probeData, "probeData"),
-      loadProbes:Array<Array<Float>> = StudyInput.table(loadProbeData, "loadProbeData");
-    var reports:Array<Dynamic> = [];
+    function table(path:String,
+        name:String):Array<Array<Float>> return StudyInput.tableOf(cadkit.parametric.DocumentCodec
+      .parseJsonValue(std.fs.Files.readText(path).unwrap()), name);
+    var probes = table(probePath, "probeData"), loadProbes = table(loadProbePath, "loadProbeData");
+    var reports:Array<JsonObject> = [];
     for (id in ["zeroerr-original", "zeroerr"]) {
       var source = ComparisonProject.source(id), fingerprint = ComparisonReview.fingerprint(source);
       var definition:AssemblyDefinition = SceneDefinitions.of(source);
@@ -37,29 +36,29 @@ class OriginalArmReview {
       var solver = new ReferenceKinematics(arm);
       var builder = new CollisionSceneBuilder(arm, probes[0], id, 0.0005);
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-      var observations:Array<Dynamic> = [];
-      var loadObservations:Array<Dynamic> = [];
+      var observations:Array<JsonObject> = [];
+      var loadObservations:Array<JsonObject> = [];
       {
         defer clearance.world.dispose();
         for (q in probes) {
           var witness = clearance.violation(q);
-          observations.push({joints: q, clear: witness == null, witness: witness});
+          observations.push(StudyReport.row(["joints" => q, "clear" => witness == null, "witness" => witness]));
         }
         for (q in loadProbes) {
           var witness = clearance.violation(q);
-          loadObservations.push({joints: q, clear: witness == null, witness: witness});
+          loadObservations.push(StudyReport.row(["joints" => q, "clear" => witness == null, "witness" => witness]));
         }
       }
-      reports.push({
-        model: id,
-        sourceFingerprint: fingerprint,
-        poses: observations.length,
-        ikBackend: solver.exact == null ? "numeric_fallback" : "analytic_available",
-        unsupportedDiagnostic: solver.unsupportedDiagnostic,
-        clearPoses: [for (r in observations) if (r.clear == true) r].length,
-        observations: observations,
-        loadObservations: loadObservations
-      });
+      reports.push(StudyReport.row([
+        "model" => id,
+        "sourceFingerprint" => fingerprint,
+        "poses" => observations.length,
+        "ikBackend" => solver.exact == null ? "numeric_fallback" : "analytic_available",
+        "unsupportedDiagnostic" => solver.unsupportedDiagnostic,
+        "clearPoses" => [for (r in observations) if (r.bool("clear") == true) r].length,
+        "observations" => observations,
+        "loadObservations" => loadObservations
+      ]));
     }
     var result = {
       status: "equal_pose_hull_diagnostics_not_hardware_limits",
@@ -76,6 +75,6 @@ class OriginalArmReview {
     };
     std.fs.Files.writeText(root + "/build/original-evaluation/hull-comparison.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
-    for (r in reports) println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
+    for (r in reports) println('${r.string("model")}: ${r.int("clearPoses")}/${r.int("poses")} hull-clear poses');
   }
 }

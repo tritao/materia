@@ -2,6 +2,7 @@ import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.json.JsonObject;
 
 /** Read-only inspection of the pinned supplier STEP; subshape IDs are evidence, not part semantics. */
 class WristGeometryInspection {
@@ -15,38 +16,38 @@ class WristGeometryInspection {
       != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be")
       throw "FR5 source STEP changed; review subshape evidence before inspection";
     var source = Shape.importStep(file), model = new AssemblyModel("mm");
-    var parts:Array<SceneArtifactPart> = [], records:Array<Dynamic> = [];
+    var parts:Array<SceneArtifactPart> = [], records:Array<JsonObject> = [];
     var count = source.subshapeCount(CadKit.ShapeKind.Solid);
     println('Inspecting $count FR5 STEP solids');
     _ = std.io.Stdio.stdout().flush();
     for (i in 0...count) {
       var solid = source.subshape(CadKit.ShapeKind.Solid, i), bounds = solid.bounds();
-      var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [], edges:Array<Dynamic> = [];
+      var cylinders:Array<JsonObject> = [], planes:Array<JsonObject> = [], edges:Array<JsonObject> = [];
       for (k in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = solid.subshape(CadKit.ShapeKind.Face, k);
         if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
           var axis = face.faceAxis();
           var fb = face.bounds();
-          cylinders.push({
-            low: vector(fb.get_min()),
-            high: vector(fb.get_max()),
-            face: k,
-            radius: axis.get_radius(),
-            origin: vector(axis.get_origin()),
-            direction: vector(axis.get_direction()),
-            centre: vector(face.center())
-          });
+          cylinders.push(StudyReport.row([
+            "low" => vector(fb.get_min()),
+            "high" => vector(fb.get_max()),
+            "face" => k,
+            "radius" => axis.get_radius(),
+            "origin" => vector(axis.get_origin()),
+            "direction" => vector(axis.get_direction()),
+            "centre" => vector(face.center())
+          ]));
         }
         if (i == 36 && face.surfaceKind() == CadKit.SurfaceKind.Plane) {
           var fb = face.bounds();
-          planes.push({
-            face: k,
-            centre: vector(face.center()),
-            normal: vector(face.faceNormal()),
-            area: face.faceArea(),
-            low: vector(fb.get_min()),
-            high: vector(fb.get_max())
-          });
+          planes.push(StudyReport.row([
+            "face" => k,
+            "centre" => vector(face.center()),
+            "normal" => vector(face.faceNormal()),
+            "area" => face.faceArea(),
+            "low" => vector(fb.get_min()),
+            "high" => vector(fb.get_max())
+          ]));
         }
         face.close();
       }
@@ -54,37 +55,37 @@ class WristGeometryInspection {
         var edge = solid.subshape(CadKit.ShapeKind.Edge, k), eb = edge.bounds();
         if (edge.curveKind() == CadKit.CurveKind.Circle) {
           var axis = edge.edgeAxis();
-          edges.push({
-            edge: k,
-            kind: "circle",
-            origin: vector(axis.get_origin()),
-            direction: vector(axis.get_direction()),
-            radius: axis.get_radius(),
-            low: vector(eb.get_min()),
-            high: vector(eb.get_max())
-          });
-        } else if (edge.curveKind() == CadKit.CurveKind.Line) edges.push({
-          edge: k,
-          kind: "line",
-          low: vector(eb.get_min()),
-          high: vector(eb.get_max())
-        });
+          edges.push(StudyReport.row([
+            "edge" => k,
+            "kind" => "circle",
+            "origin" => vector(axis.get_origin()),
+            "direction" => vector(axis.get_direction()),
+            "radius" => axis.get_radius(),
+            "low" => vector(eb.get_min()),
+            "high" => vector(eb.get_max())
+          ]));
+        } else if (edge.curveKind() == CadKit.CurveKind.Line) edges.push(StudyReport.row([
+          "edge" => k,
+          "kind" => "line",
+          "low" => vector(eb.get_min()),
+          "high" => vector(eb.get_max())
+        ]));
         edge.close();
       }
       var mesh = solid.tessellate(0.15), id = "step-solid-" + i;
       std.fs.Files.write(directory + "/" + id + ".vertices", mesh.vertices).unwrap();
       std.fs.Files.write(directory + "/" + id + ".indices", mesh.indices).unwrap();
-      records.push({
-        solid: i,
-        low: vector(bounds.get_min()),
-        high: vector(bounds.get_max()),
-        faces: solid.subshapeCount(CadKit.ShapeKind.Face),
-        cylinders: cylinders,
-        planes: planes,
-        edges: edges,
-        vertexCount: mesh.vertexCount,
-        indexCount: mesh.indexCount
-      });
+      records.push(StudyReport.row([
+        "solid" => i,
+        "low" => vector(bounds.get_min()),
+        "high" => vector(bounds.get_max()),
+        "faces" => solid.subshapeCount(CadKit.ShapeKind.Face),
+        "cylinders" => cylinders,
+        "planes" => planes,
+        "edges" => edges,
+        "vertexCount" => mesh.vertexCount,
+        "indexCount" => mesh.indexCount
+      ]));
       var shade = 0.35 + 0.06 * (i % 7);
       parts.push({
         id: id,

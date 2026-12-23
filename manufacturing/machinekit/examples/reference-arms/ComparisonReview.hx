@@ -69,18 +69,18 @@ class ComparisonReview {
     check(maxJump < 0.1, id + " Cartesian branch jump");
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
     var world = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-    var violations:Array<Dynamic> = [];
+    var violations:Array<std.json.JsonObject> = [];
     {
       defer world.world.dispose();
       for (i in 0...samples.length) {
         var found = world.violation(samples[i]);
-        if (found != null) violations.push({
-          sample: i,
-          a: found.a,
-          b: found.b,
-          distance: found.distance,
-          required: found.required
-        });
+        if (found != null) violations.push(StudyReport.row([
+          "sample" => i,
+          "a" => found.a,
+          "b" => found.b,
+          "distance" => found.distance,
+          "required" => found.required
+        ]));
       }
     }
     var output = {
@@ -105,7 +105,7 @@ class ComparisonReview {
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
     var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
-    var entries:Array<Dynamic> = [];
+    var entries:Array<std.json.JsonObject> = [];
     for (part in scene.parts) {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices).unwrap();
@@ -113,12 +113,12 @@ class ComparisonReview {
     for (occurrence in (cast scene.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
       check(part != null, "Comparison occurrence lacks geometry");
-      entries.push({
-        id: occurrence.id,
-        stem: part.id.split("/").join("_"),
-        color: [part.red, part.green, part.blue],
-        pose: state.worldPose(occurrence.id)
-      });
+      entries.push(StudyReport.row([
+        "id" => occurrence.id,
+        "stem" => part.id.split("/").join("_"),
+        "color" => [part.red, part.green, part.blue],
+        "pose" => state.worldPose(occurrence.id)
+      ]));
     }
     std.fs.Files.writeText(stem + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
   }

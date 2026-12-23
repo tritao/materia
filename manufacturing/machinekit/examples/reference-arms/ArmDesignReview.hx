@@ -5,27 +5,31 @@ import materia.project.SceneArtifact;
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.json.JsonObject;
 import std.text.StringBuilder;
 
 /** Standalone arm diagnostics; no cell, trays, production plan or physical gripper. */
 class ArmDesignReview {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/arm-design";
-  static function pose(p:Transform3):Dynamic return {
-    x: p.x,
-    y: p.y,
-    z: p.z,
-    qx: p.qx,
-    qy: p.qy,
-    qz: p.qz,
-    qw: p.qw
-  };
-  static function wanted(p:Dynamic):Transform3 return new Transform3(p.x, p.y, p.z, p.qx, p.qy,
-    p.qz, p.qw);
-  static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):Dynamic {
+  static function pose(p:Transform3):JsonObject return StudyReport.row([
+    "x" => p.x,
+    "y" => p.y,
+    "z" => p.z,
+    "qx" => p.qx,
+    "qy" => p.qy,
+    "qz" => p.qz,
+    "qw" => p.qw
+  ]);
+  static function wanted(p:JsonObject):Transform3 {
+    function n(name:String):Float return StudyInput.number(p, name);
+    return new Transform3(n("x"), n("y"), n("z"), n("qx"), n("qy"), n("qz"), n("qw"));
+  }
+  static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):JsonObject {
     var zeros = [for (q in path)[for (_ in q) 0.0]],
       curve = new motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
         path,
@@ -35,25 +39,25 @@ class ArmDesignReview {
     try {
       review = new motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
       var clear = review.check();
-      return {
-        clear: clear,
-        queries: review.queries,
-        failedSpan: review.failedSpan,
-        witness: review.failure,
-        error: null
-      };
-    } catch (error:Exception) return {
-      clear: false,
-      error: '$error',
-      queries: review == null ? 0 : review.queries
-    };
+      return StudyReport.row([
+        "clear" => clear,
+        "queries" => review.queries,
+        "failedSpan" => review.failedSpan,
+        "witness" => review.failure,
+        "error" => null
+      ]);
+    } catch (error:Exception) return StudyReport.row([
+      "clear" => false,
+      "error" => '$error',
+      "queries" => review == null ? 0 : review.queries
+    ]);
   }
   public static function run():Void {
     var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(),
-      input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(inputText);
-    var rows:Array<Dynamic> = StudyInput.rows(input.models, "models"),
-      targets:Array<Dynamic> = StudyInput.rows(input.targets, "targets"),
-      tasks:Array<Dynamic> = StudyInput.rows(input.paths, "paths");
+      input = StudyInput.parse(inputText);
+    var rows = StudyInput.rows(input, "models"),
+      targets = StudyInput.rows(input, "targets"),
+      tasks = StudyInput.rows(input, "paths");
     var moduleHash =
       std.crypto.Sha256.digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap()),
       moduleHex = new StringBuilder();
@@ -64,14 +68,16 @@ class ArmDesignReview {
         .ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../" + name).unwrap())).toHex()
     }];
     for (row in rows) {
-      var id = '${row.id}', raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
-      if (sourceHash != '${row.sourceFingerprint}') throw "Changed standalone source: " + id;
+      var id = StudyInput.text(row, "id"),
+        raw = ComparisonProject.source(id),
+        sourceHash = ComparisonReview.fingerprint(raw);
+      if (sourceHash != row.string("sourceFingerprint")) throw "Changed standalone source: " + id;
       var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = SceneDefinitions.of(scene);
       var converted = AssemblySimulationBridge.toRobotModel(definition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
-      var limits:Array<Array<Float>> = StudyInput.table(row.limits, "limits");
+      var limits:Array<Array<Float>> = StudyInput.table(row, "limits");
       var moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];
       if (moving.length != 6) throw "Standalone arm needs six joints";
       for (i in 0...6) {
@@ -89,18 +95,18 @@ class ArmDesignReview {
           || q[i] < limits[i][0] - 1e-9 || q[i] > limits[i][1] + 1e-9) return false;
         return true;
       }
-      var probes:Array<Array<Float>> = StudyInput.table(row.probes, "probes");
-      var builder = new CollisionSceneBuilder(arm, probes[0], id, input.collisionMarginMetres);
+      var probes:Array<Array<Float>> = StudyInput.table(row, "probes");
+      var builder = new CollisionSceneBuilder(arm, probes[0], id, StudyInput.number(input, "collisionMarginMetres"));
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-      var observations:Array<Dynamic> = [],
-        queries:Array<Dynamic> = [],
-        paths:Array<Dynamic> = [],
-        wraps:Array<Dynamic> = [];
+      var observations:Array<JsonObject> = [],
+        queries:Array<JsonObject> = [],
+        paths:Array<JsonObject> = [],
+        wraps:Array<JsonObject> = [];
       var initial:Null<Array<Float>> = null;
       for (index in 0...probes.length) {
         var q = probes[index];
         if (!bounded(q)) throw "Invalid standalone probe";
-        var p = solver.forward(q), violation = clearance.violation(q), ik:Dynamic = null;
+        var p = solver.forward(q), violation = clearance.violation(q), ik:Null<JsonObject> = null;
         if (violation == null && initial == null) initial = q.copy();
         if (index % 4 == 0 && violation == null) {
           var seed = [for (i in 0...6) Math.max(limits[i][0], Math.min(limits[i][1], q[i] + 0.02 * Math.sin(i + 1)))];
@@ -108,19 +114,19 @@ class ArmDesignReview {
           if (solved == null || !bounded(solved) || PoseMath.distance(solver.forward(solved),
             p) > 1e-6 || PoseMath.angle(solver.forward(solved),
             p) > 1e-6) throw "Standalone reachable FK/IK regression: " + id + " probe " + index;
-          ik = {
-            positionError: PoseMath.distance(solver.forward(solved), p),
-            angleError: PoseMath.angle(solver.forward(solved), p)
-          };
+          ik = StudyReport.row([
+            "positionError" => PoseMath.distance(solver.forward(solved), p),
+            "angleError" => PoseMath.angle(solver.forward(solved), p)
+          ]);
         }
-        observations.push({
-          q: q,
-          tcp: pose(p),
-          clear: violation == null,
-          witness: violation,
-          jacobian: arm.tcpJacobian(q),
-          ik: ik
-        });
+        observations.push(StudyReport.row([
+          "q" => q,
+          "tcp" => pose(p),
+          "clear" => violation == null,
+          "witness" => violation,
+          "jacobian" => arm.tcpJacobian(q),
+          "ik" => ik
+        ]));
       }
       function candidates(target:Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
         var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
@@ -133,7 +139,9 @@ class ArmDesignReview {
         return options;
       }
       for (target in targets) {
-        var goal = wanted(target.pose), selected:Null<Array<Float>> = null, witness:Dynamic = null;
+        var goal = wanted(StudyInput.object(target, "pose")),
+          selected:Null<Array<Float>> = null,
+          witness:Null<ClearanceViolation> = null;
         var options = candidates(goal, null);
         for (q in options) if (bounded(q)) {
           if (PoseMath.distance(solver.forward(q),
@@ -144,19 +152,19 @@ class ArmDesignReview {
             break;
           }
         }
-        queries.push({
-          id: target.id,
-          q: selected,
-          clear: selected != null,
-          witness: witness,
-          reason: selected
+        queries.push(StudyReport.row([
+          "id" => target.field("id"),
+          "q" => selected,
+          "clear" => selected != null,
+          "witness" => witness,
+          "reason" => selected
             != null ? "clear_solution_found" : options.length == 0 ? "no_solution_found" : "no_clear_candidate_found"
-        });
+        ]));
       }
       for (task in tasks) {
-        var samples:Array<Dynamic> = StudyInput.rows(task.poses, "poses"),
+        var samples = StudyInput.rows(task, "poses"),
           path:Array<Array<Float>> = [],
-          failure:Dynamic = null,
+          failure:Null<JsonObject> = null,
           maximumJump = 0.0;
         for (index in 0...samples.length) {
           var goal = wanted(samples[index]),
@@ -177,7 +185,7 @@ class ArmDesignReview {
             break;
           }
           if (chosen == null) {
-            failure = {sample: index, reason: "No clear IK candidate found"};
+            failure = StudyReport.row(["sample" => index, "reason" => "No clear IK candidate found"]);
             break;
           }
           if (PoseMath.distance(solver.forward(chosen),
@@ -185,16 +193,18 @@ class ArmDesignReview {
           if (seed != null) for (i in 0...6) maximumJump = Math.max(maximumJump, Math.abs(chosen[i] - seed[i]));
           path.push(chosen);
         }
-        var continuous:Dynamic = failure == null ? proof(clearance, path) : {clear: false, error: null};
-        paths.push({
-          id: task.id,
-          path: path,
-          complete: failure == null,
-          failure: failure,
-          maxJointStep: maximumJump,
-          continuous: continuous,
-          scope: "Joint quintics through Cartesian knots; straight Cartesian motion between knots and timed dynamics are not certified"
-        });
+        var continuous = failure == null ? proof(clearance,
+          path) : StudyReport.row(["clear" => false, "error" => null]);
+        paths.push(StudyReport.row([
+          "id" => task.field("id"),
+          "path" => path,
+          "complete" => failure == null,
+          "failure" => failure,
+          "maxJointStep" => maximumJump,
+          "continuous" => continuous,
+          "scope"
+            => "Joint quintics through Cartesian knots; straight Cartesian motion between knots and timed dynamics are not certified"
+        ]));
       }
       for (j in 0...6) if (limits[j][1] - limits[j][0] >= 2 * Math.PI + 0.2) {
         var a = probes[0].copy(), b = a.copy();
@@ -202,14 +212,14 @@ class ArmDesignReview {
         b[j] = a[j] + 2 * Math.PI;
         var pa = solver.forward(a), pb = solver.forward(b);
         if (PoseMath.distance(pa, pb) > 1e-8 || PoseMath.angle(pa, pb) > 1e-7) throw "Joint periodicity regression";
-        wraps.push({
-          joint: j,
-          a: a[j],
-          b: b[j],
-          positionError: PoseMath.distance(pa, pb),
-          angleError: PoseMath.angle(pa, pb),
-          scope: "FK equivalence only; not a clear full-turn path or harness permission"
-        });
+        wraps.push(StudyReport.row([
+          "joint" => j,
+          "a" => a[j],
+          "b" => b[j],
+          "positionError" => PoseMath.distance(pa, pb),
+          "angleError" => PoseMath.angle(pa, pb),
+          "scope" => "FK equivalence only; not a clear full-turn path or harness permission"
+        ]));
       }
       clearance.world.dispose();
       if (initial == null) throw "No hull-clear standalone observation";
@@ -220,7 +230,7 @@ class ArmDesignReview {
       std.fs.Files.write(ROOT + "/" + id + ".mtrg", SceneArtifact.encode(scene)).unwrap();
       var result = {
         model: id,
-        collisionMarginMetres: input.collisionMarginMetres,
+        collisionMarginMetres: input.field("collisionMarginMetres"),
         sourceFingerprint: sourceHash,
         moduleSha256: moduleHex.toString(),
         dependencies: dependencies,
@@ -238,8 +248,9 @@ class ArmDesignReview {
       };
       std.fs.Files.writeText(ROOT + "/" + id + "-native.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
-      println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear
-        == true) q].length + "/" + queries.length + " target solutions; " + [for (p in paths) if (p.continuous.clear
+      println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.bool("clear")
+        == true) q].length + "/" + queries.length + " target solutions; "
+        + [for (p in paths) if (p.object("continuous")?.bool("clear")
         == true) p].length + "/" + paths.length + " continuous basic paths");
       _ = std.io.Stdio.stdout().flush();
     }

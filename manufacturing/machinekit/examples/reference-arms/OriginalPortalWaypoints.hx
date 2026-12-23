@@ -3,14 +3,21 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
 import spatialkit.Transform3;
+import std.json.JsonObject;
+
+/** The clear waypoints and the record of how they were found. */
+typedef PortalWaypoints = {
+  var points:Array<Array<Float>>;
+  var report:JsonObject;
+}
 
 /** Explicit study waypoints in front of the machine; no fixture/axis changes. */
 class OriginalPortalWaypoints {
   public static function generate(solvers:Map<String, ReferenceKinematics>,
       goals:Map<String, Array<Float>>,
       base:AssemblyFrame,
-      worlds:Array<robotkit.collision.CollisionClearance>):Dynamic {
-    var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<Dynamic> = [];
+      worlds:Array<robotkit.collision.CollisionClearance>):PortalWaypoints {
+    var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<JsonObject> = [];
     for (channel in ["A", "B"]) {
       var solver = solvers.get(channel), q = goals.get(channel);
       if (solver == null || q == null) throw "Portal waypoints need a solver and a vise approach for channel "
@@ -47,18 +54,22 @@ class OriginalPortalWaypoints {
             accepted++;
           }
         }
-        targets.push({
-          channel: channel,
-          worldFrameMetres: frame,
-          candidates: candidates.length,
-          clearInFourOpenDoorStates: accepted
-        });
+        targets.push(StudyReport.row([
+          "channel" => channel,
+          "worldFrameMetres" => frame,
+          "candidates" => candidates.length,
+          "clearInFourOpenDoorStates" => accepted
+        ]));
       }
     }
     return {
       points: points,
-      targets: targets,
-      scope: "Explicit front-entry TCP waypoints, all IK candidates checked in all four open-door holding states. Every connecting path still requires continuous review."
+      report: StudyReport.row([
+        "points" => points,
+        "targets" => targets,
+        "scope"
+          => "Explicit front-entry TCP waypoints, all IK candidates checked in all four open-door holding states. Every connecting path still requires continuous review."
+      ])
     };
   }
 }
