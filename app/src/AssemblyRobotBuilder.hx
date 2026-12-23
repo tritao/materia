@@ -32,6 +32,12 @@ import toolpathkit.motion.PrintProgramPlayer;
  * collision hulls and closures taken from the project's physical data and the scene's part objects.
  */
 class AssemblyRobotBuilder {
+  /**
+   * The simulated link to a controller that plays an axis program. Its plans hold segments as short as the program's
+   * 1 ms period, which the endpoint refuses to refill at a UART's usual 921600 baud.
+   */
+  static inline final PROGRAM_LINK_BAUD = 2000000;
+
   /** The program of `control` (or of the one implicit controller), or null when it runs none. */
   static function programOf(session:ProjectDocumentSession,
       control:Null<materia.project.SceneArtifact.SceneArtifactCellController>):Null<materia.project.SceneArtifact.SceneArtifactMission> {
@@ -475,8 +481,7 @@ class AssemblyRobotBuilder {
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.inputs = binding.virtualInputs();
-      // Four motors' jerk-limited home ramps require more than the default 921600-baud link.
-      device.baud = 2000000;
+      device.baud = PROGRAM_LINK_BAUD;
     } else if (machine != null && machine.virtualDevice == true) {
       // Each home or limit switch is read by the board beside its motor, as on the machine.
       var binding = robotkit.device.DeviceBinding.bind(converted.model,
@@ -487,7 +492,7 @@ class AssemblyRobotBuilder {
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.inputs = binding.virtualInputs();
-      if (device.actuators.length > 2) device.baud = 2000000;
+      device.baud = PROGRAM_LINK_BAUD;
     }
     if (wireJob != null || (machine != null
       && (machine.program != null || machine.pressBrake != null))) converted.model.materializeLimits(true);
