@@ -270,7 +270,9 @@ class SketchOperations {
         cornerId = point.id;
       }
     }
-    final pid:String = cornerId ?? throw "click on a corner";
+    if (cornerId == null)
+      return SketchActionResult.failure("click on a corner to " + name);
+    final pid:String = cornerId;
     var lines:Array<SketchEntity> = [];
     for (entity in draft.viewEntities())
       if (entity.pointIds().indexOf(pid) >= 0)
