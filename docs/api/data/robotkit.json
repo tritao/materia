@@ -2752,6 +2752,28 @@
      ]
     },
     {
+     "name": "HexDigits",
+     "kind": "class",
+     "file": "robotics/robotkit/core/haxe/robotkit/core/HexDigits.hx",
+     "doc": "Fixed-length hexadecimal identities: SHA-256 digests (64 digits) and controller ids (32).",
+     "fields": [
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(text:String, length:Int):Bool",
+       "static": true,
+       "doc": "Whether `text` is exactly `length` hexadecimal digits, of either case."
+      },
+      {
+       "name": "isLower",
+       "kind": "method",
+       "signature": "(text:String, length:Int):Bool",
+       "static": true,
+       "doc": "Whether `text` is exactly `length` hexadecimal digits, with no capital letters."
+      }
+     ]
+    },
+    {
      "name": "ImmutableFloatArray",
      "kind": "class",
      "file": "robotics/robotkit/core/haxe/robotkit/core/ImmutableFloatArray.hx",

@@ -1,6 +1,7 @@
 package robotkit.auth;
 
 
+import robotkit.core.HexDigits;
 import std.crypto.Sha256;
 import std.json.Json;
 import std.json.JsonObject;
@@ -13,7 +14,14 @@ class RobotAuthorization {
   final deployments:Map<String, String> = [];
   public function new(path:String) {
     if (path == null || path.length == 0) throw "robotd requires --auth=FILE";
-    var root = Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    var source = switch std.fs.Files.readText(path) {
+      case Ok(content): content;
+      case Err(error): throw new Exception('robotd: could not read authorization file $path: ${error.describe()}');
+    };
+    var root = switch Json.parse(source) {
+      case Ok(value): value.asObject();
+      case Err(error): throw new Exception('robotd: authorization file $path is not valid JSON: $error');
+    };
     if (root == null || root.int("schemaVersion") != 1) throw "Unsupported robot authorization schema version";
     keys(root, ["schemaVersion", "identities", "deployments"]);
     var identities = root.array("identities");
@@ -24,7 +32,7 @@ class RobotAuthorization {
       keys(value, ["id", "tokenSha256", "permissions"]);
       var id = text(value, "id"), digest = text(value, "tokenSha256");
       if (principals.exists(id)
-        || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(digest))
+        || !HexDigits.isLower(digest, 64))
         throw "Invalid or duplicate authorization identity";
       var raw = value.array("permissions");
       if (raw == null) throw "Authorization permissions must be an array";

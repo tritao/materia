@@ -29,6 +29,7 @@ class CorePackageTests {
   static function main():Void {
     HydraulicModelTests.run();
     LimitInputsTests.run();
+    HexDigitsTests.run();
     var published = Int64.ofInt(0), count = 0;
     var bus = new robotkit.control.CellSignalBus([
       new robotkit.control.CellSignalBus.CellSignalWire("ready", "robot", "machine", "ready-input")
