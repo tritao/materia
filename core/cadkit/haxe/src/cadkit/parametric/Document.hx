@@ -471,7 +471,7 @@ import std.json.JsonValue;
    */
   public function nameFeature(feature:Feature, name:String):Void DocumentRecompute.nameFeature(this, feature, name);
 
-  public function add<T:Feature>(feature:T):T {
+  @:borrowed public function add<T:Feature>(feature:T):T {
     ensureOpen();
     if (feature.document != null) throw new ParametricError("feature is already attached to a document");
     if (rollbackIndex >= 0) throw new ParametricError("roll the timeline forward before adding features");

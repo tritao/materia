@@ -136,7 +136,7 @@ class ReplicationContactCad {
       box:materia.casting.Box3,
       layer:Part,
       parts:Array<Part>):Null<String> {
-    function own(part:Part):Part {
+    @:borrowed function own(part:Part):Part {
       parts.push(part);
       return part;
     }
@@ -163,7 +163,7 @@ class ReplicationContactCad {
       var ray = own(Part.cylinderSpan(radius,
         -travel,
         hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
-      @:borrowed var placed = own(PosedParts.moved(ray, hole.frame));
+      var placed = own(PosedParts.moved(ray, hole.frame));
       var common = placed.shape.common(layer.shape);
       var intersects:Bool;
       {

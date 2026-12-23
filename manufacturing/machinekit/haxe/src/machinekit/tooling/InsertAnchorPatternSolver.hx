@@ -241,7 +241,7 @@ class InsertAnchorPatternSolver {
         true;
       case Casting(body, pose, _):
         var owned:Array<Part> = [], accepted = true, bolts = new PosedParts();
-        function keep(part:Part):Part {
+        @:borrowed function keep(part:Part):Part {
           owned.push(part);
           return part;
         }
@@ -274,8 +274,7 @@ class InsertAnchorPatternSolver {
             }
           }
           // Only the volume, bounds and distance of these results are read, never their operation history: the cached boolean serves them.
-          @:borrowed var exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior,
-            cadkit.modeling.Mode.Subtract));
+          var exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, cadkit.modeling.Mode.Subtract));
           if (keep(exposed.combineKept(bulk, cadkit.modeling.Mode.Subtract)).volume() > 1e-6) {
             accepted = false;
           }

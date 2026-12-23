@@ -47,11 +47,12 @@ private class Client {
     Expect.that((result?.field("content")?.at(0)?.field("text")?.asText() ?? "").startsWith('$code: '));
   }
 
-  /** Checks that the arguments never reach the command. */
-  public function invalid(name:String, args:String):Void {
+  /** Checks that the arguments never reach the command, and returns why. */
+  public function invalid(name:String, args:String):String {
     final response = call(name, args);
     Expect.that(response.field("result") == null);
     Expect.equal(response.field("error")?.field("code")?.toString() ?? "", "-32602");
+    return response.field("error")?.field("message")?.asText() ?? "";
   }
 }
 
@@ -156,6 +157,36 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   client.invalid("cad.set_parameter", '{"name":"","value":1}');
   client.invalid("cad.export_step", '{"path":"box.txt"}');
   Expect.equal(cad.inspectDocument().unwrap().features.length, 1);
+}
+
+@:test function unknownArgumentsNeverReachTheCommand():Void {
+  final cad = new CadCommandHandler();
+  defer cad.dispose();
+  final client = new Client(cadCommands(cad));
+  client.invalid("cad.new_document", '{"unit":"mm"}');
+  Expect.equal(cadCode(cad.inspectDocument()), "no_document");
+  _ = cad.newDocument().unwrap();
+  // The label is optional, so only its misspelt name is wrong.
+  final mistyped = client.invalid("cad.add_box", '{"x":20,"y":30,"z":10,"lable":"Base"}');
+  Expect.that(mistyped.contains('Unknown argument "lable"'));
+  Expect.equal(cad.inspectDocument().unwrap().features.length, 0);
+  _ = client.answer("cad.add_box", '{"x":20,"y":30,"z":10,"label":"Base"}');
+  Expect.equal(cad.inspectDocument().unwrap().features.length, 1);
+
+  final assembly = new AssemblyCommandHandler();
+  _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
+  final nested = new Client(assemblyCommands(assembly));
+  _ = nested.invalid("assembly.set_occurrence",
+    '{"occurrence":"plate","component":"plate","pose":{"x":0,"y":0,"z":0,"yaw":1}}');
+  Expect.equal(assembly.listOccurrences().unwrap().occurrences.length, 0);
+}
+
+@:test function schemasGiveLiteralDefaults():Void {
+  final cad = new CadCommandHandler();
+  defer cad.dispose();
+  final box = cadCommands(cad).find(command -> command.name == "cad.add_box");
+  if (box == null) throw new Exception("There is no cad.add_box");
+  Expect.equal(box.inputSchema.field("properties")?.field("label")?.field("default")?.asText() ?? "", "Box");
 }
 
 /** A grounded plate and a block, each with a connector `face`, the block's 5 below its origin. */

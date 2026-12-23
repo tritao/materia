@@ -55,7 +55,7 @@ class CastingFillAnalysis {
       || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) return 0;
     var scope = new cadkit.modeling.Scope();
     defer scope.close();
-    function faces(part:Model):Model {
+    @:borrowed function faces(part:Model):Model {
       var shapes:Array<cadkit.Shape> = [];
       for (index in 0
         ...part.shape.subshapeCount(CadKit.ShapeKind.Face))
@@ -63,7 +63,7 @@ class CastingFillAnalysis {
           index))).shape);
       return scope.own(new Model(cadkit.Shape.compound(shapes)));
     }
-    @:borrowed var left = faces(a), right = faces(b);
+    var left = faces(a), right = faces(b);
     var common = scope.own(new Model(left.shape.common(right.shape))), area = common.shape.area();
     return area;
   }

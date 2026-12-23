@@ -58,8 +58,8 @@ jobs:
           git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml
       # Guards against a native handle that is created and never disposed of, in the kits' library sources: dispose of it with
-      # `defer`, or mark the member that returns a handle its caller does not own `@:borrowed`. core/projectkit holds no handles.
+      # `defer`, or mark the member or local function that returns a handle its caller does not own `@:borrowed`.
       - run: |
-          git ls-files -z -- 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
-              ':!core/projectkit/*' ':!*/tests/*' ':!*/examples/*' \
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
+              ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable --no-server --workspace materia.workspace.toml

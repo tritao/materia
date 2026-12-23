@@ -32,7 +32,7 @@ class PlanarContactCad {
     materia.assembly.AssemblyCodec.validateFrame(supportFrame);
     materia.assembly.AssemblyCodec.validateFrame(targetFrame);
     var shapes:Array<Shape> = [];
-    function own(shape:Shape):Shape {
+    @:borrowed function own(shape:Shape):Shape {
       shapes.push(shape);
       return shape;
     }
@@ -41,7 +41,7 @@ class PlanarContactCad {
       return {status: status, message: message, areas: areas};
     }
     try {
-      @:borrowed var actual = boundary(support, supportFrame, shapes), wanted = boundary(target, targetFrame, shapes);
+      var actual = boundary(support, supportFrame, shapes), wanted = boundary(target, targetFrame, shapes);
       if (actual == null) return finish(ToolingCheckStatus.Fail,
         "Supporting reference is not an actual planar stock boundary.",
         NotEvaluated);
@@ -56,11 +56,11 @@ class PlanarContactCad {
         || Math.abs(delta.dot(normal)) > FRAME_MM) return finish(ToolingCheckStatus.Unsupported,
         "Exact coverage requires coincident nominal planes; tolerance-aware projection or a varying layer is not implemented.",
         NotEvaluated);
-      @:borrowed var overlap = own(support.shape.common(target.shape));
+      var overlap = own(support.shape.common(target.shape));
       if (overlap.subshapeCount(CadKit.ShapeKind.Solid) > 0) return finish(ToolingCheckStatus.Fail,
         "Supporting stock overlaps the target material instead of touching its boundary.",
         NotEvaluated);
-      @:borrowed var missing = own(wanted.planarCut(actual));
+      var missing = own(wanted.planarCut(actual));
       var area = wanted.area(), uncovered = missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? missing.area() : 0;
       return missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? finish(ToolingCheckStatus.Fail,
         "Support leaves required contact area uncovered: " + uncovered + " mm2.",
@@ -73,7 +73,7 @@ class PlanarContactCad {
     }
   }
 
-  static function boundary(part:Part, frame:AssemblyFrame, owned:Array<Shape>):Null<Shape> {
+  @:borrowed static function boundary(part:Part, frame:AssemblyFrame, owned:Array<Shape>):Null<Shape> {
     var normal = axis(frame), origin = new Vector(frame.x, frame.y, frame.z), result:Null<Shape> = null;
     for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = part.shape.subshape(CadKit.ShapeKind.Face, index);

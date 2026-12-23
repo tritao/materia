@@ -198,7 +198,7 @@ class InsertAnchorHardware {
     var occupied = C.occupiedHoleIds(spec.anchorage);
     if (occupied.length == 0) return;
     var shapes:Map<String, cadkit.modeling.Part> = [];
-    function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
+    @:borrowed function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
       var cached = shapes.get(hole.id);
       if (cached != null) return cached;
       var shape = machinekit.component.Solids.building([], owned -> {
@@ -223,7 +223,7 @@ class InsertAnchorHardware {
       var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
       for (other in spec.holes) if (other.id != id) {
         var minimum = requiredHoleLigament(hole, other);
-        @:borrowed var first = envelope(hole), second = envelope(other);
+        var first = envelope(hole), second = envelope(other);
         var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
         var a = firstBounds.get_min(), b = firstBounds.get_max();
         var c = secondBounds.get_min(), d = secondBounds.get_max();

@@ -24,7 +24,7 @@ class WallLayers {
   }
 
   /** Temporarily expose the cut host when BIM replaces its opening graph. */
-  internal static function detach(model:BimDocument, wall:Element):Null<ToolCollectionFeature> {
+  @:borrowed internal static function detach(model:BimDocument, wall:Element):Null<ToolCollectionFeature> {
     final stack = (cast ToolCollectionFeature:Class<ToolCollectionFeature>).downcast(wall.output);
     if (stack == null) return null;
     final first = cast(stack.tools[0], BooleanFeature);
