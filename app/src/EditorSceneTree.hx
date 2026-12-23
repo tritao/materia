@@ -468,22 +468,16 @@ import materia.assembly.AssemblyDefinition;
     var group = partsOf.get(scene.selectedId);
     return group == null ? "" : group;
   }
-  public function rootCount():Int {
+  /** A domain's hierarchy supplies its own root rows; any other scene lists everything under its Scene row. */
+  function rootKeys():Array<String> {
+    if (provider == null) return ["scene"];
     var top = visibleChildren("scene");
-    return top.length > 0 ? top.length : 1;
+    return top.length > 0 ? top : ["scene"];
   }
-  public function rootRange(start:Int, count:Int):Array<TreeRootMetadata> {
-    var top = visibleChildren("scene");
-    if (top.length == 0) return start <= 0 && count > 0 ? [new TreeRootMetadata("scene", false)] : [];
-    var clampedStart = start < 0 ? 0 : start;
-    var end = (Math.min(top.length, clampedStart + count)).toInt();
-    var out:Array<TreeRootMetadata> = [];
-    for (i in clampedStart...end) {
-      var key = top[i];
-      out.push(new TreeRootMetadata(key, visibleChildren(key).length > 0));
-    }
-    return out;
-  }
+  public function rootCount():Int return rootKeys().length;
+  public function rootRange(start:Int, count:Int):Array<TreeRootMetadata>
+    return [for (key in rootKeys().slice(Math.max(start, 0).toInt(), Math.max(start + count, 0).toInt()))
+      new TreeRootMetadata(key, visibleChildren(key).length > 0)];
   public function childCount(parentKey:String):Int {
     return visibleChildren(parentKey).length;
   }
