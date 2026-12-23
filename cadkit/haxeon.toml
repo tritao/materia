@@ -17,7 +17,7 @@ projectkit = { path = "../projectkit" }
 spatialkit = { path = "../spatialkit" }
 
 [native]
-cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists.txt", "core/CMakeLists.txt", "core/include/cadkit.h", "core/src/cadkit.cpp", "core/src/handle.hpp", "core/src/sketch2d.cpp", "core/src/sketch2d.hpp", "core/src/sketch_edge.hpp", "core/src/sketch_offset.cpp", "core/src/sketch_regions.cpp"], library = "cadkit-core", source = "native" }
+cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists.txt", "core/CMakeLists.txt", "core/include/cadkit.h", "core/src/cadkit.cpp", "core/src/handle.hpp", "core/src/naming_adapters.hpp", "core/src/sketch2d.cpp", "core/src/sketch2d.hpp", "core/src/sketch_edge.hpp", "core/src/sketch_offset.cpp", "core/src/sketch_regions.cpp"], library = "cadkit-core", source = "native" }
 
 [ffi]
 interfaces = ["haxe/abi/CadKit.hxi"]

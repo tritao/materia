@@ -222,6 +222,17 @@ int main() {
     cad_shape shell=0; ok(cad_shell(box,removed,1,-1,&shell)); keep(shell); valid(shell);
     ok(cad_shape_volume(shell,&volume)); near(volume,1000-8*8*9);
     cad_shape projected=0; ok(cad_project(loft_wires[1].shape,disk,{0,0,-1},&projected)); keep(projected); valid(projected);
+    // Tilt the top about x = 0. Check the wedge volume, history and rejection of an invalid pull.
+    cad_operation taper=0;
+    ok(cad_draft_operation(box,top,{1,0,0},0,std::atan(0.1),&taper));
+    uint32_t tapered_count=0; ok(cad_operation_history_count(taper,CAD_HISTORY_GENERATED,&tapered_count));
+    check(tapered_count>0);
+    cad_shape tapered=0; ok(cad_operation_result_shape(taper,&tapered)); keep(tapered);
+    cad_operation_destroy(taper); valid(tapered);
+    ok(cad_shape_volume(tapered,&volume)); near(volume,950);
+    check(cad_draft_operation(box,top,{0,0,1},0,0.1,&taper)==CAD_ERROR_INVALID_ARGUMENT && taper==0);
+    check(cad_draft_operation(box,top,{1,0,0},0,0,&taper)==CAD_ERROR_INVALID_ARGUMENT && taper==0);
+    check(cad_draft_operation(box,disk,{1,0,0},0,0.1,&taper)==CAD_ERROR_INVALID_ARGUMENT && taper==0);
     // History owns its result independently of caller-owned handles.
     cad_operation operation=0;
     ok(cad_loft_operation(loft_wires,2,1,0,&operation));

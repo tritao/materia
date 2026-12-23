@@ -6,6 +6,7 @@
 
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
+#include <BRepOffsetAPI_DraftAngle.hxx>
 #include <BRepOffsetAPI_MakeOffset.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
@@ -147,6 +148,19 @@ inline ElementMapPtr offset_names(const NamedShape& wire, BRepOffsetAPI_MakeOffs
         return result;
     };
     return propagate({wire}, &history, offset.Shape());
+}
+
+// OCCT reports tapered faces as generated and re-trimmed neighbours as modified.
+inline ElementMapPtr draft_names(const NamedShape& solid, BRepOffsetAPI_DraftAngle& draft) {
+    LambdaHistory history;
+    history.on_modified = [&](const TopoDS_Shape& shape) { return shapes_of(draft.Modified(shape)); };
+    history.on_generated = [&](const TopoDS_Shape& shape, std::size_t) {
+        Generated result;
+        for (const auto& target : shapes_of(draft.Generated(shape)))
+            if (target.ShapeType() == TopAbs_FACE) result.emplace_back(target, "draft");
+        return result;
+    };
+    return propagate({solid}, &history, draft.Shape());
 }
 
 // Shell: kept faces keep their names; each face's offset copy is `inner(face)`.

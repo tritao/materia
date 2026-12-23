@@ -10,6 +10,7 @@ import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.PolylineFeature;
 import cadkit.parametric.features.ProjectFeature;
 import cadkit.parametric.features.ShellFeature;
+import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.threads.ThreadSpec;
@@ -25,6 +26,7 @@ class ModelingFeatureTypes {
     new SweepCodec(),
     new OffsetCodec(),
     new ShellCodec(),
+    new DraftCodec(),
     new ProjectCodec(),
     new GridCodec(),
     new LinearPatternCodec(),
@@ -117,6 +119,27 @@ private class OffsetCodec extends ModelingCodec {
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new OffsetFeature(context.feature(context.integer(data, "source")), context.number(data, "distance"));
+}
+
+private class DraftCodec extends ModelingCodec {
+  public function new() super();
+
+  override public function type():String return "draft";
+
+  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+    final value:DraftFeature = cast feature;
+    return {
+      source: context.featureId(value.source),
+      selection: context.encodeSelection(value.selection),
+      pull: context.encodeVector(value.pull),
+      offset: value.offset.value,
+      angle: value.angle.value
+    };
+  }
+
+  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+    return new DraftFeature(context.feature(context.integer(data, "source")), context.decodeSelection(context.field(data, "selection")),
+      context.decodeVector(context.field(data, "pull")), context.number(data, "offset"), context.number(data, "angle"));
 }
 
 private class ShellCodec extends ModelingCodec {

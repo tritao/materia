@@ -4921,6 +4921,35 @@ extern "C" CADKIT_API cad_result cad_shell(cad_shape solid, const cad_shape_ref*
 extern "C" CADKIT_API cad_result cad_shell_operation(cad_shape solid, const cad_shape_ref* faces, uint32_t count, double thickness, cad_operation* output) {
     return do_cad_shell(solid, faces, count, thickness, nullptr, output);
 }
+extern "C" CADKIT_API cad_result cad_draft_operation(cad_shape solid, cad_shape face, cad_vec3 pull,
+                                                     double offset, double angle, cad_operation* output) {
+    naming::ElementMapPtr names;
+    return model_record(nullptr, output, [&](OperationData* record) -> TopoDS_Shape {
+        require_model(std::isfinite(offset) && std::isfinite(angle) && std::abs(angle) > 1e-10
+                      && std::abs(angle) < std::acos(0.0), "draft needs a finite offset and a nonzero angle below 90 degrees");
+        const auto source = model_shape(solid);
+        const auto picked = model_shape(face);
+        require_model(source.ShapeType() == TopAbs_SOLID, "draft requires one solid");
+        NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> members;
+        TopExp::MapShapes(source, TopAbs_FACE, members);
+        require_model(picked.ShapeType() == TopAbs_FACE && members.Contains(picked), "draft face must belong to solid");
+        const auto wall = TopoDS::Face(picked);
+        const auto direction = model_direction(pull);
+        BRepAdaptor_Surface surface(wall);
+        require_model(surface.GetType() == GeomAbs_Plane, "select a planar wall for draft");
+        require_model(std::abs(direction.Dot(surface.Plane().Axis().Direction())) < 1e-8,
+                      "pull direction must lie along the wall");
+        const gp_Pln neutral(gp_Pnt(direction.XYZ() * offset), direction);
+        BRepOffsetAPI_DraftAngle draft(source);
+        draft.Add(wall, direction, angle, neutral);
+        require_model(draft.AddDone(), "cannot taper the selected wall");
+        draft.Build();
+        require_model(draft.IsDone(), "draft failed to rebuild the solid");
+        collect_operation_history(draft, source, nullptr, *record);
+        names = naming::draft_names(model_named(solid), draft);
+        return draft.Shape();
+    }, &names);
+}
 extern "C" CADKIT_API cad_result cad_project(cad_shape curve, cad_shape target, cad_vec3 direction, cad_shape* output) {
     return model_output(output, [&]() -> TopoDS_Shape {
         auto source = model_shape(curve);

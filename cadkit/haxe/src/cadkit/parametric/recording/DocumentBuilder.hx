@@ -26,6 +26,7 @@ import cadkit.parametric.features.PolylineFeature;
 import cadkit.parametric.features.ProjectFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.ShellFeature;
+import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.ElementReference;
@@ -997,6 +998,14 @@ class DocumentBuilder {
     check();
     var feature = document.add(new OffsetFeature(source, distance.number()));
     bind(distance, feature, "offset.distance");
+    return feature;
+  }
+
+  public function draft(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Dimension, angle:Dimension):DraftFeature {
+    check();
+    var feature = document.add(new DraftFeature(source, selection, pull, offset.number(), angle.number()));
+    bind(offset, feature, "draft.offset");
+    bind(angle, feature, "draft.angle");
     return feature;
   }
 

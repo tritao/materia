@@ -259,6 +259,10 @@ CADKIT_API cad_result cad_shell(cad_shape solid,
 CADKIT_API cad_result cad_shell_operation(cad_shape solid,
     const cad_shape_ref* faces CADKIT_HXI_IN_ARRAY(face_count), uint32_t face_count,
     double thickness, cad_operation* out_operation CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* Taper a planar face about a neutral plane normal to pull, at a signed offset from the origin.
+ * A positive angle (radians) removes material on the positive side of the plane. */
+CADKIT_API cad_result cad_draft_operation(cad_shape solid, cad_shape face, cad_vec3 pull,
+    double offset, double angle, cad_operation* out_operation CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 /* Directional projection of an edge/wire onto a target shape. */
 CADKIT_API cad_result cad_project(cad_shape curve, cad_shape target, cad_vec3 direction,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
