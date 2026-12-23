@@ -255,10 +255,14 @@ import nativekit.scene.Transaction;
       for (item in owner.objects) if (!retained.exists(item.id)) {
         var runtime = owner.bridge.runtime(item.id);
         if (runtime == null) throw "Missing runtime scene node: " + item.id;
-        // Runtime part nodes are children the scene does not destroy with their parent.
+        // The scene refuses to destroy a node with live children, so everything under this one goes too.
         for (part in owner.runtimePartNodes(item.id)) {
           prepared.transaction.destroyNode(part);
           prepared.nodeEntries.remove(SceneBridge.nodeKey(part));
+        }
+        for (node in owner.workerVisualNodes(item.id)) {
+          prepared.transaction.destroyNode(node);
+          prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
         }
         for (node in owner.presentation.threads.nodesFor(item.id)) {
           prepared.transaction.destroyNode(node);

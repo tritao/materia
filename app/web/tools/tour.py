@@ -293,6 +293,67 @@ def documents(editor):
         shutil.rmtree(downloads, ignore_errors=True)
 
 
+# What each document has, in the order app.workbench.BuiltinWorkbenches registers them.
+BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation"]
+
+
+def run_typed(editor, command):
+    """Runs a command as a user does without the mouse: open the palette, type the command's id, press Enter."""
+    editor.key("k", "KeyK", 75, modifiers=2)
+    editor.widget(editor.report(), role="textbox", label="Search commands")
+    editor.type_text(command)
+    editor.key("Enter", "Enter", 13, text="\r")
+    editor.settle()
+
+
+def active_workbenches(report):
+    return [bench["id"] for bench in report["workbenches"] if bench["active"]]
+
+
+def console_errors(lines):
+    """Exceptions, console errors and failures the editor recorded itself (app.MainWeb.record)."""
+    return [line for line in lines if line.startswith(("[exception]", "[error]")) or "] materia: " in line]
+
+
+def workbenches(editor):
+    """The built-in workbenches, each turned off and on, and commands typed into the palette."""
+    print("workbenches")
+    mark = len(editor.page.console)
+    editor.click(role="button", label="Empty scene")
+    scene = editor.report()
+    check([bench["id"] for bench in scene["workbenches"]] == BUILTIN_WORKBENCHES,
+          f"a scene has the workbenches {', '.join(BUILTIN_WORKBENCHES)}")
+    for bench in scene["workbenches"]:
+        check(bench["active"] and bench["commands"] > 0 and not bench["unregistered"],
+              f"{bench['title']} is on and its {bench['commands']} commands are registered")
+
+    print("turning workbenches off and on")
+    for index, bench in enumerate(BUILTIN_WORKBENCHES):
+        others = [other for other in BUILTIN_WORKBENCHES if other != bench]
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        off = editor.report()
+        check(active_workbenches(off) == others, f"{bench} turns off and leaves the others on")
+        check(not any(entry["unregistered"] for entry in off["workbenches"]), "with every command still registered")
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        check(active_workbenches(editor.report()) == BUILTIN_WORKBENCHES, "and turns on again")
+
+    print("typed commands")
+    run_typed(editor, "scene.create-worker")
+    added = editor.report()
+    check([entry["type"] for entry in added["objects"]] == ["human-worker"], "typing scene.create-worker adds a worker")
+    run_typed(editor, "editor.undo")
+    check(len(editor.report()["objects"]) == 0, "typing editor.undo takes it back")
+    run_typed(editor, "editor.mode.simulate")
+    check(editor.report()["mode"] == "simulate", "typing editor.mode.simulate switches to Simulate mode")
+    run_typed(editor, "editor.mode.design")
+    check(editor.report()["mode"] == "design", "and editor.mode.design switches back")
+
+    errors = console_errors(editor.page.console[mark:])
+    check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
+
+
 def persistence(editor):
     """The editor's files (settings, workspace, documents) outlive the page: reload it and look for them."""
     print("files across a reload")
@@ -341,6 +402,7 @@ def main():
             tour(editor)
             documents(editor)
             persistence(editor)
+            workbenches(editor)
     except TourFailure as error:
         failure = str(error)
     if options.screenshot:

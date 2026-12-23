@@ -3271,6 +3271,12 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function hasWorkerVisual(id:String):Bool return workerVisuals.exists(id);
 
+  /** The character nodes under worker `id`, which go with it when it is removed. */
+  public function workerVisualNodes(id:String):Array<NodeId> {
+    var visual = workerVisuals.get(id);
+    return visual == null ? [] : visual.nodes();
+  }
+
   public function setWorkerVisualsVisible(visible:Bool):Void {
     if (workerVisuals.iterator().hasNext() == false) return;
     var transaction = scene.beginTransaction();
