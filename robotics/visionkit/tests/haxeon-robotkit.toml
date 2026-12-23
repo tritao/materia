@@ -1,7 +1,7 @@
 version = 1
 entry = "tests.VisionKitRobotKitTests"
 sourceRoots = ["robotkit-src"]
-outputDir = "build-robotkit"
+outputDir = "build/robotkit"
 
 [package]
 name = "visionkit-robotkit-tests"

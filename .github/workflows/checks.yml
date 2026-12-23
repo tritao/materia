@@ -96,9 +96,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
+      # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
+      - name: Cache VisionKit's OpenCV
+        id: visionkit-opencv
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/visionkit/native/cmake/OpenCV.cmake') }}
       - name: Check out lightweight native submodules
         run: |
           git submodule update --init --depth 1 \
@@ -121,13 +128,13 @@ jobs:
             sim/simkit/vendor/mujoco-deps/tinyxml2 \
             haxeon
           git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
-          git -C haxeon submodule update --init --depth 1 vendor/nativekit
+          git -C haxeon submodule update --init --depth 1 vendor/nativekit packages/animation/native/vendor/stb
           git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
       - name: Install build tools and native dependencies
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev zlib1g-dev
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
       - name: Build and test trajectorykit
         run: |
@@ -210,6 +217,7 @@ jobs:
           ctest --test-dir build/ci/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
         run: |
+          # sensor_wire_haxe needs a built Haxeon; haxe-unit runs that check as the sensorkit-wire-vectors project.
           # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S robotics/sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -219,6 +227,21 @@ jobs:
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
             -R '^sensor_(core|wire|wire_codegen|stream|sim)$'
+      - name: Build VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cmake -S robotics/visionkit/native -B build/ci/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci/visionkit-opencv --target vk_opencv_build
+          mv build/ci/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      - name: Build and test visionkit
+        run: |
+          cmake -S robotics/visionkit/native -B build/ci/visionkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/ci/visionkit --parallel "$(nproc)"
+          ctest --test-dir build/ci/visionkit --output-on-failure --parallel "$(nproc)"
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats
@@ -231,8 +254,9 @@ jobs:
       matrix:
         include:
           - shard: core
-            apt_packages: ninja-build ccache libeigen3-dev
+            apt_packages: ninja-build ccache libeigen3-dev zlib1g-dev
             submodules: >-
+              haxeon
               core/collisionkit/native/vendor/coal
               core/collisionkit/native/vendor/v-hacd
               robotics/robotkit/vendor/mcap
@@ -278,7 +302,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -305,11 +329,21 @@ jobs:
           key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
+      # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
+      - name: Cache VisionKit's OpenCV
+        id: visionkit-opencv
+        if: matrix.shard == 'core'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/visionkit/native/cmake/OpenCV.cmake') }}
       - name: Check out native submodules (${{ matrix.shard }})
         run: |
           set -euo pipefail
           git submodule update --init --depth 1 ${{ matrix.submodules }}
-          if [ "${{ matrix.shard }}" = "motion" ]; then
+          if [ "${{ matrix.shard }}" = "core" ]; then
+            git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/stb
+          elif [ "${{ matrix.shard }}" = "motion" ]; then
             git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ] || [ "${{ matrix.shard }}" = "mujoco" ]; then
             git -C haxeon submodule update --init --depth 1 vendor/nativekit
@@ -373,6 +407,27 @@ jobs:
             -DRK_BUILD_TESTS=ON
           cmake --build build/ci-asan/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
+      - name: Build VisionKit's OpenCV
+        if: matrix.shard == 'core' && steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cmake -S robotics/visionkit/native -B build/ci-asan/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci-asan/visionkit-opencv --target vk_opencv_build
+          mv build/ci-asan/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      - name: Build and test visionkit (ASan+UBSan)
+        if: matrix.shard == 'core'
+        run: |
+          # OpenCV itself is the same uninstrumented release build that native-ctest links.
+          cmake -S robotics/visionkit/native -B build/ci-asan/visionkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS"
+          cmake --build build/ci-asan/visionkit --parallel "$(nproc)"
+          ctest --test-dir build/ci-asan/visionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test motionkit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
@@ -510,6 +565,7 @@ jobs:
         run: |
           set -euo pipefail
           manifests=(
+            app/tests/performance/haxeon.toml
             aec/archkit/benchmarks/haxeon.toml
             aec/archkit/examples/haxeon.toml
             aec/archkit/ifc/haxeon.toml
@@ -545,4 +601,4 @@ jobs:
       - name: Run pure-Haxe test suites
         run: >-
           haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
-          --exclude-tag native,cadkit,mujoco,opencv,peer --jobs 4
+          --exclude-tag native,cadkit,mujoco,opencv,peer,web --jobs 4

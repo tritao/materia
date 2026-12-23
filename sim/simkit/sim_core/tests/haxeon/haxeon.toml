@@ -1,5 +1,5 @@
 version = 1
-entry = "SimBindingRuntime"
+entry = "SimBindingTests"
 sourceRoots = ["."]
 outputDir = "build"
 
@@ -10,3 +10,6 @@ name = "simkit-core-binding-tests"
 scenekit = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
+
+[native]
+cmake = { target = "simkit_core_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core"], source = "native" }

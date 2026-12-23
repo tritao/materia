@@ -305,6 +305,11 @@ name = "machinekit-authoring"
 tags = ["cadkit"]
 
 [[projects]]
+path = "manufacturing/machinekit/tests/authoring-scale/haxeon.toml"
+name = "machinekit-authoring-scale"
+tags = ["cadkit"]
+
+[[projects]]
 path = "manufacturing/machinekit/tests/haxeon.toml"
 name = "machinekit"
 tags = ["cadkit"]
@@ -346,6 +351,12 @@ path = "robotics/processkit/tests/moonraker/haxeon.toml"
 name = "processkit-moonraker"
 tags = ["native"]
 
+# Compiles the Moonraker client that the browser build uses; there is nothing to test when it runs on the host.
+[[projects]]
+path = "robotics/processkit/tests/moonraker/web/haxeon.toml"
+name = "processkit-moonraker-web"
+tags = ["native", "web"]
+
 [[projects]]
 path = "core/projectkit/authoring/tests/haxeon.toml"
 name = "projectkit-authoring"
@@ -357,6 +368,10 @@ name = "projectkit"
 [[projects]]
 path = "robotics/sensorkit/tests/haxeon.toml"
 name = "sensorkit"
+
+[[projects]]
+path = "robotics/sensorkit/sensor_io/tests/haxe/haxeon.toml"
+name = "sensorkit-wire-vectors"
 
 [[projects]]
 path = "tools/mcp/tests/haxeon.toml"
@@ -375,6 +390,11 @@ tags = ["native"]
 [[projects]]
 path = "robotics/robotkit/tests/haxeon.toml"
 name = "robotkit"
+tags = ["native"]
+
+[[projects]]
+path = "robotics/robotkit/tests/spike/haxeon.toml"
+name = "robotkit-sensorkit-camera"
 tags = ["native"]
 
 [[projects]]
@@ -429,6 +449,21 @@ name = "visionkit"
 tags = ["opencv"]
 
 [[projects]]
+path = "robotics/visionkit/tests/haxeon-robotkit.toml"
+name = "visionkit-robotkit"
+tags = ["opencv", "native"]
+
+[[projects]]
+path = "sim/simkit/sim_core/tests/haxeon/haxeon.toml"
+name = "simkit-core"
+tags = ["native"]
+
+[[projects]]
+path = "sim/simkit/sim_mujoco/tests/haxeon/haxeon.toml"
+name = "simkit-mujoco"
+tags = ["mujoco"]
+
+[[projects]]
 path = "robotics/robotkit/tests/mujoco/haxeon.toml"
 name = "robotkit-mujoco"
 tags = ["mujoco"]
@@ -443,6 +478,13 @@ path = "app/tests/haxeon.toml"
 name = "app"
 tags = ["cadkit"]
 shards = 4
+
+# Long simulations of the example projects, whose sources it compiles from disk, so its results are never cached.
+[[projects]]
+path = "app/tests/project-source/haxeon.toml"
+name = "app-project-source"
+tags = ["cadkit", "mujoco"]
+cache = false
 
 [[projects]]
 path = "core/kinematicskit/tests/haxeon.toml"
@@ -461,6 +503,12 @@ tags = ["native"]
 [[projects]]
 path = "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml"
 name = "scenekit-gizmo"
+
+# Renders in a window, so it needs a display and a GPU.
+[[projects]]
+path = "core/scenekit/scene_render/tests/depth/haxeon.toml"
+name = "scenekit-depth"
+tags = ["native", "display"]
 
 [[projects]]
 path = "core/cadkit/haxe/tests/haxeon.toml"

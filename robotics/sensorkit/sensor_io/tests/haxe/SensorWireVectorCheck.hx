@@ -8,10 +8,10 @@ import std.Int64;
 import std.bytes.Bytes;
 import std.wire.MessagePackFrame;
 
-/** Generated interop check. Takes the path of the generated vectors; `run_vectors.sh` passes it. */
+/** Generated interop check of the Haxe records against the wire vectors the C++ tests read. */
 class SensorWireVectorCheck {
   static function main():Void {
-    var expected = readVectors(std.process.Environment.arguments()[0]);
+    var expected = readVectors(Embed.text("../fixtures/sensor_wire_vectors.tsv"));
     var packed = new PackedFrameMessage();
     packed.schemaVersion = 1;
     packed.messageType = MessageType.cameraFrame;
@@ -92,9 +92,9 @@ class SensorWireVectorCheck {
     println("Sensor wire vectors passed");
   }
 
-  static function readVectors(path:String):Map<String, Bytes> {
+  static function readVectors(vectors:String):Map<String, Bytes> {
     var result:Map<String, Bytes> = [];
-    for (line in std.fs.Files.readText(path).unwrap().split("\n")) {
+    for (line in vectors.split("\n")) {
       var text = line.trim();
       if (text == "" || text.startsWith("#")) continue;
       var pair = text.split("\t");

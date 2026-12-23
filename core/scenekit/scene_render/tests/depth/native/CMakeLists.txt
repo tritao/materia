@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.21)
+project(scene_depth_tests_native LANGUAGES C CXX)
+if(NOT DEFINED HAXEON_NATIVE_OUTPUT_DIR OR HAXEON_NATIVE_OUTPUT_DIR STREQUAL "")
+    set(HAXEON_NATIVE_OUTPUT_DIR "${CMAKE_BINARY_DIR}/native")
+endif()
+file(MAKE_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")
+if(NOT DEFINED MATERIA_ROOT)
+    get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../.." ABSOLUTE)
+endif()
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(NK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(NK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory("${MATERIA_ROOT}/core/scenekit" scenekit)
+set(DEPTH_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_scene nativekit_scene_render)
+set_target_properties(${DEPTH_RUNTIME_TARGETS} PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")
+add_custom_target(scene_depth_tests_native DEPENDS ${DEPTH_RUNTIME_TARGETS})
