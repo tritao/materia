@@ -10,7 +10,7 @@ class Scope implements std.Disposable {
     closed = false;
   }
 
-  public function own<T:Model>(model:T):T {
+  @:borrowed public function own<T:Model>(model:T):T {
     if (closed) {
       model.close();
       throw "scope is closed";

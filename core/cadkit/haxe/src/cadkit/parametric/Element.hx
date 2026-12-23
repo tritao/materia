@@ -39,7 +39,7 @@ class Element implements Observable {
     directShape = null;
   }
 
-  public function shape():Shape {
+  @:borrowed public function shape():Shape {
     var result:Null<Shape> = directShape;
     if (result == null && committedOutput != null) result = committedOutput.currentShape();
     if (result == null) throw new ParametricError("element has no committed geometry: " + id.value);
@@ -79,7 +79,7 @@ class Element implements Observable {
     clearPlacedShape();
   }
 
-  public function cachedPlacedShape():Null<Shape> return placedShape;
+  @:borrowed public function cachedPlacedShape():Null<Shape> return placedShape;
 
   /** Publish the authored output pointer; the document retires the old placement cache afterward. */
   public function commitOutput():Void {

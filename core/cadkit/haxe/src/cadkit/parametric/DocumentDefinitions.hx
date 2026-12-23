@@ -251,12 +251,12 @@ class DocumentDefinitions {
     return parts.join("|");
   }
 
-  public static function resolveInstanceShape(doc:Document, instance:InstanceElement):Shape {
+  @:borrowed public static function resolveInstanceShape(doc:Document, instance:InstanceElement):Shape {
     var definition = doc.definition(instance.definitionId);
     return definitionOutput(doc, instance, definition.primaryGeometryOutput().name);
   }
 
-  public static function definitionOutput(doc:Document, instance:InstanceElement, output:String):Shape {
+  @:borrowed public static function definitionOutput(doc:Document, instance:InstanceElement, output:String):Shape {
     DocumentElements.validateOwnedElement(doc, instance);
     var key = instanceKey(doc, instance, output);
     var known = doc.definitionCache.get(key);

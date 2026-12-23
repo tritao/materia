@@ -163,7 +163,8 @@ class ReplicationContactCad {
       var ray = own(Part.cylinderSpan(radius,
         -travel,
         hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
-      var placed = own(PosedParts.moved(ray, hole.frame)), common = placed.shape.common(layer.shape);
+      @:borrowed var placed = own(PosedParts.moved(ray, hole.frame));
+      var common = placed.shape.common(layer.shape);
       var intersects:Bool;
       {
         defer common.close();

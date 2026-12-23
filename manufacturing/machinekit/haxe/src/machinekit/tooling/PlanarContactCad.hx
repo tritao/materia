@@ -41,7 +41,7 @@ class PlanarContactCad {
       return {status: status, message: message, areas: areas};
     }
     try {
-      var actual = boundary(support, supportFrame, shapes), wanted = boundary(target, targetFrame, shapes);
+      @:borrowed var actual = boundary(support, supportFrame, shapes), wanted = boundary(target, targetFrame, shapes);
       if (actual == null) return finish(ToolingCheckStatus.Fail,
         "Supporting reference is not an actual planar stock boundary.",
         NotEvaluated);
@@ -56,11 +56,11 @@ class PlanarContactCad {
         || Math.abs(delta.dot(normal)) > FRAME_MM) return finish(ToolingCheckStatus.Unsupported,
         "Exact coverage requires coincident nominal planes; tolerance-aware projection or a varying layer is not implemented.",
         NotEvaluated);
-      var overlap = own(support.shape.common(target.shape));
+      @:borrowed var overlap = own(support.shape.common(target.shape));
       if (overlap.subshapeCount(CadKit.ShapeKind.Solid) > 0) return finish(ToolingCheckStatus.Fail,
         "Supporting stock overlaps the target material instead of touching its boundary.",
         NotEvaluated);
-      var missing = own(wanted.planarCut(actual));
+      @:borrowed var missing = own(wanted.planarCut(actual));
       var area = wanted.area(), uncovered = missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? missing.area() : 0;
       return missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? finish(ToolingCheckStatus.Fail,
         "Support leaves required contact area uncovered: " + uncovered + " mm2.",

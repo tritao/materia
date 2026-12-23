@@ -56,7 +56,7 @@ class Parameter implements Observable {
     owner.parameterRestored(this);
   }
 
-  public function ownerFeature():Feature {
+  @:borrowed public function ownerFeature():Feature {
     return owner;
   }
 

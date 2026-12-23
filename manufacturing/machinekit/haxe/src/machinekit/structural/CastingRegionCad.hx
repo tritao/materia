@@ -19,7 +19,7 @@ class CastingRegionCad {
     return result;
   }
 
-  static function build(scope:Scope, expression:CastingRegion):Part {
+  @:borrowed static function build(scope:Scope, expression:CastingRegion):Part {
     return switch expression {
       case Placed(geometry):
         var local = scope.own(switch geometry.solid {

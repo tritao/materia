@@ -103,6 +103,7 @@ class HumanCharacter implements std.Disposable {
   public function attach(prop:AnimationAsset, bone:HumanBone, ?offset:Array<Float>, ?name:String):HumanAttachment {
     if (!rig.has(bone)) throw 'Cannot attach to $bone: the rig lacks it';
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     var node = transaction.createNode();
     transaction.setParent(node, model.root);
     transaction.setName(node, name != null ? name : 'Attachment ($bone)');
@@ -356,6 +357,7 @@ class HumanCharacter implements std.Disposable {
   function placeAttachments():Void {
     if (attachments.length == 0) return;
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     for (attachment in attachments) {
       var boneFrame = pose.boneFrame(attachment.bone);
       if (boneFrame == null) continue;

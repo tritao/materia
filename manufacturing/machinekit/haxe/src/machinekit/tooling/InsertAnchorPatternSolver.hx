@@ -274,7 +274,8 @@ class InsertAnchorPatternSolver {
             }
           }
           // Only the volume, bounds and distance of these results are read, never their operation history: the cached boolean serves them.
-          var exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, cadkit.modeling.Mode.Subtract));
+          @:borrowed var exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior,
+            cadkit.modeling.Mode.Subtract));
           if (keep(exposed.combineKept(bulk, cadkit.modeling.Mode.Subtract)).volume() > 1e-6) {
             accepted = false;
           }

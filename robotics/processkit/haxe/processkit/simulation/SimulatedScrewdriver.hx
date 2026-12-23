@@ -290,7 +290,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (supply != null) supply.reset();
   }
   /** The identified screw the bit carries by any path, or null. */
-  public function carried():Null<SimObject> return switch carriage {
+  @:borrowed public function carried():Null<SimObject> return switch carriage {
     case Empty:
       null;
     case Suction(screw):

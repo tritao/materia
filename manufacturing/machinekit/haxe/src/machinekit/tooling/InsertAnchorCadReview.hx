@@ -76,8 +76,8 @@ class InsertAnchorCadReview {
       adjustable: []
     };
     var cavity = materia.casting.CastingCavities.derive(envelope, [feature])[0];
-    var embedded = own(machinekit.structural.CastingCavityCad.part(cavity));
-    var missing = own(embedded.subtract(resin));
+    @:borrowed var embedded = own(machinekit.structural.CastingCavityCad.part(cavity));
+    @:borrowed var missing = own(embedded.subtract(resin));
     if (missing.volume() > 1e-6) throw "Lifting blank meets a source cavity: " + candidate.id;
     var faces = planarBoundary(steel);
     for (other in others) {
@@ -132,7 +132,7 @@ class InsertAnchorCadReview {
       // and sufficient distance, even for a remote catalogue spline tail.
       if (machinekit.assembly.PosedParts.apart(steelBounds, neighbours.box(index), minimumClearance)) continue;
       var placed = neighbours.solid(index);
-      var common = own(steel.intersect(placed));
+      @:borrowed var common = own(steel.intersect(placed));
       if (common.volume() > 1e-6 || steel.distance(placed) + 1e-7 < minimumClearance) {
         if (materia.casting.CastingFeature
           .CastingGeometrySolids.isBox(materia.casting.CastingFeature.CastingGeometrySolid.Insert(spec.body))
@@ -239,7 +239,7 @@ class InsertAnchorCadReview {
         for (part in parts) part.close();
       }
       var envelope = [for (prism in input.envelope) own(CastingCavityCad.prism(prism))];
-      var body = own(Part.fuseAll(envelope)), cuts:Array<Part> = [];
+      @:borrowed var body = own(Part.fuseAll(envelope)), cuts:Array<Part> = [];
       // Steel recesses are interfaces inside the composite casting, not its
       // exposed surface. Other source cavities retain their exact boundaries.
       var recesses = [for (feature in input.features) if (feature.kind
@@ -247,7 +247,7 @@ class InsertAnchorCadReview {
       for (cavity in materia.casting.CastingCavities.derive(input.envelope,
         input.features)) if (recesses.indexOf(cavity.featureId) < 0) cuts.push(own(CastingCavityCad.part(cavity)));
       var bulk = own(body.subtractAll(cuts));
-      var resin = own(ToolingSourceCasting.fromInput(input).geometry());
+      @:borrowed var resin = own(ToolingSourceCasting.fromInput(input).geometry());
       for (insert in input.inserts) switch insert.anchorage {
         case Undeclared, CatalogueRetention:
         case Bolted(rules, anchors):
@@ -275,7 +275,7 @@ class InsertAnchorCadReview {
               }
             }
             var exposed = own(own(Part.fuseAll(metal)).subtractAll([exterior]));
-            var outside = own(exposed.subtractAll([bulk]));
+            @:borrowed var outside = own(exposed.subtractAll([bulk]));
             var contained = outside.volume() <= 1e-6, cover = contained ? boundaryDistance(exposed, bulk) : 0.0;
             result.push(check(insert.id,
               anchor.id,
@@ -297,9 +297,9 @@ class InsertAnchorCadReview {
               + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."));
             var origin = cadkit.Geometry.vec3(point.x, point.y, point.z);
             var direction = cadkit.Geometry.vec3(normal.x, normal.y, normal.z);
-            var face = ownShape(placedBolt.shape.section(origin, direction));
+            @:borrowed var face = ownShape(placedBolt.shape.section(origin, direction));
             var resinFace = ownShape(resin.shape.section(origin, direction));
-            var contact = ownShape(face.planarCommon(resinFace)), area = contact.area();
+            @:borrowed var contact = ownShape(face.planarCommon(resinFace)), area = contact.area();
             result.push(check(insert.id,
               anchor.id,
               "bearing-area",

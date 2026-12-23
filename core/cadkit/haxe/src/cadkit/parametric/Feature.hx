@@ -100,7 +100,7 @@ class Feature implements std.Disposable {
   /** Discard feature-owned staged state when any feature in the recompute fails. */
   public function discardEvaluation():Void {}
 
-  public function currentShape():Null<Shape> {
+  @:borrowed public function currentShape():Null<Shape> {
     return shape;
   }
 
@@ -176,7 +176,7 @@ class Feature implements std.Disposable {
     return topologyReferences.length;
   }
 
-  public function topologyReferenceAt(index:Int):TopologyReference {
+  @:borrowed public function topologyReferenceAt(index:Int):TopologyReference {
     if (index < 0
       || index >= topologyReferences.length) throw new ParametricError("topology reference index is out of range");
     return topologyReferences[index];

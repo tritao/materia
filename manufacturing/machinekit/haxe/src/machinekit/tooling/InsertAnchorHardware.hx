@@ -223,7 +223,7 @@ class InsertAnchorHardware {
       var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
       for (other in spec.holes) if (other.id != id) {
         var minimum = requiredHoleLigament(hole, other);
-        var first = envelope(hole), second = envelope(other);
+        @:borrowed var first = envelope(hole), second = envelope(other);
         var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
         var a = firstBounds.get_min(), b = firstBounds.get_max();
         var c = secondBounds.get_min(), d = secondBounds.get_max();

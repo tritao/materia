@@ -63,7 +63,7 @@ class CastingFillAnalysis {
           index))).shape);
       return scope.own(new Model(cadkit.Shape.compound(shapes)));
     }
-    var left = faces(a), right = faces(b);
+    @:borrowed var left = faces(a), right = faces(b);
     var common = scope.own(new Model(left.shape.common(right.shape))), area = common.shape.area();
     return area;
   }

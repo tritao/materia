@@ -4,7 +4,7 @@ import nativekit.sim.SimObject;
 
 /** One carried root and the current bodies on which its tool can seal. */
 interface SimulatedSuctionPayload {
-  function rootObject():SimObject;
+  @:borrowed function rootObject():SimObject;
   function contactObjects():Array<SimObject>;
 }
 
