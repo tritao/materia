@@ -32,7 +32,16 @@ allowSplitPackages = []
 forbidNullSafetyDowngrade = true
 allowNullSafetyDowngrade = ["app"]
 forbidWarningsAsErrorsOptOut = true
-allowWarningsAsErrorsOptOut = ["app"]
+# app/haxeon.toml is zero-warning and no longer opted out; these remaining app/ manifests still opt out
+# (app/haxeon.sheet-press.toml, app/haxeon.project-source.toml, and app/tests/haxeon.toml pull in app/tests/**).
+allowWarningsAsErrorsOptOut = [
+  "app/haxeon.live.toml",
+  "app/haxeon.project-source.toml",
+  "app/haxeon.sheet-press.toml",
+  "app/haxeon.welder-device.toml",
+  "app/tests/haxeon.toml",
+  "app/web/examples/haxeon.toml",
+]
 forbidScopeSourceRootsFalse = true
 allowScopeSourceRootsFalse = [
   "app",

@@ -1039,7 +1039,8 @@ class ProjectDocumentSession implements Observable {
       second:String,
       secondConnector:String,
       value:Null<Float>):String {
-    var definition = requireMateDefinition(), state = assemblyRuntime;
+    _ = requireMateDefinition();
+    var state = assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
     var mate:AssemblyMate = {
       id: overlay.freshId(kind + "-"),

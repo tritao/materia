@@ -1466,7 +1466,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var transaction = owner.document.beginTransaction();
       try {
         if (feature.document == null) {
-          var attached:Feature = owner.document.add(feature);
+          _ = owner.document.add(feature);
           owner.document.trackFeatureCreation(feature);
         } else {
           owner.document.setFeatureActive(feature, true);
@@ -2274,7 +2274,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function object(id:String):Null<EditorSceneObject> {
     if (id == null) return null;
-    var membership = objectMembershipRevision;
+    // Subscribe callers to membership revisions without tracking per-object fields.
+    _ = objectMembershipRevision;
     return objectIndex.get(id);
   }
 
@@ -2828,7 +2829,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         if (shape == null) throw "CAD output has no evaluated faces";
         var face = shape.subshape(CadKit.ShapeKind.Face, index);
         installSelectedCadFace(session, face, index, hit.worldX() - item.x, hit.worldY() - item.y);
-      } catch (error:Exception) {
+      } catch (_:Exception) {
         clearSelectedCadFace();
       }
     }
@@ -2859,14 +2860,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var node = info(id).worldTransform();
       point = SelectionReference.localPointMm([for (i in 0...16) node.element(i)], hit.worldX(), hit.worldY(),
         hit.worldZ());
-    } catch (error:Exception) {}
+    } catch (_:Exception) {
+      // Leave the local hit point null when the node transform is unavailable.
+    }
     var name:Null<String> = null;
     if (isCadKind(item.kind)) try {
       var output = requireCadSession(id).document.outputFeatureOrNull();
       var shape = output == null ? null : output.currentShape();
       if (shape != null
         && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
-    } catch (error:Exception) {}
+    } catch (_:Exception) {
+      // Leave the face name null when the CAD output shape is unavailable.
+    }
     final project = part;
     if (project != null && id == project.objectId) name = project.faceName(index);
     return new PickedFace(index, point, name);

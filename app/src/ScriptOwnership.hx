@@ -519,12 +519,14 @@ class ScriptOwnership {
     }
   }
   static function requireVector(item:ScriptOverrideRecord, length:Int):Void {
-    var values:Array<Dynamic> = overrideValue(item);
-    if (item.kind != "vector" || values.length != length) throw 'Override ${item.property} requires $length values';
+    var values:Null<Array<Dynamic>> = overrideValue(item);
+    if (item.kind != "vector" || values == null || values.length != length)
+      throw 'Override ${item.property} requires $length values';
   }
   static function numberValue(value:Dynamic):Float return value;
   static function vectorValue(item:ScriptOverrideRecord):Array<Float> {
-    var values:Array<Dynamic> = overrideValue(item);
+    var values:Null<Array<Dynamic>> = overrideValue(item);
+    if (values == null) throw 'Override ${item.property} requires vector values';
     return [for (value in values) numberValue(value)];
   }
   public static function overrideRecord(targetId:String,

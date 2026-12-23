@@ -39,7 +39,7 @@ class PreparedSceneCodec {
       if (size <= 0 || size > ((end - offset - (21 + hullCount) * 8) / 2).toInt()) throw "Invalid prepared streams";
       function numbers(count:Int):Array<Float> {
         var values:Array<Float> = [];
-        for (index in 0...count) {
+        for (_ in 0...count) {
           values.push(bytes.getDouble(offset));
           offset += 8;
         }

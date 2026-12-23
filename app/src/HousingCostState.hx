@@ -4,6 +4,7 @@ import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
+import std.Exception;
 
 /** Per-document comparison. Only accepted plans replace the current measurement. */
 class HousingCostState implements std.Observable {
@@ -28,7 +29,7 @@ class HousingCostState implements std.Observable {
           if (baseline == null) baseline = m;
         case Err(e): message = e;
       }
-    } catch (e:Dynamic) message = "Cannot price this frame · " + '${e}';
+    } catch (e:Exception) message = "Cannot price this frame · " + '${e}';
   }
 
   public function saveTemplate(files:Null<SceneFileDialogs>):Void {
@@ -85,7 +86,7 @@ class HousingCostState implements std.Observable {
             if (activeCost != null) current = new HousingCost(activeCost.measures, table);
             message = "Both designs use the imported prices.";
         }
-      } catch (e:Dynamic) message = "Cannot load file · " + '${e}';
+      } catch (e:Exception) message = "Cannot load file · " + '${e}';
     });
   }
 

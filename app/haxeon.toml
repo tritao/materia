@@ -3,7 +3,6 @@ entry = "app.Main"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = false
 outputDir = "build"
 
 [package]

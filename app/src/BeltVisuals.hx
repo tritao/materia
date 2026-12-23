@@ -124,7 +124,7 @@ class BeltVisuals {
       AssemblyFrames.inverseInto(partPose, display.inverseFrame);
       var routeChanged = display.belt == null;
       for (i in 0...display.attachments.length) {
-        var attachment = display.attachments[i], wrap = visual.wraps[i];
+        var attachment = display.attachments[i];
         AssemblyFrames.transformPointInto(frame(attachment.part, poses, attachment.frame),
           attachment.x,
           attachment.y,

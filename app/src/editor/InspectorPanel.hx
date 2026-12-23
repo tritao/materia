@@ -42,7 +42,7 @@ import spatialkit.Radians;
     var scene = app.scene;
     var session = app.session;
     var simulation = app.simulation;
-    var perspectiveViewport = app.perspectiveViewport;
+    _ = app.perspectiveViewport;
     var fillStyle = () -> ReferenceEditorApp.fillStyle();
     var actionRowStyle = () -> ReferenceEditorApp.actionRowStyle();
     var sectionHeading = (label:String) -> app.sectionHeading(label);

@@ -312,7 +312,7 @@ import nativekit.scene.Transaction;
             owner.selection.selectedCadFaceX = previousFaceX;
             owner.selection.selectedCadFaceY = previousFaceY;
           }
-        } catch (error:Exception) {
+        } catch (_:Exception) {
           restoredFace = -1;
         }
       }

@@ -32,6 +32,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import std.Exception;
 
 class ArchKitPanel {
   static final DOCUMENT_VIEWS:Array<{id:String, label:String}> = [
@@ -997,7 +998,7 @@ class ArchKitPanel {
                     review.refresh();
                     state.surveyReview = review;
                 }
-              } catch (e:Dynamic) state.reportPreviewError("Survey import failed: " + '${e}');
+              } catch (e:Exception) state.reportPreviewError("Survey import failed: " + '${e}');
             });
         }
         if (files != null) contextControls.push(new Keyed("import",

@@ -295,8 +295,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var candidateMobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
     var candidateSignals:Null<CellSignals> = null;
     var candidateToolRuntimes:Null<AssemblyToolRuntimes> = null;
-    var candidateAssembly:Null<AssemblyRobot> = null;
-    var assemblyIndex = -1;
     var candidateByController = new Map<String, AssemblyRobot>();
     var indexByController = new Map<String, Int>();
     var heldBoxes:Array<processkit.session.MissionPlayer.FloorObstacle> = [];
@@ -469,8 +467,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           }
           if (built.mobile != null) candidateMobile = built.mobile;
           build.controllerReady(controller, built);
-          candidateAssembly = build.assembly;
-          assemblyIndex = build.assemblyIndex;
           for (provider in providers) provider.controllerBuilt(build, controller, built);
           var machine = session.machineMotion;
           if (machine != null) {

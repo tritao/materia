@@ -85,8 +85,9 @@ import haxeon.ui.widgets.text.TextField;
   }
 
   public function build(app:ReferenceEditorApp, context:BuildContext):View {
-    var definition = app.session.projectAssemblyDefinition, state = app.session.liveAssemblyState;
-    var motion = app.session.machineMotion;
+    _ = app.session.projectAssemblyDefinition;
+    _ = app.session.liveAssemblyState;
+    _ = app.session.machineMotion;
     var axes = MachineControlModel.axes(app.session);
     var active = app.simulation.isActive();
     var owned = app.session.scriptOwnership != null;
