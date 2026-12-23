@@ -1,6 +1,7 @@
 package app;
 
 import app.ApplicationSimulation;
+import app.ApplicationSimulation.SimulationPoseVisual;
 import app.MateriaProjectRunner;
 import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
@@ -293,7 +294,7 @@ class PrinterProjectTests {
       ])) {
         simulation.step();
         while (Present.of(simulation.activeSession()).simulationTime() < seconds) simulation.step();
-        var shown = new Map<String, Dynamic>();
+        var shown = new Map<String, SimulationPoseVisual>();
         var rendered = new Map<String, {position:Array<Float>, rotation:Array<Float>}>();
         for (visual in simulation.capturePresentationSnapshot().environment) {
           shown.set(visual.id, visual);
@@ -301,8 +302,7 @@ class PrinterProjectTests {
         }
         var worst = 0.0, worstTurn = 0.0, worstId = "";
         for (item in members) {
-          var visual:{id:String, position:Array<Float>,
-            rotation:Array<Float>} = Present.of(shown.get("project:" + item.id));
+          var visual = shown.get("project:" + item.id);
           if (visual == null) throw 'the frame member "${item.id}" is not rendered';
           var pose = placement.worldPose(item.id);
           var center = session.assemblyPreviewCenter(item.definition);

@@ -25,7 +25,8 @@ class Main {
       if (setup.sensors.configuredRobotIds().length != 2 || setup.scene.records().length != 1 || setup.backend
         != ApplicationSimulation.MUJOCO) throw "Scripted setup does not match the authoritative contract";
       if (verify) {
-        var lidar:robotkit.model.Sensor = cast setup.sensors.selected();
+        var lidar:robotkit.model.Sensor = setup.sensors.selected()
+          ?? throw new Exception("Scripted setup selects no sensor");
         var target = setup.sensors.robotId + "/" + lidar.id;
         ownership.setOverridesEnabled(true);
         ownership.setOverride(target, "noiseStddev", "number", 0.03125);
@@ -35,8 +36,10 @@ class Main {
         setup.scene.dispose();
         setup.sensors.dispose();
         setup = ownership.materialize();
-        var overridden:robotkit.model.Sensor = cast setup.sensors.selected();
-        var frame:robotkit.model.Frame = cast overridden.frame;
+        var overridden:robotkit.model.Sensor = setup.sensors.selected()
+          ?? throw new Exception("Scripted setup selects no sensor");
+        var frame:robotkit.model.Frame = overridden.frame
+          ?? throw new Exception("Overridden sensor has no mounting frame");
         if (overridden.noiseStddev != 0.03125 || frame.position[2] != 0.25 || setup.scene.records()[0].height != 1.5
           || setup.timestep != 0.02) throw "Typed script overrides do not reproduce headlessly";
       }

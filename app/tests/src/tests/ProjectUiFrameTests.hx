@@ -19,7 +19,7 @@ class ProjectUiFrameTests {
       'version = 1 uiExtension { kind = "unsupported" protocol = "materia.project-ui.v1" command = "ui-extension" manifest = "haxeon.toml" }'))
       .unwrap();
     var fonts = FontCollection.create();
-    fonts.add(cast TestPaths.font());
+    fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     try {
       editor.workspace.close("start");

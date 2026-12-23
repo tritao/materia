@@ -38,7 +38,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
     var fonts = FontCollection.create();
-    fonts.add(cast fontPath);
+    fonts.add(fontPath);
     var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
     var frame = new LayoutFrame(1320.0, 900.0);
     var tree = editor.submit(frame);
@@ -67,7 +67,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     // A folded section hides its rows, and unfolds again.
     var drawHeader = UiQuery.find(tree, "- DRAW", AccessibilityRole.Button);
     check(drawHeader != null, "the draw section is open and has a header");
-    var scrollArea = UiQuery.ancestor(cast drawHeader, AccessibilityRole.ScrollArea);
+    var scrollArea = UiQuery.ancestor(Present.of(drawHeader), AccessibilityRole.ScrollArea);
     check(scrollArea != null, "the sketch panel lives inside a scroll area");
     editor.sketchFolded.set("create", true);
     editor.sketchPanelRevision++;
@@ -75,8 +75,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     tree = editor.submit(frame);
     var panelScroll = UiQuery.ancestor(UiQuery.require(tree, "+ DRAW", AccessibilityRole.Button),
       AccessibilityRole.ScrollArea);
-    check(panelScroll != null && UiQuery.find(cast panelScroll, "Line", AccessibilityRole.Button) == null
-      && UiQuery.find(cast panelScroll, "Trim", AccessibilityRole.Button) != null,
+    check(panelScroll != null && UiQuery.find(panelScroll, "Line", AccessibilityRole.Button) == null
+      && UiQuery.find(panelScroll, "Trim", AccessibilityRole.Button) != null,
       "folding the draw section hides only its tools");
     editor.sketchFolded.remove("create");
     editor.sketchPanelRevision++;
@@ -84,7 +84,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     tree = editor.submit(frame);
     panelScroll = UiQuery.ancestor(UiQuery.require(tree, "- DRAW", AccessibilityRole.Button),
       AccessibilityRole.ScrollArea);
-    check(panelScroll != null && UiQuery.find(cast panelScroll, "Line", AccessibilityRole.Button) != null,
+    check(panelScroll != null && UiQuery.find(panelScroll, "Line", AccessibilityRole.Button) != null,
       "and unfolding brings them back");
 
     // Keys of the sketch scope pick tools with no focus in the viewport.
@@ -94,7 +94,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "N picks the ellipse tool");
     check(editor.commands.execute("sketch.tool.circle") && editor.scene.sketchToolName() == "circle",
       "the panel's command works the same way");
-    var circleCommand:Command = cast editor.commands.get("sketch.tool.circle");
+    var circleCommand:Command = Present.of(editor.commands.get("sketch.tool.circle"));
     check(circleCommand.isChecked(new CommandContext()), "the active tool shows as checked");
     // Draw a rectangle, and make it fully defined from the panel.
     check(editor.commands.dispatch(UiKey.R, UiModifier.empty()) && editor.scene.sketchToolName() == "rectangle",
@@ -112,7 +112,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(editor.commands.dispatch(UiKey.Z, UiModifier.Control | UiModifier.Shift)
       && Present.of(editor.scene.sketchDraftSnapshot()).entities().length == before, "Ctrl+Shift+Z redoes");
     check(editor.commands.execute("sketch.fully-define"), "Fully define from the panel");
-    var sketcher:SketchEditor = cast editor.scene.sketchEditor();
+    var sketcher:SketchEditor = Present.of(editor.scene.sketchEditor());
     var diagnostic = sketcher.diagnostic();
     check(diagnostic != null && diagnostic.status == "fully-constrained",
       "the sketch is fully constrained: " + (diagnostic == null ? "none" : diagnostic.status));
@@ -128,11 +128,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         || constraint.kind == "verticalDistance") dimension = constraint.id;
     check(dimension != null, "Fully define dimensioned the rectangle");
     // Picking a dimension in the list shows its field; submitting a value changes the sketch.
-    editor.scene.sketchSelectConstraint(cast dimension);
+    editor.scene.sketchSelectConstraint(Present.of(dimension));
     tree = editor.submit(frame);
     check(UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.TextField
-      && Present.of(node.semantics.label).indexOf(cast dimension) >= 0) != null,
+      && Present.of(node.semantics.label).indexOf(Present.of(dimension)) >= 0) != null,
       "selecting a dimension shows its value field");
     check(editor.scene.sketchCommand("dimension", dimension + "=7.5") && editor.scene.sketchMessage() == "",
       "set a dimension from text: " + editor.scene.sketchMessage());

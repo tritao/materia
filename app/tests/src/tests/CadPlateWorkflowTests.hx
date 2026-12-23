@@ -208,7 +208,7 @@ class CadPlateWorkflowTests {
         "starter sketch width can be edited before the feature is created");
       checkReferenceDimension(scene);
       check(scene.applySelectedSketchEdit(), "apply the created sketch draft");
-      var feature:ConstrainedSketchFeature = cast scene.cadSession(id).document.featureAt(0);
+      var feature = cast(scene.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
       near(feature.dimension("width").value, 30, "applied sketch width is authored in the document");
       check(object(scene, id).depth >= 0.000001,
         "planar sketch dimensions stay serializable: " + object(scene, id).depth);
@@ -217,7 +217,7 @@ class CadPlateWorkflowTests {
 
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       try {
-        var restored:ConstrainedSketchFeature = cast reopened.cadSession(id).document.featureAt(0);
+        var restored = cast(reopened.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
         near(restored.dimension("width").value, 30, "created sketch dimensions survive editor save and reopen");
       } catch (error:Exception) {
         reopened.dispose();
@@ -231,7 +231,7 @@ class CadPlateWorkflowTests {
         "an existing sketch dimension can be edited in the draft");
       var pendingEditReload = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       try {
-        var persistedFeature:ConstrainedSketchFeature = cast pendingEditReload.cadSession(id).document.featureAt(0);
+        var persistedFeature = cast(pendingEditReload.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
         var pendingWidth:Float = -1;
         var pendingDraft = pendingEditReload.sketchDraftSnapshot();
         if (pendingDraft == null) throw "reopened existing sketch draft is missing";
@@ -393,7 +393,7 @@ class CadPlateWorkflowTests {
       check(scene.applySelectedSketchEdit(), "apply the sketch before extrusion");
       check(scene.canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
       check(scene.createExtrusion(), "extrude the selected sketch into a solid");
-      var extrusion:ExtrudeFeature = cast scene.cadSession(id).document.featureAt(1);
+      var extrusion = cast(scene.cadSession(id).document.featureAt(1), ExtrudeFeature);
       nearWithin(scene.cadSession(id).document.result().volume(),
         6000,
         0.001,
@@ -511,14 +511,10 @@ class CadPlateWorkflowTests {
       reopened.dispose();
     } catch (error:Exception) {
       scene.dispose();
-      var detail:Dynamic = error;
+      var detail:Exception = error;
       while ((detail is cadkit.parametric.RecomputeError)) detail =
-        (cast detail:cadkit.parametric.RecomputeError).cause;
-      var message:Null<String> = (detail is cadkit.parametric.ParametricError)
-        ? (cast detail:cadkit.parametric.ParametricError).message
-        : (detail is std.Exception) ? (cast detail:std.Exception).message : null;
-      throw "face sketch pocket workflow failed at " + step + ": " + (message
-        == null ? '$error' : message);
+        cast(detail, cadkit.parametric.RecomputeError).cause;
+      throw "face sketch pocket workflow failed at " + step + ": " + detail.message;
     }
     scene.dispose();
   }
@@ -535,7 +531,7 @@ class CadPlateWorkflowTests {
       check(scene.selectAtRay(0, 0, 1, 0, 0, -1) == id && scene.createFaceSketch(),
         "create a sketch attached to a selected planar face");
       check(scene.applySelectedSketchEdit(), "apply the attached sketch");
-      var feature:ConstrainedSketchFeature = cast scene.cadSession(id).document.featureAt(2);
+      var feature = cast(scene.cadSession(id).document.featureAt(2), ConstrainedSketchFeature);
       var support = feature.support;
       var sourceReference:TopologyReference = Present.of(feature.supportFaceReference);
       if (support == null || sourceReference == null
@@ -598,7 +594,7 @@ class CadPlateWorkflowTests {
       step = "save and reopen the repaired face reference";
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       try {
-        var restored:ConstrainedSketchFeature = cast reopened.cadSession(id).document.featureAt(3);
+        var restored = cast(reopened.cadSession(id).document.featureAt(3), ConstrainedSketchFeature);
         var restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
         check(restoredReference != null && restoredReference.isResolved(),
           "the repaired face identity survives save and reopen");
@@ -656,13 +652,13 @@ class CadPlateWorkflowTests {
         d.recompute();
         sketchIndex = d.featureCount() - 1;
       });
-      var feature:ConstrainedSketchFeature = cast session.document.featureAt(sketchIndex);
+      var feature = cast(session.document.featureAt(sketchIndex), ConstrainedSketchFeature);
       var reference:TopologyReference = Present.of(feature.supportFaceReference);
       check(reference.isResolved(), "the sketch sits on the plate's top face");
 
       step = "load it with the slot across the plate";
       // As a document saved before its support was split would load: the reference stays broken, with its candidates.
-      var moving:cadkit.parametric.features.PlaceFeature = cast slot;
+      var moving:cadkit.parametric.features.PlaceFeature = Present.of(slot);
       session.perform(owner -> {
         moving.x.set(28);
         try owner.document.recompute() catch (_:Exception) {}
@@ -738,7 +734,7 @@ class CadPlateWorkflowTests {
         d.recompute();
         sketchIndex = d.featureCount() - 1;
       });
-      var feature:ConstrainedSketchFeature = cast session.document.featureAt(sketchIndex);
+      var feature = cast(session.document.featureAt(sketchIndex), ConstrainedSketchFeature);
       var reference:TopologyReference = Present.of(feature.supportFaceReference);
       check(reference.isResolved() && scene.pendingReferenceChoice() == null, "the sketch sits on the top face");
 
@@ -747,7 +743,7 @@ class CadPlateWorkflowTests {
       try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) failed = true;
       var asked = scene.pendingReferenceChoice();
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
-      var pending:{message:String, candidates:Array<String>} = cast asked;
+      var pending:{message:String, candidates:Array<String>} = Present.of(asked);
       check(pending.candidates.length == 2 && pending.message.indexOf("2 elements") >= 0,
         "it offers the two pieces: " + '$pending');
 
@@ -810,7 +806,7 @@ class CadPlateWorkflowTests {
         d.recompute();
         filletIndex = d.featureCount() - 1;
       });
-      var fillet:cadkit.parametric.features.FilletFeature = cast session.document.featureAt(filletIndex);
+      var fillet = cast(session.document.featureAt(filletIndex), cadkit.parametric.features.FilletFeature);
       var reference:TopologyReference = fillet.edgeReferences[0];
       check(reference.isResolved(), "the fillet's edge resolves");
 
@@ -879,7 +875,7 @@ class CadPlateWorkflowTests {
       var unfilletedVolume = scene.cadSession(id).document.result().volume();
       check(scene.canCreateVerticalFillet() && scene.createVerticalFillet(),
         "the editor creates an explicit vertical-edge fillet query");
-      var fillet:cadkit.parametric.features.FilletFeature = cast scene.cadSession(id).document.featureAt(2);
+      var fillet = cast(scene.cadSession(id).document.featureAt(2), cadkit.parametric.features.FilletFeature);
       var defaultVolume = scene.cadSession(id).document.result().volume();
       check(defaultVolume > 0 && defaultVolume < unfilletedVolume,
         "filleting the outside vertical edges preserves a solid and removes corner material");
@@ -906,7 +902,7 @@ class CadPlateWorkflowTests {
       try {
         var document = reopened.cadSession(id).document;
         check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");
-        var restored:cadkit.parametric.features.FilletFeature = cast document.featureAt(2);
+        var restored = cast(document.featureAt(2), cadkit.parametric.features.FilletFeature);
         near(restored.radius.value, 1, "fillet radius survives save and reopen");
         nearWithin(document.result().volume(),
           resizedVolume,
@@ -941,13 +937,13 @@ class CadPlateWorkflowTests {
       var scene = session.scene;
       check(scene.importStep(sourceFile), "import generic STEP body");
       var id = scene.selectedId;
-      var importedObject:app.EditorScene.EditorSceneObject = cast scene.object(id);
+      var importedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
       check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
       var cadSession = scene.cadSession(id);
       var imported = cadSession.copyPublishedShape();
       near(imported.volume(), 48000, "generic STEP body has the expected volume");
       imported.close();
-      var collision:app.CadCollisionBounds = cast cadSession.collisionBounds;
+      var collision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
       near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
       near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
@@ -960,7 +956,7 @@ class CadPlateWorkflowTests {
       session.save(sceneFile);
       session.open(sceneFile);
       scene = session.scene;
-      var reopenedObject:app.EditorScene.EditorSceneObject = cast scene.object(id);
+      var reopenedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
       check(reopenedObject != null && reopenedObject.kind == "cad-step",
         "scene save and reopen retain a generic imported CAD body");
       scene.select(id);
@@ -991,7 +987,7 @@ class CadPlateWorkflowTests {
     var model = CadBracketModel.create(0.06, 0.04, 0.03);
     var session = new CadDocumentSession(model);
     try {
-      var feature:ConstrainedSketchFeature = cast session.document.featureAt(0);
+      var feature = cast(session.document.featureAt(0), ConstrainedSketchFeature);
       var draft = session.beginSketchEdit(0);
       var originalRevision = session.revision;
       check(draft.sketch.isSolved && draft.sketch.degreesOfFreedom == 0,
@@ -1032,7 +1028,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       var plate = object(scene, id);
       var cadSession = scene.cadSession(id);
-      var initialCollision:app.CadCollisionBounds = cast cadSession.collisionBounds;
+      var initialCollision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(initialCollision.center.x, 0.0, "plate collision proxy is centered on the visual origin");
       near(initialCollision.halfExtents.x, 0.04, "plate collision proxy uses the CAD body's width");
       near(initialCollision.halfExtents.y, 0.025, "plate collision proxy uses the CAD body's height");
@@ -1054,7 +1050,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Hole diameter", 0.01).isApplied(), "edit hole diameter");
       check(edit(scene, "Hole X", 0.02).isApplied(), "edit hole X");
       check(edit(scene, "Hole Y", 0.01).isApplied(), "edit hole Y");
-      var editedCollision:app.CadCollisionBounds = cast cadSession.collisionBounds;
+      var editedCollision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(editedCollision.halfExtents.x, 0.05, "published collision proxy follows changed CAD width");
       near(editedCollision.halfExtents.y, 0.03, "published collision proxy follows changed CAD height");
       near(editedCollision.halfExtents.z, 0.004, "published collision proxy follows changed CAD thickness");
@@ -1185,15 +1181,15 @@ class CadPlateWorkflowTests {
       check(actual.length == expected.length, "bracket exposes its authored feature tree");
       for (index in 0...expected.length) check(actual[index] == expected[index],
         "bracket feature order includes sketch, extrusion, supported pocket, and fillet");
-      var profile:ConstrainedSketchFeature = cast modelSession.document.featureAt(0);
+      var profile = cast(modelSession.document.featureAt(0), ConstrainedSketchFeature);
       var solvedProfile = profile.solvedSketch();
       check(solvedProfile != null && solvedProfile.diagnostic.degreesOfFreedom == 0,
         "bracket profile is fully constrained before solid construction");
-      var bracketCollision:app.CadCollisionBounds = cast modelSession.collisionBounds;
+      var bracketCollision:app.CadCollisionBounds = Present.of(modelSession.collisionBounds);
       check(bracketCollision.halfExtents.x > 0 && bracketCollision.halfExtents.y > 0
         && bracketCollision.halfExtents.z > 0,
         "bracket exposes an explicit collision proxy from its published solid bounds");
-      var bracketModel:app.CadBracketModel = cast modelSession.model;
+      var bracketModel = cast(modelSession.model, app.CadBracketModel);
       var retained = modelSession.copyPublishedShape();
       var volume = retained.volume();
       check(scene.selectTreeKey(id + ":feature:0") && scene.canBeginSelectedSketchEdit(),
@@ -1214,7 +1210,7 @@ class CadPlateWorkflowTests {
       near(scene.cadSession(id).document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         60,
         "inspector draft leaves the part unchanged before apply");
-      var authoredBeforeApply:ConstrainedSketchFeature = cast scene.cadSession(id).document.featureAt(0);
+      var authoredBeforeApply = cast(scene.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
       var rawBeforeApply = 0.0;
       for (constraint in authoredBeforeApply.sketch().constraints()) if (constraint.id
         == "width") rawBeforeApply = constraint.value;
@@ -1222,27 +1218,27 @@ class CadPlateWorkflowTests {
       check(scene.applySelectedSketchEdit(), "applying the sketch inspector draft succeeds");
       check(scene.document.history.undoCount == historyBeforeDraftEdit + 1,
         "applying a sketch draft creates exactly one project undo operation");
-      bracketModel = cast scene.cadSession(id).model;
+      bracketModel = cast(scene.cadSession(id).model, app.CadBracketModel);
       near(bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         61,
         "applying the sketch inspector draft updates its bound model parameter");
       check(scene.document.history.undoLabel() == "Edit constrained sketch",
         "applying the sketch draft contributes one project undo operation");
       check(scene.document.undo(), "undo sketch inspector draft");
-      bracketModel = cast scene.cadSession(id).model;
+      bracketModel = cast(scene.cadSession(id).model, app.CadBracketModel);
       var undoWidth = bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm");
-      var restoredProfile:ConstrainedSketchFeature = cast bracketModel.document.featureAt(0);
+      var restoredProfile = cast(bracketModel.document.featureAt(0), ConstrainedSketchFeature);
       var restoredRawWidth = 0.0;
       for (constraint in restoredProfile.sketch().constraints()) if (constraint.id
         == "width") restoredRawWidth = constraint.value;
       near(undoWidth, 60, "project undo restores the prior sketch graph: " + undoWidth + " raw " + restoredRawWidth);
       check(scene.document.redo(), "redo sketch inspector draft");
-      bracketModel = cast scene.cadSession(id).model;
+      bracketModel = cast(scene.cadSession(id).model, app.CadBracketModel);
       near(bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         61,
         "project redo restores the edited sketch graph");
       check(scene.document.undo(), "return sketch inspector test to its baseline");
-      bracketModel = cast scene.cadSession(id).model;
+      bracketModel = cast(scene.cadSession(id).model, app.CadBracketModel);
       var initialRadius = bracketModel.holeRadius();
       check(edit(scene, "Hole radius", 0.002).isApplied(),
         "inspector edits the bracket's supported hole sketch");
@@ -1282,7 +1278,7 @@ class CadPlateWorkflowTests {
       near(scene.cadSession(id).model.sceneDimensions().height,
         0.045,
         "save and reopen preserve upstream sketch dimensions");
-      var reopenedBracket:app.CadBracketModel = cast scene.cadSession(id).model;
+      var reopenedBracket = cast(scene.cadSession(id).model, app.CadBracketModel);
       near(reopenedBracket.wallThickness(), 0.007, "save and reopen preserve bracket feature parameters");
       near(reopenedBracket.holeRadius(), 0.00175, "save and reopen preserve the supported pocket dimension");
     } catch (error:Exception) {

@@ -34,10 +34,10 @@ class BimEditorProjectionTests {
     throw "missing property inspector descriptor " + suffix;
   }
 
-  static function propertyValue(element:cadkit.parametric.Element, name:String):Dynamic {
+  static function propertyValue(element:cadkit.parametric.Element, name:String):Bool {
     var property = element.property(name);
     if (property == null) throw "missing property " + name;
-    return property.value;
+    return cast(property.value, Bool);
   }
 
   @:allow(tests.AppTests) static function main():Int {

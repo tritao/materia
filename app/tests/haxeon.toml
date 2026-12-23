@@ -17,6 +17,3 @@ machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 processkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast", "no-dynamic"]

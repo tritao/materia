@@ -749,7 +749,7 @@ class ScrewdrivingProjectTests {
       missionDefinition.steps = [missionDefinition.steps[0], missionDefinition.steps[1]];
       var candidateProfile = forceMission.screwEntrySearch;
       if (candidateProfile == null) throw "Force-search project lost its commissioned search profile";
-      var profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = cast candidateProfile;
+      var profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = candidateProfile;
       println('Force-search commissioned run bound: ${profile.maximumRunSeconds} s');
       missionDefinition.screwEntrySearch = profile;
       var forceSensors = forceProject.robotSensors
@@ -842,7 +842,7 @@ class ScrewdrivingProjectTests {
           if (active != null && mission.stepIndex == 1) {
             var candidate:Null<processkit.screwdriving.ScrewEntrySearch> = @:privateAccess active.entrySearch;
             if (candidate != null && (candidate is processkit.screwdriving.ForceGuidedScrewEntry)) {
-              var search:processkit.screwdriving.ForceGuidedScrewEntry = cast candidate;
+              var search:processkit.screwdriving.ForceGuidedScrewEntry = candidate;
               if (observed == null) {
                 observed = search;
                 startedAt = clock.simulationTime();
@@ -913,7 +913,7 @@ class ScrewdrivingProjectTests {
           'Force search seats the screw within its commissioned bounds: ${search.failure}; phases ${phases.join(" > ")}, '
           + 'peak ${search.peakForceN} N, mission ${mission.failure}');
         var seconds = (settledAt == null ? clock.simulationTime() : settledAt) - startedAt;
-        var touched:processkit.screwdriving.ScrewEntryController = cast control;
+        var touched:processkit.screwdriving.ScrewEntryController = Present.of(control);
         // On the nominal axis the screw passes the clearance bore untouched; offset, it lands on the flange face and
         // must find the bore by searching it, under its commissioned force bound.
         check(search.peakForceN <= profile.maximumForceN

@@ -28,7 +28,7 @@ import std.fs.Files;
   }
 
   static function length(scene:EditorScene, id:String):Float {
-    var model:CadExtrusionModel = cast scene.cadSession(id).model;
+    var model = cast(scene.cadSession(id).model, CadExtrusionModel);
     var result = model.length();
     if (result == null) throw "Missing cut length";
     return result;
@@ -358,7 +358,7 @@ import std.fs.Files;
         || p.label == "CAD correspondence") p].length == 2,
         "Inspector exposes supplier identity and unverified STEP correspondence");
       var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-      var model:app.CadImportedModel = cast saved.cadSession(id).model;
+      var model = cast(saved.cadSession(id).model, app.CadImportedModel);
       var retained = model.supplierProduct();
       check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
       saved.dispose();
@@ -371,7 +371,7 @@ import std.fs.Files;
       check(session.document.redo() && session.scene.object(id) != null,
         "Supplier import redo restores geometry and identity");
       session.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 100);
-      var nativeModel:app.CadExtrusionModel = cast session.scene.cadSession(session.scene.selectedId).model;
+      var nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, app.CadExtrusionModel);
       var nativeProduct = nativeModel.supplierProduct();
       check(nativeProduct != null && nativeProduct.sku == "1076",
         "Native supplier profile also carries real SKU metadata");
@@ -402,7 +402,7 @@ import std.fs.Files;
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       var model = reopened.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
-      var member:machinekit.extrusion.ExtrusionMember = cast model.component();
+      var member = cast(model.component(), machinekit.extrusion.ExtrusionMember);
       check(member.section.spec.designation == "MOTEDIS-20x40-I5", "Save/reopen keeps supplier identity");
       var shape = member.geometry();
       check(Math.abs(shape.volume() / member.length
@@ -475,7 +475,7 @@ import std.fs.Files;
           ? (cast entry.component:machinekit.extrusion.ExtrusionAccessory).kind : "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
-        var member:machinekit.extrusion.ExtrusionMember = cast entry.component, pose = model.pose(entry.id);
+        var member = cast(entry.component, machinekit.extrusion.ExtrusionMember), pose = model.pose(entry.id);
         for (x in [-g / 2, g / 2]) for (y in [-g / 2, g / 2]) for (z in [0.0, member.length]) {
           var point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
           var coordinates = [point.x, point.y, point.z];

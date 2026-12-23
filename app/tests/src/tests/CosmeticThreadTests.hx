@@ -56,7 +56,7 @@ import std.reactive.Effect;
       length));
     plain.close();
     try {
-      var result:CadGeometryData = cast CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape);
+      var result = cast(CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape), CadGeometryData);
       threaded.close();
       return result;
     } catch (error:Exception) {
@@ -184,7 +184,7 @@ import std.reactive.Effect;
         "external rounded ball profile");
       near(threads[0].attribute.spec.pitch, 5, "ball race pitch");
       check(threads[0].attribute.spec.hand == RightHand, "ball race hand");
-      var cad:CadGeometryData = cast CadSceneGeometry.fromMesh(part.shape.tessellate(), part.shape);
+      var cad = cast(CadSceneGeometry.fromMesh(part.shape.tessellate(), part.shape), CadGeometryData);
       var overlay = CosmeticThreadMesh.build(cad, cad.threads[0]);
       check(overlay.triangleCount() > 0, "ball race overlay exists");
       var positions = stream(overlay, NksceneVertexSemantic.Position).bytes;

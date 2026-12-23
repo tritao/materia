@@ -90,7 +90,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     // A partial installation still groups only the variants that are actually available.
     var variant = ExampleCatalog.find("robot-welder-weave");
     check(variant != null, "woven seam exists");
-    var partial = browser.filtered([cast variant]);
+    var partial = browser.filtered([Present.of(variant)]);
     check(partial.length == 1 && partial[0].title == "Robot welding" && partial[0].examples.length == 1,
       "a family works even when its primary example is absent");
 
@@ -104,7 +104,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     editor.commands.execute("start.show");
     var frame = new LayoutFrame(1600, 1000);
     var root = editor.submit(frame);
-    var startRoot:RenderNode = cast startContent(root);
+    var startRoot = startContent(root);
     check(startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
       "search is present");
     click(editor, frame, "Welding");
@@ -143,8 +143,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       check(UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
         && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
         "all categories remain available in a narrower window");
-      var content:RenderNode = cast startContent(narrow);
-      check(content != null && content.resolved != null, "start content has bounds");
+      var content = Present.of(startContent(narrow));
+      check(content.resolved != null, "start content has bounds");
       var cards = 0;
       for (entry in ExampleCatalog.available()) {
         var card = UiQuery.find(narrow, "Open " + entry.title, AccessibilityRole.Button);
@@ -223,7 +223,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
     var node = UiQuery.find(editor.submit(frame), label, AccessibilityRole.Button);
     check(node != null && UiQuery.visible(node), "control is visible: " + label);
-    UiQuery.click(editor.ui, cast node);
+    UiQuery.click(editor.ui, Present.of(node));
     editor.submit(frame);
   }
 }

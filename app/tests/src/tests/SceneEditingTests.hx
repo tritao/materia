@@ -72,8 +72,8 @@ import tests.UiQuery.PaintMark;
         if (property.id.endsWith("metallic")) metallic = property;
       }
       check(finish != null && metallic != null, "finish properties are identified by id");
-      var finishProperty:haxeon.ui.properties.PropertyDescriptor = cast finish;
-      var metallicProperty:haxeon.ui.properties.PropertyDescriptor = cast metallic;
+      var finishProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(finish);
+      var metallicProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(metallic);
       var bronzeChoice = false;
       for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
       check(bronzeChoice, "finish choices include the shared material library");
@@ -868,8 +868,8 @@ import tests.UiQuery.PaintMark;
     var reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
     check(reopenedLidar.startAngleRadians == -Math.PI * 0.5 && reopenedLidar.fieldOfViewRadians == Math.PI,
       "sensor records preserve LiDAR angular coverage");
-    var mobileConfig:RobotMobileConfiguration = cast reopenedMobile;
-    var forkConfig:RobotForkConfiguration = cast reopenedForks;
+    var mobileConfig:RobotMobileConfiguration = Present.of(reopenedMobile);
+    var forkConfig:RobotForkConfiguration = Present.of(reopenedForks);
     check(switch mobileConfig.drive {
       case Differential(leftId, rightId, radius, track):
         leftId == "joint/left" && rightId == "joint/right" && radius == 0.1 && track == 0.5;
@@ -886,7 +886,7 @@ import tests.UiQuery.PaintMark;
     var reopenedAckermann =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var ackermannConfig:RobotMobileConfiguration = cast reopenedAckermann.profile.mobileBase;
+    var ackermannConfig:RobotMobileConfiguration = Present.of(reopenedAckermann.profile.mobileBase);
     check(switch ackermannConfig.drive {
       case Ackermann(steeringId, wheelId, wheelBase, radius, angle):
         steeringId == "joint/tilt" && wheelId == "joint/left" && wheelBase == 1.2 && radius == 0.1
@@ -904,7 +904,7 @@ import tests.UiQuery.PaintMark;
     var reopenedHolonomic =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var holonomicConfig:RobotMobileConfiguration = cast reopenedHolonomic.profile.mobileBase;
+    var holonomicConfig:RobotMobileConfiguration = Present.of(reopenedHolonomic.profile.mobileBase);
     check(switch holonomicConfig.drive {
       case Holonomic(ids, radius, baseRadius):
         ids.length == 3 && ids[0] == "joint/left"
@@ -1107,19 +1107,19 @@ import tests.UiQuery.PaintMark;
       && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
       && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",
       "runtime compiler lowers physical properties and retains geometry asset references");
-    var emptyLegacyFrames:Array<Dynamic> = [];
-    var emptyLegacySensors:Array<Dynamic> = [];
-    var legacyLinks:Array<Dynamic> = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
-    var legacyJoints:Array<Dynamic> = [{
+    var emptyLegacyFrames:Array<std.json.JsonValue> = [];
+    var emptyLegacySensors:Array<std.json.JsonValue> = [];
+    var legacyLinks = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
+    var legacyJoints = [{
       id: "joint/arm",
       name: "Arm joint",
       type: "revolute",
       parentId: "base",
       childId: "arm",
       limits: {lower: -1.0, upper: 1.0, velocity: 2.0, effort: 3.0},
-      drive: null
+      drive: std.json.JsonValue.Null
     }];
-    var legacyRecord:Dynamic = {
+    var legacyRecord = {
       robotId: "legacy/robot",
       name: "Legacy robot",
       links: legacyLinks,

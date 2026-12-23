@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
 import cadkit.parametric.DocumentCodec;
@@ -923,7 +924,7 @@ private typedef InputProbe = {
       }
       series.push(bytes);
       if (dirty) {
-        var count:Int = cast dirtyCounts.get(name);
+        var count:Int = Present.of(dirtyCounts.get(name));
         dirtyCounts.set(name, count + 1);
       }
     };
@@ -967,7 +968,7 @@ private typedef InputProbe = {
       measure("idle-focused", () -> {});
       action(actions, "typing", cycle);
     }
-    var lines:Array<Dynamic> = [];
+    var lines:Array<{action:String, medianBytes:Float, maxBytes:Float, dirtyFrames:Null<Int>, cycles:Int}> = [];
     for (name in order) {
       var series = results.get(name);
       if (series == null) continue;
@@ -1323,7 +1324,7 @@ private typedef InputProbe = {
       actionName:String,
       ?cycle:Int,
       ?input:InputProbe):Void {
-    var subtrees:Array<Dynamic> = [];
+    var subtrees:Array<{name:String, preparationSeconds:Float, buildSeconds:Float, nodeCount:Int}> = [];
     editor.ui.buildContext.buildProbe = (name, preparationSeconds, buildSeconds, nodes) -> {
       subtrees.push({
         name: name,
@@ -1348,7 +1349,7 @@ private typedef InputProbe = {
     editor.ui.buildContext.buildProbe = null;
     var elapsed = std.time.Clock.unixTime() - started;
     if (profileSpans && input != null) std.profile.ProfileSpan.end("tab/" + actionName + "/frame");
-    var metrics:UiFrameMetrics = cast editor.ui.frameMetrics;
+    var metrics = editor.ui.frameMetrics;
     if (metrics == null) throw "UI frame metrics are unavailable";
     var allocatedBytes:Null<Float> = null;
     var gcCollections:Null<Float> = null;
