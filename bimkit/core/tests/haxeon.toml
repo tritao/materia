@@ -1,7 +1,6 @@
 version = 1
 nullSafety = "strict"
 sourceRoots = ["src"]
-scopeSourceRoots = false
 
 [package]
 name = "bimkit-core-tests"

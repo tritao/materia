@@ -488,6 +488,9 @@ jobs:
         run: |
           set -euo pipefail
           manifests=(
+            archkit/benchmarks/haxeon.toml
+            archkit/examples/haxeon.toml
+            archkit/ifc/haxeon.toml
             machinekit/examples/bench-mill/haxeon.checks.toml
             machinekit/examples/cabinet-assembly/haxeon.checks.toml
             machinekit/examples/dh-gripper/haxeon.checks.toml
@@ -497,6 +500,7 @@ jobs:
             machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
             machines/flexspline-hobber/haxeon.enclosure.toml
             processkit/tests/laser/haxeon.replay.toml
+            projectkit/tests/decoding/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
             echo "::group::$manifest"

@@ -2,7 +2,6 @@ version = 1
 nullSafety = "strict"
 sourceRoots = ["src"]
 entry = "Main"
-scopeSourceRoots = false
 
 [package]
 name = "archkit-ifc"

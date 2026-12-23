@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["src"]
 entry = "Main"
-scopeSourceRoots = false
 
 [package]
 name = "archkit-benchmarks"

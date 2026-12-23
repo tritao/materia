@@ -36,14 +36,6 @@ allowWarningsAsErrorsOptOut = ["app"]
 forbidScopeSourceRootsFalse = true
 allowScopeSourceRootsFalse = [
   "app",
-  "archkit/benchmarks",
-  "archkit/examples",
-  "archkit/ifc",
-  "archkit/ifc/tests",
-  "bimkit/core/tests",
-  "bimkit/geometry/tests",
-  "materialkit",
-  "materialkit/tests",
   "processkit/session",
 ]
 
