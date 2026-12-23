@@ -189,8 +189,8 @@ unwrap-in-try = ["app/**", "foam-cutter/**"]
 silent-catch = ["app/**", "foam-cutter/**"]
 result-try = ["app/**", "foam-cutter/**"]
 disposable-interface = ["app/**", "foam-cutter/**"]
-catch-string = ["app/**", "foam-cutter/**"]
-catch-exception = ["app/**", "foam-cutter/**"]
+catch-string = ["foam-cutter/**"]
+catch-exception = ["foam-cutter/**"]
 catch-cleanup-defer = ["app/**", "foam-cutter/**"]
 shadowed-local = [
   "app/**",
