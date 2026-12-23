@@ -1,13 +1,12 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.FastenerThreads;
 
 /**
@@ -58,15 +57,14 @@ class HexStandoff extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.prism(Polygon.regular(6, acrossFlats), 0.0, length);
-    var bore = Solids.named(Part.cylinderSpan(diameter / 2, -0.1, boreDepth), "bore");
-    var tool = new Part(Threads.attach(bore.shape, "bore:cyl.side", thread.mating(), AxisMinimum));
-    bore.close();
-    var shell = Solids.cut(body, [tool]);
-    var rod = Solids.named(Part.cylinderSpan(diameter / 2, length, length + studLength), "stud");
-    var stud = new Part(Threads.attach(rod.shape, "stud:cyl.side", thread, AxisMaximum, studLength - 0.5, 0.5));
-    rod.close();
-    return Solids.union([shell, stud]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.extrude(b.polygon(Polygon.regular(6, acrossFlats)), length), "Body");
+    var bore = b.label(b.cylinderZ(diameter / 2, -0.1, boreDepth), "Bore");
+    var shell = b.label(b.cutAll(body, [b.thread(bore, "cyl.side", thread.mating(), AxisMinimum)]), "Tapped body");
+    var stud = b.label(b.cylinderZ(diameter / 2, length, length + studLength), "Stud");
+    return b.label(b.unionAll([
+      shell,
+      b.label(b.thread(stud, "cyl.side", thread, AxisMaximum, studLength - 0.5, 0.5), "Threaded stud")
+    ]), "Standoff");
   }
 }

@@ -1,5 +1,7 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -7,7 +9,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
@@ -98,14 +99,8 @@ class ParallelKey extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.prism([
-    new Vector(-spec.width / 2, 0),
-    new Vector(spec.width / 2, 0),
-    new Vector(spec.width / 2, spec.height),
-    new Vector(-spec.width / 2, spec.height),
-  ],
-    0,
-    length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-spec.width / 2, spec.width / 2, 0, spec.height, 0, length), "Key");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

@@ -1,13 +1,14 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Polygon;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.FastenerThreads;
 
 /**
@@ -67,23 +68,17 @@ class ButtonHeadScrew extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var h = headDiameter / 2, k = headHeight;
-    var head = Solids.named(Part.revolve([
-      {r: 0.0, z: 0.0},
-      {r: h, z: 0.0},
-      {r: h, z: k * 0.45},
-      {r: h * 0.88, z: k * 0.8},
-      {r: h * 0.6, z: k * 0.97},
-      {r: h * 0.3, z: k},
-      {r: 0.0, z: k}
-    ]),
-      "head");
-    var shank = Solids.named(Part.cylinderSpan(diameter / 2, -length, 0.0), "shank");
-    var threaded = new Part(Threads.attach(shank.shape, "shank:cyl.side", thread, AxisMaximum, length));
-    shank.close();
-    var body = Solids.union([head, threaded]);
-    var socket = Solids.named(Part.prism(Polygon.regular(6, socketAcrossFlats), k - socketDepth, k + 0.1), "socket");
-    return Solids.cut(body, [socket]);
+    var head = new Outline(0, 0).line(h, 0).line(h, k * 0.45).line(h * 0.88, k * 0.8).line(h * 0.6, k * 0.97)
+      .line(h * 0.3, k).line(0, k).close().turned(b);
+    var shank = b.label(b.cylinderZ(diameter / 2, -length, 0), "Shank");
+    var body = b.unionAll([
+      b.label(head, "Head"),
+      b.label(b.thread(shank, "cyl.side", thread, AxisMaximum, length), "Threaded shank")
+    ]);
+    var socket = b.extrude(b.polygon(Polygon.regular(6, socketAcrossFlats), Plane.XY().offset(k - socketDepth)),
+      socketDepth + 0.1);
+    return b.label(b.cutAll(b.label(body, "Screw"), [socket], ["Socket"]), "Hex socket");
   }
 }

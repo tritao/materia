@@ -1,5 +1,8 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -130,44 +133,23 @@ class DeepGrooveBearing extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var ri = bore / 2, ro = outside / 2, b = width;
-    if (detail == Envelope) return Part.revolve([{r: ri, z: 0}, {r: ro, z: 0}, {r: ro, z: b}, {r: ri, z: b}]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var ri = bore / 2, ro = outside / 2, w = width;
+    if (detail == Envelope) return b.label(new Outline(ri, 0).line(ro, 0).to("outside", ro, w).line(ri, w)
+      .close("bore").turned(b), "Envelope");
     // Ring shoulders at 30% of the section height; the recess shows the shield or ball gap.
     var c = spec.chamfer, section = ro - ri;
     var a = ri + 0.3 * section, o = ro - 0.3 * section;
-    var e = shielded ? Math.min(0.5, 0.06 * b) : 0.2 * b;
-    var rings = Solids.named(Part.revolve([
-      {r: ri + c, z: 0},
-      {r: a, z: 0},
-      {r: a, z: e},
-      {r: o, z: e},
-      {r: o, z: 0},
-      {r: ro - c, z: 0},
-      {r: ro, z: c},
-      {r: ro, z: b - c},
-      {r: ro - c, z: b},
-      {r: o, z: b},
-      {r: o, z: b - e},
-      {r: a, z: b - e},
-      {r: a, z: b},
-      {r: ri + c, z: b},
-      {r: ri, z: b - c},
-      {r: ri, z: c},
-    ]),
-      "rings");
+    var e = shielded ? Math.min(0.5, 0.06 * w) : 0.2 * w;
+    var rings = b.label(new Outline(ri + c, 0).line(a, 0).line(a, e).line(o, e).line(o, 0).line(ro - c, 0).line(ro, c)
+      .to("outside", ro, w - c).line(ro - c, w).line(o, w).line(o, w - e).line(a, w - e).line(a, w).line(ri + c, w)
+      .line(ri, w - c).to("bore", ri, c).close().turned(b), "Rings");
     if (!shielded) return rings;
     // The enclosed raceway approximates the unmodelled ball and cage space while
     // retaining one connected solid for preview and downstream shape consumers.
-    var start = Math.max(e + 0.1, 0.15 * b);
-    var cavity = Solids.named(Part.revolve([
-      {r: a, z: start},
-      {r: o, z: start},
-      {r: o, z: b - start},
-      {r: a, z: b - start}
-    ]),
-      "cavity");
-    return Solids.cut(rings, [cavity]);
+    var start = Math.max(e + 0.1, 0.15 * w);
+    var cavity = new Outline(a, start).line(o, start).line(o, w - start).line(a, w - start).close().turned(b);
+    return b.label(b.cutAll(rings, [cavity], ["Cavity"]), "Bearing");
   }
 
   /** Two thin annular shields seated inside the front and back ring recesses.

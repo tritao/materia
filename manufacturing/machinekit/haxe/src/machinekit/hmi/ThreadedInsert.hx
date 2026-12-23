@@ -1,12 +1,12 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.FastenerThreads;
 
 /**
@@ -49,24 +49,16 @@ class ThreadedInsert extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // A tube of the installed envelope with a chamfered foot and three retention grooves; its bore carries the thread texture.
-    var r = pilotDiameter / 2;
-    var section = [{r: 0.0, z: 0.0}, {r: r, z: 0.0}];
+    var r = pilotDiameter / 2, section = new Outline(0, 0).line(r, 0);
     for (i in 1...4) {
       var z = -length * i / 4.0;
-      section.push({r: r, z: z + 0.3});
-      section.push({r: r - 0.3, z: z + 0.15});
-      section.push({r: r - 0.3, z: z - 0.15});
-      section.push({r: r, z: z - 0.3});
+      section.line(r, z + 0.3).line(r - 0.3, z + 0.15).line(r - 0.3, z - 0.15).line(r, z - 0.3);
     }
-    section.push({r: r, z: -length + 0.3});
-    section.push({r: r - 0.3, z: -length});
-    section.push({r: 0.0, z: -length});
-    var body = Part.revolve(section);
-    var bore = Solids.named(Part.cylinderSpan(boreDiameter / 2, -length - 0.1, 0.1), "bore");
-    var threaded = new Part(Threads.attach(bore.shape, "bore:cyl.side", thread, AxisMaximum, length));
-    bore.close();
-    return Solids.cut(body, [threaded]);
+    section.line(r, -length + 0.3).line(r - 0.3, -length).line(0, -length).close();
+    var bore = b.label(b.cylinderZ(boreDiameter / 2, -length - 0.1, 0.1), "Bore");
+    return b.label(b.cutAll(b.label(section.turned(b), "Body"),
+      [b.thread(bore, "cyl.side", thread, AxisMaximum, length)]), "Tapped insert");
   }
 }

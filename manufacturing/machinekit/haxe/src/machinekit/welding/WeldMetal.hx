@@ -1,7 +1,8 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -48,5 +49,6 @@ class WeldMetal extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(SIZE, SIZE, SIZE);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-SIZE / 2, SIZE / 2, -SIZE / 2, SIZE / 2, 0, SIZE), "Weld metal");
 }

@@ -1,5 +1,8 @@
 package machinekit.routing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
@@ -73,48 +76,27 @@ class AtcSpindle extends AssumedCatalogComponent {
    * The spindle: a nose collar, the main body with two coolant-jacket grooves, and the rear cap, revolved about its
    * axis, with the ISO30 taper in the nose. Envelope detail is the body cylinder, which also sets the mass.
    */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var d = n("diameter"), r = d / 2, l = n("length");
-    if (detail == Envelope) return envelope();
-    var body = Solids.named(Part.revolve([
-      {r: 0.0, z: 0.0},
-      {r: 0.72 * r, z: 0.0},
-      {r: 0.72 * r, z: 0.05 * l},
-      {r: 0.9 * r, z: 0.07 * l},
-      {r: r, z: 0.09 * l},
-      {r: r, z: 0.8 * l},
-      {r: 0.92 * r, z: 0.82 * l},
-      {r: 0.92 * r, z: 0.95 * l},
-      {r: 0.6 * r, z: l},
-      {r: 0.0, z: l}
-    ]),
-      "spindle-body");
-    var tools = [taper()];
-    for (k => z in [0.35 * l, 0.6 * l]) tools.push(Solids.named(Part.revolve([
-      {r: r - 1.5, z: z},
-      {r: r + 1, z: z},
-      {r: r + 1, z: z + 3},
-      {r: r - 1.5, z: z + 3}
-    ]),
-      "coolant-groove" + (k + 1)));
-    return Solids.cut(body, tools);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return envelope(b);
+    var r = n("diameter") / 2, l = n("length");
+    var body = new Outline(0, 0).line(0.72 * r, 0).line(0.72 * r, 0.05 * l).line(0.9 * r, 0.07 * l).line(r, 0.09 * l)
+      .line(r, 0.8 * l).line(0.92 * r, 0.82 * l).line(0.92 * r, 0.95 * l).line(0.6 * r, l).line(0, l).close().turned(b);
+    var tools = [taper(b)];
+    for (k => z in [0.35 * l, 0.6 * l]) tools.push(b.label(new Outline(r - 1.5, z).line(r + 1, z).line(r + 1, z + 3)
+      .line(r - 1.5, z + 3).close().turned(b), 'Coolant groove ${k + 1}'));
+    return b.label(b.cutAll(b.label(body, "Spindle body"), tools), "Taper and grooves");
   }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(envelope);
 
-  function envelope():Part return Solids.cut(Solids.named(Part.cylinder(n("diameter") / 2, n("length")),
-    "spindle-body"),
-    [taper()]);
+  function envelope(b:DocumentBuilder):Feature
+    return b.label(b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, 0, n("length")), "Spindle envelope"), [taper(b)]),
+      "Bored envelope");
 
-  function taper():Part {
-    return Solids.named(Part.revolve([
-      {r: 0, z: -1},
-      {r: n("taperDiameter") / 2, z: -1},
-      {r: n("taperDiameter") / 2, z: 0},
-      {r: (n("taperDiameter") - n("taperLength") * 7 / 24) / 2, z: n("taperLength")},
-      {r: 0, z: n("taperLength")}
-    ]),
-      "iso30-taper");
+  function taper(b:DocumentBuilder):Feature {
+    var gauge = n("taperDiameter") / 2, length = n("taperLength");
+    return b.label(new Outline(0, -1).line(gauge, -1).line(gauge, 0).line(gauge - length * 7 / 48, length)
+      .line(0, length).close().turned(b), "ISO30 taper");
   }
   /** Reference cylinder body, assembled as a separate BOM component in SR3. */
   public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic

@@ -1,6 +1,9 @@
 package machinekit.standard;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
@@ -109,17 +112,14 @@ class SocketSetScrew extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Envelope is the free thread root after unscrewing; it is used only by
     // removal checks after the explicit fastener-release step.
     var radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
-    var shaft = Part.cylinderSpan(radius, -length, 0);
-    var tagged:Part;
-    {
-      defer shaft.close();
-      tagged = new Part(Threads.attach(shaft.shape, "cyl.side", thread, AxisMinimum, length));
-    }
-    if (detail == Envelope) return tagged;
-    return Solids.cut(tagged, [Part.prism(cadkit.modeling.Polygon.regular(6, socketSize), -socketDepth, thread.pitch)]);
+    var shaft = b.label(b.thread(b.cylinderZ(radius, -length, 0), "cyl.side", thread, AxisMinimum, length), "Shaft");
+    if (detail == Envelope) return shaft;
+    var socket = b.extrude(b.polygon(Polygon.regular(6, socketSize), Plane.XY().offset(-socketDepth)),
+      thread.pitch + socketDepth);
+    return b.label(b.cutAll(shaft, [socket], ["Socket"]), "Set screw");
   }
 }

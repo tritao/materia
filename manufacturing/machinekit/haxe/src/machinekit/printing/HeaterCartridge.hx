@@ -1,6 +1,7 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +10,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef HeaterCartridgeSpec = {
@@ -89,7 +89,6 @@ class HeaterCartridge extends MachineComponent {
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.named(Part.cylinderSpan(spec.diameter / 2, 0, spec.length),
-    "body");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(spec.diameter / 2, 0, spec.length), "Body");
 }

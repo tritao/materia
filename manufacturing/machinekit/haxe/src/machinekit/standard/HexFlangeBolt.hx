@@ -1,9 +1,10 @@
 package machinekit.standard;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Polygon;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -11,7 +12,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -119,20 +119,16 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
   override public function hasGeometry():Bool return true;
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var shank = Solids.named(Part.cylinderSpan(spec.diameter / 2, -length, 0), "shank");
-    var threaded = new Part(Threads.attach(shank.shape,
-      "shank:cyl.side",
-      thread,
-      cadkit.threads.ThreadedFace.ThreadStart.AxisMaximum,
-      threadedLength(),
-      length - threadedLength()));
-    shank.close();
-    return Solids.union([
-      threaded,
-      Part.cylinderSpan(spec.flangeDiameter / 2, 0, spec.flangeThickness),
-      Part.prism(Polygon.regular(6, spec.acrossFlats), spec.flangeThickness, spec.headHeight)
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var shank = b.label(b.cylinderZ(spec.diameter / 2, -length, 0), "Shank");
+    var hex = b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats), Plane.XY().offset(spec.flangeThickness)),
+      spec.headHeight - spec.flangeThickness);
+    return b.label(b.unionAll([
+      b.label(b.thread(shank, "cyl.side", thread, AxisMaximum, threadedLength(), length - threadedLength()),
+        "Threaded shank"),
+      b.label(b.cylinderZ(spec.flangeDiameter / 2, 0, spec.flangeThickness), "Flange"),
+      b.label(hex, "Hex head")
+    ]), "Bolt");
   }
   public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
     0, 0);

@@ -1,19 +1,19 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** ISO 7089 plain washer.
  * CAD frame: axis along +Z, bottom face at z=0, top face at z=thickness, matching `HexNut`.
@@ -84,9 +84,9 @@ class FlatWasher extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(outerDiameter / 2, 0, thickness), "body"),
-    [Solids.named(Part.cylinderSpan(innerDiameter / 2, -0.1, thickness + 0.1), "bore")]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, thickness), "Body"),
+      [b.cylinderZ(innerDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Washer");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

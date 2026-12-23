@@ -1,9 +1,9 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -28,7 +28,6 @@ class PrintedPart extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(Part.box(MARKER, MARKER,
-    MARKER * 0.2),
-    "marker");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-MARKER / 2, MARKER / 2, -MARKER / 2, MARKER / 2, 0, MARKER * 0.2), "Marker");
 }

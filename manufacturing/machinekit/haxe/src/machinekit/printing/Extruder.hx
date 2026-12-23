@@ -1,6 +1,8 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +11,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef ExtruderSpec = {
@@ -86,13 +87,18 @@ class Extruder extends MachineComponent {
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // The housing is centred on the filament axis; the drive shaft's bore runs through it along y beside the filament.
-    var body = Solids.named(Part.box(spec.width, spec.depth, spec.height), "housing");
+    var body = b.label(b.boxBetween(-spec.width / 2, spec.width / 2, -spec.depth / 2, spec.depth / 2, 0, spec.height),
+      "Housing");
     if (detail == Envelope) return body;
     var shaftX = spec.hobDiameter / 2 + spec.filamentDiameter / 2;
-    var bore = Solids.named(Part.cylinderAlongY(1.1, -spec.depth, spec.depth, shaftX, 0), "bore");
-    var path = Solids.named(Part.cylinderSpan(spec.filamentDiameter / 2 + 0.1, -spec.height, spec.height), "filament");
-    return Solids.cut(body, [bore, path]);
+    return b.label(b.cutAll(body, [
+      b.place(b.cylinder(1.1, 2 * spec.depth), shaftX, -spec.depth, 0, Vector.X(), Vector.Y()),
+      b.cylinderZ(spec.filamentDiameter / 2 + 0.1, -spec.height, spec.height)
+    ], [
+      "Bore",
+      "Filament"
+    ]), "Bored housing");
   }
 }
