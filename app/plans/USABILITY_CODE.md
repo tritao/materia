@@ -29,20 +29,20 @@ start with another top-level directory.
 | P0-5 | The shipped cutting plan never opens, and nothing says the feature exists | Cutting plan | Partly done (renamed + fixed build bug; dock panel / Create cutting plan still open) |
 | P0-6 | Drawing sheet edits are lost on switching sheets, and missing from the PDF | Drawing sheets | Done |
 | P0-7 | After a cancelled or failed load, the variant list names the wrong variant | Variants | Done |
-| P1-1 | Valid restored text is reported as "Draft has errors" | Code | Open |
-| P1-2 | Code has almost no keyboard support, and errors do not lead to the line | Code | Open |
-| P1-3 | Parts and assemblies have no Code panel, but messages send users to HXD | Code | Open |
-| P1-4 | Tabs do not tell files with the same name apart, and can overflow | Tabs | Open |
-| P1-5 | The last document cannot be closed | Tabs | Open |
-| P1-6 | During a simulation, Documents ignores clicks and tabs stop the run | Browser, tabs | Open |
-| P1-7 | The project browser is titled BIM, and shows no open or unsaved state | Browser | Open |
-| P1-8 | The extrusion library gives the wrong reason for being locked | Extrusions | Open |
-| P1-9 | An extrusion preview error can disappear, and typing rebuilds geometry | Extrusions | Open |
-| P1-10 | The extrusion library does not scroll, and every action looks primary | Extrusions | Open |
-| P1-11 | **Create new frame project** replaces the open document | Extrusions | Open |
-| P1-12 | Catalog errors are far from the action, and disabled buttons say nothing | Motedis | Open |
-| P1-13 | Material forms are dropped without asking and ignore the keyboard | Materials | Open |
-| P1-14 | The cutting plan's drawing, labels and exports are hard to use | Cutting plan | Open |
+| P1-1 | Valid restored text is reported as "Draft has errors" | Code | Done |
+| P1-2 | Code has almost no keyboard support, and errors do not lead to the line | Code | Partly done (click-to-error, highlight, Ctrl+Enter, separate hover line; find/F12/auto-indent open) |
+| P1-3 | Parts and assemblies have no Code panel, but messages send users to HXD | Code | Partly done (messages name the file; read-only Code panel still open) |
+| P1-4 | Tabs do not tell files with the same name apart, and can overflow | Tabs | Partly done (parent folders, unsaved name/tooltip, 200 px cap; overflow menu open) |
+| P1-5 | The last document cannot be closed | Tabs | Done |
+| P1-6 | During a simulation, Documents ignores clicks and tabs stop the run | Browser, tabs | Partly done (Documents rows disabled with tooltip during simulation) |
+| P1-7 | The project browser is titled BIM, and shows no open or unsaved state | Browser | Done (heading "Documents" + Open/Unsaved state; dock tab title left "BIM") |
+| P1-8 | The extrusion library gives the wrong reason for being locked | Extrusions | Done |
+| P1-9 | An extrusion preview error can disappear, and typing rebuilds geometry | Extrusions | Done |
+| P1-10 | The extrusion library does not scroll, and every action looks primary | Extrusions | Done |
+| P1-11 | **Create new frame project** replaces the open document | Extrusions | Done |
+| P1-12 | Catalog errors are far from the action, and disabled buttons say nothing | Motedis | Done |
+| P1-13 | Material forms are dropped without asking and ignore the keyboard | Materials | Done |
+| P1-14 | The cutting plan's drawing, labels and exports are hard to use | Cutting plan | Done |
 
 ## 1. P0: broken or confusing basics
 

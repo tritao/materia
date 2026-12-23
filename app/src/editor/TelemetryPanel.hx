@@ -11,9 +11,11 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.animation.Animation;
 import haxeon.ui.animation.AnimationScheduler;
 import haxeon.ui.animation.AnimationScheduler.AnimationHandle;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.Component;
 import haxeon.ui.core.Stateful;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -25,6 +27,7 @@ import haxeon.ui.plotting.PlotView;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.HumanWorkerSignals;
 import std.Equatable;
@@ -34,9 +37,11 @@ import std.Observable;
 class TelemetryPanel implements Observable {
   /** How many of the latest frames the live plot keeps: four seconds at 60 Hz. */
   static inline final FRAME_WINDOW = 240;
+  /** The plot keeps this height, and the panel scrolls what does not fit under it. */
+  static inline final PLOT_HEIGHT = 160.0;
   final model:PlotModel;
   final demo:Bool;
-  final frameTime = new PlotSeries("frame-time", "Frame time", Color.rgba(0.28, 0.75, 0.98, 1.0), 2.0);
+  final frameTime = new PlotSeries("frame-time", "Editor frame time", Color.rgba(0.28, 0.75, 0.98, 1.0), 2.0);
   @:unobservable var samples:Array<PlotPoint> = [];
   /** Seconds sampled so far, the live plot's x axis. */
   @:unobservable var sampledSeconds = 0.0;
@@ -80,10 +85,12 @@ class TelemetryPanel implements Observable {
 
   function frameCaption(running:Bool):String {
     if (!plotted) return running ? "Recording frame times…" : "Press Play to record live frame times.";
-    return "Frame time · mean " + tenths(meanMilliseconds) + " ms · longest " + tenths(peakMilliseconds) + " ms";
+    return "Editor frame time · mean " + tenths(meanMilliseconds) + " ms · longest " + tenths(peakMilliseconds) + " ms";
   }
 
   static function tenths(value:Float):String return '${Math.fround(value * 10) / 10}';
+
+  static function hundredths(value:Float):String return '${Math.fround(value * 100) / 100}';
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
   public function build(frame:Void->Null<ApplicationPresentationSnapshot>,
@@ -94,7 +101,7 @@ class TelemetryPanel implements Observable {
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = surface;
     var plotStyle = fillStyle();
-    plotStyle.height = LayoutAxis.grow();
+    plotStyle.height = LayoutAxis.fixed(PLOT_HEIGHT);
     var plot = new TrackedScope("frame-plot", () -> plotted ? new PlotView(model, plotStyle, "Frame telemetry")
       : new Column([]));
     var header = new Keyed("heading",
@@ -109,7 +116,7 @@ class TelemetryPanel implements Observable {
       return snapshot == null ? "Physics snapshot unavailable"
         : nativekit.sim.SimulationCheck.label(snapshot.fidelity)
         + (snapshot.fidelity == nativekit.sim.SimulationFidelity.Kinematic ? " geometry sample " : " step ")
-        + snapshot.revision + " · time " + '${snapshot.simulationTime}' + " s";
+        + snapshot.revision + " · time " + hundredths(snapshot.simulationTime) + " s";
     }));
     var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
       var groups:Array<Keyed> = [];
@@ -139,17 +146,20 @@ class TelemetryPanel implements Observable {
               var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
                 frame();
                 return workerLine(activeSimulation, id);
+              })), new Keyed("problems", new TrackedScope("problems", () -> {
+                frame();
+                return new WorkerProblems(workerProblems(activeSimulation, id));
               })),
                 new Keyed("zones", new LiveText("zones", () -> {
                 var value = workerSignals();
-                return "Zones: " + (value == null ? "—" : value.zones.join(", "));
+                return "Zones: " + (value == null || value.zones.length == 0 ? "—" : value.zones.join(", "));
               }))];
               for (robotId in robots) {
                 var robot = robotId;
                 rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
                   var current = workerSignals();
                   var distance = current == null ? null : current.separation.get(robot);
-                  return robot + " separation: " + '$distance' + " m";
+                  return robot + " separation: " + (distance == null ? "—" : hundredths(distance) + " m");
                 })));
               }
               var groupStyle = new LayoutStyle();
@@ -161,16 +171,27 @@ class TelemetryPanel implements Observable {
       }
       return new Column(groups);
     }));
-    return new Column([header, new Keyed("plot", plot), caption, physics, workers], style);
+    var contentStyle = new LayoutStyle();
+    contentStyle.width = LayoutAxis.stretch();
+    contentStyle.height = LayoutAxis.fit();
+    contentStyle.childGap = 6.0;
+    // The caption says what the plot is, so it stays above it, in view in a short dock too.
+    return new ScrollView(new Column([header, caption, new Keyed("plot", plot), physics, workers], contentStyle), style,
+      label: "Telemetry");
   }
 
   static function workerLine(simulation:ApplicationSimulation, id:String):String {
     var worker = WorkforceSessionProvider.worker(simulation, id);
     var step = worker == null ? null : worker.currentStep();
+    return id + " · step " + (step == null ? "done" : '${step + 1}');
+  }
+
+  /** Why the worker's job failed, and what its session warned about, a line each. */
+  static function workerProblems(simulation:ApplicationSimulation, id:String):String {
+    var worker = WorkforceSessionProvider.worker(simulation, id);
     var failure = worker == null ? null : worker.currentJobFailure();
     var warnings = WorkforceSessionProvider.warnings(simulation, id);
-    return id + " · step " + (step == null ? "done" : '${step + 1}') + (failure
-      == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
+    return (failure == null ? [] : [failure]).concat(warnings).join("\n");
   }
 
   static function fillStyle():LayoutStyle {
@@ -232,6 +253,23 @@ private class FrameTimeSampler implements Animation implements Disposable {
   }
 
   public function dispose():Void sample(false);
+}
+
+/** A worker's failure and warnings in the theme's danger colour; nothing when there are none. */
+private struct WorkerProblems implements Component implements Equatable {
+  public static final Kind = new StyleType("telemetry-worker-problems");
+
+  final text:String;
+
+  public function new(text:String) this.text = text;
+
+  public function kind():StyleType return Kind;
+
+  public function body(context:BuildContext):ViewRoot {
+    if (text.length == 0) return new Column([]).build(context);
+    return new Text(text, null, context.theme.tokens.danger,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter)).build(context);
+  }
 }
 
 private struct TelemetryStructure implements Equatable {

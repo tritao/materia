@@ -527,6 +527,14 @@ part "Mini Block" #c001 {
     defer formula.dispose();
     check(formula.editSketchDimension("a1", "41", "8", formula.revision).isErr()
       && !formula.dirty && !formula.canUndo, "dimension input preserves formulas");
+    final named = HxdDocumentSession.openPart(source, "/parts/lug.part.hxd").unwrap();
+    defer named.dispose();
+    final refusal = switch named.sketchDimensionValue("a1", "41", "reach = 8", named.revision) {
+      case Err(problem): problem;
+      case Ok(_): "";
+    };
+    check(refusal.contains("lug.part.hxd") && named.drivenDimensionProblem().contains("lug.part.hxd"),
+      'dimension messages name the file to edit: $refusal');
   }
 
   static function dimensionDrafts(root:String):Void {

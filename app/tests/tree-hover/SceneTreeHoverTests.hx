@@ -140,7 +140,8 @@ class SceneTreeHoverTests {
             && row.semantics.label == rowLabel)
             row.walk(node -> {
               if (node.semantics != null && node.semantics.role == AccessibilityRole.Button
-                && (node.semantics.label == "Expand" || node.semantics.label == "Collapse")) target = node;
+                && (node.semantics.label == "Expand " + rowLabel || node.semantics.label == "Collapse " + rowLabel))
+                target = node;
             });
         });
         var arrow = target;

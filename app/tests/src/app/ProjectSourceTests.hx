@@ -137,6 +137,7 @@ class ProjectSourceTests {
         suite("printer-shaping", physical, PrinterProjectTests.checkPrinterShaping),
         suite("printer-mirror", model, PrinterProjectTests.checkPrinterMirror),
         suite("printer-link", model, _ -> PrinterProjectTests.checkPrinterLink()),
+        suite("printer-panel", model, PrinterPreviewAcceptanceTests.checkPrinterPanel),
         suite("printer-frame", mixed, PrinterProjectTests.checkPrinterFrame),
         suite("mobile-base", mixed, MobileBaseProjectTests.checkMobileBase),
         suite("mobile-mission", physical, MobileBaseProjectTests.checkMobileMission),

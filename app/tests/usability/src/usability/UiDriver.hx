@@ -264,7 +264,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   }
 
   /** Whether the file bar marks the open document as having unsaved changes. */
-  public function showsUnsaved():Bool return visible(documentPath + " *");
+  public function showsUnsaved():Bool {
+    var path = documentPath;
+    return path != null
+      && visible(app.editor.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
+  }
 
   /** The HXD source of the open part as last accepted, to compare in checks only. */
   public function partSource():String {

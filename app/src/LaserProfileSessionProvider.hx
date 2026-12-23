@@ -37,13 +37,17 @@ class LaserProfileSessionProvider implements SessionProvider {
     var lasers = [for (sensor in context.robotSensors()) if (sensor.kind == "laser") sensor];
     if (lasers.length == 0) return;
     var makeRenderer = build.get(AppSessionProviders.LASER_RENDERER);
-    if (makeRenderer == null) throw "Rendered laser observations require a live GPU renderer";
+    var names = [for (laser in lasers) '"${laser.id}"'].join(", ");
+    if (makeRenderer == null) throw 'Laser sensor $names cannot be simulated: it needs a window with GPU rendering';
     var scene = build.get(AppSessionProviders.SCENE);
     var plantPoses = build.get(AppSessionProviders.PLANT_POSES);
-    if (scene == null || plantPoses == null) throw "Rendered laser capture requires scene and plant pose access";
+    if (scene == null || plantPoses == null)
+      throw 'Laser sensor $names cannot be simulated: the simulation has no scene for it to measure';
     final readPlantPoses = plantPoses;
     var missions = [for (member in build.membersOf(MissionSessionProvider.ID)) cast(member, MissionPlayer)];
-    if (missions.length != 1) throw "Rendered laser capture requires a synchronized localization host";
+    if (missions.length != 1)
+      throw 'Laser sensor $names cannot be simulated: the project must have exactly one mission, '
+        + 'which locates the robot, but it has ${missions.length}';
     var activeMission = missions[0];
     var beads:Null<WeldBeads> = null;
     for (member in build.membersOf(MissionSessionProvider.BEADS_ID)) beads = cast(member, WeldBeads);

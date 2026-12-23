@@ -3,6 +3,11 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityState;
 import std.fs.Files;
 
 class DesignHostTests {
@@ -52,6 +57,7 @@ class DesignHostTests {
     session.save();
     final saved = Files.readText(path).unwrap();
     check(saved.contains("Hillside") && !session.isDirty(), "Building save failed");
+    codePanel(editor, editing, frame);
     editing.input("Building {");
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
@@ -73,5 +79,49 @@ class DesignHostTests {
     editor.closeTab(0);
     editor.documents.resolve("discard");
     check(editor.openTabs.length == 1 && editor.session != session, "Discard closed wrong tab");
+  }
+
+  /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
+  static function codePanel(editor:ReferenceEditorApp, editing:app.ArchitectureSession, frame:LayoutFrame):Void {
+    final accepted = editing.accepted;
+    function settle():haxeon.ui.core.RenderNode {
+      std.time.Clock.sleep(0.45);
+      editing.tick();
+      editor.submit(frame);
+      return editor.submit(frame);
+    }
+    function shows(label:String):Bool return UiQuery.find(editor.submit(frame), label) != null;
+
+    editing.input(accepted.replace("Hillside", "Lakeside"));
+    check(shows("Checking changes…"), "Unchecked text has no status");
+    editor.session.document.undo();
+    editor.session.document.redo();
+    _ = settle();
+    check(editing.draft != editing.accepted && editing.restoredDraft && editing.draftError == "",
+      "Valid restored text is an error");
+    check(shows("Restored, not applied") && !shows("Draft has errors"), "Restored text has the wrong status");
+    final source = UiQuery.require(editor.submit(frame), "HXD source", AccessibilityRole.TextField);
+    UiQuery.click(editor.ui, source);
+    editor.submit(frame);
+    _ = editor.ui.key(UiEventKind.KeyDown, UiKey.Enter, UiModifier.Control);
+    check(editing.accepted.contains("Lakeside") && editing.draft == editing.accepted, "Ctrl+Enter did not apply");
+    check(shows("In sync"), "Applied text is not in sync");
+    editor.session.document.undo();
+    if (editing.draft != editing.accepted) editing.input(editing.accepted);
+
+    final broken = "// é\n" + editing.accepted.replace("Building ", "Building = ");
+    editing.input(broken);
+    final root = settle();
+    check(!editing.restoredDraft && shows("Draft has errors"), "Wrong text has no error status");
+    final line = editing.code.problemLine(broken, editing.draftError) ?? throw new Exception("Error has no line");
+    check(line.anchor == 5, 'The error is on the wrong line: ${line.anchor}, ${editing.draftError}');
+    UiQuery.click(editor.ui, UiQuery.require(root, editing.message, AccessibilityRole.Button));
+    editor.submit(frame);
+    final field = UiQuery.require(editor.submit(frame), "HXD source", AccessibilityRole.TextField);
+    check(field.semantics?.states?.contains(AccessibilityState.Focused) == true, "The error did not lead to the text");
+    check(editing.code.showProblem, "The error's line is not selected");
+    editing.input(editing.accepted);
+    check(editing.draft == editing.accepted && editing.draftError == "", "Revert left the error");
+    editor.session.save();
   }
 }

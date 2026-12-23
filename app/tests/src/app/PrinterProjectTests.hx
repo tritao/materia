@@ -2,6 +2,7 @@ package app;
 
 import app.ApplicationSimulation;
 import app.MateriaProjectRunner;
+import app.PrinterLink.PrinterPhase;
 import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import cadbridge.AssemblySimulationBridge;
@@ -1006,6 +1007,9 @@ class PrinterProjectTests {
     session.openGeneratedProject(generated, manifest);
     var job = session.printJob, definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
+    check(PrinterMirror.blocked(session, false, false) == null && PrinterMirror.blocked(session, true, false) != null
+      && PrinterMirror.blocked(session, false, true) != null,
+      "the model mirrors the machine unless a simulation or a preview moves it");
     var runtime = Runtime.start();
     var fake = FakeMoonrakerServer.start(runtime, 36292);
     var link = new PrinterLink(runtime.events);
@@ -1124,8 +1128,15 @@ class PrinterProjectTests {
       check(until(), '$what timed out: ${link.summary()}');
     }
     function last():String return events.length == 0 ? "" : events[events.length - 1];
+    check(link.phase() == PrinterPhase.Disconnected && link.pauseBlocked() != null, "no link, no orders");
     link.connect("127.0.0.1:36293");
+    check(link.phase() == PrinterPhase.Connecting && link.connecting() && !link.connected()
+      && link.cancelBlocked() == "The printer has not answered yet.",
+      "a link is not connected before the printer answers");
     pump(() -> link.status != null, "connecting");
+    pump(() -> link.connected(), "the printer's first answer");
+    check(link.phase() == PrinterPhase.Ready && link.pauseBlocked() != null && link.resumeBlocked() != null
+      && link.cancelBlocked() != null, "a printer in standby has nothing to pause, resume or cancel");
 
     // Nothing that waits for the user runs by itself, and it runs once.
     var ran = 0;
@@ -1146,6 +1157,8 @@ class PrinterProjectTests {
       "the file is there, nothing prints, and the state still shows");
     link.send("part.gcode", "G28\n", true);
     pump(() -> last() == "Printing part.gcode" && link.printing(), "an upload that prints");
+    check(link.phase() == PrinterPhase.Printing && link.pauseBlocked() == null && link.resumeBlocked() != null
+      && link.cancelBlocked() == null, "a running print can be paused and cancelled");
 
     // A refused pause is told with its reason; the link stays up and the next order works.
     fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
@@ -1164,6 +1177,8 @@ class PrinterProjectTests {
     // A paused print blocks an install at once.
     var refused = false;
     pump(() -> link.status?.state == "paused", "the paused state");
+    check(link.phase() == PrinterPhase.Paused && link.pauseBlocked() != null && link.resumeBlocked() == null
+      && link.cancelBlocked() == null, "a paused print can be resumed and cancelled");
     try link.installConfig("printer.cfg", "[mcu]\n", KlipperConfig.parse("[mcu]\n")) catch (_:Exception) refused = true;
     check(refused && fake.restarts == 0, "no config install while a print is paused");
 
@@ -1180,6 +1195,7 @@ class PrinterProjectTests {
     pump(() -> !link.connected(), "a dropped connection");
     check(link.active() && link.isError() && link.summary().indexOf("reconnecting") >= 0,
       'the link is lost, not ended: ${link.summary()}');
+    check(link.phase() == PrinterPhase.Reconnecting && !link.connecting(), "and is being opened again");
     link.pause();
     pump(() -> last().indexOf("Reconnected") >= 0 || events.indexOf("Reconnected to 127.0.0.1:36293") >= 0,
       "reconnecting");
@@ -1217,6 +1233,7 @@ class PrinterProjectTests {
     fake.advance(0.0);
     pump(() -> link.summary().indexOf("MCU shutdown Timer too close") >= 0, "a shutdown");
     check(!link.printing(), "a printer that has shut down is not printing");
+    check(link.phase() == PrinterPhase.Failed && link.pauseBlocked() != null, "and takes no orders about a print");
 
     // Where nothing answers, the link ends with an error that can be dismissed, and can be tried again.
     link.disconnect();

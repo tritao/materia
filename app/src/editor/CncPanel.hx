@@ -15,6 +15,7 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
@@ -38,9 +39,21 @@ import std.Observable;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.ToolpathPlayer;
 
+/** The link to the real printer and the commands that steer it, which the panel's buttons run. */
+class PrinterControls {
+  public final link:app.PrinterLink;
+  public final commands:CommandRegistry;
+
+  public function new(link:app.PrinterLink, commands:CommandRegistry) {
+    this.link = link;
+    this.commands = commands;
+  }
+}
+
 /**
  * The CNC dock panel: the running program's G-code with the executing line marked and followed,
- * feed hold and resume, restart from a chosen line, and a speed override.
+ * feed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a project with a
+ * print job also has a section for the real printer.
  */
 @:access(toolpathkit.motion.ToolpathPlayer) class CncPanel implements Observable {
   public static inline final ROW_HEIGHT = 24.0;
@@ -75,6 +88,13 @@ import toolpathkit.motion.ToolpathPlayer;
   var hobbing:Null<hobber.session.HobbingProgramPlayer>;
   /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
   var reportRevision = 0;
+
+  /** The simulation was built without the project's print job. */
+  var printSkipped = false;
+  /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
+  @:allow(app.editor.PrinterCommands) var mirrorNote:Null<String> = null;
+  /** The real printer's commands, once the editor has registered them. */
+  @:allow(app.editor.PrinterCommands) @:unobservable var printerControls:Null<PrinterControls> = null;
 
   public function new() {}
 
@@ -148,6 +168,8 @@ import toolpathkit.motion.ToolpathPlayer;
         reportChanged = true;
       }
     }
+    var skipped = print != null && nextPlayer == null && simulation.isActive();
+    if (printSkipped != skipped) printSkipped = skipped;
     player = nextPlayer;
     hobbing = nextHobbing;
     if (reportChanged) reportRevision++;
@@ -182,21 +204,22 @@ import toolpathkit.motion.ToolpathPlayer;
     var heading = new Keyed("heading", new TrackedScope("heading", () -> {
       var props = headingState;
       return new EqualInputs<CncHeading>("label", props,
-        value -> new Text(value.live && value.title != null ? value.title
-        : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
-        null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
+        value -> sectionTitle(value.printing ? "SIMULATED PRINT"
+        : value.live && value.title != null ? value.title : "CNC PROGRAM", tokens));
     }));
     var printerError = printerLink == null ? null : printerLink.errorMessage();
-    var linked = printer != null || printerError != null;
+    // A project with a print job can always reach its printer from here; a link outlives the project it was opened for.
+    var linked = printer != null || printerError != null || headingState.printing;
     var link = new Keyed("printer", printerBlock(printer, printerError, printerLink, onPrinterChanged, tokens));
     if (player == null) {
-      var items = [heading];
-      if (linked) items.push(link);
+      var items = linked ? [link, heading] : [heading];
       if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.", null,
         tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       else {
         final previewText = text;
-        items.push(new Keyed("status", new Text("Ready · Play to start")));
+        items.push(new Keyed("status", printSkipped
+          ? new Text(app.PrintSessionProvider.SKIPPED, null, tokens.danger,
+          TextStyleOverride.paragraph(TextWrap.WordCharacter)) : new Text("Ready · Play to start")));
         items.push(new Keyed("gcode", new TrackedScope("preview-list", () -> {
           return programList(previewText, 0, tokens.surfaceSunken);
         }, fill())));
@@ -273,7 +296,7 @@ import toolpathkit.motion.ToolpathPlayer;
     var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
       return programList(text ?? "", liveLine, tokens.surfaceSunken);
     }, fill()));
-    var items:Array<Keyed> = [heading, state];
+    var items:Array<Keyed> = linked ? [link, heading, state] : [heading, state];
     if (speedReason != null) items.push(new Keyed("cnc-speed-reason",
       new Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (problem != null) {
@@ -292,45 +315,70 @@ import toolpathkit.motion.ToolpathPlayer;
       if (errorDetails && failure != null) items.push(new Keyed("error-details",
         new Text(failure, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
-    if (linked) items.push(link);
     items.push(buttons);
     items.push(speedRow);
     items.push(gcode);
     return new Column(items, style);
   }
 
-  static function printerBlock(printer:Null<String>,
+  /** The state of the real printer and the orders it takes now; a disabled one says why on hover. */
+  function printerBlock(printer:Null<String>,
       printerError:Null<String>,
       printerLink:Null<app.PrinterLink>,
       onPrinterChanged:Null<Void->Void>,
       tokens:ThemeTokens):View {
-    var rows:Array<Keyed> = [];
-    if (printer != null) rows.push(new Keyed("summary",
-      new Text("Printer: " + printer, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    var rows = [
+      new Keyed("title", sectionTitle("REAL PRINTER", tokens)),
+      new Keyed("summary",
+        new Text("Printer: " + (printer ?? "Not connected"), null, null,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter)))
+    ];
     if (printerError != null) rows.push(new Keyed("error",
       new Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (printerLink != null) {
-      var actions:Array<Keyed> = [];
-      if (!printerLink.connected()) actions.push(new Keyed("reconnect", new Button("Reconnect", null, () -> {
-        printerLink.reconnect();
-        if (onPrinterChanged != null) onPrinterChanged();
-      })));
-      if (printerLink.dismissable()) actions.push(new Keyed("dismiss", new Button("Dismiss", null, () -> {
-        printerLink.clearError();
-        if (onPrinterChanged != null) onPrinterChanged();
-      })));
-      if (actions.length > 0) {
-        var rowStyle = wide();
-        rowStyle.childGap = 6.0;
-        rowStyle.rowGap = 6.0;
-        rowStyle.wrapMode = LayoutWrapMode.Wrap;
-        rows.push(new Keyed("actions", new Row(actions, rowStyle)));
+    var note = mirrorNote;
+    if (note != null) rows.push(new Keyed("mirror",
+      new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    var actions:Array<Keyed> = [];
+    final changed:Void->Void = onPrinterChanged ?? () -> {};
+    var controls = printerControls;
+    if (controls != null) {
+      final link = controls.link, commands = controls.commands;
+      function add(label:String, id:String, help:String):Void {
+        actions.push(new Keyed(id, explained(new Button(label, null, () -> {
+          commands.execute(id);
+          changed();
+        }, commands.get(id)?.isEnabled() ?? false), help)));
       }
+      if (link.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
+      if (link.active()) add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
+      else add("Connect", "printer.connect", "Connect to the address under Editor Settings > Machine > Printer");
+      if (headingState.printing) add("Upload & print…", "printer.send",
+        link.sendProgress() != null ? "A program is still being sent."
+        : link.connecting() ? "The printer has not answered yet."
+        : link.printing() ? "The printer is already printing." : "Send this program to the printer and start it");
+      add("Pause print", "printer.pause", link.pauseBlocked() ?? "Pause the print on the real printer");
+      add("Resume print", "printer.resume", link.resumeBlocked() ?? "Resume the print on the real printer");
+      add("Cancel print…", "printer.cancel", link.cancelBlocked() ?? "End the print on the real printer");
+    }
+    if (printerLink != null && printerLink.dismissable()) actions.push(new Keyed("dismiss",
+      new Button("Dismiss", null, () -> {
+        printerLink.clearError();
+        changed();
+      })));
+    if (actions.length > 0) {
+      var rowStyle = wide();
+      rowStyle.childGap = 6.0;
+      rowStyle.rowGap = 6.0;
+      rowStyle.wrapMode = LayoutWrapMode.Wrap;
+      rows.push(new Keyed("actions", new Row(actions, rowStyle)));
     }
     var blockStyle = wide();
     blockStyle.childGap = 4.0;
     return new Column(rows, blockStyle);
   }
+
+  static function sectionTitle(text:String, tokens:ThemeTokens):View return new Text(text, null, tokens.textSecondary,
+    TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
 
   static function explained(anchor:View, text:String):View
     return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);

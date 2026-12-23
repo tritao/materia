@@ -1,6 +1,10 @@
 package app;
 
 import app.Main.ReferenceEditorApp;
+import haxeon.platform.app.Runtime;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
 import nativekit.sim.SimulationFidelity;
 
@@ -125,5 +129,47 @@ class PrinterPreviewAcceptanceTests {
     }
     editor.dispose();
     println("Printer editor fidelity acceptance passed");
+  }
+
+  /**
+   * The CNC panel of a project with a print job, before any printer is connected: the simulated print and the real printer
+   * are told apart, orders that make no sense yet are disabled, and a missing address is told in the status bar.
+   */
+  public static function checkPrinterPanel(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+    var runtime = Runtime.start();
+    var fonts = FontCollection.create();
+    fonts.addDefaultFonts();
+    var editor = new ReferenceEditorApp(fonts,
+      "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
+    editor.session.openGeneratedProject(MateriaProjectRunner.loadProject(manifest), manifest);
+    editor.documentChanged();
+    editor.workspace.setRoot(haxeon.ui.docking.DockNode.Panel("perspective"));
+    check(editor.commands.execute("workspace.show.cnc") && editor.workspace.isOpen("cnc"),
+      "a command brings the CNC panel back");
+    var frame = new LayoutFrame(1600, 1000);
+    editor.submit(frame);
+    var shown = editor.submit(frame);
+    function shows(text:String):Bool return tests.UiQuery.first(shown, node -> node.text == text) != null;
+    function enabled(label:String):Bool {
+      var states = tests.UiQuery.require(shown, label, AccessibilityRole.Button).semantics?.states;
+      return states != null && !states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled);
+    }
+    check(shows("REAL PRINTER") && shows("Printer: Not connected") && shows("SIMULATED PRINT"),
+      "the real printer and the simulated print have sections of their own");
+    check(enabled("Connect") && enabled("Upload & print…"), "a project with a print can connect and send it");
+    check(!enabled("Pause print") && !enabled("Resume print") && !enabled("Cancel print…"),
+      "nothing prints, so there is nothing to pause, resume or cancel");
+    check(!editor.commands.execute("printer.mirror") && !editor.mirrorPrinter, "there is no printer to mirror yet");
+    editor.commands.execute("printer.connect");
+    shown = editor.submit(frame);
+    check(tests.UiQuery.first(shown, node -> node.text != null && node.text.indexOf("Set the printer's address") >= 0)
+      != null, "connecting without an address says so in the status bar");
+    editor.dispose();
+    fonts.dispose();
+    runtime.dispose();
+    println("printer panel: sections, orders and a missing address checked");
   }
 }

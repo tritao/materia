@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -43,7 +44,7 @@ class DesignProjectTests {
     editor.submit(frame);
     check(editor.session.mechanical != null && editor.openTabs.length == 2, "Assembly was not opened");
     final assembly = editor.session;
-    Files.writeText(partPath, 'part "Broken" {}').unwrap();
+    Files.writeText(partPath, 'part "Broken" {').unwrap();
     editor.openProjectLink(project, project.links[2]);
     check(editor.documents.error != null && editor.session == assembly && editor.openTabs.length == 2,
       "A broken part replaced a working tab");
@@ -52,6 +53,7 @@ class DesignProjectTests {
     editor.openProjectLink(project, project.links[2]);
     editor.submit(frame);
     check(editor.session.scene.part != null && editor.session.path == partPath, "Part was not opened");
+    browserRows(project, editor);
     editor.openProjectLink(project, project.links[0]);
     editor.submit(frame);
     check(editor.session == building && editing.draft == "Building {" && building.isDirty(), "Draft was replaced");
@@ -71,5 +73,29 @@ class DesignProjectTests {
     check(!editor.workspace.isOpen("design-documents"), "Unrelated tab inherited the project");
     editor.switchTab(0);
     check(editor.workspace.isOpen("design-documents"), "Tab did not restore the browser");
+  }
+
+  /** The browser's rows with the unsaved building and the assembly open behind the current part. */
+  static function browserRows(project:app.DesignProject, editor:ReferenceEditorApp):Void {
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(cast TestPaths.font());
+    final ui = new haxeon.ui.core.UiContext(null, fonts);
+    defer ui.dispose();
+    final chosen:Array<String> = [];
+    function row(simulating:Bool, label:String):haxeon.ui.core.RenderNode
+      return UiQuery.require(ui.submit(app.editor.ProjectBrowserPanel.documents(project, editor.session.path,
+        link -> chosen.push(link.id), haxeon.ui.theme.Theme.light().tokens, editor.openTabs, simulating),
+        new LayoutFrame(320, 600)), label, AccessibilityRole.Button);
+    final building = project.links[0].label + " (unsaved)";
+    final assembly = project.links[1].label + " (open)";
+    final part = project.links[2].label;
+    check(UiQuery.find(row(false, building).parent ?? row(false, building), building) != null, "Missing unsaved row");
+    UiQuery.click(ui, row(false, assembly));
+    check(chosen.length == 1 && chosen[0] == project.links[1].id, "A row did not open its document");
+    check(!row(true, building).enabled && !row(true, assembly).enabled && row(true, part).enabled,
+      "A simulation does not lock the other documents");
+    UiQuery.click(ui, row(true, assembly));
+    check(chosen.length == 1, "A locked row opened its document");
   }
 }

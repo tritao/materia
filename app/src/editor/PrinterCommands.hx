@@ -2,6 +2,8 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.PrinterMirror;
+import app.ProjectDocumentSession;
+import app.editor.CncPanel.PrinterControls;
 import haxeon.ui.core.Command;
 import machinekit.printing.KlipperConfig;
 
@@ -13,12 +15,25 @@ import machinekit.printing.KlipperConfig;
 @:access(app.Main.ReferenceEditorApp) class PrinterCommands {
   public static function install(app:ReferenceEditorApp):Void {
     var link = app.printerLink;
+    app.cncPanel.printerControls = new PrinterControls(link, app.commands);
+    /** The document that follows the machine while `app.mirrorPrinter` is on. */
+    var mirrored:Null<ProjectDocumentSession> = null;
+    function mirrorBlocked():Null<String> return PrinterMirror.blocked(app.session, app.simulation.isActive(),
+      app.kinematicPreview != null);
+    function stopMirror(note:Null<String>):Void {
+      app.mirrorPrinter = false;
+      mirrored = null;
+      app.cncPanel.mirrorNote = note;
+    }
     // The twin follows the machine: each state the machine reports moves the printer in the model there.
     link.onStatus = status -> {
-      if (!app.mirrorPrinter || app.session.printJob == null) return;
-      try PrinterMirror.follow(app.session, status) catch (error:Exception) {
-        app.mirrorPrinter = false;
-        app.log("Printer mirror stopped: " + '$error');
+      if (!app.mirrorPrinter) return;
+      var why = app.session != mirrored ? "another document is in front" : mirrorBlocked();
+      if (why == null) try PrinterMirror.follow(app.session, status) catch (error:Exception) why = error.message;
+      if (why != null) {
+        var note = 'Mirror stopped: $why. The model stays where the printer last was.';
+        stopMirror(note);
+        app.reportFailure(note);
       }
       app.invalidateView();
     };
@@ -30,8 +45,7 @@ import machinekit.printing.KlipperConfig;
     function available():Bool return !app.documents.blocked();
     function hasJob():Bool return app.session.printJob != null;
     function guarded(action:Void->Void):Void->Void return () -> {
-      try action() catch (error:Exception) app.log("Printer command rejected: " + '$error');
-
+      try action() catch (error:Exception) app.reportFailure("Printer: " + error.message);
       app.invalidateView();
     };
     function configured():String {
@@ -72,26 +86,28 @@ import machinekit.printing.KlipperConfig;
       "Printer: Connect",
       guarded(() -> connect(configured())),
       null,
-      () -> available() && !link.connected()));
+      () -> available() && !link.connected() && !link.connecting()));
     app.commands.register(new Command("printer.reconnect",
       "Printer: Reconnect",
       guarded(() -> link.reconnect()),
       null,
-      () -> link.endpoint.length > 0 && !link.connected()));
+      () -> link.endpoint.length > 0 && !link.connected() && !link.connecting()));
     app.commands.register(new Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
       link.disconnect();
+      if (app.mirrorPrinter)
+        stopMirror("Mirror stopped: the printer is disconnected. The model stays where it last was.");
       app.log("Disconnected from the printer");
     }), null, () -> link.active()));
     app.commands.register(new Command("printer.upload",
       "Printer: Upload G-code",
       guarded(() -> send(false)),
       null,
-      () -> available() && hasJob()));
+      () -> available() && hasJob() && link.sendProgress() == null));
     app.commands.register(new Command("printer.send",
       "Printer: Upload and print…",
       guarded(() -> send(true)),
       null,
-      () -> available() && hasJob() && !link.printing()));
+      () -> available() && hasJob() && !link.connecting() && !link.printing() && link.sendProgress() == null));
     app.commands.register(new Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
       var path = app.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
       if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
@@ -110,18 +126,18 @@ import machinekit.printing.KlipperConfig;
       "Printer: Pause print",
       guarded(() -> link.pause()),
       null,
-      () -> link.active()));
+      () -> link.pauseBlocked() == null));
     app.commands.register(new Command("printer.resume",
       "Printer: Resume print",
       guarded(() -> link.resume()),
       null,
-      () -> link.active()));
+      () -> link.resumeBlocked() == null));
     app.commands.register(new Command("printer.cancel", "Printer: Cancel print…", guarded(() -> {
       var seen = link.status;
       var file = seen == null || seen.filename.length == 0 ? "The print" : seen.filename;
       ask("Cancel the print?", '$file on the printer at ${link.endpoint} ends, and cannot be resumed.', "Cancel print",
         () -> link.cancel());
-    }), null, () -> link.active()));
+    }), null, () -> link.cancelBlocked() == null));
     app.commands.register(new Command("printer.confirm",
       "Printer: Confirm",
       guarded(() -> link.confirm()),
@@ -138,10 +154,18 @@ import machinekit.printing.KlipperConfig;
       null,
       () -> link.dismissable()));
     app.commands.register(new Command("printer.mirror", "Printer: Mirror the machine in the model", guarded(() -> {
-      app.mirrorPrinter = !app.mirrorPrinter;
-      app.log(app.mirrorPrinter
-        ? "The printer model follows the machine" : "The printer model no longer follows the machine");
-    }), null, () -> available() && hasJob(), () -> app.mirrorPrinter));
+      if (app.mirrorPrinter) {
+        stopMirror(null);
+        app.log("The printer model no longer follows the machine, and stays where it last was");
+        return;
+      }
+      var why = mirrorBlocked();
+      if (why != null) throw 'Cannot mirror the machine: $why';
+      mirrored = app.session;
+      app.mirrorPrinter = true;
+      app.cncPanel.mirrorNote = "Mirror is on: the model follows the real printer.";
+      app.log("The printer model follows the machine");
+    }), null, () -> app.mirrorPrinter || available() && hasJob() && link.connected(), () -> app.mirrorPrinter));
   }
 
   /** The highest temperatures `program` sets, for the user to check before it runs. */

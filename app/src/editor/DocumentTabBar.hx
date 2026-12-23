@@ -18,6 +18,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 
 typedef DocumentTab = {
@@ -34,6 +35,9 @@ typedef DocumentTab = {
  * each open file is a unified tab container with icon, title, dirty indicator, and close button inside.
  */
 class DocumentTabBar {
+  /** The widest a tab's label button gets; a longer title is shortened in the middle. */
+  static inline final MAX_LABEL_WIDTH = 200.0;
+
   public static function build(tabs:Array<DocumentTab>,
       activeIndex:Int,
       tokens:ThemeTokens,
@@ -48,16 +52,14 @@ class DocumentTabBar {
     stripStyle.childGap = 3.0;
 
     var items:Array<Keyed> = [];
-    if (tabs.length == 1) {
-      items.push(new Keyed("path", new DocumentPathLabel(DocumentPathLabel.documentPath(tabs[0].session))));
-    } else for (i in 0...tabs.length) {
+    final titles = tabTitles(tabs);
+    for (i in 0...tabs.length) {
       var index = i;
       var tab = tabs[i];
       var active = i == activeIndex;
       var dirty = tab.session.isDirty();
-      var path = tab.session.path ?? tab.session.projectReference;
-      var title = path == null ? tab.untitledLabel : std.fs.Path.of(path).name();
-      var tipPath = compactPath(path ?? (title + " (unsaved)"));
+      var title = titles[i];
+      var name = accessibleName(tab);
       var icon = tab.session.architecture != null ? IconName.Building : IconName.Cube;
 
       if (i > 0 && !active && i - 1 != activeIndex) {
@@ -65,32 +67,32 @@ class DocumentTabBar {
           new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0), tokens.border)));
       }
 
-      var labelView = new Text(title, null, active ? tokens.textPrimary : tokens.textSecondary,
-        TextStyleOverride.text(haxeon.ui.Length.px(12.5)));
+      var labelView = new MiddleEllipsisText(title, true,
+        TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.5)),
+        TextStyleOverride.foreground(active ? tokens.textPrimary : tokens.textSecondary)));
       var selectStyle = new LayoutStyle();
-      selectStyle.padding = new Insets(8.0, 0.0, tabs.length > 1 || dirty ? 4.0 : 8.0, 0.0);
+      selectStyle.width = LayoutAxis.fit(0.0, MAX_LABEL_WIDTH);
+      selectStyle.padding = new Insets(8.0, 0.0, 4.0, 0.0);
       selectStyle.childGap = 5.0;
       var selectBtn = new Button(title, selectStyle, () -> onSelect(index), null, ButtonVariant.Navigation, active,
-        [app.EditorStyles.DocTabLabel], icon, null, null, null, labelView, null, haxeon.ui.Length.px(13.0), tipPath);
+        [app.EditorStyles.DocTabLabel], icon, null, null, null, labelView, null, haxeon.ui.Length.px(13.0), name);
 
       var tabCells:Array<Keyed> = [new Keyed("select", selectBtn)];
       if (dirty) {
         tabCells.push(new Keyed("dirty", new StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0),
           tokens.accent, 3.0)));
       }
-      if (tabs.length > 1) {
-        var closeBtn = new Button("", null, () -> onClose(index), null, ButtonVariant.Navigation, null,
-          [app.EditorStyles.DocTabClose], IconName.Close, null, null, null, null, null, haxeon.ui.Length.px(10.0),
-          "Close " + title + " (Ctrl+W)");
-        tabCells.push(new Keyed("close", closeBtn));
-      }
+      var closeBtn = new Button("", null, () -> onClose(index), null, ButtonVariant.Navigation, null,
+        [app.EditorStyles.DocTabClose], IconName.Close, null, null, null, null, null, haxeon.ui.Length.px(10.0),
+        "Close " + title + " (Ctrl+W)");
+      tabCells.push(new Keyed("close", closeBtn));
 
       var rowStyle = new LayoutStyle();
       rowStyle.height = LayoutAxis.fixed(24.0);
       rowStyle.direction = LayoutDirection.LeftToRight;
       rowStyle.childAlignY = LayoutAlignmentY.Center;
       rowStyle.childGap = 2.0;
-      rowStyle.padding = new Insets(0.0, 0.0, tabs.length > 1 ? 4.0 : (dirty ? 6.0 : 0.0), 0.0);
+      rowStyle.padding = new Insets(0.0, 0.0, 4.0, 0.0);
 
       var tabView:View = if (active) {
         var accentBar = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(2.0), tokens.accent);
@@ -117,24 +119,75 @@ class DocumentTabBar {
         new Row(tabCells, rowStyle);
       };
 
-      var tipText = new Text(tipPath, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5)));
+      var tipText = new Text(name, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5)));
       items.push(new Keyed("doc-" + tab.id,
         new Tooltip(tabView, tipText, placement: TooltipPlacement.Below)));
     }
+
+    // The tabs shrink, and in the end are clipped, before they push the buttons after them out of the window.
+    var tabsStyle = new LayoutStyle();
+    tabsStyle.direction = LayoutDirection.LeftToRight;
+    tabsStyle.childAlignY = LayoutAlignmentY.Center;
+    tabsStyle.childGap = 3.0;
+    tabsStyle.clipHorizontal = true;
+    var stripItems:Array<Keyed> = [new Keyed("tabs", new Row(items, tabsStyle))];
 
     var addStyle = new LayoutStyle();
     addStyle.padding = new Insets(5.0, 4.0, 5.0, 4.0);
     var addBtn = new Button("", addStyle, onNew, null, ButtonVariant.Navigation, null,
       [app.EditorStyles.ToolbarButton], IconName.Plus, null, null, null, null, null, haxeon.ui.Length.px(13.0),
       newTabHint);
-    items.push(new Keyed("add-doc", new Tooltip(addBtn,
+    stripItems.push(new Keyed("add-doc", new Tooltip(addBtn,
       new Text(newTabHint, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5))),
       placement: TooltipPlacement.Below)));
-    if (tabs.length > 1) items.push(new Keyed("grow", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))));
-    return new Row(items, stripStyle);
+    stripItems.push(new Keyed("grow", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))));
+    return new Row(stripItems, stripStyle);
   }
 
-  static function compactPath(path:String):String {
+  static function documentPath(tab:DocumentTab):Null<String> return tab.session.path ?? tab.session.projectReference;
+
+  /** What a tab's tooltip and assistive technology call it: its path, and whether it has unsaved changes. */
+  static function accessibleName(tab:DocumentTab):String {
+    final path = documentPath(tab);
+    return compactPath(path ?? tab.untitledLabel) + (path == null || tab.session.isDirty() ? " (unsaved)" : "");
+  }
+
+  /** Each tab's file name, with as many parent folders as it takes to tell it from the other tabs. */
+  static function tabTitles(tabs:Array<DocumentTab>):Array<String> {
+    final paths = [for (tab in tabs) documentPath(tab)];
+    return [for (i in 0...tabs.length) {
+      final path = paths[i];
+      if (path == null) tabs[i].untitledLabel;
+      else {
+        final others = [for (other in paths) if (other != null && other != path) other];
+        var depth = 1;
+        var title = pathTail(path, depth);
+        while (others.exists(other -> pathTail(other, depth) == title)) {
+          final longer = pathTail(path, depth + 1);
+          if (longer == title) break;
+          depth++;
+          title = longer;
+        }
+        title;
+      }
+    }];
+  }
+
+  /** The last `count` parts of a path, joined with "/"; all of them when it has fewer. */
+  static function pathTail(path:String, count:Int):String {
+    var part = std.fs.Path.of(path);
+    var tail = part.name();
+    for (_ in 1...count) {
+      final parent = part.parent();
+      if (parent == null || parent.name() == "") break;
+      part = parent;
+      tail = part.name() + "/" + tail;
+    }
+    return tail;
+  }
+
+  /** A path with the home folder written as "~". */
+  public static function compactPath(path:String):String {
     var home = #if wasm (null:Null<String>) #else std.process.Environment.variable("HOME") #end;
     if (home != null && home.length > 1 && path.startsWith(home + "/"))
       return "~" + path.substr(home.length);

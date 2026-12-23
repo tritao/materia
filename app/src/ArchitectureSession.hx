@@ -23,6 +23,11 @@ import std.document.Block;
   /** Why the unapplied Code text cannot be used. Only a change of that text clears it. */
   public var draftError(default, null):String = "";
 
+  /** Whether Undo or Redo brought back Code text that is valid and only waits for Apply. */
+  public var restoredDraft(get, never):Bool;
+
+  function get_restoredDraft():Bool return restored && !pending && draftError == "" && draft != accepted;
+
   /** The last report of a tool, a panel or a refused edit. */
   public var status(default, null):String = "";
 
@@ -708,7 +713,7 @@ import std.document.Block;
     pending = false;
     draftError = switch resolveDraft() {
       case Err(problem): problem;
-      case Ok(_): "choose Apply to use the restored text";
+      case Ok(_): "";
     };
   }
 
@@ -717,6 +722,7 @@ import std.document.Block;
 
   public function submit():Void {
     pending = false;
+    restored = false;
     if (draft == accepted) return;
     switch resolveDraft() {
       case Err(problem): draftError = problem;

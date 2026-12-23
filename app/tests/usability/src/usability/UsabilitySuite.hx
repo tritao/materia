@@ -76,8 +76,6 @@ class UsabilitySuite {
   static final SKETCH_PANEL_REPEATS = [for (name in SKETCH_TOOLS.concat(["Undo", "Redo"])) 'button "$name"'];
   /** Where the example parts are, from the repository root. */
   static inline var PARTS = "core/cadkit/examples/";
-  /** The arrow of every open branch in a tree has this one name; the row it is in tells them apart. */
-  static final TREE_REPEATS = ['button "Collapse"'];
   /** The window sizes the part, BIM, telemetry, settings and visibility screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
@@ -843,7 +841,7 @@ class UsabilitySuite {
       check(editor.visible("Frame telemetry", AccessibilityRole.Group), "Telemetry shows its plot" + at);
       check(editor.visible("Demo frame time · GPU submission", AccessibilityRole.Text),
         "Telemetry says what it plots" + at);
-      step("telemetry" + at, TREE_REPEATS);
+      step("telemetry" + at);
       editor.click("Console", AccessibilityRole.Tab);
     }
   }
@@ -856,7 +854,7 @@ class UsabilitySuite {
     check(editor.visible("Select a BIM object or type."), "the BIM Inspector says what to do first" + at);
     for (name in ["Studio Project", "Demo Site", "Two Storey Studio", "Ground Storey", "North Exterior Wall"])
       check(editor.visible(name, AccessibilityRole.TreeItem), 'the Spatial tree lists "$name"' + at);
-    step("spatial tree" + at, TREE_REPEATS);
+    step("spatial tree" + at);
 
     editor.click("North Window 01", AccessibilityRole.TreeItem);
     check(editor.isOn("North Window 01", AccessibilityRole.TreeItem), "the clicked window is selected" + at);
@@ -865,7 +863,7 @@ class UsabilitySuite {
     checkField(editor, "width (mm)", "1200", at);
     checkField(editor, "height (mm)", "1400", at);
     check(!editor.enabled("ID", AccessibilityRole.TextField), "a BIM object's ID is read only" + at);
-    step("spatial selection" + at, TREE_REPEATS);
+    step("spatial selection" + at);
   }
 
   /** The Types tree lists each type over its instances, and selecting a type shows the type's values. */
@@ -882,7 +880,7 @@ class UsabilitySuite {
     checkField(editor, "bim.class", "window-type", at);
     checkField(editor, "width (mm)", "1200", at);
     check(editor.find("Name", AccessibilityRole.TextField) == null, "the window's own fields are gone" + at);
-    step("type selection" + at, TREE_REPEATS);
+    step("type selection" + at);
   }
 
   static function checkField(editor:UiDriver, label:String, expected:String, at:String):Void {
@@ -950,11 +948,8 @@ class UsabilitySuite {
     for (size in MACHINE_WINDOWS) {
       closeEditor();
       var editor = launchMachine();
-      // The tree view names its arrows only "Collapse" and "Expand"; with the machine's branch folded each is there once.
-      var machine = editor.require("Usability mill", AccessibilityRole.TreeItem);
-      var arrow = editor.findIn(machine, "Collapse", AccessibilityRole.Button);
-      if (arrow == null) throw "The machine's branch does not open and fold";
-      editor.clickNode(arrow);
+      editor.click("Collapse Usability mill", AccessibilityRole.Button);
+      check(editor.visible("Expand Usability mill", AccessibilityRole.Button), "the machine's branch folds");
       var at = resizePart(editor, size);
       jogAxis(editor, at);
       typeAxisPosition(editor, at);
@@ -1176,10 +1171,10 @@ class UsabilitySuite {
     var startPage = "Show at Startup", reset = "Reset Show at Startup to default";
     check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
       "the Start page setting is at its default" + at);
-    step("general settings" + at, TREE_REPEATS);
+    step("general settings" + at);
     editor.click(startPage, AccessibilityRole.Checkbox);
     check(!editor.isOn(startPage, AccessibilityRole.Checkbox), "a click changes the setting" + at);
-    step("setting changed" + at, TREE_REPEATS);
+    step("setting changed" + at);
     editor.click(reset, AccessibilityRole.Button);
     check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
       "the reset arrow restores the default and goes away" + at);
@@ -1187,10 +1182,10 @@ class UsabilitySuite {
     editor.replaceText("Filter Settings", "anti-aliasing");
     check(editor.visible("Anti-Aliasing Samples", AccessibilityRole.Slider)
       && !editor.visible(startPage, AccessibilityRole.Checkbox), "the filter finds a setting in another category" + at);
-    step("settings filtered" + at, TREE_REPEATS);
+    step("settings filtered" + at);
     editor.replaceText("Filter Settings", "zzz");
     check(editor.shows("No settings match"), "a filter without matches says so" + at);
-    step("no settings match" + at, TREE_REPEATS);
+    step("no settings match" + at);
 
     editor.click("Shortcuts", AccessibilityRole.Tab);
     check(editor.isOn("Shortcuts", AccessibilityRole.Tab) && !editor.isOn("General", AccessibilityRole.Tab),
@@ -1223,7 +1218,7 @@ class UsabilitySuite {
     editor.click("Component visibility", AccessibilityRole.Button);
     for (name in ["All components", "Rectangle", "Mounting plate"])
       check(editor.isOn(name, AccessibilityRole.Checkbox), 'the popup lists "$name" as shown' + at);
-    step("visibility" + at, TREE_REPEATS);
+    step("visibility" + at);
 
     editor.click("Rectangle", AccessibilityRole.Checkbox);
     check(!editor.isOn("Rectangle", AccessibilityRole.Checkbox)
@@ -1231,7 +1226,7 @@ class UsabilitySuite {
     check(editor.require("All components", AccessibilityRole.Checkbox).accessibleValue() == "mixed",
       "All components says that some are hidden" + at);
     check(editor.row("Rectangle (hidden)") != null, "the Hierarchy agrees that it is hidden" + at);
-    step("object hidden" + at, TREE_REPEATS);
+    step("object hidden" + at);
     editor.click("Rectangle", AccessibilityRole.Checkbox);
     check(editor.isOn("Rectangle", AccessibilityRole.Checkbox) && editor.row("Rectangle (hidden)") == null,
       "another click shows it again" + at);
@@ -1241,7 +1236,7 @@ class UsabilitySuite {
       && !editor.isOn("Mounting plate · Hidden by parent", AccessibilityRole.Checkbox),
       "isolating hides all but the selected object" + at);
     check(editor.row("Mounting plate (hidden)") != null, "the Hierarchy agrees on what is isolated" + at);
-    step("isolated" + at, TREE_REPEATS);
+    step("isolated" + at);
     editor.click("Show all", AccessibilityRole.Button);
     for (name in ["Rectangle", "Mounting plate"])
       check(editor.isOn(name, AccessibilityRole.Checkbox), 'Show all shows "$name"' + at);

@@ -26,6 +26,20 @@ class PrinterConfirmation {
   }
 }
 
+/** Where the link and the print stand, as far as the printer has told. */
+enum PrinterPhase {
+  Disconnected;
+  /** Opening for the first time: the printer has not answered yet. */
+  Connecting;
+  /** A link that was up is down, and is being opened again. */
+  Reconnecting;
+  Ready;
+  Printing;
+  Paused;
+  /** The link did not come up, Klipper stopped, or the print failed. */
+  Failed;
+}
+
 private class Sending {
   public final name:String;
   public final print:Bool;
@@ -130,10 +144,61 @@ class PrinterLink {
     return {host: text.substr(0, colon), port: port};
   }
 
-  /** The link is open, or opening for the first time. */
+  /** The link is open and the printer has answered on it. */
   public function connected():Bool {
     var push = socket;
-    return target != null && !lost && push != null && push.fault == null;
+    return target != null && established && !lost && push != null && push.fault == null;
+  }
+
+  /** The link is opening for the first time, and the printer has not answered yet. */
+  public function connecting():Bool return target != null && !established;
+
+  /** The link was up, was lost, and is being opened again. */
+  public function reconnecting():Bool return target != null && lost;
+
+  public function phase():PrinterPhase {
+    if (target == null) return error == null ? PrinterPhase.Disconnected : PrinterPhase.Failed;
+    if (lost) return PrinterPhase.Reconnecting;
+    if (!established) return PrinterPhase.Connecting;
+    if (klipperProblem() != null) return PrinterPhase.Failed;
+    var seen = status;
+    return switch (seen == null ? "" : seen.state) {
+      case "printing": PrinterPhase.Printing;
+      case "paused": PrinterPhase.Paused;
+      case "error": PrinterPhase.Failed;
+      default: PrinterPhase.Ready;
+    };
+  }
+
+  /** Why no order about a print can be given now, or null when the printer's state is known. */
+  function orderBlocked():Null<String> {
+    if (target == null) return "Not connected to a printer.";
+    if (!established) return "The printer has not answered yet.";
+    return klipperProblem();
+  }
+
+  /**
+   * Why the print cannot be paused, or null when it can. While a lost link is opened again the printer's last known state
+   * counts, since a pause is still sent then; so do `resumeBlocked` and `cancelBlocked`.
+   */
+  public function pauseBlocked():Null<String> {
+    var blocked = orderBlocked(), state = status?.state;
+    return blocked != null ? blocked : state == "printing" ? null : state == "paused" ? "The print is already paused."
+      : "The printer is not printing.";
+  }
+
+  /** Why the print cannot be resumed, or null when it can. */
+  public function resumeBlocked():Null<String> {
+    var blocked = orderBlocked();
+    return blocked != null ? blocked : status?.state == "paused" ? null : "No print is paused.";
+  }
+
+  /** Why there is nothing to cancel, or null when a print runs, is paused, or is being uploaded to start. */
+  public function cancelBlocked():Null<String> {
+    var current = sending;
+    if (current != null && current.print) return null;
+    var blocked = orderBlocked();
+    return blocked != null ? blocked : printing() ? null : "The printer has no print to cancel.";
   }
 
   /** Between `connect` and `disconnect`, also while a lost link is being opened again. */

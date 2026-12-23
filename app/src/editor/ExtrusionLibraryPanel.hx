@@ -7,6 +7,7 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -18,6 +19,8 @@ import haxeon.ui.widgets.controls.SearchField;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -26,6 +29,9 @@ import materia.project.AtomicWrite;
 
 /** Docked library: filters, actual geometry preview, insertion and repeat. */
 @:access(app.Main.ReferenceEditorApp) class ExtrusionLibraryPanel {
+  /** About five results, which scroll inside the panel. */
+  static inline final RESULTS_HEIGHT = 200.0;
+
   static function stretchStyle():LayoutStyle {
     var style = new LayoutStyle();
     style.width = LayoutAxis.stretch();
@@ -35,8 +41,76 @@ import materia.project.AtomicWrite;
   static function actionButton(label:String,
       onClick:Void->Void,
       enabled:Bool = true,
-      variant:ButtonVariant = ButtonVariant.Primary):Button {
-    return new Button(label, stretchStyle(), onClick, enabled, variant);
+      variant:ButtonVariant = ButtonVariant.Secondary,
+      selected:Bool = false):Button {
+    return new Button(label, stretchStyle(), onClick, enabled, variant, selected);
+  }
+
+  /** A full-width action that `reason`, when there is one, keeps off and explains on hover and keyboard focus. */
+  public static function guardedButton(label:String,
+      onClick:Void->Void,
+      reason:Null<String>,
+      variant:ButtonVariant = ButtonVariant.Secondary):View {
+    var button = actionButton(label, onClick, reason == null, variant);
+    return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below,
+      fillAnchor: true);
+  }
+
+  /** Text that wraps at the panel's width. */
+  public static function note(text:String, color:Color, size:Float = 12):Text
+    return new Text(text, stretchStyle(), color, TextStyleOverride.combine(TextStyleOverride.text(Length.px(size)),
+      TextStyleOverride.paragraph(TextWrap.WordCharacter)));
+
+  /** Fills a narrow dock and stops growing in a wide one. */
+  static function fieldStyle():LayoutStyle {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow(0, 360);
+    return style;
+  }
+
+  /** Why the kind of document that is open can never take an extrusion, or null for a scene. */
+  static function documentLock(app:ReferenceEditorApp):Null<String> {
+    if (app.session.architecture != null)
+      return "This document is a building. Extrusions can be added to scene documents.";
+    if (app.scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
+    if (app.session.scriptOwnership != null)
+      return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
+    if (app.activeDomain()?.allowsGenericObjectEdits(app.session) == false)
+      return "This project's source file defines its parts. Extrusions can be added to scene documents.";
+    return null;
+  }
+
+  /** Why the scene cannot take a part now, or null when it can. */
+  public static function lockReason(app:ReferenceEditorApp):Null<String> {
+    if (app.simulation.isActive()) return HierarchyPanel.SIMULATION_LOCK_HINT;
+    if (app.kinematicPreview != null) return "A geometry preview is open. Close it to edit the scene.";
+    var document = documentLock(app);
+    if (document != null) return document;
+    var pending = pendingReason(app);
+    if (pending != null) return pending;
+    if (!app.canEditObjects()) return "Finish the current drag first.";
+    return app.scene.canCreate() ? null : "This scene has reached its limit of 10,000 objects.";
+  }
+
+  /** What the document is waiting for, or null when it can take an action. */
+  static function pendingReason(app:ReferenceEditorApp):Null<String> {
+    if (!app.documents.blocked()) return null;
+    var busy = app.documents.busy;
+    return busy != null && busy() ? "Wait for the project to finish loading." : "Answer the open dialog first.";
+  }
+
+  /** Why a file chooser cannot open now, or null when it can. */
+  public static function fileReason(app:ReferenceEditorApp):Null<String>
+    return app.files == null ? "This needs the desktop app's file chooser." : pendingReason(app);
+
+  static function lockView(app:ReferenceEditorApp, context:BuildContext, reason:String):View {
+    if (app.simulation.isActive()) return HierarchyPanel.simulationLockHint(app, context);
+    var rows:Array<Keyed> = [new Keyed("reason", note(reason, app.appearance.theme.tokens.textSecondary))];
+    if (documentLock(app) != null) rows.push(new Keyed("new-scene",
+      guardedButton("New scene", app.requestNewInTab, pendingReason(app))));
+    var style = stretchStyle();
+    style.childGap = 4;
+    return new Column(rows, style);
   }
 
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
@@ -44,14 +118,14 @@ import materia.project.AtomicWrite;
     if (browser.motedisEnabled) return MotedisCatalogPanel.build(app, context);
     if (browser.scheduleEnabled) return schedulePanel(app);
     if (browser.frameEnabled) return framePanel(app);
-    if (browser.mountEnabled) return mountPanel(app);
-    var style = ReferenceEditorApp.fillStyle();
-    style.padding = new Insets(10, 10, 10, 10);
-    style.childGap = 7;
-    style.background = tokens.surface;
+    if (browser.mountEnabled) return mountPanel(app, context);
+    var browseStyle = stretchStyle();
+    browseStyle.padding = new Insets(10, 10, 10, 10);
+    browseStyle.childGap = 7;
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY"))];
     rows.push(new Keyed("motedis", actionButton("Motedis product catalog…", () -> {
       browser.motedisEnabled = true;
+      browser.motedisError = null;
       browser.error = null;
       app.invalidateView();
     })));
@@ -103,67 +177,93 @@ import materia.project.AtomicWrite;
       results.push(new Keyed(id, actionButton(ExtrusionBrowser.label(entry), () -> {
         browser.select(id);
         app.invalidateView();
-      }, true, id == browser.selectedId ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+      }, true, ButtonVariant.Secondary, id == browser.selectedId)));
     }
-    if (results.length == 0) results.push(new Keyed("empty", new Text("No matching parts.")));
-    var listStyle = new LayoutStyle();
-    listStyle.width = LayoutAxis.stretch();
+    var listStyle = stretchStyle();
     listStyle.childGap = 4;
-    rows.push(new Keyed("results:" + browser.query + ":" + browser.series + ":" + browser.kind,
-      new ScrollView(new Column(results, listStyle), ReferenceEditorApp.fillStyle())));
-    var selected = browser.selection();
-    var previewError:Null<String> = null;
-    if (selected == null) rows.push(new Keyed("selection", new Text("Select a part to preview and insert.")));
+    if (results.length == 0) rows.push(new Keyed("empty", new Text("No matching parts.")));
     else {
-      rows.push(new Keyed("selected", new Text(ExtrusionBrowser.label(selected), null, tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12)))));
+      var listViewport = stretchStyle();
+      listViewport.height = LayoutAxis.fixed(Math.min(RESULTS_HEIGHT, results.length * 40));
+      rows.push(new Keyed("results:" + browser.query + ":" + browser.series + ":" + browser.kind,
+        new ScrollView(new Column(results, listStyle), listViewport)));
+    }
+
+    var selected = browser.selection(), lock = lockReason(app);
+    var actions:Array<Keyed> = [];
+    var previewError:Null<String> = null;
+    if (selected == null) actions.push(new Keyed("selection",
+      note("Select a part to preview and insert.", tokens.textSecondary)));
+    else {
       try {
-        var mesh = browser.preview();
+        var mesh = browser.shownPreview();
         if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
-      } catch (failure:Exception) {
-        previewError = "Could not preview part: " + '$failure';
-      }
+      } catch (failure:Exception) previewError = "Could not preview part: " + '$failure';
+      actions.push(new Keyed("selected", note(ExtrusionBrowser.label(selected), tokens.textSecondary)));
       if (selected.kind == "profile") {
-        rows.push(new Keyed("length-label", new Text("Cut length (mm)", null, tokens.textSecondary,
-          TextStyleOverride.text(Length.px(12)))));
-        rows.push(new Keyed("length", new TextField(browser.lengthText, value -> {
+        actions.push(new Keyed("length-label", note("Cut length (mm, or with a unit such as 1.2 m)",
+          tokens.textSecondary)));
+        actions.push(new Keyed("length", new TextField(browser.lengthText, value -> {
           browser.lengthText = value;
+          browser.previewPending = true;
           browser.error = null;
           app.invalidateView();
-        }, stretchStyle(), "Cut length (mm)")));
-        if (!browser.canInsert()) rows.push(new Keyed("length-error",
-          new Text("Enter a positive cut length in mm.", null, tokens.danger)));
+        }, fieldStyle(), "Cut length (mm)", onSubmit: _ -> {
+          browser.applyPreview();
+          app.invalidateView();
+        })));
+        if (!browser.canInsert()) actions.push(new Keyed("length-error",
+          note("Enter a positive cut length in mm.", tokens.danger)));
+        else if (browser.previewPending) actions.push(new Keyed("length-pending",
+          actionButton("Update preview (Enter)", () -> {
+            browser.applyPreview();
+            app.invalidateView();
+          })));
       }
     }
     if (selected != null && (selected.kind == "nut" || selected.kind == "bracket" || selected.kind == "cap")) {
-      rows.push(new Keyed("mount-mode",
-        actionButton(selected.kind == "cap" ? "Mount to end…" : "Mount to slot…", () -> {
+      actions.push(new Keyed("mount-mode",
+        guardedButton(selected.kind == "cap" ? "Mount to end…" : "Mount to slot…", () -> {
           browser.mountExistingId = "";
           browser.mountEnabled = true;
+          browser.previewPending = false;
           browser.error = null;
           try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Exception) {}
           app.invalidateView();
-        })));
+        }, lock)));
     }
-    var editable = app.canEditObjects() && app.scene.canCreate();
-    rows.push(new Keyed("actions", new Column([
-      new Keyed("insert", actionButton("Insert part", () -> perform(app, false), editable && browser.canInsert())),
-      new Keyed("repeat", actionButton("Repeat last", () -> perform(app, true), editable && browser.last != null,
-        ButtonVariant.Secondary))
-    ], listStyle)));
-    if (!editable) rows.push(new Keyed("locked",
-      app.simulation.isActive() ? HierarchyPanel.simulationLockHint(app, context)
-      : new Text("Finish the current operation to insert parts.", null, tokens.textSecondary)));
+    var insertReason = lock != null ? lock
+      : selected == null ? "Select a part first."
+      : !browser.canInsert() ? "Enter a positive cut length first."
+      : previewError != null && !browser.previewPending ? "This part could not be built. See the message below." : null;
+    actions.push(new Keyed("insert",
+      guardedButton("Insert part", () -> perform(app, false), insertReason, ButtonVariant.Primary)));
+    var repeats = browser.lastLabel();
+    actions.push(new Keyed("repeat", guardedButton("Repeat last", () -> perform(app, true),
+      lock != null ? lock : repeats == null ? "Insert a part first." : null)));
+    if (repeats != null) actions.push(new Keyed("repeat-label",
+      note("Repeat last inserts: " + repeats, tokens.textSecondary, 11)));
+    if (previewError != null) actions.push(new Keyed("preview-error", note(previewError, tokens.danger)));
+    var error = browser.error;
+    if (error != null) actions.push(new Keyed("error", note(error, tokens.danger)));
+    if (lock != null) actions.push(new Keyed("locked", lockView(app, context, lock)));
+
     var sourced = selected != null && selected.kind == "profile"
       && machinekit.extrusion.SupplierExtrusions.has(selected.values.token("profile"));
-    rows.push(new Keyed("accuracy", new Text(sourced
-      ? "Nominal supplier CAD section.\nSource and verification\nin the Inspector."
-      : "Generic geometry.\nDimensions, sections and\nmass are approximate.", null, tokens.textSecondary,
-      TextStyleOverride.text(Length.px(11)))));
-    var error = previewError != null ? previewError : browser.error;
-    if (error != null) rows.push(new Keyed("error",
-      new Text(error, null, tokens.danger, TextStyleOverride.text(Length.px(12)))));
-    return new Column(rows, style);
+    rows.push(new Keyed("accuracy", note(sourced
+      ? "Nominal supplier CAD section. Source and verification are in the Inspector."
+      : "Generic geometry. Dimensions, sections and mass are approximate.", tokens.textSecondary, 11)));
+
+    // The actions stay below the scrolling part, so a short dock never hides them behind the results.
+    var actionStyle = stretchStyle();
+    actionStyle.padding = new Insets(10, 6, 10, 10);
+    actionStyle.childGap = 5;
+    var panelStyle = ReferenceEditorApp.fillStyle();
+    panelStyle.background = tokens.surface;
+    return new Column([
+      new Keyed("browse", new ScrollView(new Column(rows, browseStyle), ReferenceEditorApp.fillStyle())),
+      new Keyed("actions", new Column(actions, actionStyle))
+    ], panelStyle);
   }
 
   static function schedulePanel(app:ReferenceEditorApp):View {
@@ -191,7 +291,7 @@ import materia.project.AtomicWrite;
         tokens.textSecondary)));
       function exportButton(cuts:Bool):Void {
         var key = cuts ? "cut-list" : "bom";
-        rows.push(new Keyed(key, actionButton(cuts ? "Export cut list CSV…" : "Export project BOM CSV…", () -> {
+        rows.push(new Keyed(key, guardedButton(cuts ? "Export cut list CSV…" : "Export project BOM CSV…", () -> {
           var chooser = app.files;
           if (chooser == null) return;
           chooser.chooseExport(cuts ? "Export extrusion cut list" : "Export project BOM", key + ".csv",
@@ -207,7 +307,8 @@ import materia.project.AtomicWrite;
               }
               app.invalidateView();
             });
-        }, schedule.componentCount > 0 && app.files != null && !app.documents.blocked())));
+        }, schedule.componentCount == 0 ? "This project has no library parts to list." : fileReason(app),
+          cuts ? ButtonVariant.Primary : ButtonVariant.Secondary)));
       }
       exportButton(true);
       exportButton(false);
@@ -218,7 +319,7 @@ import materia.project.AtomicWrite;
           change(text);
           browser.error = null;
           app.invalidateView();
-        }, stretchStyle(), label)));
+        }, fieldStyle(), label)));
       }
       stockInput("lengths", "Available bar lengths (mm, comma separated)", browser.stockLengths,
         text -> browser.stockLengths = text);
@@ -243,7 +344,7 @@ import materia.project.AtomicWrite;
         }
         if (plan.bars.length > 100) rows.push(new Keyed("stock-more",
           new Text("Showing the first 100 bars. Export includes every bar.")));
-        rows.push(new Keyed("stock-export", actionButton("Export stock cutting plan CSV…", () -> {
+        rows.push(new Keyed("stock-export", guardedButton("Export stock cutting plan CSV…", () -> {
           var chooser = app.files;
           if (chooser == null) return;
           chooser.chooseExport("Export stock cutting plan", "stock-cutting-plan.csv", (path, error) -> {
@@ -256,17 +357,17 @@ import materia.project.AtomicWrite;
             } catch (failure:Exception) browser.error = '$failure';
             app.invalidateView();
           });
-        }, plan.bars.length > 0 && app.files != null && !app.documents.blocked())));
-      } catch (failure:Exception) rows.push(new Keyed("stock-error", new Text('$failure', null, tokens.danger)));
+        }, plan.bars.length == 0 ? "There are no profiles to cut." : fileReason(app))));
+      } catch (failure:Exception) rows.push(new Keyed("stock-error", note('$failure', tokens.danger)));
       rows.push(new Keyed("stock-method",
         new Text("Greedy plan; not guaranteed optimal. Offcuts are used first. Each cut consumes kerf except an exact remaining length. No end trimming is included. Settings and offcuts are planning inputs; exporting does not consume inventory.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
       rows.push(new Keyed("notes",
         new Text("Cut lengths exclude saw kerf and waste. The BOM includes authored library parts and present generated MachineKit components. Geometry and hardware accuracy follow their source recipes.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
-    } catch (failure:Exception) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
+    } catch (failure:Exception) rows.push(new Keyed("validation", note('$failure', tokens.danger)));
     var error = browser.error;
-    if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
+    if (error != null) rows.push(new Keyed("error", note(error, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
   }
 
@@ -310,7 +411,7 @@ import materia.project.AtomicWrite;
         change(next);
         browser.error = null;
         app.invalidateView();
-      }, stretchStyle(), label + " in mm")));
+      }, fieldStyle(), label + " in mm")));
     }
     dimension("width", "Outside width", browser.frameWidth, value -> browser.frameWidth = value);
     dimension("depth", "Outside depth", browser.frameDepth, value -> browser.frameDepth = value);
@@ -322,7 +423,7 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("summary",
         new Text("12 cut profiles · 16 brackets\n32 nuts · 32 screws · 8 caps\nDimensions cover the stock; caps add 2 mm at each post end.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
-    } catch (failure:Exception) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
+    } catch (failure:Exception) rows.push(new Keyed("validation", note('$failure', tokens.danger)));
     if (current != null) {
       var problems:Array<String> = [];
       if (valid) try problems = app.session.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
@@ -330,8 +431,8 @@ import materia.project.AtomicWrite;
       if (valid && problems.length == 0) rows.push(new Keyed("attachment-preview",
         new Text("Attachment preview: all mounted accessories remain compatible.")));
       for (i in 0...problems.length) rows.push(new Keyed("attachment-problem-" + i,
-        new Text(problems[i], null, tokens.danger)));
-      rows.push(new Keyed("apply", actionButton("Apply to current frame", () -> {
+        note(problems[i], tokens.danger)));
+      rows.push(new Keyed("apply", guardedButton("Apply to current frame", () -> {
         try {
           app.session.resizeExtrusionFrame(browser.frame());
           browser.error = null;
@@ -340,42 +441,60 @@ import materia.project.AtomicWrite;
           browser.error = '$failure';
           app.invalidateView();
         }
-      }, valid && problems.length == 0 && app.canEditObjects())));
+      }, !valid ? "Correct the frame dimensions first."
+        : problems.length > 0 ? "Move or detach the attachments listed above first." : lockReason(app),
+        ButtonVariant.Primary)));
       rows.push(new Keyed("attachment-note",
         new Text("Incompatible attachments must be moved along their slot or detached before applying. Resizing is one undoable edit.")));
     }
-    rows.push(new Keyed("create", actionButton("Create new frame project…", () -> {
-      var chooser = app.files;
-      if (chooser == null) return;
-      final fileChooser = chooser;
-      var plan = browser.frame();
-      app.documents.requestRun(() -> fileChooser.chooseExport("Save generated frame", "Extrusion frame.mtrg",
-        (path, error) -> {
-          if (error != null) browser.error = error;
-          else if (path != null) {
-            try {
-              if (!path.toLowerCase().endsWith(".mtrg"))
-                throw "Save the generated frame with a .mtrg extension";
-              var bytes = materia.project.SceneArtifact.encode(plan.artifact());
-              var generated = new app.ProjectArtifactLoader().load(bytes);
-              AtomicWrite.bytes(path, bytes);
-              app.session.openGeneratedProject(generated, path);
-              app.documentChanged();
-              app.commands.execute("scene.fit-all");
-            } catch (failure:Exception) browser.error = '$failure';
-          }
-          app.invalidateView();
-        }));
-    }, valid && app.files != null && !app.documents.blocked() && app.canEditObjects())));
+    rows.push(new Keyed("create", guardedButton("Create new frame project…", () -> createFrameProject(app),
+      !valid ? "Correct the frame dimensions first."
+      : app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : fileReason(app),
+      current == null ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+    if (!app.isEmptyUntitledTab()) rows.push(new Keyed("create-note",
+      note("The new project opens in its own tab. " + app.session.label() + " stays open.", tokens.textSecondary)));
     rows.push(new Keyed("note",
       new Text("Creates a fixed-joint assembly with matching hardware. No load capacity is certified.", null,
       tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     var error = browser.error;
-    if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
+    if (error != null) rows.push(new Keyed("error", note(error, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
   }
 
-  static function mountPanel(app:ReferenceEditorApp):View {
+  /** Saves the frame and opens it in the tab New would use, so it never replaces the open document. */
+  static function createFrameProject(app:ReferenceEditorApp):Void {
+    var browser = app.extrusionBrowser, chooser = app.files;
+    if (chooser == null) return;
+    browser.error = null;
+    var plan = browser.frame();
+    chooser.chooseExport("Save generated frame", "Extrusion frame.mtrg", (path, error) -> {
+      if (error != null) browser.error = error;
+      else if (path != null) try saveFrameProject(app, plan, path) catch (failure:Exception)
+        browser.error = '$failure';
+      app.invalidateView();
+    });
+  }
+
+  /** Writes `plan` to `path` and opens it in the active tab when that is empty, otherwise in a new one. */
+  static function saveFrameProject(app:ReferenceEditorApp,
+      plan:machinekit.extrusion.ExtrusionFrameBuilder, path:String):Void {
+    if (!path.toLowerCase().endsWith(".mtrg")) throw "Save the generated frame with a .mtrg extension";
+    for (tab in app.openTabs) if (tab.session.path == path || tab.session.projectReference == path)
+      throw "That file is open in a tab. Save the new frame under another name.";
+    var waiting = app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : pendingReason(app);
+    if (waiting != null) throw waiting;
+    var bytes = materia.project.SceneArtifact.encode(plan.artifact());
+    var generated = new app.ProjectArtifactLoader().load(bytes);
+    AtomicWrite.bytes(path, bytes);
+    if (app.isEmptyUntitledTab()) {
+      app.session.openGeneratedProject(generated, path);
+      app.documentChanged();
+    } else app.installInNewTab(target -> target.openGeneratedProject(generated, path));
+    app.showDocument();
+    app.commands.execute("scene.fit-all");
+  }
+
+  static function mountPanel(app:ReferenceEditorApp, context:BuildContext):View {
     var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
     var style = new LayoutStyle();
     style.width = LayoutAxis.stretch();
@@ -393,10 +512,11 @@ import materia.project.AtomicWrite;
       if (viewport != null) viewport.cancelExtrusionPick();
       browser.mountEnabled = false;
       browser.mountExistingId = "";
+      browser.previewPending = false;
       browser.error = null;
       app.invalidateView();
     })));
-    var target = app.scene.object(browser.mountTarget);
+    var target = app.scene.object(browser.mountTarget), lock = lockReason(app);
     rows.push(new Keyed("target", new Text(target == null ? "Choose a target profile." : "Target: " + target.label,
       null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     rows.push(new Keyed("use-selection", actionButton("Use selected profile", () -> {
@@ -404,7 +524,7 @@ import materia.project.AtomicWrite;
         app.scene.selectedId) catch (failure:Exception) browser.error = '$failure';
       app.invalidateView();
     })));
-    rows.push(new Keyed("pick-slot", actionButton(browser.picking ? "Picking… (Esc cancels)"
+    rows.push(new Keyed("pick-slot", guardedButton(browser.picking ? "Picking… (Esc cancels)"
       : cap ? "Pick profile end in viewport" : "Pick profile slot in viewport", () -> {
         var viewport = app.perspectiveViewport;
         if (viewport == null || !app.canEditObjects()) return;
@@ -426,7 +546,7 @@ import materia.project.AtomicWrite;
         browser.picking = true;
         browser.error = null;
         app.invalidateView();
-      }, app.perspectiveViewport != null && app.canEditObjects())));
+      }, app.perspectiveViewport == null ? "Open the 3D view first." : lock)));
     var filterStyle = new LayoutStyle();
     filterStyle.width = LayoutAxis.stretch();
     filterStyle.height = LayoutAxis.fixed(36);
@@ -436,6 +556,7 @@ import materia.project.AtomicWrite;
         new SelectOption<Int>("1", "Finish end", 1)
       ], browser.mountEnd, value -> {
         browser.mountEnd = value;
+        browser.previewPending = false;
         browser.error = null;
         app.invalidateView();
       }, filterStyle, true, "Profile end")));
@@ -456,11 +577,13 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("face", new Select<Int>(faceOptions, browser.mountFace, value -> {
         browser.mountFace = value;
         browser.mountSlot = 0;
+        browser.previewPending = false;
         browser.error = null;
         app.invalidateView();
       }, filterStyle, true, "Profile face")));
       rows.push(new Keyed("slot", new Select<Int>(slotOptions, browser.mountSlot, value -> {
         browser.mountSlot = value;
+        browser.previewPending = false;
         browser.error = null;
         app.invalidateView();
       }, filterStyle, true, "Profile slot")));
@@ -468,33 +591,39 @@ import materia.project.AtomicWrite;
         TextStyleOverride.text(Length.px(12)))));
       rows.push(new Keyed("position", new TextField(browser.mountDistance, value -> {
         browser.mountDistance = value;
+        browser.previewPending = true;
         browser.error = null;
         app.invalidateView();
-      }, stretchStyle(), "Distance from profile start in mm")));
+      }, fieldStyle(), "Distance from profile start in mm", onSubmit: _ -> {
+        browser.applyPreview(app.scene);
+        app.invalidateView();
+      })));
     }
     var valid = false;
     try {
       browser.mountSpec(app.scene);
-      var mesh = browser.preview(app.scene);
+      var mesh = browser.shownPreview(app.scene);
       if (mesh != null) rows.push(new Keyed("fit:" + browser.selectedId, preview(mesh, "Mount fit preview")));
-      rows.push(new Keyed("fit-caption", new Text("Local section at the mounting position", null, tokens.textSecondary,
-        TextStyleOverride.text(Length.px(11)))));
+      rows.push(new Keyed("fit-caption", note(browser.previewPending
+        ? "The preview shows the previous position. Press Enter in the distance field to update it."
+        : "Local section at the mounting position", tokens.textSecondary, 11)));
       valid = true;
     } catch (failure:Exception) {
-      rows.push(new Keyed("fit-error", new Text('$failure', null, tokens.danger,
-        TextStyleOverride.text(Length.px(12)))));
+      rows.push(new Keyed("fit-error", note('$failure', tokens.danger)));
     }
-    rows.push(new Keyed("confirm", actionButton(cap ? "Confirm fixed end mate" : "Confirm fixed slot mate", () -> {
+    rows.push(new Keyed("confirm", guardedButton(cap ? "Confirm fixed end mate" : "Confirm fixed slot mate", () -> {
       var viewport = app.perspectiveViewport;
       if (viewport != null) viewport.cancelExtrusionPick();
       perform(app, false);
-    }, valid && !browser.picking && app.canEditObjects() && app.scene.canCreate())));
+    }, lock != null ? lock : browser.picking ? "Finish picking in the 3D view first."
+      : !valid ? "The part does not fit there. See the message above." : null, ButtonVariant.Primary)));
+    if (lock != null) rows.push(new Keyed("locked", lockView(app, context, lock)));
     rows.push(new Keyed("note",
       new Text("The accessory follows its profile.\nConfirm adds one undoable assembly mate.", null,
       tokens.textSecondary, TextStyleOverride.text(Length.px(11)))));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error",
-      new Text(error, null, tokens.danger, TextStyleOverride.text(Length.px(12)))));
+      note(error, tokens.danger)));
     var viewportStyle = ReferenceEditorApp.fillStyle();
     viewportStyle.width = LayoutAxis.stretch();
     return new ScrollView(new Column(rows, style), viewportStyle);

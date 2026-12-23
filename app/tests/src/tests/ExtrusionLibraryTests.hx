@@ -6,6 +6,7 @@ import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
+import app.editor.ExtrusionLibraryPanel;
 import app.editor.ExtrusionObjectKind;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -18,7 +19,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport)
-@:access(app.ProjectDocumentSession) class ExtrusionLibraryTests {
+@:access(app.ProjectDocumentSession) @:access(app.editor.ExtrusionBrowser) @:access(app.editor.ExtrusionLibraryPanel)
+class ExtrusionLibraryTests {
   static var checks = 0;
 
   static function check(ok:Bool, message:String):Void {
@@ -52,6 +54,8 @@ import std.fs.Files;
       slotMates();
       endMates();
       generatedSlotMates();
+      typedInput();
+      locksAndNewFrame();
       controls();
       println('Extrusion editor: $checks checks passed');
       return 0;
@@ -827,6 +831,76 @@ import std.fs.Files;
       session.dispose();
     } catch (failure:Exception) {
       session.dispose();
+      throw failure;
+    }
+  }
+
+  static function typedInput():Void {
+    var browser = new ExtrusionBrowser();
+    for (sample in [
+      {text: "1.2 m", mm: 1200.0},
+      {text: "10cm", mm: 100.0},
+      {text: "2 in", mm: 50.8},
+      {
+        text: "75 MM",
+        mm: 75.0
+      }
+    ]) {
+      browser.lengthText = sample.text;
+      near(browser.length(), sample.mm, "A length may name its unit: " + sample.text);
+    }
+    browser.lengthText = "mm";
+    check(!browser.canInsert(), "A unit alone is not a length");
+    browser.lengthText = "100";
+    var shown = browser.shownPreview();
+    check(shown != null, "The library previews its selection");
+    browser.lengthText = "1000";
+    browser.previewPending = true;
+    check(browser.shownPreview() == shown, "Typing keeps the built preview");
+    browser.applyPreview();
+    check(!browser.previewPending && browser.shownPreview() != shown, "Applying the length builds the new preview");
+    browser.lengthText = "";
+    browser.previewPending = true;
+    browser.applyPreview();
+    check(browser.previewPending, "An invalid length is not applied");
+    var builds = 0;
+    function failing():Void _ = browser.built("broken", () -> {
+      builds++;
+      throw "Broken geometry";
+    });
+    reject(failing);
+    reject(failing);
+    check(builds == 1, "A failed preview is reported again without building it again");
+  }
+
+  static function locksAndNewFrame():Void {
+    var fonts = FontCollection.create();
+    fonts.add(TestPaths.font());
+    var folder = TestPaths.of("build/extrusion-new-frame-" + std.random.Random.fromEntropy().int(100000000));
+    Files.createDirectory(folder).unwrap();
+    var editor = new ReferenceEditorApp(fonts, folder + "/workspace.json");
+    try {
+      check(ExtrusionLibraryPanel.lockReason(editor) == null, "An empty scene takes extrusions");
+      check(editor.scene.createRectangle(), "The open scene has unsaved work");
+      var open = editor.session, tabs = editor.openTabs.length, objects = editor.scene.objects.length;
+      var path = folder + "/frame.mtrg";
+      ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path);
+      check(editor.openTabs.length == tabs + 1 && editor.session != open,
+        "A new frame opens beside an unsaved document");
+      check(open.isDirty() && open.scene.objects.length == objects, "The unsaved document keeps its work");
+      reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path));
+
+      var house = folder + "/house.hxd";
+      Files.writeText(house, Files.readText(TestPaths.of("aec/archkit/examples/house.hxd")).unwrap()).unwrap();
+      editor.openPathInNewTab(house);
+      check(editor.session.architecture != null, "The building opened");
+      var reason = ExtrusionLibraryPanel.lockReason(editor);
+      check(reason != null && reason.indexOf("building") >= 0, "The lock names the document type: " + reason);
+      editor.dispose();
+      fonts.dispose();
+    } catch (failure:Exception) {
+      editor.dispose();
+      fonts.dispose();
       throw failure;
     }
   }

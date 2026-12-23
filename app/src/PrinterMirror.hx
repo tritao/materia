@@ -9,6 +9,16 @@ import processkit.moonraker.MoonrakerStatus;
  * the live position, not `toolhead.position`: that is the end of the last move queued, ahead of the nozzle.
  */
 class PrinterMirror {
+  /**
+   * Why `project` cannot show the machine now, or null when it can. A simulation or a geometry preview moves the same
+   * parts, so the two would fight over where they are.
+   */
+  public static function blocked(project:ProjectDocumentSession, simulating:Bool, previewing:Bool):Null<String> {
+    return project.printJob == null ? "the document in front has no print job"
+      : simulating ? "a simulation moves the model; stop it first"
+      : previewing ? "a preview moves the model; close it first" : null;
+  }
+
   /** Sets the printer's axes and extruder to where `status` says the machine is. */
   public static function follow(project:ProjectDocumentSession, status:MoonrakerStatus):Void {
     var job = project.printJob;

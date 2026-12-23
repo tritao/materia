@@ -13,6 +13,7 @@ class EditorWorkspaceLayout {
     {name: "inspector", panel: "inspector"},
     {name: "sensors", panel: "sensors"},
     {name: "machine", panel: "machine-control"},
+    {name: "cnc", panel: "cnc"},
     {name: "console", panel: "console"},
     {name: "telemetry", panel: "telemetry"}
   ];
@@ -32,6 +33,7 @@ class EditorWorkspaceLayout {
       case "hierarchy": ["bim", "sensors", "inspector"];
       case "sensors": ["hierarchy", "inspector", "machine-control"];
       case "machine-control": ["inspector", "sensors"];
+      case "cnc": ["mission", "machine-control", "inspector", "sensors"];
       default: ["machine-control", "sensors"];
     };
     for (neighbour in neighbours) if (workspace.isOpen(neighbour)) {

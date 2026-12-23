@@ -24,6 +24,10 @@ private class CellCamera {
   public final mount:RobotRuntimeSensorBlueprint;
   public final camera:RayCamera;
   public var sequence:Int64 = Int64.ofInt(0);
+  /** Exposure time of the last image delivered to the robot, seconds; null before the first. */
+  public var deliveredAt:Null<Float> = null;
+  /** Why the last trigger gave no image, or null. */
+  public var failure:Null<String> = null;
 
   public function new(id:String,
       robotIndex:Int,
@@ -67,6 +71,8 @@ class SimulatedCameras implements SimulationStepObserver {
   final simulation:Simulation;
   final cameras:Array<CellCamera> = [];
   final pending:Array<PendingFrame> = [];
+  /** Declared cameras that no robot has a colour stream for, so nothing can trigger them. */
+  final unattached:Array<String> = [];
 
   public function new(application:ApplicationSimulation,
       scene:EditorScene,
@@ -80,11 +86,13 @@ class SimulatedCameras implements SimulationStepObserver {
     for (sensor in declared) {
       var model = sensor.camera;
       if (model == null) continue;
+      var attached = false;
       for (index in 0...blueprints.length) {
         var colour = [
           for (item in blueprints[index].externalSensorLayout()) if (item.id == sensor.id + "/" + COLOR) item
         ];
         if (colour.length != 1) continue;
+        attached = true;
         cameras.push(new CellCamera(sensor.id, index, runtimes[index], colour[0], new RayCamera({
           width: model.width,
           height: model.height,
@@ -100,6 +108,10 @@ class SimulatedCameras implements SimulationStepObserver {
           depthQuantization: model.depthQuantization
         })));
       }
+      if (!attached) {
+        unattached.push(sensor.id);
+        println('materia: camera "${sensor.id}" gives no images: no simulated robot has its colour stream');
+      }
     }
   }
 
@@ -113,6 +125,28 @@ class SimulatedCameras implements SimulationStepObserver {
   }
 
   public function ids():Array<String> return [for (camera in cameras) camera.id];
+
+  /** Why cameras give no images, one line for each that failed or that no robot carries. */
+  public function problems():Array<String> {
+    var result = [for (id in unattached) 'Camera "$id" gives no images: no simulated robot has its colour stream'];
+    for (camera in cameras) if (camera.failure != null)
+      result.push('Camera "${camera.id}" gave no image: ${camera.failure}');
+    return result;
+  }
+
+  /** What camera `id` is doing, for the Sensors panel. */
+  public function status(id:String):String {
+    if (unattached.indexOf(id) >= 0) return "Not simulated";
+    for (camera in cameras) if (camera.id == id) {
+      if (camera.failure != null) return "Failed: " + camera.failure;
+      for (frame in pending) if (frame.camera == camera) return "Taking an image";
+      var at = camera.deliveredAt;
+      if (at == null) return "Idle · takes an image when a mission triggers it";
+      var model = camera.camera.spec;
+      return 'Image ${camera.sequence} · ${model.width} × ${model.height} px · taken at ${Math.fround(at * 100) / 100} s';
+    }
+    return "Not simulated";
+  }
 
   /** The camera's optical frame in the world now: SceneKit's camera convention, +X forward, +Z up. */
   public function pose(id:String):Transform3 {
@@ -136,6 +170,16 @@ class SimulatedCameras implements SimulationStepObserver {
   /** Exposes one frame of camera `id` now; it is delivered to the robot's streams after the camera's latency. */
   public function trigger(id:String):Void {
     var camera = find(id);
+    try expose(camera) catch (error:Exception) {
+      camera.failure = '$error';
+      println('materia: camera "$id" gave no image: $error');
+      throw error;
+    }
+    camera.failure = null;
+  }
+
+  function expose(camera:CellCamera):Void {
+    var id = camera.id;
     var at = pose(id);
     var view = new SceneView();
     scene.configureSensorView(view, application.livePoses());
@@ -184,11 +228,18 @@ class SimulatedCameras implements SimulationStepObserver {
         frame.capturedNs,
         runtime.sourceClockId,
         new CameraImage(model.width, model.height, "depth32f", frame.depth));
+      camera.deliveredAt = Int64.toFloat(frame.capturedNs) * 1e-9;
     }
   }
 
   /** Frames not yet delivered are lost with a reset, as a camera's are when its host restarts. */
-  public function reset():Void pending.truncate(0);
+  public function reset():Void {
+    pending.truncate(0);
+    for (camera in cameras) {
+      camera.deliveredAt = null;
+      camera.failure = null;
+    }
+  }
 
   public function dispose():Void {
     pending.truncate(0);

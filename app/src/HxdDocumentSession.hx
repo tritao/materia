@@ -502,6 +502,18 @@ class HxdDocumentSession {
     }
   }
 
+  /** How a message names the file to edit: by its name, or by the part in it while the session has no path. */
+  function sourceName():String {
+    final file = path;
+    if (file != null) return std.fs.Path.of(file).name();
+    final part = partDocument;
+    return part == null ? "the document's HXD file" : 'the .part.hxd file of "${part.part.header.labels[0]}"';
+  }
+
+  /** Why a dimension with an expression cannot be typed over, and where to change it. */
+  public function drivenDimensionProblem():String
+    return 'An expression drives this dimension. Edit it in ${sourceName()}';
+
   public function sketchDimensionValue(sketchId:String, constraintId:String, text:String,
       expectedRevision:Int):Result<Value, String> {
     final edit = try sketchDimensionEdit(sketchId, constraintId, text, expectedRevision);
@@ -524,11 +536,12 @@ class HxdDocumentSession {
     if (field == null) return Err("Unknown sketch dimension");
     if (isReferenceDimension(constraintId)) return Err("Reference dimensions are measured");
     final row = inspectorRow(constraintId, field);
-    if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
+    if (row == null || !row.isEditableLiteral) return Err(drivenDimensionProblem());
     final input = DimensionInput.parse(text, field == "angle" ? ParameterKind.Angle : ParameterKind.Length,
       part.part.length_unit);
     if (input.error != null) return Err(input.error);
-    if (input.name != null || input.expression != null) return Err("Use HXD to author named dimensions");
+    if (input.name != null || input.expression != null)
+      return Err('Enter a number here. Named dimensions and expressions are written in ${sourceName()}');
     if (field == "angle") return Ok({field: field, value: std.expression.Units.angle(input.canonical)});
     if (cadkit.sketch.SketchConstraint.mustBePositive(target.kind) && input.canonical <= 0)
       return Err("A driving length must be positive");

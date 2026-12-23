@@ -13,6 +13,9 @@ import toolpathkit.motion.PrintProgramPlayer;
 /** Runs the project's print job on the robot with the heaters. A bad print program fails the build here. */
 class PrintSessionProvider implements SessionProvider {
   public static inline final ID = "print";
+  /** Why the project's print job does not run in a simulation that was built without it. */
+  public static inline final SKIPPED = "This print job needs a heated printer, and no machine here has heaters for it. "
+    + "The simulation runs without printing.";
 
   public function new() {}
 
@@ -44,5 +47,10 @@ class PrintSessionProvider implements SessionProvider {
 
   public function environmentBuilt(build:SessionBuild):Void {}
 
-  public function sessionBuilt(build:SessionBuild):Void {}
+  /** A print job that no robot took is told: Play would otherwise run a simulation that never prints. */
+  public function sessionBuilt(build:SessionBuild):Void {
+    var document = build.get(AppSessionProviders.DOCUMENT);
+    if (document == null || document.printJob == null || build.membersOf(ID).length > 0) return;
+    build.warnings.push(SKIPPED);
+  }
 }

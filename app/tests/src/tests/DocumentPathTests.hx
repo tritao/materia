@@ -5,6 +5,7 @@ import app.editor.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) class DocumentPathTests {
   static var checks = 0;
@@ -36,20 +37,45 @@ import haxeon.ui.core.UiContext;
       var source = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
       editor.session.projectReference = source;
       check(DocumentPathLabel.documentPath(editor.session) == source, "generated scenes display their source path");
-      var root = editor.ui.submit(editor.fileBar(editor.ui.buildContext, false), new LayoutFrame(1600, 36));
-      var path = find(root, source);
-      check(path.globalBounds().width > 600, "document path receives unused toolbar width");
-      check(shown(path) == source, "wide toolbar shows the complete path inline");
-      root = editor.ui.submit(editor.fileBar(editor.ui.buildContext, true), new LayoutFrame(500, 36));
-      path = find(root, source);
-      var text = shown(path);
-      check(text != null && text != source && text.indexOf("…") > 0,
-        "compact toolbar truncates by measured width");
-      var more = find(root, "More editor actions").globalBounds();
-      check(more.x + more.width <= 500.1, "long paths do not push toolbar actions outside the window");
-      editor.session.path = "/home/user/saved/machine.materia";
-      check(DocumentPathLabel.documentPath(editor.session) == editor.session.path,
-        "saved document path takes precedence over source path");
+      function bar(width:Float):RenderNode
+        return editor.ui.submit(editor.fileBar(editor.ui.buildContext, width < 1000), new LayoutFrame(width, 36));
+      function button(root:RenderNode, label:String):RenderNode
+        return UiQuery.require(root, label, AccessibilityRole.Button);
+      function fits(root:RenderNode, label:String, width:Float):Bool {
+        var bounds = find(root, label).globalBounds();
+        return bounds.width > 0 && bounds.x + bounds.width <= width + 0.1;
+      }
+      var root = bar(1600);
+      _ = button(root, source);
+      check(shown(find(root, "no-guards-mechanical-preview.mtrg")) != null,
+        "one document has a tab with its file name");
+      check(UiQuery.visible(button(root, "Close no-guards-mechanical-preview.mtrg (Ctrl+W)")),
+        "the only document's tab has a close button");
+
+      editor.session.path = "/home/user/saved/frame.part.hxd";
+      editor.openNewTab();
+      editor.session.path = "/home/user/other/frame.part.hxd";
+      editor.openNewTab();
+      editor.session.path = "/home/user/other/lid.part.hxd";
+      root = bar(1600);
+      for (title in ["saved/frame.part.hxd", "other/frame.part.hxd", "lid.part.hxd"])
+        check(shown(find(root, title)) == title, 'tab "$title" is told from the others');
+      check(button(root, "/home/user/other/lid.part.hxd").semantics != null, "a saved tab is named by its path");
+      check(editor.session.document.apply(new haxeon.ui.editing.EditHistory.EditOperation("Edit", () -> {}, () -> {})),
+        "edit the document");
+      _ = button(bar(1600), "/home/user/other/lid.part.hxd (unsaved)");
+
+      for (i in 0...5) {
+        editor.openNewTab();
+        editor.session.path = '/home/user/long/a-very-long-name-that-cannot-be-shown-whole-in-a-tab-$i.part.hxd';
+      }
+      for (width in [1600.0, 1000.0, 600.0]) {
+        root = bar(width);
+        var long = button(root, editor.session.path ?? "").globalBounds();
+        check(long.width <= 200.1, "a long title does not widen its tab without limit");
+        check(fits(root, "More editor actions", width), 'More stays inside a $width px window');
+        check(fits(root, "New tab (Ctrl+T)", width), 'New tab stays inside a $width px window');
+      }
       editor.startLoading = app.editor.ExampleCatalog.launchEntry(source);
       editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
       var statusMessage = editor.statusSelectionLabel();

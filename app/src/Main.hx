@@ -1079,8 +1079,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function closeTab(index:Int):Void {
-    if (openTabs.length <= 1 || index < 0 || index >= openTabs.length) return;
-    if (documents.blocked()) return;
+    if (index < 0 || index >= openTabs.length || documents.blocked()) return;
+    if (openTabs.length == 1 && isEmptyUntitledTab()) {
+      showStartPage();
+      return;
+    }
     var tab = openTabs[index];
     if (tab.session.isDirty()) {
       if (index != activeTabIndex) activateTab(index);
@@ -1091,13 +1094,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function removeTab(tabId:String):Void {
-    if (openTabs.length <= 1) return;
     var idx = -1;
     for (i in 0...openTabs.length) if (openTabs[i].id == tabId) {
       idx = i;
       break;
     }
     if (idx < 0) return;
+    // The editor always has a document: an empty one takes the place of the last, behind the Start page.
+    final last = openTabs.length == 1;
+    if (last) addTab();
     var removed = openTabs.splice(idx, 1)[0];
     removed.projectVariants.cancel();
 
@@ -1110,6 +1115,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       invalidateView();
     }
     removed.session.dispose();
+    if (last) showStartPage();
   }
 
   // Check all dirty documents before closing the window. A cancelled prompt
@@ -1297,6 +1303,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var sensorInspectorModel:Dynamic = null;
   var printerRevision:Int = 0;
   @:unobservable var reportedPrinterConfirmation:Null<app.PrinterLink.PrinterConfirmation> = null;
+  @:unobservable var reportedPrinterPhase:app.PrinterLink.PrinterPhase = app.PrinterLink.PrinterPhase.Disconnected;
+  @:unobservable var reportedLaserFailure:Null<String> = null;
   var projectUiExtension:Null<ProjectUiExtension> = null;
   var projectUiReference:Null<String> = null;
   var projectUiError:Null<String> = null;
@@ -1994,9 +2002,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     printerLink.poll(std.time.Clock.unixTime());
     var printerSummary = printerLink.summary();
     var printerConfirm = printerLink.confirmation;
-    var printerChanged = printerSummary != reportedPrinterSummary || printerConfirm != reportedPrinterConfirmation;
-    if (printerSummary != reportedPrinterSummary) {
-      reportedPrinterSummary = printerSummary;
+    var printerPhase = printerLink.phase();
+    var printerChanged = printerSummary != reportedPrinterSummary || printerConfirm != reportedPrinterConfirmation
+      || printerPhase != reportedPrinterPhase;
+    if (printerSummary != reportedPrinterSummary) reportedPrinterSummary = printerSummary;
+    if (printerPhase != reportedPrinterPhase) {
+      reportedPrinterPhase = printerPhase;
       if (printerLink.active() || printerLink.error != null) log(printerSummary);
     }
     if (printerConfirm != reportedPrinterConfirmation) reportedPrinterConfirmation = printerConfirm;
@@ -2009,6 +2020,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (missionFailure != reportedMissionFailure) {
       reportedMissionFailure = missionFailure;
       if (missionFailure != null) log("Mission failed: " + missionFailure);
+    }
+    var laserHost = LaserProfileSessionProvider.host(simulation);
+    var laserFailure = laserHost == null ? null : laserHost.failure;
+    if (laserFailure != reportedLaserFailure) {
+      reportedLaserFailure = laserFailure;
+      if (laserFailure != null) reportFailure("Laser profiler: " + laserFailure);
     }
     if (characterPreview != null) {
       characterPreview.advance(scene);
@@ -2927,7 +2944,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (project == null) return new Text("No document project open");
       final current:DesignProject = project;
       return app.editor.ProjectBrowserPanel.documents(current, session.path,
-        link -> openProjectLink(current, link), context.theme.tokens);
+        link -> openProjectLink(current, link), context.theme.tokens, openTabs, simulation.isActive());
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
@@ -3359,14 +3376,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       LayoutAxis.grow(),
       false));
     if (mode == EditorMode.Simulate && inspectionCamera.overlay) {
-      var cameraWidth = Math.min(360.0, Math.max(180.0, availableWidth > 0 ? availableWidth * 0.4 : 320));
+      var cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
       layers.push(new StackChild("inspection-camera-overlay",
         inspectionCamera.build(this, true),
         Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
         54,
         3,
         LayoutAxis.fixed(cameraWidth),
-        LayoutAxis.fixed(280)));
+        LayoutAxis.fixed(320)));
     }
     var canvas:View = new Stack(layers);
     var hobberControls = app.editor.HobberScenePanel.build(this, availableWidth);
@@ -3728,7 +3745,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     commands.register(new Command("editor.new-tab", "New document tab", openNewTab,
       new Shortcut(UiKey.T, UiModifier.Control), () -> !documents.blocked()));
     commands.register(new Command("editor.close-tab", "Close document tab", () -> closeTab(activeTabIndex),
-      new Shortcut(UiKey.W, UiModifier.Control), () -> openTabs.length > 1 && !documents.blocked()));
+      new Shortcut(UiKey.W, UiModifier.Control), () -> !documents.blocked()));
     commands.register(new Command("editor.next-tab", "Next document tab", () -> cycleTab(1),
       new Shortcut(UiKey.Tab, UiModifier.Control), () -> openTabs.length > 1 && !documents.blocked()));
     commands.register(new Command("editor.prev-tab", "Previous document tab", () -> cycleTab(-1),

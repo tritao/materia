@@ -35,19 +35,19 @@ Paths are relative to `app/src/`. "Moonraker" files are in
 | P0-9 | **Camera** adds a sensor that never produces an image | Sensors | Done |
 | P0-10 | LiDAR rays are drawn in the wrong directions | Sensors | Done |
 | P0-11 | The inspection camera ignores a geometry preview | Camera | Done |
-| P1-1 | The real printer is hard to find and has no controls on screen | Printer | Open |
-| P1-2 | Printer messages go only to the Console, and flood it | Printer | Open |
-| P1-3 | Printer commands do not follow the printer's state | Printer | Open |
-| P1-4 | **Mirror** overwrites the shown pose and can stop silently | Printer | Open |
-| P1-5 | A print job without heaters is skipped silently | Printing | Open |
-| P1-6 | Sensor sliders cover up to ±1,000,000 m | Sensors | Open |
-| P1-7 | Angles are in radians, and rotation is a raw quaternion | Sensors | Open |
-| P1-8 | Mount choices can jump links, and Undo does not restore them | Sensors | Open |
-| P1-9 | Sensors shows no readings, and problems appear at the bottom | Sensors | Open |
-| P1-10 | Camera frames, laser profiles and laser failures are invisible | Vision | Open |
-| P1-11 | Picture in picture is cramped and cannot be closed | Camera | Open |
-| P1-12 | Telemetry does not scroll and shows raw numbers | Telemetry | Open |
-| P1-13 | Live displays fail silently and ignore the simulation | Displays | Open |
+| P1-1 | The real printer is hard to find and has no controls on screen | Printer | Done |
+| P1-2 | Printer messages go only to the Console, and flood it | Printer | Done (phase-only logging + status bar rejections; "Open printer settings" button open) |
+| P1-3 | Printer commands do not follow the printer's state | Printer | Done |
+| P1-4 | **Mirror** overwrites the shown pose and can stop silently | Printer | Partly done (guarded vs sim/preview + status notices; pose restore & axis clamp open) |
+| P1-5 | A print job without heaters is skipped silently | Printing | Done |
+| P1-6 | Sensor sliders cover up to ±1,000,000 m | Sensors | Done |
+| P1-7 | Angles are in radians, and rotation is a raw quaternion | Sensors | Done |
+| P1-8 | Mount choices can jump links, and Undo does not restore them | Sensors | Done |
+| P1-9 | Sensors shows no readings, and problems appear at the bottom | Sensors | Done |
+| P1-10 | Camera frames, laser profiles and laser failures are invisible | Vision | Partly done (status + failures in Sensors & status bar; image/profile preview open) |
+| P1-11 | Picture in picture is cramped and cannot be closed | Camera | Done |
+| P1-12 | Telemetry does not scroll and shows raw numbers | Telemetry | Done |
+| P1-13 | Live displays fail silently and ignore the simulation | Displays | Partly done (missing-joint warning; driver errors & live sim poses open) |
 
 P2 items are in section 3.
 

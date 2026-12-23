@@ -2,6 +2,7 @@ package tests;
 
 import app.ArchitectureSession;
 import app.Main.ReferenceEditorApp;
+import app.MaterialPanel;
 import app.editor.ArchitectureDomain;
 import app.editor.ProjectBrowserPanel.ProjectBrowserItem;
 import haxeon.ui.FontCollection;
@@ -12,7 +13,7 @@ import materia.sheet.SheetInventory;
 import std.fs.Files;
 
 /** The cutting plan panel and the drawing sheet form, driven through the editor's own retained Inspector. */
-@:access(app.ProjectDocumentSession) class SheetPanelsTests {
+@:access(app.ProjectDocumentSession) @:access(app.MaterialPanel) class SheetPanelsTests {
   static final PLAN = "station-default-sheet-1";
 
   // Tall enough to show the whole Inspector without scrolling.
@@ -26,6 +27,7 @@ import std.fs.Files;
     try {
       cuttingPlan();
       drawingSheets();
+      materialForm();
       println("Sheet panels: retained updates, confirmation, undo, results and pending form edits passed");
       return 0;
     } catch (failure:Exception) {
@@ -81,7 +83,11 @@ import std.fs.Files;
     check(actions != null && UiQuery.find(actions.parent ?? actions, "Save", AccessibilityRole.Button) == null,
       "no Save button among the plan's actions suggests that changes wait");
     press(editor, "Show operations");
-    press(editor, "Register sheet");
+    var registered = saved().record.stockPieces.length;
+    press(editor, "Register sheet…");
+    check(saved().record.stockPieces.length == registered, "registering asks for the measured size first");
+    press(editor, "Add sheet");
+    check(saved().record.stockPieces.length == registered + 1, "the measured sheet is added");
     var piece = saved().record.stockPieces[saved().record.stockPieces.length - 1].id;
     check(!button(editor, "Release").enabled && !button(editor, "Confirm completed cutting…").enabled,
       "an unallocated sheet cannot be released or cut");
@@ -106,10 +112,10 @@ import std.fs.Files;
     check(button(editor, "Confirm completed cutting…").enabled, "the reverted sheet can be cut again");
 
     var order = [for (cut in saved().plan(PLAN).cuts) cut.id].join(" ");
-    press(editor, "↓");
+    press(editor, "Move " + saved().plan(PLAN).cuts[0].id + " down");
     check([for (cut in saved().plan(PLAN).cuts) cut.id].join(" ") != order, "moving a cut is saved at once");
     check(shows(editor, "Plan invalid"), "the validation line follows the edit in the next frame");
-    press(editor, "Export CSV + SVG");
+    press(editor, "Export CSV…");
     check(shows(editor, "Fix the plan before exporting"), "a refused action gives its reason in the panel");
     press(editor, "Undo: Edit " + PLAN);
     check([for (cut in saved().plan(PLAN).cuts) cut.id].join(" ") == order, "Undo restores and saves the edit");
@@ -167,5 +173,36 @@ import std.fs.Files;
     check(sheets.settle(editing) && !sheets.edited(editing.plan)
       && sheets.current(editing.plan)?.paper == sheets.paper,
       "settling before an export makes the plan match the form");
+  }
+
+  /** The form outlives edits of the building, and asks before it loses typed values. */
+  static function materialForm():Void {
+    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    var editor = createEditor(folder), copy = folder + "/house.hxd";
+    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxd")).unwrap()).unwrap();
+    editor.documents.requestOpenPath(copy);
+    var editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
+    var panel = new MaterialPanel(), count = editing.plan.binding.value.material.length;
+    panel.show("", "");
+    panel.start("", "", "#", "");
+    check(!panel.unsaved(), "an untouched form has nothing to lose");
+    panel.name = "Test brick";
+    panel.leave(() -> panel.open = false);
+    check(panel.open && panel.form && panel.leaving != null, "leaving a changed form asks first");
+    panel.leaving = null;
+    editing.sheets.add(editing, false);
+    check(panel.form && panel.name == "Test brick", "another edit of the building keeps the form");
+    panel.save(editing);
+    check(panel.form && editing.plan.binding.value.material.length == count, "incomplete values are not saved");
+    panel.color = "#B75E42";
+    panel.density = "1800,5";
+    panel.save(editing);
+    check(!panel.form && editing.plan.binding.value.material.length == count + 1, "a complete form saves");
+    panel.start(panel.selected, "Test brick", "#B75E42", "1800.5");
+    panel.name = "Renamed";
+    panel.show("", "");
+    check(panel.name == "Renamed" && panel.leaving != null, "showing the library again keeps a changed form");
+    panel.close();
+    check(!panel.form, "Cancel ends the form");
   }
 }
