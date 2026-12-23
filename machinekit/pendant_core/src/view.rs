@@ -127,8 +127,8 @@ pub fn layout(view: &View) -> Screen {
     // The controller's status line.
     screen.put(5, 0, label(&view.status));
     // The F keys' labels under their keys.
-    for key in 0..KEYS {
-        let name = label(&view.key_names[key]);
+    for (key, key_name) in view.key_names.iter().enumerate().take(KEYS) {
+        let name = label(key_name);
         screen.put(7, key * KEY_COLS, &name[..name.len().min(KEY_COLS - 1)]);
     }
     screen
