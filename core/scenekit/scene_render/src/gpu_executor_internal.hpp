@@ -298,6 +298,9 @@ struct GpuExecutorState {
         BufferPages::Slice buffer{};
         std::vector<NodeId> instances;
         std::vector<InstanceData> records;
+#if NKSCENE_REPEAT_BENCHMARK
+        std::vector<uint32_t> resident_slots;
+#endif
         bool skip_display = false;
         std::uint32_t display_stroke_elements = 0;
         std::uint32_t stroke_first = 0, stroke_count = 0;

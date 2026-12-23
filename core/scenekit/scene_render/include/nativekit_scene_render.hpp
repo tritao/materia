@@ -407,6 +407,9 @@ class NKSRENDER_API SceneSpatialIndex {
     std::span<const NodeId> query_bounds(const Bounds &) const;
     /** Returns snapshot nodes whose bounds intersect all supplied planes. */
     std::span<const NodeId> query_frustum(std::span<const std::array<float, 4>> planes) const;
+    /** Bounds crossing the frustum boundary, leaving nodes first then entering nodes. */
+    std::span<const NodeId> query_frustum_changes(std::span<const std::array<float, 4>> previous,
+                                                   std::span<const std::array<float, 4>> next) const;
     std::span<const NodeId> query_ray(const Ray &) const;
     std::size_t query_result_count() const noexcept;
     NodeId query_result(std::size_t index) const noexcept;

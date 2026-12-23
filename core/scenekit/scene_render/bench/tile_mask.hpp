@@ -29,7 +29,7 @@ struct TileMask {
         if (shader.id) nkgpu_shader_destroy(renderer, shader);
     }
 
-    bool initialize() {
+    bool initialize(unsigned visibility_words = 0) {
         nkgpu_features features{};
         features.struct_size = sizeof(features);
         if (active || nkgpu_query_backend(renderer) != NKGPU_BACKEND_GLCORE ||
@@ -41,7 +41,12 @@ struct TileMask {
         desc.struct_size = sizeof(desc);
         desc.size = columns * rows * sizeof(std::uint32_t);
         desc.usage = NKGPU_BUFFER_STORAGE;
-        if (nkgpu_shader_begin_compute(renderer, NKGPU_SHADERLANGUAGE_GLSL, shader_source::tile_mask_gl, &sb) != NKGPU_OK ||
+        if (visibility_words) {
+            desc.size = visibility_words * sizeof(std::uint32_t);
+            desc.dynamic_update = 1;
+        }
+        const auto compute = visibility_words ? shader_source::visibility_gl : shader_source::tile_mask_gl;
+        if (nkgpu_shader_begin_compute(renderer, NKGPU_SHADERLANGUAGE_GLSL, compute, &sb) != NKGPU_OK ||
             nkgpu_shader_compute_threads(sb, 8, 8, 1) != NKGPU_OK ||
             nkgpu_shader_texture(sb, 0, 0, NKGPU_SHADERSTAGE_COMPUTE, "ids") != NKGPU_OK ||
             nkgpu_shader_storage_buffer(sb, 1, NKGPU_SHADERSTAGE_COMPUTE, 0) != NKGPU_OK ||
@@ -51,7 +56,7 @@ struct TileMask {
                                  NKGPU_WRAP_CLAMP_TO_EDGE, NKGPU_WRAP_CLAMP_TO_EDGE, &sampler) != NKGPU_OK ||
             nkgpu_pipeline_begin_compute(renderer, shader, &pb) != NKGPU_OK ||
             nkgpu_pipeline_end(pb, &pipeline) != NKGPU_OK) return false;
-        active = this;
+        if (!visibility_words) active = this;
         return true;
     }
 

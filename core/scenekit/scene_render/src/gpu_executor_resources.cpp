@@ -1,5 +1,8 @@
 #include "gpu_executor_internal.hpp"
 #include "scene_shader_sources.hpp"
+#if NKSCENE_REPEAT_BENCHMARK
+#include "../bench/resident.hpp"
+#endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
@@ -817,6 +820,13 @@ bool synchronize_batches(GpuExecutorState &state, const RenderPlan &plan, GpuExe
 
     for (const auto key : affected_batches) {
         ++stats.batches_inspected;
+#if NKSCENE_REPEAT_BENCHMARK
+        if (auto *resident = bench::Resident::active) {
+            if (!resident->update(state, plan, key))
+                return set_failure(state, stats, NKGPU_ERROR_WRONG_STATE);
+            continue;
+        }
+#endif
         const auto old = state.batch_by_key.find(key);
         const auto desired = desired_batch(plan, key, state.batch_materials);
         if (desired.instances.empty()) {

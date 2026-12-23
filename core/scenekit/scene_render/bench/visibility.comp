@@ -1,0 +1,31 @@
+#version 430
+layout(local_size_x=8, local_size_y=8) in;
+uniform sampler2D ids;
+layout(std430,binding=1) buffer Visibility { uint bits[]; };
+shared uint background;
+
+void main() {
+    if (gl_LocalInvocationIndex == 0u) background = 0u;
+    barrier();
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (all(lessThan(pixel, textureSize(ids, 0)))) {
+        uvec3 rgb = uvec3(texelFetch(ids, pixel, 0).rgb * 255.0 + 0.5);
+        uint id = rgb.r | (rgb.g << 8u) | (rgb.b << 16u);
+        uint tiles = gl_NumWorkGroups.x * gl_NumWorkGroups.y;
+        // A root covers 1024 pick IDs. Each set bit addresses one 32-ID leaf.
+        uint root = tiles + 33u * (id >> 10u);
+        if (id == 0u || root + 32u >= uint(bits.length())) {
+            atomicOr(background, 1u);
+        } else {
+            uint leaf = (id >> 5u) & 31u;
+            atomicOr(bits[root], 1u << leaf);
+            atomicOr(bits[root + 1u + leaf], 1u << (id & 31u));
+        }
+    }
+    barrier();
+    if (gl_LocalInvocationIndex == 0u) {
+        bits[gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x] = background;
+        if (background != 0u)
+            atomicOr(bits[gl_NumWorkGroups.x * gl_NumWorkGroups.y + 1u], 1u);
+    }
+}

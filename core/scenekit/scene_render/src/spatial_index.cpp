@@ -444,6 +444,52 @@ void visit_frustum(const std::vector<BvhNode> &nodes, const std::vector<Entry> &
     visit_frustum(nodes, entries, node.right, planes, visitor);
 }
 
+enum class FrustumStatus { Outside, Inside, Partial };
+using Planes = std::span<const std::array<float, 4>>;
+
+FrustumStatus classify(const Bounds &bounds, Planes planes) {
+    bool inside = true;
+    for (const auto &p : planes) {
+        const auto &x = p[0] >= 0 ? bounds.maximum : bounds.minimum;
+        const auto &y = p[1] >= 0 ? bounds.maximum : bounds.minimum;
+        const auto &z = p[2] >= 0 ? bounds.maximum : bounds.minimum;
+        if (p[0]*x[0] + p[1]*y[1] + p[2]*z[2] + p[3] < 0)
+            return FrustumStatus::Outside;
+        if (inside) {
+            const auto &u = p[0] >= 0 ? bounds.minimum : bounds.maximum;
+            const auto &v = p[1] >= 0 ? bounds.minimum : bounds.maximum;
+            const auto &w = p[2] >= 0 ? bounds.minimum : bounds.maximum;
+            inside = p[0]*u[0] + p[1]*v[1] + p[2]*w[2] + p[3] >= 0;
+        }
+    }
+    return inside ? FrustumStatus::Inside : FrustumStatus::Partial;
+}
+
+// A fully inside or outside parent gives the same answer for all descendants.
+// Only descend into regions where the two views may disagree.
+void visit_changes(const std::vector<BvhNode> &nodes, const std::vector<Entry> &entries,
+                   uint32_t index, Planes previous, Planes next,
+                   FrustumStatus before, FrustumStatus after,
+                   std::vector<NodeId> &leaving, std::vector<NodeId> &entering) {
+    const auto &node = nodes[index];
+    if (before == FrustumStatus::Partial) before = classify(node.bounds, previous);
+    if (after == FrustumStatus::Partial) after = classify(node.bounds, next);
+    if (before == after && before != FrustumStatus::Partial) return;
+    if (node.leaf()) {
+        for (auto i = node.first; i < node.first + node.count; ++i) {
+            const auto &e = entries[i];
+            const bool was = before == FrustumStatus::Inside ||
+                (before == FrustumStatus::Partial && !outside_planes(e.bounds, previous));
+            const bool now = after == FrustumStatus::Inside ||
+                (after == FrustumStatus::Partial && !outside_planes(e.bounds, next));
+            if (was != now) (was ? leaving : entering).push_back(e.node);
+        }
+        return;
+    }
+    visit_changes(nodes, entries, node.left, previous, next, before, after, leaving, entering);
+    visit_changes(nodes, entries, node.right, previous, next, before, after, leaving, entering);
+}
+
 bool same_visibility_policy(const SceneView &left, const SceneView &right) noexcept {
     if (left.root != right.root || left.include_invisible != right.include_invisible ||
         left.visibility_overrides.size() != right.visibility_overrides.size() ||
@@ -653,6 +699,22 @@ SceneSpatialIndex::query_frustum(std::span<const std::array<float, 4>> planes) c
     std::sort(state_->results.begin(), state_->results.end(),
               [](NodeId lhs, NodeId rhs) { return lhs.value < rhs.value; });
     return state_->results;
+}
+
+std::span<const NodeId> SceneSpatialIndex::query_frustum_changes(Planes previous, Planes next) const {
+    if (!state_) return {};
+    auto &results = state_->results;
+    results.clear();
+    if (state_->nodes.empty()) return {};
+    std::vector<NodeId> entering;
+    visit_changes(state_->nodes, state_->entries, 0, previous, next, FrustumStatus::Partial,
+                  FrustumStatus::Partial, results, entering);
+    // Preserve the ordering of the two previous sorted queries after filtering.
+    const auto by_id = [](NodeId a, NodeId b) { return a.value < b.value; };
+    std::sort(results.begin(), results.end(), by_id);
+    std::sort(entering.begin(), entering.end(), by_id);
+    results.insert(results.end(), entering.begin(), entering.end());
+    return results;
 }
 
 std::span<const NodeId> SceneSpatialIndex::query_ray(const Ray &ray) const {

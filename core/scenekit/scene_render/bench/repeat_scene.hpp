@@ -5,6 +5,9 @@
 #include "scene_internal.hpp"
 #include "display_detail.hpp"
 #include "indirect.hpp"
+#include "navigation.hpp"
+#include "resident.hpp"
+#include "visibility.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -20,7 +23,7 @@ inline double ms(Clock::time_point start) {
 }
 
 inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSnapshot &snapshot,
-                int copies, const std::filesystem::path &directory, std::ofstream &csv, bool tiles = false, bool indirect = false) {
+                int copies, const std::filesystem::path &directory, std::ofstream &csv, bool tiles = false, bool indirect = false, bool occlusion = false) {
     const auto stats = [renderer] {
         nkgpu_renderer_stats s{};
         s.struct_size = sizeof(s);
@@ -124,9 +127,31 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
                      nkgpu_last_error());
         return false;
     }
+    Visibility hierarchy(renderer, width, height);
+    Prepass prepass;
+    const auto *mode = std::getenv("NKSCENE_REPEAT_OCCLUSION");
+    const std::string_view selection = mode ? mode : "";
+    Resident resident;
+    const bool camera_trial = (selection == "camera" || selection == "frustum") && std::getenv("NKSCENE_REPEAT_NAVIGATION");
+    if (camera_trial) {
+        render_internal::reference_camera = !occlusion;
+        if (occlusion && selection == "camera") Resident::active = &resident;
+    }
+    const bool paired_depth = selection == "prepass" || selection == "prepass-surfaces" || camera_trial;
+    if (paired_depth && std::getenv("NKSCENE_REPEAT_NAVIGATION")) {
+        prepass.trial = occlusion || camera_trial;
+        Prepass::active = &prepass;
+    }
+    const bool filter_draws = camera_trial || (paired_depth ? selection == "prepass-surfaces" : occlusion);
+    if (filter_draws && std::getenv("NKSCENE_REPEAT_NAVIGATION") && !hierarchy.initialize(plan.items().size())) {
+        profile_path.clear();
+        return false;
+    }
     NativeKitGpuExecutor executor(renderer);
     profile_path.clear();
     executor.set_sample_count(1);
+    if (std::getenv("NKSCENE_REPEAT_NAVIGATION"))
+        return navigate(executor, plan, published, view, directory, dx, dy, span, 1/z, width, height);
     std::vector<std::uint8_t> pixels;
     for (int frame = 0; frame < 13; ++frame) {
         const auto before = stats();
@@ -217,9 +242,34 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
     if (!path || !*path || source.visible_items() < 100 || started.test_and_set()) return;
     const auto header = "copies,items,source_triangles,frame,phase,setup_ms,edit_ms,render_ms,"
                         "draws,buffers,buffer_bytes,image_bytes,upload_bytes,cad_triangles_saved\n";
-    std::ofstream csv(std::filesystem::path(path) / "frames.csv");
-    csv << header << std::fixed << std::setprecision(4);
     const auto reference = std::getenv("NKSCENE_REPEAT_REFERENCE_DIR");
+    std::ofstream csv;
+    if (std::getenv("NKSCENE_REPEAT_NAVIGATION")) {
+        if ((reference && *reference) || std::getenv("NKSCENE_REPEAT_REFERENCE") ||
+            !std::getenv("NKSCENE_REPEAT_PASSES")) {
+            std::fprintf(stderr, "Navigation requires pass profiling and no reference directory.\n");
+            return;
+        }
+        const bool compare = std::getenv("NKSCENE_REPEAT_OCCLUSION");
+        const bool control_last = std::getenv("NKSCENE_REPEAT_REFERENCE_LAST");
+        for (bool control : {!control_last, control_last}) {
+            if (control && !compare) continue;
+            auto directory = std::filesystem::path(path);
+            if (control) {
+                directory /= "control";
+                std::filesystem::create_directories(directory);
+            }
+            if (!run(renderer, source, snapshot, 100, directory, csv, false, false, compare && !control)) {
+                std::fprintf(stderr, "Navigation %s failed. %s\n",
+                             control ? "control" : "benchmark", nkgpu_last_error());
+                return;
+            }
+        }
+        std::fprintf(stderr, "Navigation benchmark complete\n");
+        return;
+    }
+    csv.open(std::filesystem::path(path) / "frames.csv");
+    csv << header << std::fixed << std::setprecision(4);
     std::ofstream control;
     if (reference && *reference) {
         control.open(std::filesystem::path(reference) / "frames.csv");

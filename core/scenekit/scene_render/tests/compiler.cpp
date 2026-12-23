@@ -716,6 +716,40 @@ void scene_view_culling_uses_spatial_candidates() {
     assert(update.patched_culling > 0);
     assert(update.culling_candidates == 28);
     assert(update.visible_items == 3);
+
+    // All three retained nodes remain inside, and exactly one enters.
+    second_view.clip_planes.front().distance = 12.0f;
+    const auto overlap = nkscene::refresh(plan, snapshot, second_view);
+    assert(overlap.culling_candidates == 1 && overlap.patched_culling == 1);
+    assert(overlap.visible_items == 4);
+    second_view.clip_planes.front().distance = 13.0f;
+    const auto steady = nkscene::refresh(plan, snapshot, second_view);
+    assert(steady.culling_candidates == 0 && steady.visible_items == 4);
+
+    // One edit invalidates only its original index entry. Its old bounds
+    // are outside both frustums but its new position crosses the boundary.
+    Transaction move(scene);
+    move.add_transform(nodes.back(), translated(15.0f));
+    assert(scene->commit(move, changes) == NKS_OK);
+    move.close();
+    const auto edited = scene->snapshot();
+    nkscene::update(plan, edited, changes, second_view);
+    second_view.clip_planes.front().distance = 15.0f;
+    const auto moved = nkscene::refresh(plan, edited, second_view);
+    assert(moved.culling_candidates == 1 && moved.visible_items == 5);
+
+    // Compare every membership bit through overlapping and disjoint pans.
+    second_view.clip_planes.clear();
+    second_view.camera.enabled = true;
+    second_view.camera.view_projection[0] = .02f;
+    for (float offset : {0.f, -.1f, -2.f, -2.02f, -7.f, 2.f, 0.f}) {
+        second_view.camera.view_projection[12] = offset;
+        const auto delta = nkscene::refresh(plan, edited, second_view);
+        const auto expected = nkscene::compile(edited, second_view);
+        assert(!delta.plan_rebuilt && plan.visible_items() == expected.visible_items());
+        for (const auto &item : plan.items())
+            assert(item.flags == expected.items()[expected.item_index(item.node)].flags);
+    }
 }
 
 void mixed_hierarchy_and_empty_batches_remain_incremental() {

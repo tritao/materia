@@ -2,6 +2,7 @@
 #include "scene_shader_sources.hpp"
 #if NKSCENE_REPEAT_BENCHMARK
 #include "../bench/indirect.hpp"
+#include "../bench/visibility.hpp"
 #endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
@@ -76,7 +77,11 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
     nkgpu_result result = NKGPU_OK;
     if (!state.shader.id) {
         nkgpu_shader_builder shader_builder{};
-        result = nkgpu_shader_begin(state.renderer, sources.language, sources.vertex,
+        auto vertex = sources.vertex;
+#if NKSCENE_REPEAT_BENCHMARK
+        if (bench::Visibility::device()) vertex = shader_source::surface_test_gl;
+#endif
+        result = nkgpu_shader_begin(state.renderer, sources.language, vertex,
                                     sources.fragment, &shader_builder);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
@@ -92,6 +97,13 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
             (result = attribute(6, "texcoord0", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(7, "color0", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(8, "highlight_tint", "TEXCOORD")) != NKGPU_OK ||
+#if NKSCENE_REPEAT_BENCHMARK
+            (bench::Visibility::device() &&
+             ((result = attribute(9, "pick_color", "TEXCOORD")) != NKGPU_OK ||
+              (result = nkgpu_shader_uniform_block(shader_builder, 4, NKGPU_SHADERSTAGE_VERTEX, 16)) != NKGPU_OK ||
+              (result = nkgpu_shader_uniform(shader_builder, 4, 0, "visibility_params", NKGPU_UNIFORMTYPE_FLOAT4, 1)) != NKGPU_OK ||
+              (result = nkgpu_shader_storage_buffer(shader_builder, 6, NKGPU_SHADERSTAGE_VERTEX, 1)) != NKGPU_OK)) ||
+#endif
             (result = nkgpu_shader_uniform_block(shader_builder, 1, NKGPU_SHADERSTAGE_VERTEX,
                                                  sizeof(float) * 16)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 1, 0, "view_params",
@@ -148,6 +160,10 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
                                            NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 8, 1, sizeof(float) * 20,
                                            NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
+#if NKSCENE_REPEAT_BENCHMARK
+        (bench::Visibility::device() &&
+         (result = nkgpu_pipeline_attribute(pipeline_builder, 9, 1, sizeof(float)*16, NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK) ||
+#endif
         (result = nkgpu_pipeline_vertex_buffer(pipeline_builder, 0, vertex_stride,
                                                NKGPU_VERTEXSTEP_PER_VERTEX, 1)) != NKGPU_OK ||
         (result = nkgpu_pipeline_vertex_buffer(pipeline_builder, 1, instance_stride,
@@ -224,7 +240,8 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
             return set_failure(state, stats, NKGPU_ERROR_UNSUPPORTED);
         nkgpu_shader_builder shader_builder{};
 #if NKSCENE_REPEAT_BENCHMARK
-        const auto vertex = bench::Indirect::vertex_mask() ? shader_source::tile_vertex_gl : sources.vertex;
+        const auto vertex = bench::Visibility::device() ? shader_source::stroke_test_gl :
+                            bench::Indirect::vertex_mask() ? shader_source::tile_vertex_gl : sources.vertex;
 #else
         const auto vertex = sources.vertex;
 #endif
@@ -272,7 +289,7 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
                                            NKGPU_UNIFORMTYPE_FLOAT4,
                                            RenderPlan::max_clip_planes + 1)) != NKGPU_OK ||
 #if NKSCENE_REPEAT_BENCHMARK
-            (bench::Indirect::vertex_mask() &&
+            ((bench::Indirect::vertex_mask() || bench::Visibility::device()) &&
              (result = nkgpu_shader_storage_buffer(shader_builder, 3, NKGPU_SHADERSTAGE_VERTEX, 1)) != NKGPU_OK) ||
 #endif
             (result = nkgpu_shader_end(shader_builder, &state.stroke_shader)) != NKGPU_OK)

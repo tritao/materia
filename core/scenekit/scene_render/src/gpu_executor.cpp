@@ -367,6 +367,10 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
 
     prepare_display_detail(*state_, plan, snapshot, true);
 #if NKSCENE_REPEAT_BENCHMARK
+    if (auto *visibility = bench::Visibility::active) {
+        const auto status = visibility->reset(plan);
+        if (status != NKGPU_OK) return status;
+    }
     if (auto *compact = bench::Indirect::active) {
         const auto status = compact->prepare(*state_, snapshot);
         if (status != NKGPU_OK) return status;
