@@ -6,10 +6,10 @@ sourceRoots = ["src"]
 name = "machinekit.authoring"
 
 [dependencies]
-"machinekit" = { path = ".." }
-"componentkit" = { path = "../../componentkit" }
-"cadkit" = { path = "../../cadkit" }
-"projectkit" = { path = "../../projectkit" }
+"machinekit" = { workspace = true }
+"componentkit" = { workspace = true }
+"cadkit" = { workspace = true }
+"projectkit" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

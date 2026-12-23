@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "simkit"
 
 [dependencies]
-haxeon-platform = { path = "../haxeon/packages/platform" }
-scenekit = { path = "../scenekit" }
-spatialkit = { path = "../spatialkit" }
+haxeon-platform = { workspace = true }
+scenekit = { workspace = true }
+spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["sim_core/bindings/nativekit-sim.hxi", "sim_mujoco/bindings/nativekit-sim-mujoco.hxi"]

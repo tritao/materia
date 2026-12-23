@@ -4,6 +4,87 @@ buildDir = "build/workspace"
 [defaults]
 warningsAsErrors = true
 
+[dependencies]
+animkit = { path = "animkit" }
+app = { path = "app" }
+archkit = { path = "archkit" }
+archkit-ifc = { path = "archkit/ifc" }
+bimkit = { path = "bimkit" }
+"bimkit.core" = { path = "bimkit/core" }
+"bimkit.geometry" = { path = "bimkit/geometry" }
+cabinetrykit = { path = "cabinetrykit" }
+cadbridge = { path = "machinekit/cadbridge" }
+cadbridge-process = { path = "machinekit/cadbridge/process" }
+cadkit = { path = "cadkit" }
+camkit = { path = "camkit" }
+cnckit = { path = "cnckit" }
+collisionkit = { path = "collisionkit" }
+collisionkit-native = { path = "collisionkit/native" }
+componentkit = { path = "componentkit" }
+drawingkit = { path = "drawingkit" }
+flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
+framingkit = { path = "framingkit" }
+"framingkit.geometry" = { path = "framingkit/geometry" }
+gearkit = { path = "gearkit" }
+geokit = { path = "geokit" }
+haxeon-animation = { path = "haxeon/packages/animation" }
+haxeon-document = { path = "haxeon/packages/document" }
+haxeon-editor = { path = "haxeon/packages/editor" }
+haxeon-expression = { path = "haxeon/packages/expression" }
+haxeon-gpu = { path = "haxeon/packages/gpu" }
+haxeon-http = { path = "haxeon/packages/http" }
+haxeon-platform = { path = "haxeon/packages/platform" }
+haxeon-schema = { path = "haxeon/packages/schema" }
+haxeon-ui = { path = "haxeon/packages/ui" }
+humankit = { path = "humankit" }
+humankit-facility = { path = "humankit/facility" }
+humankit-sim = { path = "humankit/sim" }
+kinematicskit = { path = "kinematicskit" }
+kinematicskit-native = { path = "kinematicskit/native" }
+machinekit = { path = "machinekit" }
+machinekit-actuator = { path = "machinekit/actuator/core" }
+machinekit-dh-gripper-example = { path = "machinekit/examples/dh-gripper" }
+machinekit-motion = { path = "machinekit/motion" }
+machinekit-pendant-native = { path = "machinekit/pendant_virtual" }
+machinekit-picking-station-example = { path = "machinekit/examples/picking-station" }
+machinekit-process = { path = "machinekit/process" }
+machinekit-robot = { path = "machinekit/robot" }
+"machinekit.authoring" = { path = "machinekit/authoring" }
+manufacturingkit = { path = "manufacturingkit" }
+materia-automation = { path = "automationkit" }
+materia-sourcing = { path = "tools/suppliers" }
+materialkit = { path = "materialkit" }
+motionkit = { path = "motionkit" }
+motionkit-robot = { path = "motionkit/robot" }
+processkit = { path = "processkit" }
+processkit-session = { path = "processkit/session" }
+projectkit = { path = "projectkit" }
+"projectkit.authoring" = { path = "projectkit/authoring" }
+robotd = { path = "robotkit/robotd" }
+robotkit = { path = "robotkit" }
+robotkit-autonomy = { path = "robotkit/autonomy" }
+robotkit-core = { path = "robotkit/core" }
+robotkit-inference = { path = "robotkit/inference" }
+robotkit-policy = { path = "robotkit/policy" }
+robotkit-recording = { path = "robotkit/recording" }
+robotkit-remote = { path = "robotkit/remote" }
+robotkit-serial = { path = "robotkit/serial" }
+robotkit-sim = { path = "robotkit/sim" }
+scenekit = { path = "scenekit" }
+sensorkit = { path = "sensorkit" }
+sensorkit-laser = { path = "sensorkit/laser" }
+sensorkit-render = { path = "sensorkit/render" }
+simkit = { path = "simkit" }
+spatialkit = { path = "spatialkit" }
+steelkit = { path = "steelkit" }
+stockkit = { path = "stockkit" }
+stockkit-cad = { path = "stockkit/cad" }
+terrainkit = { path = "terrainkit" }
+toolpathkit = { path = "toolpathkit" }
+toolpathkit-motion = { path = "toolpathkit/motion" }
+trajectorykit = { path = "trajectorykit" }
+visionkit = { path = "visionkit" }
+
 [format]
 indent = "spaces"
 indentWidth = 2

@@ -9,4 +9,4 @@ outputDir = "../../../build/suppliers/hzmotion-preview"
 name = "machinekit-hzmotion-preview"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

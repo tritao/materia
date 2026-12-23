@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "scenekit"
 
 [dependencies]
-haxeon-gpu = { path = "../haxeon/packages/gpu" }
-haxeon-platform = { path = "../haxeon/packages/platform" }
-spatialkit = { path = "../spatialkit" }
+haxeon-gpu = { workspace = true }
+haxeon-platform = { workspace = true }
+spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["scene/bindings/nativekit-scene.hxi", "scene_render/bindings/nativekit-scene-render.hxi"]

@@ -10,14 +10,14 @@ outputDir = "build"
 name = "machinekit-tending-reach"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../../" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-processkit = { path = "../../../processkit" }
-projectkit = { path = "../../../projectkit" }
-robotkit = { path = "../../../robotkit" }
-toolpathkit = { path = "../../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit = { workspace = true }
+toolpathkit = { workspace = true }

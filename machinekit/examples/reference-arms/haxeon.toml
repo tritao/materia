@@ -9,6 +9,6 @@ outputDir = "build"
 name = "machinekit-reference-arms"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-projectkit = { path = "../../../projectkit" }
+cadbridge = { workspace = true }
+motionkit-robot = { workspace = true }
+projectkit = { workspace = true }

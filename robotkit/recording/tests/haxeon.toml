@@ -9,7 +9,7 @@ outputDir = "build"
 name = "robotkit-recording-clock-tests"
 
 [dependencies]
-robotkit-recording = { path = ".." }
+robotkit-recording = { workspace = true }
 
 [native]
 cmake = { target = "robotkit_core_consumer_native", inputs = ["../../runtime/include/robotkit_runtime.h", "../../core/tests/native/CMakeLists.txt"], library = "robotkit_runtime", source = "../../core/tests/native" }

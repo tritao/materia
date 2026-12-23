@@ -10,4 +10,4 @@ outputDir = "build"
 name = "stockkit-core-tests"
 
 [dependencies]
-stockkit = { path = "../.." }
+stockkit = { workspace = true }

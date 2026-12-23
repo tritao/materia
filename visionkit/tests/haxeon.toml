@@ -9,7 +9,7 @@ outputDir = "build"
 name = "visionkit-tests"
 
 [dependencies]
-visionkit = { path = ".." }
+visionkit = { workspace = true }
 
 [native]
 cmake = { target = "visionkit_core", inputs = ["../native/CMakeLists.txt", "../native/include/visionkit.h", "../native/src/visionkit.cpp", "../native/src/fiducial.cpp", "../native/src/calibration.cpp"], library = "visionkit_core", source = "../native" }

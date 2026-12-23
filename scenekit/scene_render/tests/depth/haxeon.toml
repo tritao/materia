@@ -9,16 +9,16 @@ outputDir = "build"
 name = "scene-depth-tests"
 
 [dependencies]
-collisionkit = { path = "../../../../collisionkit" }
-collisionkit-native = { path = "../../../../collisionkit/native" }
-haxeon-gpu = { path = "../../../../haxeon/packages/gpu" }
-haxeon-platform = { path = "../../../../haxeon/packages/platform" }
-motionkit = { path = "../../../../motionkit" }
-motionkit-robot = { path = "../../../../motionkit/robot" }
-processkit = { path = "../../../../processkit" }
-robotkit-core = { path = "../../../../robotkit/core" }
-robotkit-sim = { path = "../../../../robotkit/sim" }
-scenekit = { path = "../../.." }
-sensorkit-laser = { path = "../../../../sensorkit/laser" }
-sensorkit-render = { path = "../../../../sensorkit/render" }
-spatialkit = { path = "../../../../spatialkit" }
+collisionkit = { workspace = true }
+collisionkit-native = { workspace = true }
+haxeon-gpu = { workspace = true }
+haxeon-platform = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+scenekit = { workspace = true }
+sensorkit-laser = { workspace = true }
+sensorkit-render = { workspace = true }
+spatialkit = { workspace = true }

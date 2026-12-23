@@ -9,4 +9,4 @@ outputDir = "build"
 name = "kinematicskit-tests"
 
 [dependencies]
-kinematicskit = { path = ".." }
+kinematicskit = { workspace = true }

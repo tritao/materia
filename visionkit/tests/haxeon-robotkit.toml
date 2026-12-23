@@ -8,9 +8,9 @@ outputDir = "build-robotkit"
 name = "visionkit-robotkit-tests"
 
 [dependencies]
-robotkit = { path = "../../robotkit" }
-robotkit-inference = { path = "../../robotkit/inference" }
-visionkit = { path = ".." }
+robotkit = { workspace = true }
+robotkit-inference = { workspace = true }
+visionkit = { workspace = true }
 
 [native]
 cmake = { target = "visionkit_core", inputs = ["../native/CMakeLists.txt", "../native/include/visionkit.h", "../native/src/visionkit.cpp", "../native/src/fiducial.cpp", "../native/src/calibration.cpp"], library = "visionkit_core", source = "../native" }

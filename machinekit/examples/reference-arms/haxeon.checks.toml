@@ -9,14 +9,14 @@ outputDir = "build/checks"
 name = "machinekit-reference-arms-checks"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../.." }
-manufacturingkit = { path = "../../../manufacturingkit" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-projectkit = { path = "../../../projectkit" }
-robotkit-autonomy = { path = "../../../robotkit/autonomy" }
-toolpathkit = { path = "../../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+motionkit-robot = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+toolpathkit = { workspace = true }

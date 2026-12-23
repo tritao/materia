@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "materia-automation"
 
 [dependencies]
-robotkit-autonomy = { path = "../robotkit/autonomy" }
-robotkit-core = { path = "../robotkit/core" }
-spatialkit = { path = "../spatialkit" }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

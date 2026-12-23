@@ -11,6 +11,6 @@ outputDir = "build"
 name = "app-tests"
 
 [dependencies]
-app = { path = ".." }
-processkit = { path = "../../processkit" }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
+app = { workspace = true }
+processkit = { workspace = true }
+robotkit-autonomy = { workspace = true }

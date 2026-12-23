@@ -6,9 +6,9 @@ sourceRoots = ["src"]
 name = "projectkit.authoring"
 
 [dependencies]
-"haxeon-schema" = { path = "../../haxeon/packages/schema" }
-"haxeon-document" = { path = "../../haxeon/packages/document" }
-"haxeon-expression" = { path = "../../haxeon/packages/expression" }
+"haxeon-schema" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

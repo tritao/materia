@@ -8,7 +8,7 @@ nullSafety = "strict"
 name = "materia-sourcing"
 
 [dependencies]
-machinekit = { path = "../../machinekit" }
+machinekit = { workspace = true }
 
 [format]
 indent = "spaces"

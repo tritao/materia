@@ -6,7 +6,7 @@ nullSafety = "strict"
 name = "kinematicskit-native"
 
 [dependencies]
-kinematicskit = { path = ".." }
+kinematicskit = { workspace = true }
 
 [native]
 cmake = { target = "kinematicskit_core", inputs = ["CMakeLists.txt", "include/kinematicskit.h", "src/api.cpp", "src/model.cpp", "src/model.hpp", "src/handles.hpp", "src/qp.cpp", "src/qp.hpp", "src/proxsuite_config/proxsuite/config.hpp"], library = "kinematicskit_core", source = "." }

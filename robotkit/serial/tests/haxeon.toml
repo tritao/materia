@@ -9,4 +9,4 @@ outputDir = "build"
 name = "robotkit-serial-tests"
 
 [dependencies]
-robotkit-serial = { path = ".." }
+robotkit-serial = { workspace = true }

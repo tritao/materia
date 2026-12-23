@@ -9,8 +9,8 @@ outputDir = "build"
 name = "camkit-tests"
 
 [dependencies]
-camkit = { path = ".." }
-cnckit = { path = "../../cnckit" }
-stockkit = { path = "../../stockkit" }
-stockkit-cad = { path = "../../stockkit/cad" }
-toolpathkit-motion = { path = "../../toolpathkit/motion" }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+stockkit = { workspace = true }
+stockkit-cad = { workspace = true }
+toolpathkit-motion = { workspace = true }

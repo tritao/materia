@@ -6,11 +6,11 @@ nullSafety = "strict"
 name = "camkit"
 
 [dependencies]
-cadkit = { path = "../cadkit" }
-gearkit = { path = "../gearkit" }
-manufacturingkit = { path = "../manufacturingkit" }
-spatialkit = { path = "../spatialkit" }
-toolpathkit = { path = "../toolpathkit" }
+cadkit = { workspace = true }
+gearkit = { workspace = true }
+manufacturingkit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }
 
 [format]
 indent = "spaces"

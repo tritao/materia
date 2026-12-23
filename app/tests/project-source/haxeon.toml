@@ -10,7 +10,7 @@ outputDir = "build"
 name = "project-source-tests"
 
 [dependencies]
-app = { path = "../.." }
-processkit = { path = "../../../processkit" }
-sensorkit-laser = { path = "../../../sensorkit/laser" }
-sensorkit-render = { path = "../../../sensorkit/render" }
+app = { workspace = true }
+processkit = { workspace = true }
+sensorkit-laser = { workspace = true }
+sensorkit-render = { workspace = true }

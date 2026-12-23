@@ -6,11 +6,11 @@ nullSafety = "strict"
 name = "bimkit"
 
 [dependencies]
-cadkit = { path = "../cadkit" }
-haxeon-document = { path = "../haxeon/packages/document" }
-haxeon-expression = { path = "../haxeon/packages/expression" }
-haxeon-schema = { path = "../haxeon/packages/schema" }
-spatialkit = { path = "../spatialkit" }
+cadkit = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
+spatialkit = { workspace = true }
 
 [[generate]]
 kind = "hxd-schema"

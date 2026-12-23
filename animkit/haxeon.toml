@@ -6,8 +6,8 @@ nullSafety = "strict"
 name = "animkit"
 
 [dependencies]
-haxeon-animation = { path = "../haxeon/packages/animation" }
-scenekit = { path = "../scenekit" }
+haxeon-animation = { workspace = true }
+scenekit = { workspace = true }
 
 [format]
 indent = "spaces"

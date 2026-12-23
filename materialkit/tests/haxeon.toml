@@ -6,4 +6,4 @@ sourceRoots = ["src"]
 name = "materialkit-tests"
 
 [dependencies]
-"materialkit" = { path = ".." }
+"materialkit" = { workspace = true }

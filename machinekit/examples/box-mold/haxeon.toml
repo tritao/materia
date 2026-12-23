@@ -9,4 +9,4 @@ outputDir = "build/runner"
 name = "machinekit-box-mold-example"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

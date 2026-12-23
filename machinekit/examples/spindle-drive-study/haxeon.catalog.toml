@@ -9,4 +9,4 @@ outputDir = "build/catalog"
 name = "machinekit-local-spindle-catalog"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

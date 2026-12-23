@@ -9,6 +9,6 @@ outputDir = "build/smoke"
 name = "cadkit-smoke"
 
 [dependencies]
-bimkit = { path = "../../../bimkit" }
-cadkit = { path = "../.." }
-projectkit = { path = "../../../projectkit" }
+bimkit = { workspace = true }
+cadkit = { workspace = true }
+projectkit = { workspace = true }

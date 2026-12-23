@@ -8,5 +8,5 @@ target = "host"
 name = "machinekit-authoring-tests"
 
 [dependencies]
-"machinekit" = { path = "../.." }
-"machinekit.authoring" = { path = "../../authoring" }
+"machinekit" = { workspace = true }
+"machinekit.authoring" = { workspace = true }

@@ -8,5 +8,5 @@ warningsAsErrors = true
 name = "stockkit-cad"
 
 [dependencies]
-cadkit = { path = "../../cadkit" }
-stockkit = { path = ".." }
+cadkit = { workspace = true }
+stockkit = { workspace = true }

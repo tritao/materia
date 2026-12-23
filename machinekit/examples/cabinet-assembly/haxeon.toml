@@ -10,16 +10,16 @@ outputDir = "build"
 name = "machinekit-cabinet-assembly-example"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-collisionkit = { path = "../../../collisionkit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../.." }
-machinekit-process = { path = "../../process" }
-machinekit-robot = { path = "../../robot" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-processkit = { path = "../../../processkit" }
-projectkit = { path = "../../../projectkit" }
-robotkit-autonomy = { path = "../../../robotkit/autonomy" }
-robotkit-core = { path = "../../../robotkit/core" }
-spatialkit = { path = "../../../spatialkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+collisionkit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }

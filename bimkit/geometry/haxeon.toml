@@ -6,9 +6,9 @@ sourceRoots = ["src"]
 name = "bimkit.geometry"
 
 [dependencies]
-"bimkit.core" = { path = "../core" }
-"bimkit" = { path = ".." }
-"cadkit" = { path = "../../cadkit" }
+"bimkit.core" = { workspace = true }
+"bimkit" = { workspace = true }
+"cadkit" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

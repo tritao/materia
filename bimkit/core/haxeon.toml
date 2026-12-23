@@ -6,8 +6,8 @@ sourceRoots = ["src"]
 name = "bimkit.core"
 
 [dependencies]
-"terrainkit" = { path = "../../terrainkit" }
-"materialkit" = { path = "../../materialkit" }
+"terrainkit" = { workspace = true }
+"materialkit" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

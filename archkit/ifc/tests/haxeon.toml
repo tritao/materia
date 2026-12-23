@@ -6,7 +6,7 @@ sourceRoots = ["src"]
 name = "archkit-ifc-tests"
 
 [dependencies]
-"archkit-ifc" = { path = ".." }
-"archkit" = { path = "../.." }
-"bimkit" = { path = "../../../bimkit" }
-"bimkit.geometry" = { path = "../../../bimkit/geometry" }
+"archkit-ifc" = { workspace = true }
+"archkit" = { workspace = true }
+"bimkit" = { workspace = true }
+"bimkit.geometry" = { workspace = true }

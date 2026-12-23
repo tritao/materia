@@ -9,4 +9,4 @@ outputDir = "build"
 name = "scenekit-translation-gizmo-tests"
 
 [dependencies]
-spatialkit = { path = "../../../../spatialkit" }
+spatialkit = { workspace = true }

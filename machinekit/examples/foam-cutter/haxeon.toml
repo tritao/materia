@@ -10,19 +10,19 @@ outputDir = "build"
 name = "machinekit-foam-cutter-example"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-machinekit = { path = "../../" }
-machinekit-motion = { path = "../../motion" }
-motionkit = { path = "../../../motionkit" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-processkit = { path = "../../../processkit" }
-projectkit = { path = "../../../projectkit" }
-robotkit-core = { path = "../../../robotkit/core" }
-robotkit-serial = { path = "../../../robotkit/serial" }
-robotkit-sim = { path = "../../../robotkit/sim" }
-spatialkit = { path = "../../../spatialkit" }
-toolpathkit = { path = "../../../toolpathkit" }
-toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-motion = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-serial = { workspace = true }
+robotkit-sim = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

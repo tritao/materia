@@ -9,13 +9,13 @@ outputDir = "build"
 name = "flexspline-hobber-tests"
 
 [dependencies]
-cadbridge = { path = "../../../machinekit/cadbridge" }
-camkit = { path = "../../../camkit" }
-gearkit = { path = "../../../gearkit" }
-machinekit = { path = "../../../machinekit" }
-processkit = { path = "../../../processkit" }
-stockkit = { path = "../../../stockkit" }
-toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+cadbridge = { workspace = true }
+camkit = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+processkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit-motion = { workspace = true }
 
 [format]
 indent = "spaces"

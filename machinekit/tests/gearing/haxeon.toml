@@ -9,4 +9,4 @@ outputDir = "build"
 name = "hobber-gearing-checks"
 
 [dependencies]
-toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+toolpathkit-motion = { workspace = true }

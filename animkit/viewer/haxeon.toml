@@ -9,12 +9,12 @@ outputDir = "build"
 name = "animation-viewer"
 
 [dependencies]
-animkit = { path = ".." }
-haxeon-animation = { path = "../../haxeon/packages/animation" }
-haxeon-editor = { path = "../../haxeon/packages/editor" }
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-haxeon-ui = { path = "../../haxeon/packages/ui" }
-scenekit = { path = "../../scenekit" }
+animkit = { workspace = true }
+haxeon-animation = { workspace = true }
+haxeon-editor = { workspace = true }
+haxeon-platform = { workspace = true }
+haxeon-ui = { workspace = true }
+scenekit = { workspace = true }
 
 [native]
 cmake = { target = "haxeon_viewer_native", inputs = ["native/CMakeLists.txt", "../../haxeon/vendor/nativekit/CMakeLists.txt", "../../haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "../../haxeon/packages/ui/native/CMakeLists.txt", "../../scenekit/scene", "../../scenekit/scene_render", "../../haxeon/packages/animation/native/CMakeLists.txt", "../../haxeon/packages/animation/native/include/animkit.h", "../../haxeon/packages/animation/native/src/api.cpp", "../../haxeon/packages/animation/native/src/import.cpp", "../../haxeon/packages/animation/native/src/runtime.cpp"], libraries = ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "animkit_core"], source = "native" }

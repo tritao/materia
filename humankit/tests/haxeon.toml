@@ -9,12 +9,12 @@ outputDir = "build"
 name = "humankit-tests"
 
 [dependencies]
-animkit = { path = "../../animkit" }
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-humankit = { path = ".." }
-humankit-facility = { path = "../facility" }
-materia-automation = { path = "../../automationkit" }
-scenekit = { path = "../../scenekit" }
+animkit = { workspace = true }
+haxeon-platform = { workspace = true }
+humankit = { workspace = true }
+humankit-facility = { workspace = true }
+materia-automation = { workspace = true }
+scenekit = { workspace = true }
 
 [native]
 cmake = { target = "animkit_tests_native", inputs = ["../../animkit/tests/native/CMakeLists.txt", "../../haxeon/packages/animation/native/CMakeLists.txt", "../../haxeon/packages/animation/native/include/animkit.h", "../../haxeon/packages/animation/native/src/api.cpp", "../../haxeon/packages/animation/native/src/import.cpp", "../../haxeon/packages/animation/native/src/runtime.cpp", "../../haxeon/packages/animation/native/src/vendor.cpp", "../../scenekit/scene", "../../haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "animkit_core"], source = "../../animkit/tests/native" }

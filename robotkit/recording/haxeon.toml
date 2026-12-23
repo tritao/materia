@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "robotkit-recording"
 
 [dependencies]
-robotkit-core = { path = "../core" }
-robotkit-remote = { path = "../remote" }
-trajectorykit = { path = "../../trajectorykit" }
+robotkit-core = { workspace = true }
+robotkit-remote = { workspace = true }
+trajectorykit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-untyped"]

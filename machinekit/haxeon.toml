@@ -6,14 +6,14 @@ nullSafety = "strict"
 name = "machinekit"
 
 [dependencies]
-cadkit = { path = "../cadkit" }
-collisionkit = { path = "../collisionkit" }
-collisionkit-native = { path = "../collisionkit/native" }
-gearkit = { path = "../gearkit" }
-manufacturingkit = { path = "../manufacturingkit" }
-projectkit = { path = "../projectkit" }
-sensorkit-laser = { path = "../sensorkit/laser" }
-spatialkit = { path = "../spatialkit" }
+cadkit = { workspace = true }
+collisionkit = { workspace = true }
+collisionkit-native = { workspace = true }
+gearkit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+sensorkit-laser = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

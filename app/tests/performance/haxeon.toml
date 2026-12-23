@@ -10,4 +10,4 @@ outputDir = "build"
 name = "editor-performance"
 
 [dependencies]
-app = { path = "../.." }
+app = { workspace = true }

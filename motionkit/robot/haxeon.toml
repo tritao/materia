@@ -6,15 +6,15 @@ nullSafety = "strict"
 name = "motionkit-robot"
 
 [dependencies]
-collisionkit = { path = "../../collisionkit" }
-kinematicskit = { path = "../../kinematicskit" }
-kinematicskit-native = { path = "../../kinematicskit/native" }
-motionkit = { path = ".." }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-policy = { path = "../../robotkit/policy" }
-simkit = { path = "../../simkit" }
-spatialkit = { path = "../../spatialkit" }
+collisionkit = { workspace = true }
+kinematicskit = { workspace = true }
+kinematicskit-native = { workspace = true }
+motionkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-policy = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-untyped"]

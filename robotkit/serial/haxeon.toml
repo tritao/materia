@@ -6,10 +6,10 @@ nullSafety = "strict"
 name = "robotkit-serial"
 
 [dependencies]
-haxeon-document = { path = "../../haxeon/packages/document" }
-haxeon-expression = { path = "../../haxeon/packages/expression" }
-haxeon-schema = { path = "../../haxeon/packages/schema" }
-robotkit-core = { path = "../core" }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
+robotkit-core = { workspace = true }
 
 [[generate]]
 kind = "hxd-schema"

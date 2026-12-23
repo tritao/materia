@@ -6,13 +6,13 @@ nullSafety = "strict"
 name = "robotkit-autonomy"
 
 [dependencies]
-collisionkit = { path = "../../collisionkit" }
-kinematicskit = { path = "../../kinematicskit" }
-robotkit-core = { path = "../core" }
-robotkit-remote = { path = "../remote" }
-robotkit-serial = { path = "../serial" }
-spatialkit = { path = "../../spatialkit" }
-visionkit = { path = "../../visionkit" }
+collisionkit = { workspace = true }
+kinematicskit = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-remote = { workspace = true }
+robotkit-serial = { workspace = true }
+spatialkit = { workspace = true }
+visionkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

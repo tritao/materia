@@ -10,12 +10,12 @@ outputDir = "build"
 name = "machinekit-robot-welder-example"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../../" }
-machinekit-process = { path = "../../process" }
-machinekit-robot = { path = "../../robot" }
-processkit = { path = "../../../processkit" }
-projectkit = { path = "../../../projectkit" }
-sensorkit-laser = { path = "../../../sensorkit/laser" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+sensorkit-laser = { workspace = true }

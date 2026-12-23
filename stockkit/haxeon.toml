@@ -8,9 +8,9 @@ warningsAsErrors = true
 name = "stockkit"
 
 [dependencies]
-gearkit = { path = "../gearkit" }
-spatialkit = { path = "../spatialkit" }
-toolpathkit = { path = "../toolpathkit" }
+gearkit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }
 
 [native]
 cmake = { target = "stockkit_core", inputs = ["native/CMakeLists.txt", "native/include/stockkit.h", "native/src/api.cpp", "native/src/api_internal.hpp", "native/src/boxes.hpp", "native/src/components.cpp", "native/src/components.hpp", "native/src/contact.hpp", "native/src/ring/api_ring.cpp", "native/src/ring/rake.cpp", "native/src/ring/rake.hpp", "native/src/ring/ring.cpp", "native/src/ring/ring.hpp", "native/src/contour.cpp", "native/src/contour.hpp", "native/src/material_domain.cpp", "native/src/material_domain.hpp", "native/src/mesh.cpp", "native/src/mesh.hpp", "native/src/pool.cpp", "native/src/pool.hpp", "native/src/preview.cpp", "native/src/preview.hpp", "native/src/profile.cpp", "native/src/profile.hpp", "native/src/stock.cpp", "native/src/stock.hpp", "native/src/sweep.cpp", "native/src/sweep.hpp", "native/src/tool.cpp", "native/src/tool.hpp", "native/src/wire.cpp"], library = "stockkit_core", source = "native" }

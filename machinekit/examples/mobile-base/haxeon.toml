@@ -10,7 +10,7 @@ outputDir = "build"
 name = "machinekit-mobile-base-example"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-machinekit = { path = "../../" }
-machinekit-robot = { path = "../../robot" }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-robot = { workspace = true }
+projectkit = { workspace = true }

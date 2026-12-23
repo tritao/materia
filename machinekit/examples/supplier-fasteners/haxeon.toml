@@ -9,6 +9,6 @@ outputDir = "build"
 name = "machinekit-supplier-fasteners"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-machinekit = { path = "../.." }
-materia-sourcing = { path = "../../../tools/suppliers" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+materia-sourcing = { workspace = true }

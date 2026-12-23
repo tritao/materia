@@ -4,4 +4,4 @@ nullSafety = "strict"
 name = "steelkit-tests"
 
 [dependencies]
-"steelkit" = { path = ".." }
+"steelkit" = { workspace = true }

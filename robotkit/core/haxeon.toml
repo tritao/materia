@@ -6,11 +6,11 @@ nullSafety = "strict"
 name = "robotkit-core"
 
 [dependencies]
-collisionkit = { path = "../../collisionkit" }
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-projectkit = { path = "../../projectkit" }
-spatialkit = { path = "../../spatialkit" }
-trajectorykit = { path = "../../trajectorykit" }
+collisionkit = { workspace = true }
+haxeon-platform = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
+trajectorykit = { workspace = true }
 
 [ffi]
 interfaces = ["../runtime/bindings/robotkit-runtime.hxi"]

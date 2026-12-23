@@ -6,5 +6,5 @@ sourceRoots = ["src"]
 name = "project-authoring-tests"
 
 [dependencies]
-"projectkit.authoring" = { path = ".." }
-"projectkit" = { path = "../.." }
+"projectkit.authoring" = { workspace = true }
+"projectkit" = { workspace = true }

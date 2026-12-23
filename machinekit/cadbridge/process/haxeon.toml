@@ -6,13 +6,13 @@ nullSafety = "strict"
 name = "cadbridge-process"
 
 [dependencies]
-bimkit = { path = "../../../bimkit" }
-cadbridge = { path = ".." }
-cadkit = { path = "../../../cadkit" }
-haxeon-platform = { path = "../../../haxeon/packages/platform" }
-processkit = { path = "../../../processkit" }
-robotkit-core = { path = "../../../robotkit/core" }
-spatialkit = { path = "../../../spatialkit" }
+bimkit = { workspace = true }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+haxeon-platform = { workspace = true }
+processkit = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -9,14 +9,14 @@ outputDir = "build"
 name = "printing-benchmark"
 
 [dependencies]
-cadbridge = { path = "../../../cadbridge" }
-cadkit = { path = "../../../../cadkit" }
-camkit = { path = "../../../../camkit" }
-cnckit = { path = "../../../../cnckit" }
-haxeon-platform = { path = "../../../../haxeon/packages/platform" }
-machinekit = { path = "../../.." }
-motionkit-robot = { path = "../../../../motionkit/robot" }
-processkit = { path = "../../../../processkit" }
-projectkit = { path = "../../../../projectkit" }
-robotkit = { path = "../../../../robotkit" }
-toolpathkit-motion = { path = "../../../../toolpathkit/motion" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+haxeon-platform = { workspace = true }
+machinekit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

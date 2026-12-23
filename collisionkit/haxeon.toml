@@ -6,8 +6,8 @@ nullSafety = "strict"
 name = "collisionkit"
 
 [dependencies]
-kinematicskit = { path = "../kinematicskit" }
-spatialkit = { path = "../spatialkit" }
+kinematicskit = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

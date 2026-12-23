@@ -6,7 +6,7 @@ sourceRoots = ["src"]
 name = "terrainkit"
 
 [dependencies]
-"geokit" = { path = "../geokit" }
+"geokit" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

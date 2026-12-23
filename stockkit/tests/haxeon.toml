@@ -10,6 +10,6 @@ outputDir = "build"
 name = "stockkit-tests"
 
 [dependencies]
-camkit = { path = "../../camkit" }
-stockkit = { path = ".." }
-stockkit-cad = { path = "../cad" }
+camkit = { workspace = true }
+stockkit = { workspace = true }
+stockkit-cad = { workspace = true }

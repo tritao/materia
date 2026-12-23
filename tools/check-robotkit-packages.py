@@ -34,6 +34,20 @@ assert all('visionkit' not in config['dependencies'] for name, config in configs
 umbrella = load_manifest(resolve_manifest(ROOT / 'robotkit'))
 assert not {'robotkit-inference', 'robotkit-policy'} & set(umbrella['dependencies']), 'ONNX packages must be explicit opt-ins'
 
+def load_workspace_deps() -> dict[str, Path]:
+    ws_path = ROOT / 'materia.workspace.toml'
+    if not ws_path.is_file():
+        return {}
+    ws = tomllib.loads(ws_path.read_text(encoding='utf-8'))
+    deps = {}
+    for name, entry in ws.get('dependencies', {}).items():
+        if isinstance(entry, dict) and 'path' in entry:
+            deps[name] = (ROOT / entry['path']).resolve()
+    return deps
+
+
+WORKSPACE_DEPS = load_workspace_deps()
+
 seen = set()
 def closure(manifest):
     manifest = resolve_manifest(manifest).resolve()
@@ -41,8 +55,11 @@ def closure(manifest):
         return
     seen.add(manifest)
     config = load_manifest(manifest)
-    for dep in config.get('dependencies', {}).values():
-        closure(manifest.parent / dep['path'])
+    for dep_name, dep in config.get('dependencies', {}).items():
+        if isinstance(dep, dict) and dep.get('workspace') is True:
+            closure(WORKSPACE_DEPS[dep_name])
+        else:
+            closure(manifest.parent / dep['path'])
 closure(resolve_manifest(ROOT / 'robotkit/core'))
 assert {load_manifest(path)['package']['name'] for path in seen} == {
     'collisionkit',

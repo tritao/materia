@@ -4,9 +4,9 @@ nullSafety = "strict"
 name = "framingkit"
 
 [dependencies]
-"steelkit" = { path = "../steelkit" }
-"bimkit.core" = { path = "../bimkit/core" }
-"drawingkit" = { path = "../drawingkit" }
+"steelkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"drawingkit" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

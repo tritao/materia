@@ -6,21 +6,21 @@ nullSafety = "strict"
 name = "processkit"
 
 [dependencies]
-collisionkit = { path = "../collisionkit" }
-haxeon-http = { path = "../haxeon/packages/http" }
-haxeon-platform = { path = "../haxeon/packages/platform" }
-kinematicskit = { path = "../kinematicskit" }
-motionkit = { path = "../motionkit" }
-motionkit-robot = { path = "../motionkit/robot" }
-projectkit = { path = "../projectkit" }
-robotkit-autonomy = { path = "../robotkit/autonomy" }
-robotkit-core = { path = "../robotkit/core" }
-robotkit-sim = { path = "../robotkit/sim" }
-sensorkit-laser = { path = "../sensorkit/laser" }
-simkit = { path = "../simkit" }
-spatialkit = { path = "../spatialkit" }
-stockkit = { path = "../stockkit" }
-toolpathkit = { path = "../toolpathkit" }
+collisionkit = { workspace = true }
+haxeon-http = { workspace = true }
+haxeon-platform = { workspace = true }
+kinematicskit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+sensorkit-laser = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
 
 [format]
 indent = "spaces"

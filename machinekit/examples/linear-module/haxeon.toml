@@ -9,4 +9,4 @@ outputDir = "build"
 name = "machinekit-linear-module-example"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

@@ -6,16 +6,16 @@ sourceRoots = ["src"]
 name = "archkit"
 
 [dependencies]
-"terrainkit" = { path = "../terrainkit" }
-"geokit" = { path = "../geokit" }
-"componentkit" = { path = "../componentkit" }
-"materialkit" = { path = "../materialkit" }
-"bimkit.core" = { path = "../bimkit/core" }
-"drawingkit" = { path = "../drawingkit" }
-"framingkit" = { path = "../framingkit" }
-"haxeon-expression" = { path = "../haxeon/packages/expression" }
-"haxeon-document" = { path = "../haxeon/packages/document" }
-"haxeon-schema" = { path = "../haxeon/packages/schema" }
+"terrainkit" = { workspace = true }
+"geokit" = { workspace = true }
+"componentkit" = { workspace = true }
+"materialkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"drawingkit" = { workspace = true }
+"framingkit" = { workspace = true }
+"haxeon-expression" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-schema" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -9,4 +9,4 @@ outputDir = "build"
 name = "spatialkit-tests"
 
 [dependencies]
-spatialkit = { path = ".." }
+spatialkit = { workspace = true }

@@ -10,11 +10,11 @@ outputDir = "build"
 name = "machinekit-corexy-printer-example"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-machinekit = { path = "../../" }
-motionkit = { path = "../../../motionkit" }
-projectkit = { path = "../../../projectkit" }
-toolpathkit = { path = "../../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+motionkit = { workspace = true }
+projectkit = { workspace = true }
+toolpathkit = { workspace = true }

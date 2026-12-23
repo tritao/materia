@@ -4,5 +4,5 @@ nullSafety = "strict"
 name = "framingkit-tests"
 
 [dependencies]
-"archkit" = { path = "../../archkit" }
-"framingkit" = { path = ".." }
+"archkit" = { workspace = true }
+"framingkit" = { workspace = true }

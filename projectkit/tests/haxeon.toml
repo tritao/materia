@@ -9,4 +9,4 @@ outputDir = "build"
 name = "projectkit-tests"
 
 [dependencies]
-projectkit = { path = ".." }
+projectkit = { workspace = true }

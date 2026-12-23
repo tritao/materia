@@ -10,7 +10,7 @@ outputDir = "build"
 name = "machinekit-picking-station-example"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-machinekit = { path = "../../" }
-manufacturingkit = { path = "../../../manufacturingkit" }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }

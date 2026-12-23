@@ -10,8 +10,8 @@ outputDir = "build"
 name = "machinekit-robot-screwdriver"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-machinekit = { path = "../.." }
-machinekit-process = { path = "../../process" }
-machinekit-robot = { path = "../../robot" }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot = { workspace = true }
+projectkit = { workspace = true }

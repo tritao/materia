@@ -7,7 +7,7 @@ nullSafety = "strict"
 name = "scenekit-gizmo"
 
 [dependencies]
-spatialkit = { path = "../../../spatialkit" }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

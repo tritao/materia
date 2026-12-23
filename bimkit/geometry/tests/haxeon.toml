@@ -6,5 +6,5 @@ sourceRoots = ["src"]
 name = "bimkit-geometry-tests"
 
 [dependencies]
-"bimkit.geometry" = { path = ".." }
-"cadkit" = { path = "../../../cadkit" }
+"bimkit.geometry" = { workspace = true }
+"cadkit" = { workspace = true }

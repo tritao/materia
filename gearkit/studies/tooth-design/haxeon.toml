@@ -9,4 +9,4 @@ outputDir = "build"
 name = "gearkit-tooth-design-study"
 
 [dependencies]
-gearkit = { path = "../.." }
+gearkit = { workspace = true }

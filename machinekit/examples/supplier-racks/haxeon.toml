@@ -9,19 +9,19 @@ outputDir = "../../../build/sheet-router-work/rack-proposal-build"
 name = "gear-rack-checks"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../.." }
-machinekit-picking-station-example = { path = "../picking-station" }
-machinekit-process = { path = "../../process" }
-machinekit-robot = { path = "../../robot" }
-manufacturingkit = { path = "../../../manufacturingkit" }
-motionkit-robot = { path = "../../../motionkit/robot" }
-processkit = { path = "../../../processkit" }
-projectkit = { path = "../../../projectkit" }
-robotkit = { path = "../../../robotkit" }
-toolpathkit = { path = "../../../toolpathkit" }
-toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+machinekit-picking-station-example = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot = { workspace = true }
+manufacturingkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

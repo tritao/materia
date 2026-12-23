@@ -6,13 +6,13 @@ nullSafety = "strict"
 name = "cadkit"
 
 [dependencies]
-haxeon-document = { path = "../haxeon/packages/document" }
-haxeon-expression = { path = "../haxeon/packages/expression" }
-haxeon-schema = { path = "../haxeon/packages/schema" }
-kinematicskit = { path = "../kinematicskit" }
-manufacturingkit = { path = "../manufacturingkit" }
-projectkit = { path = "../projectkit" }
-spatialkit = { path = "../spatialkit" }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
+kinematicskit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists.txt", "core/CMakeLists.txt", "core/include/cadkit.h", "core/src/cadkit_internal.hpp", "core/src/cadkit_core.cpp", "core/src/cadkit_io.cpp", "core/src/cadkit_features.cpp", "core/src/cadkit_modeling.cpp", "core/src/cadkit_queries.cpp", "core/src/cadkit_mesh.cpp", "core/src/cadkit_planar.cpp", "core/src/cadkit_naming_api.cpp", "core/src/handle.hpp", "core/src/naming_adapters.hpp", "core/src/naming.cpp", "core/src/naming.hpp", "core/src/sketch2d.cpp", "core/src/sketch2d.hpp", "core/src/sketch_edge.hpp", "core/src/sketch_offset.cpp", "core/src/sketch_regions.cpp"], library = "cadkit-core", source = "native" }

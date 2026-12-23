@@ -8,7 +8,7 @@ outputDir = "build"
 name = "machinekit-actuator-tests"
 
 [dependencies]
-machinekit-actuator = { path = "../../actuator/core" }
+machinekit-actuator = { workspace = true }
 
 [format]
 indent = "spaces"

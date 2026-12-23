@@ -6,4 +6,4 @@ sourceRoots = ["src"]
 name = "componentkit-tests"
 
 [dependencies]
-"componentkit" = { path = ".." }
+"componentkit" = { workspace = true }

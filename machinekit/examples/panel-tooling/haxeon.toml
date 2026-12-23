@@ -9,4 +9,4 @@ outputDir = "build/runner"
 name = "machinekit-panel-tooling-example"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

@@ -6,20 +6,20 @@ nullSafety = "strict"
 name = "toolpathkit-motion"
 
 [dependencies]
-cnckit = { path = "../../cnckit" }
-motionkit = { path = "../../motionkit" }
-motionkit-robot = { path = "../../motionkit/robot" }
-processkit = { path = "../../processkit" }
-processkit-session = { path = "../../processkit/session" }
-projectkit = { path = "../../projectkit" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-serial = { path = "../../robotkit/serial" }
-robotkit-sim = { path = "../../robotkit/sim" }
-scenekit = { path = "../../scenekit" }
-simkit = { path = "../../simkit" }
-spatialkit = { path = "../../spatialkit" }
-stockkit = { path = "../../stockkit" }
-toolpathkit = { path = ".." }
+cnckit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+processkit-session = { workspace = true }
+projectkit = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-serial = { workspace = true }
+robotkit-sim = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

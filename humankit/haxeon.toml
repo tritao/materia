@@ -6,10 +6,10 @@ nullSafety = "strict"
 name = "humankit"
 
 [dependencies]
-animkit = { path = "../animkit" }
-haxeon-animation = { path = "../haxeon/packages/animation" }
-scenekit = { path = "../scenekit" }
-spatialkit = { path = "../spatialkit" }
+animkit = { workspace = true }
+haxeon-animation = { workspace = true }
+scenekit = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

@@ -7,8 +7,8 @@ nullSafety = "strict"
 name = "materia-docs-components"
 
 [dependencies]
-haxeon-editor = { path = "../../haxeon/packages/editor" }
-machinekit = { path = "../../machinekit" }
+haxeon-editor = { workspace = true }
+machinekit = { workspace = true }
 
 [format]
 indent = "spaces"

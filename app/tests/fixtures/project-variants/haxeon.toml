@@ -10,5 +10,5 @@ outputDir = "build"
 name = "project-variant-fixture"
 
 [dependencies]
-cadkit = { path = "../../../../cadkit" }
-projectkit = { path = "../../../../projectkit" }
+cadkit = { workspace = true }
+projectkit = { workspace = true }

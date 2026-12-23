@@ -6,11 +6,11 @@ nullSafety = "strict"
 name = "humankit-facility"
 
 [dependencies]
-humankit = { path = ".." }
-materia-automation = { path = "../../automationkit" }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
-robotkit-core = { path = "../../robotkit/core" }
-spatialkit = { path = "../../spatialkit" }
+humankit = { workspace = true }
+materia-automation = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

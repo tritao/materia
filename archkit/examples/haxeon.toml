@@ -6,4 +6,4 @@ entry = "Main"
 name = "archkit-examples"
 
 [dependencies]
-"archkit" = { path = ".." }
+"archkit" = { workspace = true }

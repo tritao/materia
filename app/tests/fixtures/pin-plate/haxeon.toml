@@ -10,5 +10,5 @@ outputDir = "build"
 name = "pin-plate-fixture"
 
 [dependencies]
-cadkit = { path = "../../../../cadkit" }
-projectkit = { path = "../../../../projectkit" }
+cadkit = { workspace = true }
+projectkit = { workspace = true }

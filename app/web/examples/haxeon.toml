@@ -10,4 +10,4 @@ outputDir = "build"
 name = "materia-web-examples"
 
 [dependencies]
-app = { path = "../.." }
+app = { workspace = true }

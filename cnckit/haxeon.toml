@@ -6,8 +6,8 @@ nullSafety = "strict"
 name = "cnckit"
 
 [dependencies]
-spatialkit = { path = "../spatialkit" }
-toolpathkit = { path = "../toolpathkit" }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }
 
 [format]
 indent = "spaces"

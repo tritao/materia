@@ -9,6 +9,6 @@ outputDir = "build-replay"
 name = "processkit-laser-capture-replay"
 
 [dependencies]
-processkit = { path = "../.." }
-sensorkit-laser = { path = "../../../sensorkit/laser" }
-spatialkit = { path = "../../../spatialkit" }
+processkit = { workspace = true }
+sensorkit-laser = { workspace = true }
+spatialkit = { workspace = true }

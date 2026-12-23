@@ -6,15 +6,15 @@ nullSafety = "strict"
 name = "humankit-sim"
 
 [dependencies]
-collisionkit = { path = "../../collisionkit" }
-haxeon-animation = { path = "../../haxeon/packages/animation" }
-humankit = { path = ".." }
-processkit-session = { path = "../../processkit/session" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-sim = { path = "../../robotkit/sim" }
-scenekit = { path = "../../scenekit" }
-simkit = { path = "../../simkit" }
-spatialkit = { path = "../../spatialkit" }
+collisionkit = { workspace = true }
+haxeon-animation = { workspace = true }
+humankit = { workspace = true }
+processkit-session = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

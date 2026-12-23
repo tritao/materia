@@ -6,12 +6,12 @@ nullSafety = "strict"
 name = "robotkit"
 
 [dependencies]
-robotkit-autonomy = { path = "autonomy" }
-robotkit-core = { path = "core" }
-robotkit-recording = { path = "recording" }
-robotkit-remote = { path = "remote" }
-robotkit-serial = { path = "serial" }
-robotkit-sim = { path = "sim" }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-recording = { workspace = true }
+robotkit-remote = { workspace = true }
+robotkit-serial = { workspace = true }
+robotkit-sim = { workspace = true }
 
 [format]
 indent = "spaces"

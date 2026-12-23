@@ -9,4 +9,4 @@ outputDir = "../../../build/suppliers/lcsccable/cad-check"
 name = "machinekit-cable-harness-check"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

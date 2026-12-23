@@ -47,9 +47,23 @@ EXCLUDED = {"app"}
 INTERNAL_SEGMENT = "internal"
 
 
+def load_workspace_deps(source_root):
+    ws_path = os.path.join(source_root, "materia.workspace.toml")
+    if not os.path.isfile(ws_path):
+        return {}
+    with open(ws_path, "rb") as handle:
+        ws = tomllib.load(handle)
+    return {
+        name: os.path.normpath(os.path.join(source_root, entry["path"]))
+        for name, entry in ws.get("dependencies", {}).items()
+        if isinstance(entry, dict) and "path" in entry
+    }
+
+
 def packages():
     """Every package the editor depends on, as (directory, manifest)."""
     found = {}
+    workspace_deps = load_workspace_deps(SOURCE)
 
     def visit(directory):
         directory = os.path.normpath(directory)
@@ -57,18 +71,26 @@ def packages():
             return
         manifest = load_manifest(directory)
         found[directory] = manifest
-        for dependency in manifest.get("dependencies", {}).values():
-            if "path" in dependency:
+        for dep_name, dependency in manifest.get("dependencies", {}).items():
+            if isinstance(dependency, dict) and dependency.get("workspace") is True:
+                if dep_name in workspace_deps:
+                    visit(workspace_deps[dep_name])
+            elif isinstance(dependency, dict) and "path" in dependency:
                 visit(os.path.join(directory, dependency["path"]))
 
     visit(os.path.join(SOURCE, "app"))
     return found
 
 
+DOMAIN_DIRS = {"core", "aec", "robotics", "sim", "manufacturing"}
+
+
 def kit_of(directory, manifest):
     relative = os.path.relpath(directory, SOURCE).split(os.sep)
     if relative[0] == "haxeon":
         return manifest["package"]["name"]
+    if relative[0] in DOMAIN_DIRS and len(relative) > 1:
+        return relative[1]
     return relative[0]
 
 

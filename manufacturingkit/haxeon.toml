@@ -6,8 +6,8 @@ nullSafety = "strict"
 name = "manufacturingkit"
 
 [dependencies]
-projectkit = { path = "../projectkit" }
-spatialkit = { path = "../spatialkit" }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

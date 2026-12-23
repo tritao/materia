@@ -6,7 +6,7 @@ nullSafety = "strict"
 name = "toolpathkit"
 
 [dependencies]
-spatialkit = { path = "../spatialkit" }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

@@ -71,6 +71,24 @@ def generate(directory: str, package: str, entry: dict, output: str) -> tuple[st
     return root, module
 
 
+def load_workspace_deps(start_dir: str) -> dict[str, str]:
+    cur = os.path.abspath(start_dir)
+    while True:
+        candidate = os.path.join(cur, "materia.workspace.toml")
+        if os.path.isfile(candidate):
+            with open(candidate, "rb") as handle:
+                ws = tomllib.load(handle)
+            return {
+                name: os.path.normpath(os.path.join(cur, entry["path"]))
+                for name, entry in ws.get("dependencies", {}).items()
+                if isinstance(entry, dict) and "path" in entry
+            }
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return {}
+        cur = parent
+
+
 def main() -> int:
     options = [argument for argument in sys.argv[1:] if argument.startswith("--")]
     positional = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
@@ -80,6 +98,7 @@ def main() -> int:
         print("usage: guest-arguments.py APP_MANIFEST --generated=DIR [--omit=PACKAGE ...]", file=sys.stderr)
         return 2
     manifest_path = os.path.abspath(positional[0])
+    workspace_deps = load_workspace_deps(os.path.dirname(manifest_path))
     unused_omissions = set(omitted)
     arguments: list[str] = []
     sources: list[str] = []
@@ -148,11 +167,17 @@ def main() -> int:
             print(f"guest-arguments: {name} uses ffi.imports, which the browser build does not handle yet",
                   file=sys.stderr)
             sys.exit(1)
-        for dependency in manifest.get("dependencies", {}).values():
-            if "path" not in dependency:
+        for dep_name, dependency in manifest.get("dependencies", {}).items():
+            if isinstance(dependency, dict) and dependency.get("workspace") is True:
+                if dep_name not in workspace_deps:
+                    print(f"guest-arguments: {name} uses unknown workspace dependency {dep_name}", file=sys.stderr)
+                    sys.exit(1)
+                visit(workspace_deps[dep_name])
+            elif isinstance(dependency, dict) and "path" in dependency:
+                visit(os.path.join(directory, dependency["path"]))
+            else:
                 print(f"guest-arguments: {name} has a non-path dependency", file=sys.stderr)
                 sys.exit(1)
-            visit(os.path.join(directory, dependency["path"]))
 
     visit(os.path.dirname(manifest_path))
     if unused_omissions:

@@ -6,5 +6,5 @@ sourceRoots = ["src"]
 name = "archkit-tests"
 
 [dependencies]
-"archkit" = { path = ".." }
-"materialkit" = { path = "../../materialkit" }
+"archkit" = { workspace = true }
+"materialkit" = { workspace = true }

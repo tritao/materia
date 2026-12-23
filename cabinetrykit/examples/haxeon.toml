@@ -5,5 +5,5 @@ entry = "Main"
 name = "cabinetrykit-examples"
 
 [dependencies]
-"archkit" = { path = "../../archkit" }
-"cabinetrykit" = { path = ".." }
+"archkit" = { workspace = true }
+"cabinetrykit" = { workspace = true }

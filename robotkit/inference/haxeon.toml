@@ -6,11 +6,11 @@ nullSafety = "strict"
 name = "robotkit-inference"
 
 [dependencies]
-robotkit-autonomy = { path = "../autonomy" }
-robotkit-core = { path = "../core" }
-robotkit-remote = { path = "../remote" }
-robotkit-sim = { path = "../sim" }
-visionkit = { path = "../../visionkit" }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-remote = { workspace = true }
+robotkit-sim = { workspace = true }
+visionkit = { workspace = true }
 
 [ffi]
 interfaces = ["bindings/robotkit-inference.hxi"]

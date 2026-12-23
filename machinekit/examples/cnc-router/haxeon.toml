@@ -10,11 +10,11 @@ outputDir = "build"
 name = "machinekit-cnc-router-example"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-machinekit = { path = "../../" }
-manufacturingkit = { path = "../../../manufacturingkit" }
-projectkit = { path = "../../../projectkit" }
-toolpathkit = { path = "../../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+toolpathkit = { workspace = true }

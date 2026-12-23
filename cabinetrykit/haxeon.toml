@@ -4,7 +4,7 @@ nullSafety = "strict"
 name = "cabinetrykit"
 
 [dependencies]
-"bimkit.core" = { path = "../bimkit/core" }
+"bimkit.core" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

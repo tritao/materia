@@ -5,9 +5,9 @@ target = "host"
 name = "sensorkit"
 
 [dependencies]
-haxeon-gpu = { path = "../haxeon/packages/gpu" }
-haxeon-platform = { path = "../haxeon/packages/platform" }
-scenekit = { path = "../scenekit" }
+haxeon-gpu = { workspace = true }
+haxeon-platform = { workspace = true }
+scenekit = { workspace = true }
 
 [ffi]
 interfaces = ["sensor_sim/bindings/nativekit-sensor-sim.hxi"]

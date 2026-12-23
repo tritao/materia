@@ -9,6 +9,6 @@ outputDir = "build"
 name = "cnckit-tests"
 
 [dependencies]
-cnckit = { path = ".." }
-spatialkit = { path = "../../spatialkit" }
-toolpathkit-motion = { path = "../../toolpathkit/motion" }
+cnckit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

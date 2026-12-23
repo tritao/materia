@@ -4,6 +4,6 @@ nullSafety = "strict"
 name = "framingkit-geometry-tests"
 
 [dependencies]
-"framingkit.geometry" = { path = ".." }
-"archkit" = { path = "../../../archkit" }
-"cadkit" = { path = "../../../cadkit" }
+"framingkit.geometry" = { workspace = true }
+"archkit" = { workspace = true }
+"cadkit" = { workspace = true }

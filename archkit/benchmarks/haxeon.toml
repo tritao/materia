@@ -6,4 +6,4 @@ entry = "Main"
 name = "archkit-benchmarks"
 
 [dependencies]
-"archkit" = { path = ".." }
+"archkit" = { workspace = true }

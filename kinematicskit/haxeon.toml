@@ -6,7 +6,7 @@ nullSafety = "strict"
 name = "kinematicskit"
 
 [dependencies]
-spatialkit = { path = "../spatialkit" }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

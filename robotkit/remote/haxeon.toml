@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "robotkit-remote"
 
 [dependencies]
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-robotkit-core = { path = "../core" }
-trajectorykit = { path = "../../trajectorykit" }
+haxeon-platform = { workspace = true }
+robotkit-core = { workspace = true }
+trajectorykit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

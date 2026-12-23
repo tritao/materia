@@ -10,8 +10,8 @@ outputDir = "build"
 name = "machinekit-gantry-welder-example"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-collisionkit-native = { path = "../../../collisionkit/native" }
-machinekit = { path = "../../" }
-machinekit-robot = { path = "../../robot" }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+machinekit-robot = { workspace = true }
+projectkit = { workspace = true }

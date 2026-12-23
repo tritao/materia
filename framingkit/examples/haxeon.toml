@@ -5,5 +5,5 @@ entry = "Main"
 name = "framingkit-example"
 
 [dependencies]
-"archkit" = { path = "../../archkit" }
-"framingkit" = { path = ".." }
+"archkit" = { workspace = true }
+"framingkit" = { workspace = true }

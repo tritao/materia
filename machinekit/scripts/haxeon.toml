@@ -9,16 +9,16 @@ outputDir = "build"
 name = "machinekit-scripts"
 
 [dependencies]
-cadbridge = { path = "../cadbridge" }
-cadkit = { path = "../../cadkit" }
-camkit = { path = "../../camkit" }
-cnckit = { path = "../../cnckit" }
-machinekit = { path = ".." }
-machinekit-picking-station-example = { path = "../examples/picking-station" }
-machinekit-process = { path = "../process" }
-machinekit-robot = { path = "../robot" }
-manufacturingkit = { path = "../../manufacturingkit" }
-processkit = { path = "../../processkit" }
-projectkit = { path = "../../projectkit" }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
-toolpathkit = { path = "../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-picking-station-example = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot = { workspace = true }
+manufacturingkit = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+toolpathkit = { workspace = true }

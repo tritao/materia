@@ -6,9 +6,9 @@ sourceRoots = ["src"]
 name = "componentkit"
 
 [dependencies]
-"haxeon-expression" = { path = "../haxeon/packages/expression" }
-"haxeon-document" = { path = "../haxeon/packages/document" }
-"haxeon-schema" = { path = "../haxeon/packages/schema" }
+"haxeon-expression" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-schema" = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

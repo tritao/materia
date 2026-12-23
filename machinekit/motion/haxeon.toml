@@ -6,15 +6,15 @@ nullSafety = "strict"
 name = "machinekit-motion"
 
 [dependencies]
-cadbridge = { path = "../cadbridge" }
-cadkit = { path = "../../cadkit" }
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-machinekit = { path = ".." }
-motionkit = { path = "../../motionkit" }
-motionkit-robot = { path = "../../motionkit/robot" }
-projectkit = { path = "../../projectkit" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-serial = { path = "../../robotkit/serial" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+haxeon-platform = { workspace = true }
+machinekit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+projectkit = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-serial = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

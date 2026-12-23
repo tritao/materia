@@ -10,6 +10,6 @@ outputDir = "build"
 name = "machinekit-dh-gripper-example"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-machinekit = { path = "../../" }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

@@ -9,4 +9,4 @@ outputDir = "build"
 name = "machinekit-leadshine-servos"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

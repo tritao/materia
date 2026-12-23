@@ -6,9 +6,9 @@ nullSafety = "strict"
 name = "machinekit-robot"
 
 [dependencies]
-cadkit = { path = "../../cadkit" }
-machinekit = { path = ".." }
-projectkit = { path = "../../projectkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -10,5 +10,5 @@ outputDir = "build"
 name = "procedural-excavator-example"
 
 [dependencies]
-cadkit = { path = "../.." }
-projectkit = { path = "../../../projectkit" }
+cadkit = { workspace = true }
+projectkit = { workspace = true }

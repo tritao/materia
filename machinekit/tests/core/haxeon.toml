@@ -9,13 +9,13 @@ outputDir = "build"
 name = "machinekit-core-tests"
 
 [dependencies]
-cadbridge = { path = "../../cadbridge" }
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-machinekit = { path = "../.." }
-machinekit-process = { path = "../../process" }
-manufacturingkit = { path = "../../../manufacturingkit" }
-projectkit = { path = "../../../projectkit" }
-robotkit-autonomy = { path = "../../../robotkit/autonomy" }
-toolpathkit = { path = "../../../toolpathkit" }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-process = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+toolpathkit = { workspace = true }

@@ -10,4 +10,4 @@ outputDir = "../build/scripted"
 name = "materia-scripted-setup"
 
 [dependencies]
-app = { path = ".." }
+app = { workspace = true }

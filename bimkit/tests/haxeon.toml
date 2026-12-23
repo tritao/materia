@@ -9,11 +9,11 @@ outputDir = "build/tests"
 name = "bimkit-tests"
 
 [dependencies]
-bimkit = { path = ".." }
-cadkit = { path = "../../cadkit" }
-haxeon-document = { path = "../../haxeon/packages/document" }
-haxeon-expression = { path = "../../haxeon/packages/expression" }
-haxeon-schema = { path = "../../haxeon/packages/schema" }
+bimkit = { workspace = true }
+cadkit = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
 
 [format]
 indent = "spaces"

@@ -4,5 +4,5 @@ nullSafety = "strict"
 name = "cabinetrykit-tests"
 
 [dependencies]
-"archkit" = { path = "../../archkit" }
-"cabinetrykit" = { path = ".." }
+"archkit" = { workspace = true }
+"cabinetrykit" = { workspace = true }

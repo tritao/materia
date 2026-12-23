@@ -9,13 +9,13 @@ outputDir = "build"
 name = "flexspline-hobber-tools"
 
 [dependencies]
-cadkit = { path = "../../../cadkit" }
-camkit = { path = "../../../camkit" }
-cnckit = { path = "../../../cnckit" }
-gearkit = { path = "../../../gearkit" }
-machinekit = { path = "../../../machinekit" }
-manufacturingkit = { path = "../../../manufacturingkit" }
-materia-sourcing = { path = "../../../tools/suppliers" }
-stockkit = { path = "../../../stockkit" }
-toolpathkit = { path = "../../../toolpathkit" }
-toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+materia-sourcing = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

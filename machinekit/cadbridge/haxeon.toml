@@ -6,18 +6,18 @@ nullSafety = "strict"
 name = "cadbridge"
 
 [dependencies]
-bimkit = { path = "../../bimkit" }
-cadkit = { path = "../../cadkit" }
-collisionkit = { path = "../../collisionkit" }
-haxeon-platform = { path = "../../haxeon/packages/platform" }
-kinematicskit = { path = "../../kinematicskit" }
-machinekit = { path = ".." }
-machinekit-robot = { path = "../robot" }
-projectkit = { path = "../../projectkit" }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-sim = { path = "../../robotkit/sim" }
-spatialkit = { path = "../../spatialkit" }
+bimkit = { workspace = true }
+cadkit = { workspace = true }
+collisionkit = { workspace = true }
+haxeon-platform = { workspace = true }
+kinematicskit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-robot = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

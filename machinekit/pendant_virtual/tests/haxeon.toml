@@ -9,5 +9,5 @@ outputDir = "build"
 name = "machinekit-pendant-native-tests"
 
 [dependencies]
-machinekit = { path = "../.." }
-machinekit-pendant-native = { path = ".." }
+machinekit = { workspace = true }
+machinekit-pendant-native = { workspace = true }

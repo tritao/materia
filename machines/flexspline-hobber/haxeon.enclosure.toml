@@ -10,8 +10,8 @@ outputDir = "build/enclosure-run"
 name = "hobber-enclosure-preview"
 
 [dependencies]
-camkit = { path = "../../camkit" }
-cnckit = { path = "../../cnckit" }
-machinekit = { path = "../../machinekit" }
-processkit = { path = "../../processkit" }
-toolpathkit = { path = "../../toolpathkit" }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+processkit = { workspace = true }
+toolpathkit = { workspace = true }

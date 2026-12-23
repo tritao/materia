@@ -10,4 +10,4 @@ outputDir = "build"
 name = "machinekit-enclosure-catalogue-checks"
 
 [dependencies]
-materialkit = { path = "../../../materialkit" }
+materialkit = { workspace = true }

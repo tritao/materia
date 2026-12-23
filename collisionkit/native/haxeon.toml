@@ -6,8 +6,8 @@ nullSafety = "strict"
 name = "collisionkit-native"
 
 [dependencies]
-collisionkit = { path = ".." }
-spatialkit = { path = "../../spatialkit" }
+collisionkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "collisionkit_core", inputs = ["CMakeLists.txt", "include/collisionkit.h", "src/api.cpp", "src/decompose.cpp", "src/decompose.hpp", "src/world.cpp", "src/world.hpp", "src/handles.hpp", "vendor/coal/materia/CMakeLists.txt", "vendor/v-hacd/include/VHACD.h"], library = "collisionkit_core", source = "." }

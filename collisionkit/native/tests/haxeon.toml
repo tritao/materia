@@ -9,5 +9,5 @@ outputDir = "build"
 name = "collisionkit-native-tests"
 
 [dependencies]
-collisionkit-native = { path = ".." }
-kinematicskit-native = { path = "../../../kinematicskit/native" }
+collisionkit-native = { workspace = true }
+kinematicskit-native = { workspace = true }

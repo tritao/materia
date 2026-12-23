@@ -6,4 +6,4 @@ sourceRoots = ["src"]
 name = "bimkit-core-tests"
 
 [dependencies]
-"bimkit.core" = { path = ".." }
+"bimkit.core" = { workspace = true }

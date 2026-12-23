@@ -9,4 +9,4 @@ outputDir = "build"
 name = "artifact-decoding-benchmark"
 
 [dependencies]
-projectkit = { path = "../.." }
+projectkit = { workspace = true }

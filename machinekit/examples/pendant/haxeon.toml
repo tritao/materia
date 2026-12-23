@@ -9,4 +9,4 @@ outputDir = "build"
 name = "machinekit-pendant-example"
 
 [dependencies]
-machinekit = { path = "../.." }
+machinekit = { workspace = true }

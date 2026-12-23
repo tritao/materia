@@ -6,7 +6,7 @@ nullSafety = "strict"
 name = "visionkit"
 
 [dependencies]
-spatialkit = { path = "../spatialkit" }
+spatialkit = { workspace = true }
 
 [ffi]
 interfaces = ["native/bindings/visionkit.hxi"]

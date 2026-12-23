@@ -6,18 +6,18 @@ nullSafety = "strict"
 name = "machinekit-process"
 
 [dependencies]
-cadkit = { path = "../../cadkit" }
-machinekit = { path = ".." }
-motionkit = { path = "../../motionkit" }
-motionkit-robot = { path = "../../motionkit/robot" }
-processkit = { path = "../../processkit" }
-processkit-session = { path = "../../processkit/session" }
-projectkit = { path = "../../projectkit" }
-robotkit-autonomy = { path = "../../robotkit/autonomy" }
-robotkit-core = { path = "../../robotkit/core" }
-robotkit-sim = { path = "../../robotkit/sim" }
-simkit = { path = "../../simkit" }
-spatialkit = { path = "../../spatialkit" }
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+processkit-session = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
 
 [lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

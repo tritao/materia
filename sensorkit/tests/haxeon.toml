@@ -9,4 +9,4 @@ outputDir = "build"
 name = "sensorkit-tests"
 
 [dependencies]
-sensorkit-laser = { path = "../laser" }
+sensorkit-laser = { workspace = true }
