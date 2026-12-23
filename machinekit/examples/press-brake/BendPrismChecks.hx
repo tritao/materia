@@ -28,7 +28,7 @@ class BendPrismChecks {
       null,
       {uts: 400, yield: 250, youngs: 205000});
     var part = new SheetBuilder(stock), result = part.sheet, root = part.wall(WallOutline.rectangle(50, 100));
-    var child = part.flange(root, 1, 40, angle, radius);
+    part.flange(root, 1, 40, angle, radius);
     return result;
   }
   static function volume(profile:BendPrismProfile):Float {

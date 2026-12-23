@@ -14,10 +14,10 @@ class MillFemChecks {
   public static function main():Void {
     near(MillFemExport.coordinate("1.25e2"), 125, "numeric coordinate in millimetres");
     rejected(() -> {
-      var unused = MillFemExport.coordinate("1mm");
+      MillFemExport.coordinate("1mm");
     }, "reject ambiguous unit suffix");
     rejected(() -> {
-      var unused = MillFemExport.coordinate("1e999");
+      MillFemExport.coordinate("1e999");
     }, "reject numeric overflow");
     var mill = MillFemExport.build();
     var layout = mill.frame.zAxis;
@@ -43,10 +43,10 @@ class MillFemChecks {
     near(base.y, fixed.y, "base stationary Y");
     near(base.z, fixed.z, "base stationary Z");
     rejected(() -> {
-      var unused = MillFemExport.state(mill.assembly, Math.NaN, 0, lower / 2);
+      MillFemExport.state(mill.assembly, Math.NaN, 0, lower / 2);
     }, "reject non-finite pose");
     rejected(() -> {
-      var unused = MillFemExport.state(mill.assembly, 10000, 0, lower / 2);
+      MillFemExport.state(mill.assembly, 10000, 0, lower / 2);
     }, "reject travel outside limits");
     for (height in [lower, -0.01, 0.0]) {
       var edge = MillFemExport.state(mill.assembly, 125, 80, height);

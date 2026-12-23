@@ -252,7 +252,6 @@ class SketchEditorSmoke {
   static function dragging():Void {
     var harness = newEditor(), editor = harness.editor;
     rectangle(harness);
-    var undoDepth = editor.undoLabel();
     // Pulling the free corner (10, 5) to (12, 7) carries its neighbours along the horizontal and vertical sides.
     harness.drag(10, 5, 12, 7, 10);
     var after = solved(editor);

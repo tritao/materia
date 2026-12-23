@@ -132,7 +132,6 @@ class ExcavatorTests {
 
   static function testFourDofIkRecoversManifoldTargets():Void {
     var fixture = buildExcavatorFixture();
-    var group = fixture.arm.group;
     var seed = [0.0, 0.3, -1.0, -1.0];
     var samples = [
       {x: 3.2, y: 0.0, z: -0.4, pitch: -0.4},

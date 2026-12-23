@@ -21,7 +21,7 @@ class UniformContactTests {
       0), Box(0.004, 0.004, 0.004), 0, "fixture", "support"));
     var cup = source.addObject("cup", tool, Transform3.fromTranslation(0, 0, 0.008), Box(0.004, 0.004, 0.004), 0,
       "fixture", "cup");
-    var frame = source.addObject("frame", tool, Transform3.fromTranslation(0.2, 0, 0.012), Box(0.004, 0.004, 0.004), 0,
+    source.addObject("frame", tool, Transform3.fromTranslation(0.2, 0, 0.012), Box(0.004, 0.004, 0.004), 0,
       "fixture", "frame");
     var obstacle = source.addObject("obstacle", other, Transform3.fromTranslation(0.4, 0.03, 0), Sphere(0.002), 0,
       "fixture", "obstacle");

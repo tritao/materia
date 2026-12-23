@@ -57,12 +57,12 @@ class SheetSolidSmoke {
       check(sortedNames(flat) == original, "flat and folded faces have the same graph identities");
       var b = sheet.bends()[0];
       for (parameters in [[b.angle * 0.8, b.radius], [b.angle, b.radius * 1.3]]) {
-        var edit = sheet.updateBend(b.id, parameters[0], parameters[1]);
+        sheet.updateBend(b.id, parameters[0], parameters[1]);
         var changed = SheetSolid.build(sheet, sheet.folded());
         check(sortedNames(changed) == original, "names survive angle or radius edit");
         changed.close();
       }
-      var restored = sheet.updateBend(b.id, b.angle, b.radius);
+      sheet.updateBend(b.id, b.angle, b.radius);
       var state = new SheetState();
       for (bend in sheet.bends()) state.set(bend.id, bend.angle / 2);
       var partial = SheetSolid.build(sheet, state);
@@ -75,7 +75,7 @@ class SheetSolidSmoke {
     }
     var sheet = SheetDemoParts.p1();
     var initial = SheetSolid.build(sheet, sheet.folded());
-    var edited = sheet.updateWall(2, WallOutline.rectangle(45, 100));
+    sheet.updateWall(2, WallOutline.rectangle(45, 100));
     var changed = SheetSolid.build(sheet, sheet.folded());
     check(sortedNames(initial) == sortedNames(changed), "names survive straight flange length edit");
     initial.close();
@@ -96,7 +96,7 @@ class SheetSolidSmoke {
       Segment.arc(new Vec2(0, 0), 10, 0, Math.PI),
       Segment.line(new Vec2(-10, 0), new Vec2(10, 0))
     ]);
-    var replaced = sheet.updateWall(wall.id, semicircle);
+    sheet.updateWall(wall.id, semicircle);
     var half = SheetSolid.build(sheet, sheet.flat());
     near(half.volume(), 50 * Math.PI * 1.5, "partial arc outline volume");
     names(half);
@@ -104,7 +104,7 @@ class SheetSolidSmoke {
     var centeredPart = new SheetBuilder(new SheetMaterial("neutral-midplane", 1.5, new KFactorTable([0], [0.5]), null)),
       centered = centeredPart.sheet;
     var base = centeredPart.wall(WallOutline.rectangle(30, 20));
-    var flange = centeredPart.flange(base, 1, 15, Math.PI / 2);
+    centeredPart.flange(base, 1, 15, Math.PI / 2);
     var flat = SheetSolid.build(centered, centered.flat());
     var folded = SheetSolid.build(centered, centered.folded());
     near(flat.volume(), folded.volume(), "K=.5 preserves flat and folded volume");

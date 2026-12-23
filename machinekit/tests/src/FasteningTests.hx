@@ -377,7 +377,7 @@ class FasteningTests {
       torqueNm: 2.5,
       source: "test:nut-specification"
     };
-    var declared = nutAssembly.declareFastening("screw",
+    nutAssembly.declareFastening("screw",
       nut.height / six.diameter,
       {minimum: 0.1, maximum: 0.3},
       torqueTarget);

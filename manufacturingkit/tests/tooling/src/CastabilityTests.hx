@@ -184,7 +184,7 @@ class CastabilityTests {
     var report = materia.tooling.process.CastabilityAnalysis.sourceReview(d);
     var locations = report.proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
     check(locations.length == 4, "missing lifting connections get a complete CoM-based review pattern");
-    var envelope = materia.tooling.casting.CastingMoldPlanner.envelope(d);
+    materia.tooling.casting.CastingMoldPlanner.envelope(d);
     var moments = materia.tooling.casting.CastHandling.moments(d), x = 0.0, y = 0.0;
     for (location in locations) {
       if (location.point == null) throw "Missing lifting candidate point";
@@ -424,7 +424,7 @@ class CastabilityTests {
       cross,
       [],
       {diameterToleranceMm: 1e-8, maximumCells: 20}));
-    var crossFill = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
+    FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
     var interval = crossSections.junction;
     var fabrication = FabricationTests.spec();
     s = withSpec(s, null, null, false,

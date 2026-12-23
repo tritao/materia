@@ -512,12 +512,12 @@ class PressBrakeInterfaceTests {
     for (seconds in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
       try {
-        var invalid = new PressBrakeInterface(seconds);
+        new PressBrakeInterface(seconds);
       } catch (_:Exception) rejected = true;
       check(rejected, "timeout configuration must be finite and positive");
       rejected = false;
       try {
-        var invalid = fresh().update(new PressImage().sample(), seconds);
+        fresh().update(new PressImage().sample(), seconds);
       } catch (_:Exception) rejected = true;
       check(rejected, "controller time must be finite and positive");
     }

@@ -74,8 +74,8 @@ class SheetStrokeSmoke {
     for (sign in [1.0, -1.0]) {
       var sheetPart = new SheetBuilder(stock), sheet = sheetPart.sheet;
       var base = sheetPart.wall(WallOutline.rectangle(60, 100));
-      var side = sheetPart.flange(base, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
-      var other = sheetPart.flange(base, 3, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+      sheetPart.flange(base, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
+      sheetPart.flange(base, 3, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
       var bend = sheet.bends()[0];
       var second = sheet.bends()[1];
       var process = setup.predict(stock, bend.angle, 100);
@@ -102,18 +102,18 @@ class SheetStrokeSmoke {
       near(manufactured.bend(bend.id).curvedInnerRadius(),
         process.loadedRadius,
         "actual loaded radius uses fixed neutral length");
-      var changedSource = otherOverbend.set(second.id, 0);
+      otherOverbend.set(second.id, 0);
       near(actual.angle(second.id), second.angle * 1.01, "a copied state owns its angle snapshot");
       var fullTurn = flat.copy().set(bend.id, 2 * Math.PI);
       diagnosis("sheet.angle-full-turn", () -> {
-        var result = sheet.evaluate(fullTurn);
+        sheet.evaluate(fullTurn);
       });
       diagnosis("sheet.invalid-state", () -> {
-        var result = sheet.evaluate(new SheetState());
+        sheet.evaluate(new SheetState());
       });
       var unknown = flat.copy().set(9999, 0);
       diagnosis("sheet.missing-bend", () -> {
-        var result = sheet.evaluate(unknown);
+        sheet.evaluate(unknown);
       });
       var reversed = flat.copy().set(bend.id, -bend.angle / 2);
       near(sheet.evaluate(reversed).bend(bend.id).angle,
@@ -150,10 +150,10 @@ class SheetStrokeSmoke {
     var sharpStock = new SheetMaterial("sharp-state", 1, new KFactorTable([0], [0.5]), null);
     var sharpPart = new SheetBuilder(sharpStock), sharp = sharpPart.sheet;
     var sharpBase = sharpPart.wall(WallOutline.rectangle(60, 100));
-    var sharpSide = sharpPart.flange(sharpBase, 1, 40, Math.PI / 2, 0);
+    sharpPart.flange(sharpBase, 1, 40, Math.PI / 2, 0);
     var negativeRadius = sharp.folded().set(sharp.bends()[0].id, Math.PI * 0.6);
     diagnosis("sheet.negative-inner-radius", () -> {
-      var result = sharp.evaluate(negativeRadius);
+      sharp.evaluate(negativeRadius);
     });
     return checks;
   }

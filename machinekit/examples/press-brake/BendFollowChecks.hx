@@ -80,7 +80,7 @@ class BendFollowChecks {
         for (ram in [0.0, setup.ramTravel + 1, Math.NaN]) {
           var refused = false;
           try {
-            var invalid = target.atRamPosition(ram);
+            target.atRamPosition(ram);
           } catch (failure:SheetDiagnosis) {
             if (failure.code != "press.measured-depth") throw failure;
             refused = true;

@@ -119,7 +119,7 @@ class ScrewdriverProcessTests {
     check(runToEnd(new TighteningModel(program(), long), input(0)).result == ScrewdriverContract.RUN_DOWN_TOO_LONG,
       "Run-down watchdog");
     var lost = new TighteningModel(program(), joint());
-    var first = lost.step(input(0));
+    lost.step(input(0));
     sample = input(1);
     sample.vacuum = false;
     var lostReading = lost.step(sample);
@@ -140,15 +140,15 @@ class ScrewdriverProcessTests {
       != materia.project.CanonicalJson.write(b.step(input(i * 0.01)))) same = false;
     check(same, "Identical samples give identical traces");
     var boundary = new TighteningModel(program(), joint());
-    var initial = boundary.step(input(0));
+    boundary.step(input(0));
     var snug = boundary.step(input(4 * Math.PI));
     check(snug.phase == ScrewdriverContract.SNUG, "The head reaches its seat at the exact lead-derived angle");
     var coarse = new TighteningModel(program(), joint());
-    var coarseInitial = coarse.step(input(0));
+    coarse.step(input(0));
     check(coarse.step(input(20)).result == ScrewdriverContract.OK,
       "A coarse sample stops at target before a later strip threshold");
     var coarseLong = new TighteningModel(program(), long);
-    var longInitial = coarseLong.step(input(0));
+    coarseLong.step(input(0));
     var longResult = coarseLong.step(input(100));
     check(longResult.result == ScrewdriverContract.RUN_DOWN_TOO_LONG && longResult.angle == 30
       && coarseLong.advanceMm < 10,
@@ -176,11 +176,11 @@ class ScrewdriverProcessTests {
     rejects(() -> {
       var p = program();
       p.settings.maximumStroke = 0;
-      var invalidProgram = new TighteningProgram(p.settings);
+      new TighteningProgram(p.settings);
     });
     var cell = new ScrewdrivingCell();
     rejects(() -> {
-      var p = machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -215,7 +215,7 @@ class ScrewdriverProcessTests {
       null,
       {torqueNm: 2.5, source: "test:joint-target"});
     rejects(() -> {
-      var ignored = machinekit.process.screwdriving.TighteningPrograms.fromFastening(noAngle,
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(noAngle,
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -237,7 +237,7 @@ class ScrewdriverProcessTests {
       fastening.tightening,
       {minimum: 0.4, maximum: 0.6});
     rejects(() -> {
-      var ignored = machinekit.process.screwdriving.TighteningPrograms.fromFastening(noTarget,
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(noTarget,
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -249,13 +249,13 @@ class ScrewdriverProcessTests {
         });
     });
     for (torque in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) rejects(() -> {
-      var ignored = machinekit.screwdriving.Fastening.copyTorqueTarget({
+      machinekit.screwdriving.Fastening.copyTorqueTarget({
         torqueNm: torque,
         source: "test:invalid-target"
       });
     });
     rejects(() -> {
-      var ignored = machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm: 2.5, source: "  "});
+      machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm: 2.5, source: "  "});
     });
     var derived = machinekit.process.screwdriving.TighteningPrograms.fromFastening(qualified,
       {

@@ -76,7 +76,7 @@ class GantryChecks {
     }
     var rejected = false;
     try {
-      var impossible = new SpurGear(1, 20, 8, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 20);
+      new SpurGear(1, 20, 8, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 20);
     } catch (_:Exception) rejected = true;
     check(rejected, "a shaft bore cannot remove the tooth roots");
   }

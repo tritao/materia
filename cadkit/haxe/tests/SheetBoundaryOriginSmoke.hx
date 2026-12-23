@@ -78,7 +78,7 @@ class SheetBoundaryOriginSmoke {
       == key(reflected.origin(i, j)),
       "normal reversal maps identities and purposes together");
     var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
-    var wall = sheetPart.wall(relief);
+    sheetPart.wall(relief);
     check(count(FlatPattern.of(sheet).regions()[0], false) == count(relief, false),
       "developed drawing retains relief purpose");
     var adjacent = SheetProfile.transform(stock, new Plane(new Vector(40, 0), Vector.X(), Vector.Z()), Plane.XY());

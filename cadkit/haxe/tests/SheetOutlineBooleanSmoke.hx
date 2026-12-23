@@ -75,7 +75,7 @@ class SheetOutlineBooleanSmoke {
       "authored notch fragment roles survive depth edits");
     for (outline in [round, crescent, overlap]) {
       var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet;
-      var wall = graphPart.wall(outline);
+      graphPart.wall(outline);
       var solid = SheetSolid.build(graph, graph.folded());
       check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "subtracted exact region builds a valid native wall");
       near(solid.volume(), outline.area() * graph.thickness(), "native cut wall volume agrees with exact area");
@@ -83,7 +83,7 @@ class SheetOutlineBooleanSmoke {
     }
     var disconnected = false;
     try {
-      var unused = OutlineBoolean.subtract(source, box(9, -1, 2, 12), "split");
+      OutlineBoolean.subtract(source, box(9, -1, 2, 12), "split");
     } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) disconnected = diagnosis.code == "sheet.cut-disconnected";
@@ -91,7 +91,7 @@ class SheetOutlineBooleanSmoke {
     check(disconnected, "cut splitting a wall has a named diagnosis");
     var empty = false;
     try {
-      var unused = OutlineBoolean.subtract(source, box(-1, -1, 22, 12), "all");
+      OutlineBoolean.subtract(source, box(-1, -1, 22, 12), "all");
     } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) empty = diagnosis.code == "sheet.cut-empty";

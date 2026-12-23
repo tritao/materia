@@ -46,18 +46,18 @@ class SheetCutSmoke {
     var result = new ConstrainedSketch(plane);
     var points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
     for (i in 0...4) {
-      var point = result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
+      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
   static function circle():ConstrainedSketch {
     var result = new ConstrainedSketch();
-    var center = result.addPoint(new SketchPoint("center", 0, 0));
-    var fixed = result.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
-    var curve = result.addEntity(SketchEntity.circle("hole", "center", 1));
-    var radius = result.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
+    result.addPoint(new SketchPoint("center", 0, 0));
+    result.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
+    result.addEntity(SketchEntity.circle("hole", "center", 1));
+    result.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
     return result;
   }
   static function pick(base:SheetBaseFeature, side:SheetSide):Shape {
@@ -178,16 +178,16 @@ class SheetCutSmoke {
     var shifted = circle();
     var shiftedPlane = new ConstrainedSketch(Plane.XY().offset(1));
     for (point in shifted.points()) {
-      var added = shiftedPlane.addPoint(point);
+      shiftedPlane.addPoint(point);
     }
     for (edge in shifted.entities()) {
-      var added = shiftedPlane.addEntity(edge);
+      shiftedPlane.addEntity(edge);
     }
     for (constraint in shifted.constraints()) {
-      var added = shiftedPlane.addConstraint(constraint);
+      shiftedPlane.addConstraint(constraint);
     }
     var shiftedProfile = mismatch.add(new ConstrainedSketchFeature(shiftedPlane));
-    var wrong = mismatch.add(new SheetCutFeature(mismatchedBase, shiftedProfile, 1));
+    mismatch.add(new SheetCutFeature(mismatchedBase, shiftedProfile, 1));
     var planeRefused = false;
     try {
       mismatch.recompute();

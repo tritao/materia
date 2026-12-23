@@ -19,7 +19,7 @@ class BendingVacuumToolChecks {
     for (invalidRotation in [Math.NaN, Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY]) {
       var refused = false;
       try {
-        var invalid = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
+        new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
       } catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
         if (failure.code != "press.grip-rotation") throw failure;
         refused = true;
@@ -69,7 +69,7 @@ class BendingVacuumToolChecks {
     unnamed.exposePort("vacuumControl", "unit/valve", "control");
     var rejected = false;
     try {
-      var invalid = machinekit.robot.RobotScene.robotTools(unnamed, "arm/tool");
+      machinekit.robot.RobotScene.robotTools(unnamed, "arm/tool");
     } catch (error:Exception) {
       if ('$error' != "A multi-cup suction tool needs an explicit primary working frame") throw error;
       rejected = true;

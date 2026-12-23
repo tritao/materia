@@ -438,7 +438,7 @@ class ModelCodecAndImportTests {
       "joint/left-wheel", 1.2, 0.1, 0.5),
       1.2,
       1.5);
-    var ackermannRestored = RobotModelCodec.decode(RobotModelCodec.encode(ackermannSource));
+    RobotModelCodec.decode(RobotModelCodec.encode(ackermannSource));
     var ackermannProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(ackermannSourceProfile));
     var ackermannMobile:RobotMobileConfiguration = cast ackermannProfile.mobileBase;

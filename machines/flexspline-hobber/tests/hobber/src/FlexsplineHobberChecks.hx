@@ -106,7 +106,7 @@ class FlexsplineHobberChecks {
 
     check(machine.checkGroups().items.length == 0, "every hobber member has authored functional ownership");
     var ownership = machine.functionalGroups(), count = 0;
-    for (id in ownership.keys()) count++;
+    for (_ in ownership.keys()) count++;
     check(count == machine.components().length, "hobber ownership is total and single-valued");
     for (id in [
       "railXLeft",

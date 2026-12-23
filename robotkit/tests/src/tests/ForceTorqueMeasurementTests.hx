@@ -42,7 +42,7 @@ class ForceTorqueMeasurementTests {
     mappings);
   static function rejected(action:Void->ForceTorqueMeasurement):Bool {
     try {
-      var value = action();
+      action();
     } catch (_:Exception) return true;
     return false;
   }

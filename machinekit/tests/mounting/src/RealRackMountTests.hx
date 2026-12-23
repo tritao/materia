@@ -72,7 +72,7 @@ class RealRackMountTests {
     var result = cleat.connection(1000, 400, 400);
     check(result.pass, "cleat connection envelope");
     println(materia.project.CanonicalJson.write(result));
-    var rack = run.section, mesh = RackGeometry.rack(run);
+    var mesh = RackGeometry.rack(run);
     check(mesh.length == 2000 && mesh.teeth == 400, "run mesh fields");
     var b = new machinekit.assembly.AxisBuilder();
     b.place("host",

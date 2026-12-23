@@ -9,8 +9,8 @@ class MotorDriverTests {
   static function rejects(build:Void->MotorDriver, message:String):Void {
     var failed = false;
     try {
-      var driver = build();
-    } catch (error:Exception) {
+      build();
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed, message);

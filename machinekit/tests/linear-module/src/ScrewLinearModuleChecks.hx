@@ -185,7 +185,7 @@ class ScrewLinearModuleChecks {
         var removal = AssemblyIntegrity.service(rotated, {serviceProcedures: ["module/motor"]});
         check(removal.errors().length == 0, "Rotated module motor withdraws along its included axis");
       }
-      var fit = axis.scaleAdjustment(), limits = spec.scaleHousing.series.mounting;
+      var fit = axis.scaleAdjustment();
       check(fit.normalFit >= fit.normalStack, "Head fitting covers ASSUMED normal stack");
       check(fit.gapAdjustment >= fit.gapStack, "Head gap setting covers ASSUMED lateral stack");
       check(axis.hasPort("position-feedback"), "Sealed scale BiSS feedback exposed");

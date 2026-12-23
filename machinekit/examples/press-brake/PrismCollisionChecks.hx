@@ -106,7 +106,7 @@ class PrismCollisionChecks {
       "A distant directional certificate never overstates the analytic Euclidean gap");
     var slender = box("unresolvable-slender", 10000, 0.2, 0.000001), diagnosed = false;
     try {
-      var result = query.overlap(slender, rod);
+      query.overlap(slender, rod);
     } catch (failure:SheetDiagnosis) {
       check(failure.code == "press.collision-query"
         && failure.elements.length == 2 && failure.elements[0] == slender.id && failure.elements[1] == rod.id,
@@ -142,23 +142,23 @@ class PrismCollisionChecks {
     polygon[0] = new Vector(999, 0, 0);
     check(owned.vertices()[0].x == 0, "Prism owns its polygon array");
     var exposed = owned.vertices();
-    var removed = exposed.pop();
+    exposed.pop();
     check(owned.vertices().length == 8, "Returned vertex arrays cannot change the prism");
     invalid(() -> {
-      var result = new ConvexPrism("concave",
+      new ConvexPrism("concave",
         [new Vector(0, 0), new Vector(2, 0), new Vector(1, 1), new Vector(2, 2), new Vector(0, 2)],
         Vector.Z());
     });
     invalid(() -> {
-      var result = new ConvexPrism("nonplanar",
+      new ConvexPrism("nonplanar",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 2), new Vector(0, 2, 0.1)],
         Vector.Z());
     });
     invalid(() -> {
-      var result = new ConvexPrism("flat", [new Vector(0, 0), new Vector(2, 0), new Vector(0, 2)], Vector.X());
+      new ConvexPrism("flat", [new Vector(0, 0), new Vector(2, 0), new Vector(0, 2)], Vector.X());
     });
     invalid(() -> {
-      var result = new ConvexPrism("duplicate",
+      new ConvexPrism("duplicate",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 0), new Vector(0, 2)],
         Vector.Z());
     });

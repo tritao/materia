@@ -29,7 +29,7 @@ class SketchCodecSmoke {
   static function check(name:String, original:ConstrainedSketch, failures:Array<String>):Void {
     var before = dump(original);
     var document = new Document();
-    var added = document.add(new ConstrainedSketchFeature(original));
+    document.add(new ConstrainedSketchFeature(original));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
     var feature:ConstrainedSketchFeature = cast reloaded.featureAt(0);

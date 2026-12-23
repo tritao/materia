@@ -53,8 +53,10 @@ class BendFollowRuntimeChecks {
     var source = new CobotArm(Reach1300);
     var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(source,
       "follow-arm")));
-    BendingCellMotion.configure(scene.assemblyDefinition, "");
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Follow test arm scene missing assemblyDefinition";
+    BendingCellMotion.configure(definition, "");
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var tip = converted.partLinks.get("toolFlange"), root = converted.partLinks.get("baseFlange");
     if (tip == null || root == null) throw "Follow test arm lost its flange or base";
@@ -295,7 +297,7 @@ class BendFollowRuntimeChecks {
       arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]), Vec3.zero());
     missingContact.start();
     for (_ in 0...4) {
-      var status = missingContact.update(robot.snapshot(), 0.01);
+      missingContact.update(robot.snapshot(), 0.01);
       harness.step(Int64.ofInt(++clock[0]));
     }
     switch missingContact.status() {

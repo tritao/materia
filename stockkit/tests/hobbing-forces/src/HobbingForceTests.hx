@@ -60,6 +60,9 @@ class HobbingForceTests {
       initial.compareStock(stock).leftoverVolume(), "gash chip volumes telescope to stock difference");
     check(load.volume > 0 && load.maxTangential > 0, "physical reference rake sweep gives nonzero loads");
     var stats = history.statistics(0, job.duration);
+    var rawBasis:Null<String> = stats.basis;
+    if (rawBasis == null) throw "Missing force history basis";
+    var statsBasis:String = rawBasis;
     near(stats.radialMeanN,
       load.energy / (cam.rpm * 2 * Math.PI / 60 * 0.016 * job.duration) * Math.tan(spec.form.pressureAngle()),
       "radial time integral agrees with chip energy at constant cutting speed");
@@ -82,7 +85,7 @@ class HobbingForceTests {
       new JsonField("windows", Integer(Int64.ofInt(stats.windows))),
       new JsonField("startSeconds", Number(stats.startSeconds)),
       new JsonField("endSeconds", Number(stats.endSeconds)),
-      new JsonField("basis", Text(stats.basis))
+      new JsonField("basis", Text(statsBasis))
     ]));
     var report = Object(JsonObject.of([
       new JsonField("seconds", Number(job.duration)),
@@ -94,7 +97,7 @@ class HobbingForceTests {
       new JsonField("meanRadialN", Number(stats.radialMeanN)),
       new JsonField("radialVariation", statsJson),
       new JsonField("radialRangeBoundN", Number(stats.radialRangeN)),
-      new JsonField("meanBasis", Text(stats.basis)),
+      new JsonField("meanBasis", Text(statsBasis)),
       new JsonField("radialRangeBasis",
         Text("measured range of overlapping rectangular radial window means; see per-pass history, not instantaneous tooth peaks")),
       new JsonField("forceComponents",

@@ -38,7 +38,7 @@ class AdditiveSlicerTests {
   /** Every point sampled along every deposited move, with the feature it belongs to, in metres. */
   static function beads(program:ToolpathProgram):Array<{x:Float, y:Float, z:Float, feature:String}> {
     var points = [];
-    var depositing = false, feature = "", layerFeature = "";
+    var depositing = false, feature = "";
     for (op in program.ops) switch op {
       case Deposit(_, _, _, _):
         depositing = true;
@@ -214,7 +214,7 @@ class AdditiveSlicerTests {
     // The hole is an exact arc, not a polygon.
     var arcs = 0;
     for (op in program.ops) switch op {
-      case Move(Cut, Arc(_, radius, _, _), _, _, _):
+      case Move(Cut, Arc(_, _, _, _), _, _, _):
         arcs++;
       case _:
     }

@@ -103,7 +103,6 @@ class KinematicsTests {
 
   static function testIKRecoversReachableTargets():Void {
     var fixture = buildUR5Fixture();
-    var group = fixture.arm.group;
     var rng = new Rng(2026);
     for (trial in 0...6) {
       var qTrue = [for (_ in 0...6)(rng.next() - 0.5) * 2.0];
@@ -128,7 +127,6 @@ class KinematicsTests {
 
   static function testIKReportsNonConvergence():Void {
     var fixture = buildUR5Fixture();
-    var group = fixture.arm.group;
     var unreachable = Transform3.from(new Vec3(100.0, 100.0, 100.0), Quat.identity());
     var seed = [for (_ in 0...6) 0.0];
     var result = fixture.arm.solve(unreachable, seed, new IkOptions(1e-4, 1e-3, 25, 0.02).flange());

@@ -320,7 +320,7 @@ class SketchEllipseSmoke {
     sketch.addPoint(new SketchPoint("s", 5, 0)).addPoint(new SketchPoint("t", 0, 3));
     sketch.addEntity(SketchEntity.ellipseArc("arc", "c", "m", 3, "s", "t", true));
     var document = new Document();
-    var added = document.add(new ConstrainedSketchFeature(sketch));
+    document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);

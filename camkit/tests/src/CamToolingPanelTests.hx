@@ -362,7 +362,7 @@ class CamToolingPanelTests {
     for (edge in outsideRelief.operations[0].contour) if (edge.center != null && edge.sweep < 0) {
       var center = edge.center, found = false;
       for (op in reliefProgram.ops) switch (op) {
-        case Move(Plunge, g, _, _, span):
+        case Move(Plunge, g, _, _, _):
           var q = GeometryTools.pointAt(g, GeometryTools.length(g));
           if (Math.abs(q.x - center.x * 0.001 - 0.01) + Math.abs(q.y - center.y * 0.001 - 0.01) < 1e-10) found = true;
         case _:

@@ -65,7 +65,7 @@ class SheetBendCutSmoke {
     near(area, Math.PI * (0.36 - 0.04), "radial partition preserves exact annular area");
     var refused = false;
     try {
-      var unused = source.evaluate(source.flat());
+      source.evaluate(source.flat());
     } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) refused = diagnosis.code == "sheet.cut-isolated-bend-patch";
@@ -78,10 +78,10 @@ class SheetBendCutSmoke {
       new Vec2(allowance / 2 + 0.1, 101),
       new Vec2(allowance / 2 - 0.1, 101)
     ]);
-    var changed = divided.cutBend(bend.id, divider, "divide");
+    divided.cutBend(bend.id, divider, "divide");
     var detached = false;
     try {
-      var unused = divided.evaluate(divided.flat());
+      divided.evaluate(divided.flat());
     } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) detached = diagnosis.code == "sheet.cut-bend-disconnected";
@@ -117,7 +117,7 @@ class SheetBendCutSmoke {
           var factor = fraction
             == 0 ? 1 : Math.abs(zone.angle) * (zone.curvedInnerRadius() + cut.thickness() / 2) / allowance;
           near(solid.volume(1e-10), walls * cut.thickness() + area * cut.thickness() * factor, "closed hem cut volume");
-          var named = names(solid);
+          names(solid);
           solid.close();
         }
       }
@@ -159,9 +159,9 @@ class SheetBendCutSmoke {
     var sketch = new ConstrainedSketch();
     var points = [[0.0, 0.0], [20.0, 0.0], [20.0, 100.0], [0.0, 100.0]];
     for (i in 0...4) {
-      var added = sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
+      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     var profile = document.add(new ConstrainedSketchFeature(sketch));
     var base = document.add(new SheetBaseFeature(profile, SheetDemoParts.materialA()));
@@ -193,10 +193,10 @@ class SheetBendCutSmoke {
     var bend = graph.bends()[0];
     var allowance = graph.bendAllowance(bend);
     var sketch = new ConstrainedSketch();
-    var center = sketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
-    var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed", "center"));
-    var circle = sketch.addEntity(SketchEntity.circle("hole", "center", 0.3));
-    var radius = sketch.addConstraint(SketchConstraint.radius("radius", "hole", 0.3));
+    sketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
+    sketch.addConstraint(SketchConstraint.fixed("fixed", "center"));
+    sketch.addEntity(SketchEntity.circle("hole", "center", 0.3));
+    sketch.addConstraint(SketchConstraint.radius("radius", "hole", 0.3));
     var profile = document.add(new ConstrainedSketchFeature(sketch));
     var cut = document.add(new SheetCutFeature(hem, profile, 1));
     document.setOutput(cut);
@@ -235,10 +235,10 @@ class SheetBendCutSmoke {
     var bend = graph.bends()[0];
     var allowance = graph.bendAllowance(bend);
     var holeSketch = new ConstrainedSketch();
-    var center = holeSketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
-    var fixed = holeSketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
-    var circle = holeSketch.addEntity(SketchEntity.circle("hole", "center", 2));
-    var radius = holeSketch.addConstraint(SketchConstraint.radius("radius", "hole", 2));
+    holeSketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
+    holeSketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
+    holeSketch.addEntity(SketchEntity.circle("hole", "center", 2));
+    holeSketch.addConstraint(SketchConstraint.radius("radius", "hole", 2));
     var hole = document.add(new ConstrainedSketchFeature(holeSketch));
     var cut = document.add(new SheetCutFeature(flange, hole, 1));
     document.setOutput(cut);

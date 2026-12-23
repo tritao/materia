@@ -34,11 +34,11 @@ class ScrewRetighteningTests {
     var model = new TighteningModel(new TighteningProgram(settings), ScrewdriverProcessTests.joint());
     var slipping = input(0.2);
     slipping.radialErrorMm = 1;
-    var ignored = model.step(slipping);
+    model.step(slipping);
     for (i in 0...2000) if (model.reading.result == ScrewdriverContract.NONE) {
       var sample = input(0.3 + i * 0.01);
       sample.axialErrorMm = 0.2;
-      var observed = model.step(sample);
+      model.step(sample);
     }
     return model;
   }
@@ -63,7 +63,7 @@ class ScrewRetighteningTests {
     check(resting.result == ScrewdriverContract.NONE && resting.torqueNm == 2.14 && resting.speed == 0,
       "Released preload remains intact until measured recontact and start");
     for (i in 0...100) if (finalPass.reading.result == ScrewdriverContract.NONE) {
-      var observed = finalPass.step(input(original + i * 0.01));
+      finalPass.step(input(original + i * 0.01));
     }
     check(finalPass.reading.result == ScrewdriverContract.OK && Math.abs(finalPass.reading.torqueNm - 9.9) < 1e-9
       && Math.abs(finalPass.reading.angle - original - 0.4) < 1e-9 && Math.abs(finalPass.advanceMm - 1.8) < 1e-9,
@@ -87,29 +87,29 @@ class ScrewRetighteningTests {
     var outside = snug().retighten(new TighteningProgram(window), ScrewdriverProcessTests.joint());
     var from = outside.reading.angle;
     for (i in 0...100) if (outside.reading.result == ScrewdriverContract.NONE) {
-      var observed = outside.step(input(from + i * 0.01));
+      outside.step(input(from + i * 0.01));
     }
     check(outside.reading.result == ScrewdriverContract.ANGLE_OUT_OF_WINDOW,
       "Final checks its qualified window from original snug, not from recontact");
     var empty = new TighteningModel(ScrewdriverProcessTests.program(), ScrewdriverProcessTests.joint());
     rejects(() -> {
-      var invalid = empty.retighten(ScrewdriverProcessTests.program(), ScrewdriverProcessTests.joint());
+      empty.retighten(ScrewdriverProcessTests.program(), ScrewdriverProcessTests.joint());
     });
     var retained = snug(), changed = ScrewdriverProcessTests.joint();
     changed.stiffnessNmPerRad += 1;
     rejects(() -> {
-      var invalid = retained.retighten(ScrewdriverProcessTests.program(), changed);
+      retained.retighten(ScrewdriverProcessTests.program(), changed);
     });
     var lower = ScrewdriverProcessTests.program().settings;
     lower.targetTorque = 2;
     lower.minimumAngle = 0;
     rejects(() -> {
-      var invalid = retained.retighten(new TighteningProgram(lower), ScrewdriverProcessTests.joint());
+      retained.retighten(new TighteningProgram(lower), ScrewdriverProcessTests.joint());
     });
     var shortened = ScrewdriverProcessTests.program().settings;
     shortened.maximumRunDownAngle = 1;
     rejects(() -> {
-      var invalid = retained.retighten(new TighteningProgram(shortened), ScrewdriverProcessTests.joint());
+      retained.retighten(new TighteningProgram(shortened), ScrewdriverProcessTests.joint());
     });
     println('Screw retightening: $count checks passed');
     runHeadSeat();
@@ -123,7 +123,7 @@ class ScrewRetighteningTests {
     // at the calibrated seat without adding a fabricated elastic preload.
     var start = input(0);
     start.axialErrorMm = 0.2;
-    var engaged = first.step(start);
+    first.step(start);
     var stopped = first.step(input(100));
     check(stopped.result == ScrewdriverContract.OK && Math.abs(first.advanceMm - 1.8) < 1e-9
       && Math.abs(stopped.angle - 1.8 * 2 * Math.PI) < 1e-9 && stopped.torqueNm == first.joint.prevailingTorque,
@@ -138,7 +138,7 @@ class ScrewRetighteningTests {
       && Math.abs(finished.angle - stopped.angle - elastic) < 1e-9 && finalPass.advanceMm == first.advanceMm,
       "Final resumes the original head seat and applies the qualified elastic rotation once");
     rejects(() -> {
-      var invalid = first.retighten(new TighteningProgram(qualification.settings, true),
+      first.retighten(new TighteningProgram(qualification.settings, true),
         ScrewdriverProcessTests.joint());
     });
     var damaged = new TighteningModel(new TighteningProgram(qualification.settings, true),

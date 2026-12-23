@@ -280,7 +280,7 @@ class HumanSimTests {
     var loop =
       HumanJobSpec.parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
     worker.runSpec(loop, targets, objects);
-    for (tick in 0...400) {
+    for (_ in 0...400) {
       worker.advance();
       session.step();
       if (worker.currentJobDone()) break;

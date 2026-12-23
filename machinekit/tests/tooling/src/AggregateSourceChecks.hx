@@ -38,23 +38,27 @@ class AggregateSourceChecks {
         axis,
         id + " orientation");
     }
-    var castings:Array<Dynamic> = reference.castings;
+    var castings:Null<Array<Dynamic>> = reference.castings;
+    if (castings == null) throw "Reference missing castings";
     for (casting in castings) {
       var foundation = casting.id == "base" ? frame.base : frame.column;
-      var rows = foundation.insertLocations(), expectedRows:Array<Dynamic> = casting.inserts;
+      var rows = foundation.insertLocations(), expectedRows:Null<Array<Dynamic>> = casting.inserts;
+      if (expectedRows == null) throw "Reference casting missing inserts";
       for (expected in expectedRows) {
         var found = rows.filter(row -> row.id == expected.id);
         check(found.length == 1, "Service insert retained: " + expected.id);
         var row = found[0], spec = row.part.insertSpec();
         var occupied = InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
         var service = spec.holes.filter(hole -> occupied.indexOf(hole.id) < 0);
-        var expectedHoles:Array<Dynamic> = expected.holes;
+        var expectedHoles:Null<Array<Dynamic>> = expected.holes;
+        if (expectedHoles == null) throw "Reference insert missing holes: " + row.id;
         check(service.length == expectedHoles.length, "Service-hole set retained: " + row.id);
         for (expectedHole in expectedHoles) {
           var holes = service.filter(hole -> hole.id == expectedHole.id);
           check(holes.length == 1, "Source service hole retained: " + row.id + "/" + expectedHole.id);
           var hole = holes[0], world = F.compose(row.pose, hole.frame);
-          var entry:Array<Float> = expectedHole.entry, axis:Array<Float> = expectedHole.axis;
+          var entry:Null<Array<Float>> = expectedHole.entry, axis:Null<Array<Float>> = expectedHole.axis;
+          if (entry == null || axis == null) throw "Reference hole missing entry or axis: " + row.id + "/" + hole.id;
           vector(F.transformPoint(world, 0, 0, 0), entry, row.id + "/" + hole.id + " entry");
           vector(F.transformVector(world, 0, 0, 1), axis, row.id + "/" + hole.id + " axis");
           near(hole.depth, expectedHole.depth, row.id + "/" + hole.id + " depth");
@@ -62,7 +66,8 @@ class AggregateSourceChecks {
           check(ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(expectedHole.thread),
             row.id + "/" + hole.id + " thread unchanged");
         }
-        var expectedInterfaces:Array<Dynamic> = expected.interfaces;
+        var expectedInterfaces:Null<Array<Dynamic>> = expected.interfaces;
+        if (expectedInterfaces == null) throw "Reference insert missing interfaces: " + row.id;
         check(spec.interfaces.length == expectedInterfaces.length, "Precision interface set retained: " + row.id);
         for (expectedInterface in expectedInterfaces) {
           var interfaces = spec.interfaces.filter(iface -> iface.id == expectedInterface.id);
@@ -74,10 +79,13 @@ class AggregateSourceChecks {
               throw "The frozen mill interface reference contains planes";
           };
           var world = F.compose(row.pose, local), normal = F.transformVector(world, 0, 0, 1);
-          var expectedNormal:Array<Float> = expectedInterface.normal;
+          var expectedNormal:Null<Array<Float>> = expectedInterface.normal;
+          if (expectedNormal == null) throw "Reference interface missing normal: " + row.id + "/" + iface.id;
           vector(normal, expectedNormal, row.id + "/" + iface.id + " normal");
-          var expectedOrigin:Array<Float> = expectedInterface.origin;
-          var expectedTangent:Array<Float> = expectedInterface.tangent;
+          var expectedOrigin:Null<Array<Float>> = expectedInterface.origin;
+          var expectedTangent:Null<Array<Float>> = expectedInterface.tangent;
+          if (expectedOrigin == null || expectedTangent == null)
+            throw "Reference interface missing origin or tangent: " + row.id + "/" + iface.id;
           vector(F.transformPoint(world, 0, 0, 0), expectedOrigin, row.id + "/" + iface.id + " datum origin");
           vector(F.transformVector(world, 1, 0, 0), expectedTangent, row.id + "/" + iface.id + " datum tangent");
           near(normal.x * world.x + normal.y * world.y + normal.z * world.z,

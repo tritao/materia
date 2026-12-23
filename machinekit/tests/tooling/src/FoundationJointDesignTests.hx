@@ -133,7 +133,9 @@ class FoundationJointDesignTests {
     var records:Array<Dynamic> = cast report.drawings;
     var rendered = records.filter(record -> record.validation.status == "pass");
     check(rendered.length > 0, "the package includes finished tooling sections");
-    var path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(rendered[0].id) + ".svg";
+    var renderedId:Null<String> = rendered[0].id;
+    if (renderedId == null) throw "Rendered section drawing missing id";
+    var path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(renderedId) + ".svg";
     var original = std.fs.Files.readText(path).unwrap();
     try {
       std.fs.Files.writeText(path, original + "<!-- modified -->\n").unwrap();

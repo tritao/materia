@@ -112,7 +112,7 @@ class HydraulicModelTests {
       var old = Bytes.ofString(text.replace('"1:schemaVersion",' + robotkit.model.RobotModel.CURRENT_VERSION,
         '"1:schemaVersion",' + version));
       reject(() -> {
-        var invalid = RobotModelCodec.decode(old);
+        RobotModelCodec.decode(old);
       }, "older RobotModel rejected");
     }
   }
@@ -129,13 +129,13 @@ class HydraulicModelTests {
     var rotating = model(0, JointType.Revolute);
     diagnosed(rotating, "RK_CYLINDER_JOINT");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0, 0.07, 0.0685, "A", "B", 1);
+      new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0, 0.07, 0.0685, "A", "B", 1);
     }, "zero working speed");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
+      new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
     }, "change point outside stroke");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
+      new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
     }, "coils need distinct channels");
   }
   static function passiveOwnership():Void {
@@ -143,7 +143,7 @@ class HydraulicModelTests {
     source.joints[0].passive = true;
     diagnosed(source, "RK_PASSIVE_ACTUATOR");
     reject(() -> {
-      var encoded = RobotModelCodec.encode(source);
+      RobotModelCodec.encode(source);
     }, "passive joint cannot retain a cylinder actuator");
     source.actuators.truncate(0);
     var restored = RobotModelCodec.decode(RobotModelCodec.encode(source));

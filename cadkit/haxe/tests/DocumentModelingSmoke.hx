@@ -62,7 +62,7 @@ class DocumentModelingSmoke {
     var shell = document.add(new ShellFeature(box,
       -1,
       new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
-    var chamfer = document.add(new ChamferFeature(box,
+    document.add(new ChamferFeature(box,
       0.5,
       null,
       null,
@@ -224,7 +224,7 @@ class DocumentModelingSmoke {
     failed = false;
     try {
       plate.resize(-1, 60, 70, 40);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
@@ -254,7 +254,7 @@ class DocumentModelingSmoke {
     try {
       var bad = DocumentCodec.decode(serialized.replace('"position":"max"', '"position":"unknown"'));
       bad.close();
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed, "invalid serialized selector");
@@ -262,7 +262,7 @@ class DocumentModelingSmoke {
     try {
       var bad = DocumentCodec.decode(serialized.replace('"sections":[2,3]', '"sections":[2,999]'));
       bad.close();
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed, "missing loft dependency");

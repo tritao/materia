@@ -104,7 +104,7 @@ class RecordingBuilderSmoke {
       DocumentBuilder.build(value -> {
         value.dimension("unused", 1);
       });
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "unbound dimension rejection");
@@ -124,12 +124,12 @@ class RecordingBuilderSmoke {
         failedBuilder = value;
         value.unsupported("test operation");
       });
-    } catch (error:Exception) {}
+    } catch (_:Exception) {}
     var closedRejected = false;
     try {
       var closedBuilder:DocumentBuilder = cast failedBuilder;
       closedBuilder.dimension("late", 1);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       closedRejected = true;
     }
     check(closedRejected, "failed builder cleanup");
@@ -194,7 +194,7 @@ class RecordingBuilderSmoke {
     document.recompute();
     close(document.displayedShape().volume(), 1728);
     var rejected = false;
-    try document.add(cadkit.parametric.features.BlockFeature.corner(1, 1, 1)) catch (error:ParametricError) rejected =
+    try document.add(cadkit.parametric.features.BlockFeature.corner(1, 1, 1)) catch (_:ParametricError) rejected =
       true;
     check(rejected, "features cannot be added while rolled back");
     document.rollTo(-1);
@@ -204,7 +204,7 @@ class RecordingBuilderSmoke {
     document.rollTo(document.featureCount() - 1);
     check(document.rollbackIndex == -1, "the last index means the whole history");
     var outOfRange = false;
-    try document.rollTo(99) catch (error:ParametricError) outOfRange = true;
+    try document.rollTo(99) catch (_:ParametricError) outOfRange = true;
     check(outOfRange, "marker range is checked");
   }
 }

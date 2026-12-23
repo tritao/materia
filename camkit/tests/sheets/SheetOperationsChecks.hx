@@ -186,7 +186,8 @@ class SheetOperationsChecks {
       0.05,
       0.003,
       0.001);
-    var program = job.finish(), before = surface.volume(), report = surface.cut(CutMoves.fromProgram(program));
+    var program = job.finish(), before = surface.volume();
+    surface.cut(CutMoves.fromProgram(program));
     near(surface.compare(target).gougeVolume(), 0, "surfacing does not gouge box target");
     near(surface.compare(target).leftoverVolume(), 0, "surfacing clears complete target plane");
     near(before - surface.volume(),

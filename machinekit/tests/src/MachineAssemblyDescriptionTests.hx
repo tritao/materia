@@ -270,10 +270,10 @@ class MachineAssemblyDescriptionTests {
       > 1e-9) throw "Rectifier reconstruction lost the explicit AC-to-DC conversion";
     var wrongMains = false;
     try {
-      var wrong = new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
+      new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
         new machinekit.power.AcRmsVoltage(230), 50),
         new machinekit.power.DcCurrent(20));
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       wrongMains = true;
     }
     if (!wrongMains) throw "A three-phase rectifier accepted single-phase mains";
@@ -286,7 +286,7 @@ class MachineAssemblyDescriptionTests {
     MotorDriver.validateVoltage(highDriver.rating, dc.voltage);
     var wrongBus = false;
     try MotorDriver.validateVoltage(highDriver.rating, new machinekit.power.DcVoltage(310));
-    catch (error:Exception) {
+    catch (_:Exception) {
       wrongBus = true;
     }
     if (!wrongBus) throw "A 400 V class amplifier accepted a 200 V class DC bus";
@@ -308,7 +308,7 @@ class MachineAssemblyDescriptionTests {
       lowLoad.check(new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)),
         new machinekit.power.DcVoltage(48),
         "lv");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       lowRejected = true;
     }
     if (!lowRejected || lowLoad.peakPower > 800 || lowLoad.regenerativePower
@@ -343,8 +343,8 @@ class MachineAssemblyDescriptionTests {
     for (bad in [{current: 6.0, regeneration: 3000.0}, {current: 12.0, regeneration: 0.0}]) {
       var rejected = false;
       try {
-        var invalid = definition(bank(bad.current, bad.regeneration));
-      } catch (e:Exception) {
+        definition(bank(bad.current, bad.regeneration));
+      } catch (_:Exception) {
         rejected = true;
       }
       if (!rejected) throw "A shared supply accepted excessive servo power or regeneration";
@@ -359,21 +359,21 @@ class MachineAssemblyDescriptionTests {
     var undercurrent = false, undervoltage = false;
     try {
       load.check(driver, new machinekit.power.DcVoltage(310), "z");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       undercurrent = true;
     }
     try {
       load.check(new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)),
         new machinekit.power.DcVoltage(48),
         "z");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       undervoltage = true;
     }
     if (!undercurrent || !undervoltage) throw "Servo winding current and back-EMF constraints were not enforced";
     var noRoot = false;
     try {
-      var invalid = new machinekit.motion.LeadScrewThread(Ball, 16, 5);
-    } catch (e:Exception) {
+      new machinekit.motion.LeadScrewThread(Ball, 16, 5);
+    } catch (_:Exception) {
       noRoot = true;
     }
     if (!noRoot) throw "An unspecified ball race root was silently guessed";
@@ -694,7 +694,7 @@ class MachineAssemblyDescriptionTests {
       1e-3);
     near(long.criticalSpeed(Fixed, Free, 300) * rpm, 4 * 706.1, "as does a support halfway", 1e-3);
     var caught = false;
-    try long.criticalSpeed(Free, Free) catch (error:Exception) caught = true;
+    try long.criticalSpeed(Free, Free) catch (_:Exception) caught = true;
     if (!caught) throw "A screw with both ends free has nothing to hold it";
 
     var assembly = new MachineAssembly();
@@ -778,7 +778,7 @@ class MachineAssemblyDescriptionTests {
     if (driveRecord == null
       || driveRecord.near != Fixed || driveRecord.far != Free) throw "The drive records how its screw is held";
     caught = false;
-    try assembly.supportScrew("lead", Free, Free) catch (error:Exception) caught = true;
+    try assembly.supportScrew("lead", Free, Free) catch (_:Exception) caught = true;
     if (!caught) throw "Two free ends are refused";
 
     // A GT2 belt's stiffness: EA from its width, over the strand and the rest of the loop.
@@ -1481,10 +1481,10 @@ class MachineAssemblyDescriptionTests {
       belt.clampDistance(0, middleX, middleY),
       "clamp span follows the physical connector");
     var wrapRejected = false;
-    try belt.clampDistanceAt(run.startX, run.startY) catch (error:Exception) wrapRejected = true;
+    try belt.clampDistanceAt(run.startX, run.startY) catch (_:Exception) wrapRejected = true;
     if (!wrapRejected) throw "A clamp on a pulley wrap must be rejected";
     var missingRejected = false;
-    try belt.clampDistanceAt(middleX, middleY + 3) catch (error:Exception) missingRejected = true;
+    try belt.clampDistanceAt(middleX, middleY + 3) catch (_:Exception) missingRejected = true;
     if (!missingRejected) throw "A clamp outside straight spans must be rejected";
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
@@ -1519,7 +1519,7 @@ class MachineAssemblyDescriptionTests {
       "driven",
       assembly.definition(),
       TimingBelt.reduction(belt, new TimingPulley(GT2, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), -1))
-    catch (error:machinekit.transmission.TransmissionDesignError) wrongSense = true;
+    catch (_:machinekit.transmission.TransmissionDesignError) wrongSense = true;
     if (!wrongSense) throw "Opposite Sense on a plain loop must be rejected";
     var serpentine = new TimingBelt(GT2,
       6,
@@ -1548,13 +1548,13 @@ class MachineAssemblyDescriptionTests {
     driver.rating.maximumVoltage = 20;
     var faults = assembly.check();
     if (!faults.hasErrors()) throw "An overvoltage belt motor must report a design error";
-    var savedFault = assembly.describe();
+    assembly.describe();
     driver.rating.maximumVoltage = maximum;
     if (assembly.check().hasErrors()) throw "A repaired belt motor must clear its design error";
     var family = driver.rating.family;
     driver.rating.family = machinekit.motion.MotorDriver.MotorDriverFamily.Servo;
     if (!assembly.check().hasErrors()) throw "A mismatched belt motor and driver must report a design error";
-    var mismatchedSaved = assembly.describe();
+    assembly.describe();
     driver.rating.family = family;
     assembly.addComponent("unrelatedMotor", NemaStepper.frame(17));
     var unrelated = new machinekit.motion.MotorDriver("GENERIC-TMC2209",
@@ -1574,7 +1574,7 @@ class MachineAssemblyDescriptionTests {
     assembly.addMotor("unrelated-drive", "unrelated-turn", "unrelatedMotor", "unrelatedDriver");
     var unrelatedMaximum = unrelated.rating.maximumVoltage;
     unrelated.rating.maximumVoltage = 20;
-    var unrelatedCheck = assembly.check();
+    assembly.check();
     var unrelatedNetworks = assembly.definition().elasticNetworks;
     if (unrelatedNetworks == null
       || unrelatedNetworks.length != 1) throw "An unrelated faulty motor must leave the belt network available";
@@ -1604,14 +1604,14 @@ class MachineAssemblyDescriptionTests {
     close(statedSpring, 12, "reduction honors stated stiffness");
     var wrong = false;
     try TimingBelt.reduction(belt,
-      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (error:Exception) wrong = true;
+      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (_:Exception) wrong = true;
     if (!wrong) throw "Belt reduction accepted different tooth profiles";
     assembly.addComponent("disconnected-terminal", new TestPowerPass());
     assembly.connectPorts("disconnected-feed", "disconnected-terminal", "output", "amplifier", "power");
     var missingSupply = [for (item in assembly.check().items) if (item.code == "transmission.parts"
       && item.message.indexOf("not supplied") >= 0) item];
     if (missingSupply.length != 1) throw "A disconnected belt supply must be a transmission design diagnostic";
-    var disconnectedSaved = assembly.describe();
+    assembly.describe();
   }
 
 }

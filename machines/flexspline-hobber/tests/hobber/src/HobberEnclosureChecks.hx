@@ -59,7 +59,7 @@ class HobberEnclosureChecks {
 
   static function checkFolderSizes(assembly:MachineAssembly):Void {
     var counts:Map<String, Int> = [];
-    for (id => path in assembly.functionalGroups()) counts.set(path, (counts.exists(path) ? counts.get(path) : 0) + 1);
+    for (path in assembly.functionalGroups()) counts.set(path, (counts.exists(path) ? counts.get(path) : 0) + 1);
     var large = [for (path => count in counts) if (count > MAX_FOLDER_PARTS) '$path ($count)'];
     if (large.length > 0) throw "Scene folders with more than " + MAX_FOLDER_PARTS + " parts: " + large.join(", ");
     for (folder in ["door/Track", "door/Lower guides", "door/Left leaf/Hanger 1", "door/Right leaf/Hanger 2"])

@@ -220,9 +220,11 @@ class SheetRouterSizingChecks {
       for (axis in ["x", "y", "z"]) {
         var row = SheetRouterSizing.report(machine, axis);
         rows.push(row);
-        var failures:Array<String> = row.failures;
+        var failures:Null<Array<String>> = row.failures;
+        if (failures == null) throw axis + " sizing report missing failures";
         check(failures.length == 0, axis + " selected sizing passes with 1.5 reserve: " + failures.join(", "));
-        var input:LinearDriveInput = row.input;
+        var input:Null<LinearDriveInput> = row.input;
+        if (input == null) throw axis + " sizing report missing input";
         near(input.acceleration, 3, "screen at requested acceleration");
         check(row.demand.inertiaRatio > 0 && row.demand.rmsNm <= row.demand.peakNm, "finite inertia and RMS bounds");
         if (axis != "z") {
@@ -277,7 +279,8 @@ class SheetRouterSizingChecks {
       var inadequate = SheetRouterSizing.report(machine,
         "y"),
         preloadRejected = false,
-        failures:Array<String> = inadequate.failures;
+        failures:Null<Array<String>> = inadequate.failures;
+      if (failures == null) throw "y sizing report missing failures";
       for (failure in failures) if (failure.indexOf("preload:") == 0) preloadRejected = true;
       check(preloadRejected, "preload below reserved peak separating force is rejected");
       for (record in machine.describe().machine.transmissions) if (record.coupling == "pinionX-rack") {

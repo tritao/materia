@@ -81,7 +81,7 @@ class ScrewdrivingEquipmentTests {
     var previous = encoded.sub(0, encoded.length);
     previous.setInt32(4, 28);
     rejects(() -> {
-      var old = SceneArtifact.decode(previous);
+      SceneArtifact.decode(previous);
     }, "schema v28 is unsupported");
     var robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing fixture robot tools";
@@ -89,64 +89,64 @@ class ScrewdrivingEquipmentTests {
     if (bad == null) throw "Missing fixture driver";
     bad.bitMember = "arm/tool/driver/carrier";
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "fixed directly to the spindle");
     bad.bitMember = data.bitMember;
     bad.springRate = 0;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "finite positive");
     bad.springRate = data.springRate;
     bad.maxTorque += 1;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "spindle limits");
     bad.maxTorque = data.maxTorque;
     bad.springRate += 1;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "feed effort");
     bad.springRate = data.springRate;
     bad.strokeMm += 1;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "feed limits");
     bad.strokeMm = data.strokeMm;
     bad.feedJoint = "arm/j1";
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "real feed");
     bad.feedJoint = data.feedJoint;
     bad.strokeEncoder = "missing";
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "stroke encoder");
     bad.strokeEncoder = data.strokeEncoder;
     bad.directionChannel = robotTools[0].channel;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "distinct driver channels");
     bad.directionChannel = data.directionChannel;
     bad.bit.size = "-1";
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "numeric bit size");
     bad.bit.size = data.bit.size;
     robotTools[0].sensor = null;
     rejects(() -> {
-      var bytes = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     }, "needs one screwdriver");
     robotTools[0].sensor = tool.sensor;
     var supply = TighteningSupplyFacet.of(cell.controller);
     check(supply != null && supply.programs.length == 4, "Controller supplies four named program slots");
     rejects(() -> {
-      var controller = new TighteningController([1, 1]);
+      new TighteningController([1, 1]);
     }, "duplicate program");
     rejects(() -> {
-      var controller = new TighteningController([]);
+      new TighteningController([]);
     }, "needs programs");
     rejects(() -> {
-      var bit = new ScrewdriverBit(HexSocket(0));
+      new ScrewdriverBit(HexSocket(0));
     }, "positive drive size");
     check(new ScrewdriverBit(HexSocket(5)).matches(HexSocket(5))
       && !new ScrewdriverBit(HexSocket(5)).matches(HexHead(5)),

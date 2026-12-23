@@ -284,7 +284,7 @@ class HobberFrameChecks {
         var plan = new machinekit.cover.WayCoverPlan(machinekit.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"), width,
           height, stroke, space, machinekit.cover.WayCoverPlan.boxCover());
         return {space: space, folds: plan.folds, half: plan.fullPlateHalf()};
-      } catch (e:Exception) space += 1;
+      } catch (_:Exception) space += 1;
     }
     throw "no cover space found";
   }
@@ -498,7 +498,7 @@ class HobberFrameChecks {
     // Gravity torque about A: the centre of mass is (dy, dz) from the axis; turned by theta its lever on the vertical force is dy cos - dz sin.
     function gravityTorque(theta:Float):Float return mass * g * (com.y * Math.cos(theta) - com.z * Math.sin(theta))
       / 1000;
-    var worst = 0.0, at0 = gravityTorque(0), limit = HobberSkeleton.reference().swivelRange;
+    var worst = 0.0, at0 = gravityTorque(0);
     for (i in -15...16) worst = Math.max(worst, Math.abs(gravityTorque(i * Math.PI / 180)));
     var tool = F.transformPoint(F.compose(back,
       F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame)), 0,
@@ -747,7 +747,6 @@ class HobberFrameChecks {
     ];
     var first = modes[0];
     for (m in modes) if (m.f < first.f) first = m;
-    function hz(k:Float):Float return Math.sqrt(k * 1000 / mass) / (2 * Math.PI);
     // Tooth-pass band: hobbing runs from 100 to 300 m/min (the servo's rated speed caps it, below); the cartridge itself turns up to its own limit.
     var gashes = machine.hob.parameterCount("gashes"), diameter = machine.hob.design.outsideDiameter;
     var nLow = 100000 / (Math.PI * diameter),
@@ -887,7 +886,8 @@ class HobberFrameChecks {
       result = hobber.HobberSkeleton.reference().zOffset();
     if (offset * (z.y - 0) <= 0)
       throw 'Z screw at y ${offset} is on the opposite side of the moving mass centre (y ${z.y})';
-    var report:Dynamic = FlexsplineHobberLayoutReport.measure(machine), mass = z.mass, q = 0.005 / (2 * Math.PI);
+    FlexsplineHobberLayoutReport.measure(machine);
+    var mass = z.mass, q = 0.005 / (2 * Math.PI);
     var nut:machinekit.motion.BallNut = cast machine.components().filter(m -> m.id == "Znut")[0].component;
     var motor:machinekit.motion.ServoMotor = cast machine.components().filter(m -> m.id == "Zmotor")[0].component;
     var demand = machinekit.sizing.LinearDriveSizing.demand({
@@ -1082,7 +1082,9 @@ class HobberFrameChecks {
   public static function sizing(machine:FlexsplineHobber):Array<String> {
     var report:Dynamic = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
     for (entry in (report.drives:Array<Dynamic>)) {
-      var id:String = entry.axis, members = machine.components();
+      var rawId:Null<String> = entry.axis;
+      if (rawId == null) throw "Missing drive axis";
+      var id:String = rawId, members = machine.components();
       var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == HobberDrives.member(id,
         "motor"))[0].component;
       var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component;

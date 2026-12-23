@@ -100,7 +100,7 @@ class WeldTests {
       ?wire:Float = 8.0,
       ?volts:Float = 24.0):WeldReading {
     var reading = model.reading;
-    for (i in 0...Math.round(seconds / STEP)) reading = step(model, work, height, arc, wire, volts);
+    for (_ in 0...Math.round(seconds / STEP)) reading = step(model, work, height, arc, wire, volts);
     return reading;
   }
 
@@ -184,7 +184,7 @@ class WeldTests {
     reading = hold(far, work, 0.05, true, 0.5);
     check(!reading.arc && reading.currentA == 0.0, "no arc in the air, 50 mm from the work");
     var offPlate = new WeldArcModel(config());
-    for (i in 0...30) reading = step(offPlate, work, 0.002, true, 8.0, 24.0, true, 0.5);
+    for (_ in 0...30) reading = step(offPlate, work, 0.002, true, 8.0, 24.0, true, 0.5);
     check(!reading.arc, "no arc beside the plate: the work is not under the wire");
     var reach = new WeldArcModel(config());
     reading = hold(reach, work, WeldArcModel.STRIKE_REACH + 0.002, true, 0.3);
@@ -196,7 +196,7 @@ class WeldTests {
     var model = new WeldArcModel(config());
     var established = -1.0;
     var time = 0.0;
-    for (i in 0...30) {
+    for (_ in 0...30) {
       var reading = step(model, work, 0.001, true);
       time += STEP;
       if (reading.arc && established < 0) established = time;
@@ -205,10 +205,10 @@ class WeldTests {
       'the arc lights after the ignition delay, got $established s');
     // The delay restarts when the wire leaves the work before it is over.
     var restart = new WeldArcModel(config());
-    for (i in 0...5) step(restart, work, 0.001, true);
+    for (_ in 0...5) step(restart, work, 0.001, true);
     step(restart, work, 0.1, true);
     var reading = restart.reading;
-    for (i in 0...5) reading = step(restart, work, 0.001, true);
+    for (_ in 0...5) reading = step(restart, work, 0.001, true);
     check(!reading.arc, "the ignition delay starts over after the wire left the work");
   }
 
@@ -458,7 +458,7 @@ class WeldTests {
     check(bead.covered() == 0, "nor does one far past the seam's end");
     // Standing still piles the metal into one station.
     var pile = seam();
-    for (i in 0...300) pile.step(0.001, true, 8.0, [0.05, 0.0, 0.0]);
+    for (_ in 0...300) pile.step(0.001, true, 8.0, [0.05, 0.0, 0.0]);
     check(pile.covered() == 1 && pile.leg(50) > 0.008,
       "standing still piles the metal into one station, a crater's blob");
     // Past the end by less than the overrun, the metal lands in the end station.

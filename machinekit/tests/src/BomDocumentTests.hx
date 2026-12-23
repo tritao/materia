@@ -165,7 +165,8 @@ class BomDocumentTests {
     expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
       "document");
     expectFields(raw.assembly, ["path", "lines", "children"], "assembly");
-    var parsedLines:Array<Dynamic> = raw.procurement;
+    var parsedLines:Null<Array<Dynamic>> = raw.procurement;
+    if (parsedLines == null) throw "BOM export missing procurement array";
     var parsedLine:Dynamic = parsedLines[0];
     expectFields(parsedLine, ["item", "uses"], "line");
     expectFields(parsedLine.item, [
@@ -190,7 +191,8 @@ class BomDocumentTests {
     ], "item");
     expectFields(parsedLine.item.quantity, ["value", "unit"], "quantity");
     expectFields(parsedLine.item.procurement, ["kind", "process", "manufacturer", "mpn", "standard"], "procurement");
-    var parsedUses:Array<Dynamic> = parsedLine.uses;
+    var parsedUses:Null<Array<Dynamic>> = parsedLine.uses;
+    if (parsedUses == null) throw "BOM export line missing uses array";
     expectFields(parsedUses[0], ["kind", "path", "quantity"], "use");
     var requirementJson:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson
       .write(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));

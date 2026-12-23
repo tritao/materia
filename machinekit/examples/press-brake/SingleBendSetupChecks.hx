@@ -34,7 +34,7 @@ class SingleBendSetupChecks {
   }
   static function fixture(stock:SheetMaterial, leg:Float, width:Float):Sheet {
     var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, width));
-    var child = part.flange(root, 1, leg, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+    part.flange(root, 1, leg, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
     return sheet;
   }
   public static function run():Void {
@@ -61,11 +61,11 @@ class SingleBendSetupChecks {
     var withdrawalSamples = withdrawal.withdrawal();
     near(withdrawalSamples[0], result.registration.x, "Withdrawal starts at registered stock");
     near(withdrawalSamples[20], withdrawal.strokeX, "Withdrawal reaches its held stroke coordinate");
-    var overtravel = diagnosis("press.collision-travel", () -> {
+    diagnosis("press.collision-travel", () -> {
       collision.check(sheet, result, new BackgaugeStroke(result.registration, 500));
     });
-    var negativeRetract = diagnosis("press.gauge-retract", () -> {
-      var rejected = new BackgaugeStroke(result.registration, -1);
+    diagnosis("press.gauge-retract", () -> {
+      new BackgaugeStroke(result.registration, -1);
     });
     var expected = process.predict(stock, tooling, bend.angle, 120);
     near(result.registration.x,
@@ -103,8 +103,8 @@ class SingleBendSetupChecks {
       }
     }
     var long = fixture(stock, 40, 5000), longBend = long.bends()[0];
-    var tonnage = diagnosis("press.tonnage", () -> {
-      var result = planner.plan(long,
+    diagnosis("press.tonnage", () -> {
+      planner.plan(long,
         long.flat(),
         longBend.id,
         station,
@@ -114,7 +114,7 @@ class SingleBendSetupChecks {
     });
     var short = fixture(stock, 4, 100), shortBend = short.bends()[0];
     var refusal = diagnosis("press.short-flange", () -> {
-      var result = planner.plan(short,
+      planner.plan(short,
         short.flat(),
         shortBend.id,
         station,
@@ -125,8 +125,8 @@ class SingleBendSetupChecks {
     if (refusal.elements.indexOf("wall:" + shortBend.wallB)
       < 0) throw "Short flange diagnosis must name the failing wall";
     var wide = fixture(stock, 40, 200), wideBend = wide.bends()[0];
-    var support = diagnosis("press.tool-support", () -> {
-      var result = planner.plan(wide,
+    diagnosis("press.tool-support", () -> {
+      planner.plan(wide,
         wide.flat(),
         wideBend.id,
         station,
@@ -148,8 +148,8 @@ class SingleBendSetupChecks {
       new ProcessBendRule(tooling, calibration, "depth-lot"),
       stock.mechanical);
     var deep = fixture(deepStock, 40, 100), deepBend = deep.bends()[0];
-    var travel = diagnosis("press.ram-travel", () -> {
-      var result = planner.plan(deep,
+    diagnosis("press.ram-travel", () -> {
+      planner.plan(deep,
         deep.flat(),
         deepBend.id,
         station,
@@ -158,8 +158,8 @@ class SingleBendSetupChecks {
         new AirBending(calibration),
         "depth-lot");
     });
-    var folded = diagnosis("press.bend-state", () -> {
-      var result = planner.plan(sheet, state.set(bend.id, bend.angle), bend.id, station, orientation, edge, process);
+    diagnosis("press.bend-state", () -> {
+      planner.plan(sheet, state.set(bend.id, bend.angle), bend.id, station, orientation, edge, process);
     });
     trace("Single bend setup checks passed");
   }

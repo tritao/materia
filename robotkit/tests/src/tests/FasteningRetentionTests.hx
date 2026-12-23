@@ -111,7 +111,7 @@ class FasteningRetentionTests {
     var trailing = retained.snapshot();
     trailing.push(sample(base, 90));
     rejects(() -> {
-      var ignored = FasteningRetentionEvidence.replay(base, "driver", 0.02, trailing);
+      FasteningRetentionEvidence.replay(base, "driver", 0.02, trailing);
     });
     for (fault in [
       "gap",
@@ -182,10 +182,10 @@ class FasteningRetentionTests {
       reverseToleranceRad: 0.1
     }), "screw", Actuator, "simulation");
     rejects(() -> {
-      var ignored = new FasteningRetentionEvidence(pending, "driver", 0.02);
+      new FasteningRetentionEvidence(pending, "driver", 0.02);
     });
     rejects(() -> {
-      var ignored = new FasteningRetentionEvidence(base, "driver", 0);
+      new FasteningRetentionEvidence(base, "driver", 0);
     });
     var short = accepted(0.3), deadline = new FasteningRetentionEvidence(short, "driver", 0.02);
     for (i in 1...30) {

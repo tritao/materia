@@ -11,10 +11,10 @@ class SceneScrewFeederTests {
     checks++;
     if (!on) throw message;
   }
-  static function refuses(source:Dynamic):Void {
+  static function refuses(source:std.json.JsonValue):Void {
     var failure = false;
     try {
-      var result = SceneScrewFeeders.decode(source);
+      SceneScrewFeeders.decode(source);
     } catch (_:Exception) failure = true;
     check(failure, "Feeder wire must reject an invalid integer");
   }

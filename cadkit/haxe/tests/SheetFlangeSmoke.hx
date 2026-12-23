@@ -42,9 +42,9 @@ class SheetFlangeSmoke {
   static function profile(points:Array<Vec2>, rename:Bool = false):ConstrainedSketch {
     var result = new ConstrainedSketch();
     for (i in 0...points.length) {
-      var point = result.addPoint(new SketchPoint("p" + i, points[i].x, points[i].y));
-      var fixed = result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = result.addEntity(SketchEntity.line(rename && i == 1 ? "renamed" : "e" + i,
+      result.addPoint(new SketchPoint("p" + i, points[i].x, points[i].y));
+      result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      result.addEntity(SketchEntity.line(rename && i == 1 ? "renamed" : "e" + i,
         "p" + i,
         "p" + ((i + 1) % points.length)));
     }
@@ -171,7 +171,7 @@ class SheetFlangeSmoke {
         try {
           var invalid = DocumentCodec.decode(malformed);
           invalid.close();
-        } catch (error:Exception) {
+        } catch (_:Exception) {
           rejected = true;
         }
         check(rejected, "typed wire validation refuses a string in a numeric flange field");
@@ -181,7 +181,7 @@ class SheetFlangeSmoke {
         try {
           var invalid = DocumentCodec.decode(previous);
           invalid.close();
-        } catch (error:Exception) {
+        } catch (_:Exception) {
           oldRejected = true;
         }
         check(oldRejected, "document format has one supported version and no older sheet reader");
@@ -235,7 +235,7 @@ class SheetFlangeSmoke {
       document.close();
     }
     var plainPart = new SheetBuilder(SheetDemoParts.materialA()), plain = plainPart.sheet;
-    var parent = plainPart.wall(WallOutline.rectangle(60, 100));
+    plainPart.wall(WallOutline.rectangle(60, 100));
     var flangeWall = plainPart.nextWall(), flangeBend = plainPart.nextBend();
     for (ends in [[0.0, 0.0, 0.0, 0.0], [3.0, 4.0, 0.0, 0.0], [3.0, 4.0, 2.0, 5.0], [0.0, 0.0, 2.0, 5.0]]) {
       var graph = SheetFlange.add(plain,

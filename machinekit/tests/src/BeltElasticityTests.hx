@@ -97,7 +97,7 @@ class BeltElasticityTests {
     near(changed.stiffness, load.stiffness, "network ownership prevents double-counting scalar reports");
 
     var mixed = model(["screw", "shaft", "motor", "orphan", "orphanOutput"]);
-    var reduction = mixed.addCoupling(new JointCoupling("reduction", "shaft", "motor", 2, 0));
+    mixed.addCoupling(new JointCoupling("reduction", "shaft", "motor", 2, 0));
     mixed.elasticNetworks.push(new ElasticNetwork("driven-belt",
       ["reduction"],
       [{stiffness: 4000, terms: [{joint: "shaft", coefficient: 1.0}, {joint: "motor", coefficient: -0.5}]}]));

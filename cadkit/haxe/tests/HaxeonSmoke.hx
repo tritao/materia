@@ -348,7 +348,7 @@ class HaxeonSmoke {
     var foreignDependencyRejected = false;
     try {
       document.add(new BooleanFeature(baseFeature, foreignFeature, BooleanOperation.Cut));
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       foreignDependencyRejected = true;
     }
     if (!foreignDependencyRejected) return 50;

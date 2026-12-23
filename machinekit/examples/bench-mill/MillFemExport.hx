@@ -368,23 +368,25 @@ class MillFemExport {
           patchRadiusMm: head.headDiameter / 2
         });
       }
-      var packet = {
-        source: source,
-        pads: exported.parts.filter(part -> padIds.indexOf(part.id) >= 0),
-        sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
-        radiusMm: radius,
-        sourcePoseMm: source.poseMm,
-        stemHalfWidthMm: layout.columnWidth / 2,
-        footHeightMm: MillFrameLayout.COLUMN_FOOT_HEIGHT,
-        clamps: clamps,
-        boundary: "sole clamped; bonded source sole pads; rigid bolt-head patches; top diaphragm under the frame-study bending force",
-        limitations: [
-          "same assumed elastic material inputs as the column torsion study",
-          "ideal bonded pads and rigid bolt-head patches; no contact, slip, preload scatter or bond qualification",
-          "other cast-in steel and anchors omitted from stiffness; their exact source voids remain",
-          "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
-        ]
-      };
+      var packet = {source: source,
+        pads: exported.parts.filter(part -> {
+          var id:Null<String> = part.id;
+          if (id == null) throw "Missing FEM part id";
+          padIds.indexOf(id) >= 0;
+        }),
+          sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
+          radiusMm: radius,
+          sourcePoseMm: source.poseMm,
+          stemHalfWidthMm: layout.columnWidth / 2,
+          footHeightMm: MillFrameLayout.COLUMN_FOOT_HEIGHT,
+          clamps: clamps,
+          boundary: "sole clamped; bonded source sole pads; rigid bolt-head patches; top diaphragm under the frame-study bending force",
+          limitations: [
+            "same assumed elastic material inputs as the column torsion study",
+            "ideal bonded pads and rigid bolt-head patches; no contact, slip, preload scatter or bond qualification",
+            "other cast-in steel and anchors omitted from stiffness; their exact source voids remain",
+            "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
+          ]};
       std.fs.Files.writeText(folder + "/column.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
       println("Column foot corner packet: " + folder + "/column.json");

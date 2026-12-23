@@ -507,7 +507,7 @@ class KinematicsKitTests {
     twice.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z);
     twice.couple("p", "q", 1.0, 0.0);
     twice.couple("q", "p", 1.0, 0.0);
-    try twice.build() catch (error:Exception) threw = true;
+    try twice.build() catch (_:Exception) threw = true;
     check(threw, "terms that form a cycle are rejected");
   }
 
@@ -630,7 +630,7 @@ class KinematicsKitTests {
     }, "a coupling cycle is rejected");
     rejects(() -> {
       var b = new KinematicModelBuilder();
-      var a = b.addBody("a");
+      b.addBody("a");
       b.addBody("a");
     }, "duplicate body IDs are rejected");
     rejects(() -> {

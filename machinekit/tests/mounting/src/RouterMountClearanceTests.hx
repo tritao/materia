@@ -24,25 +24,32 @@ class RouterMountClearanceTests {
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
     var plan:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(input).unwrap()),
       rows:Array<Dynamic> = [];
-    var beds:Array<Dynamic> = plan.beds;
+    var beds:Null<Array<Dynamic>> = plan.beds;
+    if (beds == null) throw "Router mount screen missing beds";
     for (bed in beds) {
       var router = new SheetRouter(new SheetRouterSpec(bed.bedMm));
       var state = new AssemblyState(router.definition());
-      var flags:Array<Dynamic> = bed.nativeChecksRequired;
+      var flags:Null<Array<Dynamic>> = bed.nativeChecksRequired;
+      if (flags == null) throw "Router mount screen missing nativeChecksRequired";
       var candidates:Map<String, Part> = [], members:Map<String, Part> = [];
       defer {
         for (p in candidates) p.close();
         for (p in members) p.close();
       }
       for (flag in flags) {
-        var key = flag.side + "/" + flag.candidate;
+        var side:Null<String> = flag.side,
+          candidate:Null<String> = flag.candidate,
+          existingMember:Null<String> = flag.existingMember;
+        if (side == null || candidate == null || existingMember == null)
+          throw "Router mount flag missing side, candidate, or existingMember";
+        var key = side + "/" + candidate;
         if (!candidates.exists(key)) candidates.set(key,
           blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec.field(bed.candidateBoxes,
-          flag.side), flag.candidate)));
-        if (!members.exists(flag.existingMember)) {
-          var body = router.component(flag.existingMember).geometry();
-          if (!body.valid()) throw 'Invalid existing solid ${flag.existingMember}';
-          members.set(flag.existingMember, body);
+          side), candidate)));
+        if (!members.exists(existingMember)) {
+          var body = router.component(existingMember).geometry();
+          if (!body.valid()) throw 'Invalid existing solid $existingMember';
+          members.set(existingMember, body);
         }
         var minimum = 1e100, maximum = 0.0, governing:Dynamic = null, checked = 0;
         for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, bed.bedMm / 2.0, bed.bedMm * 1.0]) for (z in [0.0, 200.0]) {
@@ -50,10 +57,10 @@ class RouterMountClearanceTests {
           state.setJoint("y", y);
           state.setJoint("z", z);
           state.forwardKinematics();
-          var memberPart = members.get(flag.existingMember);
-          if (memberPart == null) throw 'Missing existing solid ${flag.existingMember}';
+          var memberPart = members.get(existingMember);
+          if (memberPart == null) throw 'Missing existing solid $existingMember';
           var placed = machinekit.assembly.PosedParts.moved(memberPart,
-            state.worldPose(flag.existingMember));
+            state.worldPose(existingMember));
           var target = candidates.get(key), common = placed.intersect(target);
           var volume = common.volume(), gap = placed.distance(target);
           common.close();

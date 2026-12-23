@@ -77,7 +77,7 @@ class HydraulicPartTests {
       new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)),
       "Hydraulic cylinder needs a closed-centre hydraulic valve");
     refuses(() -> {
-      var invalid = new HydraulicSupply(-1);
+      new HydraulicSupply(-1);
     }, "Hydraulic supply pressure must be finite and nonnegative");
     var registry = machinekit.component.MachineKitComponents.standard();
     for (kind in [machinekit.component.PortKind.Pneumatic, machinekit.component.PortKind.Hydraulic]) {
@@ -90,13 +90,13 @@ class HydraulicPartTests {
         throw "Fluid manifold recipe changed its service";
     }
     refuses(() -> {
-      var invalid = new machinekit.fluid.FluidManifold(Signal, 2);
+      new machinekit.fluid.FluidManifold(Signal, 2);
     }, "Cylinder components require Pneumatic or Hydraulic ports");
     refuses(() -> {
-      var invalid = new machinekit.fluid.FluidManifold(Hydraulic, 0);
+      new machinekit.fluid.FluidManifold(Hydraulic, 0);
     }, "Fluid manifold needs 1 to 64 outlets");
     refuses(() -> {
-      var invalid = new machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1);
+      new machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1);
     }, "Cylinder rod needs positive finite dimensions");
     var cylinder = new HydraulicCylinder(160, 100, 100);
     close(cylinder.extendForce(10000000), 201061.92982974676, "full-bore pressure force");

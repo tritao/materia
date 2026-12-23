@@ -326,7 +326,7 @@ class ShapeKeySmoke {
       if (name.endsWith(".memo")) name];
     check(files.length == 3, "three entries now (block 11 added one cut; its fuse of the holes hit): " + files.length);
     var planted = Shape.box(7, 7, 7).toBytes();
-    var victim = block(10);
+    block(10);
     OpCache.resetStats();
     // Overwrite every entry with a wrong shape: the next build reads it back.
     for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
@@ -713,12 +713,12 @@ class ShapeKeySmoke {
       && back.linearDeflection == fine.linearDeflection && back.faceRanges.length == fine.faceRanges.length,
       "a mesh round-trips through bytes in every field");
     var failed = false;
-    try Mesh.fromBytes(Bytes.ofString("xx")) catch (error:Exception) failed = true;
+    try Mesh.fromBytes(Bytes.ofString("xx")) catch (_:Exception) failed = true;
     check(failed, "a short mesh buffer is refused");
     var extra = fine.toBytes(), padded = Bytes.alloc(extra.length + 1);
     padded.blit(0, extra, 0, extra.length);
     failed = false;
-    try Mesh.fromBytes(padded) catch (error:Exception) failed = true;
+    try Mesh.fromBytes(padded) catch (_:Exception) failed = true;
     check(failed, "a mesh buffer with trailing bytes is refused");
     // The persistent tier.
     var store = freshStore();

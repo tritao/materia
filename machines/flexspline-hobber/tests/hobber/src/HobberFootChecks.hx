@@ -120,10 +120,12 @@ class HobberFootChecks {
       "gravity reactions are reported independently of beam support");
     var reaction:Float = base.feet.worstReactionN;
     check(Math.isFinite(reaction) && reaction > 0, "worst foot reaction is finite and positive");
-    var samples:Array<Dynamic> = base.beam.samples;
+    var samples:Null<Array<Dynamic>> = base.beam.samples;
+    if (samples == null) throw "Missing beam samples";
     check(samples.length == 21, "gravity study covers the full declared X positions");
     for (sample in samples) {
-      var forces:Array<Float> = sample.footReactionN, sum = 0.0;
+      var forces:Null<Array<Float>> = sample.footReactionN, sum = 0.0;
+      if (forces == null) throw "Missing foot reactions";
       for (force in forces) {
         check(Math.isFinite(force) && force > 0, "each primary foot carries a positive finite load");
         sum += force;

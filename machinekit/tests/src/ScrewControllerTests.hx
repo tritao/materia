@@ -140,19 +140,19 @@ class ScrewControllerTests {
       invalid.blit(0, encoded, 0, encoded.length);
       invalid.set(index, 65);
       rejects(() -> {
-        var frame = OpenProtocolFrame.decode(invalid);
+        OpenProtocolFrame.decode(invalid);
       });
     }
     rejects(() -> {
-      var frame = new OpenProtocolFrame(0);
+      new OpenProtocolFrame(0);
     });
     rejects(() -> {
-      var frame = new OpenProtocolFrame(18, "é");
+      new OpenProtocolFrame(18, "é");
     });
     rejects(() -> {
       var stream = new OpenProtocolStream();
       stream.feed(Bytes.ofString("0019"));
-      var frame = stream.next();
+      stream.next();
     });
     rejects(() -> {
       var stream = new OpenProtocolStream();
@@ -164,13 +164,13 @@ class ScrewControllerTests {
       "Measured torque and angle units, uint32 ID without Int truncation");
     check(!new OpenProtocolResult(result("0000000001", false)).ok, "NOK remains unclassified");
     rejects(() -> {
-      var value = new OpenProtocolResult(result("4294967296"));
+      new OpenProtocolResult(result("4294967296"));
     });
     var malformed = result().bytes;
     malformed.set(138, 48);
     malformed.set(139, 49);
     rejects(() -> {
-      var value = new OpenProtocolResult(OpenProtocolFrame.decode(malformed));
+      new OpenProtocolResult(OpenProtocolFrame.decode(malformed));
     });
     var server = new ScriptedTighteningController(), client = initialized(server);
     rejects(() -> client.selectProgram(1000));
@@ -335,7 +335,7 @@ class ScrewControllerTests {
     future.poll(0);
     check(future.faultDetail() != null, "Future acquisition rejected");
     rejects(() -> {
-      var p = new ScrewdriverIoProfile([0, 0],
+      new ScrewdriverIoProfile([0, 0],
         [{slot: 1, code: 1}],
         2,
         3,
@@ -348,10 +348,10 @@ class ScrewControllerTests {
         0.05);
     });
     rejects(() -> {
-      var p = new ScrewdriverIoProfile([0], [{slot: 1, code: 2}], 2, 3, 4, 0, 1, 2, false, "clock", 0.05);
+      new ScrewdriverIoProfile([0], [{slot: 1, code: 2}], 2, 3, 4, 0, 1, 2, false, "clock", 0.05);
     });
     rejects(() -> {
-      var p = new ScrewdriverIoProfile([0],
+      new ScrewdriverIoProfile([0],
         [{slot: 1, code: 1}, {slot: 2, code: 1}],
         2,
         3,
@@ -379,7 +379,7 @@ class ScrewControllerTests {
     });
     var client = OpenProtocolClient.connect("127.0.0.1", 36279);
     var script = new ScriptedTighteningController(), stream = new OpenProtocolStream();
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       var deadline = std.time.Clock.unixTime() + 3;
       while (accepted.length == 0 && std.time.Clock.unixTime() < deadline) {

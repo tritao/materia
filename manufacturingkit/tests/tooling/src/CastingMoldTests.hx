@@ -63,7 +63,7 @@ class CastingMoldTests {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (e:Exception) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
 

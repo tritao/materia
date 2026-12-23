@@ -22,7 +22,7 @@ class BoxPlannerTests {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var caught = false;
-    try fn() catch (e:Exception) caught = true;
+    try fn() catch (_:Exception) caught = true;
     check(caught, label);
   }
 
@@ -799,7 +799,7 @@ class BoxPlannerTests {
     check(p.changeRequests.filter(x -> x.kind == "lifting-points").length == 1,
       "inverted box handling requires lifting points");
     var longId = "";
-    for (i in 0...128) longId += "a";
+    for (_ in 0...128) longId += "a";
     var derived = materia.tooling.ToolingIds.derive("core-", longId, "-socket");
     materia.tooling.panel.PanelCodec.identifier(derived);
     check(derived.length <= 128, "derived source IDs always satisfy shared vocabulary");

@@ -89,40 +89,40 @@ class SheetMetalSmoke {
     if (mechanical == null) throw "missing test mechanical data";
     near(mechanical.youngs, 205000, "modulus in MPa");
     diagnosis("sheet.no-k-table", () -> {
-      var value = BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1);
+      BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1);
     });
     diagnosis("sheet.sharp-length-angle", () -> {
-      var value = BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1, Math.PI);
+      BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1, Math.PI);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      var value = new KFactorTable([1, 1], [0.3, 0.4]);
+      new KFactorTable([1, 1], [0.3, 0.4]);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      var value = new KFactorTable([0], [0.6]);
+      new KFactorTable([0], [0.6]);
     });
     diagnosis("sheet.invalid-thickness", () -> {
-      var value = BendDimensions.allowance(new SheetMaterial("bad-thickness", 0, rule), 1, 1);
+      BendDimensions.allowance(new SheetMaterial("bad-thickness", 0, rule), 1, 1);
     });
     diagnosis("sheet.invalid-radius", () -> {
-      var value = BendDimensions.allowance(dimensionStock, -1, 1);
+      BendDimensions.allowance(dimensionStock, -1, 1);
     });
     diagnosis("sheet.invalid-angle", () -> {
-      var value = BendDimensions.allowance(dimensionStock, 1, Math.NaN);
+      BendDimensions.allowance(dimensionStock, 1, Math.NaN);
     });
     diagnosis("sheet.invalid-flange-length", () -> {
-      var value = BendDimensions.leg(1, LengthSpec.OuterSharp, 2, 1, Math.PI / 2);
+      BendDimensions.leg(1, LengthSpec.OuterSharp, 2, 1, Math.PI / 2);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      var value = new KFactorTable([], []);
+      new KFactorTable([], []);
     });
     diagnosis("sheet.invalid-radius-ratio", () -> {
-      var value = table.at(-1);
+      table.at(-1);
     });
     diagnosis("sheet.invalid-mechanical-data", () -> {
-      var value = new SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
+      new SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
     });
     diagnosis("sheet.invalid-grain", () -> {
-      var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
+      new SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
     });
   }
 

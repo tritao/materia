@@ -60,7 +60,7 @@ class PowerSupplyTests {
     near(rate(fallback), 2 * nominal, "Late wiring replaces the fallback on the next compilation");
     var powered = fixture(null);
     rejects(() -> {
-      var result = rate(powered);
+      rate(powered);
     }, "A driver without a fallback must have a powered service graph");
     supply(powered, 24);
     near(rate(powered), nominal, "A wired supply gives the nominal motor curve");
@@ -92,7 +92,7 @@ class PowerSupplyTests {
     var excessive = fixture(null);
     supply(excessive, 60);
     rejects(() -> {
-      var result = rate(excessive);
+      rate(excessive);
     }, "A supply outside the driver voltage range must be rejected");
     var unknown = fixture(24);
     unknown.addComponent("upstream-driver",
@@ -103,7 +103,7 @@ class PowerSupplyTests {
     unknown.addMate("upstream-mount", "fixed", "base", "face", "upstream-driver", "mount");
     unknown.connectPorts("unknown-voltage", "upstream-driver", "motor", "driver", "power");
     rejects(() -> {
-      var result = rate(unknown);
+      rate(unknown);
     }, "A modelled source without an output voltage cannot silently use the fallback");
     var servo = new MachineAssembly();
     servo.addComponent("base", new RobotFlange(50));

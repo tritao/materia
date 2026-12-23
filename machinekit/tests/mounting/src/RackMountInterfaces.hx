@@ -108,13 +108,15 @@ class RackMountInterfaces {
   }
   public static function validateThreadSolid(machine:AxisBuilder,
       cache:machinekit.assembly.PosedParts, fit:Dynamic):Void {
-    var host = machine.component(fit.host), screw = machine.component(fit.screw);
+    var hostId:Null<String> = fit.host, screwId:Null<String> = fit.screw, holeId:Null<String> = fit.hole;
+    if (hostId == null || screwId == null || holeId == null) throw "Thread fit lost host, screw, or hole identity";
+    var host = machine.component(hostId), screw = machine.component(screwId);
     var holes = (host is MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : (host is LinearMountNutCassette)
       ? cast(host,
       LinearMountNutCassette).serviceThreads() : InsertHoles.records(host.values().token("holes"));
-    var matches = [for (h in holes) if (h.id == fit.hole) h];
+    var matches = [for (h in holes) if (h.id == holeId) h];
     if (matches.length != 1) throw "Thread identity lost";
-    var h = matches[0], relative = F.compose(F.inverse(machine.zeroPose(fit.host)), machine.zeroPose(fit.screw));
+    var h = matches[0], relative = F.compose(F.inverse(machine.zeroPose(hostId)), machine.zeroPose(screwId));
     var key = host.geometryKey(Preview)
       + "|" + screw.geometryKey(Preview) + "|" + materia.project.CanonicalJson.write(relative) + "|" + h.id;
     if (checked.exists(key)) return;

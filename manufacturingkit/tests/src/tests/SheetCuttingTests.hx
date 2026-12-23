@@ -171,7 +171,7 @@ class SheetCuttingTests {
   }
 
   static function invalidPlansAndStaleness():Void {
-    var record = fixture(), plan = record.plans[0], stock = record.stockSpecs[0], req = record.requirements[0];
+    var record = fixture();
     var bad = clone(record);
     bad.requirements[0] = withRequirement(bad.requirements[0], "aluminium");
     bad.plans[0] = withPlan(bad.plans[0], null, SheetPlanValidator.captureRequirements([bad.requirements[0]]));

@@ -49,7 +49,7 @@ class PerceptionInferenceTests {
       new CameraImage(8, 4, "rgb8", pixels));
   }
   static function wait(host:PerceptionHost):ImageDetectionObservation {
-    for (i in 0...500) {
+    for (_ in 0...500) {
       var found = host.poll();
       if (found.length > 0) return found[0];
       std.time.Clock.sleep(0.005);

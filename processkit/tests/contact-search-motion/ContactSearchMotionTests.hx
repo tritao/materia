@@ -50,7 +50,7 @@ import std.Int64;
   }
   static function run(dropFeedback:Bool, noTouch:Bool):Void {
     var fixture = axis();
-    var model = fixture.model, arm = fixture.arm, base = fixture.base, tool = fixture.tool;
+    var model = fixture.model, arm = fixture.arm, tool = fixture.tool;
     if (!dropFeedback && !noTouch) {
       var planning = WeldingPlanRunner.planning(arm, 1.0);
       var source = planning.compiler;
@@ -248,7 +248,7 @@ import std.Int64;
         robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collisionkit.CollisionGeometry.Sphere(0.000005),
         Transform3.from(new Vec3(0.000499, 0, -0.000001), Quat.identity()));
-      var cutWire = processkit.ProbeWire.describe(rimScene,
+      processkit.ProbeWire.describe(rimScene,
         arm,
         tool.id,
         Transform3.identity(),

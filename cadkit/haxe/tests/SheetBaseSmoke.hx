@@ -31,15 +31,15 @@ class SheetBaseSmoke {
     var sketch = new ConstrainedSketch(plane, units);
     var points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
     for (i in 0...4) {
-      var point = sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
+      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     if (hole) {
-      var center = sketch.addPoint(new SketchPoint("center", 3, 3));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
-      var circle = sketch.addEntity(SketchEntity.circle("hole", "center", 1));
-      var radius = sketch.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
+      sketch.addPoint(new SketchPoint("center", 3, 3));
+      sketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
+      sketch.addEntity(SketchEntity.circle("hole", "center", 1));
+      sketch.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
     }
     return sketch;
   }
@@ -116,11 +116,11 @@ class SheetBaseSmoke {
     loaded.close();
     document.close();
     var curved = new ConstrainedSketch();
-    var center = curved.addPoint(new SketchPoint("center", 0, 0));
-    var left = curved.addPoint(new SketchPoint("left", -10, 0));
-    var right = curved.addPoint(new SketchPoint("right", 10, 0));
-    var arc = curved.addEntity(SketchEntity.arc("arc", "center", "right", "left"));
-    var diameter = curved.addEntity(SketchEntity.line("diameter", "left", "right"));
+    curved.addPoint(new SketchPoint("center", 0, 0));
+    curved.addPoint(new SketchPoint("left", -10, 0));
+    curved.addPoint(new SketchPoint("right", 10, 0));
+    curved.addEntity(SketchEntity.arc("arc", "center", "right", "left"));
+    curved.addEntity(SketchEntity.line("diameter", "left", "right"));
     var curvedDocument = new Document();
     var curvedSource = curvedDocument.add(new ConstrainedSketchFeature(curved));
     var curvedBase = curvedDocument.add(new SheetBaseFeature(curvedSource, SheetDemoParts.materialA()));
@@ -129,13 +129,13 @@ class SheetBaseSmoke {
     near(SheetMetalSmoke.shapeOf(curvedBase).volume(), 75 * Math.PI, "partial arc base solid");
     curvedDocument.close();
     var multiple = new ConstrainedSketch();
-    var c1 = multiple.addPoint(new SketchPoint("c1", 0, 0));
-    var c2 = multiple.addPoint(new SketchPoint("c2", 20, 0));
-    var e1 = multiple.addEntity(SketchEntity.circle("circle1", "c1", 2));
-    var e2 = multiple.addEntity(SketchEntity.circle("circle2", "c2", 2));
+    multiple.addPoint(new SketchPoint("c1", 0, 0));
+    multiple.addPoint(new SketchPoint("c2", 20, 0));
+    multiple.addEntity(SketchEntity.circle("circle1", "c1", 2));
+    multiple.addEntity(SketchEntity.circle("circle2", "c2", 2));
     var bad = new Document();
     var badSource = bad.add(new ConstrainedSketchFeature(multiple));
-    var badBase = bad.add(new SheetBaseFeature(badSource, SheetDemoParts.materialA()));
+    bad.add(new SheetBaseFeature(badSource, SheetDemoParts.materialA()));
     var diagnosed = false;
     try {
       bad.recompute();

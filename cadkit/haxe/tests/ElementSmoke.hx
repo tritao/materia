@@ -141,7 +141,7 @@ class ElementSmoke {
     check(reference.state(document) == ElementReference.UnresolvedElement,
       "removed element references are explicitly unresolved");
     var failed = false;
-    try document.installElement("Reused identity", box, second.id) catch (error:Exception) failed = true;
+    try document.installElement("Reused identity", box, second.id) catch (_:Exception) failed = true;
     check(failed && reference.state(document) == ElementReference.UnresolvedElement,
       "removed element identities remain reserved");
     check(document.undo()
@@ -159,7 +159,7 @@ class ElementSmoke {
     var failing = document.add(new FailingElementFeature());
     first.setOutput(failing);
     failed = false;
-    try document.recompute() catch (error:Exception) failed = true;
+    try document.recompute() catch (_:Exception) failed = true;
     check(failed && first.shape().volume() == stableVolume, "failed recompute preserves committed element geometry");
 
     var transaction = document.beginTransaction();
@@ -171,7 +171,7 @@ class ElementSmoke {
     var otherDocument = new Document();
     var otherBox = otherDocument.add(BlockFeature.corner(1, 1, 1));
     failed = false;
-    try document.createElement("Foreign", otherBox) catch (error:Exception) failed = true;
+    try document.createElement("Foreign", otherBox) catch (_:Exception) failed = true;
     check(failed, "cross-document element outputs are rejected");
     otherDocument.close();
     document.close();
@@ -206,7 +206,7 @@ class ElementSmoke {
         entry.name == "version" ? std.json.JsonValue.Integer(std.Int64.ofInt(99)) : entry.value)
     ]));
     failed = false;
-    try DocumentCodec.decode(Json.print(unsupportedVersion)) catch (error:Exception) failed = true;
+    try DocumentCodec.decode(Json.print(unsupportedVersion)) catch (_:Exception) failed = true;
     check(failed, "unsupported document versions are rejected");
     var duplicateIds = std.json.JsonValue.Object(std.json.JsonObject
       .of([for (entry in parsedDoc) new std.json.JsonField(entry.name, entry.name == "elements" ? {
@@ -219,7 +219,7 @@ class ElementSmoke {
         std.json.JsonValue.List(elems);
       } : entry.value)]));
     failed = false;
-    try DocumentCodec.decode(Json.print(duplicateIds)) catch (error:Exception) failed = true;
+    try DocumentCodec.decode(Json.print(duplicateIds)) catch (_:Exception) failed = true;
     check(failed, "duplicate persisted element IDs are rejected");
     var dangling = std.json.JsonValue.Object(std.json.JsonObject
       .of([for (entry in parsedDoc) new std.json.JsonField(entry.name, entry.name == "elements" ? {
@@ -237,7 +237,7 @@ class ElementSmoke {
         std.json.JsonValue.List(updated);
       } : entry.value)]));
     failed = false;
-    try DocumentCodec.decode(Json.print(dangling)) catch (error:Exception) failed = true;
+    try DocumentCodec.decode(Json.print(dangling)) catch (_:Exception) failed = true;
     check(failed, "dangling persisted element outputs are rejected");
 
     cloned.close();
@@ -276,12 +276,12 @@ class ElementSmoke {
     var committed = between.currentShape();
     topLevel.setElevation(-10);
     failed = false;
-    try datumDocument.recompute() catch (e:Exception) failed = true;
+    try datumDocument.recompute() catch (_:Exception) failed = true;
     check(failed && between.currentShape() == committed, "crossed levels preserve committed geometry");
     check(datumDocument.undo(), "crossed level undo");
     datumDocument.recompute();
     failed = false;
-    try datumDocument.removeElement(topLevel.id) catch (e:Exception) failed = true;
+    try datumDocument.removeElement(topLevel.id) catch (_:Exception) failed = true;
     check(failed && topRef.state(datumDocument) == ElementReference.Resolved,
       "deleting a level referenced by a feature is rejected");
     var datumReload = DocumentCodec.decode(DocumentCodec.encode(datumDocument));
@@ -374,10 +374,10 @@ class ElementSmoke {
     check(hierarchy.redo(), "reparent redo");
     failed = false;
     try otherParent.reparent(new ElementReference(hierarchy.id,
-      childElement.id), false) catch (e:Exception) failed = true;
+      childElement.id), false) catch (_:Exception) failed = true;
     check(failed, "placement parent cycles are rejected");
     failed = false;
-    try hierarchy.removeElement(otherParent.id) catch (e:Exception) failed = true;
+    try hierarchy.removeElement(otherParent.id) catch (_:Exception) failed = true;
     check(failed, "deleting a referenced placement parent is rejected");
     childElement.reparent(null, true);
     near(childElement.shape().bounds().get_min().get_x(), 22);
@@ -428,7 +428,7 @@ class ElementSmoke {
     check(!instanceOutput.dirty, "rejected deletion leaves the referenced output current");
     var committedPart = firstPart.shape();
     failed = false;
-    try definition.setDefault("width", -1) catch (e:Exception) failed = true;
+    try definition.setDefault("width", -1) catch (_:Exception) failed = true;
     check(failed && firstPart.shape() == committedPart, "failed definition edit preserves committed instances");
     var loadedParts = DocumentCodec.decode(DocumentCodec.encode(parts));
     check(loadedParts.allDefinitions().length == 1 && loadedParts.elementAt(0).id.value == firstPart.id.value,
@@ -559,7 +559,7 @@ class ElementSmoke {
       && instance.resolvedInteger("count") == 2 && instance.resolvedToken("detail") == "preview",
       "typed defaults resolve");
     var numericOnly = false;
-    try instance.overrideValue("detail") catch (error:ParametricError) numericOnly = true;
+    try instance.overrideValue("detail") catch (_:ParametricError) numericOnly = true;
     check(numericOnly, "numeric override accessor rejects token input");
     check(instance.connectorNames().length == 1 && instance.connectorNames()[0] == "mount",
       "connector names come from the instance evaluator");

@@ -127,7 +127,7 @@ class FormerManufacturingTests {
       target.part.close();
     }
     var longId = "";
-    for (index in 0...128) longId += "a";
+    for (_ in 0...128) longId += "a";
     var neck = box(longId, 90, 100, 90);
     neck.volume.pieces = [
       {x: 10, y: 10, z: 30, width: 90, depth: 100, height: 90},
@@ -261,7 +261,7 @@ class FormerManufacturingTests {
         println(former.volume.id + " " + switch build.build {
           case Solid(stock, _, _):
             "solid / " + stock.measuredThickness + " mm";
-          case PanelBox(stock, panels, body):
+          case PanelBox(stock, panels, _):
             "panel box / " + panels.members.length + " panels / " + stock.measuredThickness + " mm";
           case Unsupported(reason):
             "unsupported / " + reason;

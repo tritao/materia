@@ -66,12 +66,12 @@ class FastenerDataTests {
     check(fine.designation == "M6x0.75", "fine designation retains pitch");
     var absent = false;
     try {
-      var row = FastenerTightening.forThread(fine, Steel129);
+      FastenerTightening.forThread(fine, Steel129);
     } catch (error:Exception) absent = '$error'.indexOf("No published tightening row") >= 0;
     check(absent, "absent fine row reports instead of inventing a torque");
     var oldInputRejected = false;
     try {
-      var wrong = SocketHeadCapScrew.recipeType().create(new ComponentValues().setToken("material", "steel C45"));
+      SocketHeadCapScrew.recipeType().create(new ComponentValues().setToken("material", "steel C45"));
     } catch (error:Exception) oldInputRejected = '$error'.indexOf("Unknown component input") >= 0;
     check(oldInputRejected, "obsolete free-text material recipe input is rejected");
     var inconsistentMaterialRejected = false;

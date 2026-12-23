@@ -176,7 +176,7 @@ class ForceSpeedChecks {
     var grid = RingStock.fromGearBlank(spec, 0.6, 0.05, 1), virginPasses = virgin.schedule(grid.grid);
     grid.dispose();
     var candidates = [0.0002, 0.0005, 0.001, 0.002];
-    var valid = [for (t in candidates) true], results:Array<Dynamic> = [];
+    var valid = [for (_ in candidates) true], results:Array<Dynamic> = [];
     try {
       for (fixture in ["virgin-midface", "common-precut-midface"]) {
         var passes = fixture == "virgin-midface" ? virginPasses : schedule.slice(split),

@@ -221,7 +221,7 @@ class ProductionAnchorTests {
           case Resolved(value):
             value;
           case Invalid(reason), Unsupported(reason):
-            throw reason;
+            throw new Exception(reason.map(item -> item.message).join("; "));
         };
         var stock = materia.casting.InsertFinishing.box(raw);
         if (stock == null) throw "Production source insert must have rectangular stock: " + row.id;

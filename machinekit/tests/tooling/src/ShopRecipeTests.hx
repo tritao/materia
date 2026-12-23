@@ -29,15 +29,22 @@ class ShopRecipeTests {
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
       var expected:Dynamic = name == "base" ? reference.baseRecipe : reference.columnRecipe;
-      var recipe = CastingShopRecipe.tooling(expected.id);
+      var expectedId:Null<String> = expected.id;
+      if (expectedId == null) throw name + " recipe missing id";
+      var recipe = CastingShopRecipe.tooling(expectedId);
       // These allocation/axis choices belong to the casting, rather than the shop.
-      var rules:Array<Dynamic> = expected.featureRules;
+      var rules:Null<Array<Dynamic>> = expected.featureRules;
+      if (rules == null) throw name + " recipe missing featureRules";
       for (rule in recipe.featureRules) for (source in rules) if (rule.kind == source.kind
         && rule.opening == source.opening) {
         rule.priority = source.priority;
-        rule.preferredAxis = source.preferredAxis;
+        var preferredAxis:Null<materia.tooling.casting.CastingStrategies.WithdrawalAxis> = source.preferredAxis;
+        if (preferredAxis == null) throw name + " feature rule missing preferredAxis";
+        rule.preferredAxis = preferredAxis;
       }
-      recipe.coreWireAxis = expected.coreWireAxis;
+      var coreWireAxis:Null<materia.tooling.ToolingRecipe.CoreWireAxis> = expected.coreWireAxis;
+      if (coreWireAxis == null) throw name + " recipe missing coreWireAxis";
+      recipe.coreWireAxis = coreWireAxis;
       same(ToolingCodec.recipeRecord(ToolingCodec.copyRecipe(recipe)), expected, name + " recipe");
       if (name == "base") base = recipe;
     }
@@ -54,7 +61,8 @@ class ShopRecipeTests {
       10,
       "separate steel spacing minimum");
     var expectedCam:Dynamic = reference.cam;
-    var diameters:Array<Float> = reference.panelToolDiametersMm;
+    var diameters:Null<Array<Float>> = reference.panelToolDiametersMm;
+    if (diameters == null) throw "Shop reference missing panelToolDiametersMm";
     var panels = [for (index in 0...diameters.length) {
       var panel = PanelJoints.blank("shop-test-" + index, 100, 100, base.panel);
       panel.operations[0].toolDiameter = diameters[index];

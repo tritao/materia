@@ -58,7 +58,7 @@ class DesignInterfaceTests {
     check(true, "rotated nested pump passes");
     var screwReq = restored.designRequirements()[0];
     check(switch (screwReq) {
-      case FastenerJoint(id, s, t, through):
+      case FastenerJoint(_, s, t, through):
         s == "pump/clamp" && t.member == "pump/housing" && through[0].member == "pump/cover";
       case _:
         false;

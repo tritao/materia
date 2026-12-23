@@ -21,7 +21,9 @@ class HB4ConvergenceProbe {
   ]));
 
   static function sweepEventJson(event:Dynamic):JsonValue {
-    var phase:String = event.phase;
+    var rawPhase:Null<String> = event.phase;
+    if (rawPhase == null) throw "Missing sweep event phase";
+    var phase:String = rawPhase;
     if (phase == "start") return Object(JsonObject.of([
       new JsonField("phase", Text(phase)),
       new JsonField("level", Integer(Int64.ofInt(event.level))),
@@ -37,7 +39,9 @@ class HB4ConvergenceProbe {
       new JsonField("poses", Integer(Int64.ofInt(event.poses))),
       new JsonField("seconds", Number(event.seconds))
     ]));
-    var domains:Array<Dynamic> = event.domains;
+    var rawDomains:Null<Array<Dynamic>> = event.domains;
+    if (rawDomains == null) throw "Missing sweep event domains";
+    var domains:Array<Dynamic> = rawDomains;
     return Object(JsonObject.of([
       new JsonField("phase", Text(phase)),
       new JsonField("level", Integer(Int64.ofInt(event.level))),

@@ -194,7 +194,7 @@ class GeometricConnectorSmoke {
     for (index in [0, 5, 11]) {
       var edge = box.subshape(CadKit.ShapeKind.Edge, index);
       var fingerprint = cadkit.parametric.TopologyFingerprint.capture(edge);
-      var middle = edge.positionAt(0.5), start = edge.subshape(CadKit.ShapeKind.Vertex, 0), first = start.position();
+      var middle = edge.positionAt(0.5), start = edge.subshape(CadKit.ShapeKind.Vertex, 0);
       start.close();
       edge.close();
       check(fingerprint.midpoint && Math.abs(fingerprint.x - middle.get_x()) < 1e-9,

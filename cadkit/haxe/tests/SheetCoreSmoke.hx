@@ -83,16 +83,16 @@ class SheetCoreSmoke {
     near(cut.area(), 8 * Math.PI, "hole exact area");
     near(OutlineGeometry.contains(hole, new Vec2(4, 5)) ? 1 : 0, 1, "clockwise full-circle winding at seam height");
     failure("sheet.invalid-outline", () -> {
-      var value = region.withHole([Segment.arc(new Vec2(20, 5), 1, 0, -2 * Math.PI)]);
+      region.withHole([Segment.arc(new Vec2(20, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = region.withHole([Segment.arc(new Vec2(6.5, 5), 1, 0, -2 * Math.PI)]);
+      region.withHole([Segment.arc(new Vec2(6.5, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = cut.withHole([Segment.arc(new Vec2(4.5, 5), 1, 0, -2 * Math.PI)]);
+      cut.withHole([Segment.arc(new Vec2(4.5, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = cut.withHole([Segment.arc(new Vec2(4, 5), 0.5, 0, -2 * Math.PI)]);
+      cut.withHole([Segment.arc(new Vec2(4, 5), 0.5, 0, -2 * Math.PI)]);
     });
     var tangent = Segment.line(new Vec2(-1, 49.7), new Vec2(3, 49.7));
     var smallCircle = Segment.arc(new Vec2(1, 50), 0.3, 0, 2 * Math.PI);
@@ -103,11 +103,11 @@ class SheetCoreSmoke {
     var straightCut = straight.withHole([Segment.arc(new Vec2(5, 5), 2, 0, -2 * Math.PI)]);
     near(straightCut.area(), 100 - 4 * Math.PI, "line/arc region");
     failure("sheet.invalid-outline", () -> {
-      var value = straight.withHole([Segment.arc(new Vec2(9, 5), 2, 0, -2 * Math.PI)]);
+      straight.withHole([Segment.arc(new Vec2(9, 5), 2, 0, -2 * Math.PI)]);
     });
     // Positive area alone does not prove a simple boundary.
     failure("sheet.invalid-outline", () -> {
-      var value = WallOutline.polygon([
+      WallOutline.polygon([
         new Vec2(0, 0),
         new Vec2(10, 0),
         new Vec2(0, 8),
@@ -125,13 +125,13 @@ class SheetCoreSmoke {
     near(bb.maxY, 8, "arc bounds max y");
     near(bb.minZ, -1.5, "side B is negative Z");
     var snapshot = curved.evaluate(curved.flat());
-    var edit = curved.updateWall(w.id, WallOutline.rectangle(1, 1));
+    curved.updateWall(w.id, WallOutline.rectangle(1, 1));
     near(snapshot.bounds().maxY, 8, "evaluation keeps an immutable geometry snapshot");
     failure("sheet.invalid-outline", () -> {
-      var value = WallOutline.polygon([new Vec2(0, 0), new Vec2(0, 1), new Vec2(1, 0)]);
+      WallOutline.polygon([new Vec2(0, 0), new Vec2(0, 1), new Vec2(1, 0)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = new WallOutline([Segment.line(new Vec2(0, 0), new Vec2(1, 0))]);
+      new WallOutline([Segment.line(new Vec2(0, 0), new Vec2(1, 0))]);
     });
   }
   static function invariants(sheet:Sheet):Void {
@@ -191,8 +191,8 @@ class SheetCoreSmoke {
     var oldId = b.id;
     var edit = sheet.updateBend(b.id, b.angle * 0.75, b.radius * 1.2);
     near(edit.id, oldId, "bend id survives angle and radius edits");
-    var updated = sheet.evaluate(sheet.folded());
-    var restored = sheet.updateBend(b.id, b.angle, b.radius);
+    sheet.evaluate(sheet.folded());
+    sheet.updateBend(b.id, b.angle, b.radius);
     var again = sheet.evaluate(sheet.folded());
     for (w in sheet.walls()) frame(again.wall(w.id), folded.wall(w.id), "restored edit frame");
   }
@@ -223,7 +223,7 @@ class SheetCoreSmoke {
     near(regions.length, 2, "bend material may have connected patches joined by walls");
     near(regions[0].area() + regions[1].area(), allowance * 80, "split strip exact area");
     failure("sheet.cut-seam-mismatch", () -> {
-      var value = split.evaluate(split.flat());
+      split.evaluate(split.flat());
     });
     for (wallId in [original.wallA, original.wallB]) {
       var wall = split.wall(wallId);
@@ -236,7 +236,7 @@ class SheetCoreSmoke {
         new Vec2(x - 1, 60)
       ]);
       var outline = OutlineBoolean.subtract(wall.outline, tool, "cross-slot");
-      var changed = split.updateWallMaterial(wallId, outline);
+      split.updateWallMaterial(wallId, outline);
       near(BendSeam.intervals(outline, span, true).length, 2, "interrupted nominal seam intervals");
     }
     var flat = split.evaluate(split.flat());
@@ -245,71 +245,71 @@ class SheetCoreSmoke {
       SheetDemoParts.p1().evaluate(SheetDemoParts.p1().flat()).wall(original.wallB),
       "material cuts keep child transform");
     var copy = split.copy();
-    var removed = copy.cutBend(original.id, WallOutline.rectangle(allowance, 100), "remove-strip");
+    copy.cutBend(original.id, WallOutline.rectangle(allowance, 100), "remove-strip");
     failure("sheet.cut-seam-disconnected", () -> {
-      var value = copy.evaluate(copy.flat());
+      copy.evaluate(copy.flat());
     });
     near(split.bend(original.id).cutTools().length, 1, "copy isolates bend edits");
   }
   static function closure():Void {
     var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
-    var walls = [for (i in 0...4) sheetPart.wall(WallOutline.rectangle(10, 3))];
+    var walls = [for (_ in 0...4) sheetPart.wall(WallOutline.rectangle(10, 3))];
     var bends = [for (i in 0...4) sheetPart.bend(walls[i].id,
       new WallEdge(1),
       walls[(i + 1) % 4].id,
       new WallEdge(3),
       Math.PI / 2,
       1)];
-    var closed = sheet.evaluate(sheet.folded());
+    sheet.evaluate(sheet.folded());
     var changed = sheet.updateWall(walls[1].id, WallOutline.rectangle(11, 3));
     near(changed.id, walls[1].id, "wall identity survives outline edit");
     failure("sheet.closure-gap", () -> {
-      var value = sheet.evaluate(sheet.folded());
+      sheet.evaluate(sheet.folded());
     });
-    var restore = sheet.updateWall(walls[1].id, walls[1].outline);
-    var rip = sheet.rip(bends[3].id);
+    sheet.updateWall(walls[1].id, walls[1].outline);
+    sheet.rip(bends[3].id);
     var flat = sheet.evaluate(sheet.flat());
     near(flat.bend(bends[3].id).allowance, sheet.bendAllowance(bends[3]), "rip retains the bend strip's material");
     for (w in sheet.walls()) near(flat.wall(w.id).plane.origin.z, 0, "ripped ring unfolds");
     failure("sheet.already-ripped", () -> {
-      var value = sheet.rip(bends[3].id);
+      sheet.rip(bends[3].id);
     });
-    var second = sheet.rip(bends[1].id);
+    sheet.rip(bends[1].id);
     failure("sheet.disconnected", () -> {
-      var value = sheet.evaluate(sheet.flat());
+      sheet.evaluate(sheet.flat());
     });
   }
   static function diagnoses():Void {
     var sheet = SheetDemoParts.p1();
-    var extra = sheet.addWall(3, WallOutline.rectangle(5, 5));
+    sheet.addWall(3, WallOutline.rectangle(5, 5));
     failure("sheet.duplicate-wall-identity", () -> {
-      var value = sheet.addWall(3, WallOutline.rectangle(5, 5));
+      sheet.addWall(3, WallOutline.rectangle(5, 5));
     });
     failure("sheet.disconnected", () -> {
-      var value = sheet.evaluate(sheet.flat());
+      sheet.evaluate(sheet.flat());
     });
     failure("sheet.duplicate-bend-identity", () -> {
-      var value = sheet.addBend(1, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
+      sheet.addBend(1, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
     });
     failure("sheet.bend-edge-mismatch", () -> {
-      var value = sheet.addBend(2, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
+      sheet.addBend(2, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
     });
     var part = SheetDemoParts.p1();
     failure("sheet.bend-edge-in-use", () -> {
-      var value = part.addBend(2, 1, new WallEdge(1), 2, new WallEdge(3), 1, 1);
+      part.addBend(2, 1, new WallEdge(1), 2, new WallEdge(3), 1, 1);
     });
     failure("sheet.invalid-state", () -> {
-      var value = part.evaluate(new SheetState());
+      part.evaluate(new SheetState());
     });
     failure("sheet.angle-full-turn", () -> {
-      var value = part.evaluate(part.flat().set(1, -2 * Math.PI));
+      part.evaluate(part.flat().set(1, -2 * Math.PI));
     });
     failure("sheet.missing-bend", () -> {
-      var value = part.evaluate(part.flat().set(999, 0));
+      part.evaluate(part.flat().set(999, 0));
     });
     var previous = part.wall(2);
     failure("sheet.bend-edge-mismatch", () -> {
-      var value = part.updateWall(2, WallOutline.rectangle(10, 99));
+      part.updateWall(2, WallOutline.rectangle(10, 99));
     });
     near(part.wall(2).outline.area(), previous.outline.area(), "failed edit keeps graph");
     var hole = [Segment.arc(new Vec2(10, 10), 2, 0, -2 * Math.PI)];
@@ -317,15 +317,15 @@ class SheetCoreSmoke {
     near(cut.outline.area(), 5750 - 4 * Math.PI, "wall cut is graph data");
     near(cut.id, 1, "hole cut preserves wall identity");
     var absentPart = new SheetBuilder(new SheetMaterial("unknown", 1)), absent = absentPart.sheet;
-    var base = absentPart.wall(WallOutline.rectangle(2, 2));
+    absentPart.wall(WallOutline.rectangle(2, 2));
     failure("sheet.no-k-table", () -> {
-      var value = absent.evaluate(absent.flat());
+      absent.evaluate(absent.flat());
     });
-    var circularPart = new SheetBuilder(SheetDemoParts.materialA()), circular = circularPart.sheet;
+    var circularPart = new SheetBuilder(SheetDemoParts.materialA());
     var round = circularPart.wall(new WallOutline([Segment.arc(new Vec2(0, 0), 3, 0, 2 * Math.PI)]));
     var other = circularPart.wall(WallOutline.rectangle(4, 3));
     failure("sheet.bend-edge-mismatch", () -> {
-      var value = circularPart.bend(round.id, new WallEdge(0), other.id, new WallEdge(3), 1, 1);
+      circularPart.bend(round.id, new WallEdge(0), other.id, new WallEdge(3), 1, 1);
     });
   }
 }

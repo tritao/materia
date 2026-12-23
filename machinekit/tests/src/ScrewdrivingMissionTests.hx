@@ -37,7 +37,7 @@ class ScrewdrivingMissionTests {
     var cell = new ScrewdrivingCell(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
     var unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
-      var declared = cell.work.declareFastening(fastening.screw.member,
+      cell.work.declareFastening(fastening.screw.member,
         null,
         {minimum: 0.2, maximum: 1.0},
         {torqueNm: 9.9, source: "test:mission-joint-specification"});
@@ -95,7 +95,7 @@ class ScrewdrivingMissionTests {
       "Clearance diagnostics identify the exact blocked fastening");
     var refused = false;
     try {
-      var steps = blocked.require();
+      blocked.require();
     } catch (_:Exception) refused = true;
     check(refused, "An inaccessible mission cannot be required");
     var empty = ScrewdrivingMission.generate(new FasteningsResult([], new Diagnostics()), job);

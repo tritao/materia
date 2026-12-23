@@ -115,11 +115,11 @@ class SceneBlowFeedTests {
     if (capacity == null) throw "Blow feed lost capacity wire ID";
     capacity[1] = std.json.JsonValue.Text("2");
     rejects(() -> {
-      var value = SceneBlowFeeds.decode(envelope);
+      SceneBlowFeeds.decode(envelope);
     }, "Wire capacity cannot be a numeric string");
     capacity[1] = std.json.JsonValue.Number(4294967298.0);
     rejects(() -> {
-      var value = SceneBlowFeeds.decode(envelope);
+      SceneBlowFeeds.decode(envelope);
     }, "Wire capacity cannot wrap Int32");
     trace('Scene blow-feed wire tests passed ($checks checks)');
   }

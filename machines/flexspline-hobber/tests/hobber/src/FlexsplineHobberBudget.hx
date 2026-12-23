@@ -55,7 +55,9 @@ class FlexsplineHobberBudget {
     if (Math.abs(inputs.force.seconds - cam.cuttingSeconds) > 1e-6
       || inputs.force.teeth != s.teeth || inputs.force.moduleMm != s.module
       || inputs.force.faceWidthMm != s.faceWidth) throw "force history does not match reference CAM";
-    var sync:Array<Array<Float>> = inputs.sync, force:Array<Array<Float>> = inputs.radial;
+    var rawSync:Null<Array<Array<Float>>> = inputs.sync, rawForce:Null<Array<Array<Float>>> = inputs.radial;
+    if (rawSync == null || rawForce == null) throw "missing sync or radial history";
+    var sync:Array<Array<Float>> = rawSync, force:Array<Array<Float>> = rawForce;
     for (rows in [sync, force]) {
       if (rows.length < 2
         || rows[0][0] > 0 || rows[rows.length - 1][0] < cam.cuttingSeconds) throw "incomplete history";
@@ -74,9 +76,11 @@ class FlexsplineHobberBudget {
       210000,
       support.stiffness,
       "Assumed sleeve/contact estimate; supported rim checked; oil n=2 stiffness zero");
+    var syncBasis:Null<String> = inputs.syncBasis;
+    if (syncBasis == null) throw "missing syncBasis";
     var syncSource = HobbingErrorSource.measuredSync("HB7 electronic gearbox",
       t -> lookup(sync, 1, t),
-      inputs.syncBasis);
+      syncBasis);
     var sources = FlexsplineHobberErrors.sources(machine, t -> Math.max(0, lookup(force, 1, t)), wall, syncSource);
     var motion = new IdealHobbingJob(s, machine.hob.design, cam.rpm, path.revolutions, 0.5, path.zStart);
     var profile = s.profile(),

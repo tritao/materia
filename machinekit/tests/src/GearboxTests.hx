@@ -98,7 +98,7 @@ class GearboxTests {
       "Included and reconstructed bindings resolve prefixed gearbox members");
     var rejected = false;
     try {
-      var invalid = fixture("driver");
+      fixture("driver");
     } catch (_:Exception) rejected = true;
     check(rejected, "A driver cannot stand in for a gearbox member");
   }

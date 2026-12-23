@@ -214,7 +214,7 @@ class BenchMillGuideLoads {
           worst.set(study.axis, previous == null ? used : Math.max(previous, used));
           if (!overloadRejected) {
             try {
-              var unused = support.requireCapacity(wrench, 1, SAFETY_FACTOR);
+              support.requireCapacity(wrench, 1, SAFETY_FACTOR);
             } catch (error:Exception) overloadRejected = '$error'.indexOf("static capacity exceeded") >= 0;
           }
         }

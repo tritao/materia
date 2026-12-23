@@ -57,7 +57,7 @@ class SheetBlankSmoke {
       null,
       Math.PI / 4));
     var grained = grainedPart.sheet;
-    var wall = grainedPart.wall(WallOutline.rectangle(20, 10));
+    grainedPart.wall(WallOutline.rectangle(20, 10));
     var requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
     near(requirement.blankWidth, 30 / Math.sqrt(2), "arbitrary grain stock width");
     near(requirement.blankHeight, 30 / Math.sqrt(2), "arbitrary grain stock height");
@@ -82,7 +82,7 @@ class SheetBlankSmoke {
     var bad = order(" ");
     var refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), bad);
+      SheetBlank.requirement(FlatPattern.of(grained), bad);
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-order";
     }
@@ -99,14 +99,14 @@ class SheetBlankSmoke {
     };
     refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), tooLoose);
+      SheetBlank.requirement(FlatPattern.of(grained), tooLoose);
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-tolerance";
     }
     check(refused, "lower tolerance cannot consume nominal stock thickness");
     refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), order("empty-job", 0));
+      SheetBlank.requirement(FlatPattern.of(grained), order("empty-job", 0));
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-order";
     }

@@ -46,14 +46,14 @@ class CollisionMuJoCoTests {
     shape.contact = robotkit.model.CollisionShape.ShapeContact.PairsAndEnvironment;
     link.collisionShapes.push(shape);
     var description = new CollisionDescription();
-    var robot = RobotCollision.describe(description, model, new RobotCollisionOptions("posed"));
+    RobotCollision.describe(description, model, new RobotCollisionOptions("posed"));
     // Make these checked pairs in the query world, including the fixed robot root.
-    var boxes = [for (x in [1.0, 1.12]) {
+    for (x in [1.0, 1.12]) {
       var body = description.addBody("box", 1, false, Transform3.fromTranslation(x, 0.2, 0));
       description.addObject("box", body, Transform3.identity(), Box(0.02, 0.02, 0.02));
-    }];
+    }
     var world = new NativeCollisionWorld();
-    var build = description.build(world);
+    description.build(world);
     check(world.distances(0).length == 2, "coal signed distances apply the authored convex pose and inflation");
     check(world.colliding(0).length == 2, "convex collision queries agree with the inflated signed distances");
     var harness = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);

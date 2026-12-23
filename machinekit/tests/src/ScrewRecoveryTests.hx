@@ -445,15 +445,15 @@ class ScrewRecoveryTests {
     };
     var recover:ScrewdrivingRunner->Skill = (drive) -> new RecoverySkillFixture(drive, outputs);
     refuses(() -> {
-      var invalid = new DriveFastening("recovery-probe", attempt, recover, 0);
+      new DriveFastening("recovery-probe", attempt, recover, 0);
     });
     refuses(() -> {
-      var invalid = new DriveFastening("recovery-probe", attempt, recover, 3);
+      new DriveFastening("recovery-probe", attempt, recover, 3);
     });
     var execution = new DriveFastening("recovery-probe", attempt, recover, 1);
     execution.start();
     for (_ in 0...100) {
-      var status = execution.update(emptySnapshot(), 0.01);
+      execution.update(emptySnapshot(), 0.01);
     }
     check((switch (execution.status()) {
       case Succeeded: true;
@@ -496,18 +496,18 @@ class ScrewRecoveryTests {
       "Skipping final fabricates no torque, angle, installed body or third supply");
     var pending = new FasteningRunReport("recovery-probe", SnugPass);
     refuses(() -> {
-      var invalid = new processkit.skill.SkippedFinalFastening(pending);
+      new processkit.skill.SkippedFinalFastening(pending);
     });
     snug.stop("controller fault");
     refuses(() -> {
-      var invalid = new processkit.skill.SkippedFinalFastening(snug);
+      new processkit.skill.SkippedFinalFastening(snug);
     });
     var single = new FasteningRunReport("recovery-probe");
     single.record(0, "original", result);
     single.recovered();
     single.finish();
     refuses(() -> {
-      var invalid = new processkit.skill.SkippedFinalFastening(single);
+      new processkit.skill.SkippedFinalFastening(single);
     });
     println('Screw skipped final: $count checks passed');
   }
@@ -599,7 +599,7 @@ class ScrewRecoveryTests {
     });
     skill.start();
     for (_ in 0...100) {
-      var status = skill.update(emptySnapshot(), 0.01);
+      skill.update(emptySnapshot(), 0.01);
     }
     check((switch (skill.status()) {
       case Succeeded: true;
@@ -634,7 +634,7 @@ class ScrewRecoveryTests {
       return new AttemptSkillFixture(drive);
     });
     motionFault.start();
-    var motionStatus = motionFault.update(emptySnapshot(), 0.01);
+    motionFault.update(emptySnapshot(), 0.01);
     check(motionFault.report.fault == "Fastening \"recovery-probe\": Arm planner fault"
       && recoveries == 0 && motionFault.report.attempts.length == 0,
       "An arm fault stops the mission without inventing a result or attempting recovery");
@@ -645,8 +645,8 @@ class ScrewRecoveryTests {
       return {screw: "original", runner: drive, skill: new AttemptSkillFixture(drive)};
     }, (drive) -> new AttemptSkillFixture(drive));
     recoveryFault.start();
-    var failedAttempt = recoveryFault.update(emptySnapshot(), 0.01);
-    var failedRecovery = recoveryFault.update(emptySnapshot(), 0.01);
+    recoveryFault.update(emptySnapshot(), 0.01);
+    recoveryFault.update(emptySnapshot(), 0.01);
     var fault = recoveryFault.report.fault;
     check(fault != null && fault.indexOf("recovery:") == 0 && created == 1 && !recoveryFault.report.finished,
       "A recovery fault stops the mission before a replacement starts");
