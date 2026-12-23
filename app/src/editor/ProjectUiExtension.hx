@@ -36,9 +36,9 @@ class ProjectUiExtension {
   public final projectPath:String;
   #if !wasm
   final program:HaxeonLaunchPlan;
-  #end
   final command:String;
   final temporaryDirectory:std.fs.Path;
+  #end
   final actions:Array<Dynamic> = [];
   var response:Null<JsonObject> = null;
   var lastSelection:String = "";
@@ -81,7 +81,9 @@ class ProjectUiExtension {
     #end
   }
 
-  #if !wasm
+  #if wasm
+  function new(projectPath:String) this.projectPath = projectPath;
+  #else
   function new(projectPath:String, program:HaxeonLaunchPlan, command:String) {
     this.projectPath = projectPath;
     this.program = program;
@@ -94,7 +96,6 @@ class ProjectUiExtension {
       case Err(error): throw 'Could not create $temporaryDirectory: $error';
     }
   }
-
   #end
 
   public function action(id:String):Void {
@@ -174,10 +175,12 @@ class ProjectUiExtension {
   }
 
   public function dispose():Void {
+    #if !wasm
     switch Files.removeTree(temporaryDirectory) {
       case Ok(_):
       case Err(error): throw 'Could not remove $temporaryDirectory: $error';
     }
+    #end
   }
 
   function evaluate():Void {

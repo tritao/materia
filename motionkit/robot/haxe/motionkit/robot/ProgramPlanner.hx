@@ -5,7 +5,9 @@ import motionkit.trajectory.ExecutionPlan;
 import std.Int64;
 import std.thread.Condition;
 import std.thread.Mutex;
+#if !wasm
 import std.thread.Thread;
+#end
 
 private enum PlannedStep {
   Planned(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>);

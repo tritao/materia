@@ -139,7 +139,7 @@ class SimulatedCameras implements SimulationStepObserver {
     var at = pose(id);
     var view = new SceneView();
     scene.configureSensorView(view, application.livePoses());
-    if (std.process.Environment.variable("MATERIA_CAMERA_DUMP") != null) {
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CAMERA_DUMP") #end) != null) {
       var forward = new Quat(at.qx, at.qy, at.qz, at.qw).rotate(new Vec3(1, 0, 0));
       println('camera exposure ${camera.sequence}: pose=${[at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw]}, '
         + 'centre=${scene.pickRayWithView(view, at.x, at.y, at.z, forward.x, forward.y, forward.z)}');

@@ -48,7 +48,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
   }
 
   /** Immutable, content-addressed imports keep cancelling a replacement from overwriting the old source. */
-  public static function storeArtifact(name:String, content:Bytes):String {
+  public static function storeArtifact(name:Null<String>, content:Bytes):String {
     var file = std.fs.Path.of(pathFor(name)).name();
     var path = DIRECTORY + "/artifacts/" + PreparedProjectCache.hex(std.crypto.Sha256.digest(content)) + "/" + file;
     if (!MemoryFileSystem.exists(path)) store(path, content);

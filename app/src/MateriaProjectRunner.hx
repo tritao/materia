@@ -682,7 +682,8 @@ class MateriaProjectRunner {
   /** The haxeon command of the checkout's SDK (`haxeon/out/sdk`, which the native build makes), which builds projects. */
   public static function haxeonCommand():Path {
     var command = installationRoot().join("haxeon/out/sdk/bin/haxeon"
-      + (std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows ? ".exe" : ""));
+      + ((#if wasm false #else std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows #end)
+      ? ".exe" : ""));
     if (!isFile(command)) throw 'The checkout has no Haxeon SDK ($command); run haxeon/scripts/build-native.sh';
     return command;
   }

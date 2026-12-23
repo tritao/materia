@@ -2,7 +2,9 @@ package processkit;
 
 import std.thread.Mutex;
 import std.thread.Semaphore;
+#if !wasm
 import std.thread.Thread;
+#end
 import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldFault;

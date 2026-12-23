@@ -1,10 +1,13 @@
 package stockkit.ring;
 
 import std.thread.Condition;
+#if !wasm
 import std.thread.Thread;
+#end
 import stockkit.StockMesh;
 
-/** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. */
+/** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. In the browser,
+ * which has no worker thread, `refresh` contours before it returns. */
 class RingPreviewWorker implements std.Disposable {
   final source:RingStock;
   final condition = new Condition();
@@ -14,9 +17,13 @@ class RingPreviewWorker implements std.Disposable {
   var busy = false;
   var stopping = false;
   var stopped = false;
+  /** The worker's own stock. */
+  var display:Null<RingStock> = null;
   public function new(source:RingStock) {
     this.source = source;
+    #if !wasm
     Thread.spawn("RingPreviewWorker", work);
+    #end
   }
   public function refresh():Bool {
     condition.acquire();
@@ -35,10 +42,14 @@ class RingPreviewWorker implements std.Disposable {
       condition.release();
       throw e;
     }
+    #if wasm
+    try contour(snapshot) catch (e:Exception) fail(e);
+    #else
     condition.acquire();
     pending = snapshot;
     condition.broadcast();
     condition.release();
+    #end
     return true;
   }
   public function take():Null<StockMesh> {
@@ -58,13 +69,16 @@ class RingPreviewWorker implements std.Disposable {
     condition.acquire();
     stopping = true;
     condition.broadcast();
+    #if wasm
+    if (!stopped) finish();
+    #else
     while (!stopped) condition.wait();
+    #end
     condition.release();
   }
+  #if !wasm
   function work():Void {
-    var display:Null<RingStock> = null;
     try {
-      display = RingStock.annulus(source.grid);
       while (true) {
         condition.acquire();
         while (pending == null && !stopping) condition.wait();
@@ -72,29 +86,44 @@ class RingPreviewWorker implements std.Disposable {
         pending = null;
         var stop = stopping;
         condition.release();
-        if (snapshot == null) {
-          if (stop) break;
-          continue;
-        }
-        var mesh:StockMesh;
-        {
-          defer snapshot.dispose();
-          display.restore(snapshot);
-          mesh = display.contour();
-        }
-        condition.acquire();
-        result = mesh;
-        busy = false;
-        condition.broadcast();
-        condition.release();
+        if (snapshot != null) contour(snapshot);
         if (stop) break;
       }
     } catch (e:Exception) {
-      condition.acquire();
-      failure = '$e';
-      condition.release();
+      fail(e);
     }
-    if (display != null) display.dispose();
+    finish();
+  }
+  #end
+
+  /** Brings the worker's stock to `snapshot`, which it releases, and posts its mesh. */
+  function contour(snapshot:RingSnapshot):Void {
+    defer snapshot.dispose();
+    var shown = display;
+    if (shown == null) {
+      shown = RingStock.annulus(source.grid);
+      display = shown;
+    }
+    shown.restore(snapshot);
+    var mesh = shown.contour();
+    condition.acquire();
+    result = mesh;
+    busy = false;
+    condition.broadcast();
+    condition.release();
+  }
+
+  function fail(error:Exception):Void {
+    condition.acquire();
+    failure = '$error';
+    busy = false;
+    condition.broadcast();
+    condition.release();
+  }
+
+  function finish():Void {
+    var shown = display;
+    if (shown != null) shown.dispose();
     condition.acquire();
     if (pending != null) pending.dispose();
     pending = null;

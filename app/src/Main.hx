@@ -163,7 +163,7 @@ class Main {
   public static function clearLiveEditor():Void liveEditor = null;
 
   public static function main():Int {
-    var args = std.process.Environment.arguments();
+    var args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
       && arg != "--simulate"
       && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && arg.indexOf("--sketch-demo=") != 0
@@ -340,7 +340,8 @@ class Main {
     final launch = diagnostics;
     var host = new UiHostOptions();
     // Captures screenshot their window by title, so give each capture run a title no other window shares.
-    host.title = launch.captureDirectory == null ? "Materia" : "Materia capture " + std.process.Environment.id();
+    host.title = launch.captureDirectory == null
+      ? "Materia" : "Materia capture " + (#if wasm 0 #else std.process.Environment.id() #end);
     host.window.icons = MateriaIcon.create();
     host.width = launch.windowWidth;
     host.height = launch.windowHeight;
@@ -409,8 +410,8 @@ class Main {
       var robotHost = launch.robotHost;
       if (robotHost != null) {
         world = new RobotWorld();
-        var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
-        var token = std.process.Environment.variable("ROBOTKIT_TOKEN");
+        var identity = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_IDENTITY") #end;
+        var token = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_TOKEN") #end;
         var remote = new RemoteRobot("warehouse/forklift-17",
           new robotkit.auth.ClientCredentials(identity == null ? "" : identity, token == null ? "" : token));
         world.attach(remote);
@@ -606,7 +607,8 @@ private class ReferenceEditorLaunchOptions {
     for (arg in args) {
       if (arg.indexOf("--capture-dir=") == 0) directory = arg.substr(14);
       else if (arg == "--record") recordPath = "app/build/recordings/materia-"
-        + '${std.time.Clock.unixTime()}'.replace(".", "-") + "-" + std.process.Environment.id() + ".jsonl";
+        + '${std.time.Clock.unixTime()}'.replace(".",
+        "-") + "-" + (#if wasm 0 #else std.process.Environment.id() #end) + ".jsonl";
       else if (arg.indexOf("--record=") == 0) recordPath = arg.substr(9);
       else if (arg.indexOf("--frames=") == 0) {
         var parsed = (switch Int.parse(arg.substr(9).trim()) {

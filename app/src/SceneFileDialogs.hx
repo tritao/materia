@@ -192,7 +192,8 @@ class SceneFileDialogs {
       output.set(count++, value);
     }
     var path = output.sub(0, count).toString();
-    if (std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows && path.length > 2
+    if ((#if wasm false #else std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows #end)
+      && path.length > 2
       && path.charAt(2) == ":") path = path.substr(1);
     return path;
   }

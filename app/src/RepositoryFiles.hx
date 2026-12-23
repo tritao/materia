@@ -13,11 +13,13 @@ class RepositoryFiles {
 
   /** The repository root, or null when the program runs outside a checkout (an installed build). */
   public static function root():Null<String> {
+    #if !wasm
     if (found == null) found =
       search(({var _p = std.fs.Path
       .of(std.fs.Files.canonical(std.process.Environment.programPath().toString()).unwrap().toString()).parent();
     _p == null ? "" : _p.toString();
     }));
+    #end
     if (found == null) found =
       search(std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString());
     return found;

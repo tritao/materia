@@ -137,6 +137,10 @@ class ProjectArtifactLoader {
       var geometryKey = "materia.artifact-part/1:" + artifactHash + ":" + component.id;
       var patterns = patternsByDefinition.get(component.id);
       if (patterns != null) {
+        #if wasm
+        // The browser's host has no VisionKit to draw a marker with (app/web/README.md).
+        println('Materia project: "${component.id}" is shown without its printed pattern, which needs the desktop editor');
+        #else
         var printed = PrintedPatternTextures.build(component, patterns);
         geometry.addStream(NativeKitScene.NksceneVertexSemantic.Texcoord0,
           NativeKitScene.NksceneVertexFormat.Float32x2,
@@ -144,6 +148,7 @@ class ProjectArtifactLoader {
           component.vertexCount,
           8);
         patternTexturesBySnapshot.set(geometryKey, printed.texture);
+        #end
       }
       geometryBySnapshot.set(geometryKey, geometry);
       boundsByDefinition.set(component.id, {minimum: minimum, maximum: maximum});

@@ -54,7 +54,7 @@ class RrtConnect implements MotionPlanner {
     var began = std.time.Clock.unixTime();
     checkSeconds = 0.0;
     edgeChecks = 0;
-    profile = std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1";
+    profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1";
     profileBegan = began;
     lastReport = began;
     iterations = 0;

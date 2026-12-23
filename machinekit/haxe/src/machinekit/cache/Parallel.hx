@@ -2,7 +2,9 @@ package machinekit.cache;
 
 import std.thread.Mutex;
 import std.thread.Semaphore;
+#if !wasm
 import std.thread.Thread;
+#end
 
 /**
  * Independent build steps run side by side on a few worker threads, with results that do not depend on the scheduling:
@@ -26,6 +28,9 @@ class Parallel {
 
   /** The workers a step may use (1: serial). */
   public static function threads():Int {
+    #if wasm
+    return 1;
+    #else
     threadLock.acquire();
     if (threadCount == 0) {
       var configured = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
@@ -38,6 +43,7 @@ class Parallel {
     var result = threadCount;
     threadLock.release();
     return result;
+    #end
   }
 
   /** Overrides `MACHINEKIT_THREADS` for the rest of the process (tests compare serial and parallel runs). */
@@ -81,6 +87,10 @@ class Parallel {
       errors.push(null);
       failed.push(false);
     }
+    #if wasm
+    for (index in 0...tasks.length) results[index] = tasks[index]();
+    return cast results;
+    #else
     var extra = claim(tasks.length - 1);
     if (extra == 0) {
       for (index in 0...tasks.length) results[index] = tasks[index]();
@@ -114,6 +124,7 @@ class Parallel {
       if (err != null) throw err;
     }
     return (cast results:Array<T>);
+    #end
   }
 
   /** Up to `wanted` helper threads, within the cap: how many were granted. */

@@ -3,7 +3,9 @@ package processkit.screwdriving;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
 import std.thread.Mutex;
 import std.thread.Semaphore;
+#if !wasm
 import std.thread.Thread;
+#end
 
 private enum ScrewdriverRequest {
   Program(slot:Int);

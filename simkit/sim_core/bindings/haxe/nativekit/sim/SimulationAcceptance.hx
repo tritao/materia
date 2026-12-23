@@ -5,19 +5,13 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.thread.Mutex;
-#if !wasm
 import std.thread.ThreadLocal;
-#end
 
 /** Harness boundary for a declared acceptance case. `Model` means model/data only:
  * constructing a simulation is then an error. Mixed cases may explicitly retain
  * Test comparisons, but those observations never satisfy engineering minima. */
 class SimulationAcceptance {
-  #if wasm
-  static var currentValue:Null<SimulationAcceptance> = null;
-  #else
   static final current = new ThreadLocal<SimulationAcceptance>();
-  #end
   final parent:Null<SimulationAcceptance>;
   final name:String;
   final minimum:Null<SimulationFidelity>;
@@ -26,19 +20,11 @@ class SimulationAcceptance {
   final observationsLock = new Mutex();
 
   static function getCurrent():Null<SimulationAcceptance> {
-    #if wasm
-    return currentValue;
-    #else
     return current.value;
-    #end
   }
 
   static function setCurrent(value:Null<SimulationAcceptance>):Void {
-    #if wasm
-    currentValue = value;
-    #else
     current.value = value;
-    #end
   }
 
   function new(name:String, requirement:SimulationRequirement, parent:Null<SimulationAcceptance>) {

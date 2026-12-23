@@ -211,7 +211,7 @@ class ProgramJointMoves {
     }]);
     var began = std.time.Clock.unixTime();
     var trajectory = timing.blended(path, space);
-    if (std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1")
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
       println("JOINT_MOTION_FLY_BY " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(first))),
         new std.json.JsonField("lastOp", std.json.JsonValue.Integer(Int64.ofInt(last))),
@@ -224,7 +224,8 @@ class ProgramJointMoves {
 
   /** Opt-in route diagnostics use the same profiling switch as Cartesian compilation. */
   public static function profileJointRoute(index:Int, plan:motionkit.planner.MotionPlan):Void {
-    if (std.process.Environment.variable("PROCESS_PATH_PROFILE") != "1") return;
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) != "1")
+      return;
     println("JOINT_MOTION_ROUTE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
       new std.json.JsonField("found", std.json.JsonValue.Bool(plan.found())),
