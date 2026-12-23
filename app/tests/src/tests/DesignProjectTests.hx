@@ -532,9 +532,13 @@ class DesignProjectTests {
     editor.switchTab(0);
     editor.submit(new LayoutFrame(1320, 900));
     check(editor.session == first && first.scene.records().length == 2, "Regenerated tab unavailable");
+    editor.openProjectLink(project, project.links[1]);
+    check(editor.session == active, "Part tab not reused");
+    AssemblyViewTests.sharedPartEdit(editor, first, active, path);
   }
 
   public static function run():Void {
+    AssemblyViewTests.run();
     linkedParts();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();

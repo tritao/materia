@@ -567,16 +567,35 @@ class RecipeDocument {
   }
 
   /** Caller owns the export. No changes to it flow back into the HXD source. */
-  public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document, String> {
+  public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document, String>
+    return switch export(false, issues) {
+      case Ok(result): Ok(result.cad);
+      case Err(reason): Err(reason);
+    };
+
+  /** `project` plus a read-only view of an `assembly` root. Component-only documents have none. */
+  public function projectAssembly(?issues:Array<ComponentDiagnostic>):Result<{
+    cad:cadkit.parametric.Document,
+    assembly:Null<AssemblyView>
+  }, String> return export(true, issues);
+
+  function export(publish:Bool, issues:Null<Array<ComponentDiagnostic>>):Result<{
+    cad:cadkit.parametric.Document,
+    assembly:Null<AssemblyView>
+  }, String> {
     if (!binding.mixed && MachineKitRecipes.typeOrNull(binding.recipe.id) != binding.recipe)
       return Err(report(issues,
         new ComponentDiagnostic("recipe.registration", "", "Projection requires a registered recipe")));
     final cad = new cadkit.parametric.Document();
     try {
-      if (hasAssembly()) RecipeAssembly.write(cad, takeAssembly());
-      else projectParts(cad);
+      var view:Null<AssemblyView> = null;
+      if (hasAssembly()) {
+        final assembly = takeAssembly();
+        RecipeAssembly.write(cad, assembly);
+        if (publish && document.roots[0].kind == "assembly") view = AssemblyView.publish(this, assembly, cad);
+      } else projectParts(cad);
       cad.clearHistory();
-      return Ok(cad);
+      return Ok({cad: cad, assembly: view});
     } catch (failure:RecipeFailure) {
       cad.close();
       return Err(report(issues, failure.issue));

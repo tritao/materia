@@ -5,6 +5,7 @@ import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
+import machinekit.authoring.AssemblyView;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
@@ -65,12 +66,15 @@ class RecipeProject {
 @:allow(app.RecipeProject)
 class RecipeProjection {
   public final source:RecipeDocument;
+  /** ProjectKit view of this revision. Null for a components-only document. */
+  public final assembly:Null<AssemblyView>;
   final cad:Document;
   final instances:Map<String, InstanceElement> = [];
   final bom:Bom;
 
-  function new(source:RecipeDocument, cad:Document) {
+  function new(source:RecipeDocument, cad:Document, assembly:Null<AssemblyView>) {
     this.source = source;
+    this.assembly = assembly;
     this.cad = cad;
     for (element in cad.allElements()) if (element.kind == "instance") {
       final instance:InstanceElement = cast element;
@@ -86,12 +90,13 @@ class RecipeProjection {
 
   static function prepare(source:RecipeDocument,
       validate:Null<RecipeProjection->Result<Void, String>>):RecipeProjection {
-    final cad = switch source.project() {
+    final built = switch source.projectAssembly() {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
     };
+    final cad = built.cad;
     try {
-      final view = new RecipeProjection(source, cad);
+      final view = new RecipeProjection(source, cad, built.assembly);
       if (validate != null) switch validate(view) {
         case Err(reason): throw new Exception(reason);
         case Ok():
@@ -106,6 +111,12 @@ class RecipeProjection {
   function instance(id:String):InstanceElement {
     if (isClosed()) throw new Exception("Recipe projection closed");
     return instances.get(id) ?? throw new Exception("Unknown occurrence " + id);
+  }
+
+  /** The borrowed CAD instance of an occurrence in `assembly`, valid as long as this revision. Do not edit it. */
+  public function occurrenceInstance(path:String):InstanceElement {
+    final published = assembly ?? throw new Exception("No assembly view");
+    return instance(published.occurrence(path).occurrenceId);
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();

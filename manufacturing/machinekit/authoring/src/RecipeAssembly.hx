@@ -24,8 +24,8 @@ class RecipeAssembly {
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
   var drivers:Array<AxisDriver> = [];
-  final machine = new MachineAssembly();
-  final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
+  internal final machine = new MachineAssembly();
+  internal final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
 
   function new() {}
 

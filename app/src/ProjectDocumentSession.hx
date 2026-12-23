@@ -261,6 +261,14 @@ class ProjectDocumentSession implements Observable {
 
   var savedAssembly:Null<String>;
 
+  /** Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project. */
+  public function mechanicalDocumentId():Null<String> {
+    final project = designProject;
+    if (mechanical == null || project == null || path == null) return null;
+    for (link in project.links) if (project.location(link) == path) return link.id;
+    return null;
+  }
+
   public function canSaveAssembly():Bool return mechanical != null && mechanical.current.source.hasLinkedParts()
     && designProject != null && path != null;
 
