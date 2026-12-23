@@ -116,7 +116,7 @@ class MotorPlate extends MachineComponent {
   /** The largest metric screw size a drilled flange's holes clear. */
   static function throughSize(flange:MotorFlange):String {
     var best:Null<String> = null, bestDiameter = 0.0;
-    for (size in SocketHeadCapScrew.catalog().designations()) {
+    for (size in SocketHeadCapScrew.catalog().designations().copy()) {
       var spec = SocketHeadCapScrew.catalog().get(size);
       if (spec.clearanceMedium <= flange.holeDiameter && spec.diameter > bestDiameter) {
         best = size;
@@ -129,7 +129,7 @@ class MotorPlate extends MachineComponent {
 
   /** The motors a saved plate can name: NEMA stepper variants and Leadshine servos. */
   static function motorModels():Array<String> return NemaStepper.variantCatalog().designations()
-    .concat(LeadshineServo.catalog().designations());
+    .concat(LeadshineServo.catalog().designations().copy());
 
   static function namedMotor(model:String):MachineComponent return LeadshineServo.catalog().exists(model)
     ? LeadshineServo.model(model) : NemaStepper.model(model);

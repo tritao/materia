@@ -5,6 +5,7 @@ import machinekit.component.Bom;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import pickingstation.StorageRack.StoragePosition;
+import std.collections.ReadonlyArray;
 
 /** One rack plus one adjacent operator bench, derived from station parameters. */
 class PickingStation {
@@ -21,7 +22,7 @@ class PickingStation {
     benchX = this.config.rackWidth / 2 + this.config.benchWidth / 2 + 180;
   }
 
-  public function storagePositions():Array<StoragePosition> return rack.positions();
+  public function storagePositions():ReadonlyArray<StoragePosition> return rack.positions();
 
   public function instances():Array<StationInstance> {
     var result = rack.instances();

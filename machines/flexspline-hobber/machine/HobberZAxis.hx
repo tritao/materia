@@ -11,6 +11,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import std.collections.ReadonlyArray;
 
 class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverMembers {
   public final zBellows:Array<machinekit.cover.WayCover>= [];
@@ -139,7 +140,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
         new AssemblyVector(0.0, 0, 1));
     }
   }
-  public function axisDirection(id:String):Array<Float> {
+  public function axisDirection(id:String):ReadonlyArray<Float> {
     if (id != "Z") throw "Unknown cover axis: " + id;
     return [0.0, 0, 1];
   }

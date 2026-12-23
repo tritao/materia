@@ -2,6 +2,7 @@ package machinekit.component;
 
 import machinekit.assembly.Diagnostics.Diagnostic;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /**
  * Value comparisons for plain records and arrays. Records and arrays are reference types, so
@@ -18,14 +19,14 @@ class Same {
   public static function frame(a:AssemblyFrame, b:AssemblyFrame):Bool return a.x == b.x && a.y == b.y && a.z == b.z
     && a.qx == b.qx && a.qy == b.qy && a.qz == b.qz && a.qw == b.qw;
 
-  public static function connectors(a:Array<Connector>, b:Array<Connector>):Bool {
+  public static function connectors(a:ReadonlyArray<Connector>, b:ReadonlyArray<Connector>):Bool {
     if (a.length != b.length) return false;
     for (i in 0...a.length) if (a[i].name != b[i].name || a[i].role != b[i].role
       || !frame(a[i].frame, b[i].frame)) return false;
     return true;
   }
 
-  public static function ports(a:Array<ComponentPort>, b:Array<ComponentPort>):Bool {
+  public static function ports(a:ReadonlyArray<ComponentPort>, b:ReadonlyArray<ComponentPort>):Bool {
     if (a.length != b.length) return false;
     for (i in 0...a.length) if (a[i].name != b[i].name || a[i].kind != b[i].kind || a[i].role != b[i].role
       || a[i].iface != b[i].iface || a[i].required != b[i].required || a[i].connector != b[i].connector) return false;

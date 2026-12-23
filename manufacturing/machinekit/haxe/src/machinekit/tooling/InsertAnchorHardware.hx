@@ -314,7 +314,7 @@ class InsertAnchorHardware {
 
   static function availableSizes():Array<String> {
     var catalog = HexFlangeBolt.catalog();
-    var sizes = catalog.designations();
+    var sizes = catalog.designations().copy();
     sizes.sort((a, b) -> std.Comparison.compare(catalog.get(a).diameter, catalog.get(b).diameter));
     return sizes;
   }

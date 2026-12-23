@@ -6,6 +6,7 @@ import machinekit.pressbrake.ToolProfilePoint;
 import machinekit.pressbrake.ToolProfilePolygon;
 import machinekit.pressbrake.ToolProfilePrism;
 import machinekit.pressbrake.ToolingCatalogue;
+import std.collections.ReadonlyArray;
 
 /** Sections retain the empty relief when decomposed for collision queries. */
 class ToolProfileTests {
@@ -26,8 +27,6 @@ class ToolProfileTests {
       var section = new ToolProfilePolygon(input);
       if (Math.abs(section.area - 7) > 1e-9) throw "Relieved section area";
       input.pop();
-      var borrowed = section.points();
-      borrowed.pop();
       if (section.points().length != 6) throw "Section owns its outline";
       var sum = 0.0;
       var pieces = section.convexPieces();
@@ -244,7 +243,7 @@ class ToolProfileTests {
     trace("Tool profile tests passed");
   }
 
-  static function inside(points:Array<ToolProfilePoint>, p:ToolProfilePoint):Bool {
+  static function inside(points:ReadonlyArray<ToolProfilePoint>, p:ToolProfilePoint):Bool {
     var contained = false;
     for (i in 0...points.length) {
       var a = points[i], b = points[(i + 1) % points.length];

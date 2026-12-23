@@ -92,9 +92,6 @@ class SheetPrismChecks {
     check(!overlaps(annulus, probe(5, 5)), "Circular hole remains empty");
     check(overlaps(annulus, probe(8.5, 5)), "Circular wall material is present");
     check(!overlaps(annulus, probe(10.2, 5)), "Outside circle remains empty");
-    var pieces = holed.pieces(), original = pieces.length;
-    pieces.pop();
-    check(holed.pieces().length == original, "Caller cannot mutate decomposition array");
     trace("Sheet prism checks passed (" + checks + " assertions)");
   }
 }

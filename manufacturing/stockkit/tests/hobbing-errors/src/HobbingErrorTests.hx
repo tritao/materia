@@ -441,8 +441,8 @@ class HobbingErrorTests {
       0.02,
       "eccentric pitch first harmonic");
     var budget = new ErrorBudget([
-      {id: "mandrel", part: "mandrel", basis: "test eccentricity"},
-      {id: "lead", part: "test support", basis: "test twist"}
+      new BudgetSource(id: "mandrel", part: "mandrel", basis: "test eccentricity"),
+      new BudgetSource(id: "lead", part: "test support", basis: "test twist")
     ], ids -> {
       return GearMeasurement.fromRings(new SyntheticGearRings(spec,
         control,
@@ -458,8 +458,8 @@ class HobbingErrorTests {
     check(budget.dominant.get("Fr") == "mandrel", "budget names dominant part");
     check(budget.report().indexOf("test eccentricity") >= 0, "report retains assumptions");
     var nonlinear = new ErrorBudget([
-      {id: "a", part: "fixture", basis: "test"},
-      {id: "b", part: "fixture", basis: "test"}
+      new BudgetSource(id: "a", part: "fixture", basis: "test"),
+      new BudgetSource(id: "b", part: "fixture", basis: "test")
     ], ids -> {
       var twist = ids.length + (ids.length == 2 ? 3 : 0);
       return GearMeasurement.fromRings(new SyntheticGearRings(spec, control, 0, 0, twist, 65, 65), spec, inspection);

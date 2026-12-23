@@ -6615,18 +6615,25 @@
     },
     {
      "name": "SheetPoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float)"
       }
      ]
     },

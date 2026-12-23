@@ -32,7 +32,7 @@ class MillSpindleDrivePart extends MachineComponent {
   public static function parameters(role:String = "carrier"):Array<ComponentParameter> return [
     P.choice("role", [role], role),
     P.choice("motor",
-      ["ASSUMED-BT30-MOTOR-2200W"].concat(LeadshineServo.catalog().designations()),
+      ["ASSUMED-BT30-MOTOR-2200W"].concat(LeadshineServo.catalog().designations().copy()),
       "ELM2M-2900LD180FT-H"),
     P.count("motorTeeth", 96),
     P.count("spindleTeeth", 18),

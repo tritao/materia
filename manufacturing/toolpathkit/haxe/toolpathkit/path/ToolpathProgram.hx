@@ -1,5 +1,6 @@
 package toolpathkit.path;
 
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.WireOps.WireFinding;
 import toolpathkit.setup.Setup;
@@ -13,7 +14,7 @@ class ToolpathProgram {
   /** Nonfatal wire geometry findings, including stationary-side pivots. */
   public final wireFindings:Array<WireFinding>;
 
-  public function new(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>) {
+  public function new(ops:ReadonlyArray<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>) {
     if (ops == null || tools == null
       || setups == null || setups.length == 0) throw "toolpath program needs operations, tools and setups";
     var ids = new Map<String, Bool>();

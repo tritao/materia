@@ -250,7 +250,7 @@ class CastingFillAnalysis {
       coreIds.set(core.id, true);
       var context = new CastingFillGeometry(core.id, core.part);
       geometries.push(context);
-      outputs = outputs.concat(context.criticalHeights());
+      for (height in context.criticalHeights()) outputs.push(height);
       coreGeometries.push({id: core.id, geometry: context});
     }
     for (height in settings.extraLevels) {
@@ -334,7 +334,7 @@ class CastingFillAnalysis {
       sourceFingerprint: settings.sourceFingerprint,
       processFingerprint: settings.processFingerprint,
       model: Brep,
-      criticalHeightsMm: critical,
+      criticalHeightsMm: critical.copy(),
       totalMixVolumeMm3: fluid.volume(),
       geometricResinVolumeMm3: source.volume(),
       openFillAreaMm2: openArea,

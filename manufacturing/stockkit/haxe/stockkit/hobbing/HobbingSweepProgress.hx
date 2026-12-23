@@ -1,13 +1,13 @@
 package stockkit.hobbing;
 
 /** How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not. */
-typedef HobbingDomainChange = {
-  var domain:Int;
-  var maxArcChangeMm:Float;
-  var radialIndex:Int;
-  var axialIndex:Int;
-  var radiusMm:Null<Float>;
-  var zMm:Null<Float>;
+struct HobbingDomainChange {
+  public final domain:Int;
+  public final maxArcChangeMm:Float;
+  public final radialIndex:Int;
+  public final axialIndex:Int;
+  public final radiusMm:Null<Float>;
+  public final zMm:Null<Float>;
 }
 
 /** What `HobbingSweep.cutMany` reports while it refines; `seconds` counts from the start of the refinement `level`. */

@@ -145,9 +145,6 @@ class PressCollisionGeometryChecks {
     check(minimum(member(moving, "fingerLeft"), 2) == minimum(member(initial, "fingerLeft"), 2) + 20,
       "Finger R lifts physical envelope");
     check(minimum(member(moving, "fingerRight"), 0) == 20, "Manual lateral finger setup is retained");
-    var copies = moving[0].pieces();
-    copies.pop();
-    check(moving[0].pieces().length == 1, "Body owns its piece array");
     refusal(() -> {
       PressCollisionGeometry.tools(geometry, 101);
     });

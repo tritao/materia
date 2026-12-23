@@ -16,6 +16,7 @@ import robotkit.model.Frame;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 private typedef CabinetProofSpace = {
   revision:Int, screw:Null<String>, world:NativeCollisionWorld, space:ManipulatorPlannerSpace,
@@ -157,7 +158,7 @@ class CabinetPathPlanner {
     revision++;
   }
   /** Canonical execution of a short certified contact/feed chord. */
-  public function processCoordinates(q:Array<Float>, dt:Float, screw:String):Void {
+  public function processCoordinates(q:ReadonlyArray<Float>, dt:Float, screw:String):Void {
     if (!bounded(q) || !Math.isFinite(dt) || dt <= 0) throw "Invalid kinematic process sample";
     if (!certify(coordinates(), q, screw)) throw 'Process path refused: $failure';
     acceptCoordinates(q, dt);
@@ -228,7 +229,7 @@ class CabinetPathPlanner {
     for (seed in seeds) {
       robot.setCoordinates(seed);
       if (!robot.solveFlange(sourcePose(target))) continue;
-      var candidate = robot.coordinates(), actual = metricFrame(robot.flange());
+      var candidate = robot.coordinates().copy(), actual = metricFrame(robot.flange());
       if (actual.translation().sub(target.translation()).norm() > 0.000005
         || actual.rotation().angularDistance(target.rotation()) > 0.00005)
         throw "Cabinet IK endpoint failed independent CAD flange acceptance";
@@ -305,7 +306,7 @@ class CabinetPathPlanner {
     }, speeds, 0.1, accelerations, routing);
   }
 
-  function acceptCoordinates(q:Array<Float>, dt:Float):Void {
+  function acceptCoordinates(q:ReadonlyArray<Float>, dt:Float):Void {
     for (i in 0...6) state.setJoint('arm/j${i+1}', q[i]);
     var local = carriedLocal, id = carriedId;
     if (local != null && id != null) {
@@ -391,9 +392,11 @@ class CabinetPathPlanner {
     revision++;
   }
 
-  public function certify(from:Array<Float>, to:Array<Float>, ?activeScrew:String):Bool return certifyRefined(from, to,
+  public function certify(from:ReadonlyArray<Float>, to:ReadonlyArray<Float>,
+      ?activeScrew:String):Bool return certifyRefined(from, to,
     activeScrew, 0);
-  function certifyRefined(from:Array<Float>, to:Array<Float>, activeScrew:Null<String>, attempt:Int):Bool {
+  function certifyRefined(from:ReadonlyArray<Float>, to:ReadonlyArray<Float>, activeScrew:Null<String>,
+      attempt:Int):Bool {
     if (from == null || to == null || from.length != 6
       || to.length != 6) throw "Cabinet path needs six arm coordinates at each end";
     if (!bounded(from) || !bounded(to)) {
@@ -514,7 +517,7 @@ class CabinetPathPlanner {
       querySpace = null;
     }
   }
-  function collisionSpace(from:Array<Float>, activeScrew:Null<String>):CabinetProofSpace {
+  function collisionSpace(from:ReadonlyArray<Float>, activeScrew:Null<String>):CabinetProofSpace {
     var current = querySpace;
     if (current != null && current.revision == revision && current.screw == activeScrew) return current;
     closeCollisionSpace();
@@ -522,7 +525,7 @@ class CabinetPathPlanner {
     var held = carried;
     var source = held == null ? snapshot : held;
     var observe = observations;
-    if (observe != null) source = observe(source, from);
+    if (observe != null) source = observe(source, from.copy());
     source = CabinetCollisionProxies.snapshot(source, precise, exactGeometry);
     var scene = source.describe(arm, reference, 0.001);
     for (pair in converted.jointInterfaces) for (a in scene.contacts([pair.first]))
@@ -570,12 +573,12 @@ class CabinetPathPlanner {
     }
   }
 
-  static function sameCoordinates(a:Array<Float>, b:Array<Float>):Bool {
+  static function sameCoordinates(a:ReadonlyArray<Float>, b:ReadonlyArray<Float>):Bool {
     for (i in 0...6) if (a[i] != b[i]) return false;
     return true;
   }
 
-  function bounded(q:Array<Float>):Bool {
+  function bounded(q:ReadonlyArray<Float>):Bool {
     if (q == null || q.length != 6) return false;
     for (i in 0...6) {
       var value = q[i] - initial[i], limit = arm.group.limitsOf(i);

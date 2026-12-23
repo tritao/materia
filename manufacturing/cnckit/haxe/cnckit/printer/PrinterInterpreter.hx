@@ -9,6 +9,7 @@ import cnckit.parse.CncBlock;
 import cnckit.parse.CncComment;
 import cnckit.parse.CncWord;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
@@ -74,7 +75,7 @@ class PrinterInterpreter {
     layerHeight = settings.defaultLayerHeight;
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<ToolpathOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp> {
     ops = [];
     diagnostics = [];
     x = start.x;
@@ -89,7 +90,7 @@ class PrinterInterpreter {
       }
     }
     flushMarkers(z);
-    return ops.copy();
+    return ops;
   }
 
   function process(block:CncBlock):Void {

@@ -1,4 +1,5 @@
 import CadKit;
+import camkit.CamWaterline.CamWaterlineTool;
 import DrillTapProcessPlan.PlannedOperation;
 import DrillTapTooling.DrillTapCutter;
 import DrillTapTooling.DrillTapTool;
@@ -253,11 +254,9 @@ class DrillTapHousingProgram {
           var stock = moved(tabs ? ReferenceHousing.tabs(l.tooling.get("T03").diameter / 2) : ReferenceHousing.stock(),
             frame);
           var top = PosedParts.boxOf(stock).maxZ,
-            waterlineTool = {
-              radius: spec.diameter / 2,
+            waterlineTool = new CamWaterlineTool(radius: spec.diameter / 2,
               stickout: spec.stickout,
-              holderRadius: spec.holderDiameter / 2
-            };
+              holderRadius: spec.holderDiameter / 2);
           // Down to the deepest tip this tool has at this index (contours to the A plane), the rougher as deep as the
           // finisher after it; tabs to the last stock outside the part.
           var finisher = l.tooling.get("T03"), bottom = Math.POSITIVE_INFINITY;

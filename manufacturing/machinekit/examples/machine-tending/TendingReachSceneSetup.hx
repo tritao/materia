@@ -146,10 +146,8 @@ class TendingReachSceneSetup {
     for (part in millPhysical.parts) if (part.id == "mill/stock") stockHull = part.collisionHull;
     if (stockHull == null) throw "Reach study needs the stock's physical collision hull";
     var grasp = Grasp.find([
-      for (face in stockFaces) {
-        origin: new Vec3(face.origin.x, face.origin.y, face.origin.z),
-        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z)
-      }
+      for (face in stockFaces) new GraspPlane(origin: new Vec3(face.origin.x, face.origin.y, face.origin.z),
+        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z))
     ], [
       for (i in 0...(stockHull.length / 3).toInt()) new Vec3(stockHull[3 * i],
         stockHull[3 * i + 1],

@@ -477,9 +477,8 @@ class FlexsplineHobberBudget {
       runCut(mode == "baseline" ? [] : mode == "combined" ? [for (source in sources) source.id] : [mode]);
       return;
     }
-    var budget = new ErrorBudget([for (source in sources) {
-      id: source.id, part: source.part, basis: source.basis
-    }], runCut);
+    var budget = new ErrorBudget([for (source in sources) new BudgetSource(id: source.id, part: source.part,
+      basis: source.basis)], runCut);
     std.fs.Files.writeText(output + "/budget.txt", budget.report()).unwrap();
     var dominant = std.json.JsonValue.Object(std.json.JsonObject.of([for (k in budget.dominant.keys())
       new std.json.JsonField(k, materia.project.CanonicalJson.toJsonValue(budget.dominant.get(k)))]));

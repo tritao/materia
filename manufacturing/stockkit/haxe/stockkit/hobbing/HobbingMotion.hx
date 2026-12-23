@@ -1,5 +1,7 @@
 package stockkit.hobbing;
 
+import std.collections.ReadonlyArray;
+
 /** Linear interpolation of measured/controller axis samples, without coupling C
     rigidly to B. Gash events can therefore use measured master phase while C keeps
     its independent actual following error. */
@@ -11,7 +13,7 @@ class HobbingMotion {
     for (i in 1...frames.length) if (frames[i].time
       <= frames[i - 1].time) throw "controller sample times must increase";
   }
-  public function samples():Array<HobbingKeyframe> return frames.copy();
+  public function samples():ReadonlyArray<HobbingKeyframe> return frames;
   public function times():Array<Float> return [for (f in frames) f.time];
   public function at(time:Float):HobbingAxes {
     if (!Math.isFinite(time)

@@ -35,11 +35,11 @@ typedef JunctionThicknessReport = {
   var faces:Array<ThicknessFace>;
 }
 
-private typedef SearchCell = {
-  var box:MoldBox;
-  var radius:Float;
-  var upper:Float;
-  var point:ThicknessPoint;
+private struct SearchCell {
+  public final box:MoldBox;
+  public final radius:Float;
+  public final upper:Float;
+  public final point:ThicknessPoint;
 }
 
 /** Largest Euclidean inscribed sphere in an exact orthogonal union. Exposed
@@ -155,12 +155,10 @@ class JunctionThickness {
     var faceUpper = 0.0;
     for (x in 0...2) for (y in 0...2) for (z in 0...2) faceUpper = Math.max(faceUpper,
       distance({x: b.x + x * b.width, y: b.y + y * b.depth, z: b.z + z * b.height}, nearest));
-    return {
-      box: b,
-      point: p,
-      radius: radius,
-      upper: Math.max(radius, Math.min(cap, Math.min(radius + diagonal, faceUpper)) + 1e-9)
-    };
+    return new SearchCell(box: b,
+      radius:,
+      upper: Math.max(radius, Math.min(cap, Math.min(radius + diagonal, faceUpper)) + 1e-9),
+      point: p);
   }
 
   static function better(a:SearchCell, b:SearchCell):Bool {
@@ -258,7 +256,8 @@ class JunctionThickness {
       ]) {
         var point = {x: x, y: y, z: z}, radius = Math.POSITIVE_INFINITY;
         for (face in faces) radius = Math.min(radius, distance(point, face));
-        if (radius > currentBest.radius) currentBest = {box: b, radius: radius, upper: c.upper, point: point};
+        if (radius > currentBest.radius) currentBest = new SearchCell(box: b, radius:, upper: c.upper,
+          point:);
       }
       initialBest = currentBest;
     }

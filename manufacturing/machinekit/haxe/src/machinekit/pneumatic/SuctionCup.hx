@@ -188,7 +188,7 @@ class SuctionCup extends MachineComponent {
     return recipeTypeCache.get(() -> new ComponentType(
       "machinekit.pneumatic.suction-cup",
       [
-        ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations()), CUSTOM),
+        ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
         ComponentRecipeSupport.length("diameter", 40),
         ComponentRecipeSupport.length("height", 18),
         ComponentRecipeSupport.optionalScalar("effectiveAreaMm2"),

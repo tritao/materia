@@ -3,6 +3,7 @@ package machinekit.cover;
 import machinekit.component.BomItem;
 import machinekit.component.BomRevision;
 import machinekit.component.Procurement.ProcurementCodec;
+import std.collections.ReadonlyArray;
 
 /** What a wiper does for a guide block. */
 enum WayWiperKind {
@@ -32,7 +33,7 @@ typedef WayWiperRow = {
 class WayWiperCatalog {
   static var cached:Null<Array<WayWiperRow>>;
 
-  public static function rows():Array<WayWiperRow> {
+  public static function rows():ReadonlyArray<WayWiperRow> {
     if (cached == null) cached = [
       {
         id: "WIPER-HG15-SCRAPER", kind: MetalScraper,
@@ -59,7 +60,7 @@ class WayWiperCatalog {
         basis: "HIWIN HG accessory family (double seal DD); added length assumed, check against the HIWIN catalogue before buying"
       }
     ];
-    return cached.copy();
+    return cached;
   }
 
   public static function ids():Array<String> return [for (row in rows()) row.id];

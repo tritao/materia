@@ -5,11 +5,11 @@ import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import spatialkit.LengthUnit;
 
-private typedef Rect = {
-  var x:Float;
-  var y:Float;
-  var width:Float;
-  var height:Float;
+private struct Rect {
+  public final x:Float;
+  public final y:Float;
+  public final width:Float;
+  public final height:Float;
 }
 
 /** Pure rectangular sheet-plan validation and guillotine-cut geometry. All result dimensions
@@ -167,7 +167,7 @@ class SheetPlanValidator {
       messages.push("Edge margins leave no usable sheet area");
       return makeResult(messages);
     }
-    var root:Rect = {x: marginMm, y: marginMm, width: widthMm - 2 * marginMm, height: heightMm - 2 * marginMm};
+    var root:Rect = new Rect(x: marginMm, y: marginMm, width: widthMm - 2 * marginMm, height: heightMm - 2 * marginMm);
     marginWasteAreaMm2 = sourceAreaMm2 - root.width * root.height;
 
     var active:Map<String, Rect> = new Map();
@@ -205,13 +205,8 @@ class SheetPlanValidator {
       }
       var first:Rect, second:Rect, cutLength:Float;
       if (cut.axis == "vertical") {
-        first = {x: parent.x, y: parent.y, width: split, height: parent.height};
-        second = {
-          x: parent.x + split + kerfMm,
-          y: parent.y,
-          width: parent.width - split - kerfMm,
-          height: parent.height
-        };
+        first = parent with {width: split};
+        second = parent with {x: parent.x + split + kerfMm, width: parent.width - split - kerfMm};
         cutLength = parent.height;
         cutLines.push({
           id: cut.id,
@@ -223,13 +218,8 @@ class SheetPlanValidator {
           kerfMm: kerfMm
         });
       } else {
-        first = {x: parent.x, y: parent.y, width: parent.width, height: split};
-        second = {
-          x: parent.x,
-          y: parent.y + split + kerfMm,
-          width: parent.width,
-          height: parent.height - split - kerfMm
-        };
+        first = parent with {height: split};
+        second = parent with {y: parent.y + split + kerfMm, height: parent.height - split - kerfMm};
         cutLength = parent.width;
         cutLines.push({
           id: cut.id,
@@ -300,8 +290,8 @@ class SheetPlanValidator {
       // Keep expected values referenced here so NaN requirements cannot silently validate.
       if (!positiveFinite(expectedWidth) || !positiveFinite(expectedHeight))
         messages.push('Requirement "${requirement.id}" blank dimensions are invalid');
-      var rect:Rect = {x: placement.x * planScale,
-        y: placement.y * planScale, width: placedWidth, height: placedHeight};
+      var rect:Rect = new Rect(x: placement.x * planScale,
+        y: placement.y * planScale, width: placedWidth, height: placedHeight);
       if (rect.x < root.x - COORDINATE_TOLERANCE_MM || rect.y < root.y - COORDINATE_TOLERANCE_MM || rect.x + rect.width
         > root.x + root.width + COORDINATE_TOLERANCE_MM || rect.y + rect.height > root.y + root.height
         + COORDINATE_TOLERANCE_MM) messages.push('Placement "${placement.id}" is outside the usable sheet boundaries');

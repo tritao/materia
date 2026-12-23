@@ -1,6 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** A failed action retains its completed state and authored bend/station identities. */
 class BendSequenceFailure {
@@ -26,7 +27,7 @@ class BendSequenceFailure {
     this.gaugeEdge = gaugeEdge;
     this.grip = grip;
   }
-  public function completed():Array<Int> return done.copy();
+  public function completed():ReadonlyArray<Int> return done;
   /** Bounded reports retain different failed actions and completed states before repeated candidates. */
   public function sameReason(other:BendSequenceFailure):Bool {
     if (bend != other.bend || station != other.station

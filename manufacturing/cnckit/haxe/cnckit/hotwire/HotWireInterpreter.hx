@@ -3,6 +3,7 @@ package cnckit.hotwire;
 import cnckit.CncDiagnostic;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncWord;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
@@ -56,12 +57,12 @@ class HotWireInterpreter {
     state = new WireState(initial);
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<ToolpathOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp> {
     if (settings.flavour == MarlinFoam) {
       var reader = new MarlinFoamInterpreter(settings, initial);
-      ops = reader.interpret(blocks);
+      ops = reader.interpret(blocks).copy();
       diagnostics = reader.diagnostics;
-      return ops.copy();
+      return ops;
     }
     state = new WireState(initial);
     ops = [];
@@ -74,7 +75,7 @@ class HotWireInterpreter {
         diagnostics.push(error);
       }
     }
-    return ops.copy();
+    return ops;
   }
 
   @:noReturn function fail(block:CncBlock, message:String, ?word:CncWord):Void throw new CncDiagnostic(Error,

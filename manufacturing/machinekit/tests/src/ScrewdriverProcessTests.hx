@@ -38,30 +38,27 @@ class ScrewdriverProcessTests {
     stiffnessNmPerRad: 19.4,
     stripTorque: 20
   };
-  static function input(angle:Float):TighteningInput return {
-    screwPresent: true,
+  static function input(angle:Float):TighteningInput return new TighteningInput(screwPresent: true,
     vacuum: true,
     start: true,
-    angle: angle,
+    angle:,
     strokeMm: 5,
     radialErrorMm: 0,
     axialErrorMm: 0,
     axisAngle: 0,
-    damagedLeadIn: false
-  };
+    damagedLeadIn: false);
   static function withInput(s:TighteningInput, ?screwPresent:Bool, ?vacuum:Bool, ?start:Bool, ?angle:Float,
       ?strokeMm:Float, ?radialErrorMm:Float, ?axialErrorMm:Float, ?axisAngle:Float,
-      ?damagedLeadIn:Bool):TighteningInput return {
-        screwPresent: screwPresent != null ? screwPresent : s.screwPresent,
-        vacuum: vacuum != null ? vacuum : s.vacuum,
-        start: start != null ? start : s.start,
-        angle: angle != null ? angle : s.angle,
-        strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
-        radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
-        axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
-        axisAngle: axisAngle != null ? axisAngle : s.axisAngle,
-        damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn
-      };
+      ?damagedLeadIn:Bool):TighteningInput return new TighteningInput(screwPresent: screwPresent != null
+    ? screwPresent : s.screwPresent,
+    vacuum: vacuum != null ? vacuum : s.vacuum,
+    start: start != null ? start : s.start,
+    angle: angle != null ? angle : s.angle,
+    strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
+    radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
+    axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
+    axisAngle: axisAngle != null ? axisAngle : s.axisAngle,
+    damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn);
   static function withJoint(j:TighteningJoint, ?prevailingTorque:Float, ?stiffnessNmPerRad:Float,
       ?stripTorque:Float, ?runDownMm:Float):TighteningJoint return {
         leadMm: j.leadMm,

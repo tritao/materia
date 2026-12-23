@@ -19,6 +19,7 @@ import machinekit.assembly.Sense.SenseTools;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /**
  * The speed (units/s) and acceleration (units/s²) an axis's controller is set to: the duty its drive was sized for,
@@ -74,10 +75,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /** The world direction axis `id` moves its block as its coordinate grows (see `slide`). */
-  public function axisDirection(id:String):Array<Float> {
+  public function axisDirection(id:String):ReadonlyArray<Float> {
     var direction = axisDirections.get(id);
     if (direction == null) throw 'Axis "$id" does not slide on a rail of this assembly';
-    return direction.copy();
+    return direction;
   }
 
   /** Room past the travel of axis `id` before its rail blocks reach the rail ends, in millimetres. */
@@ -88,7 +89,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /** Frame whose local +Y points along `up` and local +Z along `along`: perpendicular unit vectors (a parallel pair is refused). */
-  public static function orient(x:Float, y:Float, z:Float, up:Array<Float>, along:Array<Float>):AssemblyFrame {
+  public static function orient(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame {
     var xx = up[1] * along[2] - up[2] * along[1];
     var xy = up[2] * along[0] - up[0] * along[2];
     var xz = up[0] * along[1] - up[1] * along[0];
@@ -967,9 +968,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
   }
 
-  static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  static function dot(a:ReadonlyArray<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-  static function cross(a:Array<Float>, b:Array<Float>):Array<Float> return [
+  static function cross(a:Array<Float>, b:ReadonlyArray<Float>):Array<Float> return [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0]

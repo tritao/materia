@@ -24,7 +24,13 @@ typedef CamSheetProfileSettings = {
   @:optional var rampLength:Float;
   @:optional var featureRef:String;
 }
-typedef CamProfileTab = {centre:Float, start:Float, end:Float, length:Float, thickness:Float};
+struct CamProfileTab {
+  public final centre:Float;
+  public final start:Float;
+  public final end:Float;
+  public final length:Float;
+  public final thickness:Float;
+}
 typedef CamSheetProfilePlan = {
   path:Array<PathGeometry>,
   length:Float,
@@ -191,9 +197,8 @@ class CamSheetProfile {
     return {
       path: path,
       length: length,
-      tabs: [for (c in centres) {
-        centre: c, start: c - halfWidth, end: c + halfWidth, length: tabLength, thickness: thickness
-      }],
+      tabs: [for (c in centres) new CamProfileTab(centre: c, start: c - halfWidth, end: c + halfWidth,
+        length: tabLength, thickness:)],
       leadRadius: lead,
       rampLength: ramp
     };

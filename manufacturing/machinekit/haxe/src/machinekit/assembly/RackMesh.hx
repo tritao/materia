@@ -6,9 +6,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames;
 import machinekit.assembly.Sense;
 import machinekit.assembly.Sense.SenseTools;
+import std.collections.ReadonlyArray;
 /** Geometry for designing a support. This never installs a rack/drive. */
 class RackMesh {
-  static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  static function dot(a:ReadonlyArray<Float>,
+      b:ReadonlyArray<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   static function cross(a:Array<Float>, b:Array<Float>):Array<Float> return [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
@@ -28,7 +30,7 @@ class RackMesh {
     throw "Rack recipe has no back datum";
   }
   public static function layout(axis:AxisSpec,
-      direction:Array<Float>,
+      direction:ReadonlyArray<Float>,
       pinion:MachineComponent,
       pose:AssemblyFrame,
       datum:AssemblyFrame,

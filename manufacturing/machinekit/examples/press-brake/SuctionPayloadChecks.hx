@@ -8,6 +8,7 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** A changing contact set exercises compound stock without adding CAD to RobotKit. */
 private class TestSuctionPayload implements SimulatedSuctionPayload {
@@ -20,7 +21,7 @@ private class TestSuctionPayload implements SimulatedSuctionPayload {
   }
 
   public function rootObject():SimObject return root;
-  public function contactObjects():Array<SimObject> return contacts.copy();
+  public function contactObjects():ReadonlyArray<SimObject> return contacts;
   public function replaceContacts(contacts:Array<SimObject>):Void this.contacts = contacts.copy();
 }
 

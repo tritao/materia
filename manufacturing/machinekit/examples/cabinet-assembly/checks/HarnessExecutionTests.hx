@@ -37,23 +37,20 @@ class HarnessExecutionTests {
       if (assembly.layout.product.modules.indexOf(job.clamped.substr(5)) < 0) continue;
       recipe.requireJob(job, recipe.run.generation);
       var model = new TighteningModel(new TighteningProgram(job.program), ScrewScenePlan.joint(job, 1000));
-      var process = new ClockedTighteningProcess(model, job.slot, {
-        start: false,
-        screwPresent: true,
-        vacuum: true,
+      var process = new ClockedTighteningProcess(model, job.slot, new TighteningInput(screwPresent: true,
+        vacuum: true, start: false,
         angle: 0,
         strokeMm: job.program.minimumStroke,
         radialErrorMm: 0,
         axialErrorMm: 0,
         axisAngle: 0,
-        damagedLeadIn: false
-      }, () -> {
-        var seated = owner.worldPose(job.frame).compose(ScrewScenePlan.frame(job.seat))
-          .compose(ScrewScenePlan.frame(job.socket).inverse());
-        owner.cell.observe(job.screw, seated);
-        owner.cell.attach(job.screw, job.frame, Transform3.identity(),
-          owner.worldPose(job.frame).inverse().compose(seated), 0.00005, 0.0001);
-      });
+        damagedLeadIn: false), () -> {
+          var seated = owner.worldPose(job.frame).compose(ScrewScenePlan.frame(job.seat))
+            .compose(ScrewScenePlan.frame(job.socket).inverse());
+          owner.cell.observe(job.screw, seated);
+          owner.cell.attach(job.screw, job.frame, Transform3.identity(),
+            owner.worldPose(job.frame).inverse().compose(seated), 0.00005, 0.0001);
+        });
       var start = owner.cell.timeSeconds;
       process.start(true);
       for (_ in 0...2000) {

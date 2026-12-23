@@ -1,5 +1,7 @@
 package machinekit.pressbrake;
 
+import std.collections.ReadonlyArray;
+
 /** A simple tooling section. Convex pieces preserve its relief instead of filling it with a hull. */
 class ToolProfilePolygon {
   final outline:Array<ToolProfilePoint>;
@@ -27,7 +29,7 @@ class ToolProfilePolygon {
     area = Math.abs(twiceArea) / 2;
   }
 
-  public function points():Array<ToolProfilePoint> return outline.copy();
+  public function points():ReadonlyArray<ToolProfilePoint> return outline;
 
   /** Ear clipping gives exact convex triangles of the authored polygon. */
   public function convexPieces():Array<Array<ToolProfilePoint>> {

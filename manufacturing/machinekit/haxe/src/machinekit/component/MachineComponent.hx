@@ -12,12 +12,13 @@ import materia.project.MaterialLibrary;
  * `geometry()` returns a new owned Part in the component's CAD frame; the caller closes it.
  */
 import machinekit.component.PartRecordings.RecordedHistory;
+import std.collections.ReadonlyArray;
 
 class MachineComponent {
   final facetList:Array<ComponentFacet> = [];
 
   /** The typed facts this part states about itself; look one kind up with its class's `of`. */
-  public function facets():Array<ComponentFacet> return facetList.copy();
+  public function facets():ReadonlyArray<ComponentFacet> return facetList;
 
   public function coupling():Null<CouplingFacet> return CouplingFacet.of(this);
 
@@ -56,7 +57,7 @@ class MachineComponent {
   public function machinable():Bool return isRecorded();
 
   /** Records the holes derived for this part, once; they are cut by `machined`. */
-  public function machine(cuts:Array<cadkit.parametric.HoleSpec>):Void {
+  public function machine(cuts:ReadonlyArray<cadkit.parametric.HoleSpec>):Void {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
@@ -67,7 +68,7 @@ class MachineComponent {
     cachedMassDetail = null;
   }
 
-  public function machinedCuts():Array<cadkit.parametric.HoleSpec> return machining.copy();
+  public function machinedCuts():ReadonlyArray<cadkit.parametric.HoleSpec> return machining;
 
   /**
 	 * The derived holes as a hole table (this part's frame): tapped, clearance, counterbore and dowel, from the mating plane. A tool starts 1 mm
@@ -641,14 +642,14 @@ class MachineComponent {
     return recipeInputs.integer(name);
   }
 
-  public function connectors():Array<Connector> return connectorList.copy();
+  public function connectors():ReadonlyArray<Connector> return connectorList;
 
   public function connector(name:String):Connector {
     for (connector in connectorList) if (connector.name == name) return connector;
     throw 'Missing connector "$designation/$name"';
   }
 
-  public function ports():Array<ComponentPort> return portList.copy();
+  public function ports():ReadonlyArray<ComponentPort> return portList;
 
   public function hasPort(name:String):Bool {
     for (entry in portList) if (entry.name == name) return true;
@@ -660,8 +661,8 @@ class MachineComponent {
     throw 'Missing port "$designation/$name"';
   }
 
-  public function bridges():Array<PortBridge> return bridgeList.copy();
-  public function conversions():Array<PortBridge> return conversionList.copy();
+  public function bridges():ReadonlyArray<PortBridge> return bridgeList;
+  public function conversions():ReadonlyArray<PortBridge> return conversionList;
 
   /** Adds an instance with every connector frame so it can be mated by name. */
   public function addTo(model:AssemblyModel, id:String, ?pose:AssemblyFrame):Void {

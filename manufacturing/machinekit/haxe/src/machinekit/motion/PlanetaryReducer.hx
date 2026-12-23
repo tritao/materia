@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
@@ -69,9 +70,9 @@ class PlanetaryReducer extends AssumedCatalogComponent {
     var d = n("diameter"), l = n("length"), adapter = l * 0.25, flange = l * 0.12;
     if (detail == Envelope) return RingParts.annulus(b, d, n("bore"), l);
     return RoundHousing.record(b, [
-      {z0: 0, z1: adapter, diameter: d * 0.96},
-      {z0: adapter, z1: l - flange, diameter: d * 0.86},
-      {z0: l - flange, z1: l, diameter: d}
+      new HousingStep(z0: 0, z1: adapter, diameter: d * 0.96),
+      new HousingStep(z0: adapter, z1: l - flange, diameter: d * 0.86),
+      new HousingStep(z0: l - flange, z1: l, diameter: d)
     ], n("bore"), 2, 4, d * 0.8, Math.max(3, d * 0.07));
   }
 

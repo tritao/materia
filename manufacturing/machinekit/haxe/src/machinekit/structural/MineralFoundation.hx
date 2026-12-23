@@ -7,6 +7,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;
+import std.collections.ReadonlyArray;
 
 typedef CastInsertPlacement = {
   final id:String;
@@ -319,7 +320,7 @@ class MineralFoundation extends MachineAssembly {
     });
   }
 
-  public function castingMemberIds():Array<String> return pouredMembers.copy();
+  public function castingMemberIds():ReadonlyArray<String> return pouredMembers;
 
   public function insertLocations():Array<CastInsertPlacement> return [for (row in inserts) {
     id: row.id, purpose: row.purpose, part: row.part, pose: F.compose(F.identity(), row.pose),

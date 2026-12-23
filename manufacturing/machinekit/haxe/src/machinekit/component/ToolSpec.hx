@@ -1,6 +1,7 @@
 package machinekit.component;
 
 import machinekit.component.ComponentValue.*;
+import std.collections.ReadonlyArray;
 
 /** Editable, typed inputs for a named cutting tool produced by a component. */
 class ToolSpec {
@@ -18,7 +19,7 @@ class ToolSpec {
     }
   }
 
-  public function parameters():Array<ComponentParameter> return inputs.copy();
+  public function parameters():ReadonlyArray<ComponentParameter> return inputs;
 
   public function defaults():ComponentValues {
     var result = new ComponentValues();

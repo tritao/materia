@@ -16,6 +16,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Assembly-derived press geometry and compiled member kinematics. The assembly remains the owner of physical facts. */
 class PressGeometry {
@@ -79,10 +80,10 @@ class PressGeometry {
       == toolStations[j].id) throw 'Duplicate press station "${toolStations[i].id}"';
   }
 
-  public function stations():Array<PressStationGeometry> return toolStations.copy();
-  public function fingers():Array<PressEnvelope> return fingerShapes.copy();
-  public function fingerContacts():Array<PressFingerDatum> return contactDatums.copy();
-  public function machineMembers():Array<PressMachineMember> return otherVolumes.copy();
+  public function stations():ReadonlyArray<PressStationGeometry> return toolStations;
+  public function fingers():ReadonlyArray<PressEnvelope> return fingerShapes;
+  public function fingerContacts():ReadonlyArray<PressFingerDatum> return contactDatums;
+  public function machineMembers():ReadonlyArray<PressMachineMember> return otherVolumes;
 
   public function installedStation(id:String):ToolStation {
     for (station in installedTools.stations()) if (station.id == id) return station;
@@ -200,7 +201,7 @@ class PressGeometry {
       point(pose, 0, 0, 1).subtract(point(pose, 0, 0, 0))));
   }
 
-  static function memberPieces(id:String, component:MachineComponent):Array<ConvexPrism> {
+  static function memberPieces(id:String, component:MachineComponent):ReadonlyArray<ConvexPrism> {
     var authored = CollisionHullFacet.of(component), pieces:Array<ConvexPrism> = [];
     if (authored != null) for (hull in authored.hulls) {
       var piece = boxHull(id + ":" + pieces.length, hull, AssemblyFrames.identity());

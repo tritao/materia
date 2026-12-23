@@ -5,6 +5,7 @@ import machinekit.milling.MillPanel;
 import machinekit.vision.FiducialMarker;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 typedef PartTraySlot = {
   var name:String;
@@ -219,7 +220,7 @@ class PartTray extends MachineAssembly {
       };
     }];
 
-  public function collisionFrames():Array<PartTrayCollisionPiece> return pieces.copy();
+  public function collisionFrames():ReadonlyArray<PartTrayCollisionPiece> return pieces;
 
   function addBox(id:String, boxWidth:Float, boxDepth:Float, boxHeight:Float, x:Float, y:Float, z:Float):Void {
     var frame = AssemblyFrames.translation(x, y, z);

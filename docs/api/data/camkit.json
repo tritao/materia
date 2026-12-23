@@ -337,26 +337,35 @@
     },
     {
      "name": "CamLevel",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
+     "doc": "One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order.",
      "fields": [
       {
-       "name": "loops",
+       "name": "z",
        "kind": "var",
-       "signature": ":Array<CamLevelLoop>"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "prior",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "z",
+       "name": "loops",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<CamLevelLoop>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(z:Float, prior:Float, loops:Array<CamLevelLoop>)",
+       "doc": "One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order."
       }
-     ],
-     "doc": "One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order."
+     ]
     },
     {
      "name": "CamLevelLoop",
@@ -436,43 +445,55 @@
     },
     {
      "name": "CamNestPlaced",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
       {
        "name": "id",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": ":Array<Array<SheetPoint>>"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "requirementId",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":SheetShape"
-      },
-      {
-       "name": "variant",
-       "kind": "var",
-       "signature": ":CamNestVariant"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":CamNestVariant",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":SheetShape",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<Array<SheetPoint>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, requirementId:String, x:Float, y:Float, variant:CamNestVariant, shape:SheetShape, pieces:Array<Array<SheetPoint>>)"
       }
      ]
     },
@@ -525,18 +546,25 @@
     },
     {
      "name": "CamNestStock",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "stock",
        "kind": "var",
-       "signature": ":SheetStockSpec"
+       "signature": ":SheetStockSpec",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(stock:SheetStockSpec, quantity:Int)"
       }
      ]
     },
@@ -652,33 +680,43 @@
     },
     {
      "name": "CamProfileTab",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
        "name": "centre",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "end",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "thickness",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(centre:Float, start:Float, end:Float, length:Float, thickness:Float)"
       }
      ]
     },
@@ -1086,21 +1124,29 @@
     },
     {
      "name": "CamSurfacePath",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamSurface.hx",
+     "doc": "A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the\ntool axis), metres.",
      "fields": [
-      {
-       "name": "above",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "points",
        "kind": "var",
-       "signature": ":Array<Vec3>"
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "above",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<Vec3>, above:Float)",
+       "doc": "A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the\ntool axis), metres."
       }
-     ],
-     "doc": "A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the\ntool axis), metres."
+     ]
     },
     {
      "name": "CamToolingFormers",
@@ -1174,26 +1220,35 @@
     },
     {
      "name": "CamWaterlineTool",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
+     "doc": "A flat end mill in a waterline pass, in the solids' units: cutter radius, cutter length out of the holder, holder radius.",
      "fields": [
-      {
-       "name": "holderRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "radius",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "stickout",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holderRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float, stickout:Float, holderRadius:Float)",
+       "doc": "A flat end mill in a waterline pass, in the solids' units: cutter radius, cutter length out of the holder, holder radius."
       }
-     ],
-     "doc": "A flat end mill in a waterline pass, in the solids' units: cutter radius, cutter length out of the holder, holder radius."
+     ]
     },
     {
      "name": "FormerCamProgram",
@@ -2599,38 +2654,49 @@
     },
     {
      "name": "FoamKerfChord",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfTrace.hx",
      "fields": [
       {
-       "name": "end",
+       "name": "sourceSpan",
        "kind": "var",
-       "signature": ":FoamKerfSample"
-      },
-      {
-       "name": "errorBound",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "from",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sourceSpan",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":FoamKerfSample"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "to",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":FoamKerfSample",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":FoamKerfSample",
+       "final": true
+      },
+      {
+       "name": "errorBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sourceSpan:Int, from:Float, to:Float, start:FoamKerfSample, end:FoamKerfSample, errorBound:Float)"
       }
      ]
     },
@@ -2673,43 +2739,55 @@
     },
     {
      "name": "FoamKerfSample",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfField.hx",
      "fields": [
       {
-       "name": "centerA",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
-      {
-       "name": "centerB",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
-      {
        "name": "kerfA",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "kerfB",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "normalSpeedA",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "normalSpeedB",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "tilt",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerA",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "centerB",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kerfA:Float, kerfB:Float, normalSpeedA:Float, normalSpeedB:Float, tilt:Float, centerA:Vec3, centerB:Vec3)"
       }
      ]
     },
@@ -3204,18 +3282,25 @@
     },
     {
      "name": "SampledFoamProfile",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/camkit/haxe/camkit/foam/FoamProfile.hx",
      "fields": [
       {
        "name": "contour",
        "kind": "var",
-       "signature": ":CamContour"
+       "signature": ":CamContour",
+       "final": true
       },
       {
        "name": "knots",
        "kind": "var",
-       "signature": ":Array<Int>"
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(contour:CamContour, knots:Array<Int>)"
       }
      ]
     }

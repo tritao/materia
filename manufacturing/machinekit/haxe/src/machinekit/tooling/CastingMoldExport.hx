@@ -48,7 +48,7 @@ class CastingMoldExport {
     data(dir + "/design-change-requests.json", p.changeRequests);
     data(dir + "/process-options.json", p.options);
     for (m in p.panels.members.concat(p.supportPanels)) {
-      var base = PanelDrawing.drawing(m.panel), entities = base.entities();
+      var base = PanelDrawing.drawing(m.panel), entities = base.entities().copy();
       entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: geometry, pending physical qualification"));
       var drawing = new Drawing2D(entities);
       text(dir + "/" + m.panel.id + ".svg", Svg.write(drawing));

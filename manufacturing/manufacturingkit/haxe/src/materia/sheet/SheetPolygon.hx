@@ -1,6 +1,9 @@
 package materia.sheet;
 
-typedef SheetPoint = {x:Float, y:Float};
+struct SheetPoint {
+  public final x:Float;
+  public final y:Float;
+}
 typedef SheetShape = Array<Array<SheetPoint>>;
 typedef SheetShapePlacement = {id:String, requirementId:String, x:Float, y:Float, angle:Float, loops:SheetShape};
 typedef SheetRemnant = {id:String, x:Float, y:Float, width:Float, height:Float};
@@ -19,7 +22,7 @@ class SheetPolygon {
     if (!Math.isFinite(value) || Math.abs(value) > 10000) throw "Sheet geometry exceeds the finite ±10 m domain";
     return Math.round(value / QUANTUM) * QUANTUM;
   }
-  public static function point(x:Float, y:Float):SheetPoint return {x: snap(x), y: snap(y)};
+  public static function point(x:Float, y:Float):SheetPoint return new SheetPoint(x: snap(x), y: snap(y));
   public static function cross(a:SheetPoint, b:SheetPoint, c:SheetPoint):Float {
     var ax:Float = Math.round(a.x / QUANTUM), ay:Float = Math.round(a.y / QUANTUM);
     return (Math.round(b.x / QUANTUM)

@@ -2,10 +2,11 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import machinekit.pressbrake.*;
 import machinekit.pressbrake.planning.*;
+import std.collections.ReadonlyArray;
 
 /** Independent reference dimensions; production geometry comes only from the assembly. */
 class PressGeometryChecksFixture {
-  static function member(id:String, motion:Int, pieces:Array<ConvexPrism>):PressMachineMember
+  static function member(id:String, motion:Int, pieces:ReadonlyArray<ConvexPrism>):PressMachineMember
     return new PressMachineMember(id, pieces, (ram, x, r, depth) -> Location.translation(switch motion {
       case 1: new Vector(0, 0, -ram);
       case 2: new Vector(0, x, 0);

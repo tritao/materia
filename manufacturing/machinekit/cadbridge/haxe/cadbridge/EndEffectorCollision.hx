@@ -10,8 +10,15 @@ import materia.assembly.AssemblyFrames;
 import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 
-typedef CollisionPiece = {memberIds:Array<String>, vertices:Array<Float>};
-typedef CollisionDiagnostic = {instanceId:String, warning:Null<String>, errorRatio:Float};
+struct CollisionPiece {
+  public final memberIds:Array<String>;
+  public final vertices:Array<Float>;
+}
+struct CollisionDiagnostic {
+  public final instanceId:String;
+  public final warning:Null<String>;
+  public final errorRatio:Float;
+}
 typedef EndEffectorCollisionResult = {
   pieces:Array<CollisionPiece>,
   merged:Array<String>,
@@ -80,8 +87,9 @@ class EndEffectorCollision {
         vertices.push(robot.y);
         vertices.push(robot.z);
       }
-      diagnostics.push({instanceId: member.id, warning: hull.warning, errorRatio: hull.errorRatio});
-      result.push({memberIds: [member.id], vertices: vertices});
+      diagnostics.push(new CollisionDiagnostic(instanceId: member.id, warning: hull.warning,
+        errorRatio: hull.errorRatio));
+      result.push(new CollisionPiece(memberIds: [member.id], vertices:));
     }
     if (result.length == 0) throw "End effector has no collision members";
     var merged:Array<String> = [];
@@ -117,11 +125,9 @@ class EndEffectorCollision {
         memberIds.push(id);
         merged.push(id);
       }
-      result[neighbour] = {
-        memberIds: memberIds,
-        vertices: ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices
-      };
-      result.remove(absorbed);
+      result[neighbour] = new CollisionPiece(memberIds:,
+        vertices: ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices);
+      result.splice(smallest, 1);
     }
     for (piece in result) for (index in 0...piece.vertices.length) piece.vertices[index] =
       LengthUnit.mmToMetres(piece.vertices[index]);

@@ -94,7 +94,7 @@ class SheetNestingChecks {
         x: p.x + dx,
         y: p.y + dy,
         angle: p.angle,
-        loops: [for (loop in p.loops)[for (pt in loop) {x: pt.x + dx, y: pt.y + dy}]]
+        loops: [for (loop in p.loops)[for (pt in loop) new SheetPoint(x: pt.x + dx, y: pt.y + dy)]]
       };
   static function saveLayout(result:CamNestResult, stock:SheetStockSpec, name:String):Void {
     if (outputDirectory == null) return;
@@ -139,7 +139,7 @@ class SheetNestingChecks {
   static function basic():Void {
     var s = stock(100, 100),
       r = CamSheetNester.nest([req("panel", 45, 100, 2)],
-        [{stock: s, quantity: 2}],
+        [new CamNestStock(stock: s, quantity: 2)],
         {toolDiameter: 6, gap: 4, edgeMargin: 0, seed: 31, minimumRemnantSide: 10});
     check(r.plans.length == 1 && r.guillotineSheets == 1,
       "tight rectangles use at least the guillotine baseline density");
@@ -235,21 +235,26 @@ class SheetNestingChecks {
     var resized = stock(99, 100);
     check(!SheetPlanValidator.validate(r.plans[0], resized, r.requirements).valid,
       "stock change invalidates captured free-form plan");
-    var bow:SheetShape = [[{x: 0.0, y: 0.0}, {x: 10.0, y: 10.0}, {x: 0.0, y: 10.0}, {x: 10.0, y: 0.0}]];
+    var bow:SheetShape = [[
+      new SheetPoint(x: 0.0, y: 0.0),
+      new SheetPoint(x: 10.0, y: 10.0),
+      new SheetPoint(x: 0.0, y: 10.0),
+      new SheetPoint(x: 10.0, y: 0.0)
+    ]];
     rejects(() -> SheetPolygon.validate(bow), "crossing input outline refused");
   }
   static function shapes():Void {
     var l:SheetShape = [[
-      {x: 0.0, y: 0.0},
-      {x: 80.0, y: 0.0},
-      {x: 80.0, y: 20.0},
-      {x: 20.0, y: 20.0},
-      {x: 20.0, y: 80.0},
-      {x: 0.0, y: 80.0}
+      new SheetPoint(x: 0.0, y: 0.0),
+      new SheetPoint(x: 80.0, y: 0.0),
+      new SheetPoint(x: 80.0, y: 20.0),
+      new SheetPoint(x: 20.0, y: 20.0),
+      new SheetPoint(x: 20.0, y: 80.0),
+      new SheetPoint(x: 0.0, y: 80.0)
     ]];
     var s = stock(105, 105),
       r = CamSheetNester.nest([req("L", 80, 80, 2, l)],
-        [{stock: s, quantity: 1}],
+        [new CamNestStock(stock: s, quantity: 1)],
         {toolDiameter: 4, gap: 1, edgeMargin: 0, seed: 31, minimumRemnantSide: 10});
     check(r.plans.length == 1 && SheetFreeLayout.placements(r.plans[0]).length == 2,
       "concave L parts interlock on one sheet");
@@ -266,7 +271,7 @@ class SheetNestingChecks {
     ring.push(SheetPolygon.rectangle(40, 40, 120, 120)[0]);
     s = stock(200, 200);
     r = CamSheetNester.nest([req("ring", 200, 200, 1, ring), req("plug", 80, 80)],
-      [{stock: s, quantity: 1}],
+      [new CamNestStock(stock: s, quantity: 1)],
       {toolDiameter: 6, gap: 1, edgeMargin: 0, seed: 31, minimumRemnantSide: 10});
     check(r.plans.length == 1 && r.stats.decompositions > 0, "material decomposition honors a real hole");
     var ringPlacement = SheetFreeLayout.placements(r.plans[0])[0], plug = SheetFreeLayout.placements(r.plans[0])[1];
@@ -284,25 +289,43 @@ class SheetNestingChecks {
   static function rotationAndSheets():Void {
     var locked = req("grain", 90, 50, directionConstraint: "width-aligned");
     var s = stock(60, 100);
-    rejects(() -> CamSheetNester.nest([locked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 0}),
+    rejects(() -> CamSheetNester.nest([locked], [new CamNestStock(stock: s, quantity: 1)], {
+      toolDiameter: 6,
+      gap: 1,
+      edgeMargin: 0
+    }),
       "grain lock does not rotate a part just to fit");
     var unlocked = req("grain", 90, 50, directionConstraint: "free");
-    var r = CamSheetNester.nest([unlocked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 0});
+    var r = CamSheetNester.nest([unlocked], [new CamNestStock(stock: s, quantity: 1)], {
+      toolDiameter: 6,
+      gap: 1,
+      edgeMargin: 0
+    });
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 90, "permitted quarter turn fits the narrow sheet");
     s = stock(120, 120);
-    r = CamSheetNester.nest([locked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 5});
+    r = CamSheetNester.nest([locked], [new CamNestStock(stock: s, quantity: 1)], {
+      toolDiameter: 6,
+      gap: 1,
+      edgeMargin: 5
+    });
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 0, "grain-locked part keeps orientation");
     var free = req("angle", 20, 70, allowedAngles: [45.0]);
     s = stock(100, 100);
-    r = CamSheetNester.nest([free], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 5});
+    r = CamSheetNester.nest([free], [new CamNestStock(stock: s, quantity: 1)],
+      {toolDiameter: 6, gap: 1, edgeMargin: 5});
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 45 && SheetPlanValidator.validate(r.plans[0],
       s,
       r.requirements).valid,
       "explicit non-quarter angle has the same grid transform in packing and validation");
     var many = req("many", 80, 80, 4);
-    r = CamSheetNester.nest([many], [{stock: s, quantity: 4}], {toolDiameter: 6, gap: 1, edgeMargin: 5});
+    r = CamSheetNester.nest([many], [new CamNestStock(stock: s, quantity: 4)],
+      {toolDiameter: 6, gap: 1, edgeMargin: 5});
     check(r.plans.length == 4, "batch spans several available sheets");
-    rejects(() -> CamSheetNester.nest([many], [{stock: s, quantity: 3}], {toolDiameter: 6, gap: 1, edgeMargin: 5}),
+    rejects(() -> CamSheetNester.nest([many], [new CamNestStock(stock: s, quantity: 3)], {
+      toolDiameter: 6,
+      gap: 1,
+      edgeMargin: 5
+    }),
       "insufficient sheets do not return a silently incomplete plan");
     var inventoryRecord = projectWith([s], r.requirements, r.plans);
     var inventory = new SheetInventory(inventoryRecord, null);
@@ -328,9 +351,9 @@ class SheetNestingChecks {
         seed: 31,
         minimumRemnantSide: 100
       };
-      var a = CamSheetNester.nest(requirements, [{stock: s, quantity: 3}], options),
+      var a = CamSheetNester.nest(requirements, [new CamNestStock(stock: s, quantity: 3)], options),
         b = CamSheetNester.nest(requirements,
-          [{stock: s, quantity: 3}],
+          [new CamNestStock(stock: s, quantity: 3)],
           options);
       var recA = projectWith([s], a.requirements, a.plans);
       var recB = projectWith([s], b.requirements, b.plans);

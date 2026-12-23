@@ -12,6 +12,7 @@ import machinekit.milling.MillXYStage;
 import machinekit.milling.MillCoverOutrigger;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** Authored Small mill protection. Mounts refer to independently defined steel/casting datums. */
 class MillFrameCovers {
@@ -115,7 +116,7 @@ private class MillFrameCoverPlacer implements machinekit.cover.WayCover.CoverMem
     this.mill = mill;
     poses = mill.solvedPoses();
   }
-  public function axisDirection(id:String):Array<Float> return switch (id) {
+  public function axisDirection(id:String):ReadonlyArray<Float> return switch (id) {
     case "x":
       [-1, 0, 0];
     case "y":

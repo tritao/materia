@@ -25,6 +25,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 typedef MachineAssemblyComponent = {
   var id:String;
@@ -180,7 +181,7 @@ typedef MachineAssemblyMassProperties = {
       keepMemberIds:Bool = false):Void
     MachineAssemblyMechanical.includeAsGroup(this, path, id, assembly, pose, keepMemberIds);
   public function isGroupInclude(id:String):Bool return groupIncludes.exists(id);
-  public function subassemblies():Array<MachineSubassembly> return mechanical.subassemblies.copy();
+  public function subassemblies():ReadonlyArray<MachineSubassembly> return mechanical.subassemblies;
 
   public function addMate(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, value:Float = 0):Void

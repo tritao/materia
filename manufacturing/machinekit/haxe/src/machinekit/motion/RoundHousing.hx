@@ -8,10 +8,10 @@ import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
 
 /** One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1. */
-typedef HousingStep = {
-  var z0:Float;
-  var z1:Float;
-  var diameter:Float;
+struct HousingStep {
+  public final z0:Float;
+  public final z1:Float;
+  public final diameter:Float;
 }
 
 /**

@@ -18,6 +18,7 @@ import materia.casting.CastingPatterns;
 import materia.casting.CastingPrism;
 import materia.casting.CastingRecordCodec;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -85,7 +86,7 @@ class CastingCavityFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [body.id];
 
-  override public function dependencyFeatures():Array<Feature> return [body];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [body];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     for (cavity in body.cavities()) if (cavity.featureId == featureId) {

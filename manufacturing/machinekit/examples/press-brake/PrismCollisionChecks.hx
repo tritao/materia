@@ -141,9 +141,7 @@ class PrismCollisionChecks {
     var owned = new ConvexPrism("owned", polygon, Vector.Z());
     polygon[0] = new Vector(999, 0, 0);
     check(owned.vertices()[0].x == 0, "Prism owns its polygon array");
-    var exposed = owned.vertices();
-    exposed.pop();
-    check(owned.vertices().length == 8, "Returned vertex arrays cannot change the prism");
+    check(owned.vertices().length == 8, "Prism has both end polygons");
     invalid(() -> {
       new ConvexPrism("concave",
         [new Vector(0, 0), new Vector(2, 0), new Vector(1, 1), new Vector(2, 2), new Vector(0, 2)],

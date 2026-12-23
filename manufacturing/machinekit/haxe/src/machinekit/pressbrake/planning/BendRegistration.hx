@@ -6,6 +6,7 @@ import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** One common nominal X/R setting derived from a placed sheet boundary and real finger datums. */
 class BendRegistration {
@@ -17,7 +18,7 @@ class BendRegistration {
     this.r = r;
     contactPoints = contacts.copy();
   }
-  public function contacts():Array<Vector> return contactPoints.copy();
+  public function contacts():ReadonlyArray<Vector> return contactPoints;
 
   public static function plan(sheet:Sheet,
       pose:PressSheetPose,
@@ -76,7 +77,7 @@ class BendRegistration {
     return result;
   }
   static function common(candidates:Array<Array<Vector>>,
-      fingers:Array<PressFingerDatum>,
+      fingers:ReadonlyArray<PressFingerDatum>,
       index:Int,
       x:Float,
       r:Float,

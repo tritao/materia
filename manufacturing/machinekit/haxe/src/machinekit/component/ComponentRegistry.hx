@@ -1,5 +1,7 @@
 package machinekit.component;
 
+import std.collections.ReadonlyArray;
+
 /** Component recipes by stable id; loading a saved assembly rebuilds its members through one. */
 class ComponentRegistry {
   static final fallbackLock = new std.thread.Mutex();
@@ -81,7 +83,7 @@ class ComponentRegistry {
   }
 
   /** Every category, in the order types were first filed under it (the display order). */
-  public function categoryNames():Array<String> return categoryOrder.copy();
+  public function categoryNames():ReadonlyArray<String> return categoryOrder;
 
   /** The type's category, or null when it has not been classified. */
   public function category(id:String):Null<String> return categories.get(id);
@@ -89,5 +91,5 @@ class ComponentRegistry {
   public function kind(id:String):Null<ComponentKind> return kinds.get(id);
 
   /** Registered types in registration order. */
-  public function all():Array<ComponentType> return types.copy();
+  public function all():ReadonlyArray<ComponentType> return types;
 }

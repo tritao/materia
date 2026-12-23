@@ -2,9 +2,9 @@ package stockkit;
 
 import spatialkit.Vec3;
 
-typedef StockMaterialBox = {
-  final min:Vec3;
-  final max:Vec3;
+struct StockMaterialBox {
+  public final min:Vec3;
+  public final max:Vec3;
 }
 
 /**
