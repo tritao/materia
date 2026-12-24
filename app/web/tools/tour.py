@@ -262,7 +262,7 @@ def wait_for(editor, condition, what):
 def use_file_inputs(editor):
     """Hides the File System Access API, as Firefox and Safari have none: saving then downloads the file and opening
     uses a file input, which the protocol can answer."""
-    editor.page.evaluate("window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined")
+    editor.page.evaluate("window.showSaveFilePicker = window.showOpenFilePicker = window.showDirectoryPicker = undefined")
 
 
 def save(editor, downloads, name):
@@ -274,17 +274,25 @@ def save(editor, downloads, name):
     return target
 
 
-def open_file(editor, path):
-    """Opens a file from the user's disk through the browser's file chooser."""
+def open_file(editor, *paths, button="Open"):
+    """Opens files, or a folder, from the user's disk through the browser's file chooser."""
     page = editor.page
     page.command("Page.setInterceptFileChooserDialog", {"enabled": True})
     mark = len(page.events)
-    editor.click(role="button", label="Open")
+    editor.click(role="button", label=button)
     wait_for(editor, lambda: any(name == "Page.fileChooserOpened" for name, _ in page.events[mark:]),
              "the file chooser")
     chooser = next(params for name, params in page.events[mark:] if name == "Page.fileChooserOpened")
-    page.command("DOM.setFileInputFiles", {"files": [path], "backendNodeId": chooser["backendNodeId"]})
+    page.command("DOM.setFileInputFiles", {"files": list(paths), "backendNodeId": chooser["backendNodeId"]})
     page.command("Page.setInterceptFileChooserDialog", {"enabled": False})
+
+
+def drop(editor, *paths):
+    """Drops files or folders from the user's disk on the page."""
+    data = {"items": [], "files": list(paths), "dragOperationsMask": 1}
+    for kind in ("dragEnter", "dragOver", "drop"):
+        editor.page.command("Input.dispatchDragEvent", {"type": kind, "x": 700, "y": 450, "data": data})
+    editor.settle()
 
 
 def documents(editor):
@@ -459,6 +467,108 @@ def buildings(editor):
     check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
 
 
+# A building, two options for it, and the option that combines them. They have no walls, so they open without CadKit.
+VARIANT_FILES = {
+    "house.hxon": 'Building "House" #1 { exterior = "x" partition = "p" '
+                  'assembly "Exterior" #x { layer "Core" #x1 { thickness = 200mm } } '
+                  'assembly "Partition" #p { layer "Core" #p1 { thickness = 100mm } } '
+                  'level "Ground" #g { elevation = 0mm height = 3m slab = 200mm } }',
+    "z-roof.hxon": 'variant "High" { base = "house.hxon" set "g" { height = 3400mm } }',
+    "slab.hxon": 'variant "Thick slab" { base = "house.hxon" set "g" { slab = 300mm } }',
+    "workshop.hxon": 'variant "Workshop" { base = "house.hxon" overlays = ["z-roof.hxon", "slab.hxon"] }',
+}
+
+
+def variants(editor):
+    """A building variant opens in one step with the files it builds on: dropped, picked, or from their folder."""
+    reload(editor)
+    use_file_inputs(editor)
+    mark = len(editor.page.console)
+    disk = tempfile.mkdtemp(prefix="materia-tour-")
+    try:
+        def folder(name):
+            """A folder of its own for each way of opening, so that none finds the files of the one before."""
+            path = os.path.join(disk, name)
+            os.mkdir(path)
+            for file, text in VARIANT_FILES.items():
+                with open(os.path.join(path, file), "w", encoding="utf-8") as handle:
+                    handle.write(text)
+            return path
+
+        def opened(path):
+            """Whether the document at `path` is the open one, with the values of the whole stack."""
+            report = editor.report()
+            if document_error(report) is not None:
+                raise TourFailure(f"the variant does not open: {document_error(report)}")
+            return report["state"]["document"]["path"] == path and any(
+                w.get("label") == "Height (mm)" and w.get("value") == "3400" for w in report["widgets"])
+
+        print("a variant without its base")
+        loose = folder("loose")
+        drop(editor, os.path.join(loose, "workshop.hxon"))
+        wait_for(editor, lambda: document_error(editor.report()) is not None, "the missing base")
+        check("Drop house.hxon together with this variant" in document_error(editor.report()),
+              "the editor says which file is missing and what to do")
+        editor.click(role="button", label="Close")
+
+        print("dropped files")
+        drop(editor, *(os.path.join(loose, name) for name in VARIANT_FILES))
+        wait_for(editor, lambda: opened("/files/workshop.hxon"), "the dropped variant")
+        check(True, "dropping a variant with its base and overlays opens it, composed")
+        check({"/files/" + name for name in VARIANT_FILES} <= set(editor.report()["files"]), "and keeps every file")
+
+        print("dropped folder")
+        drop(editor, folder("cabin"))
+        wait_for(editor, lambda: opened("/files/cabin/workshop.hxon"), "the dropped folder")
+        check(True, "dropping their folder opens the variant that combines the others")
+
+        print("picked folder")
+        reload(editor)
+        use_file_inputs(editor)
+        open_file(editor, folder("picked"), button="Open folder...")
+        wait_for(editor, lambda: opened("/files/picked/workshop.hxon"), "the picked folder")
+        check(True, "Open folder does the same")
+        reload(editor)
+        # The protocol cannot answer Chrome's own folder picker, so the page gives it a folder that it stored.
+        editor.page.evaluate("""window.showDirectoryPicker = async () => {
+          let folder = await navigator.storage.getDirectory();
+          for (const name of ["materia-files", "files", "cabin"]) folder = await folder.getDirectoryHandle(name);
+          return folder;
+        }""")
+        editor.click(role="button", label="Open folder...")
+        wait_for(editor, lambda: opened("/files/cabin/workshop.hxon"), "the folder from the browser's picker")
+        check(True, "and so it does with the browser's own folder picker")
+
+        print("saving a variant")
+        use_file_inputs(editor)
+        below = [name for name in VARIANT_FILES if name != "workshop.hxon"]
+        editor.set_field("Height (mm)", "3600")
+        editor.click(role="button", label="Save")
+        editor.page.command("Runtime.evaluate", {"expression": "window.materia.filesSettled()", "awaitPromise": True})
+        stored = editor.page.command("Runtime.evaluate", {"awaitPromise": True, "returnByValue": True, "expression": """
+          (async () => {
+            let folder = await navigator.storage.getDirectory();
+            for (const name of ["materia-files", "files", "cabin"]) folder = await folder.getDirectoryHandle(name);
+            const result = {};
+            for await (const [name, file] of folder.entries()) result[name] = await (await file.getFile()).text();
+            return result;
+          })()"""})["result"]["value"]
+        check(all(stored[name] == VARIANT_FILES[name] for name in below), "saving leaves the files below alone")
+        check("variant" in stored["workshop.hxon"] and "3600mm" in stored["workshop.hxon"].replace("3.6m", "3600mm"),
+              "and writes the edit into the variant")
+
+        print("picked files")
+        reload(editor)
+        use_file_inputs(editor)
+        open_file(editor, *(os.path.join(loose, name) for name in VARIANT_FILES))
+        wait_for(editor, lambda: opened("/files/workshop.hxon"), "the picked files")
+        check(True, "Open takes the files together too")
+    finally:
+        shutil.rmtree(disk, ignore_errors=True)
+    errors = [line for line in console_errors(editor.page.console[mark:]) if "house.hxon" not in line]
+    check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
+
+
 def persistence(editor):
     """The editor's files (settings, workspace, documents) outlive the page: reload it and look for them."""
     print("files across a reload")
@@ -507,6 +617,7 @@ def main():
             persistence(editor)
             workbenches(editor)
             buildings(editor)
+            variants(editor)
     except TourFailure as error:
         failure = str(error)
     if options.screenshot:

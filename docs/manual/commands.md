@@ -32,6 +32,7 @@ Defined in `app/src/editor/EditorDocumentCommands.hx`.
 | `editor.new` | New | Ctrl+N | Toolbar; Start page **Empty scene** |
 | `editor.new-part` | New part | | Start page **New part**; **More** |
 | `editor.open` | Open | Ctrl+O | Toolbar; Start page **Open file...** |
+| `editor.open-folder` | Open folder | | Browser only: Start page **Open folder...** |
 | `editor.save` | Save | Ctrl+S | Toolbar |
 | `editor.save-as` | Save As | Ctrl+Shift+S | **More** |
 | `editor.undo` | Undo | Ctrl+Z | Toolbar; **More**; Sensors panel (scripted setups) |

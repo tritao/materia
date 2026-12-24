@@ -173,6 +173,13 @@ for a part. A part must keep the `.part.hxon` extension.
 - an HXON design (`.hxon`), such as a part or a building;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
+In the browser, the editor sees only the files you give it. A variant (an `.hxon` file
+that starts from another one) needs its base and overlays too, so choose them together
+in **Open**, use **Open folder...** on the Start page, or drop the files or their folder on
+the window. The editor opens the file that uses the others. If several could open, the
+rest are under **Recent files**. The browser keeps its own copies: **Save** changes
+those, and **Save As** writes to your disk.
+
 Once you accept the prompt, a project manifest builds in the background like
 `--project`: the lower toolbar row shows the phase, the elapsed time and
 **Cancel**, and the window stays responsive. A saved `.materia` document that

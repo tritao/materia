@@ -3066,6 +3066,44 @@ part "Mini Block" #c001 {
       "name a missing base: " + controller.error);
   }
 
+  /** Which file opens when several are given together. */
+  static function documentSets():Void {
+    function tops(files:Array<{path:String, text:Null<String>}>):String {
+      final set = new DocumentSet();
+      for (file in files) set.add(file.path, file.text);
+      return set.tops().join(" ");
+    }
+    final house = {path: "/files/house.hxon", text: 'Building "House" #1 {}'};
+    final roof = {path: "/files/z-roof.hxon", text: 'variant "Roof" { base = "house.hxon" }'};
+    final walls = {path: "/files/a-walls.hxon", text: 'variant "Walls" { base = "house.hxon" }'};
+    final workshop = {
+      path: "/files/workshop.hxon",
+      text: 'variant "Workshop" { base = "house.hxon" overlays = ["z-roof.hxon", "a-walls.hxon"] }'
+    };
+    check(tops([house]) == house.path, "one file opens");
+    check(tops([house, roof, workshop, walls]) == workshop.path
+      && tops([workshop, walls, roof, house]) == workshop.path,
+      "the variant that combines the others opens, in any order");
+    check(tops([roof, workshop]) == workshop.path, "the missing files are named when it opens");
+    check(tops([house, roof, walls]) == walls.path + " " + roof.path, "two options both stay available");
+    final nested = {path: "/files/roof/cabin.hxon", text: 'variant "Cabin" { base = "house.hxon" }'};
+    check(tops([house, nested]) == house.path + " " + nested.path, "a base is looked up beside its variant");
+    final project = {
+      path: "/files/studio.project.hxon",
+      text: 'project "Studio" { version = 1 root = "r" document "House" #r { source = "house.hxon" kind = "building" } }'
+    };
+    check(tops([house, roof, walls, workshop, project]) == project.path + " " + workshop.path,
+      "a project comes first: " + tops([house, roof, walls, workshop, project]));
+    final broken = {path: "/files/broken.hxon", text: "variant {"};
+    check(tops([broken]) == broken.path, "a broken file opens, to say what is wrong");
+    check(tops([
+      {path: "/files/a.hxon", text: 'variant "A" { base = "b.hxon" }'},
+      {path: "/files/b.hxon", text: 'variant "B" { base = "a.hxon" }'}
+    ]) == "/files/a.hxon /files/b.hxon", "files that use each other still open");
+    check(tops([{path: "/files/x.mtrg", text: null}, house]) == house.path + " /files/x.mtrg",
+      "artifacts name no files");
+  }
+
   static function linkedVariant():Void {
     scoped var temp = TempDir.create().unwrap();
     final files = variantFiles(temp.path);
@@ -3115,6 +3153,7 @@ part "Mini Block" #c001 {
   public static function run():Void {
     final root = repoRoot();
     buildingVariant();
+    documentSets();
     linkedVariant();
     partVariant(root);
     sketchProfiles(root);

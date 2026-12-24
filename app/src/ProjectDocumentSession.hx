@@ -257,8 +257,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       final reason = 'Could not read $path: ${error.describe()}';
       if (path == absolute) return reason;
       #if wasm
-      // The browser gives the editor one picked file at a time, and it keeps the ones opened before.
-      return reason + ". Open " + std.fs.Path.of(path).name() + " first, then this variant";
+      // The page has no access to the files beside a picked one.
+      return reason + ". Drop " + std.fs.Path.of(path).name() + " together with this variant, or open their folder";
       #else
       return reason;
       #end
