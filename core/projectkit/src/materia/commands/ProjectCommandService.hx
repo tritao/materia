@@ -112,8 +112,11 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct SaveProjectRequest {
-  /** The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. */
-  @:pattern("\\.(mtrg|assembly\\.hxon|assembly\\.json)$") public final path:String;
+  /**
+   * The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. An open
+   * variant keeps any `.hxon` name.
+   */
+  @:pattern("\\.(mtrg|hxon|assembly\\.json)$") public final path:String;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }

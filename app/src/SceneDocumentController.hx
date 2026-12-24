@@ -76,6 +76,19 @@ import std.Observable;
   public function requestOpenPath(path:String):Void interrupt(() -> openAccepted(path, installHere));
 
   /**
+   * Opens files that are not stored yet, with the same prompts. `store` runs once the open document can be replaced, and
+   * returns the path to open.
+   */
+  public function requestOpenFiles(store:Void->String):Void interrupt(() -> {
+    var path:String;
+    try path = store() catch (failure:Exception) {
+      fail(failure);
+      return;
+    }
+    openAccepted(path, installHere);
+  });
+
+  /**
    * Opens `path` without replacing this document, so nothing asks about its unsaved changes. `install` is handed the load
    * to run on the session that will hold the file, and only once the file is trusted.
    */

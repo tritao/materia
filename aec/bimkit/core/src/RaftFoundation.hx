@@ -70,8 +70,10 @@ class RaftFoundation {
       || top - spec.thickness - spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
     final margin = spec.projection * 1.0;
     if (level.polygons.length > 0) {
-      if (level.spaces.length > 0) return Err("Use a separate level for polygon rafts");
-      final mat = try PolygonMat.resolve(level.polygons, margin, spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
+      // Rooms named inside standalone walls have no boundaries to offset.
+      for (space in level.spaces) if (!level.boundaries.exists(e -> e.owner == space.id || e.neighbor == space.id))
+        return Err('Draw room #${space.id} as a rectangle to put it on a raft with polygon rooms');
+      final mat = try PolygonMat.resolve(level, margin, spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
       return Ok(new RaftFoundation(spec, top, [], [], mat));
     }
     final rooms:Array<StripRect> = [];

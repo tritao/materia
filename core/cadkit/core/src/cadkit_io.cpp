@@ -321,11 +321,19 @@ TopoDS_Shape brep_from_bytes(const char* data, std::size_t size) {
 constexpr int kCanonicalPasses = 32;
 
 std::string canonical_brep_bytes(const TopoDS_Shape& shape) {
+    std::vector<std::string> seen;
     auto bytes = brep_bytes(shape);
     for (int pass = 0; pass < kCanonicalPasses; ++pass) {
         const auto restored = brep_from_bytes(bytes.data(), bytes.size());
         auto next = brep_bytes(restored);
         if (next == bytes) return bytes;
+        seen.push_back(std::move(bytes));
+        const auto it = std::find(seen.begin(), seen.end(), next);
+        if (it != seen.end()) {
+            // If libm/OCCT enters a short floating-point round-trip cycle (e.g. a 1-ULP or signed-zero toggle), pick the
+            // lexicographically smallest state in the cycle so write(read(b)) == b still holds deterministically.
+            return *std::min_element(it, seen.end());
+        }
         bytes = std::move(next);
     }
     throw std::runtime_error("shape did not reach a canonical form");

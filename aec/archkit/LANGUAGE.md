@@ -63,7 +63,7 @@ A point can also follow the building. Give it one anchor instead of a fixture:
 | Anchor | Position | Height |
 | --- | --- | --- |
 | `wall = #b1` | `along` from the start of the wall, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
-| `space = #a1` | `x` and `y` from the south-west corner of the room | `height` or `drop` |
+| `space = #a1` | `x` and `y` from the south-west corner of the room, or of the box around a polygon room | `height` or `drop` |
 | `from = #ad1` | `dx` and `dy` from another point | `dz` from that point |
 
 `drop` measures down from the lowest thing overhead: the storey height, the room or framed ceiling, or a beam over the
@@ -78,7 +78,10 @@ serviceRun "Kitchen cold" #ae2 { system = "cold" diameter = 20mm path = [#ad3, #
 ```
 
 Moving the wall, resizing the room or changing the ceiling height moves these points and the runs through them. Polygon
-walls work by their corner ID. Polygon rooms cannot anchor points.
+walls work by their corner ID.
+
+In a polygon room, `x` and `y` start at the lowest x and the lowest y of its corners. Only moving the corners that set those
+two values moves the point. A point must be inside the room or its walls, so an edit that would leave it outside is refused.
 
 Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
@@ -91,6 +94,9 @@ normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`, and
 lists runs that hit a beam, a column or another system with `--service-clashes`.
 These runs never generate steel operations.
+
+The 3D view of the editor shows every run as a tube of its diameter in the colour of the sheets, with a node at each point
+and a cube at each device. **Pipes and cables** in the **View** menu hides them.
 
 ### Electrical routes
 
@@ -639,6 +645,13 @@ shows the channel length, outlets and trapped catchment for the whole site.
 **Apply** or Enter saves the draft as one undoable change to `drainChannels`
 or `drainOutlets`. **Cancel** or Escape discards it.
 
+**Site drainage** in the Inspector also lists **Outlet N** and **Channel N** by
+survey point name, such as SE → SW. Open a list to remove its entry, or use
+**Add outlet** to assign another point. In HXON,
+`drainOutlets` holds survey point IDs separated by spaces. `drainChannels`
+lists each path's IDs downhill, with semicolons between paths. Neither uses
+the # prefix.
+
 Try **Pick outlets** in [the drainage survey](examples/site-drainage.hxon).
 Click the centre point C and check that the trapped catchment drops to zero.
 Cancel to restore the low point.
@@ -685,7 +698,7 @@ The geometry does not estimate flow capacity.
 ### Reviewing drainage warnings
 
 Open **Terrain**, turn on **Show runoff**, then select a warning under
-**Site drainage → Locate** or click a warning badge in the plan. The
+**Site drainage → Locate warning** or click a warning badge in the plan. The
 plan centres on the problem. A highlighted line shows the affected flow
 segment, and the box marks the crossing or discharge point. Select **All
 warnings** to return to the site overview.
@@ -712,9 +725,10 @@ Set **Building datum** to 100400 mm and **Bed width** to 2400 mm. The path
 stays outside the building, but its bank intersects the raft. Reduce the
 bed width to 400 mm to clear the conflict.
 
-For an example, change **Channel paths** in the [drainage survey](examples/site-drainage.hxon)
-to `a77 a74`. The path crosses the north wall. Restore
-`a72 a71 a70` to move it back along the southern site boundary.
+For an example, open the [drainage survey](examples/site-drainage.hxon) in
+**Code** and change `drainChannels` to `"a77 a74"`. The path crosses the north
+wall, and the Inspector lists it as **Channel 1** (N → C). Restore
+`"a72 a71 a70"` (SE → SW) to move it back along the southern site boundary.
 Warnings update with the model and never block saving.
 
 ### Retaining wall bases
@@ -773,7 +787,11 @@ On a level, use `slabAssembly = "e2"` to reference a building assembly in place 
 
 Layers run from the underside up to the finished floor at the level elevation. Increasing the total thickness lowers the underside and can reduce clear height below. Sections show individual layers. Each footprint panel remains one selectable slab. Its assembly layers are separate 3D solids with individual volumes based on the panel footprint.
 
-For [polygon rooms](examples/polygon-floor.hxon), each course follows the resolved slab outline. Exterior edges extend to the outer wall face and shared edges meet at the wall centreline. The slab keeps the polygon room ID. Floor framing is unavailable on polygon levels.
+For [polygon rooms](examples/polygon-floor.hxon), each course follows the resolved slab outline. Exterior edges extend to the outer wall face and shared edges meet at the wall centreline. The slab keeps the polygon room ID. Floor framing is unavailable on levels with polygon rooms.
+
+A level can hold polygon rooms, rectangular rooms and standalone walls together. Rooms may not overlap, and a polygon room needs its own walls: leave a gap between its walls and those of a rectangular room. A standalone wall drawn to the centreline of a polygon wall stops at its face. A wall that crosses a polygon wall is an error.
+
+Strips and rafts cover both kinds of room. The strips of polygon walls may not overlap those of other walls, and the raft outlines of separate rooms may not cross. Usable area, floor finishes and skirting of a polygon room do not subtract standalone walls inside it.
 
 ### Polygon strip foundations
 

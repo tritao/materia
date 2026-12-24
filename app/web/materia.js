@@ -20,7 +20,7 @@ const report = window.materia = {state: "loading", frames: 0, error: null, unava
 let hostMemory = null;
 let guest = null;
 let buildIdentity = "";
-let pendingArtifact = null;
+let pendingFiles = [];
 
 function fail(message) {
   report.state = "failed";
@@ -156,14 +156,18 @@ const files = (() => {
       if (!id || !/^[a-z0-9-]+$/.test(id)) return -1;
       answer(encoder.encode(id), pointer, sizePointer); return 0;
     },
-    _materia_artifact_name: (pointer, sizePointer) => {
-      if (!pendingArtifact) return -1;
-      answer(encoder.encode(pendingArtifact.name), pointer, sizePointer); return 0;
+    _materia_opened_count: () => pendingFiles.length,
+    _materia_opened_path: (index, pointer, sizePointer) => {
+      const file = pendingFiles[index];
+      if (!file) return -1;
+      answer(encoder.encode(file.path), pointer, sizePointer); return 0;
     },
-    _materia_artifact_content: (pointer, sizePointer) => {
-      if (!pendingArtifact) return -1;
-      answer(pendingArtifact.bytes, pointer, sizePointer); return 0;
+    _materia_opened_content: (index, pointer, sizePointer) => {
+      const file = pendingFiles[index];
+      if (!file) return -1;
+      answer(file.bytes, pointer, sizePointer); return 0;
     },
+    _materia_pick_folder: () => opening(pickedFolder()),
     _materia_files_restore_count: () => restored.length,
     _materia_files_restore_path: (index, pointer, sizePointer) => {
       const entry = restored[index];
@@ -336,29 +340,102 @@ var Module = {
   ...Object.fromEntries(Object.entries(preparation).filter(([name]) => name.startsWith("_")))
 };
 
-// The File menu uses the browser chooser. Embedders and drag-and-drop use this same document workflow.
-report.openArtifact = async (source, name = "Project.mtrg") => {
-  if (!guest || pendingArtifact) throw new Error("The editor is not ready to open a project");
-  let bytes;
-  if (source instanceof Blob) {
-    if (source.size > 150000000) throw new Error("Project artifact exceeds 150 MB");
-    name = source.name || name;
-    bytes = new Uint8Array(await source.arrayBuffer());
-  } else if (source instanceof Uint8Array) bytes = source;
-  else if (source instanceof ArrayBuffer) bytes = new Uint8Array(source);
-  else throw new TypeError("openArtifact expects a File, Blob, ArrayBuffer or Uint8Array");
-  if (bytes.length > 150000000 || !name.toLowerCase().endsWith(".mtrg")) throw new Error("Choose a .mtrg project artifact up to 150 MB");
-  pendingArtifact = {name, bytes};
+// Files opened together: dropped on the canvas, from a folder, or given by an embedder. The editor stores all of them before
+// it opens the one that uses the others, so a variant finds its base and overlays. A source is a File, or {path, data} with
+// a Blob, ArrayBuffer or Uint8Array; `path` keeps the folders of a file from a folder.
+const DOCUMENT = /\.(hxon|materia|mtrg)$/i, OPEN_LIMIT = 150000000;
+const isDocument = path => DOCUMENT.test(path) && !path.split("/").some(name => name.startsWith("."));
+report.openFiles = async sources => {
+  if (!guest) throw new Error("The editor is not ready to open files");
+  const chosen = Array.from(sources, source => source instanceof File
+    ? {path: source.webkitRelativePath || source.name, data: source}
+    : {path: source.path, data: new Blob([source.data])}).filter(({path}) => isDocument(path));
+  if (chosen.length === 0) throw new Error("Choose .hxon, .materia or .mtrg files, or a folder that has some");
+  if (chosen.reduce((size, {data}) => size + data.size, 0) > OPEN_LIMIT)
+    throw new Error("Choose files of up to 150 MB together");
+  const read = await Promise.all(chosen.map(async ({path, data}) => ({path, bytes: new Uint8Array(await data.arrayBuffer())})));
+  // The guest copies the files during this call, so two opens never mix.
+  pendingFiles = read;
   try {
-    const status = guest["app.MainWeb.openArtifact"]();
-    if (status !== 0) throw new Error("The editor could not queue the project (status " + status + ")");
-  } finally { pendingArtifact = null; }
+    const status = guest["app.MainWeb.openFiles"]();
+    if (status === 1) throw new Error("Finish what the editor is asking or loading, then open the files again");
+    if (status !== 0) throw new Error("The editor could not open the files; see the console");
+  } finally { pendingFiles = []; }
 };
+
+// Shows why files did not open, until some do.
+async function opening(files) {
+  try {
+    const found = await files;
+    if (!found) return;
+    await report.openFiles(found);
+    statusLine.hidden = true;
+  } catch (error) {
+    statusLine.textContent = error.message;
+    statusLine.hidden = false;
+  }
+}
+
+// Reads the entries before its first await, as the browser empties the transfer after the event.
+async function droppedFiles(transfer) {
+  const entries = Array.from(transfer.items, item => item.webkitGetAsEntry?.()).filter(Boolean);
+  const loose = Array.from(transfer.files);
+  if (!entries.some(entry => entry.isDirectory)) return loose;
+  const found = [];
+  const walk = async entry => {
+    const path = entry.fullPath.slice(1);
+    if (entry.isFile) {
+      if (isDocument(path)) found.push({path, data: await new Promise((done, failed) => entry.file(done, failed))});
+      return;
+    }
+    if (entry.name.startsWith(".")) return;
+    const reader = entry.createReader();
+    // A reader gives a large folder in parts, then an empty one.
+    for (;;) {
+      const part = await new Promise((done, failed) => reader.readEntries(done, failed));
+      if (part.length === 0) return;
+      for (const child of part) await walk(child);
+    }
+  };
+  for (const entry of entries) await walk(entry);
+  return found;
+}
+
+// The documents in a folder the user picks, or null when they cancel. Firefox and Safari pick one through a file input.
+async function pickedFolder() {
+  if (!window.showDirectoryPicker) return new Promise(done => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.webkitdirectory = true;
+    input.hidden = true;
+    const finish = files => { input.remove(); done(files); };
+    input.addEventListener("change", () => finish(Array.from(input.files)), {once: true});
+    input.addEventListener("cancel", () => finish(null), {once: true});
+    document.body.append(input);
+    input.click();
+  });
+  let folder;
+  try {
+    folder = await window.showDirectoryPicker({mode: "read"});
+  } catch (error) {
+    if (error.name === "AbortError") return null;
+    throw error;
+  }
+  const found = [];
+  const walk = async (directory, prefix) => {
+    for await (const [name, child] of directory.entries()) {
+      const path = prefix + "/" + name;
+      if (child.kind === "file") { if (isDocument(path)) found.push({path, data: await child.getFile()}); }
+      else if (!name.startsWith(".")) await walk(child, path);
+    }
+  };
+  await walk(folder, folder.name);
+  return found;
+}
+
 canvas.addEventListener("dragover", event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); });
 canvas.addEventListener("drop", event => {
   event.preventDefault();
-  const file = event.dataTransfer.files[0];
-  if (file) report.openArtifact(file).catch(error => {
-    statusLine.textContent = error.message; statusLine.hidden = false;
-  });
+  if (event.dataTransfer.types.includes("Files")) opening(droppedFiles(event.dataTransfer));
 });

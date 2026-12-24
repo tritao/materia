@@ -16,11 +16,21 @@ using Bytes = std::vector<std::uint8_t>;
 
 Bytes write_shape(cad_shape shape) {
     std::uint32_t size = 0;
-    assert(cad_shape_write_bytes(shape, nullptr, &size) == CAD_ERROR_BUFFER_TOO_SMALL);
+    const auto query = cad_shape_write_bytes(shape, nullptr, &size);
+    if (query != CAD_ERROR_BUFFER_TOO_SMALL) {
+        std::fprintf(stderr, "cad_shape_write_bytes query failed: result=%d error=\"%s\"\n",
+                     static_cast<int>(query), cad_last_error());
+    }
+    assert(query == CAD_ERROR_BUFFER_TOO_SMALL);
     assert(size > 32);
     Bytes bytes(size);
     std::uint32_t capacity = size;
-    assert(cad_shape_write_bytes(shape, bytes.data(), &capacity) == CAD_OK);
+    const auto written = cad_shape_write_bytes(shape, bytes.data(), &capacity);
+    if (written != CAD_OK) {
+        std::fprintf(stderr, "cad_shape_write_bytes write failed: result=%d error=\"%s\"\n",
+                     static_cast<int>(written), cad_last_error());
+    }
+    assert(written == CAD_OK);
     assert(capacity == size);
     return bytes;
 }

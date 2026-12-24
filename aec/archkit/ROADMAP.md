@@ -60,6 +60,7 @@ compare a simple level excavation with a hand calculation before testing slopes.
 
 - [x] Draw one [polygon room](examples/polygon-room.hxon) on an empty level. Derive mitred walls, a slab, usable area, room schedule, section cuts and plan sheet from one boundary.
 
+- [x] Combine polygon rooms with rectangular rooms and standalone walls on one level. Refuse overlaps, and check picking, sections, solids, strips and rafts.
 - [x] Host doors and windows on angled walls. Join [two polygon rooms](examples/shared-angled-wall.hxon) along a complete edge with straight exterior continuations.
 - [ ] Agree on coordinate systems, tolerances, offsets and stable references across CadKit, DrawingKit, BIMKit and ArchKit.
 - [x] Snap to angled walls and resolve [multiple adjoining rooms](examples/polygon-network.hxon), partial shared edges and T-junctions. Check reversed outlines and opening clearance.

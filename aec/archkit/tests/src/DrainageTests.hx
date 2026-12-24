@@ -74,14 +74,14 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.that(pipe.surveyed);
   Expect.that(Math.abs(pipe.foot.y + 165) < 0.0001);
   Expect.that(Math.abs(pipe.foot.z - (-200 + pipe.foot.y * 0.1)) < 0.0001);
-  Expect.equal(pipe.destination(), "Channel → Outlet #a70");
+  Expect.equal(pipe.destination(), "Channel → Outlet Outfall");
   Expect.equal(pipe.route[0].surveyId, "a71");
   final direct = Plan.load(source.replace('drainChannels = "a71 a70" drainOutlets = "a70"',
     'drainOutlets = "a71"')).unwrap();
-  Expect.equal(drop(direct).destination(), "Outlet #a71");
+  Expect.equal(drop(direct).destination(), "Outlet Channel head");
   final noDrain = source.replace('drainChannels = "a71 a70" drainOutlets = "a70"', '');
   final trapped = Plan.load(noDrain.replace("99.65m", "99.1m").replace("99.4m", "99.6m")).unwrap();
-  Expect.equal(drop(trapped).destination(), "Low point #a71");
+  Expect.equal(drop(trapped).destination(), "Low point Channel head");
   final hidden = Authoring.foundationOption(plan, "e7", "showRunoff", Boolean(false)).unwrap();
   Expect.equal(drop(hidden).route.length, 0);
   Expect.equal(drop(hidden).foot.z, pipe.foot.z);
@@ -291,4 +291,50 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.that(!short.building.drainageIssues.exists(i -> i.message.contains("retaining wall base")));
   for (p in [plan, Authoring.foundationOption(plan, "e7", "earthworkStage", Text("finished")).unwrap()])
     Expect.equal(p.building.drainageIssues.filter(i -> i.message.contains("retaining wall base")).length, 1);
+}
+
+/** A platform's outline cuts the whole terrain, so it also splits channels it stays clear of. */
+@:test function channelBesidePlatform():Void {
+  final source = Embed.text("../../examples/site-drainage.hxon");
+  function graded(settings:String):Result<Plan, String>
+    return Plan.load(source.replace("showRunoff = true", "gradeSite = true boundedGrade = true showRunoff = true "
+      + settings));
+  function message(result:Result<Plan, String>):String return switch result {
+    case Ok(_): "";
+    case Err(text): text;
+  }
+  final base = Plan.load(source).unwrap(), plan = graded("").unwrap(), d = flow(plan);
+  Expect.that(plan.building.earthworks != null);
+  Expect.that(Math.abs(d.channelM - flow(base).channelM) < 1e-6);
+  Expect.that(d.nodes.exists(n -> n.channel && n.surveyId == ""));
+  _ = graded('platformEdge = "retained"').unwrap();
+  // A steep bank ends before the channel. A flatter one buries it.
+  _ = graded('platformEdge = "batter" platformBatter = 1').unwrap();
+  Expect.equal(message(graded('platformEdge = "batter"')), "Channel must fall downhill to S");
+
+  // Cutting the channel itself removes the same soil along the split edges as along whole ones.
+  function cut(p:Plan):Float
+    return Authoring.foundationOption(p, "e7", "cutChannels",
+      Boolean(true)).unwrap().building.earthworks?.channelM3 ?? 0;
+  Expect.that(cut(base) > 0 && Math.abs(cut(plan) - cut(base)) < 1e-6);
+
+  // The editor still offers the next survey point over a split edge.
+  final edit = archkit.DrainageEdit.begin(plan, 0).unwrap().back().unwrap();
+  Expect.equal(edit.ids.join(" "), "a72 a71");
+  Expect.that(edit.next.contains("a70"));
+
+  // A platform over the channel still refuses it, by the name of the point.
+  Expect.equal(message(graded("platformY = -4m platformX = 2m platformWidth = 1m")),
+    "Channel crosses a vertical grade edge before SW");
+  Expect.equal(message(Plan.load(source.replace("showRunoff = true", "gradeSite = true showRunoff = true"))),
+    "Channel must fall downhill to S");
+}
+
+@:test function drainageNames():Void {
+  final source = Embed.text("../../examples/site-drainage.hxon");
+  final issues = Plan.load(source).unwrap().building.drainageIssues;
+  Expect.that(issues.exists(i -> i.message == "Trapped runoff at C · 126 m²"));
+  Expect.that(issues.exists(i -> i.message == "Runoff from N enters foundation footprint"));
+  final clash = Plan.load(source.replace("a72 a71 a70", "a77 a74")).unwrap().building.drainageIssues;
+  Expect.equal(clash.filter(i -> i.message == "Channel from N crosses building").length, 1);
 }

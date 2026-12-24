@@ -3,6 +3,7 @@ package app;
 import app.FloorPlanEdit.PlanFeature;
 import app.FloorPlanEdit.PlanFrame;
 import app.FloorPlanEdit.PlanPreview;
+import app.bim.CabinetToolState;
 import app.drawing.DrawingSurface;
 import archkit.PlanDrawing;
 import bimkit.core.Space;
@@ -169,6 +170,21 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       if (face != null) return {rect: PlanHandles.handle(frame, room, face), feature: RoomEdge(room, face)};
     }
     return null;
+  }
+
+  /** Puts the Cabinets tool's run on the wall under the pointer and selects that wall. The tool stays for the next one. */
+  function placeCabinets(frame:PlanFrame, x:Float, y:Float):Void {
+    final hit = PlanDrawing.element(frame.level, frame.view.worldX(x), frame.view.worldY(y), 5 / frame.view.scale);
+    final wall = frame.level.walls.find(w -> w.id == hit || w.openings.exists(o -> o.id == hit));
+    if (wall == null) {
+      editor.reportPreviewError("Click a standalone wall to place cabinets");
+      return;
+    }
+    final next = CabinetToolState.shared;
+    if (editor.create(archkit.CabinetEdit.place(editor.plan, wall.id, next.count(), next.side))) {
+      editor.code.localRoom = "";
+      _ = scene.select("hxon:" + wall.id);
+    }
   }
 
   static function resizeCursor(horizontal:Bool):CursorShape
@@ -378,10 +394,6 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         return;
       }
       if (editor.tool == "Polygon") {
-        if (level.spaces.length + level.walls.length > 0) {
-          editor.reportPreviewError("Choose a polygon level or an empty level");
-          return;
-        }
         final points = editor.polygonDraft;
         final pick = archkit.PolygonSnap.pick(level, frame.view.worldX(x), frame.view.worldY(y),
           frame.view.scale, camera.snap ? 100 : 1, points, null, frame.guides);
@@ -564,6 +576,8 @@ class FloorPlanView implements Stateful<FloorPlanState> {
             editor.setTool("Select");
             if (deck != null) _ = scene.select("hxon:" + deck.id);
           }
+        } else if (editor.tool == "Cabinets") {
+          placeCabinets(frame, x, y);
         } else if (editor.create(PlanCreation.click(editor, frame, x, y)) && editor.tool == "Promote") {
           editor.roomName = "";
           editor.setTool("Select");
@@ -1035,7 +1049,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final hover = state.hover;
     final creation = state.creation ?? (hover != null && hover.matchesWall(editor, frame) ? hover : null);
     final pointer = state.draftPointer;
-    final polygonTarget = pointer != null && editor.tool == "Polygon" && level.spaces.length + level.walls.length == 0
+    final polygonTarget = pointer != null && editor.tool == "Polygon"
       ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
       frame.view.scale, editor.camera.snap ? 100 : 1, editor.polygonDraft, null, frame.guides) : null;
     final objectTarget = pointer != null && editor.camera.snap && creation == null

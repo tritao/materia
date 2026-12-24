@@ -16,9 +16,9 @@ haxeon/scripts/haxeon run --project app/tests -- --only DesignHostTests
 
 ## Start a building
 
-Open **Start → New Building** and choose **Empty**, **House** or **Apartment**. Templates create untitled copies. Use **Save** to choose an HXON path. For a blank drawing from the command line, open a copy of [empty.hxon](../archkit/examples/empty.hxon).
+Open **Start → New Building** and choose **Empty**, **House** or **Apartment**. Templates create untitled copies. New buildings start with a shorter set of tools. Choose **All tools** in the ribbon to show the rest, including **Polygon** and **Terrain**, or **Simple** to go back. Use **Save** to choose an HXON path. For a blank drawing from the command line, open a copy of [empty.hxon](../archkit/examples/empty.hxon).
 
-* **Room** draws a rectangle between opposite corners. The view stays in place while you draw adjacent rooms. Snap aligns to existing room edges within six pixels and otherwise rounds to 100 mm. Enter a width or depth in millimetres or metres, such as 2500 or 2.5m, to constrain either axis. The fields clear once the room is placed. With both set, click the southwest corner or drag to choose the quadrant.
+* **Room** draws a rectangle between opposite corners. The view stays in place while you draw adjacent rooms. Snap aligns to existing room edges within six pixels and otherwise rounds to 100 mm. Enter a width or depth in millimetres or metres, such as 2500 or 2.5m, to constrain either axis. The fields clear once the room is placed. With both set, click the southwest corner or drag to choose the quadrant. The **Living**, **Bedroom**, **Kitchen**, **Bath** and **Hall** presets set the name and use. Click to place the preset size, or drag any size. **Custom** sets neither.
 * **Extend** adds a rectangle to an existing room. Drag from an exposed edge into unoccupied space. The starting point must identify one room. Try extending the leftmost 2 m of a 6 m × 3 m room north by 2 m. The resulting [L-shaped studio](../archkit/examples/studio.hxon) has 22 m². Select either floor panel to edit all parts in the inspector.
 * **Partition** starts inside a rectangular space or a promoted room. Drag along the new wall to choose its orientation. The partition crosses the entire room at the starting coordinate. **Merge** joins two rooms across a shared wall. A partial shared side can produce a stepped room. Remove hosted openings on that partition first.
 * With **Door** or **Window**, choose a [shared type](#shared-opening-types) or **Individual**. Hover near the intended centre to preview the opening width and distances to both wall ends. With **Snap** on, align to the wall centre, usable ends or other openings. A red preview explains why placement is blocked. Click to place, then click another wall to repeat. Use **Select** to adjust an opening.
@@ -362,6 +362,8 @@ Open [Riverside](../archkit/examples/house.hxon), choose **Elevation** from the 
 
 Open [Riverside](../archkit/examples/house.hxon), choose **Sheet** from the **Document view** list, and switch between **A101** and **A201**. **New** creates a blank A3 sheet with a unique number. The inspector lets you edit the title, number, paper size and orientation. Click **Apply** to commit these fields together. **Duplicate** copies the saved layout with fresh IDs. **Delete sheet** leaves the building and named views intact.
 
+**Create drawing set**, in the sheet Inspector and on a blank sheet, lays out every floor plan, the four elevations and the sections that no sheet shows yet. It adds missing elevations, and a section if there is none. Existing sheets with views stay as they are, and one Undo removes the set.
+
 * Choose a plan, section or elevation under **Place a view**. Enter the denominator (50 for 1:50), then click **Place**. If the drawing does not fit, choose a larger denominator or larger paper.
 * Select a viewport on the page or from the inspector, enter the denominator and click **Set scale**. **Remove view** removes just that placement.
 * Drag a viewport in paper millimetres. Matching edges and centres snap within six screen pixels. Hold Alt to bypass snapping or toggle **Snap**. Release commits one history step. Escape cancels a drag. Middle drag, scroll and **Fit** navigate without changing printed scale.
@@ -388,6 +390,8 @@ Scroll to zoom around the pointer. Drag with the middle button or drag empty spa
 The magnet button turns all snapping on or off: the 100 mm grid, points, walls and guides. While you drag an edge, it uses the nearest geometric target within eight screen pixels, with a 100 mm grid as fallback. The green guide identifies the chosen endpoint, midpoint, centreline, wall face or alignment. Faces on half millimetres are skipped because building coordinates require whole millimetres. A red guide marks an invalid proposal. Turning snapping off gives millimetre precision. Typed distances bypass snapping.
 
 Dimensions show millimetres for the whole plan or the selected room. Room labels include floor area in square metres where space permits. Click a wall, a window or a door opening along a wall to inspect it.
+
+When the building has warnings, the plan toolbar shows their count. Click it to open **Building checks**, which covers rooms and openings on every level, site drainage and steel framing. Click a warning to go to its element. Some room and door warnings also offer **Add door** or **Flip swing**.
 
 Select a wall to see **Wall connections** in the inspector. It shows the physical wall ID, junction types and coordinates in millimetres, and connected wall IDs. Adding the first door or window to a generated wall preserves that physical ID.
 
@@ -724,7 +728,7 @@ Check a cut perpendicular to the ridge for the full profile. A parallel cut show
 
 ### Strip foundations
 
-Open [Strip foundations](../archkit/examples/strip-foundations.hxon) and select section A to see the exterior strips and the internal support below the floor. Select **Strip foundation** in the hierarchy or clear the selection to edit the lowest level in the Inspector.
+Open [Strip foundations](../archkit/examples/strip-foundations.hxon) and select section A to see the exterior strips and the internal support below the floor. Select **Strip foundation** in the hierarchy or clear the selection to edit the lowest level in the Inspector. Open its **Foundations** section, which starts collapsed.
 
 * Set **Strip width** in millimetres to enable the strips. Zero turns them off. **Strip depth** sets concrete thickness, defaulting to 300 mm. The example uses 600 × 300 mm. These are modelling inputs, not structural sizing guidance.
 * **Load-bearing** defaults to **auto**, which includes exterior walls. Set **yes** on a shared wall or standalone partition to support it, or **no** to exclude a wall. HXON uses the level fields `stripWidth` and `stripDepth` and the wall field `bearing`.
@@ -818,7 +822,7 @@ These settings describe geometry for estimating quantities. The example dimensio
 
 Open [Pad footings](../archkit/examples/pad-footings.hxon) and choose section A. The two outside columns have square pads and the centre column has a rectangular pad with a pedestal. The concrete schedule totals 2.141 m³.
 
-On the lowest level, enable **Pad footings → Automatic pads** (`padFootings = true`). Select a column or its footing to edit **Footing** (`pad`). The **auto** setting follows the level, **yes** adds an individual footing and **no** excludes one. Columns starting above this level have no pads.
+On the lowest level, enable **Foundations → Automatic pads** (`padFootings = true`). Select a column or its footing to edit **Footing** (`pad`). The **auto** setting follows the level, **yes** adds an individual footing and **no** excludes one. Columns starting above this level have no pads.
 
 * Set `padWidth` or `padDepth` to zero to follow the corresponding column dimension plus 450 mm on each side. Positive dimensions stay fixed. The default `padThickness` is 400 mm.
 * Set `pedestalHeight` above zero to lower the pad and fill the gap up to the underside of the floor with a concrete pedestal extending 75 mm beyond each column face. A zero height omits the pedestal.
@@ -830,7 +834,7 @@ These dimensions are modelling defaults. Soil bearing, structural sizing and rei
 
 Open [Raft foundation](../archkit/examples/raft-foundation.hxon). Section A shows the thicker perimeter below the floor. Sheet S101 pairs the plan and section. The 8 × 5 m building has a 45.36 m² raft. The main slab uses 11.34 m³ of concrete and the edge adds 4.536 m³, for a total of 15.876 m³.
 
-Clear the selection and set **Raft foundation → Thickness (0 off)** on the lowest level. Select the raft in the hierarchy or 3D view to edit it again.
+Clear the selection, open **Foundations** in the Inspector and set **Raft thickness** on the lowest level. Zero turns the raft off. Select the raft in the hierarchy or 3D view to edit it again.
 
 | Inspector setting | HXON field | Effect |
 | --- | --- | --- |
@@ -1001,10 +1005,20 @@ the route across the finished grade, even when the 3D view shows excavation.
 Thick blue lines mark channels. Blue rings mark outlets and orange rings mark
 closed depressions. Each label gives the horizontal area draining there.
 
-Select a survey point to see its ID. In **Outlet IDs**, enter space-separated
-IDs without the # prefix. Try adding `a74` to drain the central depression.
-In **Channel paths**, list adjacent survey points in downhill order. Separate
-paths with a semicolon. These fields also work in the HXON terrain block.
+With **Show runoff** on, **Site drainage** in the Inspector lists outlets and
+channels by survey point name. The example starts with **Outlet 1** at SW and
+**Channel 1** as SE → SW.
+
+- **Add outlet** lists the points that can become an outlet. Choose **C** to
+  drain the central depression.
+- To remove one, open its **Outlet N** or **Channel N** list and choose
+  **Remove outlet** or **Remove channel**.
+- Draw and edit channels on the plan with **Survey lines → Draw channel** and
+  **Edit channel**. **Pick outlets** there toggles outlets by clicking points.
+
+Each change is one undo step. HXON stores survey point IDs instead of names.
+Separate IDs with spaces, list each channel downhill and separate channels with
+semicolons. With C added as an outlet, the terrain block contains:
 
 ```hxon
 showRunoff = true
@@ -1021,7 +1035,8 @@ available exits by fewest edges, with one marker per closed flat.
 
 This is a catchment estimate sensitive to survey spacing and triangulation.
 It excludes vertical faces, treats buildings as bare ground and does not model
-channel excavation, pipe capacity, rainfall, infiltration or flood depth.
+pipe capacity, rainfall, infiltration or flood depth. Routing uses the grade
+before any [channel cuts](../aec/archkit/LANGUAGE.md#cutting-channels-into-the-terrain).
 
 ## Polygon rooms
 

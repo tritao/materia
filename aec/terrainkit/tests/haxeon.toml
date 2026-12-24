@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "terrainkit.tests"
+
+[package]
+name = "terrainkit-tests"
+
+[dependencies]
+"terrainkit" = { workspace = true }
+"geokit" = { workspace = true }

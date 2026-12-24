@@ -9,8 +9,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * one cabinet, a run that is too long for its wall, a shorter one moved along it and turned to the other side, and the
  * schedules. Every step is audited at both window sizes.
  *
- * A run has no controls of its own: it is a section of its wall's properties. Its cabinets have one standard size, so
- * their number, place and side are all there is to edit.
+ * The Cabinets tool places a run with a click on a wall. A run has no controls of its own: it is a section of its wall's
+ * properties. Its cabinets have one standard size, so their number, place and side are all there is to edit.
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimCabinetryJourney {
@@ -27,6 +27,11 @@ class BimCabinetryJourney {
   /** A cabinet's two sides, bottom, top, back and plinth rail. */
   static inline var PANELS_EACH = 6;
   static inline var LEFT_SIDE = "Left side";
+
+  static inline var WALL_TOOL = "Click to draw walls";
+  static inline var CABINETS_TOOL = "Click a standalone wall to place base cabinets";
+  static inline var TOOL_COUNT = "Number of cabinets to place";
+  static inline var TOOL_SIDE = "Side of the wall for cabinets";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -47,6 +52,8 @@ class BimCabinetryJourney {
     journey.shortenRun();
     journey.moveRun();
     journey.turnRun();
+    journey.changeRunWithTool();
+    journey.placeRunOnNewWall();
     journey.readSchedules();
   }
 
@@ -150,6 +157,79 @@ class BimCabinetryJourney {
     checkRunShown("3", "800", "positive", " after undoing the turn");
   }
 
+  /** The Cabinets tool on a wall that has a run changes that run, and one Undo takes the whole change back. */
+  function changeRunWithTool():Void {
+    final before = bim.building().accepted;
+    bim.chooseTool("Model", CABINETS_TOOL);
+    bim.eachSize("cabinets tool", at -> {
+      bim.checkReached(TOOL_COUNT, AccessibilityRole.TextField, at);
+      UsabilitySuite.checkField(editor, TOOL_COUNT, "3", at);
+      bim.checkReached(TOOL_SIDE, AccessibilityRole.ComboBox, at);
+      bim.checkReached("Done", AccessibilityRole.Button, at);
+    });
+
+    editor.replaceText(TOOL_COUNT, "6");
+    bim.clickPlan(1000.0, 0.0);
+    final reason = bim.building().message;
+    UsabilitySuite.check(reason == "This wall has room for 5 cabinets, not 6", 'too many are refused, got "$reason"');
+    UsabilitySuite.check(bim.building().accepted == before, "refused cabinets change nothing");
+    suite.stepAtEverySize("too many cabinets for the wall");
+
+    editor.replaceText(TOOL_COUNT, "2");
+    bim.pick(TOOL_SIDE, "Negative side");
+    bim.clickPlan(1000.0, 0.0);
+    bim.checkAccepted("two cabinets on the other side");
+    checkRun(2, 800, false, "after a click with the tool");
+    bim.eachSize("run changed with the tool", at -> checkRunShown("2", "800", "negative", at));
+
+    editor.click("Undo", AccessibilityRole.Button);
+    UsabilitySuite.check(bim.building().accepted == before, "one Undo takes back the number and the side");
+    checkRun(3, 800, true, "after undoing the tool's change");
+    editor.click("Redo", AccessibilityRole.Button);
+    checkRun(2, 800, false, "after redoing the tool's change");
+    editor.click("Undo", AccessibilityRole.Button);
+    editor.click("Done", AccessibilityRole.Button);
+    UsabilitySuite.check(bim.building().tool == "Select", "Done puts the tool away");
+  }
+
+  /** A new wall takes cabinets with one click, which selects it. Undo empties it again, and Redo refills it. */
+  function placeRunOnNewWall():Void {
+    final start = bim.building().accepted, y = 1200.0;
+    bim.chooseTool("Model", WALL_TOOL);
+    bim.dragPlan(0.0, y, 3000.0, y);
+    bim.checkAccepted("a second wall");
+    final walls = bim.level().walls;
+    UsabilitySuite.check(walls.length == 2, 'the drag draws one wall, got ${walls.length} walls');
+    final bare = bim.building().accepted, wall = walls[1].id;
+
+    bim.chooseTool("Model", CABINETS_TOOL);
+    editor.replaceText(TOOL_COUNT, "3");
+    bim.pick(TOOL_SIDE, "Positive side");
+    bim.clickPlan(1500.0, y);
+    bim.checkAccepted("cabinets on the new wall");
+    checkPlaced(wall, 3, "after the click");
+    UsabilitySuite.check(bim.building().currentScene().selectedId == "hxon:" + wall, "the click selects the wall");
+    bim.eachSize("run on a new wall", at -> {
+      UsabilitySuite.checkField(editor, COUNT, "3", at);
+      bim.checkReached(TOOL_COUNT, AccessibilityRole.TextField, at);
+    });
+
+    editor.click("Undo", AccessibilityRole.Button);
+    UsabilitySuite.check(bim.building().accepted == bare, "Undo takes the cabinets off the wall");
+    checkPlaced(wall, 0, "after Undo");
+    suite.stepAtEverySize("undone cabinets");
+    editor.click("Redo", AccessibilityRole.Button);
+    checkPlaced(wall, 3, "after Redo");
+    suite.stepAtEverySize("redone cabinets");
+
+    // The schedules are read on the kitchen as it was.
+    editor.click("Undo", AccessibilityRole.Button);
+    editor.click("Undo", AccessibilityRole.Button);
+    UsabilitySuite.check(bim.building().accepted == start, "Undo leads back to the building with one wall");
+    bim.chooseTool("Model", "Select and edit elements");
+    editor.clickNode(editor.requireRow(WALL));
+  }
+
   /** The schedules open in place of the plan: the wall's material, and no rooms or doors, since there are none. */
   function readSchedules():Void {
     editor.click("Show Views tools", AccessibilityRole.Button);
@@ -197,6 +277,17 @@ class BimCabinetryJourney {
     UsabilitySuite.check(run.count == count && run.along == along && run.positiveSide == positive,
       'the run has $count cabinets from $along mm $when, got ${run.count} from ${run.along} mm');
     final panels = [for (item in bim.building().currentScene().items()) if (item.id.startsWith(PANELS)) item.id].length;
+    UsabilitySuite.check(panels == count * PANELS_EACH, 'the model shows $count cabinets $when, got $panels panels');
+  }
+
+  /** The wall `id` has a run of `count` cabinets, or none, and the model a full set of panels for each. */
+  function checkPlaced(id:String, count:Int, when:String):Void {
+    final wall = bim.level().walls.find(w -> w.id == id);
+    final found = wall?.cabinetRun?.count ?? 0;
+    UsabilitySuite.check(found == count, 'the wall has $count cabinets $when, got $found');
+    final start = 'hxon:$id:derived:';
+    final panels = [for (item in bim.building().currentScene().items())
+      if (item.id.startsWith(start) && item.id.contains("/cabinet/")) item.id].length;
     UsabilitySuite.check(panels == count * PANELS_EACH, 'the model shows $count cabinets $when, got $panels panels');
   }
 

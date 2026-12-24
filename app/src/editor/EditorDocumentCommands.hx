@@ -62,6 +62,11 @@ import haxeon.ui.core.UiKey;
       () -> app.requestOpenInTab(),
       new Shortcut(UiKey.O, UiModifier.Control),
       () -> !app.documents.blocked()));
+    #if wasm
+    app.commands.register(new Command("editor.open-folder", "Open folder", () -> MateriaWebFiles.materia_pick_folder(),
+      null,
+      () -> !app.documents.blocked()));
+    #end
     app.commands.register(new Command("editor.save",
       "Save",
       () -> app.documents.save(),

@@ -1221,9 +1221,13 @@ The shared definition's nested records and arrays must remain read-only, matchin
 `kinematicskit.KinematicModel`'s ownership contract.
 
 
-In the browser, use File > Open, drop a `.mtrg` onto the viewport, or call
-`await window.materia.openArtifact(file)` with a File, Blob, ArrayBuffer or Uint8Array.
-The imported artifact is retained under `/files/artifacts/<content hash>/<name>`;
+In the browser, use **Open**, **Open folder...** on the Start page, drop files or a folder
+onto the viewport, or call `await window.materia.openFiles(files)` with an array of
+File objects or of `{path, data}` with a Blob, ArrayBuffer or Uint8Array. All the files are
+stored before one opens: `DocumentSet` picks the one that uses the others, so a building
+variant finds its base and overlays, and the rest are listed under Recent files.
+Documents are kept in `/files`, under the names of their folders. A file replaces an
+earlier one with the same name there. An imported artifact is retained under `/files/artifacts/<content hash>/<name>`;
 prepared data lives under `/cache/materia/prepared-scenes`. The virtual filesystem
 mirrors both to the origin private file system (OPFS), so a reload can reuse them.
 Unavailable storage still permits loading. Cache entries are disposable; corrupt

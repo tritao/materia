@@ -155,6 +155,9 @@ internal class DeckLayout {
       return Err('Deck #$id overlaps deck #${other.id}');
     for (room in level.spaces) for (p in room.parts) if (deck.overlaps(p.x, p.y, p.east(), p.north()))
       return Err('Deck #$id projects into room #${room.id}');
+    for (room in level.polygons)
+      if (bimkit.core.PolygonRoom.overlaps(room.outer, deck.west, deck.south, deck.east, deck.north))
+        return Err('Deck #$id projects into room #${room.id}');
     for (wall in level.walls) if (wall.id != w.id
       && deck.overlaps(wall.left(), wall.bottom(), wall.right(), wall.top()))
       return Err('Deck #$id intersects wall #${wall.id}');

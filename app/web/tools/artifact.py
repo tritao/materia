@@ -63,7 +63,7 @@ def main():
       window.restorePreparationWorker = () => { window.Worker = RealWorker; URL.revokeObjectURL(url); };
     })()""")
     initial = Editor(page, options.timeout).report()['objects']
-    async_js('materia.openArtifact(window.artifactBytes, "Fixture.mtrg")')
+    async_js('materia.openFiles([{path: "Fixture.mtrg", data: window.artifactBytes}])')
     wait('materia.preparation().active?.phase === "Preparing geometry and physics"')
     Editor(page, options.timeout).settle(3)
     Editor(page, options.timeout).click(role='button', label='Cancel')
@@ -76,7 +76,7 @@ def main():
     for attempt in range(2):
         page.evaluate('delete materia.projectOpenProfile; 0')
         if attempt == 0:
-            async_js('materia.openArtifact(window.artifactBytes, "Fixture.mtrg")')
+            async_js('materia.openFiles([{path: "Fixture.mtrg", data: window.artifactBytes}])')
         else:
             page.evaluate('window.showOpenFilePicker = undefined')
             page.command('Page.setInterceptFileChooserDialog', {'enabled': True})
@@ -120,7 +120,7 @@ def main():
         }
       }
       const bytes = await find(root); if (!bytes) throw Error('Imported artifact missing in OPFS');
-      await materia.openArtifact(bytes, 'Fixture.mtrg'); return true;
+      await materia.openFiles([{path: 'Fixture.mtrg', data: bytes}]); return true;
     })()''')
     assert restored
     profile = wait('materia.projectOpenProfile')
@@ -149,7 +149,7 @@ def main():
         for await (const [name, entry] of dir.entries()) {
           if (entry.kind === 'directory') { if (await open(entry)) return true; }
           else if (name === 'Fixture.mtrg') {
-            await materia.openArtifact(await (await entry.getFile()).arrayBuffer(), name); return true;
+            await materia.openFiles([await entry.getFile()]); return true;
           }
         }
         return false;
@@ -159,7 +159,7 @@ def main():
     repaired = wait('materia.projectOpenProfile')
     assert any(p['phase'] == 'Preparing geometry and physics' for p in repaired['loading']['phases']), 'Corrupt cache was not repaired'
     assert Editor(page, options.timeout).report()['objects'] == expected
-    async_js('materia.openArtifact(new Uint8Array([1,2,3]), "Broken.mtrg")')
+    async_js('materia.openFiles([{path: "Broken.mtrg", data: new Uint8Array([1,2,3])}])')
     time.sleep(1)
     assert Editor(page, options.timeout).report()['objects'] == expected, 'Invalid replacement lost scene'
     print(json.dumps({'objects': len(expected), 'profiles': profiles}, indent=2))

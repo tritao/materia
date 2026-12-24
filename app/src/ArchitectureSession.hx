@@ -1,96 +1,22 @@
 package app;
 
 import app.DraftInput.SizeInput;
+import app.bim.BuildingChecks;
 import app.editor.ObjectKindRegistry;
 import app.editor.RoomPresets;
 import app.editor.RoomPresets.RoomPreset;
-import app.plugins.LgsWorkbench;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
-import app.workbench.WorkbenchRegistry;
 import archkit.Plan;
-import bimkit.core.Building;
 import bimkit.geometry.LiveModel;
-import framingkit.ConnectionAudit;
-import framingkit.ResolvedFraming;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.document.Block;
 import std.document.Document;
 
-/** Where a warning leads. */
-enum WarningTarget {
-  /** A room or an opening on the plan. */
-  PlanElement;
-  /** An entry of the building's drainage issues. */
-  DrainageIssue(index:Int);
-  /** An entry of the connection audit's errors and reviews. */
-  FramingIssue(index:Int);
-}
-
-/** A check of the whole building that did not pass, and the element it is about. The site and the frame are levels. */
-typedef BuildingWarning = {
-  final target:WarningTarget;
-  final levelId:String;
-  final levelLabel:String;
-  final elementId:String;
-  final elementLabel:String;
-  final reason:String;
-}
-
-/** Panels ask for the warnings while they build, so the audit of an accepted building is kept outside observed state. */
-@:access(app.FramingInspector) private class FramingChecks {
-  var building:Null<Building>;
-  var warnings:Array<BuildingWarning> = [];
-
-  public function new() {}
-
-  public function of(state:ArchitectureSession):Array<BuildingWarning> {
-    final current = state.plan.building;
-    if (building != current) {
-      warnings = ResolvedFraming.connected(current) ? list(current, FramingInspector.audit(state)) : [];
-      building = current;
-    }
-    return warnings;
-  }
-
-  /** One warning for each kind of issue on a wall, floor or roof, however many of its members have it. */
-  static function list(building:Building, audit:ConnectionAudit):Array<BuildingWarning> {
-    final issues = audit.findings.filter(f -> f.severity != "info");
-    final groups = new Map<String, {first:Int, count:Int}>();
-    for (i => issue in issues) {
-      final key = host(issue) + "/" + issue.code;
-      final group = groups.get(key);
-      if (group == null) groups.set(key, {first: i, count: 1});
-      else group.count++;
-    }
-    return [for (key => group in groups) {
-      final issue = issues[group.first];
-      {
-        target: FramingIssue(group.first),
-        levelId: "framing",
-        levelLabel: "Steel framing",
-        elementId: key,
-        elementLabel: hostLabel(building, host(issue)),
-        reason: FramingInspector.words(issue.code) + (group.count > 1 ? " (" + group.count + ")" : "")
-          + ": " + issue.detail
-      }
-    }];
-  }
-
-  static function host(issue:AuditFinding):String return issue.host.split("/")[0];
-
-  static function hostLabel(building:Building, id:String):String {
-    for (level in building.storeys) {
-      final wall = level.walls.find(w -> w.id == id);
-      if (wall != null) return level.label + " / " + wall.label;
-      final panel = level.horizontalPanels().find(p -> p.id == id);
-      if (panel != null) return level.label + " / " + panel.space.label + " floor";
-    }
-    return building.roofs.find(r -> r.spec.id == id)?.spec?.label ?? "Steel frame";
-  }
-}
+typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
+typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 @:access(app.AssemblyPanel) @:access(app.OpeningLibrary) @:access(app.ArchitectureInspector)
@@ -163,40 +89,10 @@ class ArchitectureSession implements Observable {
   public var compareTerrain = false;
   public private(set) var drainageIssue = -1;
 
-  public function showChannelSection():Void {
-    if (drainageIssue < 0 || drainageIssue >= plan.building.drainageIssues.length) return;
-    final hit = plan.building.drainageIssues[drainageIssue];
-    if (hit.volumes.length == 0) return;
-    var west = hit.x, east = west, south = hit.y, north = south;
-    for (piece in hit.volumes) for (p in piece.poly) {
-      west = Math.min(west, p.x);
-      east = Math.max(east, p.x);
-      south = Math.min(south, p.y);
-      north = Math.max(north, p.y);
-    }
-    // Slice across the shorter dimension. Leave saved sections untouched.
-    final alongX = east - west < north - south;
-    setTool("Section");
-    section.detach();
-    if (section.alongX != alongX) section.turn();
-    section.show(Math.round(alongX ? hit.y : hit.x));
-    section.camera.locate(alongX ? hit.x : hit.y, hit.from.z);
-    section.camera.zoomAt(0, 0, 3);
-  }
+  public function showChannelSection():Void checks.showChannelSection();
 
-  public function locateDrainage(index:Int):Void {
-    final issues = plan.building.drainageIssues;
-    if (tool != "Terrain" || index >= issues.length) return;
-    if (index < 0) {
-      fit();
-      return;
-    }
-    beginSurveyPath(-2);
-    showFloor(0);
-    platformId = "";
-    drainageIssue = index;
-    camera.locate(issues[index].x, issues[index].y);
-  }
+  public function locateDrainage(index:Int):Void checks.locateDrainage(index);
+
   // -2 selects points, -1 edits the closed boundary, 0..n edits an open path.
   public var lineIndex = -2;
   public var editingExclusion = false;
@@ -360,136 +256,18 @@ class ArchitectureSession implements Observable {
     checksOpen = false;
   }
 
-  public function warningCount():Int {
-    var total = plan.building.drainageIssues.length + framingChecks.of(this).length;
-    for (level in plan.levels) total += plan.warnings(level).count;
-    return total;
-  }
+  final checks:BuildingChecks;
 
-  final framingChecks = new FramingChecks();
+  public function warningCount():Int return checks.count();
 
   /** The warnings of every level, from the lowest level up, then those of the site and of the steel frame. */
-  public function allWarnings():Array<BuildingWarning>
-    return planWarnings().concat(drainageWarnings()).concat(framingChecks.of(this));
-
-  function drainageWarnings():Array<BuildingWarning>
-    return [for (i => issue in plan.building.drainageIssues) {
-      target: DrainageIssue(i),
-      levelId: "site",
-      levelLabel: "Site & Drainage",
-      elementId: "" + (i + 1),
-      elementLabel: ArchitectureInspector.drainageSummary(issue.kind),
-      reason: issue.message
-    }];
-
-  function planWarnings():Array<BuildingWarning>
-    return [for (level in plan.levels) for (entry in plan.warnings(level).entries()) {
-      target: PlanElement,
-      levelId: level.id,
-      levelLabel: level.label,
-      elementId: entry.id,
-      elementLabel: warnedLabel(level, entry.id),
-      reason: entry.reason
-    }];
-
-  function warnedLabel(level:bimkit.core.Storey, id:String):String {
-    final room = level.spaces.find(s -> s.id == id);
-    if (room != null) return plan.roomLabel(level, room);
-    final tag = plan.openingTag(id);
-    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id)
-      return tag == "" ? cut.label : cut.label + " " + tag;
-    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id)
-      return tag == "" ? cut.label : cut.label + " " + tag;
-    return "#" + id;
-  }
-
-  /** Shows the warned element's level and centres the plan on the element. Returns what to select, or null. */
-  function locateWarned(warning:BuildingWarning):Null<String> {
-    selectFloor(warning.levelId);
-    final level = plan.levels[floorIndex], id = warning.elementId;
-    if (level.id != warning.levelId) return null;
-    final room = level.spaces.find(s -> s.id == id);
-    if (room != null) {
-      camera.locateRegion(room.x, room.y, room.x + room.width, room.y + room.depth);
-      return level.slabs.find(panel -> panel.space.id == id)?.id;
-    }
-    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id) {
-      final centre = cut.along + cut.width / 2;
-      final x = wall.x + (wall.vertical ? 0.0 : centre), y = wall.y + (wall.vertical ? centre : 0.0);
-      final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
-      // The rooms on both sides show what is in the way and where else the opening could go.
-      final rooms = [for (room in [
-        archkit.PlanDrawing.room(level, x - dx, y - dy),
-        archkit.PlanDrawing.room(level, x + dx, y + dy)
-      ]) if (room != null) room];
-      var left = x, right = x, bottom = y, top = y;
-      for (room in rooms) {
-        left = Math.min(left, room.x);
-        bottom = Math.min(bottom, room.y);
-        right = Math.max(right, room.x + room.width);
-        top = Math.max(top, room.y + room.depth);
-      }
-      camera.locateRegion(left, bottom, right, top);
-      return id;
-    }
-    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id) {
-      final dx = part.end.x - part.start.x, dy = part.end.y - part.start.y;
-      final share = (cut.along + cut.width / 2) / Math.max(1, Math.sqrt(dx * dx + dy * dy));
-      camera.locate(part.start.x + dx * share, part.start.y + dy * share);
-      return id;
-    }
-    return null;
-  }
+  public function allWarnings():Array<BuildingWarning> return checks.all();
 
   /** Goes to what a warning is about, with the tools that deal with it. */
-  public function showWarning(warning:BuildingWarning):Void {
-    closePopovers();
-    switch warning.target {
-      case PlanElement: showElement(warning);
-      case DrainageIssue(index): showDrainage(index);
-      case FramingIssue(index): showFraming(index);
-    }
-  }
-
-  function showDrainage(index:Int):Void {
-    // The simple toolbar has no Terrain tool to show as the one in use.
-    simpleMode = false;
-    setTool("Terrain");
-    locateDrainage(index);
-  }
-
-  /** Turns the framing controls on and marks the issue in the 3D view. */
-  function showFraming(index:Int):Void {
-    if (draft != accepted) {
-      status = "Resolve or revert the text in Code first.";
-      return;
-    }
-    simpleMode = false;
-    if (tool != "Select") setTool("Select");
-    for (bench in workbenches.all()) if (bench is ArchitectureWorkbenchAdapter) {
-      final lgs = bench.workbench;
-      if (!(lgs is LgsWorkbench)) continue;
-      if (!lgs.active()) lgs.toggle(this, session.scene);
-      if (lgs.automatic) lgs.cancelLayout();
-      lgs.inspectFinding(this, session.scene, index);
-    }
-  }
-
-  /** Selects the element of a warning on the plan. */
-  function showElement(warning:BuildingWarning):Void {
-    if (tool != "Select") setTool("Select");
-    final element = locateWarned(warning);
-    // A room without a floor of its own is selected in the plan alone.
-    code.localRoom = element == null ? warning.elementId : "";
-    _ = session.scene.select(element == null ? "scene" : "hxon:" + element);
-  }
+  public function showWarning(warning:BuildingWarning):Void checks.show(warning);
 
   /** Goes to a room that needs a door, ready to place one. */
-  public function addDoorFor(warning:BuildingWarning):Void {
-    closePopovers();
-    setTool("Door");
-    _ = locateWarned(warning);
-  }
+  public function addDoorFor(warning:BuildingWarning):Void checks.addDoorFor(warning);
 
   /** Whether the plan's ribbon shows only `SIMPLE_TOOLS`. A new building starts so; one from a file has every tool. */
   public var simpleMode:Bool = false;
@@ -864,6 +642,17 @@ class ArchitectureSession implements Observable {
       if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
       return;
     }
+    final services = shownServices();
+    if (services != null) {
+      for (p in services.points) if (p.id == id) {
+        selectFloor(p.level);
+        return;
+      }
+      for (s in services.segments) if (s.id == id) {
+        selectFloor(s.a.level);
+        return;
+      }
+    }
     for (r in plan.building.roofs) if (r.spec.id == selected.substr("hxon:".length)) {
       selectFloor(r.spec.level);
       return;
@@ -929,12 +718,32 @@ class ArchitectureSession implements Observable {
     return new WorkbenchContext(Architecture, session.scene, this, files);
 
   public function refreshView():Bool {
-    try geometry.prepare(live, plan.building, session.scene) catch (error:Exception) {
+    try geometry.prepare(live, plan.building, session.scene, shownServices()) catch (error:Exception) {
       status = error.message;
       return false;
     }
     status = "";
     return true;
+  }
+
+  /** Whether the 3D view shows the service routes. The plan and the sheets do not depend on it. */
+  public private(set) var servicesVisible:Bool = true;
+
+  public function hasServices():Bool
+    return plan.binding.value.servicePoint.length > 0;
+
+  public function toggleServices():Void {
+    servicesVisible = !servicesVisible;
+    if (!refreshView()) servicesVisible = !servicesVisible;
+  }
+
+  /** The service routes of the building as the 3D view shows them, or null when it shows none. */
+  public function shownServices(?of:Plan):Null<archkit.ServiceLayout.ServiceRoutes> {
+    if (!servicesVisible) return null;
+    return switch archkit.ServiceLayout.routes(of ?? plan) {
+      case Ok(routes): routes.points.length == 0 ? null : routes;
+      case Err(reason): throw new Exception(reason);
+    };
   }
 
   public private(set) var detailedFramingWall:Null<String>;
@@ -943,7 +752,7 @@ class ArchitectureSession implements Observable {
     final previous = geometry.detailedWall;
     geometry.detailedWall = wallId;
     try {
-      geometry.prepare(live, plan.building, session.scene);
+      geometry.prepare(live, plan.building, session.scene, shownServices());
       detailedFramingWall = wallId;
       status = "";
     } catch (error:Exception) {
@@ -966,6 +775,7 @@ class ArchitectureSession implements Observable {
     live = new LiveModel(plan.building);
     accepted = source;
     draft = source;
+    checks = new BuildingChecks(this);
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
@@ -1075,7 +885,7 @@ class ArchitectureSession implements Observable {
 
   function projectGeometry(candidate:Plan):Void {
     live.apply(candidate.building, _ -> {
-      geometry.prepare(live, candidate.building, session.scene);
+      geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
     });
     live.model.cad.clearHistory();
   }

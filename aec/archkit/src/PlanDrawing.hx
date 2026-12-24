@@ -147,7 +147,6 @@ class PlanDrawing {
         for (o in part.openings) if (u >= o.along && u <= o.along + o.width) return o.id;
         return part.id;
       }
-      if (bimkit.core.PolygonRoom.contains(polygon.inner, x, y)) return polygon.id;
     }
     var best:Null<String> = null;
     var distance = Math.POSITIVE_INFINITY;
@@ -167,6 +166,8 @@ class PlanDrawing {
     if (best != null) return best;
     // Cabinets belong to their host wall. Walls and openings under the pointer come first.
     for (w in level.walls) if (cabinets(w)?.contains(x, y) ?? false) return w.id;
+    // Floors come last, so what stands in a polygon room can be picked over it.
+    for (polygon in level.polygons) if (bimkit.core.PolygonRoom.contains(polygon.inner, x, y)) return polygon.id;
     final s = room(level, x, y);
     if (s != null) for (panel in level.slabs) if (panel.space.id == s.id && panel.part.contains(x, y)) return panel.id;
     return null;

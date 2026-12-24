@@ -32,6 +32,7 @@ Defined in `app/src/editor/EditorDocumentCommands.hx`.
 | `editor.new` | New | Ctrl+N | Toolbar; Start page **Empty scene** |
 | `editor.new-part` | New part | | Start page **New part**; **More** |
 | `editor.open` | Open | Ctrl+O | Toolbar; Start page **Open file...** |
+| `editor.open-folder` | Open folder | | Browser only: Start page **Open folder...** |
 | `editor.save` | Save | Ctrl+S | Toolbar |
 | `editor.save-as` | Save As | Ctrl+Shift+S | **More** |
 | `editor.undo` | Undo | Ctrl+Z | Toolbar; **More**; Sensors panel (scripted setups) |
@@ -131,6 +132,7 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 | `scene.antialiasing-4x` | Anti-aliasing: 4x | | Viewport **View** menu |
 | `scene.toggle-collisions` | Toggle collisions | | Viewport **View** menu |
 | `scene.toggle-cosmetic-threads` | Cosmetic Threads | | Viewport **View** menu |
+| `scene.toggle-services` | Pipes and cables | | Viewport **View** menu, in a building with service points |
 | `scene.toggle-simulation-overlays` | Viewport overlays | | Viewport **View** menu; **More** |
 | `scene.toggle-sensors` | Sensors | | Viewport **View** menu |
 | `scene.toggle-sensor-readings` | Sensor readings | | Viewport **View** menu |

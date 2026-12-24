@@ -44,7 +44,8 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
-    return new ArchitectureHierarchy(() -> session.architecture == null ? null : session.architecture.plan.building);
+    return new ArchitectureHierarchy(() -> session.architecture?.plan?.building,
+      () -> session.architecture?.shownServices());
   }
 
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {

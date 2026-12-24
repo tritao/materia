@@ -30,8 +30,19 @@ interface MateriaWebFiles @target("portable-abi32") @library("materia_web_files"
 	 */
 	extern fn materia_files_renamed(path: utf8, new_path: utf8) -> void;
 	extern fn materia_build_identity(data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;
-	extern fn materia_artifact_name(data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;
-	extern fn materia_artifact_content(data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;
+	/**
+	 * The files that the page hands over while it calls `app.MainWeb.openFiles`: the ones the user dropped or picked together.
+	 */
+	extern fn materia_opened_count() -> u32;
+	/**
+	 * File `index`'s name in UTF-8, after its folders when a folder was opened. Returns -1 for an index out of range.
+	 */
+	extern fn materia_opened_path(index: u32, data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;
+	extern fn materia_opened_content(index: u32, data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;
+	/**
+	 * Asks the user for a folder and hands its documents to `app.MainWeb.openFiles`.
+	 */
+	extern fn materia_pick_folder() -> void;
   extern fn materia_worker_start(content: ptr<const<u8>> @in_array("length"), length: u32) -> i32;
   extern fn materia_worker_status(id: i32) -> i32;
   extern fn materia_worker_phase(id: i32, data: nullable<ptr<u8>> @out_buffer("size"), size: ptr<u32> @inout) -> i32;

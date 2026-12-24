@@ -57,11 +57,13 @@ class MainWeb {
       options.onError = error -> record(error);
       started = true;
       UiHost.run(context -> {
+        final files = new SceneFileDialogs(context);
         var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
           context,
-          files: new SceneFileDialogs(context));
+          files:);
         if (created.preferences.showStartPage) created.showStartPage();
         #if wasm
+        files.alsoPicked = paths -> created.rememberAlso(paths);
         // A page opened as `?example=ID` (the docs' "Open in Materia" links) starts loading that example.
         var launch = MateriaWebFiles.materia_launch_example();
         if (launch.status == 0) created.openExampleById(launch.data.toString());
@@ -92,22 +94,33 @@ class MainWeb {
     }
   }
 
-  /** Opens host-supplied artifact bytes through the ordinary dirty-document and progress workflow. */
-  @:expose public static function openArtifact():Int {
+  /**
+   * Opens the files that the page hands over, through the ordinary dirty-document and progress workflow: 0 once that has
+   * started, 1 while the editor is busy, and 2 when the files cannot be read.
+   */
+  @:expose public static function openFiles():Int {
     #if wasm
-    var app = editor;
+    final app = editor;
     if (app == null || app.documents.blocked()) return 1;
     try {
-      var name = MateriaWebFiles.materia_artifact_name();
-      var content = MateriaWebFiles.materia_artifact_content();
-      if (name.status != 0 || content.status != 0 || content.data.length > 150000000) return 2;
-      if (!ProjectSourceLoader.isPrebuilt(name.data.toString())) return 3;
-      var path = BrowserFiles.storeArtifact(name.data.toString(), content.data);
-      app.documents.requestOpenPath(path);
+      final files:Array<BrowserFiles.OpenedFile> = [];
+      for (index in 0...MateriaWebFiles.materia_opened_count()) {
+        final path = MateriaWebFiles.materia_opened_path(index);
+        final content = MateriaWebFiles.materia_opened_content(index);
+        if (path.status != 0 || content.status != 0) return 2;
+        files.push(new BrowserFiles.OpenedFile(path.data.toString(), content.data));
+      }
+      if (files.length == 0) return 2;
+      // A cancelled prompt leaves the stored files as they were, and saving there first cannot overwrite the new ones.
+      app.documents.requestOpenFiles(() -> {
+        final tops = BrowserFiles.storeAll(files);
+        app.rememberAlso(tops.slice(1));
+        return tops[0];
+      });
       return 0;
     } catch (error:Exception) {
       record(error);
-      return 4;
+      return 2;
     }
     #else
     return 1;

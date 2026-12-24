@@ -2,6 +2,58 @@
  "kit": "archkit",
  "packages": [
   {
+   "name": "(top level)",
+   "types": [
+    {
+     "name": "BuildingIfc",
+     "kind": "class",
+     "file": "aec/archkit/ifc/src/BuildingIfc.hx",
+     "doc": "IFC projection of the native architectural wall model and its catalog parts.",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(live:LiveModel, ?resolved:ResolvedFraming):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FabricationIssue",
+     "kind": "class",
+     "file": "aec/archkit/ifc/src/FabricationIssue.hx",
+     "doc": "Publish the complete issue from one accepted building snapshot.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(live:LiveModel, destination:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Main",
+     "kind": "module",
+     "file": "aec/archkit/ifc/src/Main.hx",
+     "fields": [
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(path:String, text:String):Void",
+       "static": true
+      },
+      {
+       "name": "main",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "archkit",
    "types": [
     {
@@ -641,6 +693,13 @@
        "static": true
       },
       {
+       "name": "setProperty",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, name:String, scalar:Value):Result<Plan, String>",
+       "static": true,
+       "doc": "Sets one scalar property of the block `id`. An authored literal is replaced, an omitted schema default is added to\nthe block, and a formula is refused, because a literal must not shadow it."
+      },
+      {
        "name": "beam",
        "kind": "method",
        "signature": "(plan:Plan, level:String, start:String, end:String, width:Int, depth:Int):Result<Plan, String>",
@@ -1096,6 +1155,64 @@
        "name": "new",
        "kind": "method",
        "signature": "(servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:String, partition:String, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+      }
+     ]
+    },
+    {
+     "name": "CabinetEdit",
+     "kind": "class",
+     "file": "aec/archkit/src/CabinetEdit.hx",
+     "doc": "Edits the run of base cabinets that a standalone wall carries.",
+     "fields": [
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(plan:Plan, wallId:String, count:Int, side:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Puts a run of `count` standard base cabinets on the `side` (\"positive\" or \"negative\") of the wall `wallId`, at the\nfirst place clear of doors and low windows. A wall holds one run, so an existing one takes the new count and side\nand keeps its ID, name and, where it still fits, its place."
+      }
+     ]
+    },
+    {
+     "name": "CabinetFootprint",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanDrawing.hx",
+     "doc": "The plan rectangle of a wall's base cabinets, in building millimetres.",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, east:Float, north:Float)",
+       "doc": "The plan rectangle of a wall's base cabinets, in building millimetres."
       }
      ]
     },
@@ -5705,6 +5822,28 @@
      "doc": "Drawing geometry and pick priority in building millimetres.",
      "fields": [
       {
+       "name": "CABINET_WIDTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Width and depth of a standard base cabinet, as `cabinetrykit.BaseCabinets` builds it."
+      },
+      {
+       "name": "CABINET_DEPTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "cabinets",
+       "kind": "method",
+       "signature": "(w:Wall):Null<CabinetFootprint>",
+       "static": true,
+       "doc": "The floor a wall's cabinet run covers, or null without a run. The run stands against the wall's face."
+      },
+      {
        "name": "polygonSnap",
        "kind": "method",
        "signature": "(level:Storey, x:Float, y:Float, radius:Float):Null<{x:Int, y:Int}>",
@@ -7886,6 +8025,13 @@
        "static": true
       },
       {
+       "name": "routes",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<ServiceRoutes, String>",
+       "static": true,
+       "doc": "The runs with every point, also the ones that no run uses yet."
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "(plan:Plan):String",
@@ -8132,6 +8278,38 @@
      ]
     },
     {
+     "name": "ServiceRoutes",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceLayout.hx",
+     "doc": "Every service point and run of a plan, in the order of the file.",
+     "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<ServicePoint>",
+       "final": true
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<ServiceSegment>",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(point:ServicePoint):Null<ServiceSegment>",
+       "doc": "A segment at the point, or null for a point without a run. All the runs at one point have the same system."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<ServicePoint>, segments:Array<ServiceSegment>)",
+       "doc": "Every service point and run of a plan, in the order of the file."
+      }
+     ]
+    },
+    {
      "name": "ServiceRunInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -8229,6 +8407,12 @@
        "name": "visible",
        "kind": "method",
        "signature": "(group:String):Bool"
+      },
+      {
+       "name": "color",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The colour of the system, as 0xRRGGBB."
       },
       {
        "name": "ink",

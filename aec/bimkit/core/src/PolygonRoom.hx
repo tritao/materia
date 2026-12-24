@@ -153,6 +153,36 @@ class PolygonRoom {
     return inside;
   }
 
+  /** The part of a path inside an axis-aligned rectangle. A concave path keeps its area, with coincident edges along
+      the rectangle between separate pieces. */
+  public static function clip(path:Array<Corner>, west:Float, south:Float, east:Float, north:Float):Array<Corner> {
+    var result = path;
+    for (side in 0...4) {
+      function depth(p:Corner):Float return switch side {
+        case 0: p.x - west;
+        case 1: east - p.x;
+        case 2: p.y - south;
+        default: north - p.y;
+      };
+      final kept:Array<Corner> = [];
+      for (i in 0...result.length) {
+        final a = result[i], b = result[(i + 1) % result.length];
+        final u = depth(a), v = depth(b);
+        if (u >= 0) kept.push(a);
+        if ((u > 0 && v < 0) || (u < 0 && v > 0)) {
+          final t = u / (u - v);
+          kept.push(new Corner("", "", a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)));
+        }
+      }
+      result = kept;
+    }
+    return result;
+  }
+
+  /** Whether a path and a rectangle share more than an edge. */
+  public static function overlaps(path:Array<Corner>, west:Float, south:Float, east:Float, north:Float):Bool
+    return west < east && south < north && Math.abs(area(clip(path, west, south, east, north))) > 1;
+
   // A concave polygon's centroid may be outside. Choose a wide interior scanline span.
   static function anchor(path:Array<Corner>):Corner {
     final ys = [for (p in path) p.y];
