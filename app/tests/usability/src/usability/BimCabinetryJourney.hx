@@ -101,7 +101,19 @@ class BimCabinetryJourney {
     final selected = bim.building().currentScene().selectedId;
     UsabilitySuite.check(selected.startsWith(PANELS),
       'Right selects the first panel of the first cabinet, got "$selected"');
-    bim.eachSize("cabinet panel", at -> checkRunShown("4", "250", "positive", at));
+    bim.eachSize("cabinet panel", at -> {
+      for (entry in [
+        {label: "Panel", value: LEFT_SIDE},
+        {label: "Cabinet", value: "1 of 4"},
+        {label: "Identical blanks", value: "8 in this run"},
+        {label: "Centre", value: "259, 330, 360 mm"}
+      ]) {
+        final field = editor.reveal(entry.label, AccessibilityRole.TextField);
+        UsabilitySuite.check(!UiDriver.isEnabled(field), '"${entry.label}" is read-only' + at);
+        UsabilitySuite.checkField(editor, entry.label, entry.value, at);
+      }
+      checkRunShown("4", "250", "positive", at);
+    });
     editor.clickNode(editor.requireRow(WALL));
   }
 
