@@ -126,6 +126,14 @@ class AssemblyViewTests {
       case Err(reason): check(reason.contains("Cycle"), "Wrong cycle diagnostic: " + reason);
     }
 
+    // Opposing dependencies on different coordinates are legal. Traversal must stop at the starting path.
+    final opposing = cycle.replace('child = "c1" axis = "z"', 'child = "c1" axis = "y"');
+    final loop = new RecipeProject("opposing", load(opposing, lug));
+    defer loop.close();
+    final graph = (loop.current.assembly ?? throw new Exception("Missing relations")).relations;
+    check(graph.downstream("c1").join(",") == "c2" && graph.downstream("c2").join(",") == "c1",
+      "Opposing axes repeated the starting occurrence");
+
     var reject = false;
     final guarded = new RecipeProject("guarded", base, _ -> reject ? Err("Injected publication failure") : Ok());
     defer guarded.close();
@@ -143,6 +151,9 @@ class AssemblyViewTests {
     verify(view);
     final published = view.assembly ?? throw new Exception("Missing view");
     final definition = published.definition();
+    final graph = published.relations;
+    check(graph.all.length == 5 && graph.usedBy("c2").length == 4 && graph.dependsOn("c2")[0].id == "d1"
+      && graph.downstream("c1").join(",") == "c2,c3,c4,c5,c6", "Fixed mates were not traced from source");
     check(definition.occurrences.length == 6 && definition.joints.length == 5
       && published.state().rootPoses.length == 0, "Lost machine joints");
     for (component in definition.definitions) check(component.connectors.length > 0, "Lost machine connectors");
@@ -169,6 +180,26 @@ class AssemblyViewTests {
     final definition = published.definition();
     check(definition.occurrences.length == 4 && definition.joints.length == 1
       && definition.definitions.filter(entry -> entry.id == "linked:b1").length == 1, "Wrong mixed definition");
+    final graph = published.relations;
+    check(graph.dependsOn("f2")[0].id == "a8" && graph.usedBy("c2")[0].id == "a9"
+      && graph.downstream("c2").join(",") == "f1,f2" && graph.downstream("c1").join(",") == "c2,f1,f2",
+      "Missing mixed dependencies");
+    final detached = graph.downstream("c2");
+    detached.pop();
+    check(graph.downstream("c2").length == 2 && project.current.source.document.source == text
+      && !project.document.canUndo, "Inspection changed the projection or history");
+    final lines = text.split("\n");
+    final body = lines.filter(line -> line.contains("faceMate") || line.contains("fixedMate"));
+    final reversed = lines.map(line -> body.contains(line) ? body[body.length - 1 - body.indexOf(line)] : line);
+    final swapped = new RecipeProject("reordered", load(reversed.join("\n"), lug));
+    defer swapped.close();
+    final other = (swapped.current.assembly ?? throw new Exception("Missing assembly")).relations;
+    check(other.all.map(rule -> rule.id).join(",") == graph.all.map(rule -> rule.id).join(",")
+      && other.downstream("c1").join(",") == "c2,f1,f2" && purchases(swapped.current) == purchases(project.current),
+      "Relations or BOM depended on declaration order");
+    for (id in ids(project.current)) for (axis in 0...3)
+      check(Math.abs(swapped.current.placementOrigin(id)[axis] - project.current.placementOrigin(id)[axis]) < 1e-6,
+      "Reordering moved " + id);
     final seated = published.occurrence("f1").directed, stacked = published.occurrence("f2").directed;
     check(seated.length == 1 && seated[0].parent == "c2" && seated[0].relation == "a9" && stacked.length == 1
       && stacked[0].parent == "f1" && !stacked[0].orientation && stacked[0].axes.join("") == "z",

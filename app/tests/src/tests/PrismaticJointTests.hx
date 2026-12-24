@@ -75,6 +75,12 @@ class PrismaticJointTests {
     AssemblyViewTests.verify(project.current);
     final view = project.current.assembly ?? throw new Exception("Missing view");
     final definition = view.definition();
+    final annotated = view.relations.dependsOn("c1").filter(rule -> switch rule.kind {
+      case Concentric(_, motion): motion != null && motion.id == "e2" && motion.type == AssemblyJointType.Prismatic;
+      default: false;
+    });
+    check(annotated.length == 1 && !view.relations.all.exists(rule -> rule.id == "e2"),
+      "Joint was not attached to its mate exactly once");
     final joint = definition.joints.find(candidate -> candidate.id == "e2") ?? throw new Exception("Missing joint");
     check(joint.type == AssemblyJointType.Prismatic && joint.parent == parent && joint.child == "c1"
       && !view.state().rootPoses.exists(root -> root.occurrence == "c1"), "Wrong published joint");

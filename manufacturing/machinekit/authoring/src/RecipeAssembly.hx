@@ -21,6 +21,7 @@ import std.expression.Value;
 /** Translate authored constraints into MachineKit's native assembly graph.
     Linked parts can combine independent constraints on different world axes. */
 class RecipeAssembly {
+  internal final fixed:Array<{id:String, parent:String, child:String}> = [];
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
   internal final prismatic:Array<PrismaticJoint> = [];
@@ -192,6 +193,7 @@ class RecipeAssembly {
       final parent = member(block, "parent");
       try {
         assembly.addMate(id, "fixed", parent, text(block, "parentConnector"), child, text(block, "childConnector"));
+        result.fixed.push({id: id, parent: parent, child: child});
       } catch (error:Exception) {
         throw new RecipeFailure("assembly.mate", id, error.message);
       }

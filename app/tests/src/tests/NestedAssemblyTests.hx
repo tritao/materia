@@ -209,6 +209,8 @@ class NestedAssemblyTests {
     final view = project.current;
     final published = view.assembly ?? throw new Exception("Missing assembly view");
     AssemblyViewTests.verify(view);
+    check(published.relations.dependsOn("e1/c1").length == 0 && published.relations.usedBy("e1/c1").length == 0,
+      "A nested leaf inherited relations from a matching root ID");
     check(published.partQuantity("b1") == 7 && published.partQuantity("c1") == 0
       && view.lines().length == 0, "Incorrect linked quantities or purchases");
     final records = RecipeScene.prepare(view, 1).records;

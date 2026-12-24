@@ -52,6 +52,9 @@ class OccurrencePatternTests {
     check(Math.abs(turned.x) < 1e-6 && Math.abs(turned.y - 1) < 1e-6, "Circular copy did not turn");
 
     final published = view.assembly ?? throw new Exception("Missing view");
+    final edges = published.relations;
+    check(edges.usedBy("c1")[0].children.join(",") == "f1/1,f1/3,f1/4"
+      && edges.dependsOn("f1/3")[0].parent == "c1", "Relations included a suppressed slot");
     final copy = published.occurrence("f1/3");
     check(copy.part == "b1" && copy.source.id == "f1" && copy.source.kind == "linearPattern"
       && published.definition().definitions.length == 1, "Wrong copy ownership");

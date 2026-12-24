@@ -47,6 +47,7 @@ typedef AssemblyViewOccurrence = {
  * or simulate the linked roots as if they were unconstrained.
  */
 class AssemblyView {
+  public final relations:AssemblyRelations;
   final structure:AssemblyDefinition;
   final configuration:AssemblyStateRecord;
   final entries:Array<AssemblyViewOccurrence>;
@@ -56,7 +57,8 @@ class AssemblyView {
   final allowances:Null<PairAllowances>;
 
   function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>,
-      allowances:Null<PairAllowances>) {
+      allowances:Null<PairAllowances>, relations:AssemblyRelations) {
+    this.relations = relations;
     this.allowances = allowances;
     this.structure = structure;
     this.configuration = configuration;
@@ -245,6 +247,6 @@ class AssemblyView {
       orientation: true
     });
     return new AssemblyView(definition, state.record(), entries,
-      generated == null ? null : PairAllowances.ofAssembly(machine));
+      generated == null ? null : PairAllowances.ofAssembly(machine), new AssemblyRelations(assembly, entries));
   }
 }
