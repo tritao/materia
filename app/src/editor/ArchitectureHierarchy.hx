@@ -2,6 +2,7 @@ package app.editor;
 
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import archkit.ServiceLayout.ServiceRoutes;
 import bimkit.core.Building;
 import bimkit.core.Wall;
 import haxeon.ui.icons.IconName;
@@ -9,13 +10,16 @@ import haxeon.ui.icons.IconName;
 /**
  * Semantic tree grouping provider for architecture (HXON) scenes:
  * Storeys -> Spaces -> Slabs & Walls -> Openings & derived parts,
- * plus building-level Roofs, Stairs, and Structure groups.
+ * plus building-level Roofs, Stairs, Structure and Services groups.
  */
 class ArchitectureHierarchy implements SceneHierarchyProvider {
   final buildingProvider:Void->Null<Building>;
 
-  public function new(buildingProvider:Void->Null<Building>) {
+  final servicesProvider:Void->Null<ServiceRoutes>;
+
+  public function new(buildingProvider:Void->Null<Building>, servicesProvider:Void->Null<ServiceRoutes>) {
     this.buildingProvider = buildingProvider;
+    this.servicesProvider = servicesProvider;
   }
 
   public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
@@ -391,6 +395,21 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         attach(id, structureKey, col.label + " column");
         attachDerived(col.id, id, suffix -> suffix == "pad" ? "Pad footing" : null);
       }
+    }
+
+    // 5. Services: each run with its points. A point that several runs share is in the first one.
+    final services = servicesProvider();
+    if (services != null) {
+      final all = "arch:services";
+      ensureGroup(all, "Services", "Services", "scene", "Group", IconName.Hierarchy);
+      for (s in services.segments) {
+        final run = "arch:service:" + s.id;
+        ensureGroup(run, s.label, "Services/" + s.label, all, "Service run", IconName.Hierarchy);
+        attach(ServiceRouteGeometry.pointId(s.a), run, s.a.label);
+        attach(ServiceRouteGeometry.segmentId(s), run, s.system + " " + s.diameter + " mm");
+        attach(ServiceRouteGeometry.pointId(s.b), run, s.b.label);
+      }
+      for (p in services.points) attach(ServiceRouteGeometry.pointId(p), all, p.label);
     }
 
     return {

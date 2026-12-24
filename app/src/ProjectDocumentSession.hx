@@ -308,7 +308,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var next:Null<EditorScene> = null;
     var sensors:SensorConfiguration;
     try {
-      final data = editing.geometry.prepare(editing.live, editing.live.building);
+      final data = editing.geometry.prepare(editing.live, editing.live.building,
+        services: editing.shownServices());
       next = new EditorScene(data.records, owner, null, data.meshes);
       sensors = new SensorConfiguration(null, owner);
     } catch (error:Exception) {

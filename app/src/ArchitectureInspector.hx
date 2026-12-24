@@ -579,6 +579,23 @@ class ArchitectureInspector {
       return result;
     }
     if (TerrainInspector.append(state, selected, result, child -> inspect(child))) return result;
+    final services = state.shownServices();
+    final run = services == null ? [] : services.segments.filter(s -> s.id == id);
+    if (run.length > 0) {
+      reading(id + ".system", "System", run[0].system, run[0].label);
+      reading(id + ".diameter", "Diameter", run[0].diameter + " mm", run[0].label);
+      reading(id + ".length", "Length", Math.round(run.fold(0.0, (sum, s) -> sum + s.length())) + " mm", run[0].label);
+      return result;
+    }
+    final point = services?.points?.find(p -> p.id == id);
+    if (point != null) {
+      final system = services?.at(point)?.system;
+      if (system != null) reading(id + ".system", "System", system, point.label);
+      if (point.device != "") reading(id + ".device", "Device", point.device, point.label);
+      for (axis => value in ["x" => point.x, "y" => point.y, "z" => point.z])
+        reading(id + "." + axis, axis.toUpperCase(), Math.round(value) + " mm", point.label);
+      return result;
+    }
     final raft = plan.building.raft;
     if (raft != null && (id == raft.spec.level || !selected.startsWith("hxon:"))) {
       reading("raft.area", "Footprint", area(raft.area / 1e6), "Raft foundation");

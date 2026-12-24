@@ -95,6 +95,9 @@ exports world coordinates and centreline lengths in mm with `--services`, and
 lists runs that hit a beam, a column or another system with `--service-clashes`.
 These runs never generate steel operations.
 
+The 3D view of the editor shows every run as a tube of its diameter in the colour of the sheets, with a node at each point
+and a cube at each device. **Pipes and cables** in the **View** menu hides them.
+
 ### Electrical routes
 
 Use one `servicePoint` with `device = "board"` per building. Order each

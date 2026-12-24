@@ -131,6 +131,7 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 | `scene.antialiasing-4x` | Anti-aliasing: 4x | | Viewport **View** menu |
 | `scene.toggle-collisions` | Toggle collisions | | Viewport **View** menu |
 | `scene.toggle-cosmetic-threads` | Cosmetic Threads | | Viewport **View** menu |
+| `scene.toggle-services` | Pipes and cables | | Viewport **View** menu, in a building with service points |
 | `scene.toggle-simulation-overlays` | Viewport overlays | | Viewport **View** menu; **More** |
 | `scene.toggle-sensors` | Sensors | | Viewport **View** menu |
 | `scene.toggle-sensor-readings` | Sensor readings | | Viewport **View** menu |

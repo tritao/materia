@@ -4,6 +4,7 @@ import archkit.BuildingInput.ServicePointInput;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Storey;
 import std.schema.Quantity;
+import std.text.Format;
 
 struct ServicePoint {
   public final device:String;
@@ -38,15 +39,28 @@ struct ServiceSegment {
     return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
       || group == "water" && (system == "hot" || system == "cold");
 
-  public function ink():String return switch system {
-    case "electrical": "#6534a0";
-    case "telecom": "#8a6400";
-    case "cold": "#1167ae";
-    case "hot": "#c73d26";
-    case "waste": "#784327";
-    case "rain": "#3b6f8f";
-    default: "#008471";
+  /** The colour of the system, as 0xRRGGBB. */
+  public function color():Int return switch system {
+    case "electrical": 0x6534a0;
+    case "telecom": 0x8a6400;
+    case "cold": 0x1167ae;
+    case "hot": 0xc73d26;
+    case "waste": 0x784327;
+    case "rain": 0x3b6f8f;
+    default: 0x008471;
   }
+
+  public function ink():String return "#" + Format.hex(color(), 6).toLowerCase();
+}
+
+/** Every service point and run of a plan, in the order of the file. */
+struct ServiceRoutes {
+  public final points:Array<ServicePoint>;
+  public final segments:Array<ServiceSegment>;
+
+  /** A segment at the point, or null for a point without a run. All the runs at one point have the same system. */
+  public function at(point:ServicePoint):Null<ServiceSegment>
+    return segments.find(s -> s.a.id == point.id || s.b.id == point.id);
 }
 
 /**
@@ -240,7 +254,11 @@ private struct WallFace {
 }
 
 class ServiceLayout {
-  public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String> {
+  public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String>
+    return routes(plan).map(found -> found.segments);
+
+  /** The runs with every point, also the ones that no run uses yet. */
+  public static function routes(plan:Plan):Result<ServiceRoutes, String> {
     final input = plan.binding.value;
     final points = try new ServicePoints(plan).resolve();
     final result:Array<ServiceSegment> = [];
@@ -273,7 +291,12 @@ class ServiceLayout {
       }
     }
     _ = try ElectricalLayout.validate(points, systems, result);
-    return Ok(result);
+    final placed:Array<ServicePoint> = [];
+    for (p in input.servicePoint) {
+      final point = points.get(p.header.id ?? "");
+      if (point != null) placed.push(point);
+    }
+    return Ok(new ServiceRoutes(placed, result));
   }
 
   /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */

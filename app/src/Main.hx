@@ -1915,6 +1915,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         "scene.antialiasing-4x",
         "scene.toggle-collisions",
         "scene.toggle-cosmetic-threads",
+        "scene.toggle-services",
         "scene.toggle-simulation-overlays",
         "scene.toggle-sensors",
         "scene.toggle-sensor-readings",
