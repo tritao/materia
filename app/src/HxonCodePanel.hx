@@ -25,6 +25,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
@@ -225,8 +226,9 @@ class HxonCodePanel implements View {
     function hint(anchor:View, text:String):View
       return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
     final rows = [new Keyed("toolbar",
-      new Row([new Keyed("status", new MiddleEllipsisText(status, false,
-      problem == "" ? null : TextStyleOverride.foreground(tokens.danger))),
+      new Row([new Keyed("status", new SizedBox(new MiddleEllipsisText(status, false,
+      problem == "" ? null : TextStyleOverride.foreground(tokens.danger)),
+      LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
       new Keyed("format", hint(new Button("Format", button, () -> {
         code.clearJump();
         code.hover = "";

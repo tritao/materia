@@ -641,6 +641,13 @@
        "static": true
       },
       {
+       "name": "setProperty",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, name:String, scalar:Value):Result<Plan, String>",
+       "static": true,
+       "doc": "Sets one scalar property of the block `id`. An authored literal is replaced, an omitted schema default is added to\nthe block, and a formula is refused, because a literal must not shadow it."
+      },
+      {
        "name": "beam",
        "kind": "method",
        "signature": "(plan:Plan, level:String, start:String, end:String, width:Int, depth:Int):Result<Plan, String>",
@@ -1096,6 +1103,49 @@
        "name": "new",
        "kind": "method",
        "signature": "(servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:String, partition:String, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+      }
+     ]
+    },
+    {
+     "name": "CabinetFootprint",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanDrawing.hx",
+     "doc": "The plan rectangle of a wall's base cabinets, in building millimetres.",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, east:Float, north:Float)",
+       "doc": "The plan rectangle of a wall's base cabinets, in building millimetres."
       }
      ]
     },
@@ -5704,6 +5754,28 @@
      "file": "aec/archkit/src/PlanDrawing.hx",
      "doc": "Drawing geometry and pick priority in building millimetres.",
      "fields": [
+      {
+       "name": "CABINET_WIDTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Width and depth of a standard base cabinet, as `cabinetrykit.BaseCabinets` builds it."
+      },
+      {
+       "name": "CABINET_DEPTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "cabinets",
+       "kind": "method",
+       "signature": "(w:Wall):Null<CabinetFootprint>",
+       "static": true,
+       "doc": "The floor a wall's cabinet run covers, or null without a run. The run stands against the wall's face."
+      },
       {
        "name": "polygonSnap",
        "kind": "method",
