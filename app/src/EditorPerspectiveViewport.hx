@@ -4,6 +4,7 @@ import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.style.StyleType;
 import std.Observable;
+import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 import app.editor.PresentationController;
@@ -139,7 +140,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     });
   }
   public private(set) var presentation:Null<PresentationController>;
-  @:unobservable var presentationCenters:Null<Map<String, Array<Float>>>;
+  @:unobservable var presentationCenters:Null<ReadonlyMap<String, Array<Float>>>;
   @:unobservable var presentationScale = 1.0;
   // Published frame state; changed only by the owner update phase.
   var presentationResult:Null<PresentationFrame>;
@@ -299,7 +300,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
   public function setPresentation(record:Null<AssemblyPresentation>,
       definition:Null<AssemblyDefinition>,
-      centers:Null<Map<String, Array<Float>>>,
+      centers:Null<ReadonlyMap<String, Array<Float>>>,
       scale:Float,
       readOnly:Bool = false):Void {
     // Ordinary editor refreshes rebind the same generated record while the preview owns a temporary controller.

@@ -3,6 +3,7 @@ package app;
 import cadkit.modeling.AssemblyMateDrag;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** The document session's `SceneAssemblyDrag` for a mated part: an `AssemblyMateDrag` previewed in the scene, committed as one edit. */
 class ProjectMateDrag implements SceneAssemblyDrag {
@@ -45,7 +46,7 @@ class ProjectMateDrag implements SceneAssemblyDrag {
     return [point.x * metresPerUnit, point.y * metresPerUnit, point.z * metresPerUnit];
   }
 
-  public function target():Array<Float> return currentTarget.copy();
+  public function target():ReadonlyArray<Float> return currentTarget;
 
   public function following():Bool return onTarget;
 

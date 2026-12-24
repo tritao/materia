@@ -40,6 +40,7 @@ import processkit.session.SessionController;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import robotkit.world.RobotWorld;
+import std.collections.ReadonlyArray;
 import std.fs.Files;
 
 /** The workbench registry, the built-in workbenches, and the architecture workbenches reached through it. */
@@ -51,7 +52,7 @@ class WorkbenchRegistryTests {
     return false;
   }
 
-  static function ids(workbenches:Array<Workbench>):String
+  static function ids(workbenches:ReadonlyArray<Workbench>):String
     return [for (w in workbenches) w.descriptor().id].join(",");
 
   public static function run():Void {
@@ -79,8 +80,6 @@ class WorkbenchRegistryTests {
     check(refused(() -> registry.register(new PlainWorkbench("", Cad))), "Empty id accepted");
     check(ids(registry.all()) == "c,a,b" && registry.byId("a")?.descriptor()?.domain == Cad,
       "A refused workbench changed the registry");
-    registry.all().truncate(0);
-    check(registry.all().length == 3, "all() exposes the registry's own list");
     check(registry.unregister("a") && !registry.unregister("a") && registry.byId("a") == null, "Unregister failed");
     registry.register(new PlainWorkbench("a", Cad));
     check(ids(registry.all()) == "c,b,a", "A workbench registered again keeps its old place");
@@ -395,7 +394,7 @@ private class FullWorkbench implements Workbench {
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
       rows:Array<PropertyDescriptor>):Void rows.push(StubHandles.reading(id + "." + selectedId));
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return new StubHandles(id);
-  public function sessionProviders():Array<SessionProvider> return [provider];
+  public function sessionProviders():ReadonlyArray<SessionProvider> return [provider];
   public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
 }
 
@@ -421,7 +420,7 @@ private class StubArchitectureWorkbench implements ArchitectureWorkbench {
   public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void projections++;
   public function commands(state:ArchitectureSession):Array<Command>
     return [new Command("stub.run", "Run the stub", () -> {})];
-  public function sessionProviders():Array<SessionProvider> return [provider];
+  public function sessionProviders():ReadonlyArray<SessionProvider> return [provider];
   public function objectKindProviders():Array<ObjectKindProvider> return [kind];
 }
 

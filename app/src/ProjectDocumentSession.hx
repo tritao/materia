@@ -60,6 +60,8 @@ import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import spatialkit.LengthUnit;
 import std.Observable;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -167,7 +169,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   final demoContent:Bool;
   var staleProjectEdits:Array<String> = [];
   var staleProjectRecord:Null<ProjectSceneRecord> = null;
-  public function staleEdits():Array<String> return staleProjectEdits.copy();
+  public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool {
     if (staleProjectEdits.length == 0) return false;
     var old = staleProjectEdits.copy();
@@ -1420,7 +1422,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** Metres in one unit of the project's assembly. */
   public function assemblyUnitMetres():Float return assemblyMetresPerUnit;
-  public function presentationCenters():Null<Map<String, Array<Float>>> return assemblyLocalCentersByDefinition;
+  public function presentationCenters():Null<ReadonlyMap<String, Array<Float>>> return assemblyLocalCentersByDefinition;
 
   /**
    * Shows the assembly with these joints (by id, in the assembly's units) set, without recording history: a mirror of a

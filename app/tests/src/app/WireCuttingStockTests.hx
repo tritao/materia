@@ -157,8 +157,6 @@ class WireCuttingStockTests {
     var candidate = cut.prepareSplit(originalPiece);
     check(candidate != null && candidate.parts.length == 2, "A prepared offcut split retains both native components");
     if (candidate == null) throw "Split disappeared";
-    candidate.parts.truncate(0);
-    check(candidate.parts.length == 2, "Prepared pieces do not expose the owned array");
     check(cut.stocks.length == 1 && originalStock.components().length == 2,
       "Preparing a split does not mutate current material ownership");
     var total = 0.0;

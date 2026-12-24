@@ -9,6 +9,7 @@ import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyDescriptor;
 import processkit.session.SessionProvider;
+import std.collections.ReadonlyArray;
 
 /** The workbenches of one document. Every query and collection follows registration order. */
 class WorkbenchRegistry {
@@ -30,7 +31,7 @@ class WorkbenchRegistry {
     return workbench != null && workbenches.remove(workbench);
   }
 
-  public function all():Array<Workbench> return workbenches.copy();
+  public function all():ReadonlyArray<Workbench> return workbenches;
 
   public function byId(id:String):Null<Workbench> return workbenches.find(w -> w.descriptor().id == id);
 

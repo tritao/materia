@@ -521,7 +521,7 @@ import spatialkit.Radians;
           controls.push(new Keyed("detents",
             new Text(onDetent ? place : place + " · " + (free ? "turning freely" : "clicks to a position"))));
           var freeBox = new Checkbox("Turn freely", free, on -> {
-            var next = copyFreeAxes(freeAxes);
+            var next = freeAxes.copy();
             if (on) next.set(id, true);
             else next.remove(id);
             freeAxes = next;
@@ -545,7 +545,7 @@ import spatialkit.Radians;
         fieldStyle.width = LayoutAxis.grow();
         var field = new TextField(drafts.get(id) ?? position,
           value -> {
-            var next = copyDrafts(drafts);
+            var next = drafts.copy();
             next.set(id, value);
             drafts = next;
           },
@@ -627,17 +627,5 @@ import spatialkit.Radians;
     var fill = ReferenceEditorApp.fillStyle();
     fill.background = app.appearance.theme.tokens.surface;
     return new Column(sections, fill);
-  }
-
-  static function copyDrafts(source:Map<String, String>):Map<String, String> {
-    var result:Map<String, String> = new Map();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
-  }
-
-  static function copyFreeAxes(source:Map<String, Bool>):Map<String, Bool> {
-    var result:Map<String, Bool> = new Map();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
   }
 }

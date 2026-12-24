@@ -1,5 +1,6 @@
 package app;
 
+import std.collections.ReadonlyArray;
 import app.WireCuttingStock.WireStock;
 import app.WireCuttingStock.WireStockPose;
 import app.WireCuttingStock.WireStockSplit;
@@ -186,7 +187,7 @@ class WireOffcutPhysics {
    * ever reach one, so it must not hold back the release of the real pieces:
    * it rides with the heaviest, whose mass and inertia it changes least.
    */
-  static function carryLight(parts:Array<WireStock>):Array<Array<Int>> {
+  static function carryLight(parts:ReadonlyArray<WireStock>):Array<Array<Int>> {
     var heavy:Array<Int> = [], light:Array<Int> = [], carrier = -1, most = 0.0;
     for (i in 0...parts.length) {
       if (!representableInPhysics(parts[i])) {
@@ -1435,7 +1436,7 @@ class WireOffcutPhysics {
    * Root identity follows the component containing most target material.
    * Without a target, the largest component gives a deterministic identity.
    */
-  function primary(parts:Array<WireStock>):Int {
+  function primary(parts:ReadonlyArray<WireStock>):Int {
     var best = 0, bestScore = Math.NEGATIVE_INFINITY;
     for (i in 0...parts.length) {
       var material = parts[i].stock, score = material.volume();
@@ -1449,7 +1450,7 @@ class WireOffcutPhysics {
     return best;
   }
 
-  function separatedHullsForSplit(parts:Array<WireStock>):{
+  function separatedHullsForSplit(parts:ReadonlyArray<WireStock>):{
     hulls:Array<Array<Array<Float>>>,
     groups:Array<Array<Int>>
   } {

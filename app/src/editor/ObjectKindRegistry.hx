@@ -9,6 +9,7 @@ import app.CadSessionModel;
 import app.EditorScene;
 import app.SceneObjectData;
 import haxeon.ui.properties.PropertyDescriptor;
+import std.collections.ReadonlyArray;
 
 /** The single list of kinds known to the editor: its own, and those the workbenches of opened documents define. */
 class ObjectKindRegistry {
@@ -42,7 +43,7 @@ class ObjectKindRegistry {
     if (added.length > 0) providers = providers.concat(added);
   }
 
-  public static function all():Array<ObjectKindProvider> return providers.copy();
+  public static function all():ReadonlyArray<ObjectKindProvider> return providers;
 
   public static function find(id:String):Null<ObjectKindProvider> {
     for (provider in providers) if (provider.id() == id) return provider;
