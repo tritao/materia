@@ -8,6 +8,7 @@ import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
 import materia.hxon.AssemblyHxon;
 import materia.hxon.AssemblyHxonSchema.HxonAssembly;
+import projectkit.authoring.DocumentVariant;
 import std.document.Document;
 import std.expression.Value;
 import std.fs.Files;
@@ -114,6 +115,8 @@ class HxonDocumentSession implements std.Disposable {
 
   public final kind:HxonDocumentKind;
   final backend:SessionBackend;
+  /** The files behind a composed document, or null for an ordinary one. */
+  public private(set) var variant:Null<DocumentVariant> = null;
 
   function new(kind:HxonDocumentKind, backend:SessionBackend) {
     this.kind = kind;
@@ -388,11 +391,25 @@ class HxonDocumentSession implements std.Disposable {
 
   /** Read and open a `.part.hxon`, `.assembly.hxon`, or facility `.hxon` file from disk. */
   public static function openPath(path:String):Result<HxonDocumentSession, String> {
-    final source = switch Files.readText(path) {
-      case Ok(text): text;
-      case Err(error): return Err('Failed to read $path: $error');
-    };
-    return openSource(source, path);
+    final layers = try DocumentVariant.load(path,
+      file -> Files.readText(file).mapErr(error -> 'Failed to read $file: $error'));
+    if (layers == null) return openSource(try Files.readText(path).mapErr(error -> 'Failed to read $path: $error'),
+      path);
+    final session = try openSource(layers.source, path).mapErr(layers.explain);
+    session.variant = layers;
+    return Ok(session);
+  }
+
+  /** Writes the document to its file and marks it saved. An edited variant changes only its own file. */
+  public function save():Result<Void, String> {
+    final file = path;
+    if (file == null) return Err("Choose a filename for this document");
+    final layers = variant, next = layers == null ? null : try layers.revise(source);
+    try Files.writeAtomicText(file, next == null ? source : next.active.document.source)
+      .mapErr(error -> 'Could not write $file: ${error.describe()}');
+    variant = next;
+    markSaved();
+    return Ok();
   }
 
   /** Mark the current committed source as saved, clearing the `dirty` flag. */

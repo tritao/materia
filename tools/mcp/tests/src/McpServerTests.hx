@@ -90,6 +90,15 @@ function refusal(server:McpProtocol, name:String, args:String = "{}"):String {
   return error?.field("code")?.asText() ?? "";
 }
 
+/** Why a command refuses. */
+function problem(server:McpProtocol, name:String, args:String):String {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final result = Json.parse(answer ?? "").unwrap().field("result");
+  Expect.that(result?.field("isError")?.asBool() == true);
+  return result?.field("content")?.at(0)?.field("text")?.asText() ?? "";
+}
+
 function project(server:McpProtocol, field:String):Int
   return call(server, "project.summarize_scene").field(field)?.asInteger()?.toInt() ?? -1;
 
@@ -202,11 +211,43 @@ function height(server:McpProtocol, occurrence:String):Float
   Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
-  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap());
+  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap()?.plan);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
     == (call(server, "arch.read_hxon").field("source")?.asText() ?? "-"));
+}
+
+@:test function aVariantIsSavedIntoItsOwnFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final base = '${directory.path}/stack.hxon',
+    wide = '${directory.path}/wide.hxon',
+    copy = '${directory.path}/copy.hxon';
+  final house = Embed.text("../../../../aec/archkit/examples/stack.hxon");
+  Files.writeText(base, house).unwrap();
+  Files.writeText(wide,
+    'variant "Wide" {\n  base = "stack.hxon"\n  // Room for a table.\n  set "a0" { width = 4300mm }\n  set "b0" { x = 4300mm }\n}\n')
+    .unwrap();
+  final opened = openPlan(wide).unwrap();
+  final session = new McpSession(null, null, opened?.plan, opened?.variant);
+  defer session.dispose();
+  final server = session.protocol();
+  _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
+  // A lower layer is never written, even when the client asks to overwrite.
+  Expect.that(problem(server, "arch.save_plan",
+    '{"path":"$base","overwrite":true}').contains("would lose that document"));
+  _ = call(server, "arch.save_plan", '{"path":"$wide","overwrite":true}');
+  Expect.equal(Files.readText(base).unwrap(), house);
+  final saved = Files.readText(wide).unwrap();
+  Expect.that(saved.contains("4500mm") && saved.contains("// Room for a table.") && !saved.contains("Building"));
+  // Another name gives a second variant of the same building.
+  _ = call(server, "arch.save_plan", '{"path":"$copy"}');
+  Expect.equal(Files.readText(copy).unwrap(), saved);
+  Expect.equal(openPlan(copy).unwrap()?.plan?.binding?.document?.source ?? "",
+    openPlan(wide).unwrap()?.plan?.binding?.document?.source ?? "-");
+  _ = call(server, "arch.apply_hxon", '{"source":${JsonValue.Text(house).toString()}}');
+  Expect.that(problem(server, "arch.save_plan", '{"path":"$wide","overwrite":true}').contains("stack.hxon"));
 }
 
 @:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {

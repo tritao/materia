@@ -58,6 +58,7 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
+import projectkit.authoring.DocumentVariant;
 import spatialkit.LengthUnit;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -247,6 +248,60 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (created != null) created.simpleMode = true;
   }
 
+  /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
+  public private(set) var variant:Null<DocumentVariant> = null;
+
+  /** Reads a design with the files it builds on. Null for a complete document. */
+  static function loadVariant(absolute:String):Null<DocumentVariant> {
+    final loaded = DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
+      final reason = 'Could not read $path: ${error.describe()}';
+      if (path == absolute) return reason;
+      #if wasm
+      // The browser gives the editor one picked file at a time, and it keeps the ones opened before.
+      return reason + ". Open " + std.fs.Path.of(path).name() + " first, then this variant";
+      #else
+      return reason;
+      #end
+    }));
+    return switch loaded {
+      case Ok(found): found;
+      case Err(reason): throw new Exception(reason);
+    };
+  }
+
+  /** Opens a design file or, for a variant, the document that its files make together. */
+  function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>):Void {
+    try {
+      if (absolute.endsWith(".part.hxon")) openPart(absolute, source);
+      else openDesign(absolute, source);
+    } catch (failure:Exception) {
+      if (layers == null) throw failure;
+      throw new Exception(layers.explain(failure.message));
+    }
+    variant = layers;
+  }
+
+  /** Why the active variant file cannot hold this text of the document, or null when it can. */
+  public function variantProblem(source:String):Null<String> return switch variant?.revise(source) {
+    case Err(reason): reason;
+    default: null;
+  };
+
+  /** Writes a design. An edited variant goes back into its own file, and the files it builds on stay as they are. */
+  function writeDesign(absolute:String, source:String):Void {
+    final layers = variant;
+    if (layers == null) {
+      AtomicWrite.text(absolute, source);
+      return;
+    }
+    final next = switch layers.at(absolute).andThen(copy -> copy.revise(source)) {
+      case Ok(revised): revised;
+      case Err(reason): throw new Exception(reason);
+    };
+    AtomicWrite.text(absolute, next.active.document.source);
+    variant = next;
+  }
+
   function openBuilding(absolute:Null<String>, source:String):Void {
     final editing = new ArchitectureSession(this, source);
     final owner = createDocument();
@@ -323,10 +378,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function openLinked(selection:DesignProject.DesignSelection):Void {
     final item = selection.item;
     final absolute = selection.project.location(item.link);
-    switch item.link.kind {
-      case Part: openPart(absolute, item.document.source);
-      case Assembly, Building: openDesign(absolute, item.document.source);
-    }
+    openLayers(absolute, item.document.source, item.variant);
     designProject = selection.project;
   }
 
@@ -346,24 +398,25 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function open(file:String):Void {
     var absolute = checkedPath(file);
-    if (absolute.endsWith(".part.hxon")) {
-      openPart(absolute, FileAccess.readText(absolute));
+    if (absolute.endsWith(".hxon")) {
+      final layers = loadVariant(absolute);
+      openLayers(absolute, layers == null ? FileAccess.readText(absolute) : layers.source, layers);
       return;
     }
     if (openArtifact(absolute)) return;
-    var text = switch std.fs.Files.readText(absolute) {
+    openContent(absolute, switch std.fs.Files.readText(absolute) {
       case Ok(content): content;
       case Err(error): throw 'Could not read scene "$absolute": ${error.describe()}';
-    };
-    if (absolute.endsWith(".hxon")) openDesign(absolute, text);
-    else openContent(absolute, text);
+    });
   }
 
   /** Open a bundled example as an untitled document so Save requests a new path. */
   public function openExample(file:String):Void {
-    if (file.endsWith(".part.hxon")) {
+    if (file.endsWith(".hxon")) {
       open(file);
       path = null;
+      // The copy is a complete document, so that it can be saved anywhere.
+      variant = null;
       return;
     }
     var absolute = checkedPath(file);
@@ -372,8 +425,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(content): content;
       case Err(error): throw 'Could not read scene example "$absolute": ${error.describe()}';
     };
-    if (absolute.endsWith(".hxon")) openDesign(absolute, text);
-    else openContent(absolute, text);
+    openContent(absolute, text);
     path = null;
   }
 
@@ -400,6 +452,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
       new JsonField("content", JsonValue.Text(source)),
       new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
+      new JsonField("layers", JsonValue.List([for (layer in variant?.layers ?? [])
+        JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
       new JsonField("dirty", JsonValue.Bool(document.isDirty))
     ])));
     var destination = path
@@ -441,7 +495,28 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         path = oldPath;
       default: throw "Unknown live document type";
     }
+    variant = liveLayers(state);
     if (state.bool("dirty") == true) document.markExternallyDirty();
+  }
+
+  /** The variant files as they were when the document was last opened or saved, not as they are on disk now. */
+  static function liveLayers(state:JsonObject):Null<DocumentVariant> {
+    final texts:Map<String, String> = [];
+    var active:Null<String> = null;
+    for (entry in state.field("layers")?.asList() ?? []) {
+      final path = entry.at(0)?.asText(), text = entry.at(1)?.asText();
+      if (path == null || text == null) throw "Live document layers are incomplete";
+      texts.set(path, text);
+      active = path;
+    }
+    if (active == null) return null;
+    return switch DocumentVariant.load(active, path -> {
+      final text = texts.get(path);
+      return text == null ? Err('Missing live document layer $path') : Ok(text);
+    }) {
+      case Ok(found): found;
+      case Err(reason): throw new Exception(reason);
+    };
   }
 
   @:allow(app.SceneDocumentController)
@@ -1667,7 +1742,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       if (part.hasDraftChanges) throw new Exception("Apply or cancel feature edits before saving");
       // A draft that changed nothing has nothing to lose.
       if (part.editingFeature) part.cancelFeature();
-      AtomicWrite.text(absolute, part.current.source);
+      writeDesign(absolute, part.current.source);
       path = absolute;
       document.markSaved();
       scene.markSaved();
@@ -1680,7 +1755,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
-      AtomicWrite.text(absolute, editing.accepted);
+      writeDesign(absolute, editing.accepted);
       path = absolute;
       document.markSaved();
       scene.markSaved();
@@ -1739,6 +1814,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
     final previousMechanical = mechanical;
     designProject = null;
+    variant = null;
     mechanical = null;
     architecture = null;
     var previous = scene;

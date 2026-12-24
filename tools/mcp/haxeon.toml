@@ -11,6 +11,7 @@ cadkit = { workspace = true }
 cnckit = { workspace = true }
 haxeon-platform = { workspace = true }
 projectkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }

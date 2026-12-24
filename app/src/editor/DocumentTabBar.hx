@@ -155,10 +155,12 @@ class DocumentTabBar {
 
   static function documentPath(tab:DocumentTab):Null<String> return tab.session.path ?? tab.session.projectReference;
 
-  /** What a tab's tooltip and assistive technology call it: its path, and whether it has unsaved changes. */
+  /** What a tab's tooltip and assistive technology call it: its path, whether it has unsaved changes, and what a variant builds on. */
   static function accessibleName(tab:DocumentTab):String {
     final path = documentPath(tab);
-    return compactPath(path ?? tab.untitledLabel) + (path == null || tab.session.isDirty() ? " (unsaved)" : "");
+    final layers = tab.session.variant;
+    return compactPath(path ?? tab.untitledLabel) + (path == null || tab.session.isDirty() ? " (unsaved)" : "")
+      + (layers == null ? "" : " · " + layers.summary());
   }
 
   /**

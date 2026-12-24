@@ -218,12 +218,29 @@ class ArchitectureDomain implements EditorDomain {
       }
     ];
 
-    return [
+    // 6. The files of a variant, the complete building first
+    final sections:Array<ProjectBrowserSection> = [];
+    final layers = session.variant;
+    if (layers != null) sections.push({id: "sec-variant", title: "VARIANT", items: [for (layer in layers.layers) {
+      final own = layer == layers.active;
+      {
+        id: "variant-" + layer.fileName(),
+        label: layer.label() + " (" + layer.fileName() + ")",
+        icon: own ? IconName.Sliders : IconName.Building,
+        active: own,
+        badge: own ? "Edits go here" : "Read-only",
+        hint: layer.path,
+        blocked: own ? null : '${layer.path}. Open this file to change it',
+        onSelect: () -> openPanel("hxon-source")
+      };
+    }]});
+
+    return sections.concat([
       {id: "sec-floors", title: "FLOOR PLANS", items: floorItems},
       {id: "sec-views", title: "VIEWS", items: viewItems},
       {id: "sec-docs", title: "SHEETS & SCHEDULES", items: docItems},
       {id: "sec-lib", title: "LIBRARY", items: libItems},
       {id: "sec-source", title: "SOURCE", items: sourceItems}
-    ];
+    ]);
   }
 }

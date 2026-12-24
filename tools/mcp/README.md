@@ -23,6 +23,8 @@ Changes live in the server's memory until a save command writes them, and it rep
   source holds components, occurrences and mates; an assembly opened from a definition that has more, such as joints, is
   saved as `.assembly.json`. The result's `leftOut` says what the format cannot hold.
 - `cad.save_document` writes the part and `arch.save_plan` the plan. `--project`, `--part` and `--building` open these files.
+  `--building` also opens a [variant](../../core/projectkit/authoring/README.md#document-variants). `arch.save_plan` then
+  writes the changes to a variant file in the same folder, and never to a file it builds on.
 - `cnc.save_gcode` writes the open program as LinuxCNC G-code, with its canned cycles and cutter compensation worked out.
 
 An edit of an assembly opened from HXON needs a `#id` on the source block it changes. A scene takes new occurrences only of

@@ -33,6 +33,8 @@ flowchart TB
 
 [ProjectKit](../../../core/projectkit/authoring/README.md) reads a single `.project.hxon` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
 
+A linked design, or a file opened by itself, can be a [document variant](../../../core/projectkit/authoring/README.md#document-variants): a small file that changes another design. The editor opens the files it builds on and shows the composed design. The status bar, the document tab's tooltip and the project browser name them. Edits and Save go to the variant's own file. Its base and overlays stay read-only, and an edit that the variant cannot state is refused. In the browser, open the base and the overlays once before the variant, because the page can only read files that you picked.
+
 A generator's `project` block names the project and declares the following fields and blocks.
 
 - `version = 1` identifies the project format.

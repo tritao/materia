@@ -19,7 +19,10 @@ import materia.commands.ProjectCommandService.projectCommands;
 import materia.commands.ProjectCommandService;
 import nativekit.sim.commands.SimulationCommandHandler;
 import nativekit.sim.commands.SimulationCommandService.simulationCommands;
+import projectkit.authoring.DocumentVariant;
 import spatialkit.Vec3;
+import std.fs.Files;
+import std.fs.Path;
 import stockkit.commands.StockCommandHandler;
 import stockkit.commands.StockCommandService.stockCommands;
 import toolpathkit.path.ToolpathProgram;
@@ -39,10 +42,14 @@ class McpSession implements std.Disposable {
   public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
 
-  /** Opens the documents given. The session takes over `part`, whose features have been evaluated. */
-  public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan) {
+  /**
+   * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
+   * files that `plan` was composed from, if any.
+   */
+  public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant) {
     cad = new CadCommandHandler(part);
-    arch = new ArchCommandHandler(plan);
+    final files = new PlanFiles(variant);
+    arch = new ArchCommandHandler(plan, files.text);
     this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc));
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
@@ -65,6 +72,24 @@ class McpSession implements std.Disposable {
     simulation.dispose();
     stock.dispose();
     cad.dispose();
+  }
+}
+
+/** The files the open plan was composed from, if it is a variant. */
+private class PlanFiles {
+  var variant:Null<DocumentVariant>;
+
+  public function new(variant:Null<DocumentVariant>) this.variant = variant;
+
+  /** What the file `path` holds for the plan `source`. An edited variant keeps only its own changes. */
+  public function text(path:String, source:String):Result<String, String> {
+    final layers = variant;
+    if (layers == null) return Ok(source);
+    final file = Path.of(path);
+    final absolute = file.isAbsolute() ? file : Files.workingDirectory().join(file);
+    final next = try (try layers.at(absolute.toString())).revise(source);
+    variant = next;
+    return Ok(next.active.document.source);
   }
 }
 

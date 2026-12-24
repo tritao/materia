@@ -1058,8 +1058,9 @@ typedef BuildingWarning = {
   }
 
   function commit(candidate:Plan, code:Bool = false):Void {
-    var problem = "";
-    try {
+    // An edit the variant's own file cannot hold is refused now, not when the building is saved.
+    var problem = session.variantProblem(candidate.binding.document.source) ?? "";
+    if (problem == "") try {
       if (!transact(candidate, candidate.binding.document.source, code))
         problem = "This edit exceeds the project history budget.";
       else if (code) session.document.history.breakCoalescing();

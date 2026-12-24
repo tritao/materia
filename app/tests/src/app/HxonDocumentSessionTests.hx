@@ -5,6 +5,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import std.expression.Units;
 import std.fs.Files;
 import std.fs.Path;
+import std.fs.TempDir;
 
 /** Regression suite for `app.HxonDocumentSession` across `.part.hxon`, `.assembly.hxon`, and facility `.hxon`. */
 class HxonDocumentSessionTests {
@@ -2952,8 +2953,170 @@ part "Mini Block" #c001 {
     near(model.result().volume() * 1000, initial - Math.PI * 9 * 12, "circle respects part units");
   }
 
+  /** A two-storey building with a roof option, a wall option, and the option that combines both. */
+  static function variantFiles(directory:Path):{base:String, roof:String, wall:String, both:String} {
+    final files = {
+      base: directory.join("house.hxon").toString(),
+      roof: directory.join("roof.hxon").toString(),
+      wall: directory.join("wall.hxon").toString(),
+      both: directory.join("both.hxon").toString()
+    };
+    Files.writeText(files.base, Files.readText(repoRoot() + "/aec/archkit/examples/stack.hxon").unwrap()).unwrap();
+    Files.writeText(files.roof, 'variant "High roof" { base = "house.hxon" set "c1" { height = 3400mm } }').unwrap();
+    Files.writeText(files.wall,
+      'variant "Thick walls" { base = "house.hxon" set "e11" { thickness = 150mm } }').unwrap();
+    Files.writeText(files.both,
+      'variant "Both" {
+  base = "house.hxon"
+  overlays = ["roof.hxon", "wall.hxon"]
+  // The number on the drawings.
+  set "a1" { number = "2.01" }
+}
+')
+      .unwrap();
+    return files;
+  }
+
+  static function upperHeight(session:ProjectDocumentSession):Float {
+    final editing = session.architecture;
+    return editing == null ? 0 : editing.plan.levels[1].height;
+  }
+
+  static function buildingVariant():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final files = variantFiles(temp.path);
+    final below = [for (path in [files.base, files.roof, files.wall]) path => Files.readText(path).unwrap()];
+    function untouched():Bool return [for (path => text in below) if (Files.readText(path).unwrap() != text) path]
+      .length == 0;
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    final controller = new SceneDocumentController(session, (_, _, done) -> done(files.both, null),
+      () -> {}, () -> {}, () -> {});
+    controller.requestOpen();
+    check(controller.error == null, "open a variant from the file dialog: " + controller.error);
+    final editing = session.architecture ?? throw new Exception("Missing building");
+    check(session.path == files.both && !session.isDirty(), "the variant is the open document");
+    check(session.variant?.summary() == "Stack + High roof + Thick walls + Both", "the whole stack is known");
+    check(editing.plan.levels[1].height == 3400 && session.scene.records().length > 0,
+      "the composed building is shown");
+    check(editing.plan.binding.document.byId("e11")?.field("thickness")?.text() == "150mm", "with every option in it");
+
+    // An edit of something a lower file wrote belongs to the open variant.
+    editing.create(editing.plan.setLength("c1", "height", 3500));
+    check(session.isDirty(), "edit the composed building");
+    session.save();
+    final saved = Files.readText(files.both).unwrap();
+    check(untouched(), "saving leaves the files below alone");
+    check(saved.contains("3500mm") && saved.contains("number on the drawings") && !saved.contains("Building"),
+      "saving states only the changes, and keeps the comments: " + saved);
+    check(!session.isDirty() && session.variant?.active?.path == files.both, "still a variant after saving");
+    editing.create(editing.plan.setLength("c1", "height", 3400));
+    session.save();
+    check(session.document.undo() && editing.plan.levels[1].height == 3500, "saving keeps the history");
+    session.save();
+
+    // Writes that would lose a file below, or that this file cannot state, are refused.
+    function refused(action:Void->Void):String {
+      try action() catch (failure:Exception) return failure.message;
+      return "";
+    }
+    check(refused(() -> session.save(files.base)).contains("would lose that document") && untouched(),
+      "never save over the base");
+    check(refused(() -> session.save(files.roof)).contains("would lose that document") && untouched(),
+      "never save over an overlay");
+    check(refused(() -> session.save(repoRoot() + "/build/elsewhere.hxon")).contains("beside the files"),
+      "a variant stays beside its base");
+    final title = editing.accepted;
+    editing.input(editing.accepted.replace("Stack · Both", "Renamed"));
+    editing.submit();
+    check(editing.accepted == title && editing.draftError.contains("house.hxon"),
+      "the title belongs to the base: " + editing.draftError);
+    editing.input(title);
+
+    // Unsaved work survives a reload of the editor's code, still as a variant.
+    editing.create(editing.plan.setLength("c1", "height", 3600));
+    final live = session.liveState();
+    Files.writeText(files.wall, "changed on disk").unwrap();
+    final reloaded = new ProjectDocumentSession(null, false);
+    defer reloaded.dispose();
+    reloaded.restoreLiveState(live);
+    Files.writeText(files.wall, below.get(files.wall) ?? "").unwrap();
+    check(reloaded.isDirty() && reloaded.variant?.summary() == session.variant?.summary(), "reload keeps the stack");
+    final copy = temp.path.join("tall.hxon").toString();
+    reloaded.save(copy);
+    check(reloaded.path == copy && Files.readText(copy).unwrap().contains("3600mm")
+      && Files.readText(files.both).unwrap() == saved && untouched(), "save as another variant");
+
+    // An example is a complete copy without a file.
+    session.openExample(files.both);
+    check(session.variant == null && session.path == null && upperHeight(session) == 3500,
+      "an example copy is a complete building");
+
+    // Problems name the file they are from.
+    final open = session.architecture;
+    Files.writeText(files.wall,
+      'variant "Thick walls" { base = "house.hxon" set "e11" { thickness = "thin" } }').unwrap();
+    controller.requestOpenPath(files.both);
+    check(controller.error?.contains("wall.hxon") == true && session.architecture == open,
+      "name the variant behind a bad value: " + controller.error);
+    controller.dismissError();
+    Files.delete(files.base).unwrap();
+    controller.requestOpenPath(files.both);
+    check(controller.error?.contains("house.hxon") == true && session.architecture == open,
+      "name a missing base: " + controller.error);
+  }
+
+  static function linkedVariant():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final files = variantFiles(temp.path);
+    final project = DesignProject.create(temp.path.join("Studio.project.hxon"), Existing(Path.of(files.both)));
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.openLinked(project);
+    check(upperHeight(session) == 3400 && session.variant?.layers?.length == 4,
+      "a project document can be a variant");
+    check(session.path == files.both && session.variant?.active?.path == files.both, "saving goes to the linked file");
+  }
+
+  static function partVariant(root:String):Void {
+    scoped var temp = TempDir.create().unwrap();
+    final base = temp.path.join("lug.part.hxon").toString(), long = temp.path.join("long.part.hxon").toString();
+    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    Files.writeText(base, lug).unwrap();
+    Files.writeText(long, 'variant "Long" { base = "lug.part.hxon" set "41" { length = 75mm } }').unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(long);
+    near(session.scene.records()[0].width, 0.095, "the composed part is shown", 0.00001);
+    final part = session.scene.part ?? throw new Exception("Missing part");
+    part.edit("41", "length", Units.lengthMm(80), part.revision).unwrap();
+    session.save();
+    check(Files.readText(base).unwrap() == lug && Files.readText(long).unwrap().contains("80mm")
+      && Files.readText(long).unwrap().contains("variant"), "a part variant takes its own edits");
+
+    // The document session behind tools does the same without a scene.
+    final tool = HxonDocumentSession.openPath(long).unwrap();
+    defer tool.dispose();
+    check(tool.kind == HxonDocumentKind.Part && tool.variant?.summary() == "Pivot lug + Long",
+      "open the composed part");
+    tool.editField("41", "length", Units.lengthMm(70)).unwrap();
+    tool.save().unwrap();
+    check(!tool.dirty && Files.readText(base).unwrap() == lug && Files.readText(long).unwrap().contains("70mm"),
+      "write back to the variant");
+    Files.writeText(long, 'variant "Long" { base = "lug.part.hxon" set "zz" { length = 75mm } }').unwrap();
+    switch HxonDocumentSession.openPath(long) {
+      case Ok(opened):
+        opened.dispose();
+        check(false, "an unknown block must be refused");
+      case Err(reason): check(reason.contains("long.part.hxon") && reason.contains("zz"), "name the file: " + reason);
+    }
+  }
+
   public static function run():Void {
     final root = repoRoot();
+    buildingVariant();
+    linkedVariant();
+    partVariant(root);
     sketchProfiles(root);
     sketchRelationships(root);
     modifySketch(root);

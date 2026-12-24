@@ -5,6 +5,8 @@ import app.MateriaProjectRunner;
 import app.ProjectSourceLoader;
 import app.ProjectVariants;
 import app.SceneCodec;
+import app.editor.ArchitectureDomain;
+import app.editor.DocumentTabBar;
 import app.editor.MissionPanel;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
@@ -14,7 +16,7 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-@:access(app.Main.ReferenceEditorApp) class ProjectVariantsTests {
+@:access(app.Main.ReferenceEditorApp) @:access(app.editor.DocumentTabBar) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
     if (!ok) throw label;
   }
@@ -33,6 +35,29 @@ import std.json.JsonValue;
       return 1;
     }
   }
+  /** The files of a document variant are named wherever the editor names the open document. */
+  static function documentVariant(editor:ReferenceEditorApp, directory:String):Void {
+    final base = directory + "/stack.hxon", wide = directory + "/tall.hxon";
+    std.fs.Files.writeText(base, std.fs.Files.readText(app.RepositoryFiles.resolve("aec/archkit/examples/stack.hxon"))
+      .unwrap()).unwrap();
+    std.fs.Files.writeText(wide, 'variant "Tall" { base = "stack.hxon" set "c1" { height = 3400mm } }').unwrap();
+    editor.documents.requestOpenPath(base);
+    check(editor.statusRuntimeLabel() == "Building", "an ordinary building has no stack");
+    editor.documents.requestOpenPath(wide);
+    check(editor.documents.error == null, "the variant opens: " + editor.documents.error);
+    check(editor.statusRuntimeLabel() == "Building · Stack + Tall", "the status bar names the stack");
+    final opened:Array<String> = [];
+    final sections = new ArchitectureDomain().projectSections(editor.session, id -> opened.push(id)) ?? [];
+    final items = sections.find(section -> section.id == "sec-variant")?.items ?? [];
+    check([for (item in items) item.label].join(" / ") == "Stack (stack.hxon) / Tall (tall.hxon)",
+      "the project browser lists the files");
+    check(items[0].blocked != null && !items[0].active, "the base is read-only here");
+    check(items[1].blocked == null && items[1].active, "the variant takes the edits");
+    items[1].onSelect();
+    check(opened.join(",") == "hxon-source", "the active file opens its code");
+    check(DocumentTabBar.accessibleName(editor.openTabs[0]).endsWith(" · Stack + Tall"), "its tooltip names the stack");
+  }
+
   static function run():Void {
     var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
     var sourceText = std.fs.Files.readText(source).unwrap();
@@ -232,6 +257,7 @@ import std.json.JsonValue;
     editor.documentChanged();
     check(editor.projectVariants.navigation("project:machine") == null,
       "A standalone artifact offers no unavailable source-variant action");
+    documentVariant(editor, dir);
     editor.dispose();
     fonts.dispose();
   }

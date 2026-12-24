@@ -2998,7 +2998,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function statusRuntimeLabel():String {
     var preview = kinematicPreview;
     if (preview != null) return "Kinematic · " + preview.cursor.status();
-    if (session.architecture != null) return "Building";
+    final layers = session.variant;
+    // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
+    final stack = layers == null ? "" : shortenLabel(layers.summary(), viewportWidth >= 900.0 ? 72 : 28);
+    if (session.architecture != null) return stack == "" ? "Building" : "Building · " + stack;
+    if (stack != "") return "Variant · " + stack;
     var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
     var worldLabel = switch (world.status()) {
