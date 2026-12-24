@@ -7958,6 +7958,13 @@
        "static": true
       },
       {
+       "name": "routes",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<ServiceRoutes, String>",
+       "static": true,
+       "doc": "The runs with every point, also the ones that no run uses yet."
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "(plan:Plan):String",
@@ -8204,6 +8211,38 @@
      ]
     },
     {
+     "name": "ServiceRoutes",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceLayout.hx",
+     "doc": "Every service point and run of a plan, in the order of the file.",
+     "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<ServicePoint>",
+       "final": true
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<ServiceSegment>",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(point:ServicePoint):Null<ServiceSegment>",
+       "doc": "A segment at the point, or null for a point without a run. All the runs at one point have the same system."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<ServicePoint>, segments:Array<ServiceSegment>)",
+       "doc": "Every service point and run of a plan, in the order of the file."
+      }
+     ]
+    },
+    {
      "name": "ServiceRunInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -8301,6 +8340,12 @@
        "name": "visible",
        "kind": "method",
        "signature": "(group:String):Bool"
+      },
+      {
+       "name": "color",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The colour of the system, as 0xRRGGBB."
       },
       {
        "name": "ink",
