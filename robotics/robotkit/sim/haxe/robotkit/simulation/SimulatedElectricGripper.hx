@@ -18,8 +18,8 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
   var desired:Float;
   var lastTime:Null<Int64> = null;
   final observer:Int;
-  public var closed(default, null) = false;
-  public var stopped(default, null) = false;
+  public private(set) var closed = false;
+  public private(set) var stopped = false;
   public function new(simulation:Simulation,
       robot:Int,
       joint:Int,

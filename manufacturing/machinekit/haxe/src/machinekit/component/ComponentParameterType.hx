@@ -1,6 +1,7 @@
 package machinekit.component;
 
 import machinekit.catalog.CatalogIndex;
+import std.collections.ReadonlyArray;
 
 /** Supported editable inputs for a single machine part. */
 enum ComponentParameterType {
@@ -10,7 +11,7 @@ enum ComponentParameterType {
   Count;
   Bool;
   Text;
-  Choice(options:Array<String>);
+  Choice(options:ReadonlyArray<String>);
   CatalogDesignation(index:CatalogIndex);
   Optional(inner:ComponentParameterType);
 }

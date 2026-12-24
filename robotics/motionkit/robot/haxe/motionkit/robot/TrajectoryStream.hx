@@ -61,7 +61,7 @@ class NativeStreamSegments implements StreamSegments {
 
 /** Bounded owner-clock stream shared by machine motion and validated programs. */
 class TrajectoryStream {
-  static var nextProgramTag:Int64 = Int64.ofInt(1000000);
+  static final programTagCounter = new PlanTagCounter(Int64.ofInt(1000000));
 
   public final robot:Robot;
   public final pathClock:Null<PublishedPathClockSettings>;
@@ -81,14 +81,14 @@ class TrajectoryStream {
     }
     checkedTrajectory = trajectory;
   }
-  public var elapsedSeconds(default, null):Float = 0.0;
-  public var submitted(default, null):Bool = false;
-  public var nextSegment(default, null):Int = 0;
-  public var chunkStartSeconds(default, null):Float = 0.0;
-  public var chunkEndSeconds(default, null):Float = 0.0;
-  public var finalTag(default, null):Int64 = Int64.ofInt(0);
-  public var finalEndSeconds(default, null):Float = 0.0;
-  public var finalDurationNs(default, null):Int64 = Int64.ofInt(0);
+  public private(set) var elapsedSeconds:Float = 0.0;
+  public private(set) var submitted:Bool = false;
+  public private(set) var nextSegment:Int = 0;
+  public private(set) var chunkStartSeconds:Float = 0.0;
+  public private(set) var chunkEndSeconds:Float = 0.0;
+  public private(set) var finalTag:Int64 = Int64.ofInt(0);
+  public private(set) var finalEndSeconds:Float = 0.0;
+  public private(set) var finalDurationNs:Int64 = Int64.ofInt(0);
   var segments:StreamSegments = new ArrayStreamSegments([]);
   /** Segments before this one have run: the submitted ones that are still to run are queued whatever the snapshot has seen. */
   var finishedSegments:Int = 0;
@@ -308,8 +308,7 @@ class TrajectoryStream {
     var last = first + count;
     var startNs = segments.startNs(first);
     var endNs = Int64.add(segments.startNs(last - 1), segments.durationNs(last - 1));
-    var tag = programTags ? nextProgramTag : nextMotionTag;
-    if (programTags) nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
+    var tag = programTags ? programTagCounter.take() : nextMotionTag;
     var submission = build(first, last, tag, startNs, endNs);
     // An accepted first program chunk starts a fresh zero-origin runtime
     // queue. Its old observed tag may remain until the first owner tick; keep
@@ -320,7 +319,7 @@ class TrajectoryStream {
     try {
       if (!submitChunk(session, RobotCommand.ExecutionPlan(submission))) {
         // The runtime's queue is full: nothing was taken, and the chunk goes again once the robot has run some of it.
-        if (programTags) nextProgramTag = tag;
+        if (programTags) programTagCounter.giveBack(tag);
         return;
       }
     } catch (error:Exception) throw describeFailure(first, last, error);
@@ -428,8 +427,8 @@ class TrajectoryStream {
     // Joints coupled to planned ones, such as lead screws, start where their leaders put them.
     var positions = arrays.robotValues(state.positions, fixedPositions, true);
     var zero = [for (_ in fixedPositions) 0.0];
-    var startVelocity = arrays.robotValues(first == 0 ? plan.copyStartVelocities() : state.velocities, zero, false);
-    var startAcceleration = arrays.robotValues(first == 0 ? plan.copyStartAccelerations() : state.accelerations,
+    var startVelocity = arrays.robotValues(first == 0 ? plan.startVelocities() : state.velocities, zero, false);
+    var startAcceleration = arrays.robotValues(first == 0 ? plan.startAccelerations() : state.accelerations,
       zero,
       false);
     // Linear chunks promise the preceding chord at a continuation anchor.
@@ -443,13 +442,13 @@ class TrajectoryStream {
     // its axis's travel times thousands.
     var tolerance = [for (_ in fixedPositions) 0.02];
     var sourceTolerance = [for (_ in state.positions) 0.02];
-    var pTol = arrays.robotTolerances(first == 0 ? plan.copyPositionTolerances() : sourceTolerance, tolerance);
-    var vTol = arrays.robotTolerances(first == 0 ? plan.copyVelocityTolerances() : sourceTolerance, tolerance);
-    var aTol = arrays.robotTolerances(first == 0 ? plan.copyAccelerationTolerances() : sourceTolerance, tolerance);
+    var pTol = arrays.robotTolerances(first == 0 ? plan.positionTolerances() : sourceTolerance, tolerance);
+    var vTol = arrays.robotTolerances(first == 0 ? plan.velocityTolerances() : sourceTolerance, tolerance);
+    var aTol = arrays.robotTolerances(first == 0 ? plan.accelerationTolerances() : sourceTolerance, tolerance);
     var scale = arrays.robotTolerances([for (_ in state.positions) 1.0], [for (_ in fixedPositions) 1.0]);
     // Retain the authored tolerances; the runtime caps checked-C2 seams by its
     // nanosecond rounding bound in the robot's actual joint units.
-    if (!jerkUnchecked && first > 0) aTol = arrays.robotTolerances(plan.copyAccelerationTolerances(), tolerance);
+    if (!jerkUnchecked && first > 0) aTol = arrays.robotTolerances(plan.accelerationTolerances(), tolerance);
     if (chunk.degrees.get(0) > 1) {
       var preceding = plan.evaluate(Math.max(0.0, startSeconds - 1e-9));
       var precedingAcceleration = first == 0 ? zero : arrays.robotValues(preceding.accelerations, zero, false);
@@ -539,7 +538,7 @@ class TrajectoryStream {
     var horizon = Trajectory.nanoseconds(MIN_LEAD_SECONDS);
     while (count < arrays.count() && count < room && Int64.compare(arrays.starts.get(count), horizon) < 0) count++;
     var endNs = Int64.add(arrays.starts.get(count - 1), arrays.durations.get(count - 1));
-    var tag = nextProgramTag;
+    var tag = programTagCounter.take();
     var unchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
     var sourceTag:Null<Int64> = null;
@@ -562,7 +561,6 @@ class TrajectoryStream {
       sourceTag,
       anchorNs);
     robot.submit(RobotCommand.ExecutionPlan(submission));
-    nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
     // Preserve the pre-admission tag: the owner may already have applied the
     // replacement by the next snapshot. No second runtime observation is needed.
     beginSegments(new NativeStreamSegments(arrays), plan.durationSeconds, observation.trajectoryTag);

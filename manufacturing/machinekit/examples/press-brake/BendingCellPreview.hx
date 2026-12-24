@@ -44,7 +44,8 @@ class BendingCellPreview {
       if (!selected) throw "No checked source grip is available for the clamp handoff";
     }
     cell.addStock(pickup);
-    var tools = machinekit.robot.RobotScene.robotTools(tool, "arm/tool", null, BendingVacuumTool.idealSimulation(tool));
+    var tools = machinekit.robot.RobotScene.robotTools(tool, "arm/tool", null,
+      BendingVacuumTool.idealSimulation(tool));
     if (tools.length != 1) throw "Bending cell lost its grouped handling tool";
     // Mission support connectors must exist before the assembly snapshot is exported.
     var mission = BendingMission.generate(cell, part, program, robot, factory, transfers, tools[0].channel,

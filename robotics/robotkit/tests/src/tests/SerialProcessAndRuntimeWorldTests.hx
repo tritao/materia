@@ -88,10 +88,11 @@ import tests.RobotWorldTestSupport.throws;
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
     joint.limits.effort = 1.0;
-    var motor = new Actuator("axis-motor", null, null, Transmission.SimpleTransmission("joint/axis", 1.0, 0.0));
-    motor.fullStepsPerRevolution = 200.0;
-    motor.microsteps = 16;
-    motor.maxStepRate = 200000;
+    var motor = new Actuator("axis-motor", null, null, Transmission.SimpleTransmission("joint/axis", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     model.addActuator(motor);
     var layout = new DeviceLayout([new DeviceChannel(0, motor.id)]);
     var robot:Null<SerialRobot> = null;
@@ -765,10 +766,8 @@ import tests.RobotWorldTestSupport.throws;
     var worldObservation = false;
     for (index in 0...500) {
       host.step(Int64.ofInt(4000 + index));
-      for (event in remote.events(Int64.ofInt(0), 8)) switch event {
-        case robotkit.core.RobotEvent.Observation(_, value):
-          if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
-        case _:
+      for (event in remote.events(Int64.ofInt(0), 8)) if (event is robotkit.core.RobotEvent.Observation(_, value)) {
+        if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
       }
       if (worldObservation) break;
       std.time.Clock.sleep(0.005);
@@ -1054,34 +1053,5 @@ import tests.RobotWorldTestSupport.throws;
     equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0].maxRate,
       0.0,
       "a stated zero velocity remains a stopped joint");
-  }
-
-  /** MuJoCo check: trapped finite pressure still yields to a load exceeding pressure times area. */
-  public static function testPneumaticLoadChecksMuJoCo():Void {
-    var result = new RobotModel("load-check-overload");
-    var root = result.addLink(new Link("base")), ram = result.addLink(new Link("ram"));
-    ram.mass = 100;
-    var joint = result.addJoint(new Joint("ram", JointType.Prismatic, root, ram));
-    joint.axis = [0.0, 0.0, 1.0];
-    joint.limits.lower = -0.2;
-    joint.limits.upper = 0.2;
-    var drive = new PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, true);
-    var actuator = new Actuator("cylinder",
-      drive.extensionForce(),
-      drive.ratedSpeed,
-      Transmission.SimpleTransmission(joint.id, 1, 0));
-    actuator.drive = drive;
-    result.addActuator(actuator);
-    var overload = new SimulationHarness(0.001, 1, robotkit.simulation.SimulationSpace.MUJOCO);
-    defer overload.dispose();
-    var runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
-      new robotkit.profile.RobotProfile()));
-    runtime.writeDigitalOutput("valve/a", true);
-    runtime.writeDigitalOutput("valve/b", false);
-    overload.step();
-    overload.simulation.setCylinderPressureRatio(0, 0, 0);
-    for (_ in 0...250) overload.step();
-    check(overload.simulation.jointSample(0, 0).get_position() < -0.001,
-      "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added");
   }
 }

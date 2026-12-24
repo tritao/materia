@@ -10,6 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
+import materia.project.JsonText;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -70,7 +71,10 @@ class ProjectAssemblyMates {
 
   /** The generated definition with this overlay's connectors and mates added; validated, with the mates checked against their faces. */
   public function effective(generated:AssemblyDefinition):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(generated)).unwrap();
+    var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(generated)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     for (added in connectors) {
       var found = false;
       for (component in copy.definitions) if (component.id == added.component) {
@@ -137,7 +141,7 @@ class ProjectAssemblyMates {
   /** The feature face `faceIndex` offers a mate, from its component's `descriptors`; null when it offers none. */
   public static function describedFeature(descriptors:Null<String>, faceIndex:Int):Null<GeometricFeatureKind> {
     if (descriptors == null) return null;
-    var records = std.json.Json.parse(descriptors).unwrap().asList();
+    var records = JsonText.parse(descriptors, "the feature descriptors").asList();
     if (records == null) return null;
     for (raw in records) {
       var record = raw.asObject();

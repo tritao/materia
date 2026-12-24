@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.process.AirBending;
@@ -10,6 +9,7 @@ import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
+import materialkit.sheetmetal.SheetDiagnosis;
 import processkit.tool.BendFollowTarget;
 import spatialkit.Quat;
 import spatialkit.Transform3;

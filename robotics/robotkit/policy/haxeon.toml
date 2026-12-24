@@ -12,10 +12,10 @@ robotkit-core = { workspace = true }
 spatialkit = { workspace = true }
 
 [[generate]]
-kind = "hxd-schema"
-input = "schemas/policy.schema.hxd"
+kind = "hxon-schema"
+input = "schemas/policy.schema.hxon"
 package = "robotkit.policy"
-name = "PolicySpecHxdSchema"
+name = "PolicySpecHxonSchema"
 unitTypes = { length = "spatialkit.Metres", angle = "spatialkit.Radians" }
 
 [ffi]

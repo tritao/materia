@@ -112,6 +112,13 @@ class Editor:
         self.page.command("Input.insertText", {"text": text})
         self.settle(4)
 
+    def set_field(self, label, value):
+        """Replaces the text of a field and commits it, as a user does."""
+        self.click(role="textbox", label=label)
+        self.key("a", "KeyA", 65, modifiers=2)
+        self.type_text(value)
+        self.key("Enter", "Enter", 13, text="\r")
+
 
 def check(condition, message):
     if not condition:
@@ -121,6 +128,11 @@ def check(condition, message):
 
 def enabled(report, command):
     return next(entry["enabled"] for entry in report["commands"] if entry["id"] == command)
+
+
+def has_cadkit(editor):
+    """Whether the host links CadKit's native code, which needs a browser build of OCCT."""
+    return "cadkit-core" not in json.loads(editor.page.evaluate("JSON.stringify(window.materia.unavailable)"))
 
 
 def tour(editor):
@@ -155,10 +167,7 @@ def tour(editor):
 
     print("inspector")
     selected = editor.report()["selected"]
-    editor.click(role="textbox", label="Position X (m)")
-    editor.key("a", "KeyA", 65, modifiers=2)
-    editor.type_text("1.5")
-    editor.key("Enter", "Enter", 13, text="\r")
+    editor.set_field("Position X (m)", "1.5")
     moved = next(o for o in editor.report()["objects"] if o["id"] == selected)
     check(abs(moved["x"] - 1.5) < 1e-6, "editing Position X moves the rectangle")
     check(editor.widget(editor.report(), role="textbox", label="Position X (m)")["value"] == "1.5",
@@ -172,7 +181,7 @@ def tour(editor):
     # A mounting plate is a CadKit part. A build without OCCT lacks CadKit: the host throws runtime.wasm.HostError,
     # which the editor reports and survives.
     before = len(editor.report()["objects"])
-    cadkit = "cadkit-core" not in json.loads(editor.page.evaluate("JSON.stringify(window.materia.unavailable)"))
+    cadkit = has_cadkit(editor)
     editor.click(role="button", label="Add")
     editor.click(role="menuitem", label="Mounting plate")
     after = editor.report()
@@ -200,10 +209,15 @@ def tour(editor):
     check(editor.report()["state"]["perspective"] is not None, "the 3D view is open")
 
     print("collisions")
-    # A new rectangle lands where the scene's first one stands, so the two overlap. CollisionKit runs in the page
-    # (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    # A new rectangle lands clear of the others, so nothing collides until it is moved onto the first one.
+    # CollisionKit runs in the page (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    first = next(o for o in editor.report()["objects"] if o["id"].startswith("rectangle"))
     editor.click(role="button", label="Add")
     editor.click(role="menuitem", label="Rectangle")
+    editor.settle()
+    clear = editor.report()["collisions"]
+    check(clear is None or "collision" not in clear.lower(), f"a new rectangle lands clear of the others: {clear}")
+    editor.set_field("Position X (m)", str(first["x"]))
     editor.settle()
     found = editor.report()["collisions"]
     check(found is not None and not found.startswith("Collisions unavailable"), f"the browser checks collisions: {found}")
@@ -245,43 +259,204 @@ def wait_for(editor, condition, what):
         editor.settle(4)
 
 
-def documents(editor):
-    """Save the scene to the user's disk and open it again, through the browser's file chooser.
+def use_file_inputs(editor):
+    """Hides the File System Access API, as Firefox and Safari have none: saving then downloads the file and opening
+    uses a file input, which the protocol can answer."""
+    editor.page.evaluate("window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined")
 
-    Without the File System Access API (Firefox, Safari, and this tour, which hides it) saving downloads the file and
-    opening uses a file input, which the protocol can answer."""
-    print("save and open")
+
+def save(editor, downloads, name):
+    """Saves the open document, which downloads as `name`, and returns where it went."""
+    editor.page.command("Page.setDownloadBehavior", {"behavior": "allow", "downloadPath": downloads})
+    editor.click(role="button", label="Save")
+    target = os.path.join(downloads, name)
+    wait_for(editor, lambda: os.path.exists(target) and os.path.getsize(target) > 0, "the download")
+    return target
+
+
+def open_file(editor, path):
+    """Opens a file from the user's disk through the browser's file chooser."""
     page = editor.page
-    page.evaluate("window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined")
+    page.command("Page.setInterceptFileChooserDialog", {"enabled": True})
+    mark = len(page.events)
+    editor.click(role="button", label="Open")
+    wait_for(editor, lambda: any(name == "Page.fileChooserOpened" for name, _ in page.events[mark:]),
+             "the file chooser")
+    chooser = next(params for name, params in page.events[mark:] if name == "Page.fileChooserOpened")
+    page.command("DOM.setFileInputFiles", {"files": [path], "backendNodeId": chooser["backendNodeId"]})
+    page.command("Page.setInterceptFileChooserDialog", {"enabled": False})
+
+
+def documents(editor):
+    """Save the scene to the user's disk and open it again."""
+    print("save and open")
+    use_file_inputs(editor)
     downloads = tempfile.mkdtemp(prefix="materia-tour-")
     try:
-        page.command("Page.setDownloadBehavior", {"behavior": "allow", "downloadPath": downloads})
         saved = editor.report()["objects"]
-        editor.click(role="button", label="Save")
-        target = os.path.join(downloads, "Untitled.materia.json")
-        wait_for(editor, lambda: os.path.exists(target) and os.path.getsize(target) > 0, "the download")
-        with open(target, encoding="utf-8") as handle:
+        with open(save(editor, downloads, "Untitled.materia"), encoding="utf-8") as handle:
             document = json.load(handle)
         check(document.get("format") == "materia.scene", "Save downloads the scene as a Materia document")
         check(len(document.get("objects", [])) == len(saved), f"with its {len(saved)} objects")
-        check("/files/Untitled.materia.json" in editor.report()["files"], "and keeps it in the editor's storage")
+        check("/files/Untitled.materia" in editor.report()["files"], "and keeps it in the editor's storage")
 
         editor.click(role="button", label="New")
         wait_for(editor, lambda: len(editor.report()["objects"]) == 0, "an empty scene")
-        page.command("Page.setInterceptFileChooserDialog", {"enabled": True})
-        mark = len(page.events)
-        editor.click(role="button", label="Open")
-        wait_for(editor, lambda: any(name == "Page.fileChooserOpened" for name, _ in page.events[mark:]),
-                 "the file chooser")
-        chooser = next(params for name, params in page.events[mark:] if name == "Page.fileChooserOpened")
-        page.command("DOM.setFileInputFiles", {"files": [target], "backendNodeId": chooser["backendNodeId"]})
+        open_file(editor, os.path.join(downloads, "Untitled.materia"))
         wait_for(editor, lambda: len(editor.report()["objects"]) == len(saved), "the opened scene")
         opened = editor.report()
         check(sorted(o["label"] for o in opened["objects"]) == sorted(o["label"] for o in saved),
               "Open brings the saved objects back")
-        page.command("Page.setInterceptFileChooserDialog", {"enabled": False})
     finally:
         shutil.rmtree(downloads, ignore_errors=True)
+
+
+# What each document has, in the order app.workbench.BuiltinWorkbenches registers them.
+BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation"]
+
+
+def run_typed(editor, command):
+    """Runs a command as a user does without the mouse: open the palette, type the command's id, press Enter."""
+    editor.key("k", "KeyK", 75, modifiers=2)
+    editor.widget(editor.report(), role="textbox", label="Search commands")
+    editor.type_text(command)
+    editor.key("Enter", "Enter", 13, text="\r")
+    editor.settle()
+
+
+def active_workbenches(report):
+    return [bench["id"] for bench in report["workbenches"] if bench["active"]]
+
+
+def console_errors(lines):
+    """Exceptions, console errors and failures the editor recorded itself (app.MainWeb.record)."""
+    return [line for line in lines if line.startswith(("[exception]", "[error]")) or "] materia: " in line]
+
+
+def workbenches(editor):
+    """The built-in workbenches, each turned off and on, and commands typed into the palette."""
+    print("workbenches")
+    mark = len(editor.page.console)
+    editor.click(role="button", label="Empty scene")
+    scene = editor.report()
+    check([bench["id"] for bench in scene["workbenches"]] == BUILTIN_WORKBENCHES,
+          f"a scene has the workbenches {', '.join(BUILTIN_WORKBENCHES)}")
+    for bench in scene["workbenches"]:
+        check(bench["active"] and bench["commands"] > 0 and not bench["unregistered"],
+              f"{bench['title']} is on and its {bench['commands']} commands are registered")
+
+    print("turning workbenches off and on")
+    for index, bench in enumerate(BUILTIN_WORKBENCHES):
+        others = [other for other in BUILTIN_WORKBENCHES if other != bench]
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        off = editor.report()
+        check(active_workbenches(off) == others, f"{bench} turns off and leaves the others on")
+        check(not any(entry["unregistered"] for entry in off["workbenches"]), "with every command still registered")
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        check(active_workbenches(editor.report()) == BUILTIN_WORKBENCHES, "and turns on again")
+
+    print("typed commands")
+    run_typed(editor, "scene.create-worker")
+    added = editor.report()
+    check([entry["type"] for entry in added["objects"]] == ["human-worker"], "typing scene.create-worker adds a worker")
+    run_typed(editor, "editor.undo")
+    check(len(editor.report()["objects"]) == 0, "typing editor.undo takes it back")
+    run_typed(editor, "editor.mode.simulate")
+    check(editor.report()["mode"] == "simulate", "typing editor.mode.simulate switches to Simulate mode")
+    run_typed(editor, "editor.mode.design")
+    check(editor.report()["mode"] == "design", "and editor.mode.design switches back")
+
+    errors = console_errors(editor.page.console[mark:])
+    check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
+
+
+def reload(editor):
+    """Loads the page again, once its files are stored, and waits for the editor to start."""
+    editor.page.command("Runtime.evaluate", {"expression": "window.materia.filesSettled()", "awaitPromise": True})
+    editor.page.command("Page.reload")
+    wait_until_running(editor)
+
+
+def lgs(report):
+    """The report's entry for the workbench that frames a building's walls in light-gauge steel; a scene has none."""
+    return next((bench for bench in report["workbenches"] if bench["id"] == "lgs"), None)
+
+
+def document_error(report):
+    return report["state"]["document"]["error"]
+
+
+def buildings(editor):
+    """A building: open it, turn its LGS workbench on and off, edit a level, and save and open it again.
+
+    The Empty template has a level and no solids, so it opens without CadKit; the House's walls need it."""
+    reload(editor)
+    mark = len(editor.page.console)
+
+    print("house")
+    editor.click(role="button", label="House")
+    house = editor.report()
+    if has_cadkit(editor):
+        check(document_error(house) is None, f"a house opens: {document_error(house)}")
+        check(len(house["objects"]) > 0 and lgs(house) is not None, f"with its {len(house['objects'])} elements")
+        reload(editor)
+    else:
+        check("not available in this build" in (document_error(house) or ""),
+              "a house needs CadKit, which this build lacks, and the editor says so")
+        check(lgs(house) is None and house["stateError"] is None, "and keeps the scene that was open")
+        editor.click(role="button", label="Close")
+
+    print("building")
+    use_file_inputs(editor)
+    editor.click(role="button", label="Empty")
+    opened = editor.report()
+    check(document_error(opened) is None, f"an empty building opens: {document_error(opened)}")
+    check(lgs(opened) is not None and not lgs(opened)["active"], "it has the LGS workbench, turned off")
+    check(not lgs(opened)["unregistered"], f"whose {lgs(opened)['commands']} commands are registered")
+
+    print("LGS workbench")
+    editor.click(role="button", label="Toggle simple BIM toolbar")
+    run_typed(editor, "lgs.toggle")
+    check(lgs(editor.report())["active"], "typing lgs.toggle turns it on")
+    editor.click(role="button", label="Show LGS tools")
+    editor.click(role="button", label="Steel in the 3D viewport")
+    steel = editor.report()
+    check(lgs(steel)["active"] and document_error(steel) is None, "its ribbon tab shows the steel")
+    editor.click(role="button", label="Toggle framing controls")
+    check(not lgs(editor.report())["active"], "and turns it off again")
+
+    print("editing the building")
+    height = "Height (mm)"
+
+    def shown():
+        return editor.widget(editor.report(), role="textbox", label=height)["value"]
+
+    before = shown()
+    editor.set_field(height, "2800")
+    check(before != "2800" and shown() == "2800", f"the level's height changes from {before} to 2800 mm")
+    editor.click(role="button", label="Undo")
+    check(shown() == before, "undo restores it")
+    editor.click(role="button", label="Redo")
+    check(shown() == "2800", "redo changes it again")
+    downloads = tempfile.mkdtemp(prefix="materia-tour-")
+    try:
+        target = save(editor, downloads, "Untitled.hxon")
+        with open(target, encoding="utf-8") as handle:
+            source = handle.read()
+        check(source.lstrip().startswith("Building ") and "height = 2.8m" in source,
+              "Save downloads it as HXON, with the edit")
+        editor.click(role="button", label="New")
+        wait_for(editor, lambda: lgs(editor.report()) is None, "an empty scene")
+        open_file(editor, target)
+        wait_for(editor, lambda: lgs(editor.report()) is not None, "the opened building")
+        check(shown() == "2800", "Open brings the edited building back")
+    finally:
+        shutil.rmtree(downloads, ignore_errors=True)
+
+    errors = console_errors(editor.page.console[mark:])
+    check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
 
 
 def persistence(editor):
@@ -289,9 +464,7 @@ def persistence(editor):
     print("files across a reload")
     before = editor.report()["files"]
     check(len(before) > 0, f"the editor keeps files: {', '.join(before)}")
-    editor.page.command("Runtime.evaluate", {"expression": "window.materia.filesSettled()", "awaitPromise": True})
-    editor.page.command("Page.reload")
-    wait_until_running(editor)
+    reload(editor)
     restored = editor.page.evaluate("window.materia.restoredFiles")
     check(restored >= len(before), f"the page restored {restored} file(s) from storage")
     after = editor.report()["files"]
@@ -332,6 +505,8 @@ def main():
             tour(editor)
             documents(editor)
             persistence(editor)
+            workbenches(editor)
+            buildings(editor)
     except TourFailure as error:
         failure = str(error)
     if options.screenshot:

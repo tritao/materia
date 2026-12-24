@@ -1,5 +1,6 @@
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.RrtConnect;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.JointPathTiming;
 import motionkit.testing.MotionKitTestSupport;
 
@@ -33,7 +34,7 @@ private class WallGapSpace implements PlannerSpace {
 
 /** A thin one-dimensional barrier immediately beyond the goal tree's root. */
 private class BlockedConnectionSpace implements PlannerSpace {
-  public var checked(default, null):Int = 0;
+  public private(set) var checked:Int = 0;
   public function new() {}
   public function dimension():Int return 1;
   public function lower():Array<Float> return [-100.0];
@@ -53,8 +54,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
   public function testTimedRefinement():Void {
     var space = new WallGapSpace();
     var timing = new JointPathTiming([
-      {velocity: 2.0, acceleration: 1.8, jerk: 6.0},
-      {velocity: 2.0, acceleration: 1.8, jerk: 6.0}
+      new JointMotionRates(velocity: 2.0, acceleration: 1.8, jerk: 6.0),
+      new JointMotionRates(velocity: 2.0, acceleration: 1.8, jerk: 6.0)
     ]);
     var path = [[-0.8, 0.6], [-0.1, 0.05], [0.1, 0.05], [0.8, 0.5]];
     var original = timing.duration(path), refinedPath = timing.refine(space, path);
@@ -131,13 +132,9 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       for (i in 0...path.length - 2) for (j in i + 2...path.length) check(!space.edgesClear(path[i].concat(path[j]),
         1)[0],
         "no unnecessary intermediate stop remains");
-      var rawPlanner = new RrtConnect(space, seed);
-      rawPlanner.step = 0.2;
-      rawPlanner.visibilityCheckLimit = 0;
+      var rawPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 0};
       var raw = rawPlanner.plan(start, goal);
-      var boundedPlanner = new RrtConnect(space, seed);
-      boundedPlanner.step = 0.2;
-      boundedPlanner.visibilityCheckLimit = 1;
+      var boundedPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 1};
       var bounded = boundedPlanner.plan(start, goal), boundedPath = bounded.waypoints;
       if (boundedPath == null) throw "Bounded simplification lost its valid path";
       check(bounded.edgeChecks - raw.edgeChecks <= 1, "visibility work respects its collision-check budget");
@@ -148,8 +145,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
 
   public function testJointPathTiming():Void {
     var timing = new JointPathTiming([
-      {velocity: 0.7, acceleration: 2.0, jerk: 20.0},
-      {velocity: 1.2, acceleration: 3.0, jerk: 40.0}
+      new JointMotionRates(velocity: 0.7, acceleration: 2.0, jerk: 20.0),
+      new JointMotionRates(velocity: 1.2, acceleration: 3.0, jerk: 40.0)
     ]);
     var motion = timing.trajectory([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]);
     var duration = motion.durationSeconds();

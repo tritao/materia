@@ -202,7 +202,7 @@ class SketchArrays {
     if (editor.selection.isEmpty())
       return SketchActionResult.failure("select what to repeat first");
     var draft = editor.peek();
-    var entityIds = editor.selection.entities(), pointIds = editor.selection.points();
+    var entityIds = editor.selection.entities(), pointIds = editor.selection.points().copy();
     var entities:Array<SketchEntity> = [];
     for (entity in draft.viewEntities())
       if (entityIds.indexOf(entity.id) >= 0) {

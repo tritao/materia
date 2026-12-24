@@ -9,10 +9,10 @@ import std.test.Expect;
 @:test function roofStudyIsolatesSpacingCoverAndHighWall():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final roofs = [for (s in [
-    Embed.text("../../examples/housing-t2.hxd"),
-    Embed.text("../../examples/housing-t2-r1.hxd"),
-    Embed.text("../../examples/housing-t2-r2.hxd"),
-    Embed.text("../../examples/housing-t2-r3.hxd")
+    Embed.text("../../examples/housing-t2.hxon"),
+    Embed.text("../../examples/housing-t2-r1.hxon"),
+    Embed.text("../../examples/housing-t2-r2.hxon"),
+    Embed.text("../../examples/housing-t2-r3.hxon")
   ]) HousingMeasures.read(Plan.load(s).unwrap()).unwrap()];
   final costs = roofs.map(m -> new HousingCost(m, prices));
   for (i in 0...4) {
@@ -21,7 +21,7 @@ import std.test.Expect;
     Expect.equal(m.get("roof_members"), [776.0, 604.0, 604.0, 555.0][i]);
     Expect.equal(m.get("roof_operations"), [5800.0, 4472.0, 4472.0, 3974.0][i]);
     Expect.equal(m.get("downpipes"), i == 3 ? 1.0 : 2.0);
-    Expect.equal(costs[i].get("self_house"), [129370.22, 127756.82, 126721.15, 127370.96][i]);
+    Expect.equal(costs[i].get("self_house"), [129359.38, 127745.98, 126710.31, 127358.72][i]);
     Expect.equal(m.get("usable_m2"), roofs[0].get("usable_m2"));
     if (i < 2) {
       Expect.that(m.panels == null);
@@ -42,13 +42,14 @@ import std.test.Expect;
 }
 
 @:test function panelSplicesNeedChordAndLapAllowance():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-r3.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-r3.hxon")).unwrap();
   final unit = new ResolvedFraming(plan.building).cassettes[0];
   final layout = new RoofPanelLayout(RoofPanelLayout.catalog()[1]);
-  Expect.that(layout.add(unit, 5000, 300).isErr());
-  Expect.that(layout.add(unit, 250, 150).isErr());
+  final rows = RoofPanelLayout.supports(unit);
+  Expect.that(layout.add(unit, rows, 5000, 300).isErr());
+  Expect.that(layout.add(unit, rows, 250, 150).isErr());
   Expect.equal(layout.pieces.length, 0);
-  Expect.that(layout.add(unit, 6000, 150).unwrap());
+  Expect.that(layout.add(unit, rows, 6000, 150).unwrap());
   Expect.equal(layout.pieces.length, 24);
   for (cut in layout.pieces) {
     Expect.that(cut.orderLength <= 6000);

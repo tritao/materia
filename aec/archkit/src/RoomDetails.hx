@@ -21,7 +21,7 @@ class RoomDetails {
       final field = target.field(change.key);
       if (field != null) switch field.expression {
         case Text(_):
-        default: return Err('Edit the ${change.key} expression in HXD');
+        default: return Err('Edit the ${change.key} expression in HXON');
       }
       doc = switch doc.setField(target, change.key, Json.print(Text(change.value))) {
         case Ok(next): next;

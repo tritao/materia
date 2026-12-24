@@ -22,11 +22,13 @@ class Sheets {
         _ = try Plan.mm(v.x, 'Viewport #$id x');
         _ = try Plan.mm(v.y, 'Viewport #$id y');
         if (v.services != ""
-          && (!["water", "waste-extract", "waste", "extract", "electrical", "all"].contains(v.services)
+          && (!["water", "waste-extract", "waste", "extract", "electrical", "telecom", "rain",
+          "all"].contains(v.services)
           || !plan.levels.exists(l -> l.id == v.view)))
-          return Err('Choose water, waste-extract, waste, extract, electrical or all on a floor viewport #$id');
+          return Err('Choose water, waste-extract, waste, extract, electrical, telecom, rain or all on a floor viewport #$id');
         if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
           return Err('Dimension chains require a floor plan on viewport #$id');
+        try SectionDetail.validate(v, id, NamedSection.find(plan, v.view) != null);
         if (Schedules.find(plan, v.view) != null) {
           if (v.scale != 1) return Err('Schedule viewport #$id uses paper scale 1');
           continue;
@@ -91,7 +93,7 @@ class Sheets {
         if (cut != null) drawing = new Orthographic(plan.building, Cut(cut.alongX, cut.offset));
         else if (front != null) drawing = new Orthographic(plan.building, Exterior(front.side));
         else return Err('Missing drawing #${v.view}');
-        page.views.push(vertical(drawing, v));
+        page.views.push(SectionDetail.cropped(v) ? SectionDetail.compose(drawing, v) : vertical(drawing, v));
       }
     }
     return Ok(page);
@@ -177,7 +179,7 @@ class Sheets {
       maxY = Math.max(maxY, site.high.y);
     }
     final routes = v.services == ""
-      ? [] : ServiceLayout.resolve(plan).unwrap().filter(r -> r.a.level == level.id && r.visible(v.services));
+      ? [] : ServiceLayout.segments(plan).filter(r -> r.a.level == level.id && r.visible(v.services));
     for (r in routes) for (p in [r.a, r.b]) {
       minX = Math.min(minX, p.x - 100);
       maxX = Math.max(maxX, p.x + 100);
@@ -203,6 +205,20 @@ class Sheets {
       }
       view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
         west, south, east, north, 22, 16);
+      // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
+      if (level.walls.length > 0) {
+        final house = PlanDrawing.bounds([level], plan.building.columns, false);
+        left = house.west;
+        bottom = house.south;
+        right = house.east;
+        top = house.north;
+        for (w in level.walls) {
+          left = Math.min(left, w.left());
+          bottom = Math.min(bottom, w.bottom());
+          right = Math.max(right, w.right());
+          top = Math.max(top, w.top());
+        }
+      }
       SheetDimensions.draw(view, level, left, bottom, right, top, east, south);
     } else view = frame(v, minX, minY, maxX, maxY);
     if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
@@ -389,14 +405,24 @@ class Sheets {
       if (x != u || y != t) view.marks.push(Line(x, y, u, t, r.ink(), 0.55));
       else view.marks.push(Box(x - 0.8, y - 0.8, 1.6, 1.6, r.ink(), 0.12));
     }
+    final tags:Array<DeviceTag> = [];
     final drawn:Map<String, Bool> = [];
     for (r in routes) for (p in [r.a, r.b]) if (p.device != "" && !drawn.exists(p.id)) {
       drawn.set(p.id, true);
-      final x = view.px(p.x), y = view.py(p.y);
-      final tag = ElectricalLayout.tag(p);
-      final color = p.device == "light" || p.device == "switch" ? "#965100" : "#46207a";
-      view.marks.push(Box(x - 4.5, y - 2.1, 9, 4.2, "#ffffff", 0.15));
-      view.label(x, y, tag, 2.4, 8.5, color);
+      final color = switch p.device {
+        case "light", "switch": "#965100";
+        case "cabinet", "outlet": r.ink();
+        default: "#46207a";
+      };
+      tags.push(DeviceTag.place(tags, view.px(p.x), view.py(p.y), ElectricalLayout.tag(p), color));
+    }
+    // Leaders go under every box so none crosses a tag that is already placed.
+    for (tag in tags) if (tag.y != tag.anchorY)
+      view.marks.push(Line(tag.x, tag.anchorY, tag.x, tag.y, tag.color, 0.2));
+    for (tag in tags) {
+      view.marks.push(Box(tag.x - DeviceTag.width / 2, tag.y - DeviceTag.height / 2, DeviceTag.width,
+        DeviceTag.height, "#ffffff", 0.15));
+      view.label(tag.x, tag.y, tag.text, 2.4, DeviceTag.width - 0.5, tag.color);
     }
     return view;
   }

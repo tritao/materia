@@ -93,25 +93,23 @@ class PrintTimeEstimate {
         > 0.0)) throw 'estimate: a segment of ${length} m has speed $speed and acceleration $acceleration';
       result.push({length: length, ux: u[0], uy: u[1], uz: u[2], speed: speed, acceleration: acceleration});
     }
-    for (op in program.ops) switch op {
-      case Move(_, geometry, feed, _, _):
-        var length = GeometryTools.length(geometry);
-        var pieces = switch geometry {
-          case Line(_, _):
-            1;
-          case Ruled(_, _):
-            throw "estimate: print time estimate cannot represent wire station paths";
-          case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
-            var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
-            Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
-        };
-        var previous = GeometryTools.pointAt(geometry, 0.0);
-        for (piece in 1...(pieces + 1)) {
-          var next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
-          add(previous, next, feed);
-          previous = next;
-        }
-      case _:
+    for (op in program.ops) if (op is Move(_, geometry, feed, _, _)) {
+      var length = GeometryTools.length(geometry);
+      var pieces = switch geometry {
+        case Line(_, _):
+          1;
+        case Ruled(_, _):
+          throw "estimate: print time estimate cannot represent wire station paths";
+        case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
+          var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
+          Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
+      };
+      var previous = GeometryTools.pointAt(geometry, 0.0);
+      for (piece in 1...(pieces + 1)) {
+        var next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
+        add(previous, next, feed);
+        previous = next;
+      }
     }
     return result;
   }

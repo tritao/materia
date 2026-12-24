@@ -6,6 +6,7 @@ import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.TrajectorySegment;
 import robotkit.manipulation.Manipulator;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Settings for servoing through streamed plan chunks (see `ServoSession`). */
 class ServoPlanOptions {
@@ -55,21 +56,21 @@ class ServoPlanOptions {
  * moving, and the runtime or device brakes each joint at its limit.
  */
 class ServoPlan {
-  static var nextId:Int64 = Int64.ofInt(0x40000000);
+  static final ids = new PlanTagCounter(Int64.ofInt(0x40000001));
 
   public final options:ServoPlanOptions;
   final jointCount:Int;
-  final indices:Array<Int>;
+  final indices:ReadonlyArray<Int>;
   /** A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding. */
   public final accelerationLimits:Array<Float>;
   /** Effective velocity cap for each arm joint, clamped to hardware limits. */
   public final velocityLimits:Array<Float>;
   /** True while the queue holds this stream's chunks. */
-  public var streaming(default, null) = false;
+  public private(set) var streaming = false;
   /** True once the stream's last chunk ended at rest. */
-  public var endedAtRest(default, null) = false;
+  public private(set) var endedAtRest = false;
   /** End of the queue on the plan clock, and every joint's state there. */
-  public var endNs(default, null):Int64 = Int64.ofInt(0);
+  public private(set) var endNs:Int64 = Int64.ofInt(0);
   public final endPosition:Array<Float>;
   public final endVelocity:Array<Float>;
   public final endAcceleration:Array<Float>;
@@ -86,12 +87,12 @@ class ServoPlan {
     velocityLimits = [];
     for (k in 0...indices.length) {
       var bound = manipulator.group.limitsOf(k);
-      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : cast(bound.velocity, Float);
+      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : bound.velocity;
       if (options.velocityLimits != null) speed = Math.min(speed, options.velocityLimits[k]);
       velocityLimits.push(speed);
       var limit = bound.maxAcceleration;
       if (options.accelerationLimits != null) limit = limit == null
-        ? options.accelerationLimits[k] : Math.min(cast(limit, Float),
+        ? options.accelerationLimits[k] : Math.min(limit,
         options.accelerationLimits[k]);
       if (limit == null || !(limit > 0.0)) throw 'Servo plans need an acceleration limit on arm joint $k';
       accelerationLimits.push(0.999 * limit);
@@ -135,8 +136,7 @@ class ServoPlan {
     var accelerationTolerance = [for (j in 0...jointCount) Math.abs(2.0
       * coefficients[j][2] - endAcceleration[j]) + 1e-5];
     var tight = [for (_ in 0...jointCount) 1e-6];
-    nextId = nextId + Int64.ofInt(1);
-    return new ExecutionPlanSubmission(nextId,
+    return new ExecutionPlanSubmission(ids.take(),
       options.modelRevision,
       options.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,

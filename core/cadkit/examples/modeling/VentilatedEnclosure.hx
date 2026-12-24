@@ -16,10 +16,10 @@ import cadkit.sketch.SketchPoint;
 /** Resizable enclosure with a workplane-aware row of through ventilation slots. */
 class VentilatedEnclosure {
   public final document:Document;
-  public var enclosure(default, null):BlockFeature;
-  public var slot(default, null):ConstrainedSketchFeature;
-  public var slots(default, null):LinearPatternFeature;
-  public var finish(default, null):PocketFeature;
+  public private(set) var enclosure:BlockFeature;
+  public private(set) var slot:ConstrainedSketchFeature;
+  public private(set) var slots:LinearPatternFeature;
+  public private(set) var finish:PocketFeature;
 
   public function new() {
     var built = build();

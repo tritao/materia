@@ -4,6 +4,7 @@ import haxeon.ui.Path;
 
 #if !wasm
 import app.HaxeonLaunchPlan;
+import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
@@ -30,7 +31,7 @@ typedef ProjectUiColour = {
  * The project's program owns its state and view description; the editor owns widgets. Haxeon builds the program when the
  * project opens and says how to run it (its launch plan), native libraries included.
  */
-class ProjectUiExtension {
+class ProjectUiExtension implements std.Disposable {
   public final projectPath:String;
   #if !wasm
   final program:HaxeonLaunchPlan;
@@ -85,9 +86,8 @@ class ProjectUiExtension {
     temporaryDirectory =
       Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000));
-    switch Files.createDirectory(temporaryDirectory) {
-      case Ok(_):
-      case Err(error): throw 'Could not create $temporaryDirectory: $error';
+    if (Files.createDirectory(temporaryDirectory) is Err(error)) {
+      throw 'Could not create $temporaryDirectory: $error';
     }
   }
   #end
@@ -117,11 +117,12 @@ class ProjectUiExtension {
     }
   }
 
-  public function panel(onAction:String->Void):View {
+  /** The project's panel; `heading` makes its title in the style of the editor's own sections. */
+  public function panel(onAction:String->Void, heading:String->View):View {
     var currentResponse = response;
     var panel = currentResponse == null ? null : currentResponse.object("panel");
     var title = panel == null ? null : panel.string("title");
-    var rows:Array<Keyed> = [new Keyed("heading", new Text(title == null ? "" : title))];
+    var rows:Array<Keyed> = [new Keyed("heading", heading(title == null ? "" : title))];
     var buttons:Array<Keyed> = [];
     var declarations = panel == null ? null : panel.array("actions");
     if (declarations != null) for (item in declarations) {
@@ -170,9 +171,8 @@ class ProjectUiExtension {
 
   public function dispose():Void {
     #if !wasm
-    switch Files.removeTree(temporaryDirectory) {
-      case Ok(_):
-      case Err(error): throw 'Could not remove $temporaryDirectory: $error';
+    if (Files.removeTree(temporaryDirectory) is Err(error)) {
+      throw 'Could not remove $temporaryDirectory: $error';
     }
     #end
   }
@@ -182,18 +182,16 @@ class ProjectUiExtension {
     throw "Project UI extensions run as a child process, which the browser build cannot start";
     #else
     var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
-    switch Files.writeText(input,
-      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) {
-      case Ok(_):
-      case Err(error): throw 'Could not write $input: $error';
+    if (Files.writeText(input,
+      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) is Err(error)) {
+      throw 'Could not write $input: $error';
     }
-    switch Files.remove(output) {
-      case Ok(_):
-      case Err(error): throw 'Could not remove $output: $error';
+    if (Files.remove(output) is Err(error)) {
+      throw 'Could not remove $output: $error';
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
     var value = switch Files.readText(output) {
-      case Ok(text): Json.parse(text).unwrap().asObject();
+      case Ok(text): JsonText.parse(text, "the project UI extension's response").asObject();
       case Err(_): throw "Project UI extension did not write a response";
     };
     if (value == null || value.string("protocol") != "materia.project-ui.v1"

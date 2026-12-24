@@ -78,10 +78,8 @@ class PanelNativeTests {
         near(solid.volume(), expected, "CAD uses exact operation areas and depths");
         solid.close();
         var drawing = PanelDrawing.drawing(p), curveCount = 0;
-        for (e in drawing.entities()) switch e {
-          case Curve(_, _):
-            curveCount++;
-          case _:
+        for (e in drawing.entities()) if (e is Curve(_, _)) {
+          curveCount++;
         }
         var expectedCount = 0;
         for (op in p.operations) expectedCount += PanelContours.operation(op).length;

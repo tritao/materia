@@ -111,10 +111,8 @@ class ReplicationJigs {
       var needsReplication = false;
       for (member in instance.relationship.members) {
         var source = sources.get(R.memberKey(member));
-        if (source != null) switch source {
-          case Precision(_, requirement, _):
-            if (requirement.route == InterfaceRoute.Replicated) needsReplication = true;
-          case Axis(_, _, _):
+        if (source != null) if (source is Precision(_, requirement, _)) {
+          if (requirement.route == InterfaceRoute.Replicated) needsReplication = true;
         }
       }
       var common:Array<String> = [];
@@ -123,14 +121,12 @@ class ReplicationJigs {
         for (member in instance.relationship.members) {
           if (keys.indexOf(R.memberKey(member)) < 0) complete = false;
           var source = sources.get(R.memberKey(member));
-          if (source != null) switch source {
-            case Precision(owner, requirement, _):
-              if (requirement.route
-                == InterfaceRoute.Replicated) for (binding in context.inserts) if (binding.member == owner) {
-                var choices = process.filter(choice -> choice.insertId == binding.id);
-                if (choices.length != 1 || choices[0].jigReference != jig.id) complete = false;
-              }
-            case Axis(_, _, _):
+          if (source != null) if (source is Precision(owner, requirement, _)) {
+            if (requirement.route
+              == InterfaceRoute.Replicated) for (binding in context.inserts) if (binding.member == owner) {
+              var choices = process.filter(choice -> choice.insertId == binding.id);
+              if (choices.length != 1 || choices[0].jigReference != jig.id) complete = false;
+            }
           }
         }
         if (complete) common.push(jig.id);

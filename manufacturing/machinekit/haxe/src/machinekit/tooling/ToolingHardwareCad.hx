@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexNut;
 import machinekit.standard.SocketHeadCapScrew;
+import machinekit.standard.ThreadedRod;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -61,7 +62,7 @@ class ToolingHardwareCad {
       machinekit.standard.PropertyClass.Steel88);
     if (!screw.threadSpec().matches(sourceThread)) throw "Fixture screw differs from source thread: " + id;
     var screwPose = F.compose(pose, F.translation(0, 0, washer.thickness));
-    var fits = materia.casting.ThreadedFastenerFit.checkIntervals(hole,
+    requireThreadFit(hole,
       holePose,
       {
         shankLength: screw.shankLength(),
@@ -69,10 +70,49 @@ class ToolingHardwareCad {
         bearingFrame: F.compose(screwPose, screw.bearingFrame())
       },
       id);
-    var failures = fits.filter(check -> !check.passed);
-    if (failures.length > 0) throw "Invalid fixture screw "
-      + id + ": " + [for (failure in failures) failure.code + ": " + failure.message].join("; ");
     a.addComponent(id, screw, screwPose);
     a.addComponent(members[1], washer, pose);
+  }
+
+  /**
+   * A stud through a grip no standard screw reaches: threaded rod into the source hole, with a washer and nut where the
+   * screw's head would bear. `length` is the planned grip plus insertion, so the tip stops exactly where it was planned
+   * and rounding the cut to whole millimetres only lengthens the end outside the nut.
+   */
+  public static function fixtureStud(a:MachineAssembly,
+      id:String,
+      hole:materia.casting.InsertHole,
+      length:Float,
+      pose:AssemblyFrame,
+      holePose:AssemblyFrame):Void {
+    var members = materia.tooling.casting.ToolingHardwareMembers.fixtureStud(id);
+    var thread = hole.thread;
+    if (thread == null) throw "Fixture stud requires a source steel thread: " + id;
+    var sourceThread = machinekit.structural.InsertHoles.threadSpec(thread);
+    var washer = FlatWasher.metric(thread.designation), nut = HexNut.metric(thread.designation);
+    var outside = washer.thickness + nut.height;
+    var rod = ThreadedRod.metric(thread.majorDiameter, Math.ceil(length + outside + thread.pitch));
+    if (!rod.thread.matches(sourceThread)) throw "Fixture stud differs from source thread: " + id;
+    var seat = F.compose(pose, F.translation(0, 0, washer.thickness));
+    var inside = length + washer.thickness;
+    requireThreadFit(hole,
+      holePose,
+      {
+        shankLength: inside,
+        threadedLength: inside,
+        bearingFrame: F.compose(seat, F.turnY(Math.PI))
+      },
+      id);
+    a.addComponent(id, rod, F.compose(pose, F.translation(0, 0, rod.length - length)));
+    a.addComponent(members[1], washer, pose);
+    a.addComponent(members[2], nut, seat);
+  }
+
+  static function requireThreadFit(hole:materia.casting.InsertHole, holePose:AssemblyFrame,
+      fastener:materia.casting.ThreadedFastenerFit.NominalThreadedFastener, id:String):Void {
+    var failures = materia.casting.ThreadedFastenerFit.checkIntervals(hole, holePose, fastener, id)
+      .filter(check -> !check.passed);
+    if (failures.length > 0) throw "Invalid fixture screw "
+      + id + ": " + [for (failure in failures) failure.code + ": " + failure.message].join("; ");
   }
 }

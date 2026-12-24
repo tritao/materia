@@ -373,10 +373,8 @@ class RobotRuntimeValidator {
       var cylinderDrive = actuator.drive == null ? null : actuator.drive.cylinder();
       if (cylinderDrive != null) {
         var cylinderJoint:Null<Joint> = null;
-        if (actuator.transmission != null) switch actuator.transmission {
-          case SimpleTransmission(jointId, _, _):
-            for (joint in robot.joints) if (joint.id == jointId) cylinderJoint = joint;
-          case _:
+        if (actuator.transmission != null) if (actuator.transmission is SimpleTransmission(jointId, _, _)) {
+          for (joint in robot.joints) if (joint.id == jointId) cylinderJoint = joint;
         }
         if (cylinderJoint == null
           || cylinderJoint.type != JointType.Prismatic) diagnostics.push(new RobotCompileDiagnostic("RK_CYLINDER_JOINT",
@@ -400,10 +398,8 @@ class RobotRuntimeValidator {
       if (actuator.processVelocity != null) {
         var process = actuator.processVelocity;
         var processJoint:Null<Joint> = null;
-        switch actuator.transmission {
-          case SimpleTransmission(jointId, _, _):
-            for (joint in robot.joints) if (joint.id == jointId) processJoint = joint;
-          case _:
+        if (actuator.transmission is SimpleTransmission(jointId, _, _)) {
+          for (joint in robot.joints) if (joint.id == jointId) processJoint = joint;
         }
         if (process.speedChannel == null || process.speedChannel.length == 0
           || process.directionChannel == null || process.directionChannel.length == 0

@@ -181,7 +181,7 @@ class BenchMillGuideLoads {
           : AssemblyFrames.transformPoint(state.worldPose(prefix + "stock"), 0, 0, stockTop);
         var tip = AssemblyFrames.transformPoint(inverse, cutting.x, cutting.y, cutting.z);
         for (accelerationCase in 0...8) for (cuttingCase in 0...8) {
-          var wrench:GuideSupportWrench = {fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0};
+          var wrench:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
           for (mass in masses) {
             var ax = 0.0, ay = 0.0, az = 0.0;
             for (i in 0...accelerations.length) if ((mass.mask & (1 << i)) != 0) {
@@ -239,13 +239,11 @@ class BenchMillGuideLoads {
 
   static function add(wrench:GuideSupportWrench,
       fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):GuideSupportWrench {
-    return {
-      fx: wrench.fx + fx,
+    return new GuideSupportWrench(fx: wrench.fx + fx,
       fy: wrench.fy + fy,
       fz: wrench.fz + fz,
       mx: wrench.mx + y * fz - z * fy,
       my: wrench.my + z * fx - x * fz,
-      mz: wrench.mz + x * fy - y * fx
-    };
+      mz: wrench.mz + x * fy - y * fx);
   }
 }

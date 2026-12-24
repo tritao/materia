@@ -63,8 +63,12 @@ saves the result.
 
 `app/web/test.sh --tour` walks through the edits people make most (an empty
 scene, adding rectangles from the Add menu, undo and redo, typing a position
-into the inspector, delete, the 3D view) and checks the editor's state after
-each step. Controls are found by style key or accessibility label through
+into the inspector, delete, the 3D view), turns each built-in workbench off and
+on, types commands into the palette, and checks the editor's state after each
+step. It then opens a building: it exercises the LGS workbench, changes a level's
+height, and saves and reopens the HXON. The House template also opens when the
+build links CadKit, which makes its solids; without it, the tour checks that the
+editor says why it cannot. Controls are found by style key or accessibility label through
 `window.materia.inspect()`, which prints `app.MainWeb.report` as a
 `materia-report` console line, so the tour survives layout changes. Run it
 against both guest targets:

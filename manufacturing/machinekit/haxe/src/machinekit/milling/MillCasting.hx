@@ -1,6 +1,7 @@
 package machinekit.milling;
 
 import cadkit.modeling.Plane;
+import materia.project.JsonText;
 
 import cadkit.parametric.recording.DocumentBuilder;
 
@@ -327,7 +328,7 @@ class MillCasting extends MachineComponent {
     }
   }
 
-  /** An axis-aligned box `w` x `d` x `h`, centred on (x, y) and rising from z (as `Part.box(...).translated(...)`). */
+  /** An axis-aligned box `w` x `d` x `h`, centred on (x, y) and rising from z. */
   static function slab(b:DocumentBuilder, w:Float, d:Float, h:Float, x:Float = 0, y:Float = 0, z:Float = 0):Feature
     return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
 
@@ -438,7 +439,7 @@ class MillCasting extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
-    var raw = std.json.Json.parse(text).unwrap().asList();
+    var raw = JsonText.parse(text, "column bosses").asList();
     if (raw == null) throw "Expected column bosses array";
     return [for (entry in raw) {
       var b = entry.asObject();

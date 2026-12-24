@@ -5,6 +5,7 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSolver;
 import cadkit.sketch.SolvedSketch;
 import cadkit.solve.ConstraintDiagnosis;
+import cadkit.solve.SparseRow;
 
 /**
 	The sparse diagnosis (Gram Cholesky with dropped rows) and the dense one
@@ -49,9 +50,7 @@ class DiagnosisAgreementSmoke {
             index.push(column);
             value.push(jacobian[row * variables + column]);
           }
-          {
-            index: index, value: value
-          };
+          new SparseRow(index:, value:);
         }];
         var sparse = ConstraintDiagnosis.diagnoseSparse(sparseRows,
           variables,

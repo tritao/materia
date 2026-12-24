@@ -18,15 +18,15 @@ class GearMeasurement {
       External: over balls. Internal: between the inward ball surfaces. */
   public final ballCentres:Array<Vec2> = [];
   public final dimensionsOverBalls:Array<Float> = [];
-  public var ballDiameter(default, null):Null<Float>;
+  public private(set) var ballDiameter:Null<Float>;
   public final warnings:Array<String> = [];
   public final extrapolation:Array<String>;
   public final inspection:GearInspection;
-  public var overallGrade(default, null):Null<Int>;
+  public private(set) var overallGrade:Null<Int>;
   /** Only set for complete, sufficiently sampled, in-scope filtered numerical inspections. */
-  public var isoClass(default, null):Null<Int>;
-  public var profileSourcePoints(default, null):Int = 0;
-  public var helixSourcePoints(default, null):Int = 0;
+  public private(set) var isoClass:Null<Int>;
+  public private(set) var profileSourcePoints:Int = 0;
+  public private(set) var helixSourcePoints:Int = 0;
   function new(spec:GearSpec, inspection:GearInspection) {
     this.inspection = inspection;
     extrapolation = Iso1328.outsideScope(spec);

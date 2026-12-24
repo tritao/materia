@@ -31,7 +31,8 @@ import std.Int64;
  * the way a retrofit I/O board or a Modbus supply would, with the tip `height` metres above the work.
  */
 class ModelWelder implements WelderOutputs implements WelderFeedback {
-  public final model = new WeldArcModel({maxCurrentA: 350, efficiency: 0.88, wireDiameterMm: 1.2, stickoutMm: 15});
+  public final model = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350, efficiency: 0.88, wireDiameterMm: 1.2,
+    stickoutMm: 15));
   public var height = 0.002;
   public var arc = false;
   public var wireSpeed = 0.0;
@@ -60,14 +61,12 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
   /** Lets `seconds` pass over a flat work whose top is the plane z = 0. */
   public function elapse(seconds:Float):Void {
     for (_ in 0...Math.round(seconds / 0.01)) model.step(0.01,
-      {
-        arcCommanded: arc,
-        wireSpeed: wireSpeed,
-        voltageSet: voltage,
-        supplyReady: true,
-        tipDistance: height,
-        wireDistance: height
-      });
+      new WeldArcInput(arcCommanded: arc,
+      wireSpeed:,
+      voltageSet: voltage,
+      supplyReady: true,
+      tipDistance: height,
+      wireDistance: height));
   }
 }
 

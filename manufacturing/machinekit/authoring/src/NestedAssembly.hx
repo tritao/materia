@@ -3,7 +3,7 @@ package machinekit.authoring;
 import componentkit.ComponentContract;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.hxd.AssemblyContract;
+import materia.hxon.AssemblyContract;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Evaluator;

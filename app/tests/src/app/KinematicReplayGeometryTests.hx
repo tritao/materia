@@ -58,9 +58,10 @@ class KinematicReplayGeometryTests {
     var root = model.addLink(new Link("base")), parent = root;
     for (axis in 0...3) {
       var id = ["x", "y", "z"][axis], child = model.addLink(new Link(id));
-      var joint = new Joint(id, JointType.Prismatic, parent, child);
-      joint.axis = [for (index in 0...3) index == axis ? 1.0 : 0.0];
-      joint.limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0);
+      var joint = new Joint(id, JointType.Prismatic, parent, child) {
+        axis = [for (index in 0...3) index == axis ? 1.0 : 0.0],
+        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+      };
       model.addJoint(joint);
       parent = child;
     }
@@ -154,39 +155,34 @@ class KinematicReplayGeometryTests {
     } else {
       var planner = new ProgramPlanner(binding.compiler, program, initial, Int64.ofInt(1), 0, 0.25);
       var replay = new KinematicProgramReplay(planner, initial), lastId = Int64.ofInt(0);
-      try {
-        while (!replay.completed) {
-          planner.poll();
-          if (ready < 0 && planner.blocks.hasWork()) {
-            ready = std.time.Clock.unixTime() - began;
-            if (std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1")
-              println("KINEMATIC_FIRST_PLAN_READY " + CanonicalJson.write({seconds: ready}));
-          }
-          var sample = replay.next(Trajectory.nanoseconds(0.004));
-          if (replay.barrier != null) throw "Scaled replay unexpectedly needs process input";
-          if (sample == null) {
-            std.time.Clock.sleep(0.001);
-            continue;
-          }
-          if (first < 0) first = std.time.Clock.unixTime() - began;
-          var id = sample.planId;
-          if (id != null && Int64.compare(id, lastId) != 0) {
-            plans++;
-            lastId = id;
-          }
-          var retained = 0;
-          for (block in planner.blocks.blocks) for (plan in block.plans) {
-            retained++;
-            if (Int64.compare(plan.planId, lastId) == 0 && !plan.endsAtRest) continuous++;
-          }
-          if (retained > peakPlans) peakPlans = retained;
-          clock = sample.timeNs;
+      defer replay.dispose();
+      while (!replay.completed) {
+        planner.poll();
+        if (ready < 0 && planner.blocks.hasWork()) {
+          ready = std.time.Clock.unixTime() - began;
+          if (std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1")
+            println("KINEMATIC_FIRST_PLAN_READY " + CanonicalJson.write({seconds: ready}));
         }
-      } catch (error:Exception) {
-        replay.dispose();
-        throw error;
+        var sample = replay.next(Trajectory.nanoseconds(0.004));
+        if (replay.barrier != null) throw "Scaled replay unexpectedly needs process input";
+        if (sample == null) {
+          std.time.Clock.sleep(0.001);
+          continue;
+        }
+        if (first < 0) first = std.time.Clock.unixTime() - began;
+        var id = sample.planId;
+        if (id != null && Int64.compare(id, lastId) != 0) {
+          plans++;
+          lastId = id;
+        }
+        var retained = 0;
+        for (block in planner.blocks.blocks) for (plan in block.plans) {
+          retained++;
+          if (Int64.compare(plan.planId, lastId) == 0 && !plan.endsAtRest) continuous++;
+        }
+        if (retained > peakPlans) peakPlans = retained;
+        clock = sample.timeNs;
       }
-      replay.dispose();
     }
     check(plans > scale * 4, "TR3 publishes more than one timed window per path section");
     check(continuous > 0, "continuous windows retain nonzero motion across publication cuts");
@@ -229,41 +225,36 @@ class KinematicReplayGeometryTests {
     var replay = new KinematicProgramReplay(new ProgramPlanner(f.compiler, program, initial, Int64.ofInt(1), 0, 0.25),
       initial);
     var before = stock.stock.volume(), collisionSamples = 0, iterations = 0;
-    try {
-      while (!replay.completed) {
-        var sample = replay.next(Trajectory.nanoseconds(0.002));
-        if (sample == null) {
-          std.time.Clock.sleep(0.001);
-          continue;
-        }
-        geometry.update(sample.state.positions);
-        var pose = spindle.pose();
-        check(pose.position[0] == sample.state.positions[0] && pose.position[2] == sample.state.positions[2],
-          "stock tool pose is exactly the commanded Cartesian FK");
-        if (geometry.colliding().length > 0) collisionSamples++;
-        stock.follow(MoveKind.Cut, sample.opIndex, new Provenance(1, 1, 1));
-        check(++iterations < 10000, "kinematic machining progresses");
-      }
-      check(collisionSamples > 0, "discrete collision query sees the obstacle without generating contact forces");
-      check(stock.removed > 0 && stock.stock.volume() < before, "commanded tool trajectory removes actual stock");
-      check(stock.rapidContacts == 0 && stock.collisions == 0, "feed cutter has no rapid or holder contact");
-      // A 1 mm cutter travelling 21 mm inside the box to 5 mm depth.
-      // The largest extra end area is a full cutter disk; grid boundary error
-      // is bounded by one ray spacing on each side and at the cut depth.
-      var spacing = stock.stock.lattice.spacing;
-      var low = (0.021 - 2 * spacing) * (0.001 - 2 * spacing) * (0.005 - spacing);
-      var high = (0.021 + 2 * spacing) * (0.001 + 2 * spacing) * (0.005 + spacing) + Math.PI * 0.0005 * 0.0005 * 0.005;
-      check(stock.removed >= low && stock.removed <= high,
-        "removed volume fits analytic swept slot and lattice boundary bounds");
-    } catch (error:Exception) {
+    defer {
       replay.dispose();
       stock.dispose();
       geometry.dispose();
-      throw error;
     }
-    replay.dispose();
-    stock.dispose();
-    geometry.dispose();
+    while (!replay.completed) {
+      var sample = replay.next(Trajectory.nanoseconds(0.002));
+      if (sample == null) {
+        std.time.Clock.sleep(0.001);
+        continue;
+      }
+      geometry.update(sample.state.positions);
+      var pose = spindle.pose();
+      check(pose.position[0] == sample.state.positions[0] && pose.position[2] == sample.state.positions[2],
+        "stock tool pose is exactly the commanded Cartesian FK");
+      if (geometry.colliding().length > 0) collisionSamples++;
+      stock.follow(MoveKind.Cut, sample.opIndex, new Provenance(1, 1, 1));
+      check(++iterations < 10000, "kinematic machining progresses");
+    }
+    check(collisionSamples > 0, "discrete collision query sees the obstacle without generating contact forces");
+    check(stock.removed > 0 && stock.stock.volume() < before, "commanded tool trajectory removes actual stock");
+    check(stock.rapidContacts == 0 && stock.collisions == 0, "feed cutter has no rapid or holder contact");
+    // A 1 mm cutter travelling 21 mm inside the box to 5 mm depth.
+    // The largest extra end area is a full cutter disk; grid boundary error
+    // is bounded by one ray spacing on each side and at the cut depth.
+    var spacing = stock.stock.lattice.spacing;
+    var low = (0.021 - 2 * spacing) * (0.001 - 2 * spacing) * (0.005 - spacing);
+    var high = (0.021 + 2 * spacing) * (0.001 + 2 * spacing) * (0.005 + spacing) + Math.PI * 0.0005 * 0.0005 * 0.005;
+    check(stock.removed >= low && stock.removed <= high,
+      "removed volume fits analytic swept slot and lattice boundary bounds");
   }
 
   static function printing():Void {
@@ -278,24 +269,20 @@ class KinematicReplayGeometryTests {
     ]);
     var replay = new KinematicProgramReplay(new ProgramPlanner(f.compiler, program, initial, Int64.ofInt(1), 0, 0.25),
       initial);
-    try {
-      while (!replay.completed) {
-        var sample = replay.next(Trajectory.nanoseconds(0.002));
-        if (sample == null) {
-          std.time.Clock.sleep(0.001);
-          continue;
-        }
-        deposition.follow(sample, 0.001, new Provenance(1, 1, 1));
-      }
-      check(stock.beads > 0 && stock.stock.volume() > 0, "exact planned nozzle and filament lay real bead stock");
-      check(stock.deposited > volume - PrintingStock.LIMIT && stock.deposited <= volume + PrintingStock.LIMIT,
-        "deposition conserves planned filament within the model's declared shortfall storage");
-    } catch (error:Exception) {
+    defer {
       replay.dispose();
       stock.dispose();
-      throw error;
     }
-    replay.dispose();
-    stock.dispose();
+    while (!replay.completed) {
+      var sample = replay.next(Trajectory.nanoseconds(0.002));
+      if (sample == null) {
+        std.time.Clock.sleep(0.001);
+        continue;
+      }
+      deposition.follow(sample, 0.001, new Provenance(1, 1, 1));
+    }
+    check(stock.beads > 0 && stock.stock.volume() > 0, "exact planned nozzle and filament lay real bead stock");
+    check(stock.deposited > volume - PrintingStock.LIMIT && stock.deposited <= volume + PrintingStock.LIMIT,
+      "deposition conserves planned filament within the model's declared shortfall storage");
   }
 }

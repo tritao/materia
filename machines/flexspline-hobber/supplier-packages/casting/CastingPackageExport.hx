@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
@@ -130,8 +131,8 @@ class CastingPackageExport {
     if (args.length != 2
       || (args[1] != "bed" && args[1] != "column")) throw "usage: hl main.hl <output dir> bed|column";
     var dir = args[0], kind = args[1];
-    std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.createDirectory(dir + "/inserts").unwrap();
+    FileAccess.createDirectory(dir);
+    FileAccess.createDirectory(dir + "/inserts");
     var began = std.time.Clock.unixTime();
     var foundation:MineralFoundation = kind == "bed"
       ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
@@ -372,8 +373,8 @@ class CastingPackageExport {
       insertSteps: steps,
       liftingPoints: lifting,
       sections: sections};
-    std.fs.Files.writeText('$dir/$kind-package.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), " ")).unwrap();
+    FileAccess.writeText('$dir/$kind-package.json',
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), " "));
     for (p in closers) p.close();
     cache.close();
     println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');

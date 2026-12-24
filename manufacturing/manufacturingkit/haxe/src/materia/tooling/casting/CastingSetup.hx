@@ -14,7 +14,10 @@ class CoreStrategies {
     CoreStrategy.ReusableFormer,
     CoreStrategy.Unsupported
   ];
-  public static function tokens():Array<String> return [for (strategy in values())(strategy:String)];
+  public static function read(token:String):CoreStrategy {
+    for (strategy in values()) if ((strategy:String) == token) return strategy;
+    throw "Invalid casting rule strategy: " + token;
+  }
 }
 
 /** Mold +Z is upward, gravity is -Z and the open fill face faces +Z.

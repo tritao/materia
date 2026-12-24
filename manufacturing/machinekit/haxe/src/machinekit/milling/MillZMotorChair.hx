@@ -17,7 +17,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 class MillZMotorChair extends MachineComponent {
   public static inline var BAR:Float = 40;
   public static inline var SHELF:Float = 20;
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter>
     return [
@@ -42,10 +42,9 @@ class MillZMotorChair extends MachineComponent {
     ];
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.z-motor-chair", parameters(),
+    return recipe.get(() -> new ComponentType("machinekit.milling.z-motor-chair", parameters(),
       v -> new MillZMotorChair(v))
-      .numbered(_ -> "MILL-Z-MOTOR-CHAIR");
-    return recipe;
+      .numbered(_ -> "MILL-Z-MOTOR-CHAIR"));
   }
 
   public function new(?values:ComponentValues) {

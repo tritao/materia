@@ -75,10 +75,8 @@ class SessionTests extends MotionKitTestSupport {
 
     function submittedPlans():Int {
       var count = 0;
-      for (command in recording.commands) switch command {
-        case ExecutionPlan(_):
-          count++;
-        case _:
+      for (command in recording.commands) if (command is ExecutionPlan(_)) {
+        count++;
       }
       return count;
     }
@@ -993,11 +991,9 @@ class SessionTests extends MotionKitTestSupport {
     for (_ in 0...200) step();
     executor.setFeedOverride(2.0);
     var capped = false;
-    for (command in recording.commands) switch command {
-      case FeedOverride(value):
-        check(value <= 1.0, "published executor never dispatches an override above 100 percent");
-        if (value == 1.0) capped = true;
-      case _:
+    for (command in recording.commands) if (command is FeedOverride(value)) {
+      check(value <= 1.0, "published executor never dispatches an override above 100 percent");
+      if (value == 1.0) capped = true;
     }
     check(capped, "published executor caps above-100-percent intent before dispatch");
     var overrideStart = runtime.snapshot().trajectoryTimeNs;
@@ -1046,17 +1042,15 @@ class SessionTests extends MotionKitTestSupport {
       1e-9);
     for (_ in 0...20) step();
     check(Int64.compare(runtime.snapshot().trajectoryTimeNs, held) == 0, "published HOLD keeps its source clock");
-    for (command in recording.commands) switch command {
-      case ExecutionPlan(value):
-        var clock = value.pathClock;
-        check(clock != null, "every normal stream publication retains its clock policy");
-        if (clock != null && !value.endsAtRest) {
-          var last = value.segments[value.segments.length - 1];
-          check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
-            settings.guardNs) >= 0,
-            "every moving stream window retains complete stop support");
-        }
-      case _:
+    for (command in recording.commands) if (command is ExecutionPlan(value)) {
+      var clock = value.pathClock;
+      check(clock != null, "every normal stream publication retains its clock policy");
+      if (clock != null && !value.endsAtRest) {
+        var last = value.segments[value.segments.length - 1];
+        check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
+          settings.guardNs) >= 0,
+          "every moving stream window retains complete stop support");
+      }
     }
     // Resume the retained materialized polynomial itself, rather than a new
     // point-to-point approximation of its remaining geometry.

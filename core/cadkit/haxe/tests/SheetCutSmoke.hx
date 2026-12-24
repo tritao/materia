@@ -12,7 +12,6 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sketch.ConstrainedSketch;
@@ -20,6 +19,7 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */
@@ -104,7 +104,7 @@ class SheetCutSmoke {
       }, "cut holes carry explicit boundary purpose");
       var originalNames = names(cut);
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
+      var restored = loaded.featureById(cut.id.toInt()) as? SheetCutFeature;
       if (restored == null) throw "unexpected saved cut type";
       check(purpose(restored.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
         "cut purpose derives again after codec rebuild");
@@ -134,9 +134,9 @@ class SheetCutSmoke {
       try {
         document.recompute();
       } catch (error:Exception) {
-        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+        var failure = error as? RecomputeError;
         if (failure != null) {
-          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+          var diagnosis = failure.cause as? SheetDiagnosis;
           if (diagnosis != null) refused = diagnosis.code == "sheet.cut-empty";
         }
       }
@@ -192,9 +192,9 @@ class SheetCutSmoke {
     try {
       mismatch.recompute();
     } catch (error:Exception) {
-      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+      var failure = error as? RecomputeError;
       if (failure != null) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+        var diagnosis = failure.cause as? SheetDiagnosis;
         if (diagnosis != null) planeRefused = diagnosis.code == "sheet.cut-plane";
       }
     }

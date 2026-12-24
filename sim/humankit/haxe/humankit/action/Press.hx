@@ -5,7 +5,7 @@ import humankit.HumanLimb;
 
 /** Reaches a button, holds contact briefly, and releases the arm. */
 class Press extends HumanActionBase {
-  public var point(default, null):Array<Float>;
+  public private(set) var point:Array<Float>;
   final pointProvider:Null<Void->Array<Float>>;
   public final limb:HumanLimb;
   public final ramp:Float;

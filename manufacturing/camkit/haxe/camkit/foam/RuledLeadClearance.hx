@@ -190,7 +190,7 @@ class RuledLeadClearance {
 
   static function checked(lo:Float, hi:Float):LeadBound {
     if (!Math.isFinite(lo) || !Math.isFinite(hi)) throw "Wire lead clearance arithmetic overflow";
-    return {lo: lo, hi: hi};
+    return new LeadBound(lo:, hi:);
   }
 
   static function derivative(curve:PathGeometry, t:Float):Vec3 return switch curve {
@@ -219,7 +219,7 @@ class RuledLeadClearance {
   static function mix(a:Vec3, b:Vec3, t:Float):Vec3 return add(scale(a, 1 - t), scale(b, t));
 }
 
-private typedef LeadBound = {
-  final lo:Float;
-  final hi:Float;
+private struct LeadBound {
+  public final lo:Float;
+  public final hi:Float;
 }

@@ -14,22 +14,22 @@ class HobbingForces implements std.Disposable {
   public final edgeWidth:Float;
   public final workRadius:Float;
   public final pressureAngle:Float;
-  public var passes(default, null):Int = 0;
-  public var volume(default, null):Float = 0;
-  public var energy(default, null):Float = 0;
-  public var maxTangential(default, null):Float = 0;
-  public var maxRadial(default, null):Float = 0;
-  public var maxHobTorque(default, null):Float = 0;
-  public var maxTableTorqueBound(default, null):Float = 0;
-  public var maxPower(default, null):Float = 0;
-  public var last(default, null):Null<HobbingForceSample>;
+  public private(set) var passes:Int = 0;
+  public private(set) var volume:Float = 0;
+  public private(set) var energy:Float = 0;
+  public private(set) var maxTangential:Float = 0;
+  public private(set) var maxRadial:Float = 0;
+  public private(set) var maxHobTorque:Float = 0;
+  public private(set) var maxTableTorqueBound:Float = 0;
+  public private(set) var maxPower:Float = 0;
+  public private(set) var last:Null<HobbingForceSample>;
   final stock:RingStock;
   final previous:RingStock;
   var disposed = false;
   var lastStart = -1e300;
   final active:Array<HobbingForceSample> = [];
-  public var maxGashTangential(default, null):Float = 0;
-  public var peakActiveWindows(default, null):Int = 0;
+  public private(set) var maxGashTangential:Float = 0;
+  public private(set) var peakActiveWindows:Int = 0;
   /** edgeWidth is an explicitly assumed effective engaged cutting-edge width, mm;
       interval volume alone cannot identify chip width and thickness separately. */
   public function new(stock:RingStock,

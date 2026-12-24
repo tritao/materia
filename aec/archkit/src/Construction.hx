@@ -60,6 +60,12 @@ internal class Construction {
   }
 
   static function validateSteel(wall:Wall, linked:Bool):Result<Void, String> {
+    for (o in wall.openings) if (o.installationGap != 0) {
+      final gap = o.installationGap;
+      if (wall.assembly.wallContribution != framingkit.SteelFraming.ID || o.lintelHeight > 0 || gap < 0 || gap > o.along
+        || gap > wall.length - o.along - o.width)
+        return Err('Invalid steel installation gap on #${o.id}');
+    }
     if (wall.openings.exists(o -> o.steelReinforced) && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
       return Err('Wall #${wall.id} needs steel framing for reinforced openings');
     if ((wall.fastening != null || wall.bracing != null)
@@ -147,6 +153,12 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
+  static function inWorkshop(fitted:String, id:String):Result<Bool, String> return switch fitted {
+    case "site": Ok(false);
+    case "workshop": Ok(true);
+    default: Err('#$id is fitted at "site" or "workshop"');
+  }
+
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
       solver:Null<OpeningConstraints>, inside:Int = 1):Result<Array<Opening>, String> {
     if (solver != null) _ = try solver.prepare(length, doors, windows);
@@ -168,7 +180,9 @@ internal class Construction {
         try Plan.mm(d.lintelHeight, id), try Plan.mm(d.lintelBearing, id), trim:, steelReinforced: d.steelReinforced,
         materials: MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial,
         d.casingMaterial, d.thresholdMaterial),
-        shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id)));
+        shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
+        installationGap: try Plan.mm(d.installationGap, id),
+        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: try inWorkshop(d.fitted, id)));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -183,7 +197,9 @@ internal class Construction {
         try Plan.mm(w.lintelHeight, id), try Plan.mm(w.lintelBearing, id), try Plan.mm(w.sillThickness, id),
         try Plan.mm(w.sillProjection, id), steelReinforced: w.steelReinforced,
         materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
-        shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id)));
+        shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
+        installationGap: try Plan.mm(w.installationGap, id),
+        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: try inWorkshop(w.fitted, id)));
     }
     return Ok(result);
   }
@@ -214,8 +230,16 @@ internal class Construction {
           total += (t).toInt();
         }
         final link = materials.get(l.material);
-        layers.push(link == null ? new Layer(layerId, l.header.labels[0], t, l.face)
-          : new Layer(layerId, link.definition.name, t, l.face, link.definition, link.ref.origin));
+        final workshop = try inWorkshop(l.fitted, layerId);
+        if (workshop && l.face == "") return Err('Workshop layer #$layerId needs a face of a Custom steel assembly');
+        final setback:Float = try Plan.mm(l.jointSetback, layerId);
+        final base:Float = try Plan.mm(l.workshopBase, layerId), top:Float = try Plan.mm(l.workshopTop, layerId);
+        if ((setback != 0 || base != 0 || top != 0) && (!workshop || l.face == "opening"))
+          return Err('Open strips on layer #$layerId need a workshop layer that is not an opening return');
+        if (top != 0 && top <= base) return Err('Layer #$layerId has no height left for the workshop');
+        final definition = link?.definition;
+        layers.push(new Layer(layerId, definition?.name ?? l.header.labels[0], t, l.face, definition,
+          link?.ref?.origin ?? Project, workshop, setback, base, top));
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);
@@ -361,7 +385,7 @@ internal class Construction {
           backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
           bracing: straps, bearing:, steelTrack:, studSpacing:), definition));
       }
-      // Normalize only the physical baseline. HXD retains the authored direction.
+      // Normalize only the physical baseline. HXON retains the authored direction.
       for (p in level.partitions) {
         final key = try Plan.identity(p.header);
         final assembly = assemblies.get(p.assembly);
@@ -463,6 +487,13 @@ internal class Construction {
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
       if (sourceLevel != null) {
         _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
+        for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
+          && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
+          return Err('Installation gap exceeds wall height on #${o.id}');
+        for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
+          final issue = framingkit.OpeningInstallation.problem(wall, o);
+          if (issue != null) return Err('Installation #${o.id}: $issue');
+        }
         _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
       }
       if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {
@@ -567,7 +598,11 @@ internal class Construction {
       if (!["none", "rectangular", "half-round", "scupper"].contains(r.gutter))
         return Err('Unknown gutter on roof #$key');
       if (!["none", "auto", "start", "end"].contains(r.downpipe)) return Err('Unknown downpipe position on roof #$key');
-      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none") {
+      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none"
+        || r.rimAssembly != "") {
+        final rim = assemblies.get(r.rimAssembly);
+        if (r.rimAssembly != "" && (rim == null || rim.wallContribution != ""))
+          return Err('Choose a layered assembly for the rim of roof #$key');
         function board(label:String, t:Int, value:String):Layer {
           final layerId = key + "-" + label.toLowerCase();
           final link = links.get(value);
@@ -581,14 +616,14 @@ internal class Construction {
           try Plan.mm(r.gutterDepth, key + ".gutterDepth", true),
           r.downpipe, try Plan.mm(r.downpipeSize, key + ".downpipeSize", true),
           try Plan.mm(r.downpipeInset, key + ".downpipeInset"),
-          r.gutter == "scupper" ? r.scupperEdge : "");
+          r.gutter == "scupper" ? r.scupperEdge : "", try Plan.mm(r.downpipeGap, key + ".downpipeGap"));
         final parapet = !r.parapet ? null : new bimkit.core.Parapet(board("Parapet",
           try Plan.mm(r.parapetThickness, key + ".parapetThickness", true), r.parapetMaterial),
           try Plan.mm(r.parapetHeight, key + ".parapetHeight", true),
           r.parapetOpen.split(" ").filter(name -> name != ""));
         trim = new bimkit.core.RoofTrim.TrimSpec(r.fascia ? board("Fascia", ft, r.fasciaMaterial) : null, drop,
           r.soffit == "none" ? null : board("Soffit", st, r.soffitMaterial), r.soffit == "horizontal", drainage,
-          parapet);
+          parapet, rim?.layers ?? [], try Plan.mm(r.rimInset, key + ".rimInset"));
       }
       function component(partId:String, name:String, value:String, t:Int):Layer {
         final link = links.get(value);
@@ -625,10 +660,24 @@ internal class Construction {
           component(lightId, "Frame", s.frameMaterial, try Plan.mm(s.frameWidth, lightId, true)),
           component(lightId, "Glass", s.glassMaterial, 24)));
       }
+      if (r.purlins.length > 1) return Err('Roof #$key needs one purlins block');
+      var purlins:Null<bimkit.core.PurlinSpec> = null;
+      for (p in r.purlins) {
+        final girders:Array<bimkit.core.PurlinSpec.RoofGirder> = [];
+        for (g in p.girder) {
+          final girderId = try Plan.identity(g.header);
+          girders.push(new bimkit.core.PurlinSpec.RoofGirder(girderId, g.header.labels[0], g.profile,
+            try Plan.mm(g.at, girderId), try Plan.mm(g.start, girderId), try Plan.mm(g.end, girderId)));
+        }
+        final purlinId = try Plan.identity(p.header);
+        purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines, p.walls, girders,
+          try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
+      }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,
         thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
         try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
-        cover, try Plan.mm(r.ventGap, key + ".ventGap"), cover == null ? 0 : framingkit.EaveBearing.clearance));
+        cover, try Plan.mm(r.ventGap, key + ".ventGap"),
+        cover == null || purlins != null ? 0 : framingkit.EaveBearing.clearance, purlins:));
     }
     final stairs:Array<bimkit.core.Stair.StairSpec> = [];
     for (s in input.stair) {
@@ -653,7 +702,8 @@ internal class Construction {
         if (ground.floorFoundation != 0) return Err("A raft overlaps the steel floor concrete base");
         mat = new bimkit.core.RaftFoundation.RaftSpec(ground.id, thickness,
           try Plan.mm(source.raftProjection, "raftProjection"), try Plan.mm(source.raftEdgeWidth, "raftEdgeWidth"),
-          try Plan.mm(source.raftEdgeDrop, "raftEdgeDrop"), ground.slab);
+          try Plan.mm(source.raftEdgeDrop, "raftEdgeDrop"), ground.slab,
+          try Plan.mm(source.raftExposure, "raftExposure"));
       }
       final width = try Plan.mm(source.stripWidth, "stripWidth");
       final depth = try Plan.mm(source.stripDepth, "stripDepth", true);
@@ -695,6 +745,7 @@ internal class Construction {
       site.showRunoff) : null);
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
+    _ = try RaftEdging.resolve(building, input, assemblies);
     if (framingkit.ResolvedFraming.requiresValidation(building)) {
       // Validate both halves of every connection before accepting the edit.
       try {

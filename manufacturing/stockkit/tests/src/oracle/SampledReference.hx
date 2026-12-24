@@ -512,9 +512,7 @@ private class Section {
     var ar = r0 - cr, az = z0 - cz, br = r1 - cr, bz = z1 - cz;
     var turn = ar * bz - az * br >= 0 ? 1.0 : -1.0;
     for (ring in rings) {
-      var clip = new Clip();
-      clip.lo = ring.lo;
-      clip.hi = ring.hi;
+      var clip = new Clip {lo = ring.lo, hi = ring.hi};
       // cross(A, p - c) * turn >= 0 and cross(p - c, B) * turn >= 0, with
       // p - c = (dr, z - cz) and cross(u, v) = u.r v.z - u.z v.r.
       clip.within(turn * (-ar * cz - az * dr), turn * ar, 0, Math.POSITIVE_INFINITY);

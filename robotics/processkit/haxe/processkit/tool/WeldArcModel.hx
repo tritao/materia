@@ -5,30 +5,30 @@ import processkit.tool.WeldSensor.WeldReading;
 import robotkit.tool.*;
 
 /** The welder behind a torch: the supply's limits and the wire. */
-typedef WeldArcConfig = {
-  var maxCurrentA:Float;
+struct WeldArcConfig {
+  public final maxCurrentA:Float;
   /** Arc power delivered per watt drawn from the mains, in (0, 1]. */
-  var efficiency:Float;
-  var wireDiameterMm:Float;
+  public final efficiency:Float;
+  public final wireDiameterMm:Float;
   /** The wire's extension past the contact tip, in millimetres. */
-  var stickoutMm:Float;
-};
+  public final stickoutMm:Float;
+}
 
 /** What the model is told each step. */
-typedef WeldArcInput = {
+struct WeldArcInput {
   /** The arc channel. */
-  var arcCommanded:Bool;
+  public final arcCommanded:Bool;
   /** Wire feed speed setpoint, in metres per minute. */
-  var wireSpeed:Float;
+  public final wireSpeed:Float;
   /** Voltage setpoint, the arc voltage at the nominal arc length, in volts. */
-  var voltageSet:Float;
+  public final voltageSet:Float;
   /** The supply is on and has nothing wrong with its mains, gas or cooling. */
-  var supplyReady:Bool;
+  public final supplyReady:Bool;
   /** Distance from the wire tip to the nearest grounded surface, in metres: negative inside the metal, infinite with none near. */
-  var tipDistance:Float;
+  public final tipDistance:Float;
   /** Distance along the wire from its tip to grounded metal ahead, in metres, or infinite. */
-  var wireDistance:Float;
-};
+  public final wireDistance:Float;
+}
 
 /**
  * The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire
@@ -97,7 +97,7 @@ class WeldArcModel {
 
   public final config:WeldArcConfig;
   /** The latest reading. */
-  public var reading(default, null):WeldReading = WeldSensor.idle();
+  public private(set) var reading:WeldReading = WeldSensor.idle();
 
   var arc = false;
   var fault:Int = WeldFault.None;

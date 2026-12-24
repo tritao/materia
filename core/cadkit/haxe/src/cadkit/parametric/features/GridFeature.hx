@@ -10,6 +10,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Centered XY grid of independent copies. Count is fixed; spacing is editable.
  * Produces a compound, not a boolean union. Copies do not claim history across regenerations.
@@ -18,8 +19,12 @@ class GridFeature extends Feature {
   public final source:Feature;
   public final columns:Int;
   public final rows:Int;
-  public var spacingX(get, never):Parameter;
-  public var spacingY(get, never):Parameter;
+  public var spacingX:Parameter {
+    get return parameter("grid.spacingX");
+  }
+  public var spacingY:Parameter {
+    get return parameter("grid.spacingY");
+  }
 
   public function new(source:Feature, columns:Int, rows:Int, spacingX:Float, spacingY:Float) {
     super();
@@ -31,9 +36,6 @@ class GridFeature extends Feature {
     new Parameter(this, "grid.spacingY", spacingY, 0, false, 1e300, ParameterKind.Length);
   }
 
-  function get_spacingX():Parameter return parameter("grid.spacingX");
-  function get_spacingY():Parameter return parameter("grid.spacingY");
-
   override public function serializationType():String {
     return "grid";
   }
@@ -42,7 +44,7 @@ class GridFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

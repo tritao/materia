@@ -5,6 +5,7 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -17,7 +18,7 @@ class CableHarness {
   final plan:JsonObject;
 
   public function new(text:String) {
-    var root = Json.parse(text).unwrap().asObject();
+    var root = JsonText.parse(text, "cable geometry plan").asObject();
     if (root == null) throw "Expected reference cable geometry plan v1 in mm";
     plan = root;
     if (plan.int("schema_version") != 1 || plan.string("units") != "mm"

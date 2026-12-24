@@ -315,6 +315,13 @@
        "static": true
       },
       {
+       "name": "extremeDistances",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry):Array<Float>",
+       "static": true,
+       "doc": "Distances along the path that include where each coordinate is lowest and highest: its ends, and an arc's quadrants."
+      },
+      {
        "name": "tangentAt",
        "kind": "method",
        "signature": "(geometry:PathGeometry, distance:Float):Vec3",
@@ -1911,48 +1918,51 @@
      ]
     },
     {
-     "name": "RuledWirePrimitive",
+     "name": "RoundedWirePath",
      "kind": "class",
-     "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/RuledWirePrimitive.hx",
-     "implements": [
-      "RuledPathPrimitive"
-     ],
-     "doc": "Retains exact paired curves and their physical station coordinates.\nCommon distance measures the faster face; this primitive never blends\none face independently of the other.",
+     "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireCornerBlender.hx",
      "fields": [
       {
-       "name": "geometry",
+       "name": "primitives",
        "kind": "var",
-       "signature": ":PathGeometry",
-       "final": true
+       "signature": ":Array<RuledPathPrimitive>",
+       "final": true,
+       "doc": "As long as the moves they replace, and each point at the same distance, so distances along the moves still hold."
       },
       {
-       "name": "frame",
+       "name": "stops",
        "kind": "var",
-       "signature": ":WireFrame",
-       "final": true
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
-       "name": "feed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "processContext",
-       "kind": "var",
-       "signature": ":Null<WireMotionContext>",
-       "final": true
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The corners that had a tolerance and still need a stop: `i` is where move `i` meets `i + 1`."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(geometry:PathGeometry, frame:WireFrame, origin:Vec3, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?processContext:WireMotionContext)"
+       "signature": "(primitives:Array<RuledPathPrimitive>, stops:Array<Int>)"
+      }
+     ]
+    },
+    {
+     "name": "RuledWireBlend",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireCornerBlender.hx",
+     "implements": [
+      "RuledPathPrimitive"
+     ],
+     "doc": "A quintic in the six station coordinates that replaces a run of straight wire moves. It leaves and joins them with\ntheir station rates and no acceleration, so the timing passes through without a stop.",
+     "fields": [
+      {
+       "name": "deviation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Proven bound on how far either station is from the moves replaced, metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Array<RuledWirePrimitive>)"
       },
       {
        "name": "length",
@@ -1974,6 +1984,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Both station trajectories are straight, including a stationary side."
+      },
+      {
+       "name": "stationErrorBound",
+       "kind": "method",
+       "signature": "(curve:Array<Array<Float>>, from:Float, to:Float):Float",
+       "doc": "Continuous bound on how far either station of a quintic is from this primitive on [from,to], metres. Controls are\nsix rows of six Bernstein ordinates, in the order of the coordinates. Infinity means no proof."
       },
       {
        "name": "startWaypoint",
@@ -2010,6 +2026,154 @@
        "kind": "method",
        "signature": "(distance:Float):PoseDerivatives",
        "doc": "Derivatives of the pose with respect to distance along this primitive."
+      }
+     ]
+    },
+    {
+     "name": "RuledWirePrimitive",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/RuledWirePrimitive.hx",
+     "implements": [
+      "RuledPathPrimitive"
+     ],
+     "doc": "Retains exact paired curves and their physical station coordinates.\nCommon distance measures the faster face. `WireCornerBlender` rounds the\ncorner between two of these, both faces together.",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":PathGeometry",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":WireFrame",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "processContext",
+       "kind": "var",
+       "signature": ":Null<WireMotionContext>",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, frame:WireFrame, origin:Vec3, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?processContext:WireMotionContext)"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "speedLimit",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "orientationPolicy",
+       "kind": "method",
+       "signature": "():OrientationPolicy"
+      },
+      {
+       "name": "stationsLinear",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Both station trajectories are straight, including a stationary side."
+      },
+      {
+       "name": "slice",
+       "kind": "method",
+       "signature": "(from:Float, to:Float):RuledWirePrimitive",
+       "doc": "The part of a straight move between two distances along it."
+      },
+      {
+       "name": "stationErrorBound",
+       "kind": "method",
+       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Float",
+       "doc": "Continuous bound on how far either station of a quintic is from this primitive on [from,to], metres. Controls are\nsix rows of six Bernstein ordinates, in the order of the coordinates. Infinity means no proof."
+      },
+      {
+       "name": "stationHull",
+       "kind": "method",
+       "signature": "(a:Array<Array<Float>>, b:Array<Array<Float>>):Float",
+       "static": true,
+       "doc": "How far apart two quintics can be at either station: that of their control points."
+      },
+      {
+       "name": "startWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "endWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "stationCoordinatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationRatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationSecondAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "waypointAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseWaypoint"
+      },
+      {
+       "name": "derivativesAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseDerivatives",
+       "doc": "Derivatives of the pose with respect to distance along this primitive."
+      },
+      {
+       "name": "stationWaypoint",
+       "kind": "method",
+       "signature": "(p:Array<Float>, positionTolerance:Float, orientationTolerance:Float):PoseWaypoint",
+       "static": true,
+       "doc": "The pose of a wire through two station points: at A, with tool Z towards B."
+      },
+      {
+       "name": "stationDerivatives",
+       "kind": "method",
+       "signature": "(p:Array<Float>, first:Array<Float>, second:Array<Float>):PoseDerivatives",
+       "static": true,
+       "doc": "Derivatives of that pose, from the station points' first and second derivatives."
       }
      ]
     },
@@ -2834,6 +2998,28 @@
      ]
     },
     {
+     "name": "WireCornerBlender",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireCornerBlender.hx",
+     "doc": "Rounds the corners of a wire path within a tolerance, so that a hot wire need not stop, and melt a pocket, at every\nfacet of a curved surface. Both stations share one curve parameter: the wire stays straight and neither face is\nrounded on its own. Foam between the stations is at a weighted mean of the two, so it moves no further than they do.",
+     "fields": [
+      {
+       "name": "round",
+       "kind": "method",
+       "signature": "(moves:Array<RuledWirePrimitive>, tolerances:Array<Float>, maxTurn:Float):RoundedWirePath",
+       "static": true,
+       "doc": "`tolerances[i]` is how far, in metres, either station may leave the corner where move `i` meets `i + 1`; zero\nkeeps it exact. Straight moves are rounded where they turn by at most `maxTurn` radians."
+      },
+      {
+       "name": "faster",
+       "kind": "method",
+       "signature": "(value:Array<Float>):Float",
+       "static": true,
+       "doc": "The larger of the two stations' magnitudes of a vector over both."
+      }
+     ]
+    },
+    {
      "name": "WireKerfForecast",
      "kind": "class",
      "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireKerfForecast.hx",
@@ -2849,38 +3035,50 @@
     },
     {
      "name": "WireKerfObservation",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireKerfForecast.hx",
      "fields": [
       {
-       "name": "phase",
-       "kind": "var",
-       "signature": ":WireMotionContext"
-      },
-      {
        "name": "planIndex",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Provenance"
-      },
-      {
-       "name": "sourceDistance",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "timeSeconds",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sourceDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Common ruled distance within the original authored move, metres."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Provenance",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":WireMotionContext",
+       "final": true
       },
       {
        "name": "wires",
        "kind": "var",
-       "signature": ":Array<WireStationKerf>"
+       "signature": ":Array<WireStationKerf>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(planIndex:Int, timeSeconds:Float, sourceDistance:Float, source:Provenance, phase:WireMotionContext, wires:Array<WireStationKerf>)"
       }
      ]
     },
@@ -3116,33 +3314,43 @@
     },
     {
      "name": "WireStationKerf",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireMotionKerf.hx",
      "fields": [
       {
+       "name": "springId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "a",
        "kind": "var",
-       "signature": ":WireKerfSample"
+       "signature": ":WireKerfSample",
+       "final": true
       },
       {
        "name": "b",
        "kind": "var",
-       "signature": ":WireKerfSample"
+       "signature": ":WireKerfSample",
+       "final": true
       },
       {
        "name": "span",
        "kind": "var",
-       "signature": ":WireKerfRange"
-      },
-      {
-       "name": "springId",
-       "kind": "var",
-       "signature": ":String"
+       "signature": ":WireKerfRange",
+       "final": true
       },
       {
        "name": "withinEnvelope",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(springId:String, a:WireKerfSample, b:WireKerfSample, span:WireKerfRange, withinEnvelope:Bool)"
       }
      ]
     },
@@ -3155,7 +3363,7 @@
       {
        "name": "installedWires",
        "kind": "method",
-       "signature": "(binding:WireBinding):Array<WireKinematics>",
+       "signature": "(binding:WireBinding):ReadonlyArray<WireKinematics>",
        "static": true
       },
       {
@@ -3915,7 +4123,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
+       "signature": "(ops:ReadonlyArray<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
       },
       {
        "name": "depositedVolume",
@@ -3973,7 +4181,7 @@
       {
        "name": "validate",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, setups:Array<Setup>):Array<WireFinding>",
+       "signature": "(ops:ReadonlyArray<ToolpathOp>, setups:Array<Setup>):Array<WireFinding>",
        "static": true
       }
      ]

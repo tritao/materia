@@ -1,5 +1,7 @@
 # Pedido de orçamento comparativo · Moradia T2 em Pataias
 
+> Versão do estudo M2. Para pedir preços da casa atual, usar o [pedido de vãos M3](PATAIAS-VAOS.md), que já inclui estas opções.
+
 Bom dia,
 
 Estamos a estudar uma moradia térrea para arrendamento de longa duração na zona de Pataias. Procuramos caixilharia durável, de manutenção simples, com ferragens substituíveis. Ainda não escolhemos o terreno. As cotas são de estudo e carecem de confirmação antes do fabrico.

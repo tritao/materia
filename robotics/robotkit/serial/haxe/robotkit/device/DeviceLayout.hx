@@ -101,10 +101,16 @@ class DeviceLayout {
     return new DeviceLayout(channels);
   }
 
-  /** Load a device layout from disk, dispatching `.hxd` (Haxeon Document) and `.json`. */
+  /** Load a device layout from disk, dispatching `.hxon` (Haxeon Document) and `.json`. */
   public static function load(path:String):DeviceLayout {
-    if (path.toLowerCase().endsWith(".hxd")) return DeviceLayoutHxd.loadFile(path).unwrap().layout;
-    return decode(std.fs.Files.read(path).unwrap());
+    if (path.toLowerCase().endsWith(".hxon")) return switch DeviceLayoutHxon.loadFile(path) {
+      case Ok(document): document.layout;
+      case Err(error): throw new Exception('robotd: device layout $path: $error');
+    };
+    return switch std.fs.Files.read(path) {
+      case Ok(content): decode(content);
+      case Err(error): throw new Exception('robotd: could not read device layout $path: ${error.describe()}');
+    };
   }
 
   public static function decode(bytes:Bytes):DeviceLayout {

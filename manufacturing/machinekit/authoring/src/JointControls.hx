@@ -54,7 +54,7 @@ class JointControls {
 
   public static function within(joint:JointControl, value:Float):Bool return clamp(joint, value) == value;
 
-  /** False when an HXD expression drives the coordinate. */
+  /** False when an HXON expression drives the coordinate. */
   public static function editableValue(source:RecipeDocument, joint:JointControl):Bool
     return source.literalQuantity(joint.id, joint.prismatic ? "position" : "angle");
 
@@ -75,7 +75,7 @@ class JointControls {
     final current = forMate(source, joint.mate.id);
     if (block == null || current == null || current.id != joint.id) return Err("Stale joint");
     if (key != "lower" && key != "upper") return Err("Unknown joint limit " + key);
-    if (!editableLimit(source, current, key)) return Err('Edit the $key expression in HXD.');
+    if (!editableLimit(source, current, key)) return Err('Edit the $key expression in HXON.');
     if (value != null && !Math.isFinite(value)) return Err('Enter a finite $key limit.');
     if (value == (key == "lower" ? current.lower : current.upper)) return Ok(source);
     final change = if (value == null) {
@@ -101,14 +101,14 @@ class JointControls {
     if (block == null || current == null || current.id != joint.id) return Err("Stale joint");
     final key = current.prismatic ? "position" : "angle";
     if (!editableValue(source, current))
-      return Err('The $key of joint #${current.id} is driven by an expression. Edit or remove the joint in HXD.');
+      return Err('The $key of joint #${current.id} is driven by an expression. Edit or remove the joint in HXON.');
     var free = switch source.document.restructure([Delete(block)], ComponentContract.path) {
       case Ok(next): try RecipeDocument.validate(source.binding, next);
       case Err(problem): return Err(problem.describe(source.document.source));
     };
     if (reset || current.value == 0) return Ok(free);
     final child = current.mate.child;
-    final refused = 'Cannot keep the pose of #$child: an HXD expression drives its placement. '
+    final refused = 'Cannot keep the pose of #$child: an HXON expression drives its placement. '
       + 'Remove and reset returns it to the joint zero.';
     final plane = pose.location.plane;
     if (current.prismatic) {

@@ -1,6 +1,7 @@
 import SheetRouterAtc.RouterAtcAction;
 import SheetRouterAtc.RouterAtcSignals;
 import cadkit.modeling.AssemblyState;
+import machinekit.testing.GantryClearanceChecks;
 
 typedef RouterAtcRunResult = {
   var tool:Int;
@@ -28,14 +29,14 @@ typedef RouterAtcRunResult = {
  */
 class SheetRouterAtcSimulation {
   public final atc:SheetRouterAtc;
-  public var now(default, null):Float;
-  public var q(default, null):Array<Float> = [0, 0, 0];
-  public var nativeChecks(default, null):Int = 0;
-  public var maximumTransferJumpMm(default, null):Float = 0;
-  public var estimatedMotionS(default, null):Float = 0;
-  public var nativeMotionS(default, null):Float = 0;
-  public var completedMoves(default, null):Int = 0;
-  public var maximumGeometrySpacingMm(default, null):Float = 0;
+  public private(set) var now:Float;
+  public private(set) var q:Array<Float> = [0, 0, 0];
+  public private(set) var nativeChecks:Int = 0;
+  public private(set) var maximumTransferJumpMm:Float = 0;
+  public private(set) var estimatedMotionS:Float = 0;
+  public private(set) var nativeMotionS:Float = 0;
+  public private(set) var completedMoves:Int = 0;
+  public private(set) var maximumGeometrySpacingMm:Float = 0;
   final sampler:String;
   final useNative:Bool;
   final injected:String;

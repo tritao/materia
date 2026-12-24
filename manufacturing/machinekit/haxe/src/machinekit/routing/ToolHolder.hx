@@ -1,8 +1,10 @@
 package machinekit.routing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -52,37 +54,33 @@ class ToolHolder extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** The turned holder with the two drive slots across its flange. Envelope detail is the turned body, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return body();
-    var slot = 16.1, depth = Math.min(8.0, 0.2 * n("flangeDiameter"));
-    return Solids.cut(body(),
-      [for (k => side in [-1.0, 1.0]) Solids.named(Part.box(slot,
-      depth + 1,
-      n("flangeThickness") + 0.09,
-      cadkit.modeling.Align.Center,
-      side < 0 ? cadkit.modeling.Align.Max : cadkit.modeling.Align.Min,
-      cadkit.modeling.Align.Min).translated(new Vector(0,
-      side * (n("flangeDiameter") / 2 - depth),
-      -n("flangeThickness") - 0.1)),
-      "drive-slot" + (k + 1))]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var holder = body(b);
+    if (detail == Envelope) return holder;
+    var half = 16.1 / 2, flange = n("flangeDiameter") / 2, thickness = n("flangeThickness");
+    var depth = Math.min(8.0, 0.4 * flange), low = -thickness - 0.1, high = -0.01;
+    return b.label(b.cutAll(holder, [
+      b.boxBetween(-half, half, -flange - 1, depth - flange, low, high),
+      b.boxBetween(-half, half, flange - depth, flange + 1, low, high)
+    ], [
+      "Drive slot 1",
+      "Drive slot 2"
+    ]), "Slotted holder");
   }
 
-  override public function massGeometry():Null<Part> return body();
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(body);
 
-  function body():Part {
-    return Solids.named(Part.revolve([
-      {r: n("colletBore") / 2, z: -n("gaugeLength")},
-      {r: n("noseDiameter") / 2, z: -n("gaugeLength")},
-      {r: n("noseDiameter") / 2, z: -n("flangeThickness")},
-      {r: n("flangeDiameter") / 2, z: -n("flangeThickness")},
-      {r: n("flangeDiameter") / 2, z: 0},
-      {r: n("gaugeDiameter") / 2, z: 0},
-      {r: (n("gaugeDiameter") - n("taperLength") * 7 / 24) / 2, z: n("taperLength")},
-      {r: 0, z: n("taperLength")},
-      {r: 0, z: -n("gaugeLength") + n("colletSeatLength")},
-      {r: n("colletBore") / 2, z: -n("gaugeLength") + n("colletSeatLength")}
-    ]),
-      "holder");
+  function body(b:DocumentBuilder):Feature {
+    var bore = n("colletBore") / 2,
+      nose = n("noseDiameter") / 2,
+      flange = n("flangeDiameter") / 2,
+      gauge = n("gaugeDiameter") / 2,
+      bottom = -n("gaugeLength"),
+      seat = bottom + n("colletSeatLength"),
+      shoulder = -n("flangeThickness"),
+      taper = n("taperLength");
+    return b.label(new Outline(bore, bottom).line(nose, bottom).line(nose, shoulder).line(flange, shoulder)
+      .line(flange, 0).line(gauge, 0).line(gauge - taper * 7 / 48, taper).line(0, taper).line(0, seat).line(bore, seat)
+      .close("collet-bore").turned(b), "Holder");
   }
-
 }

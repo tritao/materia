@@ -8,7 +8,7 @@ import machinekit.component.MountingHoles;
 
 /**
  * Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from 0 to
- * `height` (`ComponentEnvelopes.annular`): bearings, ring encoders and frameless motors. Each is turned from its section, so
+ * `height` (`ComponentEnvelopes.recordAnnular`): bearings, ring encoders and frameless motors. Each is turned from its section, so
  * chamfers, steps and recesses cost nothing; the bore and the outside, the faces a seat fits, are named `bore` and `outside`.
  */
 class RingParts {

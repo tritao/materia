@@ -1,0 +1,48 @@
+Building "Apartment" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Exterior" #e01 { thickness = 300mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Interior" #e11 { thickness = 120mm }
+  }
+  wall "Entry" #c1 {
+    owner = "a1" face = "south"
+    door "Entrance" #d1 { along = 800mm width = 1m height = 2100mm }
+    window "Living" #d2 { along = 2600mm width = 1800mm height = 1400mm sill = 900mm }
+  }
+  wall "Living and kitchen" #c2 {
+    owner = "a1" face = "east" neighbor = "a2"
+    door "Kitchen" #d3 { along = 800mm width = 900mm height = 2100mm swing = "out" }
+  }
+  wall "Living and bedroom" #c3 {
+    owner = "a1" face = "north" neighbor = "a3"
+    door "Bedroom" #d4 { along = 600mm width = 900mm height = 2100mm swing = "out" }
+  }
+  wall "Bedroom and bath" #c4 {
+    owner = "a3" face = "east" neighbor = "a4"
+    door "Bath" #d5 { along = 1200mm width = 800mm height = 2100mm swing = "out" }
+  }
+  wall "Kitchen east" #c5 {
+    owner = "a2" face = "east"
+    window "Kitchen" #d6 { along = 1200mm width = 1400mm height = 1200mm sill = 1m }
+  }
+  wall "Bedroom north" #c6 {
+    owner = "a3" face = "north"
+    window "Bedroom" #d7 { along = 1600mm width = 1800mm height = 1400mm sill = 900mm }
+  }
+  wall "Bath east" #c7 {
+    owner = "a4" face = "east"
+    window "Bath" #d8 { along = 1200mm width = 600mm height = 600mm sill = 1500mm }
+  }
+  level "Ground" #10 {
+    elevation = 0m
+    height = 3m
+    slab = 200mm
+    space "Living" #a1 { use = "living" width = 5m depth = 4m }
+    space "Kitchen" #a2 { use = "kitchen" x = 5m width = 3m depth = 4m }
+    space "Bedroom" #a3 { use = "bedroom" y = 4m width = 5m depth = 3m }
+    space "Bath" #a4 { use = "bath" x = 5m y = 4m width = 3m depth = 3m }
+  }
+}

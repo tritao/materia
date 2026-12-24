@@ -26,9 +26,10 @@ class BendingReachClearance implements std.Disposable {
       press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>, ?fixtures:CollisionDescription,
       ?supportContact:String, carrySheet:Bool = false) {
     description = new CollisionDescription();
-    var options = new RobotCollisionOptions("bending-arm");
-    options.reference = arm.stateOf(reference).q;
-    options.declareArticulation = !carrySheet;
+    var options = new RobotCollisionOptions("bending-arm") {
+      reference = arm.stateOf(reference).q,
+      declareArticulation = !carrySheet
+    };
     var robot = RobotCollision.describe(description, arm.robot, options);
     addFixtures(description, press, baseFromPress, 1);
     var stockBody = -1;

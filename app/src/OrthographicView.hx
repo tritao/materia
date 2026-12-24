@@ -21,6 +21,8 @@ import haxeon.ui.core.Stateful;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 
@@ -93,11 +95,11 @@ class OrthographicView implements Stateful<OrthographicState> {
   }
 
   public function body(context:BuildContext, state:OrthographicState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("section"), LayoutVisualKind.Custom, style);
     node.focusable = true;
+    node.semantics = new Semantics(AccessibilityRole.Image,
+      exterior ? archkit.NamedElevation.title(editor.elevation.side) + " elevation" : "Section view");
     final tokens = context.theme.tokens;
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> paint(state, canvas, fonts, tokens, bounds.width, bounds.height));
@@ -125,7 +127,7 @@ class OrthographicView implements Stateful<OrthographicState> {
         final x = p.x - bounds.x, y = p.y - bounds.y;
         if (x < gutter || y >= bounds.height - footer) return;
         final hit = cut.pick(f.worldX(x), f.worldY(y));
-        _ = scene.select(hit == null ? "scene" : "hxd:" + hit);
+        _ = scene.select(hit == null ? "scene" : "hxon:" + hit);
       }
     });
     node.on(UiEventKind.PointerMove, event -> {
@@ -168,7 +170,7 @@ class OrthographicView implements Stateful<OrthographicState> {
     if (!exterior && editor.compareTerrain && work != null)
       TerrainComparison.draw(canvas, f, work, editor.section.alongX, editor.section.offset);
     for (face in cut.faces) {
-      final selected = scene.selectedId == "hxd:" + face.id;
+      final selected = scene.selectedId == "hxon:" + face.id;
       final layer = face.layer;
       final material = layer == null ? null : layer.definition;
       final rgb = material == null ? 0 : materialkit.MaterialProperties.rgb(material);

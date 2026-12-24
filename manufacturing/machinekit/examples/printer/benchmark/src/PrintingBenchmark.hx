@@ -93,8 +93,7 @@ class PrinterAxes {
 
   /** Every joint's value with the nozzle at (x, y, z) of the bed's frame, each coupled joint where its leaders put it. */
   public function stateAt(x:Float, y:Float, z:Float):Array<Float> {
-    var axes = (cast motionkit.robot.AxisKinematics:Class<motionkit.robot.AxisKinematics>)
-      .downcast(binding.solver);
+    var axes = binding.solver as? motionkit.robot.AxisKinematics;
     if (axes == null)
       throw "Printing benchmark requires an AxisKinematics binding solver";
     var q = [for (_ in ids) 0.0];
@@ -438,8 +437,7 @@ class PrintingBenchmark {
       failures.push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
     // A long smooth path is timed in windows that carry their boundary speeds; lowering those speeds costs time, and
     // lowering them to zero rests the machine where the path was cut. The gate's windows keep their first speeds.
-    var timing = (cast motionkit.planner.ToppraPathTiming:Class<motionkit.planner.ToppraPathTiming>)
-      .downcast(machine.binding.compiler.timing);
+    var timing = machine.binding.compiler.timing as? motionkit.planner.ToppraPathTiming;
     if (timing != null) {
       println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
       if (timing.boundaryLowerings
@@ -827,10 +825,8 @@ class PrintingBenchmark {
       taken += plan.evaluate(plan.durationSeconds).positions[extruder] - plan.evaluate(0.0).positions[extruder];
     }
     var filament = sliced.program.depositedVolume() / machine.printer.filamentArea();
-    for (op in sliced.program.ops) switch op {
-      case FilamentMove(length, _, _):
-        filament += length;
-      case _:
+    for (op in sliced.program.ops) if (op is FilamentMove(length, _, _)) {
+      filament += length;
     }
     var expected = machine.printer.radians(filament);
     println('extruder: the joint turns ${Math.round(taken * 1000) / 1000} rad for ${Math.round(expected * 1000) / 1000} rad of filament (${Math.round((taken / expected - 1) * 1e5) / 1e3} %)');

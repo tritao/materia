@@ -87,13 +87,13 @@ class FastenerStackTests {
   }
 
   public static function run():Void {
-    final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/servo-mount.hxd");
+    final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/servo-mount.hxon");
     domainRules(fixture);
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/servo.project.hxd";
-    final path = directory + "/servo.hxd";
-    _ = ProjectFiles.create(manifest, "Servo", "Servo", "servo.hxd", fixture).unwrap();
+    final manifest = directory + "/servo.project.hxon";
+    final path = directory + "/servo.hxon";
+    _ = ProjectFiles.create(manifest, "Servo", "Servo", "servo.hxon", fixture).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());

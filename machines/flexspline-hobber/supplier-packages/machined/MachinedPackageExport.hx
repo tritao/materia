@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Location;
@@ -222,8 +223,8 @@ class MachinedPackageExport {
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.createDirectory(dir + "/step").unwrap();
+    FileAccess.createDirectory(dir);
+    FileAccess.createDirectory(dir + "/step");
     var parts:Array<Any> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
     var machine = new FlexsplineHobber();
@@ -245,12 +246,11 @@ class MachinedPackageExport {
       var item = grouped.get(key);
       if (item == null) throw "Missing routed part: " + key;
       var part = item.component, holes = part.derivedRouteHoles();
-      if ((part is HobberMadePart)) holes = cast(part, HobberMadePart).holes();
-      else if ((part is NutBlock)) holes = cast(part, NutBlock).holes();
-      else if ((part is hobber.HobberChipCover)) holes = holes.concat(cast(part,
-        hobber.HobberChipCover).toolHoles());
+      if (part is HobberMadePart) holes = part.holes();
+      else if (part is NutBlock) holes = part.holes();
+      else if (part is hobber.HobberChipCover) holes = holes.concat(part.toolHoles());
       else if ((part is machinekit.motion.ScrewLinearModulePart)) {
-        var modulePart = cast(part, machinekit.motion.ScrewLinearModulePart), s = modulePart.spec;
+        var modulePart = part, s = modulePart.spec;
         if (modulePart.role == "nutCarrier") {
           var diameter = new BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
           holes.push({
@@ -298,7 +298,7 @@ class MachinedPackageExport {
       limits: {maxSetups: ManufacturingRoute.MAX_SETUPS, maxExtent: ManufacturingRoute.MAX_EXTENT},
       parts: parts
     };
-    std.fs.Files.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data)).unwrap();
+    FileAccess.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data));
     println('wrote $dir/machined-package.json with ${parts.length} parts');
   }
 }

@@ -138,7 +138,7 @@ machine is physically put together:
 - sampled motion sweeps stay clear;
 - screw, rack and gear geometry agree with their coupling ratios.
 
-A linked HXD assembly is evaluated by directed rules, not by the mate solver, so
+A linked HXON assembly is evaluated by directed rules, not by the mate solver, so
 it converts only what it states: a concentric mate with a set twist and no offset
 can be declared a `prismaticJoint`, and one with an offset and a free twist a
 `revoluteJoint`. The mate remains as the joint's placement and axis, and the

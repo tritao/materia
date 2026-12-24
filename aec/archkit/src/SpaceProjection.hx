@@ -18,7 +18,7 @@ internal class SpaceProjection {
   public final walls = new Map<String, Array<Wall>>();
   public final unchanged = new Map<String, Storey>();
   public final spaces = new Map<String, Space>();
-  public var applied(default, null) = false;
+  public private(set) var applied = false;
 
   public function new(base:Plan) this.base = base;
 
@@ -106,7 +106,8 @@ internal class SpaceProjection {
         level.room, level.partition, level.header, level.elevation,
         level.height, level.slab, level.slabAssembly, level.floorProfile, level.joistSpacing, level.latticePattern,
         level.latticeDepth, level.braceSpacing,
-        level.raftThickness, level.raftProjection, level.raftEdgeWidth, level.raftEdgeDrop, level.padFootings,
+        level.raftThickness, level.raftProjection, level.raftEdgeWidth, level.raftEdgeDrop, level.raftEdgeAssembly,
+        level.raftExposure, level.padFootings,
         level.stripWidth, level.stripDepth,
         level.stripStepAxis, level.stripStepRun, level.stripStepRise, level.stripEmbedment, level.floorFoundation,
         items));

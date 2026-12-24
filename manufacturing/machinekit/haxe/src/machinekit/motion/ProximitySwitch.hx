@@ -86,8 +86,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast ProximitySwitch:Class<ProximitySwitch>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ProximitySwitch) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

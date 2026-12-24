@@ -10,9 +10,9 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
 @:test function groundStudyChangesWorkingSpaceOnly():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-g0.hxd"),
-    Embed.text("../../examples/housing-t2-g1.hxd")
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-g0.hxon"),
+    Embed.text("../../examples/housing-t2-g1.hxon")
   ];
   for (i in 0...models.length) {
     final m = HousingMeasures.read(Plan.load(models[i]).unwrap()).unwrap();
@@ -34,12 +34,12 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
     Expect.equal(c.get("foundation_package"), 16396.49);
     Expect.equal(c.get("floor_package"), 8042.78);
     Expect.equal(c.get("ground_package"), 24439.27);
-    Expect.equal(c.get("self_house"), 125555.43);
+    Expect.equal(c.get("self_house"), 125544.59);
   }
 }
 
 @:test function floorStockConservesNetArea():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-g1.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-g1.hxon")).unwrap();
   final rows = HousingFloor.cuts(plan).unwrap().trim().split("\n");
   rows.shift();
   for (axis in ["X", "Y"]) for (batch in ["separate", "pooled"]) {

@@ -11,10 +11,10 @@ class JointTarget {
   public final mode:JointTargetMode;
   public final target:Float;
   /** Servo terms, used only in Servo mode, in the joint's SI units. */
-  public var servoVelocity(default, null):Float = 0.0;
-  public var stiffness(default, null):Float = 0.0;
-  public var damping(default, null):Float = 0.0;
-  public var feedforward(default, null):Float = 0.0;
+  public private(set) var servoVelocity:Float = 0.0;
+  public private(set) var stiffness:Float = 0.0;
+  public private(set) var damping:Float = 0.0;
+  public private(set) var feedforward:Float = 0.0;
 
   public function new(joint:Int, mode:JointTargetMode, target:Float) {
     if (joint < 0 || joint >= MAX_BATCH_SIZE) throw 'Invalid joint target index $joint';
@@ -50,11 +50,12 @@ class JointTarget {
       feedforward:Float):JointTarget {
     if (!Math.isFinite(velocity) || !Math.isFinite(stiffness) || !Math.isFinite(damping) || !Math.isFinite(feedforward)
       || stiffness < 0.0 || damping < 0.0) throw "Servo terms must be finite, with non-negative stiffness and damping";
-    var result = new JointTarget(joint, JointTargetMode.Servo, position);
-    result.servoVelocity = velocity;
-    result.stiffness = stiffness;
-    result.damping = damping;
-    result.feedforward = feedforward;
+    var result = new JointTarget(joint, JointTargetMode.Servo, position) {
+      servoVelocity = velocity,
+      stiffness,
+      damping,
+      feedforward
+    };
     return result;
   }
 

@@ -22,8 +22,7 @@ class FoundationJointSourceSupport {
     function body(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if (!(part is MineralCasting)) throw "Foundation joint body is not a source casting: " + member;
-      var casting = cast(part, MineralCasting),
+      var casting = part as? MineralCasting ?? throw "Foundation joint body is not a source casting: " + member,
         slash = member.lastIndexOf("/"),
         prefix = slash < 0 ? "" : member.substr(0,
           slash + 1);
@@ -42,8 +41,7 @@ class FoundationJointSourceSupport {
     function insert(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if (!(part is CastInsert)) throw "Foundation joint hole/seat requires a source insert: " + member;
-      var casting = cast(part, CastInsert);
+      var casting = part as? CastInsert ?? throw "Foundation joint hole/seat requires a source insert: " + member;
       if (casting.buildStage() != materia.casting.InsertStages
         .InsertStage.Service) throw "Foundation joint design requires a service-stage source insert: " + member;
       seen.set(member, true);
@@ -52,31 +50,32 @@ class FoundationJointSourceSupport {
     function screw(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if ((part is SocketHeadCapScrew)) {
-        var fastener = cast(part, SocketHeadCapScrew);
-        if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass
-          .Steel88) throw "Foundation joint source policy requires standard ISO 4762 class 8.8: " + member;
-        result.screws.push({
-          member: member,
-          kind: FoundationJointScrewKind.Iso4762Steel88,
-          partNumber: fastener.bom.partNumber,
-          thread: machinekit.structural.InsertHoles.threadRecord(fastener.threadSpec()),
-          shankLength: fastener.shankLength(),
-          threadedLength: fastener.threadedLength(),
-          bearingFrame: F.compose(pose(member), fastener.bearingFrame())
-        });
-      } else if ((part is machinekit.standard.SocketSetScrew)) {
-        var fastener = cast(part, machinekit.standard.SocketSetScrew);
-        result.screws.push({
-          member: member,
-          kind: FoundationJointScrewKind.Iso4026NominalSteel,
-          partNumber: fastener.bom.partNumber,
-          thread: machinekit.structural.InsertHoles.threadRecord(fastener.thread),
-          shankLength: fastener.length,
-          threadedLength: fastener.length,
-          bearingFrame: F.compose(pose(member), machinekit.standard.SocketSetScrew.boreSeat())
-        });
-      } else throw "Foundation joint screw is not an actual fastener: " + member;
+      switch part {
+        case fastener is SocketHeadCapScrew:
+          if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass
+            .Steel88) throw "Foundation joint source policy requires standard ISO 4762 class 8.8: " + member;
+          result.screws.push({
+            member: member,
+            kind: FoundationJointScrewKind.Iso4762Steel88,
+            partNumber: fastener.bom.partNumber,
+            thread: machinekit.structural.InsertHoles.threadRecord(fastener.threadSpec()),
+            shankLength: fastener.shankLength(),
+            threadedLength: fastener.threadedLength(),
+            bearingFrame: F.compose(pose(member), fastener.bearingFrame())
+          });
+        case fastener is machinekit.standard.SocketSetScrew:
+          result.screws.push({
+            member: member,
+            kind: FoundationJointScrewKind.Iso4026NominalSteel,
+            partNumber: fastener.bom.partNumber,
+            thread: machinekit.structural.InsertHoles.threadRecord(fastener.thread),
+            shankLength: fastener.length,
+            threadedLength: fastener.length,
+            bearingFrame: F.compose(pose(member), machinekit.standard.SocketSetScrew.boreSeat())
+          });
+        case _:
+          throw "Foundation joint screw is not an actual fastener: " + member;
+      }
       seen.set(member, true);
     }
     for (instance in instances) {

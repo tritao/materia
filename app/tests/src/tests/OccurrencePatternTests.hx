@@ -115,12 +115,12 @@ class OccurrencePatternTests {
   static function reopen(example:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/pattern.project.hxd";
-    std.fs.Files.writeText(manifest, Embed.text("../../../../pattern-lugs.project.hxd")
-      .replace("app/examples/pattern-lugs.assembly.hxd", "patterns.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
-    std.fs.Files.writeText(directory + "/patterns.hxd", example).unwrap();
-    std.fs.Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    final manifest = directory + "/pattern.project.hxon";
+    std.fs.Files.writeText(manifest, Embed.text("../../../../pattern-lugs.project.hxon")
+      .replace("app/examples/pattern-lugs.assembly.hxon", "patterns.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+    std.fs.Files.writeText(directory + "/patterns.hxon", example).unwrap();
+    std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Patterned assembly did not open");
@@ -129,7 +129,7 @@ class OccurrencePatternTests {
     final source = project.current.source;
     check(project.apply(source, source.setPlacement("c1", "y", -20)).unwrap(), "Seed edit failed");
     session.save();
-    final saved = std.fs.Files.readText(directory + "/patterns.hxd").unwrap();
+    final saved = std.fs.Files.readText(directory + "/patterns.hxon").unwrap();
     check(saved.contains("suppress = [2]") && !saved.contains("f1/1 ") && !saved.contains("#f1/"),
       "Save expanded the pattern");
     final reopened = new ProjectDocumentSession(null, false);
@@ -141,8 +141,8 @@ class OccurrencePatternTests {
   }
 
   public static function run():Void {
-    final example = Embed.text("../../../examples/pattern-lugs.assembly.hxd");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final example = Embed.text("../../../examples/pattern-lugs.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     transforms(example, lug);
     mated(lug);
     limits(example, lug);

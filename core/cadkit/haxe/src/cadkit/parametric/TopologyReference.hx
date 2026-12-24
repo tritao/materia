@@ -12,13 +12,14 @@ import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
+import materia.project.Patterns;
 import std.collections.ReadonlyArray;
 
 /** A document-owned topology selection that can be remapped after recompute. */
 class TopologyReference implements std.Disposable {
   public final feature:Feature;
   public final kind:CadKit.ShapeKind;
-  public var state(default, null):ReferenceState;
+  public private(set) var state:ReferenceState;
 
   private final remapFeature:Feature;
   /** Explicit geometric intent used only when identity/history cannot resolve the topology. */
@@ -205,9 +206,8 @@ class TopologyReference implements std.Disposable {
               for (index in 1...selected.length) selected[index].close();
             }
           } catch (error:Exception) {
-            if ((error is ParametricError)) {
-              var parametric = cast(error, ParametricError);
-              nextAmbiguous = parametric.referenceState == ReferenceState.Ambiguous;
+            if (error is ParametricError) {
+              nextAmbiguous = error.referenceState == ReferenceState.Ambiguous;
             } else {
               throw error;
             }
@@ -284,7 +284,7 @@ class TopologyReference implements std.Disposable {
     if (tag == "") return false;
     var creator = owner.featureByTag(tag);
     // A named step is never taken out of its document; an `f<id>` with no feature is one that was.
-    if (creator == null) return std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag);
+    if (creator == null) return Patterns.compile("^f[0-9]+$").isMatch(tag);
     return !creator.active;
   }
 

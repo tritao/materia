@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Analytic distance and support queries for exact line/arc design checks. */

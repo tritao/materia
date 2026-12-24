@@ -5,6 +5,7 @@ import cadkit.modeling.AssemblyMateDrag;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** What one CadKit drag does: the joint (IK) and mate solvers differ only here. */
 private typedef DragSolver = {
@@ -99,7 +100,7 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
 
   public function grabbedPoint():Array<Float> return [for (value in solver.grabbed()) value * metresPerUnit];
 
-  public function target():Array<Float> return currentTarget.copy();
+  public function target():ReadonlyArray<Float> return currentTarget;
 
   public function following():Bool return onTarget;
 

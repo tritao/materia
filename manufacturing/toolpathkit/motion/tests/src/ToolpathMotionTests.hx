@@ -37,10 +37,8 @@ class ToolpathMotionTests {
       var found:Array<motionkit.path.PosePrimitive> = [];
       var lowered = result.program;
       if (lowered == null) throw "nothing lowered";
-      for (op in lowered.ops) switch op {
-        case MotionOp.FollowPath(path, _, _, _):
-          for (primitive in path.primitives) found.push(primitive);
-        case _:
+      for (op in lowered.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+        for (primitive in path.primitives) found.push(primitive);
       }
       return found;
     }
@@ -216,10 +214,8 @@ class ToolpathMotionTests {
       machine);
     if (result.program == null || result.diagnostics.length != 0) throw "lowering failed";
     var pathIndex = -1;
-    for (index in 0...result.program.ops.length) switch result.program.ops[index] {
-      case MotionOp.FollowPath(_, _, _, _):
-        pathIndex = index;
-      case _:
+    for (index in 0...result.program.ops.length) if (result.program.ops[index] is MotionOp.FollowPath(_, _, _, _)) {
+      pathIndex = index;
     }
     if (pathIndex < 0 || result.sourceMap.provenanceAt(pathIndex,
       0.005) != origin || result.sourceMap.entriesFor(origin).length < 3) throw "path provenance lost";
@@ -263,10 +259,8 @@ class ToolpathMotionTests {
       var lowered = ToolpathMotion.lower(placed, machine);
       var motion:motionkit.program.MotionProgram = lowered.program ?? throw new Exception("Missing motion");
       if (motion == null) throw "probed setup produced no motion";
-      for (op in motion.ops) switch op {
-        case MotionOp.FollowPath(path, _, _, _):
-          return path.poseAt(path.length()).x;
-        case _:
+      for (op in motion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+        return path.poseAt(path.length()).x;
       }
       throw "probed setup produced no path";
     }

@@ -50,6 +50,18 @@
        "final": true
       },
       {
+       "name": "key",
+       "kind": "method",
+       "signature": "(block:Block):Null<String>",
+       "doc": "The prefix of a block's fields in `model`: its path, or `path~2` for the second of several blocks that share one. Null for a\nblock of another snapshot."
+      },
+      {
+       "name": "block",
+       "kind": "method",
+       "signature": "(key:String):Null<Block>",
+       "doc": "The block with this `key`."
+      },
+      {
        "name": "owner",
        "kind": "method",
        "signature": "(key:String):Null<Block>",
@@ -71,7 +83,7 @@
        "name": "rebindSource",
        "kind": "method",
        "signature": "(nextSource:String, incremental:Bool = true):Result<Binding<T>, String>",
-       "doc": "Rebind raw HXD source text using this binding's schema, context, path mapping, and decoder."
+       "doc": "Rebind raw HXON source text using this binding's schema, context, path mapping, and decoder. It replaces the main file;\nimported files stay as they are in this snapshot."
       },
       {
        "name": "restructure",
@@ -170,41 +182,55 @@
      ]
     },
     {
-     "name": "Hxd",
+     "name": "Hxon",
      "kind": "module",
-     "file": "haxeon/packages/schema/src/Hxd.hx",
+     "file": "haxeon/packages/schema/src/Hxon.hx",
      "fields": [
       {
        "name": "encode",
        "kind": "method",
        "signature": "<T>(value:T, ?schema:Schema):Result<String, String>",
        "static": true,
-       "doc": "Serialize a plain record as a single HXD block. Use one authoritative schema per call."
+       "doc": "Serialize a plain record as a single HXON block. Use one authoritative schema per call."
       },
       {
        "name": "decode",
        "kind": "method",
        "signature": "<T>(source:String, ?schema:Schema, ?context:Context):Result<T, String>",
        "static": true,
-       "doc": "Resolve one HXD block into a typed record, including schema defaults and expressions."
+       "doc": "Resolve one HXON block into a typed record, including schema defaults and expressions."
       },
       {
        "name": "bind",
        "kind": "method",
        "signature": "<T>(source:String, schema:Schema, context:Context, path:(Block) -> String):Result<Binding<T>, String>",
        "static": true,
-       "doc": "Bind a complete HXD hierarchy to a typed snapshot, retaining its source and reference graph."
+       "doc": "Bind a complete HXON hierarchy to a typed snapshot, retaining its source and reference graph."
+      },
+      {
+       "name": "bindWithImports",
+       "kind": "method",
+       "signature": "<T>(source:String, schema:Schema, context:Context, path:(Block) -> String, resolve:ImportResolver, sourcePath:String = \"\"):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Bind a document and the files it imports as one hierarchy. `resolve` supplies the text of each file from its path, relative to\nthe document or continuing `sourcePath` when given; the host decides what a path means and which it allows."
+      },
+      {
+       "name": "bindDocument",
+       "kind": "method",
+       "signature": "<T>(doc:Document, schema:Schema, context:Context, path:(Block) -> String):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Bind a parsed document to a typed snapshot."
       }
      ]
     },
     {
-     "name": "HxdDocument",
+     "name": "HxonDocument",
      "kind": "class",
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/schema/src/HxdDocument.hx",
-     "doc": "Immutable, typed HXD document snapshot wrapping `Binding<T>` with high-level\nlossless field editing and reference-safe structural operations.",
+     "file": "haxeon/packages/schema/src/HxonDocument.hx",
+     "doc": "Immutable, typed HXON document snapshot wrapping `Binding<T>` with high-level\nlossless field editing and reference-safe structural operations.",
      "fields": [
       {
        "name": "binding",
@@ -216,7 +242,7 @@
        "name": "source",
        "kind": "var",
        "signature": "(get, never):String",
-       "doc": "Lossless HXD source text of this snapshot."
+       "doc": "Lossless HXON source text of this snapshot's main file. Those of imported files are in `document.files`."
       },
       {
        "name": "value",
@@ -256,23 +282,30 @@
       {
        "name": "open",
        "kind": "method",
-       "signature": "<R>(source:String, schema:Schema, context:Context, ?path:(Block) -> String):Result<HxdDocument<R>, String>",
+       "signature": "<R>(source:String, schema:Schema, context:Context, ?path:(Block) -> String):Result<HxonDocument<R>, String>",
        "static": true,
-       "doc": "Parse and bind an HXD source string using the default 2-segment `HxdPath.blockPath` mapping."
+       "doc": "Parse and bind an HXON source string using the default 2-segment `HxonPath.blockPath` mapping."
+      },
+      {
+       "name": "openWithImports",
+       "kind": "method",
+       "signature": "<R>(source:String, schema:Schema, context:Context, resolve:ImportResolver, ?path:(Block) -> String, sourcePath:String = \"\"):Result<HxonDocument<R>, String>",
+       "static": true,
+       "doc": "As `open`, with the files the document imports, whose text `resolve` supplies (`Hxon.bindWithImports`)."
       },
       {
        "name": "blockPathOf",
        "kind": "method",
        "signature": "(block:Block):String",
        "static": true,
-       "doc": "Convenience alias for `HxdPath.blockPath`."
+       "doc": "Convenience alias for `HxonPath.blockPath`."
       },
       {
        "name": "slug",
        "kind": "method",
        "signature": "(label:String):String",
        "static": true,
-       "doc": "Convenience alias for `HxdPath.slug`."
+       "doc": "Convenience alias for `HxonPath.slug`."
       },
       {
        "name": "blockById",
@@ -284,13 +317,13 @@
        "name": "findBlock",
        "kind": "method",
        "signature": "(idOrPath:String):Null<Block>",
-       "doc": "Look up a block by explicit `#id`, falling back to its resolved block path."
+       "doc": "Look up a block by explicit `#id`, falling back to its `blockPath`."
       },
       {
        "name": "blockPath",
        "kind": "method",
        "signature": "(block:Block):String",
-       "doc": "Resolve the reference path for `block` using this binding's path mapping."
+       "doc": "The path formulas name `block` by, or its `Binding.key` when it shares that path with other blocks."
       },
       {
        "name": "owner",
@@ -301,81 +334,87 @@
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<HxdDocument<T>, String>",
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<HxonDocument<T>, String>",
        "doc": "Replace scalar literals in a single lossless transaction."
       },
       {
        "name": "editProjected",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>, project:Null<(Evaluator) -> Null<T>>):Result<HxdDocument<T>, String>",
+       "signature": "(changes:Array<{field:Field, value:Value}>, project:Null<(Evaluator) -> Null<T>>):Result<HxonDocument<T>, String>",
        "doc": "Replace scalar literals with an optional trusted incremental projector."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<HxonDocument<T>, String>",
        "doc": "Losslessly edit a single literal field by block `#id` (or block path) and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, exprText:String, ?replace:String):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String, fieldName:String, exprText:String, ?replace:String):Result<HxonDocument<T>, String>",
        "doc": "Losslessly insert an unset optional field or replace an existing field's expression."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String, fieldName:String):Result<HxonDocument<T>, String>",
        "doc": "Losslessly remove an optional field assignment and rebind."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<HxdDocument<T>, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<HxonDocument<T>, String>",
        "doc": "Apply coordinated structural edits (`Rename`, `Move`, `Insert`, `Delete`) atomically."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String, labelIndex:Int = 0):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String, newLabel:String, labelIndex:Int = 0):Result<HxonDocument<T>, String>",
        "doc": "Rename a block label atomically via `StructureEdit.Rename`, rewriting all references."
+      },
+      {
+       "name": "identifyBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newId:String):Result<HxonDocument<T>, String>",
+       "doc": "Give a block an `#id`, or replace the one it has together with every `#id` reference to it."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<HxonDocument<T>, String>",
        "doc": "Reparent a block atomically via `StructureEdit.Move`, preserving `#id` and internal source."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<HxdDocument<T>, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<HxonDocument<T>, String>",
        "doc": "Insert a new child block fragment into `parentBlockId` atomically via `StructureEdit.Insert`."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<HxdDocument<T>, String>",
+       "signature": "(blockId:String):Result<HxonDocument<T>, String>",
        "doc": "Delete a block atomically via `StructureEdit.Delete`.\n\nRejects root deletion and any deletion that would leave dangling formula or schema-default\nreferences, leaving this snapshot unchanged."
       },
       {
        "name": "refresh",
        "kind": "method",
-       "signature": "(?invalidate:Array<String>):Result<HxdDocument<T>, String>",
+       "signature": "(?invalidate:Array<String>):Result<HxonDocument<T>, String>",
        "doc": "Recheck host capabilities, optionally invalidating keys reading changed external state."
       },
       {
        "name": "rebindSource",
        "kind": "method",
-       "signature": "(nextSource:String, incremental:Bool = true):Result<HxdDocument<T>, String>",
-       "doc": "Rebind raw HXD source text using this document's schema, context, path mapping, and decoder."
+       "signature": "(nextSource:String, incremental:Bool = true):Result<HxonDocument<T>, String>",
+       "doc": "Rebind raw HXON source text using this document's schema, context, path mapping, and decoder."
       }
      ]
     },
     {
-     "name": "HxdFieldTarget",
+     "name": "HxonFieldTarget",
      "kind": "typedef",
-     "file": "haxeon/packages/schema/src/HxdSession.hx",
+     "file": "haxeon/packages/schema/src/HxonSession.hx",
      "fields": [
       {
        "name": "blockId",
@@ -411,9 +450,9 @@
      "doc": "Resolved driving field target for \"jump to driving field\" navigation in an inspector."
     },
     {
-     "name": "HxdInspectorRow",
+     "name": "HxonInspectorRow",
      "kind": "typedef",
-     "file": "haxeon/packages/schema/src/HxdSession.hx",
+     "file": "haxeon/packages/schema/src/HxonSession.hx",
      "fields": [
       {
        "name": "blockId",
@@ -428,7 +467,7 @@
       {
        "name": "drivingTargets",
        "kind": "var",
-       "signature": ":Array<HxdFieldTarget>"
+       "signature": ":Array<HxonFieldTarget>"
       },
       {
        "name": "evaluatedValue",
@@ -476,13 +515,13 @@
        "signature": ":Null<String>"
       }
      ],
-     "doc": "Inspector projection for one authored, defaulted, or unset optional field on an HXD block."
+     "doc": "Inspector projection for one authored, defaulted, or unset optional field on an HXON block."
     },
     {
-     "name": "HxdPath",
+     "name": "HxonPath",
      "kind": "class",
-     "file": "haxeon/packages/schema/src/HxdPath.hx",
-     "doc": "Standard 2-segment `<kind>.<slug>` block path helpers for HXD documents.\n\nKeeping every block path at a fixed 2-segment `<kind>.<slug>` depth ensures\n`StructureTransaction` Rename and Move operations rewrite cross-block formula\nreferences losslessly across arbitrary tree depths.",
+     "file": "haxeon/packages/schema/src/HxonPath.hx",
+     "doc": "Standard 2-segment `<kind>.<slug>` block path helpers for HXON documents.\n\nKeeping every block path at a fixed 2-segment `<kind>.<slug>` depth ensures\n`StructureTransaction` Rename and Move operations rewrite cross-block formula\nreferences losslessly across arbitrary tree depths.",
      "fields": [
       {
        "name": "blockPath",
@@ -496,14 +535,14 @@
        "kind": "method",
        "signature": "(label:String):String",
        "static": true,
-       "doc": "Normalize a human-readable block label to a valid HXD identifier segment."
+       "doc": "Normalize a human-readable block label to a valid HXON identifier segment."
       }
      ]
     },
     {
-     "name": "HxdSceneNode",
+     "name": "HxonSceneNode",
      "kind": "typedef",
-     "file": "haxeon/packages/schema/src/HxdSession.hx",
+     "file": "haxeon/packages/schema/src/HxonSession.hx",
      "fields": [
       {
        "name": "childIds",
@@ -546,16 +585,16 @@
        "signature": ":String"
       }
      ],
-     "doc": "Hierarchical scene-tree projection of an HXD block."
+     "doc": "Hierarchical scene-tree projection of an HXON block."
     },
     {
-     "name": "HxdSession",
+     "name": "HxonSession",
      "kind": "class",
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/schema/src/HxdSession.hx",
-     "doc": "Generic, strongly-typed interactive editing session for any schema-bound HXD document.\n\nProvides:\n- Pre-order scene-tree projection (`sceneTree`, `sceneNode`)\n- Formula-aware inspector rows with resolved `drivingTargets` (\"jump to driving field\")\n- 60 Hz interactive drag preview (`beginDrag` / `updateDrag` / `commitDrag` / `cancelDrag`)\n- Lossless literal, expression, and structural editing (`editField`, `setFieldExpression`,\n`removeField`, `renameBlock`, `moveBlock`, `insertBlock`, guarded `deleteBlock`)\n- Bounded immutable undo/redo snapshot history and dirty tracking",
+     "file": "haxeon/packages/schema/src/HxonSession.hx",
+     "doc": "Generic, strongly-typed interactive editing session for any schema-bound HXON document.\n\nProvides:\n- Pre-order scene-tree projection (`sceneTree`, `sceneNode`)\n- Formula-aware inspector rows with resolved `drivingTargets` (\"jump to driving field\")\n- 60 Hz interactive drag preview (`beginDrag` / `updateDrag` / `commitDrag` / `cancelDrag`)\n- Lossless literal, expression, and structural editing (`editField`, `setFieldExpression`,\n`removeField`, `renameBlock`, `moveBlock`, `insertBlock`, guarded `deleteBlock`)\n- Bounded immutable undo/redo snapshot history and dirty tracking",
      "fields": [
       {
        "name": "DEFAULT_MAX_HISTORY",
@@ -581,13 +620,13 @@
       {
        "name": "document",
        "kind": "var",
-       "signature": "(get, never):HxdDocument<T>",
+       "signature": "(get, never):HxonDocument<T>",
        "doc": "Active bound document (live drag preview if dragging, committed snapshot otherwise)."
       },
       {
        "name": "committedDocument",
        "kind": "var",
-       "signature": "(get, never):HxdDocument<T>",
+       "signature": "(get, never):HxonDocument<T>",
        "doc": "Last committed document snapshot (unchanged during an uncommitted drag preview)."
       },
       {
@@ -606,19 +645,19 @@
        "name": "source",
        "kind": "var",
        "signature": "(get, never):String",
-       "doc": "Committed lossless HXD source text (remains unchanged during an uncommitted drag preview)."
+       "doc": "Committed lossless HXON source text (remains unchanged during an uncommitted drag preview)."
       },
       {
        "name": "previewSource",
        "kind": "var",
        "signature": "(get, never):String",
-       "doc": "Live HXD source text, reflecting an active drag preview if one is in progress."
+       "doc": "Live HXON source text, reflecting an active drag preview if one is in progress."
       },
       {
        "name": "dirty",
        "kind": "var",
        "signature": "(get, never):Bool",
-       "doc": "Whether the committed HXD source differs from the last opened or saved snapshot."
+       "doc": "Whether the committed HXON source, or that of an imported file, differs from the last opened or saved snapshot."
       },
       {
        "name": "isDragging",
@@ -649,12 +688,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(document:HxdDocument<T>, ?path:String, ?hooks:HxdSessionHooks<T>, maxHistory:Int = DEFAULT_MAX_HISTORY)"
+       "signature": "(document:HxonDocument<T>, ?path:String, ?hooks:HxonSessionHooks<T>, maxHistory:Int = DEFAULT_MAX_HISTORY)"
       },
       {
        "name": "open",
        "kind": "method",
-       "signature": "<R>(source:String, schema:Schema, context:Context, ?blockPath:(Block) -> String, ?filePath:String, ?hooks:HxdSessionHooks<R>, maxHistory:Int = 256):Result<HxdSession<R>, String>",
+       "signature": "<R>(source:String, schema:Schema, context:Context, ?blockPath:(Block) -> String, ?filePath:String, ?hooks:HxonSessionHooks<R>, maxHistory:Int = 256):Result<HxonSession<R>, String>",
        "static": true,
        "doc": "Parse, bind, and open a new interactive session in one step."
       },
@@ -667,31 +706,31 @@
       {
        "name": "sceneTree",
        "kind": "method",
-       "signature": "():Array<HxdSceneNode>",
-       "doc": "Hierarchical pre-order scene-tree projection of all blocks in the active HXD document."
+       "signature": "():Array<HxonSceneNode>",
+       "doc": "Hierarchical pre-order scene-tree projection of all blocks in the active HXON document."
       },
       {
        "name": "sceneNode",
        "kind": "method",
-       "signature": "(blockId:String):Null<HxdSceneNode>",
+       "signature": "(blockId:String):Null<HxonSceneNode>",
        "doc": "Look up a single scene-tree node by block `#id` or resolved block path."
       },
       {
        "name": "inspectorRows",
        "kind": "method",
-       "signature": "(blockId:String):Array<HxdInspectorRow>",
+       "signature": "(blockId:String):Array<HxonInspectorRow>",
        "doc": "Build inspector rows for a block: explicitly authored fields first (in source order),\nfollowed by defaulted and unset optional schema fields (sorted alphabetically).\n\nFormula rows expose `isFormula = true`, `isEditableLiteral = false`, and resolved\n`drivingTargets` via `binding.model.dependencies(key)` + `binding.owner(depKey)`."
       },
       {
        "name": "inspectorRow",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Null<HxdInspectorRow>",
+       "signature": "(blockId:String, fieldName:String):Null<HxonInspectorRow>",
        "doc": "Look up a single inspector row by block `#id` (or path) and field name."
       },
       {
        "name": "drivingTargets",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Array<HxdFieldTarget>",
+       "signature": "(blockId:String, fieldName:String):Array<HxonFieldTarget>",
        "doc": "Resolve direct driving field targets for a specific block field (\"jump to driving field\")."
       },
       {
@@ -749,6 +788,12 @@
        "doc": "Rename a block label atomically via `StructureEdit.Rename`, rewriting all references."
       },
       {
+       "name": "identifyBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newId:String):Result<Void, String>",
+       "doc": "Give a block an `#id`, or replace the one it has together with every `#id` reference to it."
+      },
+      {
        "name": "moveBlock",
        "kind": "method",
        "signature": "(blockId:String, targetParentId:String):Result<Void, String>",
@@ -770,13 +815,13 @@
        "name": "undo",
        "kind": "method",
        "signature": "():Result<Bool, String>",
-       "doc": "Undo the most recent committed edit, restoring exact HXD source and typed binding."
+       "doc": "Undo the most recent committed edit, restoring exact HXON source and typed binding."
       },
       {
        "name": "redo",
        "kind": "method",
        "signature": "():Result<Bool, String>",
-       "doc": "Redo the most recently undone edit, restoring exact HXD source and typed binding."
+       "doc": "Redo the most recently undone edit, restoring exact HXON source and typed binding."
       },
       {
        "name": "dispose",
@@ -787,39 +832,39 @@
      ]
     },
     {
-     "name": "HxdSessionHooks",
+     "name": "HxonSessionHooks",
      "kind": "typedef",
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/schema/src/HxdSession.hx",
+     "file": "haxeon/packages/schema/src/HxonSession.hx",
      "fields": [
       {
        "name": "onChange",
        "kind": "var",
-       "signature": ":(HxdDocument<T>, HxdDocument<T>, Bool) -> Void",
+       "signature": ":(HxonDocument<T>, HxonDocument<T>, Bool) -> Void",
        "optional": true
       },
       {
        "name": "onDispose",
        "kind": "var",
-       "signature": ":(HxdDocument<T>) -> Void",
+       "signature": ":(HxonDocument<T>) -> Void",
        "optional": true
       },
       {
        "name": "onEditField",
        "kind": "var",
-       "signature": ":(HxdDocument<T>, String, String, Value) -> Result<HxdDocument<T>, String>",
+       "signature": ":(HxonDocument<T>, String, String, Value) -> Result<HxonDocument<T>, String>",
        "optional": true
       },
       {
        "name": "onValidate",
        "kind": "var",
-       "signature": ":(HxdDocument<T>, HxdDocument<T>, Bool) -> Result<Void, String>",
+       "signature": ":(HxonDocument<T>, HxonDocument<T>, Bool) -> Result<Void, String>",
        "optional": true
       }
      ],
-     "doc": "Optional domain lifecycle and custom-projection hooks for `HxdSession<T>`.\n\nDomain engines (such as incremental CAD/BIM evaluators) can supply `onEditField`\nto plug in `editProjected` fast paths, `onValidate` to reject semantically invalid\nsnapshots before they are published, `onChange` to sync live views, and `onDispose`\nto release native resources."
+     "doc": "Optional domain lifecycle and custom-projection hooks for `HxonSession<T>`.\n\nDomain engines (such as incremental CAD/BIM evaluators) can supply `onEditField`\nto plug in `editProjected` fast paths, `onValidate` to reject semantically invalid\nsnapshots before they are published, `onChange` to sync live views, and `onDispose`\nto release native resources."
     },
     {
      "name": "Quantity",
@@ -900,7 +945,8 @@
       {
        "name": "validate",
        "kind": "method",
-       "signature": "(doc:Document, context:Context, path:(Block) -> String, ?previous:Evaluator, ?invalidate:Array<String>):Result<Evaluator, String>"
+       "signature": "(doc:Document, context:Context, path:(Block) -> String, ?previous:Evaluator, ?invalidate:Array<String>):Result<Evaluator, String>",
+       "doc": "Check a document and evaluate it, or return the first error. `path` gives each block the prefix formulas name its fields by.\nBlocks may share one as long as no formula uses it."
       }
      ]
     }

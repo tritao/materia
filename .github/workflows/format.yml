@@ -22,12 +22,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
+# The compilation unit cache is on unless it is turned off, and no command here reads it; checks.yml has the measurements.
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"
 
 jobs:
+  # Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
   fmt:
     runs-on: ubuntu-latest
     steps:
@@ -50,22 +51,45 @@ jobs:
       # Guards against nullSafety = "off", NaN self-comparisons, duplicate/self-assignment branches, and redundant booleans across all repo kits.
       - run: haxeon/scripts/haxeon lint --only no-null-safety-off,nan-comparison,duplicate-branch,redundant-boolean --workspace materia.workspace.toml
       # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, boilerplate Result propagation switches,
-      # `public function dispose():Void` without `implements std.Disposable`, and shadowed local bindings (exclusions in materia.workspace.toml).
-      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local --workspace materia.workspace.toml
+      # `public function dispose():Void` without `implements std.Disposable`, shadowed local bindings, `catch (e:String)` (which never
+      # matches), `catch (e:Dynamic)`, cleanup repeated before a rethrow where `defer` would do, `{x: x}` for `{x}`, `@:escaping` for
+      # `escaping`, a `switch` with one non-empty enum case for `if (value is Case(...))`, `var x(default, null)` or `var x(get, never)`
+      # for `private(set) var x` or `var x { get ... }`, and two or more field assignments right after `new T()` for
+      # `new T() {a = 1, b = 2}` (exclusions in materia.workspace.toml).
+      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local,catch-string,catch-exception,catch-cleanup-defer,object-init-shorthand,escaping-metadata,single-arm-switch,legacy-property,object-initializer --workspace materia.workspace.toml
       # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
       # the rule, so only those are typed, each in the workspace project that owns it.
       - run: |
           git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml
-      # Guards against a native handle that is created and never disposed of, in the kits', machines' and tools' sources: dispose of it with
+      # Guards against a native handle that is created and never disposed of, in the kits', machines', tools' and app's sources: dispose of it with
       # `defer`, or mark the member or local function that returns a handle its caller does not own `@:borrowed`.
       - run: |
           git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
-              'tools/*.hx' ':!*/tests/*' ':!*/examples/*' \
+              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable --no-server --workspace materia.workspace.toml
       # Guards against a `Result` (or `Null<Result>`) that a statement or a Void lambda drops, in the same sources: handle it,
       # or drop it on purpose with `_ = call();`.
       - run: |
           git ls-files -z -- 'core/*.hx' 'aec/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
-              'tools/*.hx' ':!*/tests/*' ':!*/examples/*' \
+              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only discarded-result --no-server --workspace materia.workspace.toml
+      # Guards against a static that can change and does not say why jobs and threads may share it, in the kits', machines', tools'
+      # and app's sources: move it into an object the job owns, or give the reason, and the lock or the thread that guards it, in
+      # `@:processWide("...")` or `@:threadScoped("...")`.
+      - run: |
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only shared-mutable-static --workspace materia.workspace.toml
+      # Guards against a `throw` of a value that is not an Exception (an enum, a number, an Any; a String becomes an Exception where it
+      # is thrown), and a local whose type nothing fixes, which is then Dynamic, in the same sources.
+      - run: |
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only throw-non-exception,unbound-local --no-server --workspace materia.workspace.toml
+      # Guards against a field written in place on an anonymous typedef, which is a lookup by name, in the kits' sources: make the
+      # type a class, or build a new value. The app and the machines still write such fields.
+      - run: |
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
+              ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only no-typedef-mutation --no-server --workspace materia.workspace.toml

@@ -35,12 +35,13 @@ class RobotRecordingCodec {
   public static inline final VERSION:Int = 9;
 
   public static function command(value:RobotCommand, robotId:RobotId):RecordingCommandMsg {
-    var result = new RecordingCommandMsg();
-    result.robotId = robotId;
-    result.targets = [];
-    result.expiryNs = Int64.ofInt(0);
-    result.plan = null;
-    result.feedScale = 1;
+    var result = new RecordingCommandMsg {
+      robotId,
+      targets = [],
+      expiryNs = Int64.ofInt(0),
+      plan = null,
+      feedScale = 1
+    };
     switch value {
       case JointTargets(targets, expiryNs):
         result.kind = 1;
@@ -85,9 +86,7 @@ class RobotRecordingCodec {
   };
 
   static function jointTarget(value:JointTarget):RecordingJointTargetMsg {
-    var msg = new RecordingJointTargetMsg();
-    msg.joint = value.joint;
-    msg.mode = switch value.mode {
+    var msg = new RecordingJointTargetMsg {joint = value.joint, mode = switch value.mode {
       case Position:
         1;
       case Velocity:
@@ -96,12 +95,8 @@ class RobotRecordingCodec {
         3;
       case Servo:
         4;
-    };
-    msg.target = value.target;
-    msg.velocity = value.servoVelocity;
-    msg.stiffness = value.stiffness;
-    msg.damping = value.damping;
-    msg.feedforward = value.feedforward;
+    }, target = value.target, velocity = value.servoVelocity, stiffness = value.stiffness, damping = value.damping,
+      feedforward = value.feedforward};
     return msg;
   }
   static function readJointTarget(msg:RecordingJointTargetMsg):JointTarget return switch msg.mode {
@@ -117,10 +112,11 @@ class RobotRecordingCodec {
       throw "Unsupported recorded joint target mode";
   };
   static function segmentMsg(value:TrajectorySegment):RecordingSegmentMsg {
-    var msg = new RecordingSegmentMsg();
-    msg.timeFromStartNs = value.timeFromStartNs;
-    msg.durationNs = value.durationNs;
-    msg.coefficients = [for (row in value.coefficients) row.copy()];
+    var msg = new RecordingSegmentMsg {
+      timeFromStartNs = value.timeFromStartNs,
+      durationNs = value.durationNs,
+      coefficients = [for (row in value.coefficients) row.copy()]
+    };
     return msg;
   }
   static function readSegment(msg:RecordingSegmentMsg):TrajectorySegment return new TrajectorySegment(msg.timeFromStartNs,
@@ -128,25 +124,26 @@ class RobotRecordingCodec {
     msg.coefficients);
 
   static function planMsg(value:ExecutionPlanSubmission):RecordingPlanMsg {
-    var msg = new RecordingPlanMsg();
-    msg.planId = value.planId;
-    msg.modelRevision = value.modelRevision;
-    msg.calibrationRevision = value.calibrationRevision;
-    msg.requiredCapabilities = value.requiredCapabilities;
-    msg.startPosition = value.startPosition.toArray();
-    msg.startVelocity = value.startVelocity.toArray();
-    msg.startAcceleration = value.startAcceleration.toArray();
-    msg.positionTolerances = value.positionTolerances.toArray();
-    msg.velocityTolerances = value.velocityTolerances.toArray();
-    msg.accelerationTolerances = value.accelerationTolerances.toArray();
-    msg.endsAtRest = value.endsAtRest;
-    msg.jerkUnchecked = value.jerkUnchecked;
-    msg.controlAcceleration = value.statedControlAcceleration();
-    msg.pathClock = value.pathClock == null ? null : robotkit.protocol.PathClockPolicyMsg.fromWorld(value.pathClock);
-    msg.segments = [for (segment in value.segments) segmentMsg(segment)];
-    msg.events = [for (event in value.events) timedEvent(event)];
-    msg.replaceAfterPlanId = value.replaceAfterPlanId;
-    msg.replaceAfterTimeNs = value.replaceAfterTimeNs;
+    var msg = new RecordingPlanMsg {
+      planId = value.planId,
+      modelRevision = value.modelRevision,
+      calibrationRevision = value.calibrationRevision,
+      requiredCapabilities = value.requiredCapabilities,
+      startPosition = value.startPosition.toArray(),
+      startVelocity = value.startVelocity.toArray(),
+      startAcceleration = value.startAcceleration.toArray(),
+      positionTolerances = value.positionTolerances.toArray(),
+      velocityTolerances = value.velocityTolerances.toArray(),
+      accelerationTolerances = value.accelerationTolerances.toArray(),
+      endsAtRest = value.endsAtRest,
+      jerkUnchecked = value.jerkUnchecked,
+      controlAcceleration = value.statedControlAcceleration(),
+      pathClock = value.pathClock == null ? null : robotkit.protocol.PathClockPolicyMsg.fromWorld(value.pathClock),
+      segments = [for (segment in value.segments) segmentMsg(segment)],
+      events = [for (event in value.events) timedEvent(event)],
+      replaceAfterPlanId = value.replaceAfterPlanId,
+      replaceAfterTimeNs = value.replaceAfterTimeNs
+    };
     return msg;
   }
   static function readPlan(msg:RecordingPlanMsg):ExecutionPlanSubmission {
@@ -178,17 +175,15 @@ class RobotRecordingCodec {
       msg.pathClock == null ? null : msg.pathClock.toWorld());
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
-    var msg = new RecordingTimedEventMsg();
-    msg.timeNs = value.timeNs;
-    msg.channel = value.channel;
-    msg.value = processValue(value.value);
-    msg.holdPolicy = switch value.holdPolicy {
-      case Keep:
-        1;
-      case SafeWhileHeld:
-        2;
-      case RestoreOnResume:
-        3;
+    var msg = new RecordingTimedEventMsg {timeNs = value.timeNs, channel = value.channel,
+      value = processValue(value.value), holdPolicy = switch value.holdPolicy {
+        case Keep:
+          1;
+        case SafeWhileHeld:
+          2;
+        case RestoreOnResume:
+          3;
+      }
     };
     return msg;
   }
@@ -204,11 +199,7 @@ class RobotRecordingCodec {
         throw "Unsupported recorded process hold policy";
     });
   static function processValue(value:ProcessEventValue):RecordingProcessValueMsg {
-    var msg = new RecordingProcessValueMsg();
-    msg.digital = false;
-    msg.analog = 0.0;
-    msg.command = "";
-    msg.argument = 0.0;
+    var msg = new RecordingProcessValueMsg {digital = false, analog = 0.0, command = "", argument = 0.0};
     switch value {
       case Digital(enabled):
         msg.kind = 1;
@@ -235,27 +226,29 @@ class RobotRecordingCodec {
   };
 
   public static function sensor(value:SensorFrame, robotId:RobotId):RecordingSensorMsg {
-    var msg = new RecordingSensorMsg();
-    msg.robotId = robotId;
-    msg.sensorId = value.sensorId;
-    msg.kind = value.kind;
-    msg.frameId = value.frameId;
-    msg.sequence = value.sequence;
-    msg.sourceTimestampNs = value.sourceTimestampNs;
-    msg.receivedTimestampNs = value.receivedTimestampNs;
-    msg.sourceClockId = value.sourceClockId;
-    msg.receivedClockId = value.receivedClockId;
-    msg.values = value.values.toArray();
-    msg.linkId = value.linkId;
-    msg.mountPosition = value.mountPosition.toArray();
-    msg.mountRotation = value.mountRotation.toArray();
-    msg.image = null;
+    var msg = new RecordingSensorMsg {
+      robotId,
+      sensorId = value.sensorId,
+      kind = value.kind,
+      frameId = value.frameId,
+      sequence = value.sequence,
+      sourceTimestampNs = value.sourceTimestampNs,
+      receivedTimestampNs = value.receivedTimestampNs,
+      sourceClockId = value.sourceClockId,
+      receivedClockId = value.receivedClockId,
+      values = value.values.toArray(),
+      linkId = value.linkId,
+      mountPosition = value.mountPosition.toArray(),
+      mountRotation = value.mountRotation.toArray(),
+      image = null
+    };
     if (value.image != null) {
-      var image = new RecordingImageMsg();
-      image.width = value.image.width;
-      image.height = value.image.height;
-      image.encoding = value.image.encoding;
-      image.pixels = value.image.bytes();
+      var image = new RecordingImageMsg {
+        width = value.image.width,
+        height = value.image.height,
+        encoding = value.image.encoding,
+        pixels = value.image.bytes()
+      };
       msg.image = image;
     }
     return msg;
@@ -288,35 +281,35 @@ class RobotRecordingCodec {
   }
 
   public static function snapshot(value:RobotSnapshot):RecordingSnapshotMsg {
-    var msg = new RecordingSnapshotMsg();
-    msg.id = value.id;
-    msg.sourceSequence = value.sourceSequence;
-    msg.sourceTimestampNs = value.sourceTimestampNs;
-    msg.receivedTimestampNs = value.receivedTimestampNs;
-    msg.sourceClockId = value.sourceClockId;
-    msg.receivedClockId = value.receivedClockId;
-    msg.positions = value.positions.toArray();
-    msg.velocities = value.velocities.toArray();
-    msg.efforts = value.efforts.toArray();
-    msg.streamSequences =
-      [for (stream in value.streamSequences) new robotkit.protocol.StreamSequenceMsg(stream.streamId,
-      stream.kind,
-      stream.sequence,
-      stream.sourceClockId)];
-    msg.sensors = [for (sensor in value.sensors.toArray()) RobotRecordingCodec.sensor(sensor, value.id)];
-    msg.mode = value.mode;
-    msg.faultCode = value.faultCode;
-    msg.safety = value.safety;
-    msg.trajectoryQueueDepth = value.trajectoryQueueDepth;
-    msg.trajectoryActive = value.trajectoryActive;
-    msg.trajectoryTimeNs = value.trajectoryTimeNs;
-    msg.trajectoryDurationNs = value.trajectoryDurationNs;
-    msg.trajectoryTag = value.trajectoryTag;
-    msg.trajectoryTagTimeNs = value.trajectoryTagTimeNs;
-    msg.sessionState = value.sessionState;
-    msg.activePlanId = value.activePlanId;
-    msg.committedUntilNs = value.committedUntilNs;
-    msg.queueEndTimeNs = value.queueEndTimeNs;
+    var msg = new RecordingSnapshotMsg {
+      id = value.id,
+      sourceSequence = value.sourceSequence,
+      sourceTimestampNs = value.sourceTimestampNs,
+      receivedTimestampNs = value.receivedTimestampNs,
+      sourceClockId = value.sourceClockId,
+      receivedClockId = value.receivedClockId,
+      positions = value.positions.toArray(),
+      velocities = value.velocities.toArray(),
+      efforts = value.efforts.toArray(),
+      streamSequences = [for (stream in value.streamSequences) new robotkit.protocol.StreamSequenceMsg(stream.streamId,
+        stream.kind,
+        stream.sequence,
+        stream.sourceClockId)],
+      sensors = [for (sensor in value.sensors.toArray()) RobotRecordingCodec.sensor(sensor, value.id)],
+      mode = value.mode,
+      faultCode = value.faultCode,
+      safety = value.safety,
+      trajectoryQueueDepth = value.trajectoryQueueDepth,
+      trajectoryActive = value.trajectoryActive,
+      trajectoryTimeNs = value.trajectoryTimeNs,
+      trajectoryDurationNs = value.trajectoryDurationNs,
+      trajectoryTag = value.trajectoryTag,
+      trajectoryTagTimeNs = value.trajectoryTagTimeNs,
+      sessionState = value.sessionState,
+      activePlanId = value.activePlanId,
+      committedUntilNs = value.committedUntilNs,
+      queueEndTimeNs = value.queueEndTimeNs
+    };
     return msg;
   }
   public static function readSnapshot(msg:RecordingSnapshotMsg):RobotSnapshot {
@@ -356,11 +349,7 @@ class RobotRecordingCodec {
   }
 
   public static function fault(value:RobotFault):RecordingFaultMsg {
-    var msg = new RecordingFaultMsg();
-    msg.id = value.id;
-    msg.code = value.code;
-    msg.message = value.message;
-    msg.fatal = value.fatal;
+    var msg = new RecordingFaultMsg {id = value.id, code = value.code, message = value.message, fatal = value.fatal};
     return msg;
   }
   public static function readFault(msg:RecordingFaultMsg):RobotFault return new RobotFault(msg.id,
@@ -369,12 +358,13 @@ class RobotRecordingCodec {
     msg.fatal);
 
   public static function world(value:WorldSnapshot):RecordingWorldMsg {
-    var msg = new RecordingWorldMsg();
-    msg.sequence = value.sequence;
-    msg.topologyRevision = value.topologyRevision;
-    msg.sourceTimestampNs = value.sourceTimestampNs;
-    msg.receivedTimestampNs = value.receivedTimestampNs;
-    msg.robots = [for (robot in value.robots()) snapshot(robot)];
+    var msg = new RecordingWorldMsg {
+      sequence = value.sequence,
+      topologyRevision = value.topologyRevision,
+      sourceTimestampNs = value.sourceTimestampNs,
+      receivedTimestampNs = value.receivedTimestampNs,
+      robots = [for (robot in value.robots()) snapshot(robot)]
+    };
     return msg;
   }
   public static function readWorld(msg:RecordingWorldMsg):WorldSnapshot {
@@ -412,14 +402,15 @@ class RobotRecordingCodec {
       throw "Unsupported recorded world event";
   };
   public static function processEvent(value:FiredProcessEvent, robotId:RobotId):RecordingProcessEventMsg {
-    var msg = new RecordingProcessEventMsg();
-    msg.robotId = robotId;
-    msg.planId = value.planId;
-    msg.channel = value.channel;
-    msg.value = processValue(value.value);
-    msg.scheduledTimeNs = value.scheduledTimeNs;
-    msg.appliedOwnerTimeNs = value.appliedOwnerTimeNs;
-    msg.cause = value.cause;
+    var msg = new RecordingProcessEventMsg {
+      robotId,
+      planId = value.planId,
+      channel = value.channel,
+      value = processValue(value.value),
+      scheduledTimeNs = value.scheduledTimeNs,
+      appliedOwnerTimeNs = value.appliedOwnerTimeNs,
+      cause = value.cause
+    };
     return msg;
   }
   public static function readProcessEvent(msg:RecordingProcessEventMsg):FiredProcessEvent return new FiredProcessEvent(msg.planId,

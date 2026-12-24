@@ -1,12 +1,13 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
 import collisionkit.CollisionDistance;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.native.NativeCollisionWorld;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 /** Convex material queries through CollisionKit, in press-frame mm. */
 class CoalPrismQuery implements SheetCollisionQuery {
@@ -81,7 +82,7 @@ class CoalPrismQuery implements SheetCollisionQuery {
   }
 
   /** Distance between axis-aligned bounds: a lower bound on prism distance, exact for aligned boxes. */
-  static function boxGap(pointsA:Array<Vector>, pointsB:Array<Vector>):Float {
+  static function boxGap(pointsA:ReadonlyArray<Vector>, pointsB:ReadonlyArray<Vector>):Float {
     var squared = 0.0;
     for (axis in 0...3) {
       var lowA = Math.POSITIVE_INFINITY, highA = Math.NEGATIVE_INFINITY;
@@ -102,7 +103,7 @@ class CoalPrismQuery implements SheetCollisionQuery {
     return Math.sqrt(squared);
   }
 
-  static function points(vertices:Array<Vector>, origin:Vector):Array<Float> {
+  static function points(vertices:ReadonlyArray<Vector>, origin:Vector):Array<Float> {
     var result:Array<Float> = [];
     for (vertex in vertices) {
       var point = vertex.subtract(origin);

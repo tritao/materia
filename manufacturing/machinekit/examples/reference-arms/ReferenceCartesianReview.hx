@@ -39,7 +39,7 @@ class ReferenceCartesianReview {
       start.qz,
       start.qw)];
     var moving = [for (j in source.manifest.joints) if (j.type != "fixed") j];
-    var velocity = [for (j in moving)(cast j.limits.velocity:Float)];
+    var velocity = [for (j in moving) j.limits.velocity ?? throw "Reference joint has no velocity limit: " + j.id];
     var request = new PathRequest([for (i in 0...21) i * 0.001],
       poses,
       initial,

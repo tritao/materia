@@ -108,6 +108,12 @@
        "signature": "(parts:Array<String>)"
       },
       {
+       "name": "Reference",
+       "kind": "case",
+       "signature": "(id:String)",
+       "doc": "`#id`: a block named by its ID. It evaluates to the ID's text; whether the block exists is the host's to check."
+      },
+      {
        "name": "Items",
        "kind": "case",
        "signature": "(values:Array<Expression>)"
@@ -131,6 +137,12 @@
        "name": "Binary",
        "kind": "case",
        "signature": "(op:String, left:Expression, right:Expression)"
+      },
+      {
+       "name": "visit",
+       "kind": "method",
+       "signature": "(visitor:(Expression) -> Void):Void",
+       "doc": "Visit this expression and then every one inside it, in source order."
       }
      ]
     },

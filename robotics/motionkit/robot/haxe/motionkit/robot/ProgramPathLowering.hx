@@ -23,6 +23,7 @@ import motionkit.robot.ProgramCompiler.PreparedProgramPath;
 import motionkit.trajectory.Trajectory;
 import spatialkit.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Cartesian path sampling, differential kinematics, timing, and event lowering for `ProgramCompiler`. */
 class ProgramPathLowering {
@@ -133,8 +134,8 @@ class ProgramPathLowering {
         48,
         freedoms);
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
-      if ((compiler.solver is RedundantPathSolver)) {
-        var redundant = cast(compiler.solver, RedundantPathSolver);
+      final redundant = compiler.solver as? RedundantPathSolver;
+      if (redundant != null) {
         var solved = redundant.solvePathWithRates(request);
         selected = solved.configurations;
         redundancyRates = solved.redundancyRates;
@@ -209,8 +210,8 @@ class ProgramPathLowering {
       secondBefore,
       motionkit.planner.PathPieceMetadata.of(path, distances)) : refined;
     var geometryClearance = false;
-    if (planner != null && (compiler.timing is StreamingPathTimingBackend) && compiler.projection == null) {
-      var nativeTiming = cast(compiler.timing, StreamingPathTimingBackend);
+    final nativeTiming = compiler.timing as? StreamingPathTimingBackend;
+    if (planner != null && nativeTiming != null && compiler.projection == null) {
       geometryClearance = planner.checkPathClearance(jointPath,
         nativeTiming.loweringJointTolerances(jointPath.jointCount));
     }
@@ -372,11 +373,12 @@ class ProgramPathLowering {
         blendTolerance,
         taskSampleDistances,
         checkDistances,
-        checkTimes);
-      made.geometryClearance = prepared.geometryClearance;
-      made.geometryCurve = jointPath;
-      made.geometryRefined = prepared.refined;
-      made.feed = feed;
+        checkTimes) {
+          geometryClearance = prepared.geometryClearance,
+          geometryCurve = jointPath,
+          geometryRefined = prepared.refined,
+          feed
+        };
       var capturedTiming = retainedTiming;
       if (capturedTiming != null) {
         final timingSnapshot = capturedTiming;
@@ -458,21 +460,19 @@ class ProgramPathLowering {
       targets:Array<Transform3>,
       freedom:Null<OrientationPolicy>,
       index:Int):Void {
-    switch freedom {
-      case Fixed:
-        for (target in targets) {
-          var residual = PoseMath.angle(start, target);
-          if (residual
-            > compiler.orientationTolerance)
-            throw 'Motion program op $index fixed orientation differs from its start: position residual 0 m; orientation residual $residual rad';
-        }
-      default:
+    if (freedom.match(Fixed)) {
+      for (target in targets) {
+        var residual = PoseMath.angle(start, target);
+        if (residual
+          > compiler.orientationTolerance)
+          throw 'Motion program op $index fixed orientation differs from its start: position residual 0 m; orientation residual $residual rad';
+      }
     }
   }
 
   public static function solverFailure(compiler:ProgramCompiler):String {
-    if ((compiler.solver is ManipulatorKinematics)) {
-      var numeric = cast(compiler.solver, ManipulatorKinematics);
+    final numeric = compiler.solver as? ManipulatorKinematics;
+    if (numeric != null) {
       return numeric.lastFailure == null ? "" : ': ${numeric.lastFailure}';
     }
     return "";
@@ -481,8 +481,8 @@ class ProgramPathLowering {
   /** dq/ds for a pose moving at `linear` and `angular` per metre of path, or null at a singularity. */
   public static function jointRate(compiler:ProgramCompiler,
       q:Array<Float>,
-      linear:Array<Float>,
-      angular:Array<Float>,
+      linear:ReadonlyArray<Float>,
+      angular:ReadonlyArray<Float>,
       ?redundancyRate:Array<Float>,
       ?freedom:OrientationPolicy):Null<Array<Float>> return compiler.solver.solveDifferential(q,
     new Twist6(linear[0], linear[1], linear[2], angular[0], angular[1], angular[2]),

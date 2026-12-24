@@ -3,7 +3,7 @@ package machinekit.gantry;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.transmission.TimingBeltProfile;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Mechanical drive choice: ratios are derived from these physical parts. */
@@ -271,16 +271,12 @@ class GantrySpec {
   function validateReduction(axis:String):Void {
     if (reducerFor(axis) == null) return;
     var drive = axis == "x" ? driveX : axis == "y" ? driveY : driveZ;
-    switch drive {
-      case Belt(_, _, _):
-        throw "Reducer stage requires a screw or rack drive";
-      case _:
+    if (drive is Belt(_, _, _)) {
+      throw "Reducer stage requires a screw or rack drive";
     }
     var choice = motorFor(axis);
-    switch choice {
-      case BrakedServo(_):
-        throw "A braked servo requires a direct shaft joint";
-      case _:
+    if (choice is BrakedServo(_)) {
+      throw "A braked servo requires a direct shaft joint";
     }
   }
   public static function isStepper(choice:GantryMotor):Bool return switch choice {

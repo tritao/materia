@@ -32,17 +32,17 @@ class PartNumbers {
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
   public static function exactKey(value:Null<Any>):String {
     if (value == null) return "n";
-    if ((value is std.json.JsonValue)) return exactJsonKey(cast(value, std.json.JsonValue));
-    if ((value is String)) {
-      var text = cast(value, String);
+    if (value is std.json.JsonValue) return exactJsonKey(value);
+    final text = value as? String;
+    if (text != null) {
       return "s" + text.length + ":" + text;
     }
-    if ((value is Bool)) return cast(value, Bool) ? "b1" : "b0";
-    if ((value is Int) || (value is Float)) {
-      return "f" + ComponentNumberKey.encode(cast(value, Float)) + ";";
+    if (value is Bool) return value ? "b1" : "b0";
+    if (value is Float) {
+      return "f" + ComponentNumberKey.encode(value) + ";";
     }
     if ((value is Array)) {
-      var items = (cast value:Array<Any>);
+      var items = cast(value, Array<Any>);
       return "a[" + items.map(exactKey).join("") + "]";
     }
     return exactJsonKey(materia.project.CanonicalJson.toJsonValue(value));

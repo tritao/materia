@@ -1,6 +1,7 @@
 package app;
 
 #if !wasm
+import materia.project.JsonText;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -51,9 +52,8 @@ class HaxeonLaunchPlan {
         case Ok(text): parse(text);
         case Err(error): throw '$description: haxeon wrote no launch plan ($error)';
       };
-      switch Files.remove(file) {
-        case Ok(_):
-        case Err(error): throw 'Could not remove $file: $error';
+      if (Files.remove(file) is Err(error)) {
+        throw 'Could not remove $file: $error';
       }
       return plan;
     } catch (error:Exception) {
@@ -64,7 +64,7 @@ class HaxeonLaunchPlan {
   }
 
   static function parse(json:String):HaxeonLaunchPlan {
-    var parsed = Json.parse(json).unwrap().asObject();
+    var parsed = JsonText.parse(json, "the Haxeon launch plan").asObject();
     if (parsed == null) throw "Haxeon launch plan must be a JSON object";
     final value = parsed;
     function text(name:String):String {

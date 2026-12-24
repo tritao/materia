@@ -13,8 +13,8 @@ import std.Int64;
  * Barriers begin at acknowledged output execution, on the robot source clock.
  * Motion stays with the tracking owner; move operations are deliberately rejected. */
 class WeldServoSequence {
-  public var completed(default, null):Bool = false;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var completed:Bool = false;
+  public private(set) var failure:Null<String> = null;
   final servo:ServoSession;
   final input:String->Null<EventValue>;
   final acknowledgmentTimeout:Float;
@@ -42,7 +42,7 @@ class WeldServoSequence {
       case Dwell(seconds):
         if (!Math.isFinite(seconds) || seconds < 0) throw "Invalid weld servo dwell";
       case WaitInput(_, _, timeout):
-        if (timeout == null || !Math.isFinite(cast(timeout, Float)) || cast(timeout, Float) <= 0)
+        if (timeout == null || !Math.isFinite(timeout) || timeout <= 0)
           throw "Invalid weld servo input timeout";
       default:
         throw "Weld servo sequence accepts only outputs, waits and dwells";

@@ -11,15 +11,15 @@ import materia.sheet.SheetPolygon.SheetShape;
 import spatialkit.Vec2;
 
 typedef CamNestVariant = {angle:Float, shape:SheetShape, pieces:Array<Array<SheetPoint>>};
-typedef CamNestPlaced = {
-  id:String,
-  requirementId:String,
-  x:Float,
-  y:Float,
-  variant:CamNestVariant,
-  shape:SheetShape,
-  pieces:Array<Array<SheetPoint>>
-};
+struct CamNestPlaced {
+  public final id:String;
+  public final requirementId:String;
+  public final x:Float;
+  public final y:Float;
+  public final variant:CamNestVariant;
+  public final shape:SheetShape;
+  public final pieces:Array<Array<SheetPoint>>;
+}
 class CamNfpStats {
   public var pairs:Int;
   public var candidates:Int;
@@ -192,13 +192,11 @@ class CamSheetNfp {
     return points;
   }
   public static function place(id:String,
-      requirementId:String, variant:CamNestVariant, p:SheetPoint):CamNestPlaced return {
-        id: id,
-        requirementId: requirementId,
-        x: p.x,
-        y: p.y,
-        variant: variant,
-        shape: SheetPolygon.transform(variant.shape, 0, p.x, p.y),
-        pieces: [for (piece in variant.pieces) SheetPolygon.transform([piece], 0, p.x, p.y)[0]]
-      };
+      requirementId:String, variant:CamNestVariant, p:SheetPoint):CamNestPlaced return new CamNestPlaced(id:,
+    requirementId:,
+    x: p.x,
+    y: p.y,
+    variant:,
+    shape: SheetPolygon.transform(variant.shape, 0, p.x, p.y),
+    pieces: [for (piece in variant.pieces) SheetPolygon.transform([piece], 0, p.x, p.y)[0]]);
 }

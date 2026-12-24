@@ -82,44 +82,42 @@ class InsertAnchorCadReview {
     var faces = planarBoundary(steel);
     for (other in others) {
       var spec = other.part.insertSpec();
-      switch spec.anchorage {
-        case Bolted(_, anchors):
-          for (anchor in anchors) {
-            var hole = spec.holes.filter(hole -> hole.id == anchor.holeId)[0];
-            var frame = F.compose(other.pose,
-              materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor));
-            var screw = anchor.screw, axis = F.transformVector(frame, 0, 0, 1);
-            var origin = F.transformPoint(frame, 0, 0, 0),
-              flange = F.transformPoint(frame,
-                0,
-                0,
-                -screw.flangeThicknessMm);
-            var distance = materia.casting.InsertAnchorage.InsertAnchorScreen.inside(origin,
-              faces) ? 0.0 : Math.POSITIVE_INFINITY;
-            for (face in faces) {
-              distance = Math.min(distance,
-                materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(origin,
-                axis,
-                screw.thread.majorDiameter / 2,
-                screw.lengthMm,
-                face));
-              distance = Math.min(distance,
-                materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(flange,
-                axis,
-                screw.flangeDiameterMm / 2,
-                screw.flangeThicknessMm,
-                face));
-              distance = Math.min(distance,
-                materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(frame,
-                screw.headAcrossFlatsMm,
-                -screw.headHeightMm,
-                -screw.flangeThicknessMm,
-                face));
-            }
-            if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
-              + candidate.id + " / " + other.id + "/" + anchor.id;
+      if (spec.anchorage is Bolted(_, anchors)) {
+        for (anchor in anchors) {
+          var hole = spec.holes.filter(hole -> hole.id == anchor.holeId)[0];
+          var frame = F.compose(other.pose,
+            materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor));
+          var screw = anchor.screw, axis = F.transformVector(frame, 0, 0, 1);
+          var origin = F.transformPoint(frame, 0, 0, 0),
+            flange = F.transformPoint(frame,
+              0,
+              0,
+              -screw.flangeThicknessMm);
+          var distance = materia.casting.InsertAnchorage.InsertAnchorScreen.inside(origin,
+            faces) ? 0.0 : Math.POSITIVE_INFINITY;
+          for (face in faces) {
+            distance = Math.min(distance,
+              materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(origin,
+              axis,
+              screw.thread.majorDiameter / 2,
+              screw.lengthMm,
+              face));
+            distance = Math.min(distance,
+              materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(flange,
+              axis,
+              screw.flangeDiameterMm / 2,
+              screw.flangeThicknessMm,
+              face));
+            distance = Math.min(distance,
+              materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(frame,
+              screw.headAcrossFlatsMm,
+              -screw.headHeightMm,
+              -screw.flangeThicknessMm,
+              face));
           }
-        case Undeclared, CatalogueRetention:
+          if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
+            + candidate.id + " / " + other.id + "/" + anchor.id;
+        }
       }
     }
     var steelBounds = machinekit.assembly.PosedParts.boxOf(steel);
@@ -248,73 +246,71 @@ class InsertAnchorCadReview {
         input.features)) if (recesses.indexOf(cavity.featureId) < 0) cuts.push(own(CastingCavityCad.part(cavity)));
       var bulk = own(body.subtractAll(cuts));
       var resin = own(ToolingSourceCasting.fromInput(input).geometry());
-      for (insert in input.inserts) switch insert.anchorage {
-        case Undeclared, CatalogueRetention:
-        case Bolted(rules, anchors):
-          var capacityGeometry:Array<{anchorId:String, bearingAreaMm2:Float, embedmentMm:Float}> = [];
-          var spec:materia.casting.InsertSpec = {
-            body: insert.body,
-            holes: insert.holes,
-            origin: insert.origin,
-            anchorage: insert.anchorage,
-            interfaces: insert.interfaces
-          };
-          var exterior = own(PosedParts.moved(own(machinekit.structural.InsertBodies.part(insert.body)), insert.pose));
-          var hardware = InsertAnchorHardware.components(spec);
-          for (anchor in anchors) {
-            var metal:Array<Part> = [], bolt:Null<Part> = null;
-            var bearingPose = F.identity();
-            for (component in hardware) if (component.anchorId == anchor.id) {
-              var pose = F.compose(insert.pose, component.pose);
-              var placed = own(PosedParts.moved(own(component.part.geometry()), pose));
-              metal.push(placed);
-              if (component.kind == InsertAnchorComponentKind.Bolt) {
-                bolt = placed;
-                bearingPose = F.compose(insert.pose,
-                  C.bearingFrame(spec.holes.filter(h -> h.id == anchor.holeId)[0], anchor));
-              }
+      for (insert in input.inserts) if (insert.anchorage is Bolted(rules, anchors)) {
+        var capacityGeometry:Array<{anchorId:String, bearingAreaMm2:Float, embedmentMm:Float}> = [];
+        var spec:materia.casting.InsertSpec = {
+          body: insert.body,
+          holes: insert.holes,
+          origin: insert.origin,
+          anchorage: insert.anchorage,
+          interfaces: insert.interfaces
+        };
+        var exterior = own(PosedParts.moved(own(machinekit.structural.InsertBodies.part(insert.body)), insert.pose));
+        var hardware = InsertAnchorHardware.components(spec);
+        for (anchor in anchors) {
+          var metal:Array<Part> = [], bolt:Null<Part> = null;
+          var bearingPose = F.identity();
+          for (component in hardware) if (component.anchorId == anchor.id) {
+            var pose = F.compose(insert.pose, component.pose);
+            var placed = own(PosedParts.moved(own(component.part.geometry()), pose));
+            metal.push(placed);
+            if (component.kind == InsertAnchorComponentKind.Bolt) {
+              bolt = placed;
+              bearingPose = F.compose(insert.pose,
+                C.bearingFrame(spec.holes.filter(h -> h.id == anchor.holeId)[0], anchor));
             }
-            var exposed = own(own(Part.fuseAll(metal)).subtractAll([exterior]));
-            var outside = own(exposed.subtractAll([bulk]));
-            var contained = outside.volume() <= 1e-6, cover = contained ? boundaryDistance(exposed, bulk) : 0.0;
-            result.push(check(insert.id,
-              anchor.id,
-              "cover",
-              contained && cover + 1e-7 >= rules.minimumCoverMm,
-              contained ? "Minimum exposed-casting boundary cover " + cover + " mm; requires " + rules.minimumCoverMm
-              + " mm."
-              : "Anchor hardware outside its steel insert extends into a source cavity or outside the casting."));
-            if (bolt == null) throw "Missing source flange anchor: " + insert.id + "/" + anchor.id;
-            var placedBolt:Part = bolt;
-            var point = F.transformPoint(bearingPose, 0, 0, 0);
-            var normal = F.transformVector(bearingPose, 0, 0, 1);
-            var embedment = axialEmbedment(point, normal, bulk);
-            result.push(check(insert.id,
-              anchor.id,
-              "embedment",
-              embedment + 1e-7 >= rules.minimumEmbedmentMm,
-              "Axial depth from flange bearing plane to the exposed casting boundary toward the loaded insert face "
-              + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."));
-            var origin = cadkit.Geometry.vec3(point.x, point.y, point.z);
-            var direction = cadkit.Geometry.vec3(normal.x, normal.y, normal.z);
-            var face = ownShape(placedBolt.shape.section(origin, direction));
-            var resinFace = ownShape(resin.shape.section(origin, direction));
-            var contact = ownShape(face.planarCommon(resinFace)), area = contact.area();
-            result.push(check(insert.id,
-              anchor.id,
-              "bearing-area",
-              area + 1e-7 >= rules.minimumBearingAreaMm2,
-              "Actual flange face bearing on nominal source resin "
-              + area + " mm2; requires " + rules.minimumBearingAreaMm2
-              + " mm2. Tooling interference and physical capacity are not qualified by this source-only check."));
-            capacityGeometry.push({anchorId: anchor.id, bearingAreaMm2: area, embedmentMm: embedment});
           }
-          result = result.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.materialChecks(insert,
-            capacityGeometry,
-            bearingStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix bearing strength")
-            : materia.casting.CastingInput.Known(bearingStrengthMPa),
-            tensileStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix tensile strength")
-            : materia.casting.CastingInput.Known(tensileStrengthMPa)));
+          var exposed = own(own(Part.fuseAll(metal)).subtractAll([exterior]));
+          var outside = own(exposed.subtractAll([bulk]));
+          var contained = outside.volume() <= 1e-6, cover = contained ? boundaryDistance(exposed, bulk) : 0.0;
+          result.push(check(insert.id,
+            anchor.id,
+            "cover",
+            contained && cover + 1e-7 >= rules.minimumCoverMm,
+            contained ? "Minimum exposed-casting boundary cover " + cover + " mm; requires " + rules.minimumCoverMm
+            + " mm."
+            : "Anchor hardware outside its steel insert extends into a source cavity or outside the casting."));
+          if (bolt == null) throw "Missing source flange anchor: " + insert.id + "/" + anchor.id;
+          var placedBolt:Part = bolt;
+          var point = F.transformPoint(bearingPose, 0, 0, 0);
+          var normal = F.transformVector(bearingPose, 0, 0, 1);
+          var embedment = axialEmbedment(point, normal, bulk);
+          result.push(check(insert.id,
+            anchor.id,
+            "embedment",
+            embedment + 1e-7 >= rules.minimumEmbedmentMm,
+            "Axial depth from flange bearing plane to the exposed casting boundary toward the loaded insert face "
+            + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."));
+          var origin = cadkit.Geometry.vec3(point.x, point.y, point.z);
+          var direction = cadkit.Geometry.vec3(normal.x, normal.y, normal.z);
+          var face = ownShape(placedBolt.shape.section(origin, direction));
+          var resinFace = ownShape(resin.shape.section(origin, direction));
+          var contact = ownShape(face.planarCommon(resinFace)), area = contact.area();
+          result.push(check(insert.id,
+            anchor.id,
+            "bearing-area",
+            area + 1e-7 >= rules.minimumBearingAreaMm2,
+            "Actual flange face bearing on nominal source resin "
+            + area + " mm2; requires " + rules.minimumBearingAreaMm2
+            + " mm2. Tooling interference and physical capacity are not qualified by this source-only check."));
+          capacityGeometry.push({anchorId: anchor.id, bearingAreaMm2: area, embedmentMm: embedment});
+        }
+        result = result.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.materialChecks(insert,
+          capacityGeometry,
+          bearingStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix bearing strength")
+          : materia.casting.CastingInput.Known(bearingStrengthMPa),
+          tensileStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix tensile strength")
+          : materia.casting.CastingInput.Known(tensileStrengthMPa)));
       }
     }
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));

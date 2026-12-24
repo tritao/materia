@@ -39,7 +39,7 @@ class Details {
           minimum = Threads.extent(face).minimum;
       }
     }
-    var attributes = shape.faceAttributes();
+    var attributes = shape.faceAttributes().copy();
     attributes.push(ThreadedFace.decoration(name, detail, minimum, 1, null));
     var copy = shape.cloneShape();
     copy.setThreadedFaces(attributes);
@@ -55,12 +55,10 @@ class Details {
       var index = Threads.namedIndex(shape, attribute.faceName);
       var face = shape.subshape(CadKit.ShapeKind.Face, index);
       try {
-        switch detail {
-          case Display(spec):
-            result.push(displayData(face, attribute.faceName, index, spec));
-            face.close();
-            continue;
-          case _:
+        if (detail is Display(spec)) {
+          result.push(displayData(face, attribute.faceName, index, spec));
+          face.close();
+          continue;
         }
         var span = Threads.extent(face), axis = face.faceAxis();
         var direction = Vector.fromNative(axis.get_direction());

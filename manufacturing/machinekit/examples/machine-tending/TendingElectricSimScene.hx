@@ -20,9 +20,10 @@ class TendingElectricSimScene {
   public final jawOriginMm:Map<String, Float> = [];
   public final jawFrameChecks:Int;
   public function jawTarget(side:String,
-      openingMm:Float):Float return (openingMm - (cast jawOriginMm.get(side):Float)) * 0.001;
+      openingMm:Float):Float return (openingMm - jawOrigin(side)) * 0.001;
   public function jawOpeningMm(side:String,
-      runtimeM:Float):Float return runtimeM * 1000 + (cast jawOriginMm.get(side):Float);
+      runtimeM:Float):Float return runtimeM * 1000 + jawOrigin(side);
+  function jawOrigin(side:String):Float return jawOriginMm.get(side) ?? throw 'Unknown jaw "$side"';
   public final jawLinks:Map<String, Array<Int>> = [];
   public final graspFrames:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
   public final graspManipulator:robotkit.manipulation.Manipulator;
@@ -159,7 +160,7 @@ class TendingElectricSimScene {
           || id == "adapter" ? 2700 : id.indexOf("jaw-") >= 0 ? 7800 : 1100) * 1e-9;
       });
     for (link in tool.model.links) for (shape in link.collisionShapes) if (inflation.exists(shape.name))
-      shape.inflation = ((cast inflation.get(shape.name):Float) + 0.151) * 0.001;
+      shape.inflation = (inflation.get(shape.name) + 0.151) * 0.001;
     // The bridge rebases every joint around the CAD default, not around zero.
     var kinematic = robotkit.kinematics.RobotKinematics.compile(tool.model);
     var state = new kinematicskit.KinematicState(kinematic),
@@ -216,24 +217,26 @@ class TendingElectricSimScene {
     }
     var model = arm.model, linkMap:Map<String, Link> = [];
     for (link in tool.model.links) {
-      var copy = new Link("electric/" + link.name);
-      copy.mass = link.mass;
-      copy.centerOfMass = link.centerOfMass.copy();
-      copy.inertiaTensor = link.inertiaTensor.copy();
-      copy.collisionShapes = link.collisionShapes.copy();
+      var copy = new Link("electric/" + link.name) {
+        mass = link.mass,
+        centerOfMass = link.centerOfMass.copy(),
+        inertiaTensor = link.inertiaTensor.copy(),
+        collisionShapes = link.collisionShapes.copy()
+      };
       linkMap.set(link.id, copy);
       model.addLink(copy);
     }
     for (j in tool.model.joints) {
       var parent = linkMap.get(j.parent.id), child = linkMap.get(j.child.id);
       if (parent == null || child == null) throw 'Missing copied tool link for joint ${j.name}';
-      var copy = new Joint("electric/" + j.name, j.type, parent, child);
-      copy.limits = j.limits.copy();
-      copy.parentFramePosition = j.parentFramePosition.copy();
-      copy.parentFrameRotation = j.parentFrameRotation.copy();
-      copy.childFramePosition = j.childFramePosition.copy();
-      copy.childFrameRotation = j.childFrameRotation.copy();
-      copy.axis = j.axis.copy();
+      var copy = new Joint("electric/" + j.name, j.type, parent, child) {
+        limits = j.limits.copy(),
+        parentFramePosition = j.parentFramePosition.copy(),
+        parentFrameRotation = j.parentFrameRotation.copy(),
+        childFramePosition = j.childFramePosition.copy(),
+        childFrameRotation = j.childFrameRotation.copy(),
+        axis = j.axis.copy()
+      };
       model.addJoint(copy);
     }
     for (c in tool.model.couplings) model.addCoupling(new JointCoupling("electric/" + c.id,

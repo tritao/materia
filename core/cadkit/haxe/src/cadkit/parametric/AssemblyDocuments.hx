@@ -13,6 +13,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -220,7 +221,7 @@ class AssemblyDocuments {
         var includeFolder = readOrNull(element, "includeFolder");
         var selectionKinds:Null<Array<String>> = null;
         if (kinds != null) {
-          var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
+          var parsedKinds = JsonText.parse(kinds, "selectionKinds").asList();
           if (parsedKinds == null) throw "expected selectionKinds array";
           selectionKinds = [for (entry in parsedKinds) {
             var text = entry.asText();
@@ -263,7 +264,7 @@ class AssemblyDocuments {
       var limits:AssemblyJointLimits = readLimits(relationship);
       var tolerance = relationship.property(PREFIX + "closureTolerance");
       var driven = relationship.property(PREFIX + "driven");
-      var drivenFlag:Null<Bool> = driven != null && (cast driven.value:Bool) ? true : null;
+      var drivenFlag:Null<Bool> = driven != null && cast(driven.value, Bool) ? true : null;
       var joint:KinematicJoint = {
         id: readRelationship(relationship, "id"),
         type: readRelationship(relationship, "type"),
@@ -275,7 +276,7 @@ class AssemblyDocuments {
         axis: axis,
         limits: limits,
         defaultValue: number(relationship, "defaultValue"),
-        closureTolerance: tolerance != null ? (cast tolerance.value: Float) : null,
+        closureTolerance: tolerance != null ? cast(tolerance.value, Float) : null,
         driven: drivenFlag
       };
       scope.joints.push(joint);
@@ -561,7 +562,7 @@ class AssemblyDocuments {
 
   static function optionalNumber(relationship:Relationship, name:String):Null<Float> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : (cast property.value:Float);
+    return property == null ? null : cast(property.value, Float);
   }
 
   static function readAxis(relationship:Relationship):AssemblyVector {
@@ -648,12 +649,12 @@ class AssemblyDocuments {
   static function integer(element:Element, name:String):Int {
     var property = element.property(PREFIX + name);
     if (property == null) throw 'Missing assembly integer property "$name"';
-    return (cast property.value:Int);
+    return cast(property.value, Int);
   }
 
   static function number(relationship:Relationship, name:String):Float {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Missing assembly numeric property "$name"';
-    return (cast property.value:Float);
+    return cast(property.value, Float);
   }
 }

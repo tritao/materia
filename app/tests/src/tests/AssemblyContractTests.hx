@@ -1,13 +1,13 @@
 package tests;
 
-import app.HxdDocumentSession;
+import app.HxonDocumentSession;
 import app.ProjectDocumentSession;
 import app.RecipeProject;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
-import materia.hxd.AssemblyContract;
-import materia.hxd.AssemblyContract.AssemblyContractKind;
-import materia.hxd.AssemblyHxd;
+import materia.hxon.AssemblyContract;
+import materia.hxon.AssemblyContract.AssemblyContractKind;
+import materia.hxon.AssemblyHxon;
 import std.document.Document;
 import std.fs.Files;
 
@@ -78,16 +78,16 @@ class AssemblyContractTests {
   static function structuralEditor(bracket:String, motor:String):Void {
     final explicit = bracket.replace("version = 13", 'contract = "projectkit.structure" // chosen\n  version = 13');
     for (source in [bracket, explicit]) {
-      final session = HxdDocumentSession.openSource(source, "frame.assembly.hxd").unwrap();
+      final session = HxonDocumentSession.openSource(source, "frame.assembly.hxon").unwrap();
       defer session.dispose();
       check(session.source == source && !session.dirty, "Structural open changed comments, formulas or IDs");
-      check(AssemblyHxd.parse(source).unwrap().source == source, "Structural roundtrip");
+      check(AssemblyHxon.parse(source).unwrap().source == source, "Structural roundtrip");
     }
-    switch HxdDocumentSession.openSource(motor, "motor.assembly.hxd") {
+    switch HxonDocumentSession.openSource(motor, "motor.assembly.hxon") {
       case Ok(_): throw new Exception("The structural editor compiled a recipe");
       case Err(reason): check(reason.contains("recipe assembly"), reason);
     }
-    switch HxdDocumentSession.openSource('assembly "Empty" {}', "empty.assembly.hxd") {
+    switch HxonDocumentSession.openSource('assembly "Empty" {}', "empty.assembly.hxon") {
       case Ok(_): throw new Exception("The file suffix chose a compiler");
       case Err(reason): check(reason.contains("ambiguous"), reason);
     }
@@ -102,14 +102,14 @@ class AssemblyContractTests {
   static function hosts(bracket:String, motor:String, pair:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/pair.project.hxd";
-    Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
-    final path = directory + "/pair.hxd";
+    final manifest = directory + "/pair.project.hxon";
+    Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+    final path = directory + "/pair.hxon";
     final authored = pair.replace("version = 1", 'contract = "machinekit.recipe" // pinned\n  version = 1');
     Files.writeText(path, authored).unwrap();
-    Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -119,7 +119,7 @@ class AssemblyContractTests {
     check(Files.readText(path).unwrap() == authored, "No-op save changed the source");
 
     // A rejected open or reopen keeps the accepted owner, its path and the file on disk.
-    final other = directory + "/other.hxd";
+    final other = directory + "/other.hxon";
     function refused(source:String, expected:String):Void {
       Files.writeText(other, source).unwrap();
       fails(() -> session.open(other), expected);
@@ -209,11 +209,11 @@ class AssemblyContractTests {
   }
 
   public static function run():Void {
-    final bracket = Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxd");
-    final motor = Embed.text("../../../templates/motor.assembly.hxd");
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final mount = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd");
+    final bracket = Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon");
+    final motor = Embed.text("../../../templates/motor.assembly.hxon");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final mount = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     routing(bracket, motor, pair, mount);
     structuralEditor(bracket, motor);
     hosts(bracket, motor, pair, lug);

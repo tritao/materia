@@ -28,7 +28,7 @@ enum CadPartCollision {
 /** Decompositions per part, kept with the parts so a part is decomposed again only when it changes (CL-D11). */
 class CadDecompositionCache {
   final entries = new Map<String, ConvexDecomposition>();
-  public var decompositions(default, null) = 0;
+  public private(set) var decompositions = 0;
 
   public function new() {}
 
@@ -106,15 +106,13 @@ class CadCollision {
       ?decomposer:ConvexDecomposer,
       ?cache:CadDecompositionCache):Array<Int> {
     // Reject an invalid compound before adding any of its body or objects.
-    switch collision {
-      case Pieces(hulls):
-        if (hulls == null || hulls.length == 0) throw 'Part "$name" needs collision pieces';
-        for (hull in hulls) {
-          if (hull == null || hull.length < 12 || hull.length > 192 || hull.length % 3 != 0)
-            throw 'Part "$name" has an invalid collision piece';
-          for (value in hull) if (!Math.isFinite(value)) throw 'Part "$name" has a nonfinite collision piece';
-        }
-      case _:
+    if (collision is Pieces(hulls)) {
+      if (hulls == null || hulls.length == 0) throw 'Part "$name" needs collision pieces';
+      for (hull in hulls) {
+        if (hull == null || hull.length < 12 || hull.length > 192 || hull.length % 3 != 0)
+          throw 'Part "$name" has an invalid collision piece';
+        for (value in hull) if (!Math.isFinite(value)) throw 'Part "$name" has a nonfinite collision piece';
+      }
     }
     var body = description.addBody(name, group, true, AssemblyFrames.toTransform(pose, metresPerUnit));
     var at = Transform3.identity();

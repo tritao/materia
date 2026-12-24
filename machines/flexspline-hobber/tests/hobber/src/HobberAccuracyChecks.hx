@@ -41,15 +41,16 @@ class HobberAccuracyChecks {
       var d = [toolWork.x - line.x, toolWork.y - line.y, toolWork.z - line.z];
       var along0 = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
       var across = [for (i in 0...3) d[i] - along0 * u[i]];
-      var item = new AccuracyAxis();
-      item.id = a.id;
-      item.scale = a.housing.designation;
-      item.accuracyUm = a.housing.accuracy;
-      item.measuringLengthMm = a.housing.measuringLength;
-      item.abbeMm = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]);
-      item.steelLoopMm =
-        Math.abs((toolWork.x - centre.x) * u[0] + (toolWork.y - centre.y) * u[1] + (toolWork.z - centre.z) * u[2]);
-      item.castLoopMm = Math.abs(origin.x * u[0] + origin.y * u[1] + origin.z * u[2]);
+      var item = new AccuracyAxis {
+        id = a.id,
+        scale = a.housing.designation,
+        accuracyUm = a.housing.accuracy,
+        measuringLengthMm = a.housing.measuringLength,
+        abbeMm = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]),
+        steelLoopMm =
+          Math.abs((toolWork.x - centre.x) * u[0] + (toolWork.y - centre.y) * u[1] + (toolWork.z - centre.z) * u[2]),
+        castLoopMm = Math.abs(origin.x * u[0] + origin.y * u[1] + origin.z * u[2])
+      };
       out.push(item);
     }
     return out;
@@ -94,11 +95,12 @@ class HobberAccuracyChecks {
         if (q == "outputRepeatability") i.aRepeatArcsec = e.error.bound;
       } else if ((part == "hob" || part.startsWith("spindle") || part == "outboard")
         && (q == "radialRunout" || q == "axialRunout" || q == "profileError")) {
-        var u = new AccuracyRunout();
-        u.part = part;
-        u.quantity = q;
-        u.micrometres = e.error.bound * 1000;
-        u.basis = '${e.error.basis}';
+        var u = new AccuracyRunout {
+          part,
+          quantity = q,
+          micrometres = e.error.bound * 1000,
+          basis = '${e.error.basis}'
+        };
         i.runouts.push(u);
       }
     }

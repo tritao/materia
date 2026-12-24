@@ -518,20 +518,23 @@ import tests.RobotWorldTestSupport.throws;
     var base = model.addLink(new Link("base", "link/base"));
     var carriage = model.addLink(new Link("carriage", "link/carriage"));
     var spindle = model.addLink(new Link("spindle", "link/spindle"));
-    var slideJoint = new Joint("slide", JointType.Prismatic, base, carriage, "joint/slide");
-    slideJoint.axis = [0.0, 0.0, 1.0];
-    slideJoint.limits = new robotkit.model.JointLimits(-1.0, 1.0, 1.0, 1000.0);
+    var slideJoint = new Joint("slide", JointType.Prismatic, base, carriage, "joint/slide") {
+      axis = [0.0, 0.0, 1.0],
+      limits = new robotkit.model.JointLimits(-1.0, 1.0, 1.0, 1000.0)
+    };
     model.addJoint(slideJoint);
-    var spindleJoint = new Joint("spindle", JointType.Continuous, base, spindle, "joint/spindle");
-    spindleJoint.axis = [0.0, 0.0, 1.0];
-    spindleJoint.limits = new robotkit.model.JointLimits(-100.0, 100.0, 10.0, 1000.0);
+    var spindleJoint = new Joint("spindle", JointType.Continuous, base, spindle, "joint/spindle") {
+      axis = [0.0, 0.0, 1.0],
+      limits = new robotkit.model.JointLimits(-100.0, 100.0, 10.0, 1000.0)
+    };
     model.addJoint(spindleJoint);
     var spindleActuator = new Actuator("spindle-drive",
       5.0,
       20.0,
-      Transmission.SimpleTransmission(spindleJoint.id, 1.0, 0.0));
-    spindleActuator.drive = new ServoDrive(2.0, 5.0, 10.0, 20.0, 0.001, 1000.0);
-    spindleActuator.processVelocity = new ProcessVelocityDrive("spindle.speed", "spindle.direction", 1.0);
+      Transmission.SimpleTransmission(spindleJoint.id, 1.0, 0.0)) {
+        drive = new ServoDrive(2.0, 5.0, 10.0, 20.0, 0.001, 1000.0),
+        processVelocity = new ProcessVelocityDrive("spindle.speed", "spindle.direction", 1.0)
+      };
     model.addActuator(spindleActuator);
 
     var closed = model.addSensor(new robotkit.model.Sensor("door-closed", "joint_switch", 0, "sensor/door-closed"));

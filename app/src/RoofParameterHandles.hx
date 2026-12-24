@@ -17,7 +17,7 @@ private typedef RoofDrag = {
 }
 
 /** Screen-space axes keep both gestures available from any camera angle. */
-class RoofParameterHandles implements ViewportParameters {
+class RoofParameterHandles implements ViewportParameters implements std.Disposable {
   final state:ArchitectureSession;
   final scene:EditorScene;
   final surface = new DrawingSurface();
@@ -32,8 +32,8 @@ class RoofParameterHandles implements ViewportParameters {
 
   function selected():Null<Roof> {
     final id = scene.selectedId;
-    if (state.draft != state.accepted || !id.startsWith("hxd:") || !scene.isVisible(id)) return null;
-    return state.plan.building.roofs.find(r -> "hxd:" + r.spec.id == id);
+    if (state.draft != state.accepted || !id.startsWith("hxon:") || !scene.isVisible(id)) return null;
+    return state.plan.building.roofs.find(r -> "hxon:" + r.spec.id == id);
   }
 
   function grips(roof:Roof, camera:PerspectiveCamera, width:Float, height:Float, display:Roof):Array<RoofGrip> {
@@ -117,7 +117,7 @@ class RoofParameterHandles implements ViewportParameters {
   }
 
   function current(active:RoofDrag):Bool {
-    final id = "hxd:" + active.id;
+    final id = "hxon:" + active.id;
     return scene.selectedId == id && scene.isVisible(id) && state.draft == state.accepted;
   }
 

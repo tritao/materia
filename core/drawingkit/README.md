@@ -15,7 +15,7 @@ Use `Viewport.paper(id, x, y, content)` to position a fragment in millimetres. I
 | [ProjectKit DrawingProjection](../projectkit/src/materia/drawing/DrawingProjection.hx) | Projects mechanical parts and computes hidden lines and thread callouts. Its output already uses model millimetres. |
 | [ProjectKit DrawingSvgExporter](../projectkit/src/materia/drawing/DrawingSvgExporter.hx) | Fits one projected mechanical part to the available page. Existing clients retain that behaviour. |
 | [BIMKit Orthographic](../bimkit/core/src/Orthographic.hx) | Resolves axis-aligned building cuts and elevations in model coordinates. |
-| [ArchKit PlanDrawing](../archkit/src/PlanDrawing.hx) and [Sheets](../archkit/src/Sheets.hx) | Resolve building IDs, floor geometry, symbols, annotations and HXD transactions. The existing Preview SVG remains an overview. |
+| [ArchKit PlanDrawing](../archkit/src/PlanDrawing.hx) and [Sheets](../archkit/src/Sheets.hx) | Resolve building IDs, floor geometry, symbols, annotations and HXON transactions. The existing Preview SVG remains an overview. |
 | [Materia drawing tools](../app/src/drawing) | Own screen coordinates, navigation, text caches and snapping. These never change the print scale. |
 | DrawingKit | Owns paper sizes, placement, fixed scale, title blocks, overlap and margin checks, and SVG output. |
 
@@ -26,10 +26,10 @@ A mechanical adapter can map ProjectKit line and callout coordinates through the
 Run from the repository root with Haxeon and, for PDF only, uv installed.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxd" "$PWD/A101.svg" f10
-haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxd" "$PWD/A201.svg" f20
-haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxd" "$PWD/A101.pdf" f10
-haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxd" "$PWD/Riverside.pdf"
+haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/A101.svg" f10
+haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/A201.svg" f20
+haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/A101.pdf" f10
+haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/Riverside.pdf"
 ```
 
 The optional host adapter embeds the ReportLab script and uses uv to render trusted DrawingKit SVGs in a private temporary directory. The destination is replaced atomically once all pages succeed. To combine existing SVG files directly, use `uv run drawingkit/tools/print_sheets.py Riverside.pdf A101.svg A201.svg`. Use actual size (100%) when printing. The 10,300 mm overall dimension on A101 measures 206 mm at 1:50 and 103 mm at 1:100. Export rejects overlapping or out-of-bounds viewports. It never shrinks the drawings to fit.

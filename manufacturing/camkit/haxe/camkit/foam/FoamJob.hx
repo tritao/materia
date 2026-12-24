@@ -149,7 +149,7 @@ class FoamJob {
       if (cursor.a.distanceTo(to.a) <= 1e-12 && cursor.b.distanceTo(to.b) <= 1e-12) return;
       var geometry = Ruled(Line(cursor.a, to.a), Line(cursor.b, to.b));
       clearance(geometry, heated);
-      pending.push(Move(kind, geometry, heated ? settings.feed : 0, 0, source));
+      pending.push(Move(kind, geometry, heated ? settings.feed : 0, heated ? settings.blend : 0, source));
       cursor = to;
     }
     var height = Math.max(safeHeight, Math.max(frame.point(current.a).z, frame.point(current.b).z));
@@ -173,7 +173,7 @@ class FoamJob {
     pending.push(Dwell(settings.warmupSeconds, source));
     move(Cut, first, true);
     for (geometry in curves) {
-      pending.push(Move(Cut, geometry, settings.feed, 0, source));
+      pending.push(Move(Cut, geometry, settings.feed, settings.blend, source));
       cursor = RuledGeometry.pointsAt(geometry, RuledGeometry.length(geometry));
     }
     move(Cut, outsideEnd, true);
@@ -247,19 +247,17 @@ class FoamJob {
     var v = [frame.v.x, frame.v.y, frame.v.z];
     for (curve in profile.segments) {
       var values = [GeometryTools.pointAt(curve, 0), GeometryTools.pointAt(curve, GeometryTools.length(curve))];
-      switch curve {
-        case Arc(c, r, start, sweep):
-          for (axis in 0...3) {
-            var phase = Math.atan2(v[axis], u[axis]);
-            var end = start + sweep;
-            var first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
-            var last = Math.floor((Math.max(start, end) - phase) / Math.PI);
-            for (i in 0...(last - first + 1)) {
-              var angle = phase + (first + i) * Math.PI;
-              values.push(new Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
-            }
+      if (curve is Arc(c, r, start, sweep)) {
+        for (axis in 0...3) {
+          var phase = Math.atan2(v[axis], u[axis]);
+          var end = start + sweep;
+          var first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
+          var last = Math.floor((Math.max(start, end) - phase) / Math.PI);
+          for (i in 0...(last - first + 1)) {
+            var angle = phase + (first + i) * Math.PI;
+            values.push(new Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
           }
-        case _:
+        }
       }
       for (point in values) {
         var world = frame.point(point);

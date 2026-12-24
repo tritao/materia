@@ -10,6 +10,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The compilation unit cache is on unless it is turned off, and no command here reads it; checks.yml has the measurements.
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"

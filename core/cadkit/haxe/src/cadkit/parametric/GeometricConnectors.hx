@@ -11,7 +11,9 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
 	What a face or edge defines for a mate, independent of how it is cut:
@@ -357,7 +359,10 @@ class GeometricConnectors {
 	*/
   public static function reframe(definition:AssemblyDefinition,
       geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)).unwrap();
+    var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     reframeScope("", copy.definitions, geometry);
     var nestedScopes = copy.assemblies;
     if (nestedScopes != null) for (nested in nestedScopes) reframeScope(nested.id, nested.definitions, geometry);
@@ -554,7 +559,7 @@ class GeometricConnectors {
   }
 
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
-    var records = std.json.Json.parse(text).unwrap().asList();
+    var records = JsonText.parse(text, "face descriptors").asList();
     if (records == null) throw "Face descriptors must be a JSON array";
     return [for (recordValue in records) {
       var record = recordValue.asObject();

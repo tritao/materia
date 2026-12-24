@@ -93,7 +93,10 @@ class Sheet {
 
   public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool) {
     this.id = id;
-    final paper = size(format).unwrap();
+    final paper = switch size(format) {
+      case Ok(dimensions): dimensions;
+      case Err(error): throw new Exception('Sheet $number: $error');
+    };
     width = portrait ? paper.h : paper.w;
     height = portrait ? paper.w : paper.h;
     final y = height - 29;

@@ -2,6 +2,7 @@ package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.CanonicalJson;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -9,10 +10,10 @@ import std.json.JsonValue;
 
 class CastingRecordCodec {
   /** Parse JSON text into plain Haxe values using `std.json.Json`. */
-  public static function parseJson(text:String):Null<Any> return fromJson(Json.parse(text).unwrap());
+  public static function parseJson(text:String):Null<Any> return fromJson(JsonText.parse(text, "casting record"));
 
   /** Parse JSON text directly into a `JsonValue`. */
-  public static function parseJsonValue(text:String):JsonValue return Json.parse(text).unwrap();
+  public static function parseJsonValue(text:String):JsonValue return JsonText.parse(text, "casting record");
 
   /** Parse JSON text directly into a `JsonObject`. */
   public static function parseJsonObject(text:String):JsonObject {
@@ -170,16 +171,16 @@ class CastingRecordCodec {
   public static function asObject(raw:Null<Any>):Null<JsonObject> {
     if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
       return null;
-    if ((raw is JsonObject)) return cast(raw, JsonObject);
-    if ((raw is JsonValue)) return (cast raw:JsonValue).asObject();
+    if (raw is JsonObject) return raw;
+    if ((raw is JsonValue)) return raw.asObject();
     return CanonicalJson.toJsonValue(raw).asObject();
   }
 
   public static function asList(raw:Null<Any>):Null<Array<Any>> {
     if (raw == null) return null;
-    if ((raw is Array)) return (cast raw:Array<Any>);
+    if ((raw is Array)) return cast(raw, Array<Any>);
     if ((raw is JsonValue)) {
-      var list = (cast raw:JsonValue).asList();
+      var list = raw.asList();
       return list == null ? null : [for (item in list)(item:Any)];
     }
     return null;

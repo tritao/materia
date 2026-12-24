@@ -12,7 +12,7 @@ function underside(plan:Plan, id:String):Float {
 }
 
 @:test function layeredRoomCeiling():Void {
-  final source = Embed.text("../../examples/suspended-ceiling.hxd");
+  final source = Embed.text("../../examples/suspended-ceiling.hxon");
   final plan = Plan.load(source).unwrap();
   Expect.equal(underside(plan, "a1"), 2590.0);
   final cut = new Orthographic(plan.building, Cut(true, 1000));
@@ -39,7 +39,7 @@ function underside(plan:Plan, id:String):Float {
 }
 
 @:test function roomCeilingCopies():Void {
-  final plan = Plan.load(Embed.text("../../examples/suspended-ceiling.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/suspended-ceiling.hxon")).unwrap();
   final copy = Authoring.storey(plan, "10", true).unwrap();
   Expect.equal(AssemblyEdit.users(copy, "e2"), 2);
   Expect.equal(underside(copy, copy.levels[1].spaces[0].id), copy.levels[1].elevation + 2590.0);
@@ -49,7 +49,7 @@ function underside(plan:Plan, id:String):Float {
 }
 
 @:test function angledCeiling():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-floor.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-floor.hxon")).unwrap();
   final next = AssemblyEdit.assignFinish(plan, "a1", "e8", true).unwrap();
   final room = next.levels[0].polygons[0];
   final totals = new QuantitySchedule(next.building).summarize(new QuantityQuery(category: Ceilings));
@@ -58,7 +58,7 @@ function underside(plan:Plan, id:String):Float {
 }
 
 @:test function ceilingAndFrame():Void {
-  final framed = Embed.text("../../examples/suspended-ceiling.hxd").replace('level "Ground" #10 {',
+  final framed = Embed.text("../../examples/suspended-ceiling.hxon").replace('level "Ground" #10 {',
     'level "Ground" #10 { ceiling "Frame" #c1 { source = "a1" elevation = 2800mm }');
   Expect.that(Plan.load(framed).isOk());
   Expect.that(Plan.load(framed.replace("2800mm", "2600mm")).isErr());

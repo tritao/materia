@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Geometric stand-in follows its authored wall through the stroke, without exempting contact bodies. */

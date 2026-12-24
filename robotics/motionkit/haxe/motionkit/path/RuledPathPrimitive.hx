@@ -12,4 +12,9 @@ interface RuledPathPrimitive extends PosePrimitive {
   function stationSecondAt(distance:Float):Array<Float>;
   /** Both station trajectories are straight, including a stationary side. */
   function stationsLinear():Bool;
+  /**
+   * Continuous bound on how far either station of a quintic is from this primitive on [from,to], metres. Controls are
+   * six rows of six Bernstein ordinates, in the order of the coordinates. Infinity means no proof.
+   */
+  function stationErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float;
 }

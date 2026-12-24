@@ -6,19 +6,39 @@ import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import std.Observable;
+
+/** Says beside a field, or an action, what is wrong. */
+private class Problem implements View {
+  final message:String;
+
+  public function new(message:String) this.message = message;
+
+  public function build(context:BuildContext):ViewRoot
+    return new Text(message, null, context.theme.tokens.danger,
+      TextStyleOverride.paragraph(TextWrap.Word)).build(context);
+}
 
 /** A material can be edited globally or chosen for a specific assembly layer. */
 class MaterialPanel implements Observable {
@@ -34,78 +54,123 @@ class MaterialPanel implements Observable {
     final item = builtins.find(m -> m.id == id);
     return item == null ? "" : item.name;
   }
-  var base:Null<Plan>;
+
+  /**
+   * The open form. It outlives other edits of the building, Undo, and the panel being closed or replaced, so that only
+   * Save, Cancel and an answered question end it.
+   */
+  var form = false;
   var editing = "";
   var name = "";
   var color = "";
   var density = "";
+  /** The values the form opened with. */
+  var given:Array<String> = [];
+  /** Save was tried, so empty fields are reported too. */
+  var tried = false;
+  /** What to do once the user agrees to lose the form's changes; non-null while the panel asks. */
+  var leaving:Null<Void->Void> = null;
 
   public function new() {}
 
   public function show(layer:String, material:String, fromCatalog:Bool = false):Void {
     open = true;
-    base = null;
-    target = layer;
-    selected = material;
-    catalog = fromCatalog;
-    search = "";
+    leave(() -> {
+      target = layer;
+      selected = material;
+      catalog = fromCatalog;
+      search = "";
+    });
   }
 
-  function start(plan:Plan, id:String, label:String, hex:String, value:String):Void {
-    base = plan;
+  /** Whether the open form has changes that are not saved. */
+  public function unsaved():Bool return form && [name, color, density].join("\n") != given.join("\n");
+
+  /** Ends the form and goes on with `next`, asking first when that loses changes. */
+  function leave(next:Void->Void):Void {
+    if (unsaved()) {
+      leaving = next;
+      return;
+    }
+    close();
+    next();
+  }
+
+  function close():Void {
+    form = false;
+    tried = false;
+    leaving = null;
+  }
+
+  function start(id:String, label:String, hex:String, value:String):Void {
+    close();
+    form = true;
     editing = id;
     name = label;
     color = hex;
     density = value;
+    given = [label, hex, value];
   }
 
-  function save(editor:ArchitectureSession):Void {
-    if (editor.plan != base) return;
-    final value = density.trim();
+  function nameProblem():Null<String> return name.trim() == "" ? "Enter a material name." : null;
+
+  function colorProblem():Null<String> return switch MaterialLibrary.rgb(color.trim()) {
+    case Ok(_): null;
+    case Err(problem): problem + ".";
+  };
+
+  /** The typed density in kg/m³, or null when it is not a positive decimal number. */
+  function typedDensity():Null<Float> {
+    final value = density.trim().replace(",", ".");
+    if (value == "") return null;
     var dots = 0;
     for (i in 0...value.length) {
       final ch = value.charAt(i);
       if (ch == ".") dots++;
-      if (dots > 1 || "0123456789.".indexOf(ch) < 0) {
-        editor.create(Err("Enter a decimal density in kg/m³"));
-        return;
-      }
+      if (dots > 1 || "0123456789.".indexOf(ch) < 0) return null;
     }
-    if (!editor.create(MaterialLibrary.save(editor.plan, editing, name, color.trim(),
-      Float.parse(value).unwrapOr(Math.NaN)))) return;
-    if (editing == "") {
+    final result = Float.parse(value).unwrapOr(Math.NaN);
+    return Math.isFinite(result) && result > 0 ? result : null;
+  }
+
+  function save(editor:ArchitectureSession):Void {
+    tried = true;
+    leaving = null;
+    final kg = typedDensity();
+    if (kg == null || nameProblem() != null || colorProblem() != null) return;
+    // Undo can have removed the material since the form opened: saving then adds it again.
+    final id = exists(editor.plan, editing) ? editing : "";
+    if (!editor.create(MaterialLibrary.save(editor.plan, id, name, color.trim(), kg))) return;
+    if (id == "") {
       catalog = false;
       final items = editor.plan.binding.value.material;
       selected = items[items.length - 1].header.id ?? "";
     }
-    base = null;
+    close();
   }
 
-  static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(30);
+  static function exists(plan:Plan, id:String):Bool
+    return id != "" && plan.binding.value.material.exists(m -> m.header.id == id);
+
+  /** Fills a narrow dock and stops growing in a wide one. */
+  static function field():LayoutStyle {
+    final style = new LayoutStyle {width = LayoutAxis.grow(0, 320), height = LayoutAxis.fixed(30)};
     return style;
   }
 
   public function build(editor:ArchitectureSession):View {
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 8;
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 8};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function swatch(hex:String):Void {
-      switch MaterialLibrary.rgb(hex) {
-        case Ok(rgb):
-          final paint = field(255);
-          paint.background = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
-          rows.push(new Keyed("swatch", new Row([], paint)));
-        case Err(_):
+      if (MaterialLibrary.rgb(hex) is Ok(rgb)) {
+        final paint = field();
+        paint.background = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
+        rows.push(new Keyed("swatch", new Row([], paint)));
       }
     }
     final items = plan.binding.value.material;
@@ -116,35 +181,56 @@ class MaterialPanel implements Observable {
     final shared = matches.length == 0 ? null : (matches.find(m -> m.id == selected) ?? matches[0]);
     final id = shared != null ? shared.id : item == null ? "" : (item.header.id ?? "");
     final pending = editor.draft != editor.accepted;
-    row("top", [new Keyed("back", new Button("Assemblies", null, () -> {
-      open = false;
-      base = null;
-    })),
+    row("top", [
+      new Keyed("back", new Button("Assemblies", null, () -> leave(() -> open = false))),
       new Keyed("new",
-      new Button("New material", null, () -> start(plan, "", "", "#", ""), !pending && base != plan))]);
-    if (!pending && base != plan) {
+        new Button("New material", null, () -> start("", "", "#", ""), !pending && !form))
+    ]);
+    if (!pending && !form) {
       row("source", [new Keyed("local", new Button("Project", null, () -> catalog = false, catalog)),
         new Keyed("catalog", new Button("Shared catalog", null, () -> {
           catalog = true;
           search = "";
         }, !catalog))]);
-      if (catalog) rows.push(new Keyed("search", new TextField(search, s -> search = s, field(255),
+      if (catalog) rows.push(new Keyed("search", new TextField(search, s -> search = s, field(),
         "Search catalog", placeholder: "Search name, ID or specification")));
     }
-    if (pending) text("pending", "Apply or revert the HXD draft first.");
-    else if (base == plan) {
+    final asked = leaving;
+    if (form && asked != null) {
+      text("leave", 'Discard the unsaved changes to ${name.trim() == "" ? "this material" : name.trim()}?');
+      row("leave-actions",
+        [new Keyed("keep", new Button("Keep editing", null, () -> leaving = null, variant: ButtonVariant.Primary)),
+        new Keyed("discard", new Button("Discard changes", null, () -> {
+          close();
+          asked();
+        }))]);
+    }
+    if (pending) text("pending", form ? "Apply or revert the HXON draft first. The material form is kept."
+      : "Apply or revert the HXON draft first.");
+    else if (form) {
+      final missing = editing != "" && !exists(plan, editing);
+      final submit = (_:String) -> save(editor);
+      function problem(key:String, message:Null<String>, typed:Bool):Void
+        if (message != null && (tried || typed)) rows.push(new Keyed(key, new Problem(message)));
       text("heading", editing == "" ? "New material" : "Edit shared material  #" + editing);
+      if (missing) text("missing", "This material is no longer in the project. Saving adds it again.");
       text("nameLabel", "Material name");
-      rows.push(new Keyed("name", new TextField(name, s -> name = s, field(255), "Material name")));
+      rows.push(new Keyed("name", new TextField(name, s -> name = s, field(), "Material name", onSubmit: submit)));
+      problem("nameProblem", nameProblem(), given[0] != "");
       text("colorLabel", "Color · #RRGGBB");
-      rows.push(new Keyed("color", new TextField(color, s -> color = s, field(180), "Color")));
-      swatch(color);
+      rows.push(new Keyed("color", new TextField(color, s -> color = s, field(), "Color", onSubmit: submit)));
+      problem("colorProblem", colorProblem(), color != given[1]);
+      swatch(color.trim());
       text("densityLabel", "Density · kg/m³");
-      rows.push(new Keyed("density", new TextField(density, s -> density = s, field(180), "Density")));
+      rows.push(new Keyed("density", new TextField(density, s -> density = s, field(), "Density", onSubmit: submit)));
+      problem("densityProblem", typedDensity() == null ? "Enter a positive density, such as 1800." : null,
+        density != given[2]);
       row("apply", [
-        new Keyed("save", new Button(editing == "" ? "Create" : "Save", null, () -> save(editor))),
-        new Keyed("cancel", new Button("Cancel", null, () -> base = null))
+        new Keyed("save", new Button(editing == "" || missing ? "Create" : "Save", null, () -> save(editor),
+          variant: asked == null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+        new Keyed("cancel", new Button("Cancel", null, close))
       ]);
+      text("keys", "Enter saves. Escape cancels.");
     } else if (catalog && shared == null) text("empty", "No matching materials.");
     else if (!catalog && item == null) text("empty", "Create a project material or choose from the shared catalog.");
     else {
@@ -153,7 +239,7 @@ class MaterialPanel implements Observable {
       if (shared != null) {
         final options = [for (m in matches) new SelectOption<String>(m.id, m.name, m.id)];
         rows.push(new Keyed("catalogList",
-          new Select<String>(options, id, s -> selected = s, field(255), accessibilityLabel: "Catalog material")));
+          new Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Catalog material")));
         swatch("#" + std.text.Format.hex(materialkit.MaterialProperties.rgb(shared), 6));
         text("details", shared.id + " · " + shared.physical.density + " kg/m³");
         text("spec", shared.physical.spec + " · read-only");
@@ -161,17 +247,20 @@ class MaterialPanel implements Observable {
         final options = [for (m in items) new SelectOption<String>(m.header.id ?? "",
           m.header.labels[0] + "  #" + m.header.id, m.header.id ?? "")];
         rows.push(new Keyed("library",
-          new Select<String>(options, id, s -> selected = s, field(255), accessibilityLabel: "Material")));
+          new Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Material")));
         swatch(item.color);
         text("details", item.color + " · " + item.density + " kg/m³");
+        final remove = new Button("Delete", null, () -> editor.create(MaterialLibrary.remove(plan, id)), count == 0);
+        final inUse = "To delete this material, unlink it everywhere it is used first.";
         row("manage", [
           new Keyed("edit", new Button("Edit material", null,
-            () -> start(plan, id, item.header.labels[0], item.color, '${item.density}'))),
+            () -> start(id, item.header.labels[0], item.color, '${item.density}'))),
           new Keyed("delete",
-            new Button("Delete", null, () -> editor.create(MaterialLibrary.remove(plan, id)), count == 0))
+            count == 0 ? remove : new Tooltip(remove, new Text(inUse), placement: TooltipPlacement.Below))
         ]);
+        if (count > 0) text("inUse", inUse);
       }
-      text("uses", "Used by " + count + (count == 1 ? " layer" : " layers"));
+      text("uses", "Used in " + count + (count == 1 ? " place" : " places"));
       if (target == "") text("help", "Choose Material on an assembly layer to link it here.");
       for (a in plan.binding.value.assembly) for (part in a.layer) {
         final linked = part.material != "" && MaterialLibrary.reference(plan, part.material).key() == reference;
@@ -189,9 +278,14 @@ class MaterialPanel implements Observable {
       }
     }
     if (editor.message != "") text("status", editor.message);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
-    return new ScrollView(new Column(rows, stack), viewport);
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+      if (!form || event.defaultPrevented || event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      // A second Escape answers the question the safe way.
+      if (leaving != null) leaving = null;
+      else leave(() -> {});
+    }).modify(new ScrollView(new Column(rows, stack), viewport));
   }
 }

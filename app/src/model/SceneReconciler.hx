@@ -55,8 +55,8 @@ import nativekit.scene.Transaction;
     }
     var prepared = new PreparedSceneEdit(owner.scene.beginTransaction(),
       [],
-      owner.bridge.copyEntries(),
-      owner.bridge.copyNodeEntries(),
+      owner.bridge.entries().copy(),
+      owner.bridge.nodeIndex().copy(),
       owner.cadSessions.copy());
     var committedChanges:Null<ChangeSet> = null;
     for (id in staleFaceHoverIds) {
@@ -255,10 +255,14 @@ import nativekit.scene.Transaction;
       for (item in owner.objects) if (!retained.exists(item.id)) {
         var runtime = owner.bridge.runtime(item.id);
         if (runtime == null) throw "Missing runtime scene node: " + item.id;
-        // Runtime part nodes are children the scene does not destroy with their parent.
+        // The scene refuses to destroy a node with live children, so everything under this one goes too.
         for (part in owner.runtimePartNodes(item.id)) {
           prepared.transaction.destroyNode(part);
           prepared.nodeEntries.remove(SceneBridge.nodeKey(part));
+        }
+        for (node in owner.workerVisualNodes(item.id)) {
+          prepared.transaction.destroyNode(node);
+          prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
         }
         for (node in owner.presentation.threads.nodesFor(item.id)) {
           prepared.transaction.destroyNode(node);
@@ -317,7 +321,9 @@ import nativekit.scene.Transaction;
         }
       }
     }
-    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {}
+    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {
+      // The face belonged to an object this scene no longer has, so there is nothing to clear.
+    }
     prepared.retire();
     var nextSelected = owner.object(selection);
     var propertySchemaChanged = previousSelectedId != selection

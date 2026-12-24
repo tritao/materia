@@ -17,6 +17,7 @@ import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.RuledWirePrimitive;
+import toolpathkit.motion.WireCornerBlender;
 import toolpathkit.setup.WireFrame;
 
 class WirePathTests {
@@ -104,7 +105,7 @@ class WirePathTests {
     // final second-face check from geometric-planner validation.
     var copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var declared = new PosePath("wire", [new ShiftedStation(line)]), duration = plan.durationSeconds;
-    var pending = new motionkit.robot.ProgramCompiler.PendingMotion(0, plan.copyStartPositions(),
+    var pending = new motionkit.robot.ProgramCompiler.PendingMotion(0, plan.startPositions(),
       plan.evaluate(duration).positions, copied, [], declared, [0.0, 1.0], [0.0, duration], null, 0, [0.0, 1.0],
       [0.0, 1.0], [0.0, duration]);
     var certification = new motionkit.robot.PlanCertification({solver: kinematics,
@@ -209,7 +210,115 @@ class WirePathTests {
     var angular = motionkit.robot.ToolFreedom.requiredAngular(pose, numeric.angular, FreeAboutTool);
     for (i in 0...3) near(analytic.angular[i], angular[i], "spatial wire-direction derivative", 2e-7);
     rapidStations();
+    roundedCorners();
     return checks;
+  }
+
+  /** A faceted tapered curve: both stations turn, by different amounts and at different speeds. */
+  static function facets(count:Int):Array<RuledWirePrimitive> {
+    function at(i:Int, radius:Float, y:Float):Vec3 {
+      var angle = Math.PI / 2 * i / count;
+      return p(radius * Math.sin(angle), radius * (1 - Math.cos(angle)), y);
+    }
+    return [
+      for (i in 0...count)
+        primitive(Ruled(Line(at(i, 0.1, 0.25), at(i + 1, 0.1, 0.25)), Line(at(i, 0.06, 0.75), at(i + 1, 0.06, 0.75))))
+    ];
+  }
+
+  static function wirePath(primitives:Array<RuledPathPrimitive>):PosePath
+    return new PosePath("wire", [for (primitive in primitives) primitive]);
+
+  static function roundedCorners():Void {
+    var tolerance = 0.00005, maxTurn = Math.PI * 5 / 6, moves = facets(24);
+    var sharp = wirePath([for (move in moves) move]);
+    check(PathSampler.timingSections(sharp).length == 24, "an unrounded facet stops the wire at each end");
+    var rounded = WireCornerBlender.round(moves, [for (_ in 1...24) tolerance], maxTurn);
+    check(rounded.stops.length == 0, "every facet corner is rounded");
+    var path = wirePath(rounded.primitives);
+    check(PathSampler.timingSections(path).length == 1, "the wire passes every rounded facet without a stop");
+    near(path.length(), sharp.length(), "rounding keeps distance along the moves", 1e-12);
+    var worst = 0.0, blends = 0;
+    for (index in 0...rounded.primitives.length) {
+      var piece = rounded.primitives[index], from = path.startOf(index), length = piece.length();
+      if (!piece.stationsLinear()) blends++;
+      for (i in 0...21) {
+        var s = length * (i / 20), wanted = stationsAt(moves, from + s), found = piece.stationCoordinatesAt(s);
+        worst = Math.max(worst, WireCornerBlender.faster([for (axis in 0...6) found[axis] - wanted[axis]]));
+      }
+      if (index > 0) {
+        var before = rounded.primitives[index - 1], end = before.length();
+        for (axis in 0...6) {
+          near(before.stationCoordinatesAt(end)[axis], piece.stationCoordinatesAt(0)[axis], "joins meet", 1e-12);
+          near(before.stationRatesAt(end)[axis], piece.stationRatesAt(0)[axis], "joins keep both speeds", 1e-9);
+          near(before.stationSecondAt(end)[axis], piece.stationSecondAt(0)[axis], "joins keep both accelerations",
+            1e-6);
+        }
+      }
+    }
+    check(blends == 23, "one curve for each corner");
+    check(worst > tolerance / 10 && worst <= tolerance, 'both stations stay inside the tolerance: $worst m');
+
+    // At the cost of no more than the tolerance, the wire keeps its cutting speed through every corner.
+    var compiled = compile(path, solver()), plan = compiled.blocks[0].plans[0], kinematics = solver(), slowest = 1.0;
+    var seconds = plan.durationSeconds;
+    for (i in 10...191) {
+      var a = kinematics.stationPoints(plan.evaluate(seconds * i / 200 - 1e-4).positions);
+      var b = kinematics.stationPoints(plan.evaluate(seconds * i / 200 + 1e-4).positions);
+      slowest = Math.min(slowest, WireCornerBlender.faster([for (axis in 0...6)(b[axis] - a[axis]) / 2e-4]));
+    }
+    compiled.dispose();
+    check(slowest > 0.05, 'the wire never rests on a rounded facet: slowest $slowest m/s of 0.1');
+
+    // Kerf compensation leaves micrometre moves between two halves of one corner; they are one curve.
+    var joined = [
+      primitive(Ruled(Line(p(0, 0, 0.25), p(0.05, 0, 0.25)), Line(p(0, 0, 0.75), p(0.05, 0, 0.75)))),
+      primitive(Ruled(Line(p(0.05, 0, 0.25), p(0.050003, 1e-7, 0.25)),
+        Line(p(0.05, 0, 0.75), p(0.050003, 1e-7, 0.75)))),
+      primitive(Ruled(Line(p(0.050003, 1e-7, 0.25), p(0.1, 0.004, 0.25)),
+        Line(p(0.050003, 1e-7, 0.75), p(0.1, 0.004, 0.75))))
+    ];
+    rounded = WireCornerBlender.round(joined, [tolerance, tolerance], maxTurn);
+    check(rounded.primitives.length == 3 && rounded.stops.length == 0, "a micrometre move joins its corner");
+    check(PathSampler.timingSections(wirePath(rounded.primitives)).length == 1,
+      "a joined corner does not stop");
+
+    // So do several in a row, down to nanometres and in slightly different directions, whichever of them turns.
+    var points = [
+      p(0, 0, 0),
+      p(0.007, 0, 0),
+      p(0.0070000341, 1e-9, 0),
+      p(0.0070000682, 2e-9, 0),
+      p(0.0070002725, 3e-9, 0),
+      p(0.0070005639, 1.8e-8, 0),
+      p(0.0144, 0.00037, 0)
+    ];
+    var run = [for (i in 0...points.length - 1) {
+      var a = points[i], b = points[i + 1];
+      primitive(Ruled(Line(p(a.x, a.y, 0.25), p(b.x, b.y, 0.25)), Line(p(a.x / 3, a.y, 0.75), p(b.x / 3, b.y, 0.75))));
+    }];
+    rounded = WireCornerBlender.round(run, [for (_ in 1...run.length) tolerance], maxTurn);
+    var curves = [for (piece in rounded.primitives) if (!piece.stationsLinear()) piece.length()];
+    check(curves.length == 1 && curves[0] > 0.001, 'a run of tiny moves is one wide curve: $curves');
+
+    // What a tolerance cannot round stays exact, and is reported.
+    var back = primitive(Ruled(Line(p(0.05, 0, 0.25), p(0, 0, 0.25)), Line(p(0.05, 0, 0.75), p(0, 0, 0.75))));
+    rounded = WireCornerBlender.round([joined[0], back], [tolerance], maxTurn);
+    check(rounded.primitives.length == 2 && rounded.stops.length == 1 && rounded.stops[0] == 0, "a reversal stops");
+    rounded = WireCornerBlender.round(moves, [for (_ in 1...24) 0.0], maxTurn);
+    check(rounded.primitives.length == 24 && rounded.stops.length == 0, "a zero tolerance asks for exact corners");
+    refuses(() -> WireCornerBlender.round(moves, [tolerance], maxTurn), "every corner");
+    refuses(() -> WireCornerBlender.round(moves, [for (_ in 1...24) -tolerance], maxTurn), "nonnegative");
+  }
+
+  static function stationsAt(moves:Array<RuledWirePrimitive>, distance:Float):Array<Float> {
+    var from = 0.0;
+    for (move in moves) {
+      if (distance <= from + move.length()) return move.stationCoordinatesAt(Math.min(distance - from, move.length()));
+      from += move.length();
+    }
+    var last = moves[moves.length - 1];
+    return last.stationCoordinatesAt(last.length());
   }
 
   static function rapidStations():Void {
@@ -260,6 +369,8 @@ private class ShiftedStation implements RuledPathPrimitive {
   public function stationRatesAt(distance:Float):Array<Float> return source.stationRatesAt(distance);
   public function stationSecondAt(distance:Float):Array<Float> return source.stationSecondAt(distance);
   public function stationsLinear():Bool return source.stationsLinear();
+  public function stationErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float
+    return Math.POSITIVE_INFINITY;
   public function length():Float return source.length();
   public function speedLimit():Float return source.speedLimit();
   public function orientationPolicy():OrientationPolicy return source.orientationPolicy();

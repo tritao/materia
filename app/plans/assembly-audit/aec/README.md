@@ -12,10 +12,10 @@ The [prototype](prototype/tests/src/PhysicalView.hx) projects real generator out
 
 | Source | BOM lines | Distinct parts | Instances |
 | --- | ---: | ---: | ---: |
-| [Kitchen run](../../../../aec/cabinetrykit/examples/kitchen.hxd), H and U | 4 after grouping | 4 | 24 panels |
-| [Panel break wall](../../../../aec/framingkit/examples/panel-break.hxd), steel, H and U | 1 | 13 | 31 members |
+| [Kitchen run](../../../../aec/cabinetrykit/examples/kitchen.hxon), H and U | 4 after grouping | 4 | 24 panels |
+| [Panel break wall](../../../../aec/framingkit/examples/panel-break.hxon), steel, H and U | 1 | 13 | 31 members |
 | Same wall, rivets | 2 | 2 | 60 |
-| [Two wall systems](../../../../aec/framingkit/examples/wall-systems.hxd), steel, H and U | 2 | 8 | 21 members |
+| [Two wall systems](../../../../aec/framingkit/examples/wall-systems.hxon), steel, H and U | 2 | 8 | 21 members |
 | Panelized M3, scheduled steel, U | not measured | 127 families | 836 members |
 
 `BaseCabinets.cutList` and `SteelFraming.cutList` write one row per instance. `WallSheathing.takeoff` aggregates by host and specification. Its piece counts equal the projected steel and rivet instances. A takeoff line hides machining differences, which is why 1 line covers 13 machined parts.
@@ -48,7 +48,7 @@ Board IDs use running indexes in `WallSheathing` and `WallInfill`. They are unsa
 
 | Gap | Evidence |
 | --- | --- |
-| Freestanding cabinet facing | `Space.furniture` stores a label and a rectangle. Both standard cabinets in [housing-t2](../../../../aec/framingkit/examples/housing-t2.hxd) fit their 600 × 600 mm footprint in all 4 facings. `BaseCabinets.standardParts` gives 12 cut panels with local positions only. |
+| Freestanding cabinet facing | `Space.furniture` stores a label and a rectangle. Both standard cabinets in [housing-t2](../../../../aec/framingkit/examples/housing-t2.hxon) fit their 600 × 600 mm footprint in all 4 facings. `BaseCabinets.standardParts` gives 12 cut panels with local positions only. |
 | Cabinet record | No type represents one cabinet. The prototype infers it from the ID prefix and the left side's position. |
 | Cabinet handedness | `side = "negative"` reflects the layout. A real half turn puts the left side where the generator emits the right side. |
 | Panel faces, grain and edges | Cut sizes fix the axes. Their signs are a prototype convention. |

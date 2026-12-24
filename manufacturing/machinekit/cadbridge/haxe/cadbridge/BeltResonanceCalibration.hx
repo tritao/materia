@@ -18,7 +18,13 @@ class BeltResonanceCalibration {
   public final afterFrequency:Float;
   public final rigidityFactor:Float;
   public final fitted:RobotModel;
-  public var values(get, never):Map<String, BeltCalibration>;
+  public var values:Map<String, BeltCalibration> {
+    get {
+      var result = new Map<String, BeltCalibration>();
+      for (id in updates.keys()) result.set(id, BeltCalibrations.copy(updates.get(id), joint -> joint));
+      return result;
+    }
+  }
   final updates:Map<String, BeltCalibration>;
   final original:MachineAssembly;
   final originalModel:RobotModel;
@@ -60,7 +66,7 @@ class BeltResonanceCalibration {
     for (belt in belts) {
       if (parts.exists(belt)) throw "Calibration belt group contains duplicates";
       for (member in assembly.components()) if (member.id == belt && (member.component is TimingBelt)) parts.set(belt,
-        cast(member.component, TimingBelt));
+        member.component);
       if (!parts.exists(belt)) throw 'Unknown local timing belt "$belt"';
       for (coupling in model.couplings) {
         var relation = assembly.transmissionFor(coupling.id);
@@ -155,12 +161,6 @@ class BeltResonanceCalibration {
     afterFrequency = Math.sqrt(result.stiffness / result.mass) / (2 * Math.PI);
     if (Math.abs(afterFrequency / measurement.frequencyHz - 1)
       > 1e-8) throw "Belt model does not satisfy the common-rigidity scaling assumption";
-  }
-
-  function get_values():Map<String, BeltCalibration> {
-    var result = new Map<String, BeltCalibration>();
-    for (id in updates.keys()) result.set(id, BeltCalibrations.copy(updates.get(id), joint -> joint));
-    return result;
   }
 
   /** Standalone overlay also works for source-defined printers with code-only, non-rebuildable CAD members. */

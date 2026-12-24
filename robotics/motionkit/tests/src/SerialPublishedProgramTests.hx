@@ -71,12 +71,13 @@ import std.Int64;
 
   function trial(shaped:Bool, drift:Int, overrideDuringRestart:Bool = false):Void {
     var blueprint = makeBlueprint(), model = blueprint.model, ids = ["x", "y", "z"];
-    var device = new VirtualDeviceOptions();
-    device.stepsPerUnit = [1e6, 1e6, 1e6];
-    device.baud = 2000000;
-    device.latencyNs = Int64.ofInt(2000000);
-    device.driftPpm = drift;
-    device.targetError = 1e-7;
+    var device = new VirtualDeviceOptions {
+      stepsPerUnit = [1e6, 1e6, 1e6],
+      baud = 2000000,
+      latencyNs = Int64.ofInt(2000000),
+      driftPpm = drift,
+      targetError = 1e-7
+    };
     var harness = new SimulationHarness(0.001), runtime = harness.simulation.addRobot(blueprint.runtime, null, device);
     var tick = 0;
     for (_ in 0...150) harness.step(Int64.ofInt(tick++));
@@ -220,10 +221,8 @@ import std.Int64;
       var restores = 0, terminal = 0;
       for (event in motion.firedEvents()) {
         if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
-        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) switch event.value {
-          case Digital(value):
-            if (!value) terminal++;
-          case _:
+        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) if (event.value is Digital(value)) {
+          if (!value) terminal++;
         }
       }
       check(restores == 1 && terminal == 1, "serial restart restores once and consumes the terminal event once");

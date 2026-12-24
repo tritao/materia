@@ -19,8 +19,8 @@ class FaceEndpointStock implements GearRings {
     var zs = base.axialPositions(), rs = base.radii();
     // Endpoints are used by lead metrology only. An exact inspection cross
     // already has the required radial strip; retain its original coordinates.
-    if ((base is InspectionRingStock)) {
-      var cross = cast(base, InspectionRingStock);
+    final cross = base as? InspectionRingStock;
+    if (cross != null) {
       grid = cross.stocks[1].grid;
     }
     for (r in 0...grid.radialCount) {

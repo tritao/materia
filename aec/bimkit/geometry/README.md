@@ -1,6 +1,6 @@
 # BimKit Geometry
 
-`bimkit.geometry` projects a [BimKit Core building](../core) into a [BimDocument](../README.md) with CadKit solids. It depends only on these two packages. The [standalone test](tests/src/GeometryTests.hx) creates a building directly from Haxeon and edits it without ArchKit or HXD.
+`bimkit.geometry` projects a [BimKit Core building](../core) into a [BimDocument](../README.md) with CadKit solids. It depends only on these two packages. The [standalone test](tests/src/GeometryTests.hx) creates a building directly from Haxeon and edits it without ArchKit or HXON.
 
 For a single export, call `Materialize.build(building)` and close the returned document after use. For interactive updates, keep one LiveModel per building. The caller owns its lifetime and must close it on success and failure.
 
@@ -28,7 +28,7 @@ Run from the Materia root with a prebuilt [CadKit OCCT prefix](../../cadkit/scri
 ```sh
 haxeon/scripts/haxeon test --project bimkit/geometry
 haxeon/scripts/haxeon test --project archkit/ifc
-haxeon/scripts/haxeon run --project archkit/ifc -- "$PWD/archkit/examples/house.hxd" "$PWD/house.ifc"
+haxeon/scripts/haxeon run --project archkit/ifc -- "$PWD/archkit/examples/house.hxon" "$PWD/house.ifc"
 ```
 
 The [ArchKit integration tests](../../archkit/ifc/tests/src) cover 1,000 wall signatures, recompute and projection failure, stable IFC identities across imports and byte-exact undo and redo. The export command writes atomically after model creation and verification.

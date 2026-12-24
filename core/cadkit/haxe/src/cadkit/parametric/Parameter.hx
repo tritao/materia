@@ -12,7 +12,7 @@ class Parameter implements Observable {
   public final integer:Bool;
   public final maximum:Float;
   public final kind:String;
-  public var value(default, null):Float;
+  public private(set) var value:Float;
 
   private final owner:Feature;
   private var registered:Bool;

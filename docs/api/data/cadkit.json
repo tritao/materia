@@ -1811,7 +1811,7 @@
       {
        "name": "faceAttributes",
        "kind": "method",
-       "signature": "():Array<ThreadedFace>",
+       "signature": "():ReadonlyArray<ThreadedFace>",
        "doc": "Every face attribute, threads and details: what an operation carries from its inputs to its result."
       },
       {
@@ -2494,25 +2494,13 @@
      "implements": [
       "AssemblyCommandService"
      ],
-     "doc": "Holds the open assembly definition and carries out the assembly commands on it.",
+     "doc": "Carries out the assembly commands on the open assembly of a document.",
      "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": "(default, null):Null<AssemblyDefinition>",
-       "doc": "The open assembly, for a caller to show or save. A change replaces it and never edits it in place."
-      },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?definition:AssemblyDefinition)",
-       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Void",
-       "doc": "Opens `next` in place of the current assembly, as the constructor does."
+       "signature": "(?document:AssemblyDocument)",
+       "doc": "Edits the assembly of `document`, or one of its own when left out."
       },
       {
        "name": "newAssembly",
@@ -2598,7 +2586,7 @@
      "name": "AssemblyCommandService",
      "kind": "interface",
      "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
-     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back.",
+     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back. In a program with a project open, the assembly is the project's.",
      "fields": [
       {
        "name": "newAssembly",
@@ -2735,6 +2723,91 @@
        "name": "new",
        "kind": "method",
        "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyDocument",
+     "kind": "interface",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "doc": "Where the open assembly lives, with its undo history. A program that already has one, such as a project, lets the\nassembly commands edit that one. A change replaces the definition and never edits it in place.",
+     "fields": [
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The open assembly, or null when there is none."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Goes back a step; false when there is none."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Repeats the step last undone; false when there is none."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyHistory",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "implements": [
+      "AssemblyDocument"
+     ],
+     "doc": "An assembly document of its own, held in memory.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?definition:AssemblyDefinition)",
+       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The open assembly, or null when there is none."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Goes back a step; false when there is none."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Repeats the step last undone; false when there is none."
       }
      ]
     },
@@ -3234,6 +3307,12 @@
        "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
       },
       {
+       "name": "saveDocument",
+       "kind": "method",
+       "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the open document to a file as JSON, with the changes made to it."
+      },
+      {
        "name": "exportStep",
        "kind": "method",
        "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
@@ -3312,6 +3391,12 @@
        "kind": "method",
        "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
        "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
+      },
+      {
+       "name": "saveDocument",
+       "kind": "method",
+       "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the open document to a file as JSON, with the changes made to it."
       },
       {
        "name": "exportStep",
@@ -3808,6 +3893,32 @@
      ]
     },
     {
+     "name": "SaveCadDocumentRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
      "name": "SetAssemblyConnectorRequest",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
@@ -3991,12 +4102,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entities:Array<DrawingEntity>)"
+       "signature": "(entities:ReadonlyArray<DrawingEntity>)"
       },
       {
        "name": "entities",
        "kind": "method",
-       "signature": "():Array<DrawingEntity>"
+       "signature": "():ReadonlyArray<DrawingEntity>"
       },
       {
        "name": "bounds",
@@ -4296,65 +4407,85 @@
     },
     {
      "name": "DxfGap",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
      "fields": [
       {
-       "name": "distance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "layer",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "nearest",
-       "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "nearest",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "reason",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String)"
       }
      ]
     },
     {
      "name": "DxfLabel",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
      "fields": [
       {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "layer",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, height:Float, text:String, angle:Float)"
       }
      ]
     },
@@ -6428,7 +6559,7 @@
       {
        "name": "refs",
        "kind": "method",
-       "signature": "(shapes:Array<Shape>):Array<ShapeRef>",
+       "signature": "(shapes:ReadonlyArray<Shape>):Array<ShapeRef>",
        "static": true
       },
       {
@@ -6849,7 +6980,7 @@
       {
        "name": "borrowShapes",
        "kind": "method",
-       "signature": "():Array<Shape>"
+       "signature": "():ReadonlyArray<Shape>"
       },
       {
        "name": "all",
@@ -7297,7 +7428,8 @@
        "name": "register",
        "kind": "method",
        "signature": "():Void",
-       "static": true
+       "static": true,
+       "doc": "Safe to call again, from any thread: it registers the same evaluator each time."
       },
       {
        "name": "new",
@@ -7392,7 +7524,7 @@
     {
      "name": "CompileOutput",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
      "fields": [
       {
        "name": "document",
@@ -7870,7 +8002,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, kind:String, unit:String, defaultValue:DefinitionValue, ?allowedValues:Array<String>, editedByUser:Bool = false)"
+       "signature": "(name:String, kind:String, unit:String, defaultValue:DefinitionValue, ?allowedValues:ReadonlyArray<String>, editedByUser:Bool = false)"
       },
       {
        "name": "boolean",
@@ -7887,7 +8019,7 @@
       {
        "name": "token",
        "kind": "method",
-       "signature": "(name:String, value:String, allowedValues:Array<String>):DefinitionInput",
+       "signature": "(name:String, value:String, allowedValues:ReadonlyArray<String>):DefinitionInput",
        "static": true
       },
       {
@@ -8718,7 +8850,7 @@
       {
        "name": "namedParameters",
        "kind": "method",
-       "signature": "():Array<NamedParameter>"
+       "signature": "():ReadonlyArray<NamedParameter>"
       },
       {
        "name": "setOutput",
@@ -9476,18 +9608,18 @@
      ]
     },
     {
-     "name": "DocumentHxd",
+     "name": "DocumentHxon",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "implements": [
       "Disposable"
      ],
-     "doc": "Bound `.part.hxd` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
+     "doc": "Bound `.part.hxon` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
      "fields": [
       {
-       "name": "hxd",
+       "name": "hxon",
        "kind": "var",
-       "signature": ":HxdDocument<HxdPart>",
+       "signature": ":HxonDocument<HxonPart>",
        "final": true
       },
       {
@@ -9529,7 +9661,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdPart>"
+       "signature": "(get, never):Binding<HxonPart>"
       },
       {
        "name": "source",
@@ -9539,7 +9671,7 @@
       {
        "name": "part",
        "kind": "var",
-       "signature": "(get, never):HxdPart"
+       "signature": "(get, never):HxonPart"
       },
       {
        "name": "result",
@@ -9550,12 +9682,12 @@
       {
        "name": "timeline",
        "kind": "method",
-       "signature": "():Array<HxdTimelineStep>"
+       "signature": "():Array<HxonTimelineStep>"
       },
       {
        "name": "faceIndex",
        "kind": "method",
-       "signature": "():HxdFaceIndex",
+       "signature": "():HxonFaceIndex",
        "doc": "A pick selects the consuming operation. An explicitly authored cutter can also show its contribution."
       },
       {
@@ -9563,6 +9695,18 @@
        "kind": "method",
        "signature": "(id:String):Result<String, String>",
        "doc": "Stage a literal activation edit. The caller publishes only after successful regeneration."
+      },
+      {
+       "name": "deleteSource",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Stage the removal of an unused feature. Suppressed consumers count too, because their source still names it.\nAn output that named the feature moves to the solid it modified."
+      },
+      {
+       "name": "renameSource",
+       "kind": "method",
+       "signature": "(id:String, label:String):Result<String, String>",
+       "doc": "Stage a new name for a feature. Formulas that read it follow the name. Fields that gave the old name as text take\nthe feature's ID instead, which no later rename changes."
       },
       {
        "name": "affectedSteps",
@@ -9590,35 +9734,35 @@
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`."
+       "doc": "Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`."
       },
       {
-       "name": "fromHxdDocument",
+       "name": "fromHxonDocument",
        "kind": "method",
-       "signature": "(hxd:HxdDocument<HxdPart>):Result<DocumentHxd, String>",
+       "signature": "(hxon:HxonDocument<HxonPart>):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdPart>` into a fresh live `cadkit.parametric.Document`."
+       "doc": "Compile an already-bound `HxonDocument<HxonPart>` into a fresh live `cadkit.parametric.Document`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Load a `.part.hxd` file from disk and compile it to a live `cadkit.parametric.Document`."
+       "doc": "Load a `.part.hxon` file from disk and compile it to a live `cadkit.parametric.Document`."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "featureByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Feature>",
-       "doc": "Look up the compiled CadKit output `Feature` for an HXD feature block `#id`."
+       "doc": "Look up the compiled CadKit output `Feature` for an HXON feature block `#id`."
       },
       {
        "name": "holeByBlockId",
@@ -9630,66 +9774,66 @@
        "name": "bodyOfBlockId",
        "kind": "method",
        "signature": "(id:String):Null<String>",
-       "doc": "Look up the enclosing `body` label for an HXD feature block `#id`, or `null` if top-level."
+       "doc": "Look up the enclosing `body` label for an HXON feature block `#id`, or `null` if top-level."
       },
       {
        "name": "bodyElementByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Element>",
-       "doc": "Look up the compiled CadKit `Element` created for an HXD `body` block `#id`."
+       "doc": "Look up the compiled CadKit `Element` created for an HXON `body` block `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DocumentHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.editProjected` and `Evaluator.evaluatedKeys()`.\n\nWhen every dirty feature field maps to an editable CadKit feature parameter, only those dirty\nfeatures are updated inside a transactional recompute so clean OCCT features stay cached.\nStructural or non-parameter field edits fall back cleanly to a full rebuild."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DocumentHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.editProjected` and `Evaluator.evaluatedKeys()`.\n\nWhen every dirty feature field maps to an editable CadKit feature parameter, only those dirty\nfeatures are updated inside a transactional recompute so clean OCCT features stay cached.\nStructural or non-parameter field edits fall back cleanly to a full rebuild."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<DocumentHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` (or block path) and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DocumentHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DocumentHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<DocumentHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<DocumentHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<DocumentHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<DocumentHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<DocumentHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<DocumentHxon, String>",
        "doc": "Move a feature block to a different `body` or back to root `part` losslessly."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<DocumentHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<DocumentHxon, String>",
        "doc": "Insert a new child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String):Result<DocumentHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       },
       {
@@ -9720,14 +9864,14 @@
      ]
     },
     {
-     "name": "DocumentHxdCompiler",
+     "name": "DocumentHxonCompiler",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx"
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx"
     },
     {
-     "name": "DocumentHxdProjection",
+     "name": "DocumentHxonProjection",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx"
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx"
     },
     {
      "name": "DocumentId",
@@ -10760,7 +10904,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -11113,7 +11257,7 @@
     {
      "name": "FeatureEntry",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
      "fields": [
       {
        "name": "blockId",
@@ -11716,9 +11860,9 @@
      "doc": "The internal thread of a tapped hole: `spec` (designation, major diameter, pitch, hand, starts), cut `length` mm from the\nmouth (to the bottom of the bore when absent). `engagement` is the thread the screw needs, mm: a bore that breaks into\na cavity or a cross hole keeps less thread than its length, and must keep at least this much."
     },
     {
-     "name": "HxdEdgePicks",
+     "name": "HxonEdgePicks",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgePicks.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgePicks.hx",
      "doc": "Indices belong only to this committed producer. Persist names and retain untouched child blocks.",
      "fields": [
       {
@@ -11736,12 +11880,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, producer:String, indices:Array<Int>)"
+       "signature": "(doc:DocumentHxon, producer:String, indices:Array<Int>)"
       },
       {
        "name": "existing",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, id:String):Null<HxdEdgePicks>",
+       "signature": "(doc:DocumentHxon, id:String):Null<HxonEdgePicks>",
        "static": true
       },
       {
@@ -11757,15 +11901,15 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(next:HxdDocument<HxdPart>, id:String):Result<String, String>"
+       "signature": "(next:HxonDocument<HxonPart>, id:String):Result<String, String>"
       }
      ]
     },
     {
-     "name": "HxdEdgeProjection",
+     "name": "HxonEdgeProjection",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgeProjection.hx",
-     "doc": "One unpublished edge selection. Only the query is written to HXD.",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgeProjection.hx",
+     "doc": "One unpublished edge selection. Only the query is written to HXON.",
      "fields": [
       {
        "name": "external",
@@ -11798,9 +11942,9 @@
      ]
     },
     {
-     "name": "HxdEdgeSelector",
+     "name": "HxonEdgeSelector",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgeSelector.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgeSelector.hx",
      "doc": "A single authored pick must resolve to exactly that edge on the source solid.",
      "fields": [
       {
@@ -11824,9 +11968,9 @@
      ]
     },
     {
-     "name": "HxdFaceIndex",
+     "name": "HxonFaceIndex",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "fields": [
       {
        "name": "byStep",
@@ -11847,10 +11991,10 @@
      "doc": "Face indices belong to exactly one evaluated display shape."
     },
     {
-     "name": "HxdFaceSupport",
+     "name": "HxonFaceSupport",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdFaceSupport.hx",
-     "doc": "Both sketch and hole authoring must resolve the same face when HXD is reopened.",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonFaceSupport.hx",
+     "doc": "Both sketch and hole authoring must resolve the same face when HXON is reopened.",
      "fields": [
       {
        "name": "normal",
@@ -11879,7 +12023,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, index:Int, xDirection:(Vector) -> Vector)"
+       "signature": "(doc:DocumentHxon, index:Int, xDirection:(Vector) -> Vector)"
       },
       {
        "name": "fields",
@@ -11889,9 +12033,9 @@
      ]
     },
     {
-     "name": "HxdPickTarget",
+     "name": "HxonPickTarget",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx",
      "fields": [
       {
        "name": "field",
@@ -11921,21 +12065,21 @@
      ]
     },
     {
-     "name": "HxdReferenceRepair",
+     "name": "HxonReferenceRepair",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx",
      "doc": "Repair is scoped to the original input solid. Only literal named picks are replaceable.",
      "fields": [
       {
        "name": "target",
        "kind": "var",
-       "signature": ":HxdPickTarget",
+       "signature": ":HxonPickTarget",
        "final": true
       },
       {
        "name": "support",
        "kind": "var",
-       "signature": ":DocumentHxd",
+       "signature": ":DocumentHxon",
        "final": true
       },
       {
@@ -11947,27 +12091,27 @@
       {
        "name": "targets",
        "kind": "method",
-       "signature": "(owner:Block):Array<HxdPickTarget>",
+       "signature": "(owner:Block):Array<HxonPickTarget>",
        "static": true
       },
       {
        "name": "broken",
        "kind": "method",
-       "signature": "(source:String):Array<HxdPickTarget>",
+       "signature": "(source:String):Array<HxonPickTarget>",
        "static": true,
        "doc": "Probe each available producer once. Blocked consumers are retried after upstream repairs."
       },
       {
        "name": "preview",
        "kind": "method",
-       "signature": "(source:String, feature:String):Result<DocumentHxd, String>",
+       "signature": "(source:String, feature:String):Result<DocumentHxon, String>",
        "static": true,
        "doc": "A temporary evaluation for display only. The caller owns the returned document."
       },
       {
        "name": "open",
        "kind": "method",
-       "signature": "(source:String, ownerId:String, id:String):Result<HxdReferenceRepair, String>",
+       "signature": "(source:String, ownerId:String, id:String):Result<HxonReferenceRepair, String>",
        "static": true
       },
       {
@@ -11983,9 +12127,9 @@
      ]
     },
     {
-     "name": "HxdSketch",
+     "name": "HxonSketch",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdSketch.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonSketch.hx",
      "doc": "Project the typed part schema onto the same authored model used by SketchEditor.",
      "fields": [
       {
@@ -11997,15 +12141,15 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(data:HxdPartConstrained, plane:Plane, units:String, projections:Array<{key:String, recipe:SelectionRecipe, source:Feature}>, ?attachment:{recipe:SelectionRecipe, source:Feature, x:Vector}, ?owner:Block):ConstrainedSketchFeature",
+       "signature": "(data:HxonPartConstrained, plane:Plane, units:String, projections:Array<{key:String, recipe:SelectionRecipe, source:Feature}>, ?attachment:{recipe:SelectionRecipe, source:Feature, x:Vector}, ?owner:Block):ConstrainedSketchFeature",
        "static": true
       }
      ]
     },
     {
-     "name": "HxdSketchPatch",
+     "name": "HxonSketchPatch",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdSketchPatch.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonSketchPatch.hx",
      "doc": "Translate an authored sketch delta once at Apply. Only previously unseen items receive new IDs.",
      "fields": [
       {
@@ -12016,7 +12160,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(part:DocumentHxd, sketchId:String, original:ConstrainedSketch, candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>, ?newBlock:String):Result<HxdSketchPatch, String>",
+       "signature": "(part:DocumentHxon, sketchId:String, original:ConstrainedSketch, candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxonEdgeProjection>, ?newBlock:String):Result<HxonSketchPatch, String>",
        "static": true
       },
       {
@@ -12027,9 +12171,9 @@
      ]
     },
     {
-     "name": "HxdTimelineStep",
+     "name": "HxonTimelineStep",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "fields": [
       {
        "name": "active",
@@ -12492,7 +12636,7 @@
       {
        "name": "bindings",
        "kind": "method",
-       "signature": "():Array<Parameter>"
+       "signature": "():ReadonlyArray<Parameter>"
       },
       {
        "name": "dependencies",
@@ -13155,7 +13299,7 @@
     {
      "name": "ProjectionResult",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx",
      "fields": [
       {
        "name": "canApplyInPlace",
@@ -13175,7 +13319,7 @@
       {
        "name": "projected",
        "kind": "var",
-       "signature": ":Null<HxdPart>"
+       "signature": ":Null<HxonPart>"
       }
      ]
     },
@@ -14981,12 +15125,6 @@
      "doc": "Explicit grouping boundary for parameter edits.",
      "fields": [
       {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "initialFeatureCount",
        "kind": "var",
        "signature": ":Int",
@@ -15353,7 +15491,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -15497,7 +15635,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -15816,7 +15954,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16087,7 +16225,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16329,7 +16467,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16599,7 +16737,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16673,7 +16811,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "faceName",
@@ -16727,7 +16865,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16799,7 +16937,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16869,7 +17007,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17051,7 +17189,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17091,7 +17229,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Feature, holes:Array<HoleSpec>)"
+       "signature": "(source:Feature, holes:ReadonlyArray<HoleSpec>)"
       },
       {
        "name": "validate",
@@ -17112,7 +17250,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "cuts",
@@ -17307,7 +17445,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -17392,7 +17530,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17433,7 +17571,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17493,7 +17631,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17541,7 +17679,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17667,7 +17805,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -17762,7 +17900,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17848,7 +17986,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18092,7 +18230,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18240,7 +18378,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18300,7 +18438,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18353,7 +18491,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18572,7 +18710,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18620,7 +18758,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18669,7 +18807,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18711,7 +18849,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "singleWire",
@@ -18902,7 +19040,7 @@
       {
        "name": "sheetHoles",
        "kind": "method",
-       "signature": "(source:SheetFeature, holes:Array<HoleSpec>):SheetHolesFeature",
+       "signature": "(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature",
        "doc": "Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`)."
       },
       {
@@ -19136,7 +19274,7 @@
       {
        "name": "holes",
        "kind": "method",
-       "signature": "(target:Feature, specs:Array<HoleSpec>):HolesFeature",
+       "signature": "(target:Feature, specs:ReadonlyArray<HoleSpec>):HolesFeature",
        "doc": "`target` with the holes `specs` describe cut in one step, each named by its spec."
       },
       {
@@ -19166,7 +19304,7 @@
       {
        "name": "datums",
        "kind": "method",
-       "signature": "():Array<ReferencePlaneElement>",
+       "signature": "():ReadonlyArray<ReferencePlaneElement>",
        "doc": "The datum frames recorded so far, in order."
       },
       {
@@ -20129,12 +20267,6 @@
      ]
     },
     {
-     "name": "KFactorTable",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/KFactorTable.hx",
-     "alias": "KFactorTable"
-    },
-    {
      "name": "LengthSpec",
      "kind": "enum",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/LengthSpec.hx",
@@ -20520,17 +20652,17 @@
       {
        "name": "walls",
        "kind": "method",
-       "signature": "():Array<Wall>"
+       "signature": "():ReadonlyArray<Wall>"
       },
       {
        "name": "bends",
        "kind": "method",
-       "signature": "():Array<Bend>"
+       "signature": "():ReadonlyArray<Bend>"
       },
       {
        "name": "rips",
        "kind": "method",
-       "signature": "():Array<Rip>"
+       "signature": "():ReadonlyArray<Rip>"
       },
       {
        "name": "addWall",
@@ -20697,7 +20829,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "buildSheet",
@@ -21108,7 +21240,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -21218,7 +21350,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -21401,12 +21533,6 @@
      ]
     },
     {
-     "name": "SheetDiagnosis",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDiagnosis.hx",
-     "alias": "SheetDiagnosis"
-    },
-    {
      "name": "SheetEdgeFeature",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFeature.hx",
@@ -21450,7 +21576,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       }
      ]
     },
@@ -22098,7 +22224,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:SheetFeature, holes:Array<HoleSpec>)"
+       "signature": "(source:SheetFeature, holes:ReadonlyArray<HoleSpec>)"
       },
       {
        "name": "serializationType",
@@ -22113,7 +22239,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "buildSheet",
@@ -22340,7 +22466,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -22373,21 +22499,29 @@
     },
     {
      "name": "SheetSelectedEdge",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFeature.hx",
+     "doc": "Selection roles survive graph edits independently of a contour's current indices.",
      "fields": [
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String"
-      },
       {
        "name": "wall",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:Int, identity:String)",
+       "doc": "Selection roles survive graph edits independently of a contour's current indices."
       }
-     ],
-     "doc": "Selection roles survive graph edits independently of a contour's current indices."
+     ]
     },
     {
      "name": "SheetSide",
@@ -24809,7 +24943,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SketchSparseRow>",
+       "signature": "(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SparseRow>",
        "doc": "Analytic Jacobian with respect to the scaled variables (x / layout.normalizationScale),\nas sparse rows in the order `residuals` emits them, written through `w`. Each block below is\n∂f/∂x of the unscaled residual f: linear rows are f / s with variables\nx / s, so their entries are ∂f/∂x unchanged; angular rows are\ndimensionless and take ∂f/∂x · s."
       }
      ]
@@ -25389,19 +25523,19 @@
       {
        "name": "localRows",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SketchSparseRow>",
+       "signature": "(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SparseRow>",
        "doc": "Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same."
       },
       {
        "name": "diagnose",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):DiagnosisReport",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SparseRow>):DiagnosisReport",
        "doc": "Diagnoses a part with its Jacobian taken at `at` (the solution, or a\nwitness pose) and feasibility judged from `set`, the residuals at the\nsolution; rows count as satisfied within ten times the solve tolerance."
       },
       {
        "name": "freeVariables",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):Array<Int>",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SparseRow>):Array<Int>",
        "doc": "The part's variables (sketch-wide indices) its constraints leave free at `at` (see\n`ConstraintDiagnosis.freedom`): what still moves the part's geometry."
       },
       {
@@ -25432,7 +25566,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SketchSparseRow>",
+       "signature": "(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SparseRow>",
        "doc": "The rows of `part` at `x` (only its shape constraints when `shapeOnly`), in reused storage."
       },
       {
@@ -25498,13 +25632,13 @@
       {
        "name": "localEntries",
        "kind": "method",
-       "signature": "(row:SketchSparseRow, part:SketchPart):SketchSparseRow",
+       "signature": "(row:SparseRow, part:SketchPart):SparseRow",
        "doc": "A row's entries in the part's local numbering, repeated variables added together."
       },
       {
        "name": "localEntriesInto",
        "kind": "method",
-       "signature": "(row:SketchSparseRow, part:SketchPart, outIndex:Array<Int>, outValue:Array<Float>):Void",
+       "signature": "(row:SparseRow, part:SketchPart, outIndex:Array<Int>, outValue:Array<Float>):Void",
        "doc": "Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays."
       }
      ]
@@ -25851,21 +25985,29 @@
     },
     {
      "name": "SketchResidualSet",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sketch/SketchResidualSet.hx",
+     "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to.",
      "fields": [
-      {
-       "name": "owners",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
       {
        "name": "values",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(values:Array<Float>, owners:Array<String>)",
+       "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to."
       }
-     ],
-     "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to."
+     ]
     },
     {
      "name": "SketchRowWriter",
@@ -25876,7 +26018,7 @@
       {
        "name": "rows",
        "kind": "var",
-       "signature": "(default, null):Array<SketchSparseRow>"
+       "signature": "(default, null):Array<SparseRow>"
       },
       {
        "name": "rowCount",
@@ -26093,24 +26235,6 @@
        "doc": "Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
       }
      ]
-    },
-    {
-     "name": "SketchSparseRow",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sketch/SketchSparseRow.hx",
-     "fields": [
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
     },
     {
      "name": "SketchSpline",
@@ -27883,7 +28007,7 @@
       {
        "name": "points",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "final": true
       },
       {
@@ -27913,7 +28037,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entities:Array<String>, points:Array<String>, count:Int, x:Float, y:Float, angle:Float, ?existing:SketchPattern)"
+       "signature": "(entities:ReadonlyArray<String>, points:ReadonlyArray<String>, count:Int, x:Float, y:Float, angle:Float, ?existing:SketchPattern)"
       },
       {
        "name": "field",
@@ -28997,6 +29121,12 @@
        "doc": "Deletes the selected constraints, entities and points, with what depends on them: an entity that uses a deleted\npoint, and every constraint that names a deleted entity or point. A point that no entity or constraint uses\nany more, and that a deleted entity used, goes too."
       },
       {
+       "name": "deleteSelection",
+       "kind": "method",
+       "signature": "():SketchActionResult",
+       "doc": "`deleteSelected`, saying why when it deletes nothing."
+      },
+      {
        "name": "beginDrag",
        "kind": "method",
        "signature": "():Void"
@@ -29765,17 +29895,17 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "entities",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "constraints",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "isEmpty",
@@ -30396,21 +30526,21 @@
       {
        "name": "diagnoseSparse",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
+       "signature": "(rows:Array<SparseRow>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
        "static": true,
        "doc": "`diagnose` for sparse rows (`index`/`value` pairs, each variable once\nper row), without a dense QR in the usual cases. JJᵀ (equilibrated) is\nfactored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is\nabout the square of the row's distance from the earlier rows, and is\naccurate to about 1e-16, so with a rank tolerance t of at least\n`SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent\n(its fundamental circuit read from the factor) and any other keeps it.\nWith a smaller t the sparse path can only prove clear independence\n(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR."
       },
       {
        "name": "freedom",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
+       "signature": "(rows:Array<SparseRow>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
        "static": true,
        "doc": "How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's\nequilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is\nstill free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.\n\nWith G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),\nP_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the\nentry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in\nO(rows · envelope width²): the cost of the factor, not of a solve per variable."
       },
       {
        "name": "rowGraph",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>):RowStructure",
+       "signature": "(rows:Array<SparseRow>):RowStructure",
        "static": true,
        "doc": "Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee."
       },
@@ -30747,6 +30877,32 @@
       }
      ],
      "doc": "A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope\nordering, computed once by a caller whose structure does not change\nbetween diagnoses (a drag). `neighbours` must include every pair of rows\nthat can share a variable, so no entry ever falls outside the envelope."
+    },
+    {
+     "name": "SparseRow",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/solve/SparseRow.hx",
+     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Array<Int>, value:Array<Float>)",
+       "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
+      }
+     ]
     }
    ]
   },
@@ -31013,7 +31169,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(attributes:Array<ThreadedFace>):Bytes",
+       "signature": "(attributes:ReadonlyArray<ThreadedFace>):Bytes",
        "static": true
       },
       {

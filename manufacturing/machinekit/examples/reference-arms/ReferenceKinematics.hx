@@ -12,7 +12,7 @@ import spatialkit.Transform3;
 class ReferenceKinematics extends ManipulatorKinematics {
   public final exact:Null<EaikKinematics>;
   public final unsupportedDiagnostic:Null<String>;
-  public var numericFallbacks(default, null):Int = 0;
+  public private(set) var numericFallbacks:Int = 0;
 
   public function new(group:KinematicGroup) {
     super(group);

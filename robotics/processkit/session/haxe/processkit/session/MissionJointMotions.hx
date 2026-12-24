@@ -20,6 +20,7 @@ import robotkit.manipulation.Manipulator;
 import robotkit.skill.Skill;
 import spatialkit.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 private typedef JointMotionContext = {
   var motion:ManipulatorMotion;
@@ -198,7 +199,7 @@ internal class MissionJointMotions {
   }
 
   /** Where `motion` starts from: its last commanded positions, or the robot's setpoints before its first move. */
-  public function startingJointPositions(motion:ManipulatorMotion, indices:Array<Int>):Array<Float> {
+  public function startingJointPositions(motion:ManipulatorMotion, indices:ReadonlyArray<Int>):Array<Float> {
     var q = motion.commandedPositions();
     if (q == null) {
       // MotionProgramSkill compiles its first move from commanded setpoints.

@@ -1468,7 +1468,7 @@ transform, then rejects a blocked patch before navigation or process output.
 
 ## Simulated wall-finishing robot (M9)
 
-`robotkit/tests/src/tests/WallFinishingScenarioTests.hx` is the first
+`robotkit/tests/scenarios/WallFinishingScenarioTests.hx` is the first
 end-to-end exercise of the full stack (`spatial` -> `manipulation` -> `tool`
 -> `process` -> `work` -> `perception` -> `mobile`/`navigation` ->
 `skill`-adjacent orchestration): a `RobotModel` fixture (an omnidirectional

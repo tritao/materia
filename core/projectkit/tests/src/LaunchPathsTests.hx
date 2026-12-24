@@ -16,8 +16,8 @@ class LaunchPathsTests {
     try {
       std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
       same(LaunchPaths.invokedFrom(), "/work/repo", "the start directory comes from HAXEON_INVOKED_FROM");
-      same(LaunchPaths.resolve("manufacturing/machinekit/examples/hobber/materia.project.hxd"),
-        "/work/repo/manufacturing/machinekit/examples/hobber/materia.project.hxd",
+      same(LaunchPaths.resolve("manufacturing/machinekit/examples/hobber/materia.project.hxon"),
+        "/work/repo/manufacturing/machinekit/examples/hobber/materia.project.hxon",
         "a relative path is taken from the start directory");
       same(LaunchPaths.resolve("./a/../b/project.json"), "/work/repo/b/project.json", "dots are folded");
       same(LaunchPaths.resolve("/abs/project.json"), "/abs/project.json", "an absolute path is left alone");
@@ -35,9 +35,9 @@ class LaunchPathsTests {
 
       // A path that does not exist still resolves, so the message can name it (it used to print "null").
       std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
-      var missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.hxd");
+      var missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.hxon");
       same(missing,
-        "/work/repo/machines/flexspline-hobber/materia.project.hxd",
+        "/work/repo/machines/flexspline-hobber/materia.project.hxon",
         "a missing project file is named by its resolved path");
       assertions++;
       if (missing == null) throw "existing never returns null";

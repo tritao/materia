@@ -1,0 +1,10 @@
+version = 1
+entry = "usability.UsabilitySuite"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "app-usability-tests"
+
+[dependencies]
+app = { workspace = true }

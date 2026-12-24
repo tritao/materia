@@ -6,17 +6,17 @@ class PerspectiveCamera {
   public static inline var FOV_Y:Float = 50.0;
   /** How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish. */
   public static inline var MAX_PITCH:Float = 1.5699;
-  public var targetX(default, null):Float = 0.0;
-  public var targetY(default, null):Float = 0.0;
-  public var targetZ(default, null):Float = 0.0;
-  public var yaw(default, null):Float = 0.0;
-  public var pitch(default, null):Float = 0.0;
-  public var distance(default, null):Float = 1.0;
-  public var clipNear(default, null):Float = 0.001;
-  public var clipFar(default, null):Float = 100.0;
-  public var revision(default, null):Int = 0;
+  public private(set) var targetX:Float = 0.0;
+  public private(set) var targetY:Float = 0.0;
+  public private(set) var targetZ:Float = 0.0;
+  public private(set) var yaw:Float = 0.0;
+  public private(set) var pitch:Float = 0.0;
+  public private(set) var distance:Float = 1.0;
+  public private(set) var clipNear:Float = 0.001;
+  public private(set) var clipFar:Float = 100.0;
+  public private(set) var revision:Int = 0;
   /** Parallel projection: the same framing (`distance` still sets the visible height), but no foreshortening. */
-  public var orthographic(default, null):Bool = false;
+  public private(set) var orthographic:Bool = false;
   var fromState:Array<Float> = [];
   var toState:Array<Float> = [];
   var startTime:Float = 0.0;

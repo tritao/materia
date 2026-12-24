@@ -14,9 +14,9 @@ import toolpathkit.setup.WireSet;
 class WireBinding {
   public final kinematics:RuledKinematics;
   public final axisIds:Array<String>;
-  public var lower(default, null):Null<Array<Float>> = null;
-  public var upper(default, null):Null<Array<Float>> = null;
-  public var process(default, null):Null<WireProcessSettings> = null;
+  public private(set) var lower:Null<Array<Float>> = null;
+  public private(set) var upper:Null<Array<Float>> = null;
+  public private(set) var process:Null<WireProcessSettings> = null;
 
   public function setProcess(value:WireProcessSettings):Void {
     if (value == null) throw "Wire process envelope is required";
@@ -49,8 +49,8 @@ class WireBinding {
   /** Derive job offsets from installed geometry; origins cancel from vectors. */
   public function installedSet(frame:WireFrame):WireSet {
     var q = [0.0, 0, 0, 0], base = kinematics.stationPoints(q), points:Array<Array<Float>>;
-    if ((kinematics is WireSetKinematics)) {
-      var bundle = cast(kinematics, WireSetKinematics);
+    final bundle = kinematics as? WireSetKinematics;
+    if (bundle != null) {
       if (bundle.base != bundle.wires[0])
         throw "Job wire order requires the commanded base first in the installed set";
       points = bundle.allStationPoints(q);

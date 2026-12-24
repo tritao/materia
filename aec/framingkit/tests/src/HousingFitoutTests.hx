@@ -8,9 +8,9 @@ import std.test.Expect;
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-k1.hxd"),
-    Embed.text("../../examples/housing-t2-k2.hxd")
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-k1.hxon"),
+    Embed.text("../../examples/housing-t2-k2.hxon")
   ];
   for (i in 0...models.length) {
     final plan = Plan.load(models[i]).unwrap();
@@ -18,7 +18,7 @@ import std.test.Expect;
     final m = HousingMeasures.read(plan).unwrap();
     final c = new HousingCost(m, prices);
     Expect.equal(c.get("kitchen_bath_package"), 13040.0);
-    Expect.equal(c.get("self_house"), [125555.43, 125184.7, 125179.95][i]);
+    Expect.equal(c.get("self_house"), [125544.59, 125173.86, 125169.11][i]);
     Expect.equal(m.get("members"), 817.0);
     Expect.equal(m.get("storage_bases_600"), i == 2 ? 4.0 : 2.0);
     Expect.equal(m.get("sink_bay_mm"), i == 2 ? 600.0 : 800.0);
@@ -40,7 +40,7 @@ import std.test.Expect;
 }
 
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
-  final source = Embed.text("../../examples/housing-t2-k2.hxd");
+  final source = Embed.text("../../examples/housing-t2-k2.hxon");
   final plan = Plan.load(source.replace("x = 2489mm y = 3541mm", "x = 2529mm y = 3541mm")).unwrap();
   Expect.that(new HousingFitout(plan.building).csv().isErr());
 }

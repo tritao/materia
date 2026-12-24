@@ -28,10 +28,9 @@ private class EventBehavior implements WorldBehavior {
 private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
   public var observations:Int = 0;
   public function new() {}
-  public function update(context:robotkit.behavior.RobotContext):Void for (event in context.events) switch event {
-    case Observation(_, _):
-      observations++;
-    case Overflow(_, _):
+  public function update(context:robotkit.behavior.RobotContext):Void for (event in context.events)
+    if (event is Observation(_, _)) {
+    observations++;
   }
 }
 

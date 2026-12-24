@@ -1,6 +1,8 @@
 package cadkit.parametric.recording;
 
 
+import materia.project.Patterns;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -206,7 +208,7 @@ class DocumentBuilder implements std.Disposable {
       != "");
     var base = parts.length == 0 ? "step" : parts.join(".");
     // `f` and a number is the tag of a step with no name.
-    var name = std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(base) ? base + "_1" : base, k = 1;
+    var name = Patterns.compile("^f[0-9]+$").isMatch(base) ? base + "_1" : base, k = 1;
     while (document.hasFeatureNamed(name)) name = base + "_" + (++k);
     return name;
   }
@@ -278,7 +280,7 @@ class DocumentBuilder implements std.Disposable {
 
   /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
-  public function sheetHoles(source:SheetFeature, holes:Array<HoleSpec>):SheetHolesFeature {
+  public function sheetHoles(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature {
     check();
     return document.add(new SheetHolesFeature(source, holes));
   }
@@ -417,8 +419,8 @@ class DocumentBuilder implements std.Disposable {
    * the name a thread or surface detail on that face takes.
    */
   public static function sweptFace(sweep:Feature, edge:String):String {
-    var source = (sweep is RevolveFeature) ? (cast sweep:RevolveFeature).source
-      : (sweep is ExtrudeFeature) ? (cast sweep:ExtrudeFeature).source : null;
+    var source = (sweep is RevolveFeature) ? sweep.source
+      : (sweep is ExtrudeFeature) ? sweep.source : null;
     if (source == null || !(source is ProfileFeature))
       throw new ParametricError("a swept face belongs to an extrude or revolve of a profile");
     return 'side(${Document.faceTag(source)}:e.$edge)';
@@ -744,20 +746,17 @@ class DocumentBuilder implements std.Disposable {
       symmetric:Bool = false):ExtrudeFeature {
     check();
     if (direction == null) {
-      if ((source is ConstrainedSketchFeature)) {
-        var constrained = cast(source, ConstrainedSketchFeature);
-        direction = constrained.sketch().plane.normal;
-      } else if ((source is SketchFeature)) {
-        var primitive = cast(source, SketchFeature);
-        direction = primitive.plane.normal;
-      } else if ((source is PolygonFeature)) {
-        var polygon = cast(source, PolygonFeature);
-        direction = polygon.plane.normal;
-      } else if ((source is ProfileFeature)) {
-        var profile = cast(source, ProfileFeature);
-        direction = profile.plane.normal;
-      } else {
-        direction = Vector.Z();
+      switch source {
+        case constrained is ConstrainedSketchFeature:
+          direction = constrained.sketch().plane.normal;
+        case primitive is SketchFeature:
+          direction = primitive.plane.normal;
+        case polygon is PolygonFeature:
+          direction = polygon.plane.normal;
+        case profile is ProfileFeature:
+          direction = profile.plane.normal;
+        case _:
+          direction = Vector.Z();
       }
     }
     var feature = document.add(ExtrudeFeature.along(source, amount.number(), direction, reversed, symmetric));
@@ -895,7 +894,7 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /** `target` with the holes `specs` describe cut in one step, each named by its spec. */
-  public function holes(target:Feature, specs:Array<HoleSpec>):HolesFeature {
+  public function holes(target:Feature, specs:ReadonlyArray<HoleSpec>):HolesFeature {
     check();
     return document.add(new HolesFeature(target, specs));
   }
@@ -928,7 +927,7 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /** The datum frames recorded so far, in order. */
-  public function datums():Array<ReferencePlaneElement> return declaredDatums.copy();
+  public function datums():ReadonlyArray<ReferencePlaneElement> return declaredDatums;
 
   /**
    * `source` moved rigidly from its own frame into `frame` (relative to `datum` when given). The origin may be named

@@ -6,8 +6,8 @@ import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function light():String return Embed.text("../../examples/roof-light.hxd");
-function flue():String return Embed.text("../../examples/roof-flue.hxd");
+function light():String return Embed.text("../../examples/roof-light.hxon");
+function flue():String return Embed.text("../../examples/roof-flue.hxon");
 
 @:test function framingClearanceAndConnections():Void {
   for (input in [

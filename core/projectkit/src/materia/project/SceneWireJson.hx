@@ -144,9 +144,8 @@ class SceneWireJson {
     var actual = source[0][1].asList(), arguments = expected[0][1].asList();
     if (actual == null || arguments == null) throw "Scene wire invocation needs arguments";
     if (actual.length != arguments.length) throw "Scene wire invocation has the wrong argument count";
-    for (index in 0...arguments.length) switch arguments[index] {
-      case Integer(_): integer(actual[index]);
-      case _:
+    for (index in 0...arguments.length) if (arguments[index] is Integer(_)) {
+      integer(actual[index]);
     }
     return actual;
   }

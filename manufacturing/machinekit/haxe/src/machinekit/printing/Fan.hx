@@ -2,6 +2,8 @@ package machinekit.printing;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -10,7 +12,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
 typedef FanSpec = {
@@ -56,7 +58,7 @@ class Fan extends MachineComponent {
       '${row.blower ? "Blower" : "Fan"}, ${Math.round(row.width)} x ${Math.round(row.height)} mm, ${Math.round(row.volts)} V',
       "plastic");
     spec = row;
-    if ((cast Fan:Class<Fan>).isExactInstance(this)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if (isExactly(Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (row.blower) addConnector("outlet", Face, AssemblyFrames.axial(row.width / 2, 0, row.height / 2));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
@@ -77,42 +79,38 @@ class Fan extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Fan:Class<Fan>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Fan)
     ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return housing(b);
     if (!spec.blower) {
       // The square frame around the rotor, its hub, and the four corner screw holes.
-      var pitch = 0.8 * spec.width,
-        frame = Solids.cut(envelope(),
-          [Solids.named(Part.cylinderSpan(0.47 * spec.width,
-          -0.1, spec.height + 0.1), "rotor-bore")].concat([for (i in 0...4) Solids.named(Part.cylinderSpan(1.6,
-          -0.1,
-          spec.height + 0.1,
-          (i % 2 == 0 ? -1 : 1) * pitch / 2,
-          (i < 2 ? -1 : 1) * pitch / 2),
-          "screw-hole" + (i + 1))]));
-      var hub = Solids.named(Part.cylinderSpan(0.2 * spec.width, 0.1 * spec.height, 0.9 * spec.height), "hub");
-      var struts = [for (i in 0...4) Solids.named(Part.cylinderAlong(0.08 * spec.height,
-        new Vector(0, 0, 0.3 * spec.height),
-        new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0),
-        0.49 * spec.width),
-        "strut" + (i + 1))];
-      return Solids.union([frame, hub].concat(struts));
+      var pitch = 0.8 * spec.width, through = spec.height + 0.1;
+      var tools:Array<Feature> = [b.label(b.cylinderZ(0.47 * spec.width, -0.1, through), "Rotor bore")];
+      for (i in 0...4) tools.push(b.label(b.cylinderZ(1.6, -0.1, through, (i % 2 == 0 ? -1 : 1) * pitch / 2,
+        (i < 2 ? -1 : 1) * pitch / 2), 'Screw hole ${i + 1}'));
+      var parts:Array<Feature> = [
+        b.label(b.cutAll(housing(b), tools), "Frame"),
+        b.label(b.cylinderZ(0.2 * spec.width, 0.1 * spec.height, 0.9 * spec.height), "Hub")
+      ];
+      for (i in 0...4) parts.push(b.label(b.cylinderAlong(new Vector(0, 0, 0.3 * spec.height),
+        new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0), 0.08 * spec.height, 0,
+        0.49 * spec.width), 'Strut ${i + 1}'));
+      return b.label(b.unionAll(parts), "Fan");
     }
     // The volute is a cylinder with a duct leaving it towards +X.
-    var wheel = Solids.named(Part.cylinderSpan(spec.width / 2 - 1, 0, spec.height), "volute");
-    var duct = Solids.named(Part.box(spec.width / 2, spec.depth * 0.4,
-      spec.height).translated(new Vector(spec.width / 4, 0, 0)),
-      "duct");
-    return Solids.union([wheel, duct]);
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(spec.width / 2 - 1, 0, spec.height), "Volute"),
+      b.label(b.boxBetween(0, spec.width / 2, -0.2 * spec.depth, 0.2 * spec.depth, 0, spec.height), "Duct")
+    ]), "Blower");
   }
 
-  override public function massGeometry():Null<Part> return spec.blower ? null : envelope();
+  override public function massGeometry():Null<Part> return spec.blower ? null : PartRecordings.evaluate(housing);
 
-  function envelope():Part return Solids.named(Part.box(spec.width, spec.depth, spec.height), "housing");
+  function housing(b:DocumentBuilder):Feature return b.label(b.boxBetween(-spec.width / 2, spec.width / 2,
+    -spec.depth / 2, spec.depth / 2, 0, spec.height), "Housing");
 }

@@ -83,15 +83,13 @@ private class OwnerScrewDevice implements PolledScrewdriverDevice implements Scr
     clockId: "hardware-owner-test-clock",
     values: ScrewdriverSensor.values(reading())
   };
-  public function reading():ScrewdriverReading return {
-    torqueNm: 0.2,
-    angle: angle,
+  public function reading():ScrewdriverReading return new ScrewdriverReading(torqueNm: 0.2,
+    angle:,
     speed: active ? 2 : 0,
     strokeMm: 5,
     phase: 2,
     result: 0,
-    vacuum: vacuumOn
-  };
+    vacuum: vacuumOn);
   public function selectProgram(slot:Int):Void selected = true;
   public function start(on:Bool):Void active = on;
   public function reverse(on:Bool):Void {}

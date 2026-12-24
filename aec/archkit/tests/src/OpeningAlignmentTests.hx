@@ -10,7 +10,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 }
 
 @:test function alignedOpeningCoordinates():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final linked = OpeningAlignment.link(base, "d6", "d4").unwrap();
   Expect.equal(alignedOpeningOffset(linked, "d6"), 5750);
   Expect.equal(alignedOpeningOffset(base, "d6"), 6000);
@@ -32,7 +32,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 }
 
 @:test function openingLinkGuards():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   Expect.that(OpeningAlignment.link(base, "d5", "d6").isErr());
   Expect.that(OpeningAlignment.link(base, "d5", "d3").isErr());
   Expect.that(OpeningAlignment.link(base, "d2", "d6").isErr());
@@ -51,7 +51,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 }
 
 @:test function verticalOpeningChain():Void {
-  final source = Embed.text("../../examples/empty.hxd");
+  final source = Embed.text("../../examples/empty.hxon");
   final first = Authoring.wall(Plan.load(source).unwrap(), "10", 500, 6000, 500, 0, "e0").unwrap();
   final one = Authoring.opening(first, first.levels[0].walls[0].id, "door", 1000, 900, 2100).unwrap();
   final two = Authoring.storey(one, "10", true).unwrap();
@@ -70,7 +70,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 }
 
 @:test function alignedOpeningArrayDriver():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final host = base.levels[0].walls.find(w -> w.owner == "a2" && w.face == "north");
   if (host == null) throw new Exception("Missing host");
   final spec = archkit.OpeningSpec.resolve(base, false, "e5").unwrap();

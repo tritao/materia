@@ -13,6 +13,7 @@ import bimkit.core.QuantitySchedule.QuantityRow;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -45,7 +46,7 @@ class QuantityPanel {
 
   function highlight(scene:EditorScene):Void {
     if (state.openingId != "") {
-      scene.highlightObjects(["hxd:" + state.openingId]);
+      scene.highlightObjects(["hxon:" + state.openingId]);
       return;
     }
     if (state.roomId != "") {
@@ -106,7 +107,21 @@ class QuantityPanel {
     });
   }
 
+  /** The cost comparison prices one study with its own supplier rates, so other buildings do not offer it. */
+  static function isCostStudy(plan:Plan):Bool {
+    final name = plan.label.toLowerCase();
+    return ["pataias", "casa pátio", "casa patio"].exists(study -> name.contains(study));
+  }
+
   static function number(v:Float):String return '${Math.fround(v * 1000) / 1000}';
+
+  /** A button that picks a row. In a narrow pane its text takes more lines instead of running past the edge. */
+  static function rowButton(label:String, pick:Void->Void):Button {
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    return new Button(label, style, pick,
+      labelView: new Text(label, new LayoutStyle {width = LayoutAxis.grow()}, null,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter)));
+  }
 
   static function quantities(row:QuantityRow, columns:Null<Array<String>>):String {
     final mass = row.complete ? number(row.knownKg) + " kg" : row.material == "" ? "Unlinked" : "Unknown density";
@@ -135,18 +150,13 @@ class QuantityPanel {
     final rooms = state.rooms;
     if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 7;
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function line(id:String, children:Array<Keyed>):Void rows.push(new Keyed(id, new Row(children, bar)));
     function text(id:String, label:String):Void
       rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function filter(label:String, options:Array<QuantityOption>, active:String, choose:String->Void):Keyed {
-      final style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(195);
-      style.height = LayoutAxis.fixed(30);
+      final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
       final choices = [new SelectOption<String>("all", "All " + label, "")];
       var found = active == "";
       for (o in options) {
@@ -210,20 +220,19 @@ class QuantityPanel {
           comparison(item.id, item.group + " · " + item.label + (item.measure == "fixed" ? " (fixed)" : ""),
             item.amount(baseline), item.amount(current.measures));
       }
-      final size = new LayoutStyle();
-      size.width = LayoutAxis.grow();
-      size.height = LayoutAxis.grow();
+      final size = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
       return new ScrollView(new Column(rows, stack), size);
     }
-    line("pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null, () -> {
-      costs.active = true;
-      costs.refresh(editor.plan);
-    }, !pending))]);
+    if (isCostStudy(editor.plan)) line("pricing",
+      [new Keyed("costs", new Button("Compare costs · Pataias", null, () -> {
+        costs.active = true;
+        costs.refresh(editor.plan);
+      }, !pending))]);
     line("actions", [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
       new Keyed("reset", new Button("Reset", null, () -> {
         state.reset();
         highlight(scene);
-      })),
+      }, accessibilityLabel: "Reset schedule filters")),
         new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
         files != null && !pending && (cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0 : result != null
         && result.rows.length > 0)))]);
@@ -241,9 +250,8 @@ class QuantityPanel {
       final id = item.header.id ?? "";
       entries.push(new SelectOption<String>(id, item.header.labels[0], id));
     }
-    final box = new LayoutStyle();
-    box.width = LayoutAxis.fixed(195);
-    box.height = LayoutAxis.fixed(30);
+    // Wide enough that a narrow panel gives the list and the name a line each.
+    final box = new LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
     line("schedule", [new Keyed("picker",
       new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
         state.choose(editor.plan, id);
@@ -262,12 +270,24 @@ class QuantityPanel {
     }, !pending && state.title.trim() != "" && (named == null || state.modified())))];
     if (named != null) {
       controls.push(new Keyed("copy", new Button("Duplicate", null,
-        () -> commit(editor, scene, Schedules.duplicate(editor.plan, activeId), true), !pending && !state.modified())));
+        () -> commit(editor, scene, Schedules.duplicate(editor.plan, activeId), true), !pending && !state.modified(),
+        accessibilityLabel: "Duplicate schedule")));
       controls.push(new Keyed("delete", new Button(state.confirming ? "Confirm delete" : "Delete", null, () -> {
-        if (state.confirming) commit(editor, scene, Schedules.remove(editor.plan, activeId), false);
-        else state.confirming = true;
-      }, !pending)));
-      if (state.confirming || state.modified()) controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
+        if (!state.confirming) {
+          state.confirming = true;
+          return;
+        }
+        final mode = state.mode;
+        commit(editor, scene, Schedules.remove(editor.plan, activeId), false);
+        // The list stays with the kind of rows it showed.
+        if (Schedules.find(editor.plan, activeId) == null && mode != "materials") {
+          state.choose(editor.plan, ":" + mode);
+          highlight(scene);
+        }
+      }, !pending, accessibilityLabel: state.confirming ? "Confirm delete schedule" : "Delete schedule")));
+      if (state.confirming) controls.push(new Keyed("keep", new Button("Cancel", null, () -> state.confirming = false,
+        accessibilityLabel: "Cancel deleting schedule")));
+      else if (state.modified()) controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
         state.choose(editor.plan, activeId);
         highlight(scene);
       })));
@@ -304,7 +324,9 @@ class QuantityPanel {
         Math.fround(earth.outsideM2 * 1000) / 1000 + " m² of excavation outside the survey excluded.");
     }
     if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
-    if (state.status != "") text("status", state.status);
+    // A saved file's path has no spaces to break at.
+    if (state.status != "") rows.push(new Keyed("status",
+      new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     final checks = state.checks;
     if (cuts != null) {
       final query = cuts.query;
@@ -337,7 +359,7 @@ class QuantityPanel {
           final active = state.openingId == row.id;
           final label = (keys.contains("tag") ? row.tag + "  ·  " : "") + row.name + "  #" + row.id
             + (keys.contains("storey") ? "  ·  " + row.storey : "");
-          rows.push(new Keyed("opening:" + row.id, new Button((active ? "Clear  ·  " : "") + label, null, () -> {
+          rows.push(new Keyed("opening:" + row.id, rowButton((active ? "Clear  ·  " : "") + label, () -> {
             state.openingId = state.openingId == row.id ? "" : row.id;
             highlight(scene);
           })));
@@ -357,7 +379,7 @@ class QuantityPanel {
           if (active) rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
             editor.setTool("Select");
             editor.selectFloor(row.level);
-            _ = scene.select("hxd:" + row.id);
+            _ = scene.select("hxon:" + row.id);
           })));
         }
       }
@@ -432,7 +454,7 @@ class QuantityPanel {
             "use"
           ].contains(k)) RoomSchedule.cell(row, k)];
           rows.push(new Keyed("room:" + row.id,
-            new Button((active ? "Clear  ·  " : "") + labels.join(" · "), null, () -> {
+            rowButton((active ? "Clear  ·  " : "") + labels.join(" · "), () -> {
               state.selectRoom(state.roomId == row.id ? "" : row.id);
               highlight(scene);
             })));
@@ -497,7 +519,7 @@ class QuantityPanel {
           final active = state.selected?.key == row.key;
           final label = (active ? "Clear  ·  " : "") + row.name + (row.material == "" ? " · " + row.key : "")
             + (columns == null || columns.contains("elements") ? " (" + row.elements.length + ")" : "");
-          rows.push(new Keyed(row.key, new Button(label, null, () -> {
+          rows.push(new Keyed(row.key, rowButton(label, () -> {
             state.toggle(row);
             highlight(scene);
           })));
@@ -506,9 +528,7 @@ class QuantityPanel {
         }
       }
     }
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

@@ -3,6 +3,7 @@ package machinekit.structural;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.project.JsonText;
 
 /** One block of a `BlockBracket`: its corners in the bracket's own frame, millimetres. */
 typedef BracketBlock = {min:Array<Float>, max:Array<Float>};
@@ -55,7 +56,7 @@ class BlockBracket extends MachineComponent {
   }
 
   static function readBlocks(text:String):Array<BracketBlock> {
-    var raw = std.json.Json.parse(text).unwrap().asList();
+    var raw = JsonText.parse(text, "bracket blocks").asList();
     if (raw == null) throw "Expected bracket blocks array";
     return [for (entry in raw) {
       var item = entry.asObject();

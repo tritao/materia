@@ -77,7 +77,7 @@ class ScrewdrivingRunner {
   var interruptedDriving = false;
   static inline var STOP_SPEED:Float = 0.01;
   static inline var ANGLE_RESOLUTION:Float = 1e-6;
-  public var tighteningResult(default, null):Null<TighteningResult> = null;
+  public private(set) var tighteningResult:Null<TighteningResult> = null;
 
   public function new(motion:ScrewdrivingMotion,
       outputs:ScrewdriverOutputs,

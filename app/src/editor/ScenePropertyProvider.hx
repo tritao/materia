@@ -23,32 +23,20 @@ import materia.project.MaterialLibrary;
     return provider == null ? common(scene, id, prefix, []) : provider.properties(scene, id, prefix);
   }
 
-  /** Shared fields stay ordered around the kind-specific fields supplied by each provider. */
+  /**
+   * Shared fields stay ordered around the kind-specific fields supplied by each provider. The inspector shows a section
+   * per category in the order they first appear here: Object, Transform, Geometry, Rendering, then Physics.
+   */
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
-      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
-    var visibility = new PropertyDescriptorOptions();
-    visibility.category = "Rendering";
-    result.push(new PropertyDescriptor(prefix + "visible",
-      "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
-      value) -> {
-        switch (value) {
-          case PropertyValue.Bool(next):
-            scene.setVisible(id, next);
-          default:
-            throw "Visibility requires a boolean";
-        }
-      }, visibility));
-    var name = new PropertyDescriptorOptions();
-    name.category = "Object";
-    name.validator = (_, value) -> switch (value) {
+    var name = new PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         text.trim().length == 0
           || SceneCodec.containsNul(text) ? "Name cannot be empty or contain NUL" : null;
       default:
         "Name requires text";
+    }
     };
     result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
       var item = scene.object(id);
@@ -62,16 +50,15 @@ import materia.project.MaterialLibrary;
           throw "Name requires text";
       }
     }, name));
+    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
+      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
     var partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
       for (field in [
         {key: "partNumber", label: "Part number", value: partNumber},
         {key: "occurrencePath", label: "Occurrence path", value: id.substr(8)}
       ]) {
-        var identity = new PropertyDescriptorOptions();
-        identity.category = "Identity";
-        identity.readOnly = true;
-        identity.recordHistory = false;
+        var identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
         var text = field.value;
         result.push(new PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
@@ -83,11 +70,9 @@ import materia.project.MaterialLibrary;
     if (importedShape) {
       var model = scene.cadSession(id).model;
       if ((model is app.CadImportedModel)) {
-        var product = (cast model:app.CadImportedModel).supplierProduct();
+        var product = model.supplierProduct();
         if (product != null) {
-          var supplierOptions = new PropertyDescriptorOptions();
-          supplierOptions.category = "Supplier";
-          supplierOptions.readOnly = true;
+          var supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
           function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key,
             label, PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
           field("supplier-sku", "Motedis SKU", product.sku);
@@ -95,23 +80,47 @@ import materia.project.MaterialLibrary;
           field("supplier-url", "Product page", product.productUrl);
           field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
             ? "User-selected STEP; not independently verified"
-            : (cast model:app.CadExtrusionModel).supplierHardware() != null
+            : (model is app.CadExtrusionModel) && model.supplierHardware() != null
             ? "Pinned supplier hardware CAD and nominal mounting frames"
             : "Verified nominal supplier profile section");
         }
       }
     }
-    if (!importedShape && !genericPart) {
-      result.push(scene.dimensionProperty(id, 0, prefix));
-      result.push(scene.dimensionProperty(id, 1, prefix));
+    if (!importedShape && !genericPart)
+      for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
+    for (property in kindProperties) result.push(property);
+    scene.appendSheetProperties(result, id, prefix);
+    var selectedFeature = scene.selectedCadFeature(id);
+    if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
+      if (selectedFeature.amount != null) result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(),
+        prefix));
     }
-    var colour = new PropertyDescriptorOptions();
-    colour.category = "Rendering";
-    colour.validator = (_, value) -> switch (value) {
+    if (selectedFeature != null && selectedFeature.active
+      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
+      selectedFeature.id.toInt(),
+      prefix));
+    var sketchEdit = scene.activeSketchEdit;
+    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
+      sketchEdit,
+      prefix);
+    var visibility = new PropertyDescriptorOptions();
+    visibility.category = "Rendering";
+    result.push(new PropertyDescriptor(prefix + "visible",
+      "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
+      value) -> {
+        switch (value) {
+          case PropertyValue.Bool(next):
+            scene.setVisible(id, next);
+          default:
+            throw "Visibility requires a boolean";
+        }
+      }, visibility));
+    var colour = new PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
         "Colour requires #RRGGBB";
+    }
     };
     // Property history stores the displayed text. Retain exact channel snapshots so
     // undoing a hex edit restores values loaded from a document without quantizing them.
@@ -177,21 +186,18 @@ import materia.project.MaterialLibrary;
     }, finishOptions));
     for (channel in ["metallic", "roughness"]) {
       var field = channel;
-      var settings = new PropertyDescriptorOptions();
-      settings.category = "Rendering";
-      settings.minimum = 0.0;
-      settings.maximum = 1.0;
-      settings.step = 0.05;
-      settings.validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
+      var settings = new PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
+        validator = (_, value) -> {
+          var number:Null<Float> = switch (value) {
+            case PropertyValue.Float(next):
+              next;
+            case PropertyValue.Int(next):
+              next;
+            default:
+              null;
+          };
+          return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
+        }
       };
       result.push(new PropertyDescriptor(prefix + field,
         field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, () -> {
@@ -217,22 +223,6 @@ import materia.project.MaterialLibrary;
           });
       }, settings));
     }
-    if (!importedShape && !genericPart) result.push(scene.dimensionProperty(id, 2, prefix));
-    for (property in kindProperties) result.push(property);
-    scene.appendSheetProperties(result, id, prefix);
-    var selectedFeature = scene.selectedCadFeature(id);
-    if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
-      var extrusion = cast(selectedFeature, ExtrudeFeature);
-      if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
-    }
-    if (selectedFeature != null && selectedFeature.active
-      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
-      selectedFeature.id.toInt(),
-      prefix));
-    var sketchEdit = scene.activeSketchEdit;
-    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
-      sketchEdit,
-      prefix);
     var assemblyProperties = scene.assemblyPropertyProvider;
     if (assemblyProperties != null) for (property in assemblyProperties(id)) result.push(property);
     result.push(scene.boolProperty(id,

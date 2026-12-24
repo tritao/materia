@@ -1,6 +1,7 @@
 package toolpathkit.path;
 
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.WireFrame;
 
@@ -16,7 +17,7 @@ typedef WireFinding = {
   also need the compiled trajectory and remain a separate pre-run check.
 **/
 class WireOps {
-  public static function validate(ops:Array<ToolpathOp>, setups:Array<Setup>):Array<WireFinding> {
+  public static function validate(ops:ReadonlyArray<ToolpathOp>, setups:Array<Setup>):Array<WireFinding> {
     var setup = setups[0], previous:Null<RuledGeometry.StationPoints> = null, toolLength = 0.0, depositing = false;
     var findings:Array<WireFinding> = [];
     for (index in 0...ops.length) switch ops[index] {

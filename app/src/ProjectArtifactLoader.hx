@@ -250,7 +250,8 @@ class ProjectArtifactLoader {
       controllers: artifact.controllers,
       signals: artifact.signals,
       sheets: artifact.sheets,
-      printJob: artifact.printing
+      printJob: artifact.printing,
+      wireJob: wireCutJob(artifact, scale)
     };
   }
 
@@ -266,17 +267,71 @@ class ProjectArtifactLoader {
       programReader:Null<String->Bytes>):Null<CncJob> {
     var machining = artifact.machining;
     if (machining == null) return null;
-    function partMesh(id:String):ArtifactIndexedMesh {
-      var mesh = artifactMesh([for (part in artifact.parts) if (part.id == id) part][0]);
-      return {positions: [for (value in mesh.positions) value * scale], indices: mesh.indices};
-    }
+    var stockSources:Array<CncJobStock> = [
+      for (source in resolveStocks(artifact, machining.stocks, scale)) {
+        occurrence: source.occurrence,
+        minimum: source.minimum,
+        maximum: source.maximum,
+        center: source.center,
+        density: source.density,
+        mesh: source.mesh
+      }
+    ];
+    var entered = machining.sacrificial == null ? [] : machining.sacrificial.copy();
+    for (stock in machining.stocks) entered.push(stock);
+    for (id in entered) for (record in records) if (record.id == "project:" + id) record.collisionEnabled = false;
+    var target = machining.target;
+    return {setupJoints: machining.setupJoints, kinematicPreview: machining.kinematicPreview,
+      mission: machining.mission, source: materia.project.SceneArtifactProgram.resolve(machining,
+      programReader), axes: machining.axes, rotaryAxis: machining.rotaryAxis, spindle: machining.spindle,
+      channelScope: machining.channelScope,
+      workOffset: machining.workOffset, workOffsets: machining.workOffsets, stockSpacing: machining.stockSpacing,
+      targets: machining.targets == null ? null : [for (entry in machining.targets) {
+        var mesh = partMesh(artifact, entry.part, scale), c = Math.cos(entry.angle), s = Math.sin(entry.angle);
+        var positions:Array<Float> = [];
+        for (i in 0...(mesh.positions.length / 3).toInt()) {
+          var x = mesh.positions[i * 3], y = mesh.positions[i * 3 + 1];
+          positions.push(c * x - s * y + entry.position[0]);
+          positions.push(s * x + c * y + entry.position[1]);
+          positions.push(mesh.positions[i * 3 + 2] + entry.position[2]);
+        }
+        {
+          id: entry.id, stock: entry.stock, positions: positions, indices: mesh.indices
+        };
+      }], loop: machining.loop == true, tools: [for (tool in machining.tools) Tool.shaped(tool.number,
+        tool.length,
+        CutterProfile.decode(tool.profile))], stocks: machining.stocks.copy(),
+        stockSources: stockSources, target: target == null ? null : partMesh(artifact, target, scale),
+        toolPart: machining.toolPart, loadedTool: machining.loadedTool, controller: machining.controller,
+        controllerId: machining.controllerId, powerUpOffsets: machining.powerUpOffsets,
+        powerUpSideOffsets: machining.powerUpSideOffsets,
+        loadPosition: machining.loadPosition == null ? null : machining.loadPosition.copy()};
+  }
+
+  static function partMesh(artifact:SceneArtifactData, id:String, scale:Float):ArtifactIndexedMesh {
+    var mesh = artifactMesh([for (part in artifact.parts) if (part.id == id) part][0]);
+    return {positions: [for (value in mesh.positions) value * scale], indices: mesh.indices};
+  }
+
+  static function wireCutJob(artifact:SceneArtifactData, scale:Float):Null<WireCutJob> {
+    var job = artifact.wireCutting;
+    if (job == null) return null;
+    var target = job.program.target;
+    return {
+      specification: job,
+      stockSources: resolveStocks(artifact, job.program.stocks, scale),
+      target: target == null ? null : partMesh(artifact, target, scale)
+    };
+  }
+
+  static function resolveStocks(artifact:SceneArtifactData, ids:Array<String>, scale:Float):Array<StockSource> {
     var definition = artifact.assemblyDefinition;
-    var stockSources:Array<CncJobStock> = [];
-    for (stock in machining.stocks) {
+    var stockSources:Array<StockSource> = [];
+    for (stock in ids) {
       var occurrences = definition == null ? [] : [for (item in definition.occurrences) if (item.id == stock) item];
-      if (occurrences.length != 1) throw 'Machining stock "$stock" must be one assembly occurrence';
+      if (occurrences.length != 1) throw 'Process stock "$stock" must be one assembly occurrence';
       var component = [for (part in artifact.parts) if (part.id == occurrences[0].definition) part];
-      if (component.length != 1) throw 'Machining stock "$stock" has no unique geometry definition';
+      if (component.length != 1) throw 'Process stock "$stock" has no unique geometry definition';
       var stockPart = component[0];
       var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
@@ -293,37 +348,10 @@ class ProjectArtifactLoader {
         maximum: [for (value in high) value * scale],
         center: [for (axis in 0...3)(low[axis] + high[axis]) * 0.5 * scale],
         density: density == null ? MaterialLibrary.require(material).physical.density : density,
-        mesh: partMesh(stockPart.id)
+        mesh: partMesh(artifact, stockPart.id, scale)
       });
     }
-    var entered = machining.sacrificial == null ? [] : machining.sacrificial.copy();
-    for (stock in machining.stocks) entered.push(stock);
-    for (id in entered) for (record in records) if (record.id == "project:" + id) record.collisionEnabled = false;
-    var target = machining.target;
-    return {setupJoints: machining.setupJoints, kinematicPreview: machining.kinematicPreview,
-      mission: machining.mission, source: materia.project.SceneArtifactProgram.resolve(machining,
-      programReader), axes: machining.axes, rotaryAxis: machining.rotaryAxis, spindle: machining.spindle,
-      channelScope: machining.channelScope,
-      workOffset: machining.workOffset, workOffsets: machining.workOffsets, stockSpacing: machining.stockSpacing,
-      targets: machining.targets == null ? null : [for (entry in machining.targets) {
-        var mesh = partMesh(entry.part), c = Math.cos(entry.angle), s = Math.sin(entry.angle);
-        var positions:Array<Float> = [];
-        for (i in 0...(mesh.positions.length / 3).toInt()) {
-          var x = mesh.positions[i * 3], y = mesh.positions[i * 3 + 1];
-          positions.push(c * x - s * y + entry.position[0]);
-          positions.push(s * x + c * y + entry.position[1]);
-          positions.push(mesh.positions[i * 3 + 2] + entry.position[2]);
-        }
-        {
-          id: entry.id, stock: entry.stock, positions: positions, indices: mesh.indices
-        };
-      }], loop: machining.loop == true, tools: [for (tool in machining.tools) Tool.shaped(tool.number,
-        tool.length,
-        CutterProfile.decode(tool.profile))], stocks: machining.stocks.copy(),
-        stockSources: stockSources, target: target == null ? null : partMesh(target), toolPart: machining.toolPart,
-        loadedTool: machining.loadedTool, controller: machining.controller, controllerId: machining.controllerId,
-        powerUpOffsets: machining.powerUpOffsets, powerUpSideOffsets: machining.powerUpSideOffsets,
-        loadPosition: machining.loadPosition == null ? null : machining.loadPosition.copy()};
+    return stockSources;
   }
 
   /** An artifact part's triangles, with vertices at the same place welded into one. */

@@ -42,7 +42,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   var clip:Int = 0;
   var time:Float = 0.0;
   var lastTime:Float = -1.0;
-  public var playing(default, null):Bool = true;
+  public private(set) var playing:Bool = true;
   var looping:Bool = true;
 
   public function new(host:DesktopUiHostContext, path:String, ?clipName:String) {
@@ -55,10 +55,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
       if (found < 0) println('$path has no clip "$clipName"; showing "${source.names[0]}"');
       else clip = found;
     }
-    var grown = new LayoutStyle();
-    grown.width = LayoutAxis.stretch();
-    grown.height = LayoutAxis.grow(200.0);
-    grown.clipToParent = true;
+    var grown = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow(200.0), clipToParent = true};
     viewport = new SceneViewport("viewport", source, host, grown);
     var box = source.bounds();
     if (box != null) viewport.frame(box[0], box[1], box[2], box[3], box[4], box[5]);
@@ -142,22 +139,16 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   }
 
   function view():View {
-    var side = new LayoutStyle();
-    side.width = LayoutAxis.fixed(LIST_WIDTH);
-    side.height = LayoutAxis.grow();
-    side.padding = new Insets(12.0, 12.0, 12.0, 12.0);
-    side.childGap = 8.0;
-    side.background = theme.tokens.surface;
-    var fill = new LayoutStyle();
-    fill.width = LayoutAxis.grow();
-    fill.height = LayoutAxis.grow();
-    var main = new LayoutStyle();
-    main.width = LayoutAxis.grow();
-    main.height = LayoutAxis.grow();
-    main.childGap = 0.0;
-    var root = new LayoutStyle();
-    root.width = LayoutAxis.grow();
-    root.height = LayoutAxis.grow();
+    var side = new LayoutStyle {
+      width = LayoutAxis.fixed(LIST_WIDTH),
+      height = LayoutAxis.grow(),
+      padding = new Insets(12.0, 12.0, 12.0, 12.0),
+      childGap = 8.0,
+      background = theme.tokens.surface
+    };
+    var fill = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    var main = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
+    var root = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     var list = new ListView(clipList, fill, null, 400.0, clip, index -> select(index), listController:);
     var panel = new Column([
       new Keyed("heading", new Text("ANIMATIONS · " + source.names.length + " CLIPS", null, theme.tokens.textSecondary,
@@ -173,18 +164,15 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   }
 
   function controls():View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
-    style.childGap = 8.0;
-    style.background = theme.tokens.surface;
-    var buttons = new LayoutStyle();
-    buttons.width = LayoutAxis.grow();
-    buttons.childGap = 6.0;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      padding = new Insets(12.0, 12.0, 12.0, 12.0),
+      childGap = 8.0,
+      background = theme.tokens.surface
+    };
+    var buttons = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     var seconds = Math.max(duration(), 0.01);
-    var wide = new LayoutStyle();
-    wide.width = LayoutAxis.stretch();
-    wide.height = LayoutAxis.fixed(32.0);
+    var wide = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(32.0)};
     var timeline = new Slider("Animation time", Math.min(time, seconds), 0.0, seconds, 0.001, value -> {
       playing = false;
       seek(value);

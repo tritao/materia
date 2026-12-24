@@ -18,7 +18,7 @@ class PolygonMat {
     this.rim = rim;
   }
 
-  static function outline(rooms:Array<PolygonRoom>):Result<Array<Array<Corner>>, String> {
+  public static function outline(rooms:Array<PolygonRoom>):Result<Array<Array<Corner>>, String> {
     final edges:Array<{a:Corner, b:Corner}> = [];
     for (room in rooms) {
       final forward = PolygonRoom.area(room.corners) > 0;
@@ -50,7 +50,7 @@ class PolygonMat {
 
   // Reject offsets that collapse a narrow return or join separate rafts.
   // Never send a self-intersecting footprint to CAD or the quantity model.
-  static function offset(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String> {
+  public static function offset(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String> {
     final result:Array<Array<Corner>> = [];
     for (ring in loops) {
       final points = [for (v in ring) new Vertex(v.x, v.y, 0)];

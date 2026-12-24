@@ -16,12 +16,15 @@ class SketchPattern {
   // Optional ownership of a generated pivot, or a step vector with its two dimensions.
   // Older documents do not distinguish generated helpers from user geometry.
   final helperIds:Array<String>;
-  public var helpers(get, never):ReadonlyArray<String>;
-  function get_helpers():ReadonlyArray<String> return helperIds;
-  public var members(get, never):ReadonlyArray<String>;
-  public var links(get, never):ReadonlyArray<String>;
-  function get_members():ReadonlyArray<String> return memberIds;
-  function get_links():ReadonlyArray<String> return linkIds;
+  public var helpers:ReadonlyArray<String> {
+    get return helperIds;
+  }
+  public var members:ReadonlyArray<String> {
+    get return memberIds;
+  }
+  public var links:ReadonlyArray<String> {
+    get return linkIds;
+  }
 
   public function new(id:String, count:Int, members:ReadonlyArray<String>, links:ReadonlyArray<String>,
       ?helpers:ReadonlyArray<String>) {

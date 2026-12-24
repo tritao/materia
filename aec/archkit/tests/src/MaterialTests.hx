@@ -4,7 +4,7 @@ import materialkit.MaterialProperties;
 import std.test.Expect;
 
 @:test function sharedMaterials():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final roof = plan.building.roofs[0].layers[0].layer;
   final deck = plan.levels[0].slabs[0].layers[0];
   final wood = deck.layer.definition;
@@ -25,7 +25,7 @@ import std.test.Expect;
 }
 
 @:test function materialLifecycle():Void {
-  final original = Plan.load(Embed.text("../../examples/layered-roof.hxd")).unwrap();
+  final original = Plan.load(Embed.text("../../examples/layered-roof.hxon")).unwrap();
   final created = MaterialLibrary.save(original, "", "Oak", "#AB8765", 650).unwrap();
   final id = created.binding.value.material[0].header.id ?? "";
   final linked = MaterialLibrary.assign(created, "e3", id).unwrap();
@@ -41,7 +41,7 @@ import std.test.Expect;
 }
 
 @:test function materialExpressions():Void {
-  final source = Embed.text("../../examples/materials.hxd").replace("density = 475", "density = 400 + 75 /* keep */");
+  final source = Embed.text("../../examples/materials.hxon").replace("density = 475", "density = 400 + 75 /* keep */");
   final plan = Plan.load(source).unwrap();
   Expect.that(MaterialLibrary.save(plan, "f7", "Fir", "#123456", 700).isErr());
   final edited = MaterialLibrary.save(plan, "f7", "Fir", "#123456", 475).unwrap();
@@ -51,7 +51,7 @@ import std.test.Expect;
 }
 
 @:test function sharedCatalog():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final linked = MaterialLibrary.assign(plan, "e3", "plywood-birch").unwrap();
   final next = MaterialLibrary.assign(linked, "e9", "plywood-birch").unwrap();
   final layer = next.building.roofs[0].layers[0].layer;
@@ -71,7 +71,7 @@ import std.test.Expect;
 }
 
 @:test function scopedMaterialLinks():Void {
-  final source = Embed.text("../../examples/materials.hxd");
+  final source = Embed.text("../../examples/materials.hxon");
   final plan = Plan.load(source).unwrap();
   final shared = MaterialLibrary.assign(plan, "e3", "catalog:plywood-birch").unwrap();
   final local = MaterialLibrary.assign(shared, "e9", "project:f7").unwrap();

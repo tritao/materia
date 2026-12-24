@@ -1,5 +1,7 @@
 package humanoid;
 
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import robotkit.model.RobotModel;
 
 /** A named pose from robotkit_mjcf_import's poses.json: an MJCF keyframe. */
@@ -31,7 +33,7 @@ class Pose {
     ? actuatorTargets.get(actuatorId) : 0.0;
 
   public static function load(path:String, name:String):Pose {
-    var root = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    var root = JsonText.parse(FileAccess.readText(path), path).asObject();
     var poses = root == null ? null : root.array("poses");
     if (poses == null) throw 'no poses array in $path';
     for (rawPose in poses) {

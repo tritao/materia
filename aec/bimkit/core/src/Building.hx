@@ -19,12 +19,15 @@ class Building {
   // Clear floor patches keyed by room, independent of structural slab bays.
   public final floorFinishes:Map<String, Array<PolygonRoom.PolygonPart>> = [];
 
+  /** Vertical courses on the outer face of the raft, innermost first. */
+  public final raftEdge:Array<PolygonRoom.PolygonPart> = [];
   public final skirtings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
   public final roomCeilings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
 
   public function polygonParts(level:Storey):Array<PolygonRoom.PolygonPart> {
     final parts = [for (room in level.polygons) for (part in room.parts) part];
     for (deck in level.decks) for (part in deck.parts) parts.push(part);
+    if (raft != null && raft.spec.level == level.id) for (part in raftEdge) parts.push(part);
     if (floorFinishes.keys().hasNext() || roomCeilings.keys().hasNext() || skirtings.keys().hasNext()) {
       function append(id:String):Void {
         final finish = floorFinishes.get(id);
@@ -235,7 +238,7 @@ class Building {
         if (assembly.thickness != s.thickness) return Err('Roof #${s.id} thickness must match its assembly');
       }
       if (roofs.exists(r -> r.spec.level == s.level)) return Err('Level #${s.level} already has a roof');
-      roofs.push(try Roof.resolve(s, storeys, columns, surface, drainage));
+      roofs.push(try Roof.resolve(s, storeys, columns, surface, drainage, mat?.exposure ?? 0));
     }
     final stairs:Array<Stair> = [];
     final levels = storeys.copy();

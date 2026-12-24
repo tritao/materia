@@ -8,10 +8,10 @@ interior floor areas are unchanged.
 
 | Editable model | Form / pitch | Nominal row centres | Roof steel | Roof package | Finished house¹ |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [R0 original](examples/housing-t2.hxd) | Gable 20% | 600 mm | 1,509 kg | €16,387 | €129,370 |
-| [R1 repeated](examples/housing-t2-r1.hxd) | Gable 20% | 850 mm | 1,147 kg | €14,848 | €127,757 |
-| [R2 panel](examples/housing-t2-r2.hxd) | Gable 20% | 850 mm | 1,147 kg | €13,812 | €126,721 |
-| [R3 mono](examples/housing-t2-r3.hxd) | Mono 10% | 850 mm | 1,006 kg | €12,687 | €127,371 |
+| [R0 original](examples/housing-t2.hxon) | Gable 20% | 600 mm | 1,509 kg | €16,387 | €129,370 |
+| [R1 repeated](examples/housing-t2-r1.hxon) | Gable 20% | 850 mm | 1,147 kg | €14,848 | €127,757 |
+| [R2 panel](examples/housing-t2-r2.hxon) | Gable 20% | 850 mm | 1,147 kg | €13,812 | €126,721 |
+| [R3 mono](examples/housing-t2-r3.hxon) | Mono 10% | 850 mm | 1,006 kg | €12,687 | €127,371 |
 
 ¹ Team assembles the steel. Finished house excludes terrace, site allowances,
 professional fees and reserve. The roof package sums roof steel PT03,
@@ -87,9 +87,9 @@ to total frame member count and excludes roof covering labour.
 From the Materia root, for example, run
 
 ```sh
-house=framingkit/examples/housing-t2-r2.hxd
+house=framingkit/examples/housing-t2-r2.hxon
 out=$(mktemp -d)
-haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2.hxd "$house" > "$out/comparison.csv"
+haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2.hxon "$house" > "$out/comparison.csv"
 haxeon/scripts/haxeon run --project framingkit/examples -- --roof-panels "$house" > "$out/panels.csv"
 haxeon/scripts/haxeon run --project archkit/examples -- "$house" "$out/sheets.pdf"
 haxeon/scripts/haxeon run --project archkit/ifc -- --audit "$house" "$out/audit.csv"

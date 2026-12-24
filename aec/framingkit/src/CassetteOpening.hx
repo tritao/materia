@@ -26,8 +26,8 @@ class CassetteOpening {
   public final low:Float;
   public final high:Float;
   // Outer edges of the two channels below the interrupted lower chords.
-  public var start(default, null):Float;
-  public var end(default, null):Float;
+  public private(set) var start:Float;
+  public private(set) var end:Float;
 
   function new(id:String, l:Float, r:Float, b:Float, h:Float) {
     this.id = id;

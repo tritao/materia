@@ -54,7 +54,7 @@ private class Swing {
 /** Advisory checks on one immutable floor. Never reject a document during authoring. */
 class PlanWarnings {
   final messages = new Map<String, String>();
-  public var count(default, null):Int = 0;
+  public private(set) var count:Int = 0;
 
   public function get(id:String):Null<String> return messages.get(id);
 

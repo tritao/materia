@@ -103,7 +103,7 @@ class ProjectLoadingTests {
       + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
       + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
       + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n').unwrap();
-    var manifest = root + "/materia.project.hxd";
+    var manifest = root + "/materia.project.hxon";
     std.fs.Files.writeText(manifest,
       'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "KernelPreview" function = "preview" cache = true } }')
       .unwrap();
@@ -286,7 +286,7 @@ class ProjectLoadingTests {
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
         + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
-      var manifest = root + "/materia.project.hxd";
+      var manifest = root + "/materia.project.hxon";
       std.fs.Files.writeText(manifest,
         'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "ReadsPreview" function = "preview" cache = true } }')
         .unwrap();
@@ -392,9 +392,9 @@ class ProjectLoadingTests {
     var installation = MateriaProjectRunner.installationRoot().toString();
     if (std.process.Environment.arguments().indexOf("--gantry") >= 0) {
       for (relative in [
-        "gantry-picker/materia.project.hxd",
-        "gantry-picker/materia.yaw.project.hxd",
-        "gantry-welder/materia.project.hxd"
+        "gantry-picker/materia.project.hxon",
+        "gantry-picker/materia.yaw.project.hxon",
+        "gantry-welder/materia.project.hxon"
       ]) {
         var manifest = installation + "/manufacturing/machinekit/examples/" + relative;
         var started = std.time.Clock.unixTime();
@@ -463,7 +463,7 @@ class ProjectLoadingTests {
       function loadingManifest(cached:Bool):String {
         return 'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "LoadingPreview" function = "preview" documentInput = true cache = $cached } }';
       }
-      var manifest = root + "/materia.project.hxd";
+      var manifest = root + "/materia.project.hxon";
       std.fs.Files.writeText(manifest, loadingManifest(true)).unwrap();
       var artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(artifacts, 1e9));

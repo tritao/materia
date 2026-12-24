@@ -43,7 +43,7 @@ class MateInspector {
         rows.push(new Keyed(id + "driven", new Text(title + " · Travel already driven")));
         return;
       }
-      rows.push(new Keyed(id + "title", new Text(title + (editable ? " · Enter to apply" : " · Driven by HXD"))));
+      rows.push(new Keyed(id + "title", new Text(title + (editable ? " · Enter to apply" : " · Driven by HXON"))));
       final input = new LayoutStyle();
       input.width = LayoutAxis.grow();
       input.height = LayoutAxis.fixed(32);
@@ -69,7 +69,7 @@ class MateInspector {
         new Select<String>(options, mate.insertion.value(key),
         value -> commit(() -> source.setInsertion(mate, key, value)),
         style, available() && editable, title)));
-      if (!editable) rows.push(new Keyed(prefix + key + "-fx", new Text(title + " is driven by HXD")));
+      if (!editable) rows.push(new Keyed(prefix + key + "-fx", new Text(title + " is driven by HXON")));
     }
     final axis = mate.axis.toUpperCase();
     choice("entrySide", "Enter from", "+" + axis, "−" + axis);
@@ -124,7 +124,7 @@ class MateInspector {
     rows.push(new Keyed(prefix + "heading", new Text('$kind joint #${joint.id} · mate #${mate.id}')));
     final editable = JointControls.editableValue(source, joint);
     rows.push(new Keyed(prefix + "title",
-      new Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXD"))));
+      new Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXON"))));
     field(title.toLowerCase(), "" + joint.value, '$title in $units', editable,
       text -> commit(() -> JointControls.setValue(source, joint, number(text))));
     for (limit in [
@@ -133,7 +133,7 @@ class MateInspector {
     ]) {
       final open = JointControls.editableLimit(source, joint, limit.key);
       rows.push(new Keyed(prefix + limit.key + "-title",
-        new Text('${limit.label} ($unit) · ' + (open ? "Blank for none" : "Driven by HXD"))));
+        new Text('${limit.label} ($unit) · ' + (open ? "Blank for none" : "Driven by HXON"))));
       final value = limit.value;
       field(limit.key, value == null ? "" : "" + value, '${limit.label} in $units', open,
         text -> commit(() -> JointControls.setLimit(source, joint, limit.key,
@@ -177,7 +177,7 @@ class MateInspector {
       rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
         new Select<String>(options, current, value -> commit(edit(value)), field(),
         available() && literal, label)));
-      if (!literal) rows.push(new Keyed(prefix + key + "-fx", new Text(label + " is driven by HXD")));
+      if (!literal) rows.push(new Keyed(prefix + key + "-fx", new Text(label + " is driven by HXON")));
     }
     rows.push(new Keyed(prefix + "heading", new Text('Face mate #${mate.id} · $axis = $position mm')));
     final parents:Array<SelectOption<String>> = [];
@@ -195,7 +195,7 @@ class MateInspector {
     ], mate.sign > 0 ? "max" : "min", side -> SetSide(side));
     final editable = source.editableMateField(mate, "gap");
     rows.push(new Keyed(prefix + "gap-title",
-      new Text(editable ? "Gap (mm) · Enter to apply" : "Gap (mm) · Driven by HXD")));
+      new Text(editable ? "Gap (mm) · Enter to apply" : "Gap (mm) · Driven by HXON")));
     final input = field();
     input.height = LayoutAxis.fixed(32);
     rows.push(new Keyed(prefix + "gap-" + scene.contentRevision,

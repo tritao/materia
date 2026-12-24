@@ -578,10 +578,8 @@ class WorldCoreAndRecordingTests {
         check(false, "MCAP preserves command batch variant");
     }
     var recordedFrames:Array<SensorFrame> = [];
-    for (event in loaded.events) switch event {
-      case Sensor(_, frame):
-        recordedFrames.push(frame);
-      case _:
+    for (event in loaded.events) if (event is Sensor(_, frame)) {
+      recordedFrames.push(frame);
     }
     equal(loaded.snapshots[0].sourceTimestampNs, first.sourceTimestampNs, "MCAP preserves exact 64-bit timestamps");
     equal(loaded.snapshots[0].sourceSequence, first.sourceSequence, "MCAP preserves exact 64-bit sequences");
@@ -624,9 +622,7 @@ class WorldCoreAndRecordingTests {
         "clock",
         "host",
         new CameraImage(512, 1024, "rgb8", pixels)));
-      var custom = new TestRecordingPayload();
-      custom.robotId = "camera-robot";
-      custom.value = 42;
+      var custom = new TestRecordingPayload {robotId = "camera-robot", value = 42};
       variant.recordChannel("camera-robot", "custom", custom);
       variant.close();
       var known = new McapRecordingReader(variantPath);

@@ -214,10 +214,11 @@ class NutBlock extends MachineComponent {
   override public function componentType():Null<ComponentType> return (nut is BallNut) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    if (!(nut is BallNut)) return super.values();
+    final ballNut = nut as? BallNut;
+    if (ballNut == null) return super.values();
     var values = new ComponentValues()
       .setToken("drawing", drawingNumber ?? "NUT-BLOCK")
-      .setBoolean("preloaded", cast(nut, BallNut).preloaded)
+      .setBoolean("preloaded", ballNut.preloaded)
       .setNumber("centreHeight", centreHeight)
       .setNumber("width", width)
       .setNumber("thickness", thickness)

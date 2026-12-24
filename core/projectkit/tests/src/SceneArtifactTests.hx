@@ -26,7 +26,6 @@ import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
-import materia.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 
@@ -487,11 +486,11 @@ class SceneArtifactTests {
   public static function typedDecode():Void {
     var validBytes = SceneArtifact.encode(sceneData());
     switch SceneArtifact.tryDecode(validBytes) {
-      case Ok(decoded): check(decoded.parts.length == 1, "tryDecode returns Ok for valid v52 artifact");
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecode returns Ok for valid v53 artifact");
       case Err(error): check(false, 'tryDecode failed on valid artifact: $error');
     }
     switch SceneArtifact.tryDecodeView(validBytes) {
-      case Ok(decoded): check(decoded.parts.length == 1, "tryDecodeView returns Ok for valid v52 artifact");
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecodeView returns Ok for valid v53 artifact");
       case Err(error): check(false, 'tryDecodeView failed on valid artifact: $error');
     }
     switch SceneArtifact.tryDecode(std.bytes.Bytes.ofString("BAD!")) {

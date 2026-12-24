@@ -28,7 +28,7 @@ class MobileBaseProjectTests {
   public static function checkMobileBase(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var limitSession = new ProjectDocumentSession(null, false);
     limitSession.openGeneratedProject(generated, manifest);
@@ -71,7 +71,7 @@ class MobileBaseProjectTests {
         'mobile base builds on the $label backend: ${simulation.error}');
       var base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
-      var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
+      var id = "assembly:" + Present.of(generated.assemblyDefinition).id;
       var odometry:robotkit.autonomy.mobile.DifferentialOdometry = Present.of(base.driveModel.createOdometry());
       function step(seconds:Float):Void {
         var until = Present.of(simulation.activeSession()).simulationTime() + seconds - 1e-9;
@@ -140,7 +140,7 @@ class MobileBaseProjectTests {
   public static function checkMobileMission(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
     var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
@@ -260,7 +260,7 @@ class MobileBaseProjectTests {
   public static function checkMobileObstacle(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
     var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
@@ -364,10 +364,8 @@ class MobileBaseProjectTests {
       speed = Math.sqrt(Math.pow(now[0] - position[0], 2) + Math.pow(now[1] - position[1], 2)) / dt;
       position = now;
       var guard = mission.guard;
-      if (guard != null) switch guard.state {
-        case Approaching(_, _, _):
-          approached = true;
-        case _:
+      if (guard != null) if (guard.state is Approaching(_, _, _)) {
+        approached = true;
       }
       if (mission.stepIndex == 0) replans = Math.max(replans, mission.replans()).toInt();
       var pose = boxFloorPose();

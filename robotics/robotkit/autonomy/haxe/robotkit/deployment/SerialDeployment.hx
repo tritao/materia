@@ -1,6 +1,7 @@
 package robotkit.deployment;
 
 
+import robotkit.core.HexDigits;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
 import robotkit.execution.ProcessChannelDeclaration;
@@ -60,10 +61,13 @@ class SerialDeployment {
     var directory = ({var _p = std.fs.Path.of(path).parent();
     _p == null ? "" : _p.toString();
     });
-    var config = Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    var config = (switch Json.parse(readText(path)) {
+      case Ok(value): value.asObject();
+      case Err(error): throw new Exception('robotd: deployment $path is not valid JSON: $error');
+    });
     if (config == null || config.int("schemaVersion") != 6) throw "Unsupported robot deployment schema version";
     var modelPath = std.fs.Path.of(directory).join(requiredString(config, "model")).toString();
-    robot = RobotModelCodec.decode(std.fs.Files.read(modelPath).unwrap());
+    robot = RobotModelCodec.decode(readFile(modelPath));
     profile = robotkit.profile.RobotProfileCodec.fromJson(config.field("profile"));
     cameras = new Map();
     var cameraField = config.field("cameras");
@@ -80,16 +84,16 @@ class SerialDeployment {
         for (candidate in robot.sensors) if (candidate.id == sensorId) sensor = candidate;
         if (sensor == null || sensor.kind != "camera") throw 'robotd: camera $sensorId must name a camera sensor';
         var hash = requiredString(entry, "sha256");
-        if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(hash))
+        if (!HexDigits.isLower(hash, 64))
           throw 'robotd: camera $sensorId requires lowercase SHA-256';
         var calibrationName = requiredString(entry, "calibration");
         var normalizedName = calibrationName.replace("\\", "/");
-        if (normalizedName.startsWith("/") || std.regex.Regex.compile("^[A-Za-z]:").unwrap().isMatch(normalizedName)
+        if (normalizedName.startsWith("/") || hasDriveLetter(normalizedName)
           || normalizedName.split("/").indexOf("..")
           >= 0) throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
         var calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
-        var deploymentDirectory = std.fs.Files.canonical(directory).unwrap().toString();
-        var resolvedCalibration = std.fs.Files.canonical(calibrationPath).unwrap().toString();
+        var deploymentDirectory = canonical(directory);
+        var resolvedCalibration = canonical(calibrationPath);
         var directoryPrefix = deploymentDirectory.endsWith("/") ? deploymentDirectory : deploymentDirectory + "/";
         if (!resolvedCalibration.startsWith(directoryPrefix))
           throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
@@ -126,8 +130,8 @@ class SerialDeployment {
         if (!PerceptionPipelineRegistry.supports(pipeline)) throw 'robotd: unknown perception pipeline $pipeline';
         var modelFile = std.fs.Path.of(directory).join(requiredString(entry, "model")).toString();
         var digest = requiredString(entry, "modelSha256").toLowerCase();
-        if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(digest)
-          || sha256Hex(std.fs.Files.read(modelFile).unwrap())
+        if (!HexDigits.isLower(digest, 64)
+          || sha256Hex(readFile(modelFile))
           != digest) throw 'robotd: perception model SHA-256 mismatch for $id';
         var host = requiredString(entry, "host");
         if (host != "robotd" && host != "worldd") throw 'robotd: unsupported perception host $host';
@@ -236,7 +240,7 @@ class SerialDeployment {
     baud = baudValue;
     if ([115200, 230400, 460800, 921600].indexOf(baud) < 0) throw "robotd: deployment baud is unsupported";
     var declaredController = requiredString(device, "controller");
-    if (!std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(declaredController)
+    if (!HexDigits.matches(declaredController, 32)
       || declaredController.toLowerCase()
       == "00000000000000000000000000000000") throw "robotd: deployment requires a nonzero 32-digit controller id";
     controller = declaredController.toLowerCase();
@@ -249,7 +253,7 @@ class SerialDeployment {
     processingAllowanceNs = requiredNanoseconds(device, "processing_allowance_ns");
 
     var layoutPath = std.fs.Path.of(directory).join(requiredString(device, "layout")).toString();
-    layout = DeviceLayout.decode(std.fs.Files.read(layoutPath).unwrap());
+    layout = DeviceLayout.decode(readFile(layoutPath));
     binding = DeviceBinding.bind(robot, layout, stepTickHz);
   }
 
@@ -257,6 +261,28 @@ class SerialDeployment {
     var result = value.string(field);
     if (result == null || result.trim().length == 0) throw 'robotd: deployment requires $field';
     return result;
+  }
+
+  static function readText(path:String):String return switch std.fs.Files.readText(path) {
+    case Ok(text): text;
+    case Err(error): throw new Exception('robotd: could not read $path: ${error.describe()}');
+  };
+
+  static function readFile(path:String):std.bytes.Bytes return switch std.fs.Files.read(path) {
+    case Ok(content): content;
+    case Err(error): throw new Exception('robotd: could not read $path: ${error.describe()}');
+  };
+
+  static function canonical(path:String):String return switch std.fs.Files.canonical(path) {
+    case Ok(resolved): resolved.toString();
+    case Err(error): throw new Exception('robotd: could not resolve $path: ${error.describe()}');
+  };
+
+  /** Whether `path` starts with a Windows drive, such as `C:`. */
+  static function hasDriveLetter(path:String):Bool {
+    if (path.length < 2 || path.charAt(1) != ":") return false;
+    var letter = path.charAt(0).toLowerCase();
+    return letter >= "a" && letter <= "z";
   }
 
   static function sha256Hex(bytes:std.bytes.Bytes):String {

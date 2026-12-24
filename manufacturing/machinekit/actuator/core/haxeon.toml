@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["../../haxe/src/machinekit/actuator"]
+sourceRoots = ["src"]
 rootPackage = "machinekit.actuator"
 [package]
 name = "machinekit-actuator"

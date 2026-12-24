@@ -5,7 +5,10 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** One heater as Moonraker reports it, degrees Celsius. */
-typedef MoonrakerHeater = {temperature:Float, target:Float};
+struct MoonrakerHeater {
+  public final temperature:Float;
+  public final target:Float;
+}
 
 /**
  * What a Klipper machine reports through Moonraker (`printer/objects/query`, or the `printer.objects.subscribe`
@@ -31,7 +34,11 @@ class MoonrakerStatus {
   public final queuedPosition:Array<Float>;
   public final extruder:MoonrakerHeater;
   public final bed:MoonrakerHeater;
+  /** Why the print failed, when it did (`print_stats.message`). */
   public final message:String;
+  /** Klipper's own state (`ready`, `startup`, `shutdown`, `error`; empty when it is not reported) and its explanation. */
+  public final klippyState:String;
+  public final klippyMessage:String;
 
   public function new(state:String,
       filename:String,
@@ -42,7 +49,9 @@ class MoonrakerStatus {
       queuedPosition:Array<Float>,
       extruder:MoonrakerHeater,
       bed:MoonrakerHeater,
-      message:String) {
+      message:String,
+      klippyState:String = "",
+      klippyMessage:String = "") {
     this.state = state;
     this.filename = filename;
     this.progress = progress;
@@ -53,7 +62,15 @@ class MoonrakerStatus {
     this.extruder = extruder;
     this.bed = bed;
     this.message = message;
+    this.klippyState = klippyState;
+    this.klippyMessage = klippyMessage;
   }
+
+  /** Whether a file is being printed, paused or not. */
+  public function busy():Bool return state == "printing" || state == "paused";
+
+  /** Klipper has stopped, and does nothing until its firmware is restarted. */
+  public function halted():Bool return klippyState == "shutdown" || klippyState == "error";
 
   /** The objects and fields that `fromObjects` reads, as a subscription (`null` fields would mean all of an object's). */
   public static function subscription():JsonObject return JsonObject.of([
@@ -63,14 +80,15 @@ class MoonrakerStatus {
     new JsonField("extruder", List([Text("temperature"), Text("target")])),
     new JsonField("heater_bed", List([Text("temperature"), Text("target")])),
     new JsonField("print_stats", List([Text("state"), Text("filename"), Text("message")])),
-    new JsonField("virtual_sdcard", List([Text("progress")]))
+    new JsonField("virtual_sdcard", List([Text("progress")])),
+    new JsonField("webhooks", List([Text("state"), Text("state_message")]))
   ]);
 
   /** The same asked of an HTTP `printer/objects/query`. */
   public static inline var QUERY:String =
     "/printer/objects/query?motion_report=live_position,live_velocity,live_extruder_velocity"
     + "&toolhead=position&extruder=temperature,target&heater_bed=temperature,target&print_stats=state,filename,message"
-    + "&virtual_sdcard=progress";
+    + "&virtual_sdcard=progress&webhooks=state,state_message";
 
   static function number(source:Null<JsonObject>, name:String, fallback:Float = 0.0):Float {
     var value = source == null ? null : source.field(name);
@@ -115,7 +133,7 @@ class MoonrakerStatus {
   public static function fromObjects(status:JsonObject, ?previous:MoonrakerStatus):MoonrakerStatus {
     var report = status.object("motion_report"), toolhead = status.object("toolhead");
     var extruder = status.object("extruder"), bed = status.object("heater_bed");
-    var stats = status.object("print_stats");
+    var stats = status.object("print_stats"), webhooks = status.object("webhooks");
     var p = previous;
     return new MoonrakerStatus(text(stats, "state", p == null ? "" : p.state),
       text(stats, "filename", p == null ? "" : p.filename),
@@ -124,15 +142,13 @@ class MoonrakerStatus {
       number(report, "live_velocity", p == null ? 0.0 : p.velocity),
       number(report, "live_extruder_velocity", p == null ? 0.0 : p.extruderVelocity),
       coordinates(toolhead, "position", p == null ? null : p.queuedPosition),
-      {
-        temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
-        target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)
-      },
-      {
-        temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
-        target: number(bed, "target", p == null ? 0.0 : p.bed.target)
-      },
-      text(stats, "message", p == null ? "" : p.message));
+      new MoonrakerHeater(temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
+      target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)),
+      new MoonrakerHeater(temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
+      target: number(bed, "target", p == null ? 0.0 : p.bed.target)),
+      text(stats, "message", p == null ? "" : p.message),
+      text(webhooks, "state", p == null ? "" : p.klippyState),
+      text(webhooks, "state_message", p == null ? "" : p.klippyMessage));
   }
 
   /** Reads a reply to `QUERY`; a malformed reply is refused. */

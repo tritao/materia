@@ -11,6 +11,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Owning solids derived from the graph. Native history maps authored outline segments to extrusion faces. */

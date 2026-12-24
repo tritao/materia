@@ -4,37 +4,36 @@ import trajectorykit.validation.ValidationGuarantee;
 /** One conversion for local and remote capability records; unknown modes are rejected. */
 class CapabilityCodec {
   public static function encode(value:robotkit.core.RobotCapabilities, robotId:Int64):RobotCapabilities {
-    var result = new RobotCapabilities();
-    result.robotId = robotId;
-    result.jointCount = value.jointCount;
-    result.controlModes = [for (mode in value.controlModes) switch mode {
-      case Position:
-        "position";
-      case Velocity:
-        "velocity";
-      case Effort:
-        "effort";
-      case Servo:
-        "servo";
-    }];
-    result.streams = value.streams.copy();
+    var result = new RobotCapabilities {robotId, jointCount = value.jointCount,
+      controlModes = [for (mode in value.controlModes) switch mode {
+        case Position:
+          "position";
+        case Velocity:
+          "velocity";
+        case Effort:
+          "effort";
+        case Servo:
+          "servo";
+      }], streams = value.streams.copy()};
     var source = value.execution;
-    var execution = new ExecutionCapabilitiesMsg();
-    execution.plans = source.plans;
-    execution.maximumPolynomialDegree = source.maximumPolynomialDegree;
-    execution.maximumJoints = source.maximumJoints;
-    execution.maximumSegments = source.maximumSegments;
-    execution.timedEvents = source.timedEvents;
-    execution.replacementBoundaries = source.replacementBoundaries;
-    execution.holdResume = source.holdResume;
-    execution.polynomialLimits = label(source.polynomialLimits);
-    execution.samplingResolutionNs = resolution(source.polynomialLimits);
+    var execution = new ExecutionCapabilitiesMsg {
+      plans = source.plans,
+      maximumPolynomialDegree = source.maximumPolynomialDegree,
+      maximumJoints = source.maximumJoints,
+      maximumSegments = source.maximumSegments,
+      timedEvents = source.timedEvents,
+      replacementBoundaries = source.replacementBoundaries,
+      holdResume = source.holdResume,
+      polynomialLimits = label(source.polynomialLimits),
+      samplingResolutionNs = resolution(source.polynomialLimits)
+    };
     result.execution = execution;
-    var timing = new TimingCapabilitiesMsg();
-    timing.deadlines = value.timing.deadlines;
-    timing.clockMapping = value.timing.clockMapping;
-    timing.prediction = label(value.timing.prediction);
-    timing.samplingResolutionNs = resolution(value.timing.prediction);
+    var timing = new TimingCapabilitiesMsg {
+      deadlines = value.timing.deadlines,
+      clockMapping = value.timing.clockMapping,
+      prediction = label(value.timing.prediction),
+      samplingResolutionNs = resolution(value.timing.prediction)
+    };
     result.timing = timing;
     return result;
   }

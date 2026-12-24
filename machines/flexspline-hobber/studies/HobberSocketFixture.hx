@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
@@ -19,6 +20,7 @@ import materia.tooling.panel.PanelCodec;
 
 /** The coupon uses the same source inserts, neutral carrier and exact graph as machine tooling. */
 class HobberSocketFixture {
+  @:processWide("counts this program's own checks, on its one thread")
   static var assertions = 0;
   static function check(ok:Bool, message:String):Void {
     assertions++;
@@ -44,7 +46,7 @@ class HobberSocketFixture {
       root = parent;
     }
     var out = root + "/machines/flexspline-hobber/build/socket-fixture";
-    std.fs.Files.createDirectory(out).unwrap();
+    FileAccess.createDirectory(out);
     var plan = HobberSocketFixtureSetup.plan(hobber.HobberSkeleton.reference()),
       document = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
     check(plan.sites.length == 2 && plan.masks.length == 0,
@@ -203,23 +205,23 @@ class HobberSocketFixture {
       steps.push({id: "withdraw-" + id, kind: "translate", members: [id], after: [previous]});
       previous = "withdraw-" + id;
     }
-    std.fs.Files.writeText(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n").unwrap();
-    std.fs.Files.writeText(out + "/demolding-steps.json",
+    FileAccess.writeText(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n");
+    FileAccess.writeText(out + "/demolding-steps.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({steps: steps, geometry: removal.removal}),
-      "  ")).unwrap();
-    std.fs.Files.writeText(out + "/bom.json",
+      "  "));
+    FileAccess.writeText(out + "/bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         permanentSockets: permanent.lines(),
         mixKg: mix,
         reusableTooling: reusable.lines()
       }),
-      "  ")).unwrap();
-    std.fs.Files.writeText(out + "/fixture.assembly.json", assembly.encode()).unwrap();
+      "  "));
+    FileAccess.writeText(out + "/fixture.assembly.json", assembly.encode());
     for (member in plan.assembly.members) {
       var drawing = machinekit.tooling.PanelDrawing.drawing(member.panel);
-      std.fs.Files.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel)).unwrap();
-      std.fs.Files.writeText(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing)).unwrap();
-      std.fs.Files.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing)).unwrap();
+      FileAccess.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel));
+      FileAccess.writeText(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing));
+      FileAccess.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing));
     }
     var scene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
     var assemblyDefinition = scene.assemblyDefinition;
@@ -313,9 +315,9 @@ class HobberSocketFixture {
     check(stale.evidence == "Stale", "Changed plate thickness makes cached evidence Stale");
     var bytes = SceneArtifact.encode(scene);
     check(SceneArtifact.decode(bytes).parts.length == scene.parts.length, "Scene save/reopen");
-    std.fs.Files.write(out + "/socket-fixture-assembled.mtrg", bytes).unwrap();
+    FileAccess.write(out + "/socket-fixture-assembled.mtrg", bytes);
 
-    std.fs.Files.writeText(out + "/review.json",
+    FileAccess.writeText(out + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "Geometry review; not fabrication release",
         assertions: assertions,
@@ -326,7 +328,7 @@ class HobberSocketFixture {
         fabrication: ToolingReadiness.evaluate(validation),
         blocking: removal.removal.blocking
       }),
-      "  ")).unwrap();
+      "  "));
     println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
   }
 }

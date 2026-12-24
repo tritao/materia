@@ -1,0 +1,15 @@
+deck,role,length_mm,plan_depth_mm,vertical_thickness_mm,net_m3
+f20,base,1800,1500,180,0.486
+f20,surface-fa3,1800,1500,30,0.081
+f20,surface-fa4,1800,1500,20,0.054
+f20,movement-seal,1800,6,4,4.32e-05
+f20,joint-cover,1800,70,6,0.000756
+f20,edge-web,1800,4,94,0.0006768
+f20,edge-seat,1800,30,6,0.000324
+f2,base,3600,2400,180,1.5552
+f2,surface-fa3,3600,2400,30,0.2592
+f2,surface-fa4,3600,2400,20,0.1728
+f2,movement-seal,3600,6,4,8.64e-05
+f2,joint-cover,3600,70,6,0.001512
+f2,edge-web,3600,4,94,0.0013536
+f2,edge-seat,3600,30,6,0.000648

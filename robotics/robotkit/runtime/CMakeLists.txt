@@ -35,6 +35,8 @@ endif()
 add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/validation.cpp
     src/runtime.cpp
+    src/runtime_control.cpp
+    src/runtime_plan.cpp
     src/runtime_c_api.cpp
     src/recording.cpp
     src/clock_estimator6.cpp
@@ -152,7 +154,8 @@ if(RK_BUILD_TESTS)
         add_test(NAME robotkit_device_virtual_rust COMMAND ${RK_VIRTUAL_CARGO_EXECUTABLE}
             test --offline --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/../device_virtual/Cargo.toml
             --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo-virtual-tests --lib)
-        set_tests_properties(robotkit_device_virtual_rust PROPERTIES LABELS "robot;rust;virtual" TIMEOUT 60)
+        # Builds the crate and then runs its tests: about 52 s on an idle machine, more on a busy one.
+        set_tests_properties(robotkit_device_virtual_rust PROPERTIES LABELS "robot;rust;virtual" TIMEOUT 180)
     endif()
 
 
@@ -172,7 +175,7 @@ if(RK_BUILD_TESTS)
     add_test(NAME robotkit_validation COMMAND robotkit_validation_tests)
     set_tests_properties(robotkit_validation PROPERTIES LABELS "robot;abi" TIMEOUT 30)
 
-    add_executable(robotkit_runtime_tests tests/runtime.cpp)
+    add_executable(robotkit_runtime_tests tests/runtime.cpp tests/runtime_plans.cpp tests/runtime_stops.cpp)
     target_compile_features(robotkit_runtime_tests PRIVATE cxx_std_20)
     target_link_libraries(robotkit_runtime_tests PRIVATE RobotKit::runtime)
     add_test(NAME robotkit_runtime COMMAND robotkit_runtime_tests)

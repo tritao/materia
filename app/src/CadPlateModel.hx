@@ -13,6 +13,7 @@ import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.HoleFeature;
+import materia.project.JsonText;
 
 typedef CadPlateParameters = {
   var width:Float;
@@ -134,7 +135,7 @@ class CadPlateModel implements CadSessionModel {
 
   /** Read tree labels from the persisted graph without allocating CAD shapes per UI frame. */
   public static function featureNamesInGraph(graph:String):Array<String> {
-    var root = std.json.Json.parse(graph).unwrap().asObject();
+    var root = JsonText.parse(graph, "the CAD graph").asObject();
     var features = root == null ? null : root.array("features");
     if (features == null) throw "CAD graph has no features";
     var result:Array<String> = [];
@@ -287,13 +288,8 @@ class CadPlateModel implements CadSessionModel {
       -values.width * 500.0,
       -values.height * 500.0,
       -values.thickness * 500.0));
-    try {
-      centred.exportStep(path);
-      centred.close();
-    } catch (error:Exception) {
-      centred.close();
-      throw error;
-    }
+    defer centred.close();
+    centred.exportStep(path);
   }
 
   public function close():Void document.close();

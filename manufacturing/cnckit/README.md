@@ -23,6 +23,9 @@ var result = CncCompiler.compileDetailed(source, controller, start,
 var lowered = ToolpathMotion.lower(result.program, binding);
 ```
 
+`cnckit.commands.CncCommandService` offers the same to programs and agents as commands in millimetres: a machine, an open
+program, its checks and its export. The [MCP server](../../tools/mcp/README.md) serves it.
+
 ## Hot-wire G-code
 
 `CncDialect.HotWire` reads and writes four-axis hot-wire foam-cutter G-code

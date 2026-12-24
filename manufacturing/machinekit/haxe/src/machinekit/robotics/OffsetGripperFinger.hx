@@ -1,6 +1,8 @@
 package machinekit.robotics;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentFamily;
 import machinekit.component.ComponentRecipeSupport;
@@ -8,6 +10,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingVariant;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
 /** One functional part family; manufacturing variants own geometry and hardware. */
@@ -88,24 +91,12 @@ class OffsetGripperFinger extends MachineComponent {
   /** Owned sleeve solids; explicitly instantiate them in an assembly/BOM as hardware. */
   public function compressionSleeves():Array<Part> {
     if (variant.id != "sls-pa12") return [];
-    var result:Array<Part> = [];
-    for (x in spec.holes()) {
-      var shaft = Part.cylinderAlongY(3, OffsetFingerSpec.MOUNT_Y, OffsetFingerSpec.MOUNT_Y + 3.5, x, spec.mountZ);
-      var flange = Part.cylinderAlongY(5,
-        OffsetFingerSpec.MOUNT_Y + 3.5,
-        OffsetFingerSpec.MOUNT_Y + 4.5,
-        x,
-        spec.mountZ);
-      var blank = Part.fuseAll([shaft, flange]);
-      shaft.close();
-      flange.close();
-      var hole = Part.cylinderAlongY(2.25,
-        OffsetFingerSpec.MOUNT_Y - 1, OffsetFingerSpec.MOUNT_Y + 5.5, x, spec.mountZ);
-      var sleeve = blank.subtract(hole);
-      blank.close();
-      hole.close();
-      result.push(sleeve);
-    }
-    return result;
+    var seat = OffsetFingerSpec.MOUNT_Y;
+    return [for (x in spec.holes()) PartRecordings.evaluate(b -> {
+      function along(radius:Float, y0:Float, y1:Float):Feature
+        return b.cylinderAlong(new Vector(x, 0, spec.mountZ), Vector.Y(), radius, y0, y1);
+      var blank = b.unionAll([along(3, seat, seat + 3.5), along(5, seat + 3.5, seat + 4.5)]);
+      b.cutAll(blank, [along(2.25, seat - 1, seat + 5.5)], ["Bore"]);
+    })];
   }
 }

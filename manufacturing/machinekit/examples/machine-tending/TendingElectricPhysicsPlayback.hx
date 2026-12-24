@@ -517,8 +517,9 @@ class TendingElectricPhysicsPlayback {
       println(failureStack);
       cell.driver.stopAndHold();
     }
+    var identity = scene.blueprint.identity ?? throw "The tending blueprint has no runtime identity";
     var faultContacts = [for (contact in cell.harness.simulation.robotContacts(cell.runtime)) {
-      link: (cast scene.blueprint.identity: RobotRuntimeIdentity).linkId(contact.linkIndex),
+      link: identity.linkId(contact.linkIndex),
       otherKind: contact.otherKind, otherLink: contact.otherLink, otherName: cell.names.get(contact.otherObject),
       active: contact.active, distanceMm: contact.distance * 1000, forceN: contact.force.norm()
     }];

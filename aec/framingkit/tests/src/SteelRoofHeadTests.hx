@@ -5,7 +5,7 @@ import framingkit.SteelFraming;
 import std.test.Expect;
 
 @:test function monoPitchFitsBothPanelsAndRetainsMarksAfterRoofEdit():Void {
-  final source = Embed.text("../../examples/sloped-wall.hxd");
+  final source = Embed.text("../../examples/sloped-wall.hxon");
   final original = Plan.load(source).unwrap();
   final edited = archkit.RoofEdit.save(original, "10", "mono", "y", 30, 200, 0).unwrap();
   final before = new ResolvedFraming(original.building).walls[0].schedule;
@@ -47,7 +47,7 @@ import std.test.Expect;
 }
 
 @:test function roofHeadRejectsUnsupportedRoofAndLowOpening():Void {
-  final source = Embed.text("../../examples/sloped-wall.hxd");
+  final source = Embed.text("../../examples/sloped-wall.hxon");
   for (input in [
     source.replace('form = "mono"', 'form = "hip"'),
     source.replace("sill = 900mm", "sill = 1500mm").replace("height = 1200mm", "height = 1800mm")
@@ -59,7 +59,7 @@ import std.test.Expect;
 }
 
 @:test function gableTracksMeetAboveTheWindowAndStayStableAfterPitchEdit():Void {
-  final plan = Plan.load(Embed.text("../../examples/gable-wall.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/gable-wall.hxon")).unwrap();
   final edited = archkit.RoofEdit.save(plan, "10", "gable", "y", 30, 200, 0).unwrap();
   final original = new ResolvedFraming(plan.building).walls[0].schedule;
   final changed = new ResolvedFraming(edited.building).walls[0].schedule;
@@ -92,7 +92,7 @@ import std.test.Expect;
 }
 
 @:test function coincidentRidgeAndPanelBreakShareTheEndStuds():Void {
-  final source = Embed.text("../../examples/gable-wall.hxd");
+  final source = Embed.text("../../examples/gable-wall.hxon");
   final same = source.replace("along = 2400mm width = 1200mm", "along = 1200mm width = 1200mm")
     .replace("along = 4800mm", "along = 3000mm");
   final plan = Plan.load(same).unwrap();
@@ -115,7 +115,7 @@ import std.test.Expect;
 }
 
 @:test function inspectorCanAddRoofFitToAuthoredAndGeneratedWalls():Void {
-  final source = Embed.text("../../examples/gable-wall.hxd").replace("steelRoofHead = true", "")
+  final source = Embed.text("../../examples/gable-wall.hxon").replace("steelRoofHead = true", "")
     .replace('exterior = "e0"', 'exterior = "e1"');
   final plan = Plan.load(source).unwrap();
   for (face in ["south", "north"]) {

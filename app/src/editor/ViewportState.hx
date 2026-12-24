@@ -1,5 +1,6 @@
 package app.editor;
 
+import materia.project.JsonText;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
@@ -76,7 +77,7 @@ class ViewportStates {
   }
 
   public static function decode(source:String):ViewportState {
-    var data = Json.parse(source).unwrap().asObject();
+    var data = JsonText.parse(source, "the viewport state").asObject();
     if (data == null || data.string("format") != FORMAT) throw 'Viewport state format must be $FORMAT';
     var target = data.array("target");
     if (target == null || target.length != 3) throw "Viewport state target needs three coordinates";

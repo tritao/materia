@@ -120,8 +120,7 @@ class ExtrusionTests {
     check(doc.undo() && first.resolved("length") == 120, "Length change supports undo");
     check(doc.redo() && first.resolved("length") == 240, "Length change supports redo");
     var saved = DocumentCodec.encode(doc), reopened = DocumentCodec.decode(saved);
-    var lengths = [for (e in reopened.allElements()) if (e.kind == "instance")(cast e:cadkit.parametric.InstanceElement)
-      .resolved("length")];
+    var lengths = [for (e in reopened.allElements()) if (e is cadkit.parametric.InstanceElement) e.resolved("length")];
     check(lengths.length == 2 && lengths.indexOf(240) >= 0 && lengths.indexOf(120) >= 0,
       "Saved lengths survive reopening");
     MachineKitRecipes.forget(reopened);
@@ -160,8 +159,8 @@ class ExtrusionTests {
     if (recipeDocument == null) throw "Example exposes editable recipes";
     checks++;
     var doc = DocumentCodec.decode(recipeDocument);
-    for (entry in doc.allElements()) if (entry.kind == "instance" && entry.name == "rail")
-      (cast entry:cadkit.parametric.InstanceElement).setOverride("length", 320);
+    for (entry in doc.allElements()) if (entry is cadkit.parametric.InstanceElement && entry.name == "rail")
+      entry.setOverride("length", 320);
     var edited = materia.project.SceneArtifact.decode(ExtrusionFramePreview.preview(DocumentCodec.encode(doc)));
     var definition = edited.assemblyDefinition;
     check(definition != null && definition.occurrences.length == 15, "Edited example rebuilds");

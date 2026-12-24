@@ -1,5 +1,7 @@
 package machinekit.gantry;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.motion.CableChain;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -72,7 +74,6 @@ class GantryCableChain extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling
-    .Part return chain.geometryAt(positionOffset,
-    detail);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return chain.recordAt(b, positionOffset, detail);
 }

@@ -141,8 +141,8 @@ class HumanWorker implements std.Disposable {
 
   function bind(action:HumanAction, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
     if (graspPoint.length < 3 || (hand != ArmL && hand != ArmR)) throw "A binding needs a grasp point and hand";
-    if ((action is Pick)) lastPick = cast(action, Pick);
-    if ((action is Place)) lastPlace = cast(action, Place);
+    if (action is Pick) lastPick = action;
+    if (action is Place) lastPlace = action;
     bindings.push({action: action, object: object, hand: hand, both: both, grasp: graspPoint.copy()});
   }
 
@@ -189,9 +189,8 @@ class HumanWorker implements std.Disposable {
         break;
       }
       if ((hold.action is Pick)) {
-        var pick = cast(hold.action, Pick);
-        if (both) bindBothPick(pick, object, hold.grasp);
-        else bindPick(pick, object, hold.grasp, hold.hand);
+        if (both) bindBothPick(hold.action, object, hold.grasp);
+        else bindPick(hold.action, object, hold.grasp, hold.hand);
       } else {
         var place = cast(hold.action, Place);
         if (both) bindBothPlace(place, object, hold.grasp);
@@ -242,8 +241,8 @@ class HumanWorker implements std.Disposable {
   public function approachShortfall():Float {
     var worst = 0.0;
     if (job != null) for (action in job.orderedActions()) {
-      if ((action is ApproachFor)) {
-        var approach = cast(action, ApproachFor);
+      final approach = action as? ApproachFor;
+      if (approach != null) {
         worst = Math.max(worst, approach.shortfall);
       }
     }
@@ -326,8 +325,8 @@ class HumanWorker implements std.Disposable {
       var current = job == null ? null : job.currentAction();
       var carryWithBoth = false;
       for (entry in held) if (entry.both) carryWithBoth = true;
-      if ((current is Pick) && (cast current:Pick).hands.length == 2 || (current is Place)
-        && (cast current:Place).hands.length == 2) carryWithBoth = true;
+      if ((current is Pick) && current.hands.length == 2 || (current is Place)
+        && current.hands.length == 2) carryWithBoth = true;
       twoHandCarrier.pushKeyframe(target, [carryWithBoth ? twoHandPose() : STABILISER_POSE]);
       var placed = placing;
       if (placed != null && placed.action != current) {
@@ -347,8 +346,8 @@ class HumanWorker implements std.Disposable {
       }
       for (binding in bindings) {
         if (binding.action == current) {
-          var grip = (current is Pick) ? (cast current:Pick).grip : (current is Place)
-            ? (cast current:Place).grip : false;
+          var grip = (current is Pick) ? current.grip : (current is Place)
+            ? current.grip : false;
           if (current != lastAction) {
             lastGrip = (current is Place);
             if ((current is Pick)) tickEvents.push({

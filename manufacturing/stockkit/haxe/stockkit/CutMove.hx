@@ -10,7 +10,9 @@ class CutMove {
   public final motion:CutMotion;
   public final kind:MoveKind;
   /** Rapid moves should not touch stock; cutting them is a diagnostic. */
-  public var rapid(get, never):Bool;
+  public var rapid:Bool {
+    get return kind == Rapid || kind == Link || kind == Retract;
+  }
   /** Index of the source operation in the program's op list. */
   public final opIndex:Int;
   public final provenance:Provenance;
@@ -29,6 +31,4 @@ class CutMove {
     this.featureRef = provenance.featureRef;
     this.toolId = tool.number;
   }
-
-  function get_rapid():Bool return kind == Rapid || kind == Link || kind == Retract;
 }

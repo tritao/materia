@@ -214,7 +214,11 @@ class AssemblyPreview {
           && detail == ComponentDetail.Preview ? entry.component.recordedHistory() : null;
         if (history != null) {
           histories.push({occurrence: entry.id, document: history.document});
-          historyOf.set(definitionId, history);
+          // A display mesh is not divided into the solid's faces, so its steps have none to point at.
+          historyOf.set(definitionId, rendered.faceRanges.length > 0 ? history : {
+            document: history.document,
+            steps: [for (step in history.steps) {id: step.id, label: step.label, faces: []}]
+          });
         }
       }
       definitionByOccurrence.set(entry.id, definitionId);
@@ -674,8 +678,14 @@ class AssemblyPreview {
     // Semantic thread packets refer to actual tessellated face ranges.
     var threads = Threads.renderData(part.shape);
     var proxy = proxyHulls == null || (threads != null && threads.length > 0) ? null : boundsMesh(proxyHulls);
-    var mesh:Null<cadkit.Mesh> = proxy == null
-      ? (deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection)) : null;
+    var mesh:Null<cadkit.Mesh> = null;
+    var surface:{vertices:std.bytes.Bytes, normals:std.bytes.Bytes, indices:std.bytes.Bytes};
+    if (proxy != null) surface = proxy;
+    else {
+      var tessellated = deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection);
+      mesh = tessellated;
+      surface = {vertices: tessellated.vertices, normals: tessellated.normals, indices: tessellated.indices};
+    }
     var mass = massProperties == null ? physical.volume * 1e-9 * material.physical.density : massProperties.mass;
     var centre = massProperties == null ? physical.centerOfMass : massProperties.centreOfMass;
     // A declared mass without its own tensor uses the CAD shape's distribution, scaled to
@@ -732,9 +742,9 @@ class AssemblyPreview {
           tensor.yz,
           tensor.zz
         ],
-        vertices: proxy != null ? proxy.vertices : (cast mesh: cadkit.Mesh).vertices,
-        normals: proxy != null ? proxy.normals : (cast mesh: cadkit.Mesh).normals,
-        indices: proxy != null ? proxy.indices : (cast mesh: cadkit.Mesh).indices,
+        vertices: surface.vertices,
+        normals: surface.normals,
+        indices: surface.indices,
         edgeSegments: mesh == null ? null : mesh.edgeSegments,
         edgeIds: mesh == null ? null : mesh.edgeIds,
         faceDescriptors: !inspectionGeometry ? null : (maxGeometricFaces > 0

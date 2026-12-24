@@ -1,0 +1,136 @@
+storey,wall,opening,part,role,material,axis,station_mm,length_mm,volume_mm3,status
+10,b1,d1,b1/installation/d1/reveal/start,reveal,Insulated return,up,134,2116,1835630,REVIEW
+10,b1,d1,b1/installation/d1/reveal/end,reveal,Insulated return,up,134,2116,1835630,REVIEW
+10,b1,d1,b1/installation/d1/reveal/head,reveal,Insulated return,along,1364.5,920,798100,REVIEW
+10,b1,d1,b1/installation/d1/weather-seal/start,weather-seal,Exterior joint tape,up,134,2116,84640,REVIEW
+10,b1,d1,b1/installation/d1/weather-seal/end,weather-seal,Exterior joint tape,up,134,2116,84640,REVIEW
+10,b1,d1,b1/installation/d1/weather-seal/head,weather-seal,Exterior joint tape,along,1364.5,920,36800,REVIEW
+10,b1,d1,b1/installation/d1/air-seal/start,air-seal,Interior joint tape,up,134,2116,84640,REVIEW
+10,b1,d1,b1/installation/d1/air-seal/end,air-seal,Interior joint tape,up,134,2116,84640,REVIEW
+10,b1,d1,b1/installation/d1/air-seal/head,air-seal,Interior joint tape,along,1364.5,920,36800,REVIEW
+10,b1,d1,b1/installation/d1/bracket/start/0,bracket,Folded steel,up,280,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/end/0,bracket,Folded steel,up,280,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/start/1,bracket,Folded steel,up,880,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/end/1,bracket,Folded steel,up,880,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/start/2,bracket,Folded steel,up,1480,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/end/2,bracket,Folded steel,up,1480,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/start/3,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/bracket/end/3,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d1,b1/installation/d1/threshold-support/base,threshold-support,Thermal support block,along,1374.5,900,1377000,REVIEW
+10,b1,d1,b1/installation/d1/drain-tray/base,drain-tray,Formed flashing,along,1374.5,900,123750,REVIEW
+10,b1,d1,b1/installation/d1/end-dam/start,end-dam,Formed flashing,along,1374.5,1,307.5,REVIEW
+10,b1,d1,b1/installation/d1/end-dam/end,end-dam,Formed flashing,along,2273.5,1,307.5,REVIEW
+10,b1,d2,b1/installation/d2/reveal/start,reveal,Insulated return,up,134,2116,1518230,REVIEW
+10,b1,d2,b1/installation/d2/reveal/end,reveal,Insulated return,up,134,2116,1518230,REVIEW
+10,b1,d2,b1/installation/d2/reveal/head,reveal,Insulated return,along,7964.5,1820,1305850,REVIEW
+10,b1,d2,b1/installation/d2/weather-seal/start,weather-seal,Exterior joint tape,up,134,2116,84640,REVIEW
+10,b1,d2,b1/installation/d2/weather-seal/end,weather-seal,Exterior joint tape,up,134,2116,84640,REVIEW
+10,b1,d2,b1/installation/d2/weather-seal/head,weather-seal,Exterior joint tape,along,7964.5,1820,72800,REVIEW
+10,b1,d2,b1/installation/d2/air-seal/start,air-seal,Interior joint tape,up,134,2116,84640,REVIEW
+10,b1,d2,b1/installation/d2/air-seal/end,air-seal,Interior joint tape,up,134,2116,84640,REVIEW
+10,b1,d2,b1/installation/d2/air-seal/head,air-seal,Interior joint tape,along,7964.5,1820,72800,REVIEW
+10,b1,d2,b1/installation/d2/bracket/start/0,bracket,Folded steel,up,280,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/end/0,bracket,Folded steel,up,280,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/start/1,bracket,Folded steel,up,880,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/end/1,bracket,Folded steel,up,880,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/start/2,bracket,Folded steel,up,1480,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/end/2,bracket,Folded steel,up,1480,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/start/3,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/bracket/end/3,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d2,b1/installation/d2/threshold-support/base,threshold-support,Thermal support block,along,7974.5,1800,2754000,REVIEW
+10,b1,d2,b1/installation/d2/drain-tray/base,drain-tray,Formed flashing,along,7974.5,1800,247500,REVIEW
+10,b1,d2,b1/installation/d2/end-dam/start,end-dam,Formed flashing,along,7974.5,1,307.5,REVIEW
+10,b1,d2,b1/installation/d2/end-dam/end,end-dam,Formed flashing,along,9773.5,1,307.5,REVIEW
+10,b1,d3,b1/installation/d3/reveal/start,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b1,d3,b1/installation/d3/reveal/end,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b1,d3,b1/installation/d3/reveal/head,reveal,Insulated return,along,4364.5,1220,1119350,REVIEW
+10,b1,d3,b1/installation/d3/weather-seal/start,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/weather-seal/end,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/weather-seal/head,weather-seal,Exterior joint tape,along,4364.5,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/air-seal/start,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/air-seal/end,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/air-seal/head,air-seal,Interior joint tape,along,4364.5,1220,48800,REVIEW
+10,b1,d3,b1/installation/d3/bracket/start/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/bracket/end/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/bracket/start/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/bracket/end/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/bracket/start/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/bracket/end/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b1,d3,b1/installation/d3/sill-support/base,sill-support,Thermal support block,along,4374.5,1200,1836000,REVIEW
+10,b1,d3,b1/installation/d3/drain-tray/base,drain-tray,Formed flashing,along,4374.5,1200,183000,REVIEW
+10,b1,d3,b1/installation/d3/end-dam/start,end-dam,Formed flashing,along,4374.5,1,345,REVIEW
+10,b1,d3,b1/installation/d3/end-dam/end,end-dam,Formed flashing,along,5573.5,1,345,REVIEW
+10,b3,d4,b3/installation/d4/reveal/start,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b3,d4,b3/installation/d4/reveal/end,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b3,d4,b3/installation/d4/reveal/head,reveal,Insulated return,along,1701,1220,1119350,REVIEW
+10,b3,d4,b3/installation/d4/weather-seal/start,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/weather-seal/end,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/weather-seal/head,weather-seal,Exterior joint tape,along,1701,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/air-seal/start,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/air-seal/end,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/air-seal/head,air-seal,Interior joint tape,along,1701,1220,48800,REVIEW
+10,b3,d4,b3/installation/d4/bracket/start/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/bracket/end/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/bracket/start/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/bracket/end/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/bracket/start/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/bracket/end/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b3,d4,b3/installation/d4/sill-support/base,sill-support,Thermal support block,along,1711,1200,1836000,REVIEW
+10,b3,d4,b3/installation/d4/drain-tray/base,drain-tray,Formed flashing,along,1711,1200,183000,REVIEW
+10,b3,d4,b3/installation/d4/end-dam/start,end-dam,Formed flashing,along,1711,1,345,REVIEW
+10,b3,d4,b3/installation/d4/end-dam/end,end-dam,Formed flashing,along,2910,1,345,REVIEW
+10,b6,e5,b6/installation/e5/reveal/start,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b6,e5,b6/installation/e5/reveal/end,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b6,e5,b6/installation/e5/reveal/head,reveal,Insulated return,along,1364.5,1220,1119350,REVIEW
+10,b6,e5,b6/installation/e5/weather-seal/start,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/weather-seal/end,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/weather-seal/head,weather-seal,Exterior joint tape,along,1364.5,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/air-seal/start,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/air-seal/end,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/air-seal/head,air-seal,Interior joint tape,along,1364.5,1220,48800,REVIEW
+10,b6,e5,b6/installation/e5/bracket/start/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/bracket/end/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/bracket/start/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/bracket/end/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/bracket/start/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/bracket/end/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b6,e5,b6/installation/e5/sill-support/base,sill-support,Thermal support block,along,1374.5,1200,1836000,REVIEW
+10,b6,e5,b6/installation/e5/drain-tray/base,drain-tray,Formed flashing,along,1374.5,1200,183000,REVIEW
+10,b6,e5,b6/installation/e5/end-dam/start,end-dam,Formed flashing,along,1374.5,1,345,REVIEW
+10,b6,e5,b6/installation/e5/end-dam/end,end-dam,Formed flashing,along,2573.5,1,345,REVIEW
+10,b7,e7,b7/installation/e7/reveal/start,reveal,Insulated return,up,1630,620,568850,REVIEW
+10,b7,e7,b7/installation/e7/reveal/end,reveal,Insulated return,up,1630,620,568850,REVIEW
+10,b7,e7,b7/installation/e7/reveal/head,reveal,Insulated return,along,740,620,568850,REVIEW
+10,b7,e7,b7/installation/e7/weather-seal/start,weather-seal,Exterior joint tape,up,1630,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/weather-seal/end,weather-seal,Exterior joint tape,up,1630,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/weather-seal/head,weather-seal,Exterior joint tape,along,740,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/air-seal/start,air-seal,Interior joint tape,up,1630,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/air-seal/end,air-seal,Interior joint tape,up,1630,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/air-seal/head,air-seal,Interior joint tape,along,740,620,24800,REVIEW
+10,b7,e7,b7/installation/e7/bracket/start/0,bracket,Folded steel,up,1780,40,3840,REVIEW
+10,b7,e7,b7/installation/e7/bracket/end/0,bracket,Folded steel,up,1780,40,3840,REVIEW
+10,b7,e7,b7/installation/e7/bracket/start/1,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b7,e7,b7/installation/e7/bracket/end/1,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b7,e7,b7/installation/e7/sill-support/base,sill-support,Thermal support block,along,750,600,918000,REVIEW
+10,b7,e7,b7/installation/e7/drain-tray/base,drain-tray,Formed flashing,along,750,600,91500,REVIEW
+10,b7,e7,b7/installation/e7/end-dam/start,end-dam,Formed flashing,along,750,1,345,REVIEW
+10,b7,e7,b7/installation/e7/end-dam/end,end-dam,Formed flashing,along,1349,1,345,REVIEW
+10,b9,e6,b9/installation/e6/reveal/start,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b9,e6,b9/installation/e6/reveal/end,reveal,Insulated return,up,1030,1220,1119350,REVIEW
+10,b9,e6,b9/installation/e6/reveal/head,reveal,Insulated return,along,1190,1220,1119350,REVIEW
+10,b9,e6,b9/installation/e6/weather-seal/start,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/weather-seal/end,weather-seal,Exterior joint tape,up,1030,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/weather-seal/head,weather-seal,Exterior joint tape,along,1190,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/air-seal/start,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/air-seal/end,air-seal,Interior joint tape,up,1030,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/air-seal/head,air-seal,Interior joint tape,along,1190,1220,48800,REVIEW
+10,b9,e6,b9/installation/e6/bracket/start/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/bracket/end/0,bracket,Folded steel,up,1180,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/bracket/start/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/bracket/end/1,bracket,Folded steel,up,1630,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/bracket/start/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/bracket/end/2,bracket,Folded steel,up,2080,40,3840,REVIEW
+10,b9,e6,b9/installation/e6/sill-support/base,sill-support,Thermal support block,along,1200,1200,1836000,REVIEW
+10,b9,e6,b9/installation/e6/drain-tray/base,drain-tray,Formed flashing,along,1200,1200,183000,REVIEW
+10,b9,e6,b9/installation/e6/end-dam/start,end-dam,Formed flashing,along,1200,1,345,REVIEW
+10,b9,e6,b9/installation/e6/end-dam/end,end-dam,Formed flashing,along,2399,1,345,REVIEW

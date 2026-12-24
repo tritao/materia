@@ -50,6 +50,8 @@ struct RoofDrainage {
   public final size:Int;
   public final inset:Int;
   public final scupperEdge:String = "";
+  /** Clear distance between the finished wall and the lower leg. */
+  public final wallGap:Int = 25;
 
   static function areaPath(points:Array<ProfilePoint>, run:Run, centre:Float, rim:Float,
       first:Float, last:Float):RoofPrism {
@@ -172,11 +174,12 @@ struct RoofDrainage {
   }
 
   public function build(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>,
-      ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage):Result<Array<RoofTrim>, String> {
+      ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage,
+      exposure:Int = 0):Result<Array<RoofTrim>, String> {
     final t = gutter.thickness, gauge = pipe.thickness;
     if (t <= 0 || width <= 2 * t || (!round && depth <= t)) return Err("Gutter dimensions must leave an open channel");
-    if (position != "none" && (gauge <= 0 || size <= 2 * gauge || size >= width - 2 * t || inset < 0))
-      return Err("Downpipe must fit inside the gutter and have a nonnegative inset");
+    if (position != "none" && (gauge <= 0 || size <= 2 * gauge || size >= width - 2 * t || inset < 0 || wallGap < 0))
+      return Err("Downpipe must fit inside the gutter with a nonnegative inset and wall gap");
     final marks:Array<GutterRun> = [];
     final channels:Array<RoofPrism> = [], pipes:Array<RoofPrism> = [];
     final radius = width / 2, half = size / 2, bore = half - gauge;
@@ -278,14 +281,14 @@ struct RoofDrainage {
       trough(at - bore, at + bore, -radius, -bore);
       trough(at - bore, at + bore, bore, radius);
 
-      // Fold the square tube back under the fascia, leaving 25 mm to
-      // the finished wall. Four sheet prisms keep the bore open at the bends.
-      final shift = Math.max(0, (centre - run.wall) * run.sign - half - 25);
+      // Fold the square tube back under the fascia, leaving the
+      // wall gap to the finished face. Four sheet prisms keep the bore open at the bends.
+      final shift = Math.max(0, (centre - run.wall) * run.sign - half - wallGap);
       final bend = -Math.max(bottom + 60, s.finishedDepth() + (s.trim?.drop ?? 0) + half + 30);
       final across = centre - run.sign * shift;
       final x = run.horizontal ? at : across, y = run.horizontal ? across : at;
       final sample = ground?.sample(x, y);
-      final base = new Vertex(x, y, (sample == null ? grade : sample.point.z) + 100.0);
+      final base = new Vertex(x, y, (sample == null ? grade - exposure : sample.point.z) + 100.0);
       final route = sample == null || flow == null ? [] : flow.route(sample, blocked);
       final discharge = new DownpipeEnd(base, sample != null, route);
       marks.push(new GutterRun(run.horizontal, centre, run.first, run.last, at, edgeName, discharge));

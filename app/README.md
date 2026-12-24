@@ -11,7 +11,7 @@ SceneKit. `src/Main.hx` composes:
 - one `CommandRegistry` shared by the toolbar, context menu, and command
   palette;
 - right-click viewport context actions plus keyboard shortcuts for save, frame,
-  palette, and workspace reset;
+  and palette;
 - a file-backed docking snapshot in the user's configuration directory,
   `~/.config/Materia/workspace.json` on Linux (override it with
   `REFERENCE_EDITOR_WORKSPACE`).
@@ -120,7 +120,7 @@ periodic seam and end rims, restored selection IDs and scene revision isolation:
 ./haxeon/scripts/haxeon run --project=app/tests/haxeon.feature-edges.json
 ```
 
-## Working with HXD documents
+## Working with HXON documents
 
 Use **Open** to load a design. **Ctrl+T** creates a tab, **Ctrl+Tab** switches
 tabs and **Ctrl+W** closes one when more than one is open. Closing a modified
@@ -130,33 +130,33 @@ tabs too.
 - [Buildings](ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
   edits the same document. If an edit is invalid, the last accepted building
   stays visible and Save leaves the file untouched.
-- [MachineKit assemblies](../manufacturing/machinekit/tests/authoring/motor-mount.hxd) open
+- [MachineKit assemblies](../manufacturing/machinekit/tests/authoring/motor-mount.hxon) open
   for inspection. Select occurrences or hide groups in the hierarchy. The
   recipe owns placements and the editor keeps the source read-only.
-- Parts use the dedicated `.part.hxd` extension and the feature timeline below.
+- Parts use the dedicated `.part.hxon` extension and the feature timeline below.
 
-Opening a `.project.hxd` generator project through **Open** asks for approval before
+Opening a `.project.hxon` generator project through **Open** asks for approval before
 running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
 `--project` is an explicit request to run the selected project. See [ProjectKit](../core/projectkit/authoring/README.md) for the manifest format and migration instructions.
 
 ## Creating a design project
 
-On the desktop Start page, select **Building**, **Assembly** or **Part** under **New project from template**. Choose a project name and folder. For example, saving a part project as `Workshop.project.hxd` also creates `Workshop.part.hxd` in the same folder and opens it for editing. Both filenames must be available.
+On the desktop Start page, select **Building**, **Assembly** or **Part** under **New project from template**. Choose a project name and folder. For example, saving a part project as `Workshop.project.hxon` also creates `Workshop.part.hxon` in the same folder and opens it for editing. Both filenames must be available.
 
 | Template | Startup design | File suffix |
 | --- | --- | --- |
-| Building | Empty ground floor with exterior and partition wall types | `.building.hxd` |
-| Assembly | Motor fixed to a mounting plate (read-only 3D view) | `.assembly.hxd` |
-| Part | Pivot lug with a sketch and extrusion | `.part.hxd` |
+| Building | Empty ground floor with exterior and partition wall types | `.building.hxon` |
+| Assembly | Motor fixed to a mounting plate (read-only 3D view) | `.assembly.hxon` |
+| Part | Pivot lug with a sketch and extrusion | `.part.hxon` |
 
-To start with an existing HXD design, choose **New project...** and select the file. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxd` and save `Workshop.project.hxd` beside the `parts` folder. Materia adds the `.project.hxd` suffix if needed and refuses to replace an existing file.
+To start with an existing HXON design, choose **New project...** and select the file. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxon` and save `Workshop.project.hxon` beside the `parts` folder. Materia adds the `.project.hxon` suffix if needed and refuses to replace an existing file.
 
 The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
 ## Using a project part in an assembly
 
-Open [linked-parts.project.hxd](../linked-parts.project.hxd) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxd) refers to the part by its project link ID. Edit the assembly HXD to add an occurrence like this one.
+Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Edit the assembly HXON to add an occurrence like this one.
 
 ```hcl
 linkedPart "Left lug" #c1 { document = "b1" }
@@ -176,13 +176,13 @@ Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z a
 - Outside gap mode, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
 - Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.
 
-Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
+Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXON file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
 ### Patterning a linked part
 
-Open [pattern-lugs.project.hxd](../pattern-lugs.project.hxd) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxd) declares each pattern from a `linkedPart` seed.
+Open [pattern-lugs.project.hxon](../pattern-lugs.project.hxon) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxon) declares each pattern from a `linkedPart` seed.
 
-```hxd
+```hxon
 linearPattern "Row" #f1 { seed = "c1" count = 5 dx = 45mm suppress = [2] }
 circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm }
 ```
@@ -194,7 +194,7 @@ circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm
 - Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed. Its copies move on release.
 - Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
 
-Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Remove a seed's patterns in HXD before removing the seed.
+Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Remove a seed's patterns in HXON before removing the seed.
 
 #### Editing patterns in the inspector
 
@@ -206,13 +206,13 @@ Orange outlines show where the copies will go while you type. **Apply pattern** 
 - The preview checks only the pattern's own rules. Other errors are reported on Apply.
 - A field set by a formula is shown read-only and kept as written. A formula `suppress` list cannot be toggled.
 - Lowering the count drops the suppression of slots that no longer exist.
-- The inspector does not rename or delete patterns or change a seed. Edit HXD for those.
+- The inspector does not rename or delete patterns or change a seed. Edit HXON for those.
 
 ### Linking a whole assembly
 
-Open [nested-parts.project.hxd](../nested-parts.project.hxd) to see two rows of lugs. [Its root assembly](examples/lug-rows.assembly.hxd) places the [lug pair](examples/lug-pair.assembly.hxd) twice by project link ID.
+Open [nested-parts.project.hxon](../nested-parts.project.hxon) to see two rows of lugs. [Its root assembly](examples/lug-rows.assembly.hxon) places the [lug pair](examples/lug-pair.assembly.hxon) twice by project link ID.
 
-```hxd
+```hxon
 linkedAssembly "Front row" #e1 { document = "c1" }
 placement #d1 { member = "e1" y = -40mm }
 ```
@@ -222,21 +222,21 @@ Each part has a path. For example, `e1/c1` is part `c1` of the assembly placed b
 Select a linked part to see **Quantity in assembly** in the inspector. It counts every active occurrence of the same project part, including direct placements, pattern copies and nested parts.
 
 - A linked assembly may contain only `linkedPart`, `linkedAssembly` and `placement` blocks. Mates, joints and generated hardware are refused.
-- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Place it with the inspector or in HXD, or edit the linked file.
+- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Place it with the inspector or in HXON, or edit the linked file.
 - At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
 - As with a `linkedPart`, the parts add no purchase lines.
 
 #### Editing links in the inspector
 
-Open an assembly from its project, for example `nested-parts.project.hxd`.
+Open an assembly from its project, for example `nested-parts.project.hxon`.
 
 - **Insert assembly** adds a `linkedAssembly` for another assembly document in the project, at the origin. It may cover parts that are already there until you move it.
 - Select a nested part, or its group in the hierarchy, to edit the top-level link that places it. **Reference** points the link at another assembly and keeps its placement.
 - **X**, **Y**, **Z** (mm) and **Roll**, **Pitch**, **Yaw** (°) write its `placement`. Press Enter to apply.
 
-Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXD before repointing the links.
+Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXON before repointing the links.
 
-Use HXD to remove or rename links. Links have no drag handle. Values written as HXD formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. A save of a linked file does not refresh an assembly with unsaved changes; reopen it after saving.
+Use HXON to remove or rename links. Links have no drag handle. Values written as HXON formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. A save of a linked file does not refresh an assembly with unsaved changes; reopen it after saving.
 
 ### Checking interference
 
@@ -252,18 +252,18 @@ The result is advisory. It is not saved or added to undo history, and any edit, 
 
 In a recipe assembly opened from a design project, select a motor plate that is mated to its motor. The inspector shows **Socket head cap screw**. Choose a free seat and a length, then choose **Place screw**. The size is the motor flange's thread. Lengths are the ISO 4762 preferred lengths that pass the [motor mount checks](../manufacturing/machinekit/authoring/README.md#motor-mount-validation): minimum engagement, remaining tip clearance and threaded length.
 
-Each placement adds one screw occurrence and its fixed mate to the HXD source, as one undoable edit. It declares the screw recipe if the file has none, and reuses a screw type with the same size, length and property class (12.9). A type whose values are formulas is reused only on a plate that already uses it. Other source text, formulas and comments stay as written. The screw joins the purchase BOM once. **Save** writes the assembly and refuses if the file changed on disk.
+Each placement adds one screw occurrence and its fixed mate to the HXON source, as one undoable edit. It declares the screw recipe if the file has none, and reuses a screw type with the same size, length and property class (12.9). A type whose values are formulas is reused only on a plate that already uses it. Other source text, formulas and comments stay as written. The screw joins the purchase BOM once. **Save** writes the assembly and refuses if the file changed on disk.
 
 Limitations:
 
 - Screws go only into the motor bolt holes (`bolt1`, `bolt2`, …) of a motor plate on a tapped motor. A drilled flange takes [through bolts](#placing-through-bolts-on-a-drilled-motor-flange). Profile rail holes and other parts are not supported.
 - No picking of holes or connectors in the viewport, and no thread is inferred from geometry.
-- One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXD.
+- One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXON.
 - Assemblies opened outside a design project, and generated scenes, do not offer the action.
 
 ### Placing through bolts on a drilled motor flange
 
-Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxd](../manufacturing/machinekit/tests/authoring/servo-mount.hxd) works as the entry document of a design project.
+Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxon](../manufacturing/machinekit/tests/authoring/servo-mount.hxon) works as the entry document of a design project.
 
 The stack is an ISO 4762 screw (12.9) with its head on the plate, an ISO 7089 washer under the head, a second washer behind the flange and an ISO 4032 nut. There is nothing to choose:
 
@@ -279,13 +279,13 @@ The inspector explains why placement failed in these cases.
 - No compatible length, washer or nut is available.
 - The plate edge is too close to a hole for the washer, or the hole already holds hardware.
 
-Run **Check interference** for overlaps. Automatic selection checks geometric fit only. It does not verify tool access, clearance behind the flange, preload or nut strength compatibility. Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXD.
+Run **Check interference** for overlaps. Automatic selection checks geometric fit only. It does not verify tool access, clearance behind the flange, preload or nut strength compatibility. Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXON.
 
 ### Making a concentric mate a prismatic joint
 
-In a linked assembly opened from a design project, a concentric mate with a **Twist** and no **Offset** leaves its part one motion: sliding along the hole. Select the part and choose **Make Prismatic joint** (command `assembly.convert-to-joint`). Nothing moves. The editor adds one declaration to the HXD source, as one undoable edit:
+In a linked assembly opened from a design project, a concentric mate with a **Twist** and no **Offset** leaves its part one motion: sliding along the hole. Select the part and choose **Make Prismatic joint** (command `assembly.convert-to-joint`). Nothing moves. The editor adds one declaration to the HXON source, as one undoable edit:
 
-```hxd
+```hxon
 prismaticJoint #e2 { mate = "e1" }
 ```
 
@@ -300,9 +300,9 @@ Limits:
 
 ### Making a concentric mate a revolute joint
 
-A concentric mate with an axial **Offset** and no **Twist** lets the part turn in the hole without sliding. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. The editor adds a single HXD declaration.
+A concentric mate with an axial **Offset** and no **Twist** lets the part turn in the hole without sliding. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. The editor adds a single HXON declaration.
 
-```hxd
+```hxon
 revoluteJoint #e2 { mate = "e1" }
 ```
 
@@ -325,7 +325,7 @@ Select the jointed part and drag the orange arrow along its line, or the orange 
 
 **Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
 
-- A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXD.
+- A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXON.
 - Limits are not collision stops. Nothing checks interference during a drag, and only the jointed part moves.
 - There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
 
@@ -333,7 +333,7 @@ Select the jointed part and drag the orange arrow along its line, or the orange 
 
 Inside an assembly, this constraint keeps the bottom of linked occurrence `c1` 2.5 mm above the top of `c2` when either part changes.
 
-```hxd
+```hxon
 faceMate #f1 {
   parent = "c2"
   child = "c1"
@@ -343,7 +343,7 @@ faceMate #f1 {
 }
 ```
 
-Select the driven occurrence to edit its mates in the inspector. Each mate shows its HXD ID and solved position. Choose a parent, axis or parent face to rebuild immediately. Enter a nonnegative gap in millimetres and press **Enter** to apply it. Each successful change is one undo step. Changing axes preserves the solved position on the old axis. Coordinates driven by another mate or a formula are unavailable. Edit formula-backed mate fields in HXD.
+Select the driven occurrence to edit its mates in the inspector. Each mate shows its HXON ID and solved position. Choose a parent, axis or parent face to rebuild immediately. Enter a nonnegative gap in millimetres and press **Enter** to apply it. Each successful change is one undo step. Changing axes preserves the solved position on the old axis. Coordinates driven by another mate or a formula are unavailable. Edit formula-backed mate fields in HXON.
 
 If an edit fails, the inspector reports the conflict and keeps the previous assembly. For a missing support, choose a side with a flat outer face. For a cycle, change the parent or release a mate in the reported chain.
 
@@ -353,7 +353,7 @@ The parent side is the minimum or maximum outer plane (`min` or `max`) along a w
 
 In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a cylinder on the linked part to move. The part turns through the smaller angle needed to align the centre lines. Opposite directions already count as aligned. By default the mate leaves twist unconstrained. It does not check the fit.
 
-HXD stores both persistent CAD face names in a `coaxialMate` block. Its `axis` is the world coordinate with the largest component along the parent centre line at creation. For example, when a bore tilts 30° from Z toward X, moving the child 10 mm in Z also moves it about 5.77 mm in X. For a compatible flat support, a face mate can drive the independent coordinate instead. If the bore later turns perpendicular to the stored axis, release and recreate the mate before changing the angle.
+HXON stores both persistent CAD face names in a `coaxialMate` block. Its `axis` is the world coordinate with the largest component along the parent centre line at creation. For example, when a bore tilts 30° from Z toward X, moving the child 10 mm in Z also moves it about 5.77 mm in X. For a compatible flat support, a face mate can drive the independent coordinate instead. If the bore later turns perpendicular to the stored axis, release and recreate the mate before changing the angle.
 
 The `placement` angles are applied as roll about X, pitch about Y, then yaw about Z. **Release concentric mate** records the solved orientation and transverse coordinates while preserving any axial mate. An expression that would need rewriting prevents release. Missing or ambiguous faces, conflicting drivers and dependency cycles stop regeneration.
 
@@ -365,7 +365,7 @@ By default, the parent **Entry** is the opening on the selected side and the chi
 
 For example, these fields inside a `coaxialMate` place the tip 4 mm beyond the opposite opening when inserting from the negative side.
 
-```hxd
+```hxon
 entrySide = "negative"
 parentEnd = "exit"
 childEnd = "leading"
@@ -378,14 +378,14 @@ Omitting the three choices gives `"positive"`, `"entry"` and `"leading"`. An off
 
 Select the moving part, enter a signed angle in **Twist (°)** and press **Enter**. The angle follows the parent as it rotates. The bore centre lines remain coincident and the existing travel coordinate stays independent. Choose **Free twist** to return to the orientation derived from the original placement. **Release concentric mate** instead preserves the current pose and removes the entire constraint.
 
-In HXD, add `twist = 30deg` to the `coaxialMate` block. An omitted field leaves twist free. An explicit `0deg` aligns the two reference directions. Each reference is the part's local X direction projected perpendicular to its bore, with local Y used when X runs along the bore. Positive angles follow the right-hand rule about the bore direction pointing toward the positive travel coordinate. For a Z bore, a parent yaw of 30° and a twist of −90° give the upright child a yaw of −60°. Edit expressions such as `twist = 360deg / 6` in HXD.
+In HXON, add `twist = 30deg` to the `coaxialMate` block. An omitted field leaves twist free. An explicit `0deg` aligns the two reference directions. Each reference is the part's local X direction projected perpendicular to its bore, with local Y used when X runs along the bore. Positive angles follow the right-hand rule about the bore direction pointing toward the positive travel coordinate. For a Z bore, a parent yaw of 30° and a twist of −90° give the upright child a yaw of −60°. Edit expressions such as `twist = 360deg / 6` in HXON.
 
 ## Browsing a design project
 
-Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.
+Choose **Open** and select [examples.project.hxon](../examples.project.hxon), or launch the built editor from the repository root.
 
 ```sh
-./app/run-built.sh --project="$PWD/examples.project.hxd"
+./app/run-built.sh --project="$PWD/examples.project.hxon"
 ```
 
 The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **Motor mount** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
@@ -395,62 +395,64 @@ The startup design is marked **(startup)**. Select another design and click **Se
 Use the controls below the linked designs to edit the manifest.
 
 - **New document…** creates a building, assembly or part from the same templates as the Start page. Enter a name such as `Bracket`, review the suggested filename and click **Create and open**. Materia saves the design beside the manifest, links it and opens it in a new tab. Your startup document stays the same. Choose a different name if that file already exists.
-- **Link existing…** links an existing design inside the project folder. Browse for a file or enter a relative path, give it a display name and click **Add link**. Materia detects buildings, assemblies and parts from their HXD blocks.
+- **Link existing…** links an existing design inside the project folder. Browse for a file or enter a relative path, give it a display name and click **Add link**. Materia detects buildings, assemblies and parts from their HXON blocks.
 - **Rename link** changes the selected display name while keeping its ID, file path and contents.
 - **Remove link** asks for confirmation and keeps the file and open tab. Choose another startup design first if needed. The unlinked tab becomes independent. Switch to a linked tab or reopen the manifest to return to the project.
 
-These changes save immediately. Each linked file must have valid HXD syntax and the declared kind. You can remove a broken link through the ProjectKit API if you have the manifest source.
+These changes save immediately. Each linked file must have valid HXON syntax and the declared kind. You can remove a broken link through the ProjectKit API if you have the manifest source.
 
 Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
 
-## Editing a part in HXD
+## Editing a part in HXON
 
-Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../core/cadkit/examples/lug.part.hxd)
+Use **Open** to choose a `.part.hxon` file. To try the [pivot lug](../core/cadkit/examples/lug.part.hxon)
 from the repository root with a built editor, run the following command.
 
 ```sh
-./app/run-built.sh --project="$PWD/core/cadkit/examples/lug.part.hxd"
+./app/run-built.sh --project="$PWD/core/cadkit/examples/lug.part.hxon"
 ```
 
-Double-click **60** in the viewport, type **75** and press **Enter**.
-The shared sketch editor previews the new reach over the original solid. Double-click
-another dimension to include it in the same draft. **Escape** stops typing.
+Double-click **60** in the viewport, type **75** and press **Enter** to regenerate
+the part. **Escape** cancels the edit instead.
+To change several dimensions together, choose **Edit sketch** first. **Enter** then
+previews each new value over the original solid, and **Escape** only stops typing.
 Use **Apply** above the sketch to regenerate the part, or **Cancel** to discard
-the entire draft. Finish the draft before saving, switching sketches or editing
-the inspector. Viewport numbers use the part’s length unit. The inspector shows
+the entire draft. Saving with unapplied changes asks whether to apply or discard them.
+Finish the draft before switching sketches or editing the inspector. Viewport
+numbers use the part’s length unit. The inspector shows
 accepted lengths in millimetres, angles in degrees and marks formulas with **(fx)**. Change those
 formulas in the source.
 
 **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo draft steps while editing. After
 Apply, the entire edit is one project undo step. **Save As** writes a
-`.part.hxd` copy, preserving comments, formulas and solver seeds. **Save** updates
+`.part.hxon` copy, preserving comments, formulas and solver seeds. **Save** updates
 the open file, including the example if you opened it directly.
 
 ### Inspecting part history
 
-The strip below the viewport lists HXD features in evaluation order. Hover over
+The strip below the viewport lists HXON features in evaluation order. Hover over
 a number for its name and operation. Click it to inspect its dimensions, then
 click it again to see all available dimensions. Selecting a constrained sketch
 also makes it the active sketch at the end of history.
 
 Drag the slider or use the arrows to preview the result of each step. For
-example, step 2 of the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd)
+example, step 2 of the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon)
 shows the body before drilling. Earlier steps are read-only. Choose **End** to
 restore the declared output and resume editing. Moving the marker leaves the
 file and undo history unchanged. Finish any sketch draft to show the strip.
 
 At **End**, click a numbered feature to show its actions in the hierarchy.
-**Suppress** writes `active = false` on its HXD block. **Restore** enables it
+**Suppress** writes `active = false` on its HXON block. **Restore** enables it
 again. A pause icon marks a suppressed step. Suppressing a finishing operation
 such as a pad or pocket reveals its base solid and preserves the output reference.
-Suppress dependent features first. Formula-driven activation stays under HXD control.
+Suppress dependent features first. Formula-driven activation stays under HXON control.
 
 Drag a numbered feature onto the position it should occupy. A check marks a
 reachable position. A circled cross marks a blocked one. Release outside the
 numbered buttons to cancel. **Earlier** and **Later** move one position at a time.
 Try dragging **Drill pattern** from position 3 to position 1, then undo once.
 
-A move stays within one body and respects geometry inputs, HXD formulas and
+A move stays within one body and respects geometry inputs, HXON formulas and
 implicit outputs. The editor checks every feature crossed and regenerates the
 part on drop. These edits require persistent feature IDs. Each accepted move
 is one undo step and persists with **Save**.
@@ -484,11 +486,11 @@ Use **Add section** to append an unused profile. Selecting an existing section
 swaps its position with the current one. Use **−** beside any section to
 remove it. At least two sections must remain. **Smooth** interpolates the
 sections and **Ruled** connects adjacent profiles with straight spans.
-Try the [three-section reducer](../core/cadkit/examples/transition.part.hxd).
+Try the [three-section reducer](../core/cadkit/examples/transition.part.hxon).
 
 ### Sweeping a section along a path
 
-Try the [bent tube](../core/cadkit/examples/bent-tube.part.hxd). Select the
+Try the [bent tube](../core/cadkit/examples/bent-tube.part.hxon). Select the
 **Centreline** step to see the guide over the tube. Change **Bend** or
 **Outlet** in the inspector. Roll back to step 2 to inspect just the path.
 At the end of the timeline, choose **Edit feature** on that step to open
@@ -508,11 +510,11 @@ the shared sketch editor.
    section for a sweep, loft or revolve.
 
 A closed guide profile also works, as in the
-[swept ring](../core/cadkit/examples/swept-ring.part.hxd). To follow one
+[swept ring](../core/cadkit/examples/swept-ring.part.hxon). To follow one
 straight or circular edge, select that edge on the current solid and
 choose **Sweep edge**. The sweep creates a separate solid.
 
-The [tube elbow](../core/cadkit/examples/tube-elbow.part.hxd) uses two sweeps
+The [tube elbow](../core/cadkit/examples/tube-elbow.part.hxon) uses two sweeps
 along the same quarter-circle edge. A Boolean cut removes the bore.
 Change **Bend radius** to move both profiles and the guide together.
 **Wall** changes the bore while keeping the outside diameter fixed.
@@ -526,7 +528,7 @@ you apply and save the repair.
 For extrusions, type a depth in the hierarchy. Bare numbers use the part's
 length unit. **Reverse direction** is available for one-sided standalone
 extrusions with a literal direction flag. Pads and pockets follow the face
-normal. Change driving formulas in HXD.
+normal. Change driving formulas in HXON.
 
 Depth changes regenerate a trial part. If regeneration fails, the last valid
 preview stays visible. The error icon identifies the failing feature and
@@ -537,7 +539,7 @@ the draft before saving or moving the history marker.
 ### Drilling a hole
 
 At **End**, click the intended centre on a flat face and choose **Hole**.
-Try the [stepped plate](../core/cadkit/examples/stepped-plate.part.hxd). You can
+Try the [stepped plate](../core/cadkit/examples/stepped-plate.part.hxon). You can
 drill the large flat surface below the boss or the bottom of the recess.
 New picks use the same named support as **Sketch on face**.
 
@@ -551,13 +553,13 @@ unit. You can also type units such as `0.25 in`.
 - **Countersink** adds a conical opening. Set its outer diameter and included
   angle. Bare angles are in degrees.
 
-**Apply** adds one HXD hole step. **Cancel** discards the preview. Double-click
+**Apply** adds one HXON hole step. **Cancel** discards the preview. Double-click
 a drilled wall or its timeline step to edit it again. Formula-driven values
 are read-only here. Invalid cuts keep the last valid preview visible.
 
 ### Revolving a profile and combining solids
 
-Open the [turning blank](../core/cadkit/examples/turning-blank.part.hxd) and
+Open the [turning blank](../core/cadkit/examples/turning-blank.part.hxon) and
 choose **End**. The square blank is the current output. The file also has a
 sleeve section in the XZ plane and a cylindrical tool.
 
@@ -575,12 +577,12 @@ Revolve accepts sketches and closed profiles. Check the suggested axis and
 origin before applying. Choose X, Y or Z and position the axis with the three
 origin coordinates. Bare lengths use the part unit. A signed angle controls
 the direction, up to one full turn. Existing custom vectors survive unrelated
-edits. Author arbitrary axis directions and formulas in HXD.
+edits. Author arbitrary axis directions and formulas in HXON.
 
 Boolean inputs must be distinct solids. The editor lists earlier active
 features with persistent IDs and names the selected inputs in the hierarchy.
 Only a valid solid preview can be applied. **Cut** also requires material
-removal. HXD stores the three operations as `cut`, `fuse` and `common`.
+removal. HXON stores the three operations as `cut`, `fuse` and `common`.
 
 ### Patterning and mirroring solids
 
@@ -604,7 +606,7 @@ into one result. To repeat a cut, pattern a separate tool solid and choose
 that pattern as the tool for **Boolean → Cut**. Selecting a finished part
 as the source repeats the entire part.
 
-Try the [bolt circle](../core/cadkit/examples/bolt-circle.part.hxd). Select step
+Try the [bolt circle](../core/cadkit/examples/bolt-circle.part.hxon). Select step
 3, choose **Edit feature**, change **Instances** from 6 to 8, then **Apply**.
 The preview shows the drills. Applying the change rebuilds the drilled flange.
 
@@ -624,7 +626,7 @@ offers **Draft** and **Shell**. Both use a persistent face name. Choose
   Enter a negative thickness to build inward and preserve the outer
   dimensions. A positive thickness builds outward.
 
-Try the [drafted tray](../core/cadkit/examples/drafted-tray.part.hxd). Select the
+Try the [drafted tray](../core/cadkit/examples/drafted-tray.part.hxon). Select the
 taper in the timeline and choose **Edit feature**. Change the angle from
 8° to 12° and apply. The opening follows the top face. To move it, select
 the shell and choose **Replace face**. Both tools currently take one planar
@@ -639,16 +641,16 @@ see the input solid, click edges to toggle them, then choose **Preview edges**.
 You can also reopen the feature from the timeline to change its selection.
 **Apply** records one undoable edit. **Cancel** restores the committed part.
 
-HXD stores each member of a multi-edge selection in an `edge` block with its
+HXON stores each member of a multi-edge selection in an `edge` block with its
 own ID, topology name and curve type. For example, on a block named `#b1`,
 
-```hxd
+```hxon
 fillet "Front corners" #b2 {
   source = "b1"
   radius = 2mm
   expected_count = 2
-  edge #e0 { edge_geometry = "line" edge_name = "E(hxd-b1:box.-x|hxd-b1:box.-y)" }
-  edge #e1 { edge_geometry = "line" edge_name = "E(hxd-b1:box.+x|hxd-b1:box.-y)" }
+  edge #e0 { edge_geometry = "line" edge_name = "E(hxon-b1:box.-x|hxon-b1:box.-y)" }
+  edge #e1 { edge_geometry = "line" edge_name = "E(hxon-b1:box.+x|hxon-b1:box.-y)" }
 }
 ```
 
@@ -656,11 +658,11 @@ The features creating the edges need persistent IDs. Use **Replace edge**
 on a specific member to repair it while keeping the other members. Missing,
 ambiguous and duplicate picks stop regeneration. Single picks may still use
 `edge_name` directly on the feature. Geometric queries remain available in
-HXD for selections that should follow a rule as the part changes.
+HXON for selections that should follow a rule as the part changes.
 
 ### Drawing on a constrained sketch
 
-Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd).
+Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon).
 Choose **Outline** or **Drill pattern** under **Active sketch** in the hierarchy.
 Choose **Edit sketch** to open the common sketch toolbar. The selected sketch
 stays active until you apply or cancel. With **Select** active, double-click a
@@ -769,7 +771,7 @@ pattern. Existing geometry, shared guides and older helpers with unknown
 ownership stay in the sketch.
 
 Use sketch undo to reverse one change. **Apply** regenerates the part.
-Older HXD files containing only individual translation and rotation
+Older HXON files containing only individual translation and rotation
 constraints keep those links. Group controls require a saved `pattern` block.
 
 ### Dimensions, construction geometry and copies
@@ -805,7 +807,7 @@ the copy before applying.
 
 ### Sketching on a solid face
 
-Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd), click the
+Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon), click the
 flat top of the solid and choose **Sketch on face** in the hierarchy. The new
 sketch starts empty. Draw a closed profile, then choose **Apply**. The sketch
 appears under **Active sketch**. **Cancel** discards the entire draft, and
@@ -823,7 +825,7 @@ The workplane follows the original face centre projected onto the current
 surface. A later off-centre cut can change the remaining area without shifting
 the sketch or hole.
 
-For example, the plate top in the stepped example is `hxd-b1:box.+z` even
+For example, the plate top in the stepped example is `hxon-b1:box.+z` even
 though the current solid is `b5`. Treat the name as opaque. A missing,
 ambiguous or reversed support stops regeneration.
 
@@ -851,7 +853,7 @@ can still be evaluated. Only the support is visible at first. Saving is
 blocked until you apply a complete repair. Cancel or undo returns to the
 original recovery view. Save explicitly to write a repaired file.
 
-Malformed HXD, references driven by formulas and missing producers without
+Malformed HXON, references driven by formulas and missing producers without
 a usable support still require a source edit.
 
 Existing files with `face_axis` and no `face_name` retain their geometric
@@ -860,7 +862,7 @@ query only. Combining it with `face_name` is an error.
 
 ### Adding a pad or cutting a pocket
 
-Open the [face sketch lug](../core/cadkit/examples/face-sketch-lug.part.hxd) and
+Open the [face sketch lug](../core/cadkit/examples/face-sketch-lug.part.hxon) and
 select **Boss profile** in the hierarchy. Set **Depth** (for example, `5 mm`
 or `0.5 cm`). **Pad** adds material outwards from the supporting face.
 **Pocket** removes material inwards. Click **Undo** to try the other operation.
@@ -873,7 +875,7 @@ and a pocket must remove material without removing the entire body.
 
 ### Following an edge from an earlier feature
 
-To create a reference, open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd).
+To create a reference, open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon).
 Choose **Drill pattern**, **Edit sketch**, then **Project edge**. Hover over the
 top left edge of the body and click the highlighted line. The selected edge
 appears as construction geometry on the sketch plane. You can now dimension
@@ -895,7 +897,7 @@ sketch. It supports lines and circular edges that project to lines, arcs or
 circles. If the editor cannot identify the edge uniquely, it leaves the draft
 unchanged. Orbit the model to separate overlapping edges.
 
-Open the [projected-edge lug](../core/cadkit/examples/projected-edge-lug.part.hxd).
+Open the [projected-edge lug](../core/cadkit/examples/projected-edge-lug.part.hxon).
 Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
 the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
 sketch** to see the construction line. Edit **Inset** to change the offset.
@@ -924,7 +926,7 @@ that line, or select a third point as the center of symmetry.
 The solver shows the remaining degrees of freedom. Click a symbol or a row in
 the constraint list to select the relationship. **Show** selects constraints
 involved in a conflict or redundancy. **Resolve** tries a repair that preserves
-the constraints already present in the HXD file. **Remove redundant** also
+the constraints already present in the HXON file. **Remove redundant** also
 protects those constraints. Undo reverses a repair within the draft.
 
 Coordinates are projected onto the original sketch plane, which can sit behind
@@ -979,9 +981,8 @@ are read-only here.
 ## Project configurations and views
 
 Project variants select complete generated scenes independently of runtime missions.
-Use **Configuration** and **Study** in the viewport card or **Project**
-panel. These selectors are separate from the Mission panel and never create a
-mission or playback status for a plain machine. Open the source `.project.hxd`;
+Use **Configuration** and **Study** in the viewport card. These selectors are separate from the Mission panel and never create a
+mission or playback status for a plain machine. Open the source `.project.hxon`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
 
@@ -1022,7 +1023,7 @@ with a `jobId`, is refused. Projects without variants keep their `defaultEntrypo
 
 ## Workers in scene documents
 
-Use **Add → People → Worker** to place a worker in the scene. Select it to
+Use **+ → Worker** (under **People** in the Hierarchy **+** menu) to place a worker in the scene. Select it to
 edit its asset, floor position, yaw, job, and safety zones in the Inspector.
 **Add step**, **Remove step**, and **Move step up/down** edit the ordered job;
 each step exposes its action and relevant object, hand, point, or duration
@@ -1062,11 +1063,8 @@ acceleration); `workOffset` is G54 in machine coordinates, in the assembly's uni
 compiles the program with CncKit and streams it to the machine through MotionKit
 (`CncProgramPlayer`); a compile or travel error fails the simulation build.
 
-In the 3D viewport, a completed left click selects the outer group under the pointer.
-Repeated clicks at the same point descend one hierarchy level at a time, stopping at the part;
-clicking elsewhere or changing the view starts again at the outer group. A drag moves the part
-without drilling. The Scene tree expands ancestors and scrolls to the selected row. Space in the
-viewport or tree toggles the selection's visibility using the eye button's undoable operation;
+Space in the viewport or Scene tree toggles the selection's visibility using the eye button's
+undoable operation;
 a hidden part or group stays selected so a second press shows it again. Holding Space does not
 repeat the toggle, and typing in a text field does not change visibility.
 
@@ -1104,8 +1102,7 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
   continuing through the normal unsaved-change confirmation.
 - Viewport controls expose Frame, Grid, Snap, and 0.1, 0.2, and 0.5 m spacing.
   The perspective view also exposes Reset and lighting presets.
-- Hold Shift while dragging to lock movement to the first dominant axis. Arrow
-  keys nudge by 0.1 m; Shift+Arrow nudges by 1 m. Each nudge is independently undoable.
+- Arrow keys nudge by 0.1 m; Shift+Arrow nudges by 1 m. Each nudge is independently undoable.
 - Positive finite dimension edits rebuild geometry and picking bounds together;
   framing, duplication, undo/redo, and scene persistence use the edited size and colour.
 - The Perspective tab renders extruded SceneKit geometry through the GPU.
@@ -1181,7 +1178,7 @@ render. It reports Open-to-frame time, the generator build, generation, artifact
 decoding, geometry/physics preparation, scene installation, and first rendering. Physics
 preparation is also measured within the geometry phase. The frame endpoint is CPU render
 completion, not monitor scan-out. Capture a real desktop open with:
-`./app/run-built.sh --project=/absolute/path/materia.project.hxd --capture-dir=/tmp/materia-open --frames=3`.
+`./app/run-built.sh --project=/absolute/path/materia.project.hxon --capture-dir=/tmp/materia-open --frames=3`.
 A cold generator build is included when its cache is empty.
 
 Hashing uses Haxeon's shared C SHA-256 kernel on native and both browser Wasm
@@ -1302,7 +1299,11 @@ its incremental render path. `editor/TelemetryPanel` owns the retained plot.
 `editor/HierarchyPanel`, `editor/InspectorPanel`, and `editor/SensorPanel`
 build the dock content; `editor/SceneObjectCommands`,
 `editor/SceneViewCommands`, and `editor/EditorDocumentCommands` register the
-corresponding actions. `Main` composes these modules and the desktop host.
+editor's own actions. The built-in workbenches (`workbench/BuiltinWorkbenches`)
+register the rest for each document, whether they are on or off, from `editor/CadCommands`,
+`editor/SketchCommands`, `editor/AssemblyCommands`, `editor/MachiningCommands`,
+and `editor/SimulationCommands`; those reach the editor only through
+`WorkbenchHost`. `Main` composes these modules and the desktop host.
 The orbit camera lives in `scenekit`; `app/PerspectiveCamera` retains the
 existing import names for callers.
 
@@ -1338,14 +1339,14 @@ appear in the viewport after stepping or while running, and Stop or Reset
 returns to the editor pose. Joint editing in the Inspector is disabled while
 simulation is active. Joint couplings use MuJoCo equality constraints and
 deterministic enforcement. MuJoCo also compiles loop closures as equality
-constraints; the Test backend rejects them with a Simulation panel diagnostic.
+constraints; the Test backend rejects them, with the reason in the status bar and Console.
 
 Generated parts default to collision enabled. Assembly-owned parts attach one
 bounded convex hull to each link. MuJoCo uses the hull for contact; the Test
 backend uses an oriented box around the hull, including its offset from the
 link origin. A flat or degenerate part gets a box with at least 0.5 mm
-thickness and a warning in the Simulation panel. Loose generated parts still
-use scene boxes. A single hull fills bores and U-shaped openings; multiple
+thickness and a warning in the Sensors panel, under **Simulation**.
+Loose generated parts still use scene boxes. A single hull fills bores and U-shaped openings; multiple
 hulls per link, possibly generated with CoACD, are a separate future decision.
 Turning collision off on one part removes its link contact on Rebuild.
 Collision and mass overrides remain sparse project field edits; the saved
@@ -1492,7 +1493,7 @@ Run the editor with:
 
 Use `--snapshot` after `--` for the headless workspace JSON path, or
 `--reset-workspace` to discard the persisted panel arrangement before startup.
-Add `--project=/absolute/path/to/materia.project.hxd --simulate` to a snapshot
+Add `--project=/absolute/path/to/materia.project.hxon --simulate` to a snapshot
 run to load a generated assembly, rebuild and start MuJoCo, and print its
 running state and generated-part count alongside the workspace snapshot.
 Use `--perspective` to activate the GPU viewport tab at launch, including for
@@ -1528,8 +1529,8 @@ is empty), while Reset view restores the documented default camera.
 The editor has explicit design and simulation presentation modes. Apply/Rebuild
 enters simulation mode; both running and paused simulations render and pick the
 latest physics poses in perspective. Geometry editing is disabled until
-the Design action detaches the simulation. Reset restores the applied poses,
-while Save always writes the unchanged design poses.
+Stop discards the simulation; the Design action only switches the layout.
+Reset restores the applied poses, while Save always writes the unchanged design poses.
 
 To connect the editor to a running headless robot process, pass its TCP
 endpoint. The editor keeps its own NativeKit event loop and uses RobotKit's
@@ -1665,9 +1666,9 @@ Use `--report-only` with the same frame/warmup settings to regenerate a report.
 Check report aggregation and failure handling without a display with
 `python3 app/tools/test-benchmark-orbit.py`.
 
-Use `--project=/absolute/path/to/materia.project.hxd` on the runner to repeat
-the same orbit on another machine (for example `bench-mill/materia.bench.project.hxd`
-or `machine-tending/materia.project.hxd` under `manufacturing/machinekit/examples`). Prime each
+Use `--project=/absolute/path/to/materia.project.hxon` on the runner to repeat
+the same orbit on another machine (for example `bench-mill/materia.bench.project.hxon`
+or `machine-tending/materia.project.hxon` under `manufacturing/machinekit/examples`). Prime each
 project's cache before comparing warm opens. The summary also includes median/p95
 GPU time and draw/triangle work per pass. Native scene captures write a sibling
 `scene-timeline.jsonl.inventory.tsv` with the latest node names, geometry/material

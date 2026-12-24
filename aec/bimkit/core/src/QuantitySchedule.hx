@@ -135,6 +135,9 @@ class QuantitySchedule {
     if (raft != null) add(raft.spec.level, Foundations, raft.id, null,
       new Layer("strip:concrete", "Concrete", raft.spec.thickness),
       raft.spec.thickness, raft.volume(), 0, false, raft.area);
+    if (raft != null) for (p in building.raftEdge) add(raft.spec.level, Foundations, building.raftEdge[0].id,
+      p.assembly,
+      p.assembly == null ? null : p.assembly.layers[0], p.depth, p.volume(), 0, false, null, p.length() / 1000);
     for (pad in building.pads) {
       final s = pad.column.pad;
       if (s == null) continue;
@@ -185,7 +188,7 @@ class QuantitySchedule {
       for (s in level.slabs) if (s.floorProfile == "") panel(level.id, Slabs, s.id, s.assembly, s.layers, s.thickness,
         s.volume(), 0);
     }
-    for (r in building.roofs) if (r.spec.cassettePattern == "") panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
+    for (r in building.roofs) if (!r.spec.framed()) panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
       r.layers, r.spec.thickness, r.volume(), r.netSurfaceM2);
     for (r in building.roofs) for (part in r.trim) {
       if (part.covering) {

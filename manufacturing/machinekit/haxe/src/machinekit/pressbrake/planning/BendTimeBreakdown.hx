@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Nominal action seconds are separate from simulation wall time. */
 class BendTimeBreakdown {
@@ -10,7 +10,9 @@ class BendTimeBreakdown {
   public final station:Float;
   public final backgauge:Float;
   public final bend:Float;
-  public var total(get, never):Float;
+  public var total:Float {
+    get return handling + flip + regrip + station + backgauge + bend;
+  }
   public function new(handling:Float, flip:Float, regrip:Float, station:Float, backgauge:Float, bend:Float) {
     for (value in [handling,
       flip, regrip, station, backgauge, bend]) if (!Math.isFinite(value)
@@ -26,5 +28,4 @@ class BendTimeBreakdown {
     this.backgauge = backgauge;
     this.bend = bend;
   }
-  function get_total():Float return handling + flip + regrip + station + backgauge + bend;
 }

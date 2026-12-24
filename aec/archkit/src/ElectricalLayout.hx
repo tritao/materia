@@ -3,51 +3,58 @@ package archkit;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceSegment;
 
-/** Directed containment tree. Several circuit groups may use a common route. */
+/** Directed containment trees for power and telecom. Several circuit groups may use a common power route. */
 class ElectricalLayout {
   public static function tag(p:ServicePoint):String return switch p.device {
     case "board": "DB";
     case "light": "L" + p.circuit;
     case "switch": "S" + p.circuit;
     case "socket": "P" + p.circuit;
+    case "cabinet": "TC";
+    case "outlet": "D";
     default: "A" + p.circuit;
   }
 
   internal static function validate(points:Map<String, ServicePoint>, systems:Map<String, String>,
       segments:Array<ServiceSegment>):Result<Bool, String> {
+    for (p in points) if ((p.device != "" || p.circuit != "")
+      && !["electrical", "telecom"].contains(systems.get(p.id) ?? ""))
+      return Err('Device #${p.id} needs an electrical or telecom route');
+    _ = try tree("electrical", "board", ["socket", "light", "switch", "appliance"], true, points, systems, segments);
+    return tree("telecom", "cabinet", ["outlet"], false, points, systems, segments);
+  }
+
+  static function tree(system:String, root:String, terminals:Array<String>, circuits:Bool,
+      points:Map<String, ServicePoint>, systems:Map<String, String>,
+      segments:Array<ServiceSegment>):Result<Bool, String> {
     final parent:Map<String, String> = [];
     final branches:Map<String, Bool> = [];
-    for (s in segments) if (s.system == "electrical") {
-      if (parent.exists(s.b.id)) return Err('Multiple electrical feeds to #${s.b.id}');
+    for (s in segments) if (s.system == system) {
+      if (parent.exists(s.b.id)) return Err('Multiple $system feeds to #${s.b.id}');
       parent.set(s.b.id, s.a.id);
       branches.set(s.a.id, true);
     }
-    var board = "";
-    for (p in points) {
+    var source = "";
+    for (p in points) if (systems.get(p.id) == system) {
       final id = p.id;
-      if (systems.get(id) != "electrical") {
-        if (p.device != "" || p.circuit != "") return Err('Device #$id needs an electrical route');
-        continue;
-      }
-      switch p.device {
-        case "board":
-          if (board != "" || parent.exists(id) || p.circuit != "") return Err('Invalid distribution board #$id');
-          board = id;
-        case "socket", "light", "switch", "appliance":
-          if (p.circuit.trim() == "" || branches.exists(id)) return Err('Expected circuit and terminal at #$id');
-        case "":
-          if (p.circuit != "" || !branches.exists(id)) return Err('Unterminated electrical route at #$id');
-        default: return Err('Unknown electrical device #$id');
-      }
+      if (p.device == root) {
+        if (source != "" || parent.exists(id) || p.circuit != "") return Err('Invalid $system $root #$id');
+        source = id;
+      } else if (terminals.contains(p.device)) {
+        if ((p.circuit.trim() != "") != circuits || branches.exists(id))
+          return Err(circuits
+            ? 'Expected circuit and terminal at #$id' : 'Expected a terminal without circuit at #$id');
+      } else if (p.device != "") return Err('Unknown $system device #$id');
+      else if (p.circuit != "" || !branches.exists(id)) return Err('Unterminated $system route at #$id');
     }
     final reached:Map<String, Bool> = [];
-    if (board != "") reached.set(board, true);
-    for (p in points) if (systems.get(p.id) == "electrical") {
+    if (source != "") reached.set(source, true);
+    for (p in points) if (systems.get(p.id) == system) {
       final path:Array<String> = [];
       var id = p.id;
       while (!reached.exists(id)) {
         final next = parent.get(id);
-        if (next == null || path.contains(id)) return Err('No path to distribution board from #${p.id}');
+        if (next == null || path.contains(id)) return Err('No path to the $system $root from #${p.id}');
         path.push(id);
         id = next;
       }
@@ -59,7 +66,7 @@ class ElectricalLayout {
   public static function csv(plan:Plan):String {
     final rows = ["point,tag,device,circuit,name,level,fixture,x_mm,y_mm,z_mm"];
     final seen:Map<String, Bool> = [];
-    for (s in ServiceLayout.resolve(plan).unwrap()) for (p in [s.a, s.b]) {
+    for (s in ServiceLayout.segments(plan)) for (p in [s.a, s.b]) {
       if (p.device == "" || seen.exists(p.id)) continue;
       seen.set(p.id, true);
       final fields =

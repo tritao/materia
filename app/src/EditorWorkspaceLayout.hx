@@ -1,15 +1,58 @@
 package app;
 
 import haxeon.ui.docking.DockNode;
+import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
 import haxeon.ui.docking.DockWorkspaceModel;
 
 /** Default editor dock layout. */
 class EditorWorkspaceLayout {
+  /** The panels every document has, in menu order: the name their `workspace.show.` command ends in, and their ID. */
+  public static final GENERAL_PANELS:Array<{name:String, panel:String}> = [
+    {name: "hierarchy", panel: "hierarchy"},
+    {name: "inspector", panel: "inspector"},
+    {name: "cutting-plan", panel: "cutting-plan"},
+    {name: "sensors", panel: "sensors"},
+    {name: "machine", panel: "machine-control"},
+    {name: "cnc", panel: "cnc"},
+    {name: "console", panel: "console"},
+    {name: "telemetry", panel: "telemetry"}
+  ];
+
+  /**
+   * Brings a general panel forward. A closed one opens as a tab beside a panel it usually sits with, or along the
+   * edge of the 3D view it usually sits at when none of those is open; every other panel stays where it is.
+   */
+  public static function showPanel(workspace:DockWorkspaceModel, id:String):Void {
+    if (workspace.isOpen(id)) {
+      workspace.activate(id);
+      return;
+    }
+    final neighbours = switch id {
+      case "console": ["telemetry"];
+      case "telemetry": ["console"];
+      case "hierarchy": ["bim", "sensors", "inspector"];
+      case "sensors": ["hierarchy", "inspector", "machine-control"];
+      case "machine-control" | "cutting-plan": ["inspector", "sensors"];
+      case "cnc": ["mission", "machine-control", "inspector", "sensors"];
+      default: ["machine-control", "sensors"];
+    };
+    for (neighbour in neighbours) if (workspace.isOpen(neighbour)) {
+      workspace.open(id, neighbour);
+      return;
+    }
+    final edge = switch id {
+      case "console" | "telemetry": DockDropZone.Bottom;
+      case "hierarchy" | "sensors": DockDropZone.Left;
+      default: DockDropZone.Right;
+    };
+    workspace.dock(id, "perspective", edge);
+  }
+
   public static function syncDrawingPanels(workspace:DockWorkspaceModel, enabled:Bool):Void {
     if (!enabled) {
       workspace.close("floor-plan");
-      workspace.close("hxd-source");
+      workspace.close("hxon-source");
       return;
     }
     if (!workspace.isOpen("floor-plan")) workspace.setRoot(withPlan(workspace.root));
@@ -19,8 +62,8 @@ class EditorWorkspaceLayout {
   public static function withPlan(node:DockNode):DockNode {
     if (!node.contains("perspective") || node.contains("floor-plan")) return node;
     // Reopening the plan must leave a previously undocked Code panel in place.
-    final drawing = node.contains("hxd-source") ? DockNode.Panel("floor-plan")
-      : DockNode.Tabs(["floor-plan", "hxd-source"], "floor-plan");
+    final drawing = node.contains("hxon-source") ? DockNode.Panel("floor-plan")
+      : DockNode.Tabs(["floor-plan", "hxon-source"], "floor-plan");
     return splitPerspective(node, drawing);
   }
 

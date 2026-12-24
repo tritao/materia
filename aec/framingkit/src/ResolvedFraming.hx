@@ -39,7 +39,8 @@ class ResolvedFraming {
   public static function requiresValidation(building:Building):Bool
     return building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true
       || w.openings.exists(o -> o.steelReinforced)))
-      || LatticeJoist.present(building) || BaseAnchor.present(building)
+      || building.roofs.exists(r -> r.spec.purlins != null) || LatticeJoist.present(building)
+      || BaseAnchor.present(building)
       || building.storeys.exists(l -> l.frameFixings.length > 0 || l.ceilings.length > 1
       || l.slabs.exists(p -> p.floorFoundation > 0 || p.subdivided));
 
@@ -49,6 +50,7 @@ class ResolvedFraming {
 
   public final floors:Array<ResolvedFloorFraming>;
   public final cassettes:Array<RoofCassette>;
+  public final purlins:Array<PurlinRoof>;
 
   public static function resolveCassettes(building:Building):Array<RoofCassette>
     return [for (roof in building.roofs) for (unit in RoofCassette.resolve(roof, building)) unit];
@@ -64,12 +66,13 @@ class ResolvedFraming {
     if (source != building) throw new Exception("Resolved framing belongs to a different building snapshot");
   }
 
-  public function new(building:Building) {
+  public function new(building:Building, preferCentredFeet:Bool = false) {
     this.building = building;
     foundationSupport = FoundationSupport.from(building);
     dowels = ConcreteJoint.layout(building);
     floors = resolveFloors(building);
     cassettes = resolveCassettes(building);
+    purlins = PurlinRoof.resolve(building);
     for (storey in building.storeys) {
       final walls = storey.walls.filter(wall -> wall.assembly.wallContribution == SteelFraming.ID);
       if (walls.length == 0) continue;
@@ -88,7 +91,7 @@ class ResolvedFraming {
       final other = unit.neighbor == 0
         ? null : cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)
         ?? throw new Exception("Missing opposite cassette");
-      ConnectionPattern.apply(unit, other, walls);
+      ConnectionPattern.apply(unit, other, walls, preferCentredFeet);
       LatticeConnections.braces(unit.id, unit.schedule, unit.rivets);
       LatticeConnections.straps(unit);
       FlangeConnections.apply(unit.id, unit.schedule, unit.rivets);
@@ -107,7 +110,8 @@ class ResolvedFraming {
       if (cavity != null) {
         final head = SteelRoofHead.resolve(building, run.wall, run.storey);
         WallInfill.append(run.sheathing, run.wall, cavity, WallSheathing.heightAtPeak(run.wall, run.storey, head),
-          run.schedule.map(e -> e.member), head);
+          run.schedule.map(e -> e.member),
+          WallSheathing.joints(run.wall, cavity, run.junctions), head);
       }
     }
     for (floor in floors) FlangeConnections.apply(floor.panel.id, floor.schedule, floor.rivets);

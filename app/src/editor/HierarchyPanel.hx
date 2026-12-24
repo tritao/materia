@@ -3,12 +3,19 @@ package app.editor;
 import app.Main.ReferenceEditorApp;
 import app.PartSolidDraft;
 import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
@@ -18,19 +25,87 @@ import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 @:access(app.Main.ReferenceEditorApp) class HierarchyPanel {
-  public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Design to edit.";
+  public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+
+  /** The least height the tree keeps above a part's tools: three rows. */
+  static inline var PART_TREE_MIN_HEIGHT:Float = 84.0;
+
+  /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
+  public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
+    final rowStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      childGap = 8.0,
+      childAlignY = LayoutAlignmentY.Center
+    };
+    final textStyle = new LayoutStyle();
+    textStyle.width = LayoutAxis.grow();
+    // Its accessible name tells it from the toolbar's Stop, which is on screen at the same time.
+    final stop = new Button("Stop", null, () -> _ = app.commands.execute("sim.stop"),
+      (context.commandFlags(app.commands, "sim.stop") & 1) != 0, leadingIcon: IconName.Stop,
+      accessibilityLabel: "Stop simulation");
+    return new Row([
+      new Keyed("hint", new Text(SIMULATION_LOCK_HINT, textStyle, app.appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))),
+      new Keyed("stop", stop)
+    ], rowStyle);
+  }
+
+  /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
+  static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
+    return new Tooltip(app.sceneAction(commandId, "", icon, [app.EditorStyles.ToolbarButton]),
+      new Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
+  }
+
+  /** `button`, which says why on hover while `reason` keeps it off. */
+  static function explained(button:Button, reason:Null<String>):View
+    return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below);
+
+  /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */
+  static function submitField(text:String, label:String, editable:Bool, changed:String->Void, apply:Void->Void,
+      cancel:Void->Void):View {
+    var fieldStyle = new LayoutStyle();
+    fieldStyle.width = LayoutAxis.stretch();
+    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+      if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    }).modify(new TextField(text, changed, style: fieldStyle, label:, enabled: editable, onSubmit: _ -> apply()));
+  }
+
+  /**
+   * Whether the row `key` or anything under it answers the search `text`, which is trimmed and in lower case. It reads
+   * what the tree's own filter reads, except that the filter also keeps the selected row whatever it says.
+   */
+  static function matchesSearch(app:ReferenceEditorApp, key:String, text:String):Bool {
+    final scene = app.scene;
+    final tree = app.treeModel;
+    function has(value:String):Bool return value.toLowerCase().indexOf(text) >= 0;
+    if (has(tree.itemName(key))) return true;
+    final item = scene.object(key);
+    if (item != null) {
+      if (has(tree.visibilityLabel(key)) || has(item.kind) || has(scene.objectDetail(key))) return true;
+      for (index in 0...scene.cadFeatureCount(key)) if (has(scene.cadFeatureNameAt(key, index))) return true;
+      final map = scene.sourceMap;
+      if (map != null) for (feature in map.features)
+        if ("project:" + feature.occurrence == key && has(feature.label)) return true;
+    }
+    for (child in tree.visibilityChildren(key)) if (matchesSearch(app, child, text)) return true;
+    return false;
+  }
 
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var search = app.hierarchySearch;
-    var addStyle = new LayoutStyle();
-    addStyle.padding = new Insets(6.0, 8.0, 6.0, 8.0);
-    addStyle.childGap = 5.0;
+    var addStyle = new LayoutStyle {padding = new Insets(6.0, 8.0, 6.0, 8.0), childGap = 5.0};
     var addButton = new Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
@@ -48,6 +123,7 @@ import haxeon.ui.widgets.text.TextField;
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;
     var treeViewport = ReferenceEditorApp.fillStyle();
+    if (app.scene.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
     // A search shows its own selection and expansion, as a tree of its own.
     var filtered = search != "";
     var treeController = filtered ? app.treeModel.filteredTreeController : app.treeModel.treeController;
@@ -73,13 +149,14 @@ import haxeon.ui.widgets.text.TextField;
     app.treeModel.onVisibilityChanged = app.invalidateView;
     final part = app.scene.part;
     if (part != null) {
-      final rows = [new Keyed("heading", app.sectionHeading("PART"))];
+      // The tools, shown below the tree.
+      final rows = [new Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
       if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId
-        && app.scene.selectedCadEdgeIndex >= 0) {
-        final project:app.HxdPartProject = part;
+        && app.scene.selectedCadEdgeIndex >= 0 && part.hasSolid) {
+        final project:app.HxonPartProject = part;
         function dress(kind:String):Void {
           project.beginEdgeSet(kind, app.scene.partEdgeIndices);
           app.invalidateView();
@@ -95,18 +172,31 @@ import haxeon.ui.widgets.text.TextField;
       if (part.brokenPicks.length > 0)
         rows.push(new Keyed("broken", new Text("Unresolved picks • " + part.brokenPicks.length)));
       for (target in part.referenceTargets()) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         final owner = project.timeline.find(step -> step.id == target.owner);
         final title = part.failedStep == null
           ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
-        rows.push(new Keyed("replace-" + target.id, new Button(title, null, () -> {
+        final repairStyle = new LayoutStyle();
+        repairStyle.width = LayoutAxis.grow();
+        // A narrow panel shortens the title; the tooltip then gives it whole.
+        final repair = new Button(title, repairStyle, () -> {
           project.beginReferenceRepair(target.id);
+          app.invalidateView();
+        }, enabled, ellipsizeLabel: true);
+        rows.push(new Keyed("replace-" + target.id,
+          new Tooltip(repair, new Text(title), placement: TooltipPlacement.Below, fillAnchor: true,
+          onlyWhenTruncated: true)));
+      }
+      if (part.failedStep != null && !part.editingFeature) {
+        final project:app.HxonPartProject = part;
+        rows.push(new Keyed("discard-failure", new Button("Discard failed edit", null, () -> {
+          project.discardFailure();
           app.invalidateView();
         }, enabled)));
       }
       final trial = part.featureDraft;
       if (trial != null) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         final state:app.PartFeatureDraft = trial;
         final trialDoc = project.current.partDocument;
         final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
@@ -116,11 +206,24 @@ import haxeon.ui.widgets.text.TextField;
           state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
         }
+        function apply():Void {
+          _ = project.applyFeature();
+          app.invalidateView();
+        }
+        function cancel():Void {
+          project.cancelFeature();
+          app.invalidateView();
+        }
+        function field(text:String, label:String, editable:Bool, changed:String->Void):View
+          return submitField(text, label, editable, changed, apply, cancel);
         final change = state.replacement;
         if (change != null) {
           if (change.picking) {
             final edge = change.repair.edge;
-            rows.push(new Keyed("repair-help", new Text(edge ? "Pick a replacement edge" : "Pick a flat face")));
+            final lost = change.repair.target;
+            final owner = project.timeline.find(step -> step.id == lost.owner);
+            rows.push(new Keyed("repair-help", new Text((edge ? "Pick an edge for " : "Pick a flat face for ")
+              + (owner?.label ?? lost.owner) + " • " + lost.label)));
             rows.push(new Keyed("repair-preview", new Button("Preview replacement", null, () -> {
               project.previewReplacement();
               app.invalidateView();
@@ -153,10 +256,10 @@ import haxeon.ui.widgets.text.TextField;
           final draft:app.PartLengthDraft = size;
           final label = draft.label + " (" + unit + ")";
           rows.push(new Keyed("trial-label", new Text(label)));
-          rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
+          rows.push(new Keyed("trial-depth", field(draft.text, label, enabled, text -> {
             draft.setInput(text, draft.reversed);
             queue();
-          }, label:, enabled:)));
+          })));
           if (draft.canReverse) rows.push(new Keyed("reverse",
             new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
             null, () -> {
@@ -172,7 +275,7 @@ import haxeon.ui.widgets.text.TextField;
           if (sections != null) {
             final loft:app.PartLoftSections = sections;
             rows.push(new Keyed("section-hint",
-              new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
+              new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXON")));
             final options = [for (item in loft.options) new SelectOption<String>(item.value, item.label, item.value)];
             final sectionRow = new LayoutStyle();
             final sectionStyle = new LayoutStyle();
@@ -208,12 +311,13 @@ import haxeon.ui.widgets.text.TextField;
               queue();
             }, style, enabled && pick.editable, pick.label)));
           }
-          for (field in solid.dimensions) {
-            rows.push(new Keyed("label-" + field.key, new Text(field.label)));
-            rows.push(new Keyed("field-" + field.key, new TextField(field.text, text -> {
-              field.text = text;
-              queue();
-            }, label: field.label, enabled: enabled && field.editable)));
+          for (dimension in solid.dimensions) {
+            rows.push(new Keyed("label-" + dimension.key, new Text(dimension.label)));
+            rows.push(new Keyed("field-" + dimension.key,
+              field(dimension.text, dimension.label, enabled && dimension.editable, text -> {
+                dimension.text = text;
+                queue();
+              })));
           }
         }
         final drilling = state.hole;
@@ -236,27 +340,24 @@ import haxeon.ui.widgets.text.TextField;
             hole.mode = value;
             queue();
           }, selectStyle, enabled && hole.modeEditable, "Depth mode")));
-          for (field in hole.fields) if (hole.visible(field.key)) {
-            final label = field.label + " (" + (field.key == "included_angle" ? "deg" : unit) + ")";
-            rows.push(new Keyed(field.key + "-label", new Text(label)));
-            rows.push(new Keyed(field.key, new TextField(field.text, text -> {
-              field.text = text;
+          for (dimension in hole.fields) if (hole.visible(dimension.key)) {
+            final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
+            rows.push(new Keyed(dimension.key + "-label", new Text(label)));
+            rows.push(new Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
+              dimension.text = text;
               queue();
-            }, label:, enabled: enabled && field.editable)));
+            })));
           }
         }
-        rows.push(new Keyed("finish", new Row([new Keyed("apply", new Button("Apply", null, () -> {
-          _ = project.applyFeature();
-          app.invalidateView();
-        }, enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
-          new Keyed("cancel", new Button("Cancel", null, () -> {
-          project.cancelFeature();
-          app.invalidateView();
-        }))], ReferenceEditorApp.actionRowStyle())));
+        rows.push(new Keyed("finish", new Row([
+          new Keyed("apply", new Button("Apply", null, apply,
+            enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
+          new Keyed("cancel", new Button("Cancel", null, cancel))
+        ], ReferenceEditorApp.actionRowStyle())));
       }
       if (focus != null && !part.rolledBack && !part.editingFeature) {
-        final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
-        final project:app.HxdPartProject = part;
+        final step:cadkit.parametric.DocumentHxon.HxonTimelineStep = focus;
+        final project:app.HxonPartProject = part;
         final revision = part.revision;
         final index = part.timeline.indexOf(step);
         function perform(result:Result<Bool, String>):Void {
@@ -267,19 +368,45 @@ import haxeon.ui.widgets.text.TextField;
           }
         }
         rows.push(new Keyed("feature", app.sectionHeading(step.label)));
-        if (part.canEditFeature(step))
+        // A sketch is edited by the one button under ACTIVE SKETCH.
+        if (step.kind != "constrained" && part.canEditFeature(step))
           rows.push(new Keyed("edit-feature", new Button("Edit feature", null, () -> {
             project.beginFeature(index);
             app.invalidateView();
           }, enabled)));
-        rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
-          () -> perform(part.toggleStep(step.id, revision)), enabled)));
+        if (part.renaming) {
+          function finish():Void {
+            project.finishRename();
+            app.invalidateView();
+          }
+          function cancel():Void {
+            project.cancelRename();
+            app.invalidateView();
+          }
+          rows.push(new Keyed("rename-field", new FocusedOnce(submitField(project.renameText, "Feature name", enabled,
+            text -> project.renameText = text, finish, cancel), project.takeRenameFocus)));
+          rows.push(new Keyed("rename-actions", new Row([
+            new Keyed("apply", new Button("Rename", null, finish, enabled, ButtonVariant.Primary)),
+            new Keyed("cancel", new Button("Cancel", null, cancel, accessibilityLabel: "Cancel rename"))
+          ], ReferenceEditorApp.actionRowStyle())));
+        } else rows.push(new Keyed("feature-actions",
+          new Row([new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
+          () -> perform(part.toggleStep(step.id, revision)), enabled)),
+          new Keyed("rename", new Button("Rename", null, () -> {
+            project.beginRename();
+            app.invalidateView();
+          }, enabled, accessibilityLabel: "Rename feature")),
+            new Keyed("delete-feature", new Button("Delete", null,
+            () -> perform(part.deleteStep(step.id, revision)), enabled, leadingIcon: IconName.Trash,
+            accessibilityLabel: "Delete feature"))], ReferenceEditorApp.actionRowStyle())));
+        final earlier = part.moveBlock(step.id, -1);
+        final later = part.moveBlock(step.id, 1);
         rows.push(new Keyed("order", new Row([
-          new Keyed("earlier",
-            new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
-          new Keyed("later", new Button("Later", null, () -> perform(part.moveStep(step.id, 1, revision)),
-            enabled && index + 1 < part.timeline.length))
-        ])));
+          new Keyed("earlier", explained(new Button("Earlier", null,
+            () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
+          new Keyed("later", explained(new Button("Later", null,
+            () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
+        ], ReferenceEditorApp.actionRowStyle())));
       }
       if (part.rolledBack) {
         rows.push(new Keyed("history", new Text("History preview • read only")));
@@ -289,7 +416,8 @@ import haxeon.ui.widgets.text.TextField;
         }, enabled)));
       } else if (part.creatingSketch) {
         rows.push(new Keyed("new-face-sketch", new Text(selectedSketch?.openPath == true
-          ? "Draw one open chain of lines and arcs" : "Draw a closed profile on the face")));
+          ? "Draw one open chain of lines and arcs" : selectedSketch?.onOutput == true
+          ? "Draw a closed profile on the face" : "Draw a closed profile, then Apply and Pad")));
       } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
         final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
@@ -301,30 +429,39 @@ import haxeon.ui.widgets.text.TextField;
           app.invalidateView();
         }, selectStyle, enabled && !part.editingSketch, "Active sketch")));
         if (!part.editingSketch) rows.push(new Keyed("edit-sketch", new Button("Edit sketch", null, () -> {
-          part.beginSketch();
+          part.editActiveSketch();
           app.invalidateView();
         }, enabled, ButtonVariant.Primary)));
-        else rows.push(new Keyed("draft", new Text(app.scene.sketchEditingDimension() != null
+        else rows.push(new Keyed("draft", new Text(part.editingOnlyDimension
+          ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
       }
-      if (!part.editingSketch && selectedSketch != null && selectedSketch.onOutput) {
-        final project:app.HxdPartProject = part;
-        final doc = project.current.partDocument;
-        final label = "Depth (" + (doc == null ? "mm" : doc.part.length_unit) + ")";
-        rows.push(new Keyed("depth-label", new Text(label)));
-        rows.push(new Keyed("depth",
-          new TextField(project.extrusionDepth, text -> project.extrusionDepth = text, label:)));
-        function extrude(operation:String):Void {
-          _ = project.extrudeSketch(operation, project.extrusionDepth);
-          app.invalidateView();
-        }
-        rows.push(new Keyed("extrude-actions", new Row([
-          new Keyed("pad", new Button("Pad", null, () -> extrude("pad"), enabled, ButtonVariant.Primary)),
-          new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"), enabled))
-        ], ReferenceEditorApp.actionRowStyle())));
-      }
       if (!part.editingFeature && !part.rolledBack) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
+        function extrusion(operation:String, label:String):Keyed {
+          final blocked = project.extrusionBlock(operation);
+          return new Keyed(operation, explained(new Button(label, null, () -> {
+            project.beginExtrusion(operation);
+            app.invalidateView();
+          }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary),
+            blocked));
+        }
+        rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket")],
+          ReferenceEditorApp.actionRowStyle())));
+        final ready = app.scene.canCreateFaceSketch();
+        function faceTools():Void {
+          rows.push(new Keyed("face-tools",
+            new Row([new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
+              app.scene.createFaceSketch();
+              app.invalidateView();
+            }, enabled && ready)),
+              new Keyed("hole", new Button("Hole", null, () -> {
+            project.beginHole();
+            app.invalidateView();
+          }, enabled && ready && app.scene.pickedFace?.pointMm != null))], ReferenceEditorApp.actionRowStyle())));
+        }
+        // What a picked flat face is for comes before the tools that do not need one.
+        if (ready) faceTools();
         function actions(key:String, kinds:Array<String>):Void {
           final operations:Array<Keyed> = [];
           for (kind in kinds) if (project.canAddSolid(kind))
@@ -340,6 +477,13 @@ import haxeon.ui.widgets.text.TextField;
         actions("profile-actions", ["sweep", "loft"]);
         actions("patterns", ["linearPattern", "circularPattern"]);
         actions("face-actions", ["shell", "draft"]);
+        final profiles:Array<Keyed> = [];
+        for (plane in ["XY", "XZ", "YZ"])
+          profiles.push(new Keyed(plane, new Button("Sketch " + plane, null, () -> {
+            project.beginProfile(plane);
+            app.invalidateView();
+          }, enabled)));
+        rows.push(new Keyed("sketch-planes", new Row(profiles, ReferenceEditorApp.actionRowStyle())));
         final planes:Array<Keyed> = [];
         for (plane in ["XY", "XZ", "YZ"])
           planes.push(new Keyed(plane, new Button("Path " + plane, null, () -> {
@@ -347,46 +491,88 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }, enabled)));
         rows.push(new Keyed("path-planes", new Row(planes, ReferenceEditorApp.actionRowStyle())));
-        final ready = app.scene.canCreateFaceSketch();
-        rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
-          app.scene.createFaceSketch();
-          app.invalidateView();
-        }, enabled && ready)));
-        rows.push(new Keyed("hole", new Button("Hole", null, () -> {
-          part.beginHole();
-          app.invalidateView();
-        }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
-        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
+        if (!ready) {
+          faceTools();
+          rows.push(new Keyed("pick-face", new Text(app.scene.pickedFace == null
+            ? "Select a flat face for more tools" : "The picked face is not flat • select a flat one for more tools")));
+        }
       }
+      final panel = [new Keyed("heading", app.sectionHeading("PART")), new Keyed("tree", tree)];
+      // Outside the scrolled tools, so that a refused edit is never out of sight.
       if (part.sketchMessage != "") {
         final guidance = (part.recovering && trial == null)
           || (trial?.replacement?.picking == false && trial?.validSource == null);
-        rows.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
+        panel.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
           : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       }
-      rows.push(new Keyed("tree", tree));
-      return new Column(rows, treeStyle);
+      final toolsStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
+      // Keeps the controls clear of the scrollbar.
+      toolsStyle.padding = new Insets(0.0, 0.0, 12.0, 0.0);
+      // As tall as the tools, and scrolled only when the panel is too short for them and the tree.
+      final toolsViewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+      // The scrollbar shows without hovering: it is all that tells of the tools below the panel's edge.
+      panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools",
+        scrollbarVisibility: ScrollbarVisibility.Always)));
+      return new Column(panel, treeStyle);
     }
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
-    return new Column(rows.concat([new Keyed("actions",
-      new Row([
-        new Keyed("add", addButton),
-        new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy, [app.EditorStyles.ToolbarButton])),
-        new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash, [app.EditorStyles.ToolbarButton]))
-      ],
-      ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, value -> {
-        app.hierarchySearch = value;
-        app.treeModel.setFilter(value);
-        app.invalidateView();
-      }, null, "Search objects...")),
-        new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
+      simulationLockHint(app, context)));
+    function setSearch(value:String):Void {
+      app.hierarchySearch = value;
+      app.treeModel.setFilter(value);
+      app.invalidateView();
+    }
+    rows.push(new Keyed("actions", new Row([
+      new Keyed("add", addButton),
+      new Keyed("duplicate", iconAction(app, "scene.duplicate", IconName.Copy, "Duplicate the selected object")),
+      new Keyed("delete", iconAction(app, "scene.delete", IconName.Trash, "Delete the selected object"))
+    ], ReferenceEditorApp.actionRowStyle())));
+    rows.push(new Keyed("search", new SearchField(search, setSearch, null, "Search objects...")));
+    final searchText = search.trim().toLowerCase();
+    if (searchText != "") {
+      final tokens = app.appearance.theme.tokens;
+      var found = false;
+      for (key in app.treeModel.visibilityChildren("scene")) if (matchesSearch(app, key, searchText)) {
+        found = true;
+        break;
+      }
+      // The tree would still list the selected row here, as if it had been found.
+      if (!found) {
+        rows.push(new Keyed("no-matches", new Text("No matching objects", null, tokens.textSecondary)));
+        // The field's own clear button is already named "Clear search".
+        rows.push(new Keyed("clear-search", new Button("Clear search", null, () -> setSearch(""),
+          accessibilityLabel: "Clear search and show all objects")));
+        return new Column(rows, treeStyle);
+      }
+      final selected = app.treeModel.selectionKey();
+      if (selected != "scene" && !matchesSearch(app, selected, searchText)) rows.push(new Keyed("selection-note",
+        new Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))));
+    }
+    rows.push(new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
       var selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
-    }))]), treeStyle);
+    })));
+    return new Column(rows, treeStyle);
   }
 
+}
+
+/** A field that takes the keyboard on the first build for which `wanted` holds. */
+private class FocusedOnce implements View {
+  final field:View;
+  final wanted:Void->Bool;
+
+  public function new(field:View, wanted:Void->Bool) {
+    this.field = field;
+    this.wanted = wanted;
+  }
+
+  public function build(context:BuildContext):ViewRoot {
+    final root = field.build(context);
+    if (wanted()) context.requestFocusAfterLayout(root.id);
+    return root;
+  }
 }

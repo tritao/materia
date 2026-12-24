@@ -12,6 +12,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -225,7 +226,7 @@ class MotorMount extends MachineComponent {
   }
   static function rbkData(model:String, revision:String):JsonObject {
     var interfaces = rbkCache.get(() -> {
-      var data = Json.parse(RbkMountData.text()).unwrap().asObject();
+      var data = JsonText.parse(RbkMountData.text(), "RBK interface data").asObject();
       if (data == null) throw "Invalid RBK interface data";
       var rows = requireArray(data, "interfaces", "Invalid RBK interface data");
       return [for (row in rows) {
@@ -603,9 +604,10 @@ class MotorMount extends MachineComponent {
       var model = v.token("model"), revision = v.token("revision");
       // A revision belongs to one maker's tables; the default follows the model.
       if ((rbkModels().indexOf(model) >= 0) != (revision == "vallder-rbk-v1")) revision = defaultRevision(model);
-      var mount = new MotorMount(model, revision, v.token("geometry"), v.token("bearingGrade"));
-      mount.footPinned = v.boolean("footPinned");
-      mount.footSpacer = v.number("footSpacer");
+      var mount = new MotorMount(model, revision, v.token("geometry"), v.token("bearingGrade")) {
+        footPinned = v.boolean("footPinned"),
+        footSpacer = v.number("footSpacer")
+      };
       return mount;
     }, true, false, ["geometry", "footSpacer"], false).procured(_ -> Buy(null, null, null)));
   }

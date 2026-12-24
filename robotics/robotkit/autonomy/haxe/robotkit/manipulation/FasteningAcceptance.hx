@@ -9,15 +9,15 @@ package robotkit.manipulation;
 class FasteningAcceptance {
   public final policy:FasteningPolicy;
   public final fastenerId:String;
-  public var phase(default, null):FasteningPhase = Rundown;
-  public var failure(default, null):Null<String>;
-  public var observations(default, null):Int = 0;
-  public var stableSeconds(default, null):Float = 0;
-  public var tighteningStableSeconds(default, null):Float = 0;
-  public var peakTorqueNm(default, null):Float = 0;
-  public var advanceM(default, null):Float = 0;
-  public var turns(default, null):Float = 0;
-  public var retainedClampN(default, null):Float = 0;
+  public private(set) var phase:FasteningPhase = Rundown;
+  public private(set) var failure:Null<String>;
+  public private(set) var observations:Int = 0;
+  public private(set) var stableSeconds:Float = 0;
+  public private(set) var tighteningStableSeconds:Float = 0;
+  public private(set) var peakTorqueNm:Float = 0;
+  public private(set) var advanceM:Float = 0;
+  public private(set) var turns:Float = 0;
+  public private(set) var retainedClampN:Float = 0;
   var clock:Null<String>;
   var start:Float = 0;
   var previousTime:Float = 0;
@@ -75,19 +75,20 @@ class FasteningAcceptance {
    */
   public function retention():FasteningAcceptance {
     if (phase != Complete) throw "Retention needs accepted tightening and retained drive stop";
-    var result = new FasteningAcceptance(policy, fastenerId);
-    result.phase = Stopping;
-    result.observations = observations;
-    result.clock = clock;
-    result.start = start;
-    result.previousTime = previousTime;
-    result.angle0 = angle0;
-    result.depth0 = depth0;
-    result.maximumAngle = maximumAngle;
-    result.peakTorqueNm = peakTorqueNm;
-    result.advanceM = advanceM;
-    result.turns = turns;
-    result.tighteningStableSeconds = tighteningStableSeconds;
+    var result = new FasteningAcceptance(policy, fastenerId) {
+      phase = Stopping,
+      observations,
+      clock,
+      start,
+      previousTime,
+      angle0,
+      depth0,
+      maximumAngle,
+      peakTorqueNm,
+      advanceM,
+      turns,
+      tighteningStableSeconds
+    };
     return result;
   }
 

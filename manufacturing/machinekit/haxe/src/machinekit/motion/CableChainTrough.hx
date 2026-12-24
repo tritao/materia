@@ -1,7 +1,7 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,7 +9,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -55,7 +54,7 @@ class CableChainTrough extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast CableChainTrough:Class<CableChainTrough>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(CableChainTrough) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setNumber("length", length)
@@ -66,13 +65,12 @@ class CableChainTrough extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var inside = insideWidth(), outside = inside + 2 * SHEET, height = wallHeight();
-    var channel = Solids.named(Part.box(length, outside, height, Min, Center, Min), "channel");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var inside = insideWidth() / 2, outside = inside + SHEET, height = wallHeight();
+    var channel = b.label(b.boxBetween(0, length, -outside, outside, 0, height), "Channel");
     if (detail == Envelope) return channel;
-    return Solids.cut(channel, [
-      Solids.named(Part.box(length + 2, inside, height, Min, Center, Min).translated(new Vector(-1, 0, SHEET)),
-        "inside")
-    ]);
+    return b.label(b.cutAll(channel, [b.boxBetween(-1, length + 1, -inside, inside, SHEET, height + SHEET)],
+      ["Inside"]),
+      "Trough");
   }
 }

@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.fluid.CylinderPhaseSpeeds;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Explicit nominal handling assumptions plus the authored hydraulic phase speeds. */
 class BendTimeModel {

@@ -7,7 +7,12 @@ import std.document.StructureEdit;
 import std.expression.Value;
 import std.json.Json;
 
-/** Material references are explicit. Matching an existing layer label never links it. */
+/**
+ * The materials of one architectural plan: resolves the references its layers, openings and roofs make, and edits the
+ * `material` blocks they name. It holds no catalogue; built-in materials come from `materialkit.MaterialLibrary`.
+ *
+ * Material references are explicit. Matching an existing layer label never links it.
+ */
 class MaterialLibrary {
   static function quote(value:String):String return Json.print(Text(value));
 
@@ -136,7 +141,7 @@ class MaterialLibrary {
       if (field == null) return Err("Missing material color");
       switch field.expression {
         case Text(_): changes.push({field: field, value: Text(color)});
-        default: return Err("Edit the color expression in HXD");
+        default: return Err("Edit the color expression in HXON");
       }
     }
     if (old.density != density) {
@@ -144,7 +149,7 @@ class MaterialLibrary {
       if (field == null) return Err("Missing material density");
       switch field.expression {
         case Decimal(_, _): changes.push({field: field, value: Number(density, "")});
-        default: return Err("Edit the density expression in HXD");
+        default: return Err("Edit the density expression in HXON");
       }
     }
     if (changes.length == 0 && name == block.labels[0]) return Ok(plan);
@@ -164,7 +169,7 @@ class MaterialLibrary {
     final field = block.field("material");
     if (field != null) switch field.expression {
       case Text(_):
-      default: return Err("Edit the material expression in HXD");
+      default: return Err("Edit the material expression in HXON");
     }
     return switch doc.setField(block, "material", quote(id == "" ? "" : reference(plan, id).key())) {
       case Err(problem): Err(problem.message);

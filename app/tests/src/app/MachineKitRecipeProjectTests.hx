@@ -5,6 +5,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineKitRecipes;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -109,7 +110,7 @@ class MachineKitRecipeProjectTests {
     return count;
   }
 
-  static function hasDiagnostic(diagnostics:Array<String>, fragment:String):Bool {
+  static function hasDiagnostic(diagnostics:ReadonlyArray<String>, fragment:String):Bool {
     for (diagnostic in diagnostics) if (diagnostic.indexOf(fragment) >= 0) return true;
     return false;
   }
@@ -226,7 +227,7 @@ class MachineKitRecipeProjectTests {
   }
 
   public static function main():Int {
-    var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxd");
+    var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxon");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(Present.of(generated.recipeDocument));

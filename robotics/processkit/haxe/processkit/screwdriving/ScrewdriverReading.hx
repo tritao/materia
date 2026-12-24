@@ -1,11 +1,11 @@
 package processkit.screwdriving;
 /** A consistent sample of the screwdriver process. */
-typedef ScrewdriverReading = {
-  var torqueNm:Float;
-  var angle:Float;
-  var speed:Float;
-  var strokeMm:Float;
-  var phase:Int;
-  var result:Int;
-  var vacuum:Bool;
+struct ScrewdriverReading {
+  public final torqueNm:Float;
+  public final angle:Float;
+  public final speed:Float;
+  public final strokeMm:Float;
+  public final phase:Int;
+  public final result:Int;
+  public final vacuum:Bool;
 }

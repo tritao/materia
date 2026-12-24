@@ -56,11 +56,12 @@ class FidelityPreviewTests {
     var joint = model.addJoint(new Joint("lift", JointType.Prismatic, base, arm));
     joint.axis = [0.0, 0.0, 1.0];
     joint.limits = new JointLimits(-0.5, 0.5, 1.0, 100.0, 10.0);
-    var actuator = new Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0));
-    actuator.drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384);
-    actuator.positionLoopRate = 4000.0;
-    actuator.servoBandwidthHz = 30.0;
-    actuator.servoDampingRatio = 1.0;
+    var actuator = new Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0)) {
+      drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384),
+      positionLoopRate = 4000.0,
+      servoBandwidthHz = 30.0,
+      servoDampingRatio = 1.0
+    };
     model.addActuator(actuator);
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     check(blueprint.joints[0].servoStiffness > 0.0, "servo joint compiles positive stiffness");
@@ -68,20 +69,16 @@ class FidelityPreviewTests {
       "modeled servo joint enables native substep gravity compensation");
     var space = SimulationSpace.create(SimulationSpace.DETERMINISTIC, 0.01);
     var simulation = Simulation.inSpace(space);
-    try {
-      var runtime = simulation.addRobot(blueprint);
-      check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) == null,
-        "joints with native servoGravityCompensation > 0 must not receive duplicate Haxe feedforward");
-      blueprint.joints[0].servoGravityCompensation = 0.0;
-      check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) != null,
-        "servo joints without native gravity compensation retain Haxe feedforward");
-    } catch (error:Exception) {
+    defer {
       simulation.dispose();
       space.dispose();
-      throw error;
     }
-    simulation.dispose();
-    space.dispose();
+    var runtime = simulation.addRobot(blueprint);
+    check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) == null,
+      "joints with native servoGravityCompensation > 0 must not receive duplicate Haxe feedforward");
+    blueprint.joints[0].servoGravityCompensation = 0.0;
+    check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) != null,
+      "servo joints without native gravity compensation retain Haxe feedforward");
   }
 
   public static function run():Void {
@@ -106,7 +103,8 @@ class FidelityPreviewTests {
     ]);
     var posed = [0.0];
     var cursor = new KinematicPreview(compiler, program, [0], positions -> posed = positions);
-    try {
+    {
+      defer cursor.dispose();
       cursor.seek(0.05);
       until(cursor, () -> !cursor.playing);
       check(Math.abs(cursor.time - 0.05) < 1e-9, "seek lands at the requested plan clock");
@@ -139,11 +137,7 @@ class FidelityPreviewTests {
       try cursor.seek(Math.NaN) catch (_:Exception) failed = true;
       check(failed, "invalid scrub times are refused");
       check(cursor.fidelity == SimulationFidelity.Kinematic, "geometry is explicitly classified");
-    } catch (error:Exception) {
-      cursor.dispose();
-      throw error;
     }
-    cursor.dispose();
     cursor.dispose();
     var samples:Array<String> = [];
     var material = new KinematicPreview(compiler, program, [0], _ -> {}, sample -> samples.push(CanonicalJson.write({
@@ -151,7 +145,8 @@ class FidelityPreviewTests {
       elapsed: Int64.toStr(sample.elapsedNs),
       q: sample.state.positions
     })), () -> samples = []);
-    try {
+    {
+      defer material.dispose();
       material.seek(0.053);
       until(material, () -> !material.playing);
       var direct = samples.join(";");
@@ -161,11 +156,7 @@ class FidelityPreviewTests {
         until(material, () -> !material.playing);
       }
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
-    } catch (error:Exception) {
-      material.dispose();
-      throw error;
     }
-    material.dispose();
     var world = new robotkit.world.RobotWorld();
     var simulation = new app.ApplicationSimulation(world, app.ApplicationSimulation.MUJOCO);
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");

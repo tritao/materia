@@ -1,13 +1,13 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.InertiaTensor;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.transmission.GearRackSpec.GearRackCatalog;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 
 /** One catalogue section; the host mount derives its holes from mount1…N.
@@ -108,32 +108,17 @@ class GearRack extends MachineComponent {
     helixAngle()).setNumber("barHeight",
     spec.pitchHeightMm - 1.25 * spec.normalModule).setToken("hand",
     "right"));
-  static function bore(radius:Float, start:Float, end:Float, y:Float, z:Float):Part {
-    var raw = Part.cylinder(radius, end - start);
-    defer raw.close();
-    var result = PosedParts.moved(raw, AxisBuilder.orient(start, y, z, [0.0, 1, 0], [1.0, 0, 0]));
-    return result;
-  }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = nominalRack().geometry(detail), tools:Array<Part> = [];
-    try {
-      var y = -spec.pitchHeightMm + spec.holeHeightMm;
-      for (i in 0...spec.holeCount) {
-        var z = spec.holeEndMm + i * spec.holePitchMm;
-        tools.push(Solids.named(bore(spec.boreMm / 2, -0.1, spec.faceWidthMm + 0.1, y, z), "bolt" + (i + 1)));
-        tools.push(Solids.named(bore(spec.counterboreMm / 2, -0.1, spec.counterboreDepthMm, y, z),
-          "counterbore" + (i + 1)));
-      }
-      for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) tools.push(Solids.named(bore(spec.pinPilotMm / 2,
-        -0.1,
-        spec.faceWidthMm + 0.1,
-        y,
-        z), "pin-pilot" + (k + 1)));
-    } catch (e:Exception) {
-      body.close();
-      for (t in tools) t.close();
-      throw e;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var y = -spec.pitchHeightMm + spec.holeHeightMm, through = spec.faceWidthMm + 0.1, tools:Array<Feature> = [];
+    function bore(diameter:Float, end:Float, z:Float, label:String):Void
+      tools.push(b.label(b.cylinderAlong(new Vector(0, y, z), Vector.X(), diameter / 2, -0.1, end), label));
+    for (i in 0...spec.holeCount) {
+      var z = spec.holeEndMm + i * spec.holePitchMm;
+      bore(spec.boreMm, through, z, 'Bolt ${i + 1}');
+      bore(spec.counterboreMm, spec.counterboreDepthMm, z, 'Counterbore ${i + 1}');
     }
-    return Solids.cut(body, tools);
+    for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) bore(spec.pinPilotMm, through, z,
+      'Pin pilot ${k + 1}');
+    return b.label(b.cutAll(b.label(nominalRack().recordBar(b), "Rack"), tools), "Drilled rack");
   }
 }

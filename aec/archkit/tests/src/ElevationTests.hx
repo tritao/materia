@@ -4,7 +4,7 @@ import bimkit.core.Orthographic;
 import std.test.Expect;
 
 @:test function exteriorOpenings():Void {
-  final model = Plan.load(Embed.text("../../examples/house.hxd")).unwrap().building;
+  final model = Plan.load(Embed.text("../../examples/house.hxon")).unwrap().building;
   final front = new Orthographic(model, Exterior(South));
   Expect.equal(front.pick(1200, 1000) ?? "", "d1");
   Expect.equal(front.pick(4000, 1000) ?? "", "d2");
@@ -22,7 +22,7 @@ import std.test.Expect;
 }
 
 @:test function exteriorFraming():Void {
-  final model = Plan.load(Embed.text("../../examples/framing.hxd")).unwrap().building;
+  final model = Plan.load(Embed.text("../../examples/framing.hxon")).unwrap().building;
   final front = new Orthographic(model, Exterior(South));
   Expect.equal(front.pick(500, 1400) ?? "", "c1");
   Expect.equal(front.pick(2000, 3100) ?? "", "b1");
@@ -34,7 +34,7 @@ import std.test.Expect;
 }
 
 @:test function elevationLifecycle():Void {
-  final plan = Plan.load(Embed.text("../../examples/framing.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/framing.hxon")).unwrap();
   final saved = NamedElevation.save(plan, null, "Entry", South).unwrap();
   final id = NamedElevation.list(saved)[0].id;
   final revised = NamedElevation.save(saved, id, 'Rear "A"', North).unwrap();

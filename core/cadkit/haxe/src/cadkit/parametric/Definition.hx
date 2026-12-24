@@ -9,10 +9,10 @@ class Definition implements Observable {
 
   public final document:Document;
   public final id:DefinitionId;
-  public var name(default, null):String;
+  public private(set) var name:String;
   public final recipe:String;
-  public var revision(default, null):Int;
-  public var subgraph(default, null):Null<DefinitionSubgraph>;
+  public private(set) var revision:Int;
+  public private(set) var subgraph:Null<DefinitionSubgraph>;
 
   private final inputsByName:Map<String, DefinitionInput>;
   private final orderedInputs:Array<DefinitionInput>;

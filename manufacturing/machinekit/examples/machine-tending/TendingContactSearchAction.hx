@@ -24,10 +24,10 @@ typedef TendingContactSearchLimits = {
 
 /** Bounded, one-way contact search. A contact requests a hold, never a retry. */
 class TendingContactSearchAction {
-  public var holding(default, null) = false;
-  public var complete(default, null) = false;
-  public var stopped(default, null) = false;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var holding = false;
+  public private(set) var complete = false;
+  public private(set) var stopped = false;
+  public private(set) var failure:Null<String> = null;
   final expected:Array<String>;
   final travelLimit:Float;
   final timeout:Float;
@@ -84,7 +84,7 @@ class TendingContactSearchAction {
       ?observedGapMm:Float):Void {
     if (stopped || complete) return;
     var totalSpeed:Float = totalPointSpeedMmPerSecond
-      == null ? speedMmPerSecond : (cast totalPointSpeedMmPerSecond:Float);
+      == null ? speedMmPerSecond : totalPointSpeedMmPerSecond;
     elapsed += dt;
     if (holding) holdElapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || contacts == null) {

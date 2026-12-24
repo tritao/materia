@@ -3,6 +3,7 @@ package cnckit.hotwire;
 import cnckit.CncDiagnostic;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncWord;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
@@ -12,7 +13,7 @@ import toolpathkit.path.ToolpathOp;
   firmware features are diagnosed; refused lines restore all modal state.
 **/
 class MarlinFoamInterpreter {
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   final settings:HotWireSettings;
   final firmware:MarlinFoamSettings;
   final initial:Array<Float>;
@@ -40,7 +41,7 @@ class MarlinFoamInterpreter {
     };
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<ToolpathOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp> {
     diagnostics = [];
     ops = [];
     q = initial.copy();
@@ -65,7 +66,7 @@ class MarlinFoamInterpreter {
         diagnostics.push(error);
       }
     }
-    return ops.copy();
+    return ops;
   }
 
   @:noReturn function fail(block:CncBlock, message:String):Void throw new CncDiagnostic(Error,

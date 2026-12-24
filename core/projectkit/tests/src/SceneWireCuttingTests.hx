@@ -112,7 +112,8 @@ class SceneWireCuttingTests {
         fullScaleS: 1000.0,
         fullScaleWatts: 100.0,
         powerScale: "voltage",
-        dwellPSeconds: 1.0
+        dwellPSeconds: 1.0,
+        cvTolerance: 0.00005
       },
       maxKerf: 0.003,
       tolerance: 0.00005
@@ -306,13 +307,14 @@ class SceneWireCuttingTests {
 
     function withMach3(m:materia.project.SceneWireCutting.SceneWireMach3, ?axisLetters:Array<String>,
         ?workOffsets:Array<Array<Float>>, ?fullScaleWatts:Float, ?powerScale:String,
-        ?dwellPSeconds:Float):materia.project.SceneWireCutting.SceneWireMach3 return {
+        ?dwellPSeconds:Float, ?cvTolerance:Float):materia.project.SceneWireCutting.SceneWireMach3 return {
           axisLetters: axisLetters ?? m.axisLetters,
           workOffsets: workOffsets ?? m.workOffsets,
           fullScaleS: m.fullScaleS,
           fullScaleWatts: fullScaleWatts ?? m.fullScaleWatts,
           powerScale: powerScale ?? m.powerScale,
-          dwellPSeconds: dwellPSeconds ?? m.dwellPSeconds
+          dwellPSeconds: dwellPSeconds ?? m.dwellPSeconds,
+          cvTolerance: cvTolerance ?? m.cvTolerance
         };
 
     function invalid(change:SceneWireCutting->SceneWireCutting, message:String):Void {

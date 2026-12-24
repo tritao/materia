@@ -81,20 +81,20 @@ class Earthworks {
   // section cuts can interpolate both surfaces on the identical footprint.
   public final cutZones:Array<ChannelVolume> = [];
   public final fillZones:Array<ChannelVolume> = [];
-  public var cutM3(default, null) = 0.0;
+  public private(set) var cutM3 = 0.0;
   /** Net removal from finished grade, already included in the site balance. */
-  public var channelM3(default, null) = 0.0;
-  public var channelVolumes(default, null):Array<ChannelVolume> = [];
-  public var fillM3(default, null) = 0.0;
+  public private(set) var channelM3 = 0.0;
+  public private(set) var channelVolumes:Array<ChannelVolume> = [];
+  public private(set) var fillM3 = 0.0;
   /** Surveyed union of pit and trench bases including working clearance, excluding batters. */
-  public var excavationAreaM2(default, null) = 0.0;
-  public var outsideM2(default, null) = 0.0;
-  public var low(default, null) = Math.POSITIVE_INFINITY;
-  public var high(default, null) = Math.NEGATIVE_INFINITY;
+  public private(set) var excavationAreaM2 = 0.0;
+  public private(set) var outsideM2 = 0.0;
+  public private(set) var low = Math.POSITIVE_INFINITY;
+  public private(set) var high = Math.NEGATIVE_INFINITY;
 
-  public var soil(default, null):Null<SoilMesh>;
-  public var stages(default, null):Null<StageVolumes>;
-  public var finished(default, null) = false;
+  public private(set) var soil:Null<SoilMesh>;
+  public private(set) var stages:Null<StageVolumes>;
+  public private(set) var finished = false;
 
   public function label():String
     return stages == null ? "Proposed terrain" : finished ? "Finished terrain" : "Foundation excavation";
@@ -168,17 +168,17 @@ class Earthworks {
   public final wallLines:Array<Segment> = [];
   public final wallBases:Array<ChannelVolume> = [];
   final baseRings:Array<Array<Vertex>> = [];
-  public var wallBaseM3(default, null) = 0.0;
-  public var wallBaseCutM3(default, null) = 0.0;
+  public private(set) var wallBaseM3 = 0.0;
+  public private(set) var wallBaseCutM3 = 0.0;
   var fixedWalls = false;
-  public var wallM2(default, null) = 0.0;
-  public var wallM3(default, null) = 0.0;
-  public var wallLength(default, null) = 0.0;
-  public var footprint(default, null):Null<GradeFootprint>;
+  public private(set) var wallM2 = 0.0;
+  public private(set) var wallM3 = 0.0;
+  public private(set) var wallLength = 0.0;
+  public private(set) var footprint:Null<GradeFootprint>;
   public final platforms:Array<Platform> = [];
   public final areas:Map<String, Float> = [];
-  public var platformM2(default, null) = 0.0;
-  public var platformOutsideM2(default, null) = 0.0;
+  public private(set) var platformM2 = 0.0;
+  public private(set) var platformOutsideM2 = 0.0;
 
   // Centre the stem on the grade break. Offsetting the four corners by
   // half the thickness mitres adjacent panels without overlapping them.

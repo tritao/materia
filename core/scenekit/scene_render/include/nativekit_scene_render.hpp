@@ -686,6 +686,10 @@ class NKSRENDER_API NativeKitGpuExecutor {
     std::uint32_t max_sample_count();
     nkgpu_result last_result() const noexcept;
 
+    /**
+     * Draws a plan into the renderer's window. Outside a surface frame, on the thread that called nk_init, GTK needs
+     * NK_RENDER_THREAD_UI: with a dedicated render thread its window target belongs to that thread's GL context.
+     */
     GpuExecutionStats execute(const RenderPlan &, const SceneSnapshot &);
     /** Renders a plan into an off-screen RGBA8 image and reads it back. */
     nkgpu_result capture_rgba8(const RenderPlan &, const SceneSnapshot &, std::uint32_t width,

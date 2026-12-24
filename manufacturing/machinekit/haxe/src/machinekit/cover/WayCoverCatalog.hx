@@ -1,5 +1,7 @@
 package machinekit.cover;
 
+import std.collections.ReadonlyArray;
+
 enum WayCoverKind {
   /** Folded bellows: compressed length per fold, extended up to `ratio` times the compressed length. */
   Bellows;
@@ -49,10 +51,10 @@ typedef WayCoverRow = {
 
 /** The way covers a design can choose from. */
 class WayCoverCatalog {
-  static var cached:Null<Array<WayCoverRow>>;
+  static final cached = new machinekit.cache.Once<ReadonlyArray<WayCoverRow>>();
 
-  public static function rows():Array<WayCoverRow> {
-    if (cached == null) cached = [
+  public static function rows():ReadonlyArray<WayCoverRow> {
+    return cached.get(() -> [
       {
         id: "BELLOWS-PU-6x8", purchaseCode: "P6x8", kind: Bellows,
         description: "Flat bellows, polyurethane-coated polyester, 6 mm per fold, 1:8", material: "polyurethane PU",
@@ -96,8 +98,7 @@ class WayCoverCatalog {
         flangeThickness: 3, screw: "M3", clearance: 3.4, holePitch: 150, wiper: 0.2, maxSpeed: 1000,
         basis: "ASSUMED custom RFQ envelope, cloth thickness, packed length and speed; not supplier data. The hobber requires cropped H24 end flanges; qualify chip/coolant resistance before purchase."
       }
-    ];
-    return cached.copy();
+    ]);
   }
 
   public static function ids():Array<String> return [for (row in rows()) row.id];

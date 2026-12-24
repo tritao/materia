@@ -60,12 +60,12 @@ class MachiningStock implements std.Disposable {
   final center:Array<Float>;
   var last:Null<Vec3> = null;
   /** Volume removed so far, in cubic metres. */
-  public var removed(default, null):Float = 0.0;
+  public private(set) var removed:Float = 0.0;
   /** Segments that rapid moves cut, and segments whose shank or holder met the stock. */
-  public var rapidContacts(default, null):Int = 0;
+  public private(set) var rapidContacts:Int = 0;
   /** What those segments cut, in cubic metres. */
-  public var rapidVolume(default, null):Float = 0.0;
-  public var collisions(default, null):Int = 0;
+  public private(set) var rapidVolume:Float = 0.0;
+  public private(set) var collisions:Int = 0;
 
   /**
 	 * `minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview

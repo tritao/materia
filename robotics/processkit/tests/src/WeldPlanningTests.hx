@@ -347,10 +347,8 @@ class WeldPlanningTests {
       defer recoveryCompiled.dispose();
       var dwells = 0, maintenance = false, restored = false;
       for (block in recoveryCompiled.blocks) {
-        switch block.barrier {
-          case Dwell(_):
-            dwells++;
-          default:
+        if (block.barrier is Dwell(_)) {
+          dwells++;
         }
         for (i in 0...block.plans.length) {
           var section = recoveryProgram.sectionOps.indexOf(block.opIndices[i]);
@@ -359,12 +357,10 @@ class WeldPlanningTests {
               new motionkit.robot.ManipulatorProgress(recoveryCompiled.blocks.indexOf(block), block.opIndices[i],
               0.001));
             near(status.seamDistance, 0.038, 1e-12, "recovery progress stays in original seam coordinates");
-            for (event in block.plans[i].events) if (event.channel == "wire") switch event.value {
-              case Analog(rate):
-                if (rate == processkit.tool.WeldArcModel.MIN_WIRE_SPEED) maintenance = true;
-                else if (maintenance
-                  && std.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) restored = true;
-              default:
+            for (event in block.plans[i].events) if (event.channel == "wire") if (event.value is Analog(rate)) {
+              if (rate == processkit.tool.WeldArcModel.MIN_WIRE_SPEED) maintenance = true;
+              else if (maintenance
+                && std.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) restored = true;
             }
           }
         }
@@ -490,10 +486,9 @@ class WeldPlanningTests {
     var arc = false;
     var runner = processkit.WeldingPlanRunner.create(robot, fixture.arm, () -> {
       var batch = runtime.pollEvents();
-      for (event in batch.events) if (event.channel == channels.arc) switch event.value {
-        case robotkit.execution.ProcessEventValue.Digital(value):
-          arc = value;
-        default:
+      for (event in batch.events) if (event.channel == channels.arc)
+        if (event.value is robotkit.execution.ProcessEventValue.Digital(value)) {
+        arc = value;
       }
       return batch;
     }, channels, motionkit.robot.PlanningLimits.ofGroup(fixture.arm, new robotkit.model.SteadyLoads(), 2.0), 1, world);

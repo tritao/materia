@@ -64,11 +64,9 @@ class FoamMultiWireTests {
             var curve = GeometryOffset.translate(geometry, [offset.x, offset.y, 0.0]);
             var pair = RuledGeometry.sides(curve);
             var pieces = 1;
-            for (side in [pair.a, pair.b]) switch side {
-              case Arc(_, r, _, sweep):
-                var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, 1e-6 / (2 * r)))));
-                pieces = Math.max(pieces, Math.ceil(Math.abs(sweep) / step)).toInt();
-              case _:
+            for (side in [pair.a, pair.b]) if (side is Arc(_, r, _, sweep)) {
+              var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, 1e-6 / (2 * r)))));
+              pieces = Math.max(pieces, Math.ceil(Math.abs(sweep) / step)).toInt();
             }
             var length = RuledGeometry.length(curve);
             var previous = frame.pointsAt(curve, 0);
@@ -142,11 +140,9 @@ class FoamMultiWireTests {
     ]);
     check(copies.placements.length == 6, "two installed wires and three passes produce six full-size cornices");
     var stops = 0;
-    for (op in copies.program.ops) switch op {
-      case ProgramStop(source):
-        stops++;
-        check(source.featureRef == "remove finished copies", "removal stops explain the operator action");
-      case _:
+    for (op in copies.program.ops) if (op is ProgramStop(source)) {
+      stops++;
+      check(source.featureRef == "remove finished copies", "removal stops explain the operator action");
     }
     check(stops == 2, "three indexed passes require two explicit copy-removal stops");
     stock = cut(copies.program, copySettings, 0.002);

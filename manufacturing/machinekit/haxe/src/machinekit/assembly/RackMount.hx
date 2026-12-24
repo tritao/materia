@@ -14,16 +14,18 @@ typedef RackContactLink = {
  * members; "$rack" denotes the element being placed. */
 class RackMount {
   public final host:String;
-  public var datum(get, never):AssemblyFrame;
+  public var datum:AssemblyFrame {
+    get return F.compose(F.identity(), datumSnapshot);
+  }
   final datumSnapshot:AssemblyFrame;
-  function get_datum():AssemblyFrame return F.compose(F.identity(), datumSnapshot);
   public final attachment:String;
   public final phaseOffsetMm:Float;
-  public var contacts(get, never):Array<RackContactLink>;
+  public var contacts:Array<RackContactLink> {
+    get return [for (c in contactSnapshot) {
+      first: c.first, second: c.second
+    }];
+  }
   final contactSnapshot:Array<RackContactLink>;
-  function get_contacts():Array<RackContactLink> return [for (c in contactSnapshot) {
-    first: c.first, second: c.second
-  }];
   public function new(host:String,
       datum:AssemblyFrame,
       attachment:String,

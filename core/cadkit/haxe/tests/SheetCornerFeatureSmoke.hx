@@ -9,13 +9,13 @@ import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetCornerFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Production corner chains preserve picks, shared dimensions, names and atomic save/edit behavior. */
 class SheetCornerFeatureSmoke {
@@ -96,7 +96,7 @@ class SheetCornerFeatureSmoke {
       {
         defer loaded.close();
         var restored =
-          (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(loaded.featureById(corner.id.toInt()));
+          loaded.featureById(corner.id.toInt()) as? SheetCornerFeature;
         if (restored == null) throw "Wrong restored corner feature type";
         check(restored.join == join && restored.relief == relief,
           "wire enums retain corner arrangement and relief shape");
@@ -129,7 +129,7 @@ class SheetCornerFeatureSmoke {
       try {
         document.recompute();
       } catch (failure:RecomputeError) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+        var diagnosis = failure.cause as? SheetDiagnosis;
         refused = diagnosis != null && diagnosis.code == "sheet.invalid-corner-dimension";
       }
       check(refused, "invalid gap names its failed corner dimension");

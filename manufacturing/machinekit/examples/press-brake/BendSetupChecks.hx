@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
@@ -7,6 +6,7 @@ import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressStationGeometry;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Press placement checks use physical contact construction and independent symmetry assertions. */
 class BendSetupChecks {

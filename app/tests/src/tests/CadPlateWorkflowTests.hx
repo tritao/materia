@@ -139,137 +139,115 @@ class CadPlateWorkflowTests {
 
   static function emptyCadPartWorkflow():Void {
     var scene = new EditorScene([]);
-    try {
-      check(scene.createCadPart(), "editor creates a generic empty CAD part");
-      var id = scene.selectedId;
-      check(object(scene, id).kind == "cad-part", "empty CAD part has its own persistent object kind");
-      var session = scene.cadSession(id);
-      check(session.document.featureCount() == 0 && session.document.outputFeatureOrNull() == null,
-        "new CAD part starts with no features or selected output");
-      check(session.geometry().vertexCount() == 0, "empty CAD part publishes an empty render resource");
+    defer scene.dispose();
+    check(scene.createCadPart(), "editor creates a generic empty CAD part");
+    var id = scene.selectedId;
+    check(object(scene, id).kind == "cad-part", "empty CAD part has its own persistent object kind");
+    var session = scene.cadSession(id);
+    check(session.document.featureCount() == 0 && session.document.outputFeatureOrNull() == null,
+      "new CAD part starts with no features or selected output");
+    check(session.geometry().vertexCount() == 0, "empty CAD part publishes an empty render resource");
 
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var restoredId = reopened.selectedId;
-        check(object(reopened, restoredId).kind == "cad-part" && reopened.cadSession(restoredId).document.featureCount()
-          == 0 && reopened.cadSession(restoredId).document.outputFeatureOrNull() == null,
-          "empty authored CAD documents survive editor save and reopen");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    defer reopened.dispose();
+    var restoredId = reopened.selectedId;
+    check(object(reopened, restoredId).kind == "cad-part" && reopened.cadSession(restoredId).document.featureCount()
+      == 0 && reopened.cadSession(restoredId).document.outputFeatureOrNull() == null,
+      "empty authored CAD documents survive editor save and reopen");
   }
 
   static function sketchCreationWorkflow():Void {
     var scene = new EditorScene([]);
-    try {
-      check(scene.createCadPart(), "create a CAD part for sketch authoring");
-      var id = scene.selectedId;
-      check(scene.createSketch(), "start a new sketch draft in an empty part");
-      check(scene.hasActiveSketchEdit()
-        && Present.of(scene.sketchEditSummary()).indexOf("empty") >= 0
-        && scene.cadSession(id).document.featureCount() == 0,
-        "an empty sketch remains a transient draft without creating an invalid feature");
-      check(!scene.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
-      final editor = scene.sketchEditor();
-      final revision = scene.cadSession(id).revision;
-      var rejected = false;
-      try scene.applySelectedSketchEdit() catch (_:Exception) rejected = true;
-      check(rejected && editor != null && scene.sketchEditor() == editor && scene.cadSession(id).revision == revision
-        && scene.cadSession(id).document.featureCount() == 0, "failed Apply keeps the unpublished draft editable");
-      check(!scene.addSketchDraftRectangleBetween(4, 5, 4, 15), "a zero-width viewport rectangle is ignored");
-      check(scene.addSketchDraftRectangleBetween(3, 4, -17, 24),
-        "draw a rectangle by dragging between arbitrary workplane points");
-      var drawn = scene.sketchDraftSnapshot();
-      var drawnSolution = scene.sketchDraftSolution();
-      check(drawn != null && drawn.points().length == 4 && drawn.entities().length == 4
-        && drawn.constraints().length == 7 && drawnSolution != null && scene.canApplySelectedSketchEdit(),
-        "the drawn rectangle becomes a solved, fully constrained profile");
-      near(Present.of(drawnSolution).x("rect1.p0"), -17, "dragged rectangle preserves its lower-left point");
-      near(Present.of(drawnSolution).y("rect1.p0"), 4, "dragged rectangle preserves its lower-left point height");
-      near(Present.of(drawnSolution).x("rect1.p1") - Present.of(drawnSolution).x("rect1.p0"),
-        20,
-        "dragged rectangle width follows the pointer span");
-      near(Present.of(drawnSolution).y("rect1.p2") - Present.of(drawnSolution).y("rect1.p1"),
-        20,
-        "dragged rectangle height follows the pointer span");
-      check(scene.clearSketchDraft(), "clear an interactively drawn sketch before starting another profile");
-      check(scene.addSketchDraftRectangle(), "add starter geometry to the empty draft");
-      check(scene.canApplySelectedSketchEdit()
-        && Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
-        "the draft exposes solver state and enables apply after it forms a closed profile");
-      check(edit(scene, "Dimension width", 30).isApplied(),
-        "starter sketch width can be edited before the feature is created");
-      checkReferenceDimension(scene);
-      check(scene.applySelectedSketchEdit(), "apply the created sketch draft");
-      var feature = cast(scene.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
-      near(feature.dimension("width").value, 30, "applied sketch width is authored in the document");
-      check(object(scene, id).depth >= 0.000001,
-        "planar sketch dimensions stay serializable: " + object(scene, id).depth);
-      check(scene.cadSession(id).collisionBounds == null && !scene.hasCollisionBody(id),
-        "a part showing only a sketch profile has no collision body");
+    defer scene.dispose();
+    check(scene.createCadPart(), "create a CAD part for sketch authoring");
+    var id = scene.selectedId;
+    check(scene.createSketch(), "start a new sketch draft in an empty part");
+    check(scene.hasActiveSketchEdit()
+      && Present.of(scene.sketchEditSummary()).indexOf("empty") >= 0
+      && scene.cadSession(id).document.featureCount() == 0,
+      "an empty sketch remains a transient draft without creating an invalid feature");
+    check(!scene.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
+    final editor = scene.sketchEditor();
+    final revision = scene.cadSession(id).revision;
+    var rejected = false;
+    try scene.applySelectedSketchEdit() catch (_:Exception) rejected = true;
+    check(rejected && editor != null && scene.sketchEditor() == editor && scene.cadSession(id).revision == revision
+      && scene.cadSession(id).document.featureCount() == 0, "failed Apply keeps the unpublished draft editable");
+    check(!scene.addSketchDraftRectangleBetween(4, 5, 4, 15), "a zero-width viewport rectangle is ignored");
+    check(scene.addSketchDraftRectangleBetween(3, 4, -17, 24),
+      "draw a rectangle by dragging between arbitrary workplane points");
+    var drawn = scene.sketchDraftSnapshot();
+    var drawnSolution = scene.sketchDraftSolution();
+    check(drawn != null && drawn.points().length == 4 && drawn.entities().length == 4
+      && drawn.constraints().length == 7 && drawnSolution != null && scene.canApplySelectedSketchEdit(),
+      "the drawn rectangle becomes a solved, fully constrained profile");
+    near(Present.of(drawnSolution).x("rect1.p0"), -17, "dragged rectangle preserves its lower-left point");
+    near(Present.of(drawnSolution).y("rect1.p0"), 4, "dragged rectangle preserves its lower-left point height");
+    near(Present.of(drawnSolution).x("rect1.p1") - Present.of(drawnSolution).x("rect1.p0"),
+      20,
+      "dragged rectangle width follows the pointer span");
+    near(Present.of(drawnSolution).y("rect1.p2") - Present.of(drawnSolution).y("rect1.p1"),
+      20,
+      "dragged rectangle height follows the pointer span");
+    check(scene.clearSketchDraft(), "clear an interactively drawn sketch before starting another profile");
+    check(scene.addSketchDraftRectangle(), "add starter geometry to the empty draft");
+    check(scene.canApplySelectedSketchEdit()
+      && Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
+      "the draft exposes solver state and enables apply after it forms a closed profile");
+    check(edit(scene, "Dimension width", 30).isApplied(),
+      "starter sketch width can be edited before the feature is created");
+    checkReferenceDimension(scene);
+    check(scene.applySelectedSketchEdit(), "apply the created sketch draft");
+    var feature = cast(scene.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+    near(feature.dimension("width").value, 30, "applied sketch width is authored in the document");
+    check(object(scene, id).depth >= 0.000001,
+      "planar sketch dimensions stay serializable: " + object(scene, id).depth);
+    check(scene.cadSession(id).collisionBounds == null && !scene.hasCollisionBody(id),
+      "a part showing only a sketch profile has no collision body");
 
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var restored = cast(reopened.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
-        near(restored.dimension("width").value, 30, "created sketch dimensions survive editor save and reopen");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
-
-      check(scene.treeSelectionKey() == id + ":feature:0" && scene.beginSelectedSketchEdit(),
-        "an applied sketch can reopen as a separate transient draft");
-      check(edit(scene, "Dimension width", 32).isApplied(),
-        "an existing sketch dimension can be edited in the draft");
-      var pendingEditReload = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var persistedFeature = cast(pendingEditReload.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
-        var pendingWidth:Float = -1;
-        var pendingDraft = pendingEditReload.sketchDraftSnapshot();
-        if (pendingDraft == null) throw "reopened existing sketch draft is missing";
-        for (constraint in pendingDraft.constraints()) if (constraint.id == "width") pendingWidth = constraint.value;
-        check(pendingEditReload.hasActiveSketchEdit() && pendingEditReload.treeSelectionKey() == id + ":feature:0"
-          && persistedFeature.dimension("width").value == 30 && pendingWidth == 32,
-          "save and reopen retain an unapplied edit separately from the evaluated feature");
-      } catch (error:Exception) {
-        pendingEditReload.dispose();
-        throw error;
-      }
-      pendingEditReload.dispose();
-      check(scene.applySelectedSketchEdit(), "apply the existing sketch edit");
-      near(feature.dimension("width").value, 32, "applied edit updates the authored dimension");
-      check(scene.document.undo(), "undo sketch dimension edit");
-      near(feature.dimension("width").value, 30, "undo restores the previous sketch width");
-      check(scene.document.redo(), "redo sketch dimension edit");
-      near(feature.dimension("width").value, 32, "redo restores the edited sketch width");
-      check(scene.document.undo() && scene.document.undo(), "undo the dimension edit and sketch creation");
-      check(scene.cadSession(id).document.outputFeatureOrNull() == null,
-        "undoing the only sketch restores the empty part output");
-
-      check(scene.createSketch(), "create another sketch after undoing feature creation");
-      check(scene.treeSelectionKey() == id
-        && scene.hasActiveSketchEdit() && scene.addSketchDraftRectangle() && scene.applySelectedSketchEdit(),
-        "a new draft can be applied after an earlier feature was undone");
-      check(scene.treeSelectionKey() == id + ":feature:1",
-        "tree selection retains stable document indexes across inactive undone nodes");
-      check(scene.treeSelectionKey() == id + ":feature:1" && scene.beginSelectedSketchEdit(),
-        "the second sketch can be reopened for a draft");
-      check(scene.clearSketchDraft() && !scene.canApplySelectedSketchEdit(),
-        "clearing sketch geometry returns to an unappliable empty draft");
-      scene.cancelSelectedSketchEdit();
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
+    var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    {
+      defer reopened.dispose();
+      var restored = cast(reopened.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+      near(restored.dimension("width").value, 30, "created sketch dimensions survive editor save and reopen");
     }
-    scene.dispose();
+    check(scene.treeSelectionKey() == id + ":feature:0" && scene.beginSelectedSketchEdit(),
+      "an applied sketch can reopen as a separate transient draft");
+    check(edit(scene, "Dimension width", 32).isApplied(),
+      "an existing sketch dimension can be edited in the draft");
+    var pendingEditReload = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    {
+      defer pendingEditReload.dispose();
+      var persistedFeature = cast(pendingEditReload.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+      var pendingWidth:Float = -1;
+      var pendingDraft = pendingEditReload.sketchDraftSnapshot();
+      if (pendingDraft == null) throw "reopened existing sketch draft is missing";
+      for (constraint in pendingDraft.constraints()) if (constraint.id == "width") pendingWidth = constraint.value;
+      check(pendingEditReload.hasActiveSketchEdit() && pendingEditReload.treeSelectionKey() == id + ":feature:0"
+        && persistedFeature.dimension("width").value == 30 && pendingWidth == 32,
+        "save and reopen retain an unapplied edit separately from the evaluated feature");
+    }
+    check(scene.applySelectedSketchEdit(), "apply the existing sketch edit");
+    near(feature.dimension("width").value, 32, "applied edit updates the authored dimension");
+    check(scene.document.undo(), "undo sketch dimension edit");
+    near(feature.dimension("width").value, 30, "undo restores the previous sketch width");
+    check(scene.document.redo(), "redo sketch dimension edit");
+    near(feature.dimension("width").value, 32, "redo restores the edited sketch width");
+    check(scene.document.undo() && scene.document.undo(), "undo the dimension edit and sketch creation");
+    check(scene.cadSession(id).document.outputFeatureOrNull() == null,
+      "undoing the only sketch restores the empty part output");
+
+    check(scene.createSketch(), "create another sketch after undoing feature creation");
+    check(scene.treeSelectionKey() == id
+      && scene.hasActiveSketchEdit() && scene.addSketchDraftRectangle() && scene.applySelectedSketchEdit(),
+      "a new draft can be applied after an earlier feature was undone");
+    check(scene.treeSelectionKey() == id + ":feature:1",
+      "tree selection retains stable document indexes across inactive undone nodes");
+    check(scene.treeSelectionKey() == id + ":feature:1" && scene.beginSelectedSketchEdit(),
+      "the second sketch can be reopened for a draft");
+    check(scene.clearSketchDraft() && !scene.canApplySelectedSketchEdit(),
+      "clearing sketch geometry returns to an unappliable empty draft");
+    scene.cancelSelectedSketchEdit();
   }
 
   static function sketchDraftPersistenceWorkflow():Void {
@@ -355,17 +333,14 @@ class CadPlateWorkflowTests {
       check(scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "flat view leaves authored graph unchanged");
       var flatShape = scene.cadSession(id).copyPublishedShape();
-      try {
+      {
+        defer flatShape.close();
         var bounds = flatShape.bounds();
         nearWithin(bounds.get_max().get_z() - bounds.get_min().get_z(),
           1.5,
           0.00001,
           "flat viewport has stock thickness");
-      } catch (error:Exception) {
-        flatShape.close();
-        throw error;
       }
-      flatShape.close();
       scene.exportSelectedSheet(file);
       check(std.fs.Files.readText(file).unwrap().indexOf("AC1009") >= 0
         && std.fs.Files.readText(file).unwrap().indexOf("BEND_UP") >= 0,
@@ -384,59 +359,50 @@ class CadPlateWorkflowTests {
 
   static function sketchExtrusionWorkflow():Void {
     var scene = new EditorScene([]);
-    try {
-      check(scene.createCadPart(), "create a CAD part for extrusion authoring");
-      var id = scene.selectedId;
-      check(scene.createSketch(), "create a sketch to extrude");
-      check(scene.addSketchDraftRectangle(), "draw a rectangular extrusion profile");
-      check(edit(scene, "Dimension width", 30).isApplied(), "edit the sketch before extrusion");
-      check(scene.applySelectedSketchEdit(), "apply the sketch before extrusion");
-      check(scene.canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
-      check(scene.createExtrusion(), "extrude the selected sketch into a solid");
-      var extrusion = cast(scene.cadSession(id).document.featureAt(1), ExtrudeFeature);
-      nearWithin(scene.cadSession(id).document.result().volume(),
-        6000,
-        0.001,
-        "default extrusion uses the authored sketch dimensions");
-      check(edit(scene, "Extrusion depth", 12).isApplied(),
-        "extrusion depth can be edited from its feature inspector");
-      near(extrusionDepth(extrusion), 12, "extrusion depth edit updates the authored feature");
-      nearWithin(scene.cadSession(id).document.result().volume(),
+    defer scene.dispose();
+    check(scene.createCadPart(), "create a CAD part for extrusion authoring");
+    var id = scene.selectedId;
+    check(scene.createSketch(), "create a sketch to extrude");
+    check(scene.addSketchDraftRectangle(), "draw a rectangular extrusion profile");
+    check(edit(scene, "Dimension width", 30).isApplied(), "edit the sketch before extrusion");
+    check(scene.applySelectedSketchEdit(), "apply the sketch before extrusion");
+    check(scene.canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
+    check(scene.createExtrusion(), "extrude the selected sketch into a solid");
+    var extrusion = cast(scene.cadSession(id).document.featureAt(1), ExtrudeFeature);
+    nearWithin(scene.cadSession(id).document.result().volume(),
+      6000,
+      0.001,
+      "default extrusion uses the authored sketch dimensions");
+    check(edit(scene, "Extrusion depth", 12).isApplied(),
+      "extrusion depth can be edited from its feature inspector");
+    near(extrusionDepth(extrusion), 12, "extrusion depth edit updates the authored feature");
+    nearWithin(scene.cadSession(id).document.result().volume(),
+      7200,
+      0.001,
+      "editing extrusion depth recomputes the solid");
+
+    var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    {
+      defer reopened.dispose();
+      check(reopened.cadSession(id).document.featureCount() == 2,
+        "sketch and extrusion survive editor save and reopen");
+      nearWithin(reopened.cadSession(id).document.result().volume(),
         7200,
         0.001,
-        "editing extrusion depth recomputes the solid");
-
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        check(reopened.cadSession(id).document.featureCount() == 2,
-          "sketch and extrusion survive editor save and reopen");
-        nearWithin(reopened.cadSession(id).document.result().volume(),
-          7200,
-          0.001,
-          "reopened extrusion has the same expected solid volume");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
-
-      check(scene.document.undo(), "undo extrusion depth edit");
-      near(extrusionDepth(extrusion), 10, "undo restores the default extrusion depth");
-      check(scene.document.redo(), "redo extrusion depth edit");
-      near(extrusionDepth(extrusion), 12, "redo restores the edited extrusion depth");
-      check(scene.document.undo() && scene.document.undo(), "undo depth edit then extrusion creation");
-      check(!extrusion.active
-        && scene.cadSession(id).document.outputFeatureOrNull() == scene.cadSession(id).document.featureAt(0),
-        "undoing extrusion restores the sketch as the active output");
-      check(scene.cadFeatureNameAt(id, 1) == "Inactive · extrude",
-        "feature tree keeps the stable index of an undone extrusion");
-      check(scene.document.redo() && scene.document.redo(), "redo extrusion then its depth edit");
-      near(extrusionDepth(extrusion), 12, "redo restores the complete extrusion edit sequence");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
+        "reopened extrusion has the same expected solid volume");
     }
-    scene.dispose();
+    check(scene.document.undo(), "undo extrusion depth edit");
+    near(extrusionDepth(extrusion), 10, "undo restores the default extrusion depth");
+    check(scene.document.redo(), "redo extrusion depth edit");
+    near(extrusionDepth(extrusion), 12, "redo restores the edited extrusion depth");
+    check(scene.document.undo() && scene.document.undo(), "undo depth edit then extrusion creation");
+    check(!extrusion.active
+      && scene.cadSession(id).document.outputFeatureOrNull() == scene.cadSession(id).document.featureAt(0),
+      "undoing extrusion restores the sketch as the active output");
+    check(scene.cadFeatureNameAt(id, 1) == "Inactive · extrude",
+      "feature tree keeps the stable index of an undone extrusion");
+    check(scene.document.redo() && scene.document.redo(), "redo extrusion then its depth edit");
+    near(extrusionDepth(extrusion), 12, "redo restores the complete extrusion edit sequence");
   }
 
   static function faceSketchPocketWorkflow():Void {
@@ -497,18 +463,13 @@ class CadPlateWorkflowTests {
 
       step = "save and reopen";
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var document = reopened.cadSession(id).document;
-        check(document.featureCount() == 4, "base, face sketch, and pocket survive save and reopen");
-        nearWithin(document.result().volume(),
-          4440,
-          0.001,
-          "saved face reference rebuilds the same pocket after reopen");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
+      defer reopened.dispose();
+      var document = reopened.cadSession(id).document;
+      check(document.featureCount() == 4, "base, face sketch, and pocket survive save and reopen");
+      nearWithin(document.result().volume(),
+        4440,
+        0.001,
+        "saved face reference rebuilds the same pocket after reopen");
     } catch (error:Exception) {
       scene.dispose();
       var detail:Exception = error;
@@ -593,17 +554,12 @@ class CadPlateWorkflowTests {
 
       step = "save and reopen the repaired face reference";
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var restored = cast(reopened.cadSession(id).document.featureAt(3), ConstrainedSketchFeature);
-        var restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
-        check(restoredReference != null && restoredReference.isResolved(),
-          "the repaired face identity survives save and reopen");
-        check(restored.workplane() != null, "the reopened face sketch keeps its support workplane");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
+      defer reopened.dispose();
+      var restored = cast(reopened.cadSession(id).document.featureAt(3), ConstrainedSketchFeature);
+      var restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
+      check(restoredReference != null && restoredReference.isResolved(),
+        "the repaired face identity survives save and reopen");
+      check(restored.workplane() != null, "the reopened face sketch keeps its support workplane");
     } catch (error:Exception) {
       scene.dispose();
       throw "support-face repair workflow failed at " + step + ": " + '$error';
@@ -661,7 +617,9 @@ class CadPlateWorkflowTests {
       var moving:cadkit.parametric.features.PlaceFeature = Present.of(slot);
       session.perform(owner -> {
         moving.x.set(28);
-        try owner.document.recompute() catch (_:Exception) {}
+        try owner.document.recompute() catch (_:Exception) {
+          // Recomputing with the split support fails; the reference it leaves is checked next.
+        }
       });
       check(reference.state == ReferenceState.Ambiguous, "the split support face is ambiguous");
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
@@ -754,7 +712,9 @@ class CadPlateWorkflowTests {
         "cancelling keeps the previous model");
 
       step = "make the edit again and choose the right-hand piece";
-      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {}
+      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {
+        // The edit fails with a choice to make, which is checked next.
+      }
       check(scene.pendingReferenceChoice() != null, "the edit asks again");
       var choices = reference.candidates();
       check(choices.length == 2, "the reference holds both pieces");
@@ -865,59 +825,49 @@ class CadPlateWorkflowTests {
 
   static function verticalFilletWorkflow():Void {
     var scene = new EditorScene([]);
-    try {
-      check(scene.createCadPart(), "create an editable part for edge finishing");
-      var id = scene.selectedId;
-      check(scene.createSketch(), "create the base profile for edge finishing");
-      check(scene.addSketchDraftRectangle(), "draw the edge-finishing profile");
-      check(scene.applySelectedSketchEdit(), "apply the edge-finishing profile");
-      check(scene.createExtrusion(), "create the solid to fillet");
-      var unfilletedVolume = scene.cadSession(id).document.result().volume();
-      check(scene.canCreateVerticalFillet() && scene.createVerticalFillet(),
-        "the editor creates an explicit vertical-edge fillet query");
-      var fillet = cast(scene.cadSession(id).document.featureAt(2), cadkit.parametric.features.FilletFeature);
-      var defaultVolume = scene.cadSession(id).document.result().volume();
-      check(defaultVolume > 0 && defaultVolume < unfilletedVolume,
-        "filleting the outside vertical edges preserves a solid and removes corner material");
+    defer scene.dispose();
+    check(scene.createCadPart(), "create an editable part for edge finishing");
+    var id = scene.selectedId;
+    check(scene.createSketch(), "create the base profile for edge finishing");
+    check(scene.addSketchDraftRectangle(), "draw the edge-finishing profile");
+    check(scene.applySelectedSketchEdit(), "apply the edge-finishing profile");
+    check(scene.createExtrusion(), "create the solid to fillet");
+    var unfilletedVolume = scene.cadSession(id).document.result().volume();
+    check(scene.canCreateVerticalFillet() && scene.createVerticalFillet(),
+      "the editor creates an explicit vertical-edge fillet query");
+    var fillet = cast(scene.cadSession(id).document.featureAt(2), cadkit.parametric.features.FilletFeature);
+    var defaultVolume = scene.cadSession(id).document.result().volume();
+    check(defaultVolume > 0 && defaultVolume < unfilletedVolume,
+      "filleting the outside vertical edges preserves a solid and removes corner material");
 
-      check(edit(scene, "Fillet radius", 1).isApplied(),
-        "fillet radius can be edited from the feature inspector");
-      near(fillet.radius.value, 1, "fillet radius edit updates the authored feature");
-      var editedVolume = scene.cadSession(id).document.result().volume();
-      check(editedVolume > 0 && editedVolume < defaultVolume, "a larger fillet recomputes the part");
-      check(scene.document.undo(), "undo fillet radius edit");
-      near(fillet.radius.value, 0.5, "undo restores the starter fillet radius");
-      check(scene.document.redo(), "redo fillet radius edit");
-      near(fillet.radius.value, 1, "redo restores the edited fillet radius");
+    check(edit(scene, "Fillet radius", 1).isApplied(),
+      "fillet radius can be edited from the feature inspector");
+    near(fillet.radius.value, 1, "fillet radius edit updates the authored feature");
+    var editedVolume = scene.cadSession(id).document.result().volume();
+    check(editedVolume > 0 && editedVolume < defaultVolume, "a larger fillet recomputes the part");
+    check(scene.document.undo(), "undo fillet radius edit");
+    near(fillet.radius.value, 0.5, "undo restores the starter fillet radius");
+    check(scene.document.redo(), "redo fillet radius edit");
+    near(fillet.radius.value, 1, "redo restores the edited fillet radius");
 
-      check(scene.selectTreeKey(id + ":feature:0") && scene.beginSelectedSketchEdit(),
-        "the sketch remains editable below the fillet");
-      check(edit(scene, "Dimension width", 24).isApplied(),
-        "upstream profile dimensions can change below the fillet");
-      check(scene.applySelectedSketchEdit(), "recompute the fillet after the upstream edit");
-      var resizedVolume = scene.cadSession(id).document.result().volume();
-      check(resizedVolume > editedVolume, "the vertical-edge query follows the resized extrusion");
+    check(scene.selectTreeKey(id + ":feature:0") && scene.beginSelectedSketchEdit(),
+      "the sketch remains editable below the fillet");
+    check(edit(scene, "Dimension width", 24).isApplied(),
+      "upstream profile dimensions can change below the fillet");
+    check(scene.applySelectedSketchEdit(), "recompute the fillet after the upstream edit");
+    var resizedVolume = scene.cadSession(id).document.result().volume();
+    check(resizedVolume > editedVolume, "the vertical-edge query follows the resized extrusion");
 
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var document = reopened.cadSession(id).document;
-        check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");
-        var restored = cast(document.featureAt(2), cadkit.parametric.features.FilletFeature);
-        near(restored.radius.value, 1, "fillet radius survives save and reopen");
-        nearWithin(document.result().volume(),
-          resizedVolume,
-          0.001,
-          "the edge query restores the same finished solid after reopen");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
-      }
-      reopened.dispose();
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    defer reopened.dispose();
+    var document = reopened.cadSession(id).document;
+    check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");
+    var restored = cast(document.featureAt(2), cadkit.parametric.features.FilletFeature);
+    near(restored.radius.value, 1, "fillet radius survives save and reopen");
+    nearWithin(document.result().volume(),
+      resizedVolume,
+      0.001,
+      "the edge query restores the same finished solid after reopen");
   }
 
   static function stepImportWorkflow():Void {
@@ -927,54 +877,46 @@ class CadPlateWorkflowTests {
     var sourceFile = root + "/generic-import.step";
     var sceneFile = root + "/generic-import.scene";
     var exportFile = root + "/generic-import-roundtrip.step";
-    var source = Shape.box(20, 40, 60);
-    try source.exportStep(sourceFile) catch (error:Exception) {
-      source.close();
-      throw error;
-    }
-    source.close();
-    try {
-      var scene = session.scene;
-      check(scene.importStep(sourceFile), "import generic STEP body");
-      var id = scene.selectedId;
-      var importedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
-      check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
-      var cadSession = scene.cadSession(id);
-      var imported = cadSession.copyPublishedShape();
-      near(imported.volume(), 48000, "generic STEP body has the expected volume");
-      imported.close();
-      var collision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
-      near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
-      near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
-      near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
-      var workerTarget = new app.editor.WorkerSceneTargets(scene.records(), scene).box(id);
-      if (workerTarget == null) throw "CAD body is unavailable as a worker target";
-      near(workerTarget.center[0],
-        importedObject.x + collision.center.x,
-        "worker target follows the CAD collision centre");
-      near(workerTarget.halfExtents[1], collision.halfExtents.y, "worker target follows the CAD collision box");
-      session.save(sceneFile);
-      session.open(sceneFile);
-      scene = session.scene;
-      var reopenedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
-      check(reopenedObject != null && reopenedObject.kind == "cad-step",
-        "scene save and reopen retain a generic imported CAD body");
-      scene.select(id);
-      scene.exportSelectedCad(exportFile);
-      check(std.fs.Files.metadata(exportFile).isOk()
-        && std.fs.Files.readText(exportFile).unwrap().indexOf("ISO-10303-21") >= 0,
-        "generic imported body exports STEP after reopening");
-    } catch (error:Exception) {
+    defer {
       session.dispose();
-      if (std.fs.Files.metadata(sourceFile).isOk()) std.fs.Files.delete(sourceFile).unwrap();
-      if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
-      if (std.fs.Files.metadata(exportFile).isOk()) std.fs.Files.delete(exportFile).unwrap();
-      throw error;
+      for (file in [sourceFile, sceneFile, exportFile]) if (std.fs.Files.metadata(file).isOk())
+        std.fs.Files.delete(file).unwrap();
     }
-    session.dispose();
-    if (std.fs.Files.metadata(sourceFile).isOk()) std.fs.Files.delete(sourceFile).unwrap();
-    if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
-    if (std.fs.Files.metadata(exportFile).isOk()) std.fs.Files.delete(exportFile).unwrap();
+    {
+      var source = Shape.box(20, 40, 60);
+      defer source.close();
+      source.exportStep(sourceFile);
+    }
+    var scene = session.scene;
+    check(scene.importStep(sourceFile), "import generic STEP body");
+    var id = scene.selectedId;
+    var importedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
+    var cadSession = scene.cadSession(id);
+    var imported = cadSession.copyPublishedShape();
+    near(imported.volume(), 48000, "generic STEP body has the expected volume");
+    imported.close();
+    var collision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+    near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
+    near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
+    near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
+    var workerTarget = new app.editor.WorkerSceneTargets(scene.records(), scene).box(id);
+    if (workerTarget == null) throw "CAD body is unavailable as a worker target";
+    near(workerTarget.center[0],
+      importedObject.x + collision.center.x,
+      "worker target follows the CAD collision centre");
+    near(workerTarget.halfExtents[1], collision.halfExtents.y, "worker target follows the CAD collision box");
+    session.save(sceneFile);
+    session.open(sceneFile);
+    scene = session.scene;
+    var reopenedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    check(reopenedObject != null && reopenedObject.kind == "cad-step",
+      "scene save and reopen retain a generic imported CAD body");
+    scene.select(id);
+    scene.exportSelectedCad(exportFile);
+    check(std.fs.Files.metadata(exportFile).isOk()
+      && std.fs.Files.readText(exportFile).unwrap().indexOf("ISO-10303-21") >= 0,
+      "generic imported body exports STEP after reopening");
   }
 
   static function sketchDraftWorkflow():Void {
@@ -986,34 +928,29 @@ class CadPlateWorkflowTests {
     check(!transientDescriptor.recordHistory, "property options preserve transient history policy");
     var model = CadBracketModel.create(0.06, 0.04, 0.03);
     var session = new CadDocumentSession(model);
-    try {
-      var feature = cast(session.document.featureAt(0), ConstrainedSketchFeature);
-      var draft = session.beginSketchEdit(0);
-      var originalRevision = session.revision;
-      check(draft.sketch.isSolved && draft.sketch.degreesOfFreedom == 0,
-        "editor opens an isolated draft of a constrained feature");
-      check(draft.edit(sketch -> {
-        sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 61));
-      }), "editor draft solves a dimensional change");
-      near(feature.dimension("width").value, 60, "draft edits do not change the authored feature before apply");
-      draft.apply();
-      near(feature.dimension("width").value, 61, "applying the draft updates its named dimension binding");
-      near(model.sceneDimensions().width, 0.061, "applying a sketch draft recomputes and publishes the new body");
-      check(session.revision == originalRevision + 1 && !draft.active,
-        "applying a sketch draft publishes one revision and closes the draft");
+    defer session.close();
+    var feature = cast(session.document.featureAt(0), ConstrainedSketchFeature);
+    var draft = session.beginSketchEdit(0);
+    var originalRevision = session.revision;
+    check(draft.sketch.isSolved && draft.sketch.degreesOfFreedom == 0,
+      "editor opens an isolated draft of a constrained feature");
+    check(draft.edit(sketch -> {
+      sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 61));
+    }), "editor draft solves a dimensional change");
+    near(feature.dimension("width").value, 60, "draft edits do not change the authored feature before apply");
+    draft.apply();
+    near(feature.dimension("width").value, 61, "applying the draft updates its named dimension binding");
+    near(model.sceneDimensions().width, 0.061, "applying a sketch draft recomputes and publishes the new body");
+    check(session.revision == originalRevision + 1 && !draft.active,
+      "applying a sketch draft publishes one revision and closes the draft");
 
-      var cancelled = session.beginSketchEdit(0);
-      check(cancelled.edit(sketch -> {
-        sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 62));
-      }), "second draft remains independently solvable");
-      cancelled.cancel();
-      near(feature.dimension("width").value, 61, "cancelling a draft leaves the published authored feature unchanged");
-      check(session.revision == originalRevision + 1, "cancelling a draft does not publish another revision");
-    } catch (error:Exception) {
-      session.close();
-      throw error;
-    }
-    session.close();
+    var cancelled = session.beginSketchEdit(0);
+    check(cancelled.edit(sketch -> {
+      sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 62));
+    }), "second draft remains independently solvable");
+    cancelled.cancel();
+    near(feature.dimension("width").value, 61, "cancelling a draft leaves the published authored feature unchanged");
+    check(session.revision == originalRevision + 1, "cancelling a draft does not publish another revision");
   }
 
   static function run():Void {
@@ -1293,7 +1230,8 @@ class CadPlateWorkflowTests {
   static function latestOnlyPublication():Void {
     var resourcesBefore = CadKit.resourceCountsGetChecked();
     var session = new ProjectDocumentSession();
-    try {
+    {
+      defer session.dispose();
       var scene = session.scene;
       check(scene.createBracket(), "create bracket for cancellation checks");
       var cadSession = scene.cadSession(scene.selectedId);
@@ -1326,11 +1264,7 @@ class CadPlateWorkflowTests {
       check(published.volume() == volume && cadSession.document.evaluationCancellationCheck == null,
         "cancellation preserves the prior shape and restores the document callback");
       published.close();
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
     var resourcesAfter = CadKit.resourceCountsGetChecked();
     check(resourcesAfter.get_shapeCount() == resourcesBefore.get_shapeCount() && resourcesAfter.get_meshCount()
       == resourcesBefore.get_meshCount() && resourcesAfter.get_operationCount() == resourcesBefore.get_operationCount(),

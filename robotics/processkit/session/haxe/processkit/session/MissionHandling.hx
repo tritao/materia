@@ -507,12 +507,10 @@ class MissionHandling {
       throw 'Part "${at.occurrence}" has no usable convex hull for grasp planning';
     var millimetresPerUnit = metres * 1000;
     var faces:Array<GraspPlane> = [
-      for (face in measuredFaces) {
-        origin: new Vec3(face.origin.x * millimetresPerUnit,
-          face.origin.y * millimetresPerUnit,
-          face.origin.z * millimetresPerUnit),
-        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z)
-      }
+      for (face in measuredFaces) new GraspPlane(origin: new Vec3(face.origin.x * millimetresPerUnit,
+        face.origin.y * millimetresPerUnit,
+        face.origin.z * millimetresPerUnit),
+        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z))
     ];
     var hull:Array<Vec3> = [];
     for (index in 0...(vertices.length / 3).toInt()) hull.push(new Vec3(vertices[index * 3] * millimetresPerUnit,

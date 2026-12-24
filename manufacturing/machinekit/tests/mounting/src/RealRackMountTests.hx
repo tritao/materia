@@ -92,7 +92,10 @@ class RealRackMountTests {
       "shop finish retains the supplier pilot dimension");
     reject(() -> {
       b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose,
-        (cast null:machinekit.assembly.RackMount), one);
+        machinekit.testing.MissingValue.like(new machinekit.assembly.RackMount("host",
+        machinekit.assembly.AxisBuilder.orient(0, 0, 0, [0.0, 0, 1], [0.0, 1, 0]),
+        "rail",
+        [{first: "$rack", second: "rail"}, {first: "rail", second: "host"}])), one);
     }, "rack placement has no unmounted path");
     var built = LinearRackMount.build(b,
       "rackMount",

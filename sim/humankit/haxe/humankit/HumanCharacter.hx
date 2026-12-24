@@ -65,7 +65,9 @@ class HumanCharacter implements std.Disposable {
   static inline var LEFT_FINGERS:Int = 2;
   static inline var RIGHT_FINGERS:Int = 3;
   static inline var HINGE:Int = 4;
-  public var root(get, never):NodeId;
+  public var root:NodeId {
+    get return model.root;
+  }
 
   final scene:Scene;
 
@@ -86,8 +88,6 @@ class HumanCharacter implements std.Disposable {
     ];
     model = new SkinnedModel(scene, instance, parent, name != null ? name : "Human");
   }
-
-  function get_root():NodeId return model.root;
 
   /** Model height at the rest pose, in metres. */
   public function height():Float {

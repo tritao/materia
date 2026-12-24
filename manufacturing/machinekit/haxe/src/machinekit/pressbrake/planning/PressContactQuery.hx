@@ -1,7 +1,8 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Analytic refinement prevents rounded bending contact from becoming a false prism collision. */
 class PressContactQuery {
@@ -39,7 +40,7 @@ class PressContactQuery {
   }
 
   /** Any exact convex material, including a gripper box, against the authored tool sections. */
-  public function exactPrisms(prisms:Array<ConvexPrism>, tool:PressToolContact):Bool {
+  public function exactPrisms(prisms:ReadonlyArray<ConvexPrism>, tool:PressToolContact):Bool {
     for (prism in prisms) {
       var bounds = prismBounds(prism);
       for (contact in tool.prisms()) {

@@ -51,6 +51,8 @@ import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.AtomicWrite;
 import materia.project.CanonicalJson;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactMission;
@@ -59,8 +61,11 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
+import projectkit.authoring.DocumentVariant;
 import spatialkit.LengthUnit;
 import std.Observable;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -69,46 +74,46 @@ import std.wire.JsonWire;
 import toolpathkit.motion.CncJob;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements Observable {
+class ProjectDocumentSession implements Observable implements std.Disposable {
   public static inline var MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline var MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
-  public var document(default, null):EditorDocument;
-  public var edits(default, null):ProjectEditCoordinator;
-  public var scene(default, null):EditorScene;
-  public var sensors(default, null):SensorConfiguration;
-  public var bim(default, null):BimDocument;
-  public var recipeDocument(default, null):Null<cadkit.parametric.Document> = null;
+  public private(set) var document:EditorDocument;
+  public private(set) var edits:ProjectEditCoordinator;
+  public private(set) var scene:EditorScene;
+  public private(set) var sensors:SensorConfiguration;
+  public private(set) var bim:BimDocument;
+  public private(set) var recipeDocument:Null<cadkit.parametric.Document> = null;
   final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
-  public var path(default, null):Null<String> = null;
-  public var generation(default, null):Int = 0;
-  public var scriptOwnership(default, null):Null<ScriptOwnership> = null;
-  public var projectReference(default, null):Null<String> = null;
+  public private(set) var path:Null<String> = null;
+  public private(set) var generation:Int = 0;
+  public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
+  public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
-  public var projectVariant(default, null):Null<String> = null;
+  public private(set) var projectVariant:Null<String> = null;
   var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
-  public var presentationGeometryFingerprint(default, null):String = "";
-  public var navigation(default, null):Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
-  public var presentation(default, null):Null<AssemblyPresentation> = null;
+  public private(set) var presentationGeometryFingerprint:String = "";
+  public private(set) var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
+  public private(set) var presentation:Null<AssemblyPresentation> = null;
   var generatedPresentation:Null<AssemblyPresentation>;
   var authoredPresentation:Null<AuthoredPresentation>;
-  public var projectAssemblyDefinition(default, null):Null<AssemblyDefinition> = null;
-  public var projectAssemblyState(default, null):Null<AssemblyStateRecord> = null;
+  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition> = null;
+  public private(set) var projectAssemblyState:Null<AssemblyStateRecord> = null;
   var assemblyDragPreview:Null<AssemblyStateRecord> = null;
   /**
    * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one. The recorded
    * state changes only when a drag is released, so whatever follows the joints live (the machine controls, a simulated display)
    * reads this.
    */
-  public var liveAssemblyState(get, never):Null<AssemblyStateRecord>;
-
-  function get_liveAssemblyState():Null<AssemblyStateRecord> {
-    return assemblyDragPreview == null ? projectAssemblyState : assemblyDragPreview;
+  public var liveAssemblyState:Null<AssemblyStateRecord> {
+    get {
+      return assemblyDragPreview == null ? projectAssemblyState : assemblyDragPreview;
+    }
   }
 
-  public var projectPhysical(default, null):Null<AssemblyPhysicalData> = null;
+  public private(set) var projectPhysical:Null<AssemblyPhysicalData> = null;
   /** Face descriptors written by the project generator for one assembly definition. */
   public function assemblyFaceDescriptorsFor(definitionId:String):Null<String> return definitionId == null
     ? null : assemblyFaceDescriptors.get(definitionId);
@@ -125,34 +130,36 @@ class ProjectDocumentSession implements Observable {
     var value = centers == null ? null : centers.get(definitionId);
     return value == null ? null : value.copy();
   }
-  public var customMaterials(default, null):Array<MaterialDef> = [];
-  public var robotMotions(default, null):Array<RobotMotionTrack> = [];
+  public private(set) var customMaterials:Array<MaterialDef> = [];
+  public private(set) var robotMotions:Array<RobotMotionTrack> = [];
   /** Vacuum commands the open project ships with; they are not part of the saved document. */
   /** The project's machining job, run on its machine in the simulation. */
-  public var cncJob(default, null):Null<CncJob> = null;
+  public private(set) var cncJob:Null<CncJob> = null;
   /** The project's assembly is a wheeled robot that drives on the floor in the simulation. */
-  public var mobileBase(default, null):Null<SceneArtifactMobileBase> = null;
+  public private(set) var mobileBase:Null<SceneArtifactMobileBase> = null;
   /** Work the project's robot does on its own in the simulation. */
   /** One program per robot controller, or null when the project ships none. */
-  public var missions(default, null):Null<Array<SceneArtifactMission>> = null;
+  public private(set) var missions:Null<Array<SceneArtifactMission>> = null;
   /** The tools the project's robot works with, simulated on their links. */
-  public var robotTools(default, null):Array<SceneArtifactRobotTool> = [];
+  public private(set) var robotTools:Array<SceneArtifactRobotTool> = [];
   /** The sensors on the project's robot, simulated where their parts mount them. */
-  public var robotSensors(default, null):Array<SceneArtifactRobotSensor> = [];
+  public private(set) var robotSensors:Array<SceneArtifactRobotSensor> = [];
   public var hobbingScenario:Null<String> = null;
-  public var machineMotion(default, null):Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
-  public var controllers(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
-  public var sheets(default, null):Array<materia.project.SceneArtifactSheet> = [];
-  public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
+  public private(set) var machineMotion:Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
+  public private(set) var controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
+  public private(set) var sheets:Array<materia.project.SceneArtifactSheet> = [];
+  public private(set) var signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
-  public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
+  public private(set) var printJob:Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
+  /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
+  public private(set) var wireJob:Null<WireCutJob> = null;
   var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
-  public var assemblyMates(default, null):ProjectAssemblyMates = ProjectAssemblyMates.empty();
+  public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
   /** The last placement by the mates: status and diagnosis; null when there are none. */
-  public var assemblyMateResult(default, null):Null<AssemblyMateSolveResult> = null;
+  public private(set) var assemblyMateResult:Null<AssemblyMateSolveResult> = null;
   /** Why the mates could not be laid over the rebuilt project (a face lost or ambiguous), or null. */
-  public var assemblyMateProblem(default, null):Null<String> = null;
+  public private(set) var assemblyMateProblem:Null<String> = null;
   var assemblyFaceDescriptors:Map<String, String> = new Map();
   /** The project's own definition, before the mates overlay; `projectAssemblyDefinition` is it with the overlay laid over. */
   var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
@@ -166,7 +173,7 @@ class ProjectDocumentSession implements Observable {
   final demoContent:Bool;
   var staleProjectEdits:Array<String> = [];
   var staleProjectRecord:Null<ProjectSceneRecord> = null;
-  public function staleEdits():Array<String> return staleProjectEdits.copy();
+  public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool {
     if (staleProjectEdits.length == 0) return false;
     var old = staleProjectEdits.copy();
@@ -219,7 +226,13 @@ class ProjectDocumentSession implements Observable {
       nextDocument);
   }
 
-  public var architecture(default, null):Null<ArchitectureSession>;
+  /** An untitled part, with its first sketch open for drawing. */
+  public function newPart():Void {
+    openPart(null, HxonPartProject.EMPTY_SOURCE);
+    scene.part?.beginProfile("XY");
+  }
+
+  public private(set) var architecture:Null<ArchitectureSession>;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
 
@@ -234,7 +247,67 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function newBuilding(name:String):Void {
-    openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);
+    openBuilding(null, DesignProject.buildingTemplate(name));
+    // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
+    final created = architecture;
+    if (created != null) created.simpleMode = true;
+  }
+
+  /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
+  public private(set) var variant:Null<DocumentVariant> = null;
+
+  /** Reads a design with the files it builds on. Null for a complete document. */
+  static function loadVariant(absolute:String):Null<DocumentVariant> {
+    final loaded = DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
+      final reason = 'Could not read $path: ${error.describe()}';
+      if (path == absolute) return reason;
+      #if wasm
+      // The browser gives the editor one picked file at a time, and it keeps the ones opened before.
+      return reason + ". Open " + std.fs.Path.of(path).name() + " first, then this variant";
+      #else
+      return reason;
+      #end
+    }));
+    return switch loaded {
+      case Ok(found): found;
+      case Err(reason): throw new Exception(reason);
+    };
+  }
+
+  /** Opens a design file or, for a variant, the document that its files make together. */
+  var linkedLayers:Map<String, DocumentVariant> = [];
+
+  function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
+      ?parts:Map<String, String>, ?isPart:Bool):Void {
+    try {
+      if (isPart ?? absolute.endsWith(".part.hxon")) openPart(absolute, source);
+      else openDesign(absolute, source, parts);
+    } catch (failure:Exception) {
+      if (layers == null) throw failure;
+      throw new Exception(layers.explain(failure.message));
+    }
+    variant = layers;
+  }
+
+  /** Why the active variant file cannot hold this text of the document, or null when it can. */
+  public function variantProblem(source:String):Null<String> return switch variant?.revise(source) {
+    case Err(reason): reason;
+    default: null;
+  };
+
+  /** Writes a design. An edited variant goes back into its own file, and the files it builds on stay as they are. */
+  function writeDesign(absolute:String, source:String):Void {
+    final layers = variant;
+    if (layers == null) {
+      AtomicWrite.text(absolute, source);
+      return;
+    }
+    final next = switch layers.at(absolute).andThen(copy -> copy.revise(source)) {
+      case Ok(revised): revised;
+      case Err(reason): throw new Exception(reason);
+    };
+    AtomicWrite.text(absolute, next.active.document.source);
+    variant = next;
   }
 
   function openBuilding(absolute:Null<String>, source:String):Void {
@@ -407,8 +480,11 @@ class ProjectDocumentSession implements Observable {
   }
 
   function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
-    final parsed = std.document.Document.parse(source).unwrap();
-    if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");
+    final parsed = switch std.document.Document.parse(source) {
+      case Ok(document): document;
+      case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
+    };
+    if (parsed.roots.length != 1) throw new Exception("Expected one HXON document root");
     final root = parsed.roots[0];
     if (root.kind == "Building") {
       openBuilding(absolute, source);
@@ -422,7 +498,7 @@ class ProjectDocumentSession implements Observable {
   function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false):Void {
     // Open, reopen and refresh all decide the contract here, before any generator can run.
-    switch materia.hxd.AssemblyContract.resolve(parsed) {
+    switch materia.hxon.AssemblyContract.resolve(parsed) {
       case Ok(Recipe):
       case Ok(Structural): throw new Exception(structuralCapability(parsed));
       case Err(reason): throw new Exception(reason);
@@ -436,6 +512,8 @@ class ProjectDocumentSession implements Observable {
     final project = new RecipeProject("project", recipe, view -> {
       final target = next;
       if (target != null) {
+        final problem = variantProblem(view.source.document.source);
+        if (problem != null) return Err(problem);
         final update = RecipeScene.prepare(view, ++revision);
         // Visibility belongs to the view, independently of placement history.
         for (record in update.records) {
@@ -475,18 +553,18 @@ class ProjectDocumentSession implements Observable {
 
   /** The structural compiler reports the document's own errors first. A valid one still has no solids. */
   static function structuralCapability(parsed:std.document.Document):String {
-    final compiled = switch materia.hxd.AssemblyHxd.parse(parsed.source) {
+    final compiled = switch materia.hxon.AssemblyHxon.parse(parsed.source) {
       case Ok(value): value;
       case Err(reason): return "Structural assembly: " + reason;
     };
-    return 'Structural assembly "${compiled.definition.id}" (${materia.hxd.AssemblyContract.STRUCTURAL}) has no '
+    return 'Structural assembly "${compiled.definition.id}" (${materia.hxon.AssemblyContract.STRUCTURAL}) has no '
       + "geometry the project viewport can build: it describes components, connectors and joints, and part_source "
-      + "links are not loaded. The file was not changed. Edit it as HXD source.";
+      + "links are not loaded. The file was not changed. Edit it as HXON source.";
   }
 
   function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
-    final part = HxdPartProject.open(source, owner);
+    final part = HxonPartProject.open(source, owner);
     try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
     catch (failure:Exception) {
       part.close();
@@ -494,18 +572,33 @@ class ProjectDocumentSession implements Observable {
     }
   }
 
-  public var designProject(default, null):Null<DesignProject>;
+  public private(set) var designProject:Null<DesignProject>;
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void {
     final item = selection.item;
     final absolute = selection.project.location(item.link);
-    switch item.link.kind {
-      case Part: openPart(absolute, item.document.source);
-      case Assembly, Building: openDesign(absolute, item.document.source, item.parts);
-    }
+    openLayers(absolute, item.document.source, item.variant, item.parts, item.link.kind == Part);
+    linkedLayers = item.partLayers;
     designProject = selection.project;
   }
+
+  /** Compare actual variant files too. Composing a document may omit edits such as comments. */
+  function assemblyUnchanged(item:projectkit.authoring.ProjectFiles.LinkedDocument, ?refreshing:String):Bool {
+    final prior = variant;
+    final disk = item.variant;
+    if (prior == null) return disk == null && item.document.source == savedAssembly;
+    if (disk == null || disk.layers.length != prior.layers.length) return false;
+    for (i in 0...prior.layers.length) {
+      final original = prior.layers[i], current = disk.layers[i];
+      if (current.path != original.path) return false;
+      if (current.path != refreshing && current.document.source != original.document.source) return false;
+    }
+    return true;
+  }
+
+  static function usesFile(layers:Null<DocumentVariant>, saved:String):Bool
+    return layers != null && layers.layers.exists(layer -> layer.path == saved);
 
   /** Refresh only dependent tabs without pending edits. A failed rebuild leaves the previous projection live. */
   internal function refreshSavedPart(saved:String):Null<String> {
@@ -513,15 +606,20 @@ class ProjectDocumentSession implements Observable {
     final assembly = mechanical;
     if (project == null || assembly == null) return null;
     final source = assembly.current.source;
-    if (!project.links.exists(link -> project.location(link) == saved && source.referencesPart(link.id))) return null;
+    if (saved == path) return null;
+    final uses = usesFile(variant, saved) || project.links.exists(link -> source.referencesPart(link.id)
+      && (project.location(link) == saved || usesFile(linkedLayers.get(link.id), saved)));
+    if (!uses) return null;
     final link = project.links.find(candidate -> project.location(candidate) == path);
     if (link == null) return null;
     try {
       if (isDirty()) throw new Exception("The assembly has unsaved changes.");
       final item = project.read(link.id).item;
-      if (item.document.source != source.document.source)
+      if (!assemblyUnchanged(item, saved))
         throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
       openMechanical(path, item.document, item.parts, true);
+      variant = item.variant;
+      linkedLayers = item.partLayers;
       designProject = project;
       return null;
     } catch (failure:Exception) {
@@ -535,8 +633,8 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function tryOpenDesign(file:String):Bool {
-    if (!file.endsWith(".hxd")) return false;
-    if (file.endsWith(".project.hxd")) {
+    if (!file.endsWith(".hxon")) return false;
+    if (file.endsWith(".project.hxon")) {
       final selection = DesignProject.inspect(file);
       if (selection == null) return false;
       openLinked(selection);
@@ -546,33 +644,34 @@ class ProjectDocumentSession implements Observable {
 
   public function open(file:String):Void {
     var absolute = checkedPath(file);
-    if (absolute.endsWith(".part.hxd")) {
-      openPart(absolute, std.fs.Files.readText(absolute).unwrap());
+    if (absolute.endsWith(".hxon")) {
+      final layers = loadVariant(absolute);
+      openLayers(absolute, layers == null ? FileAccess.readText(absolute) : layers.source, layers);
       return;
     }
     if (openArtifact(absolute)) return;
-    var text:String;
-    try text =
-      std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
-      throw 'Could not read scene "$absolute": ${error}';
-    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
-    else openContent(absolute, text);
+    openContent(absolute, switch std.fs.Files.readText(absolute) {
+      case Ok(content): content;
+      case Err(error): throw 'Could not read scene "$absolute": ${error.describe()}';
+    });
   }
 
   /** Open a bundled example as an untitled document so Save requests a new path. */
   public function openExample(file:String):Void {
-    if (file.endsWith(".part.hxd")) {
+    if (file.endsWith(".hxon")) {
       open(file);
       path = null;
+      // The copy is a complete document, so that it can be saved anywhere.
+      variant = null;
       return;
     }
     var absolute = checkedPath(file);
     if (openArtifact(absolute)) return;
-    var text:String;
-    try text = std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
-      throw 'Could not read scene example "$absolute": ${error}';
-    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
-    else openContent(absolute, text);
+    var text = switch std.fs.Files.readText(absolute) {
+      case Ok(content): content;
+      case Err(error): throw 'Could not read scene example "$absolute": ${error.describe()}';
+    };
+    openContent(absolute, text);
     path = null;
   }
 
@@ -599,6 +698,8 @@ class ProjectDocumentSession implements Observable {
       new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
       new JsonField("content", JsonValue.Text(source)),
       new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
+      new JsonField("layers", JsonValue.List([for (layer in variant?.layers ?? [])
+        JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
       new JsonField("dirty", JsonValue.Bool(document.isDirty))
     ])));
     var destination = path
@@ -622,7 +723,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function restoreLiveState(value:String):Void {
-    var state = Json.parse(value).unwrap().asObject();
+    var state = JsonText.parse(value, "the live document state").asObject();
     if (state == null) throw "Live document state must be a JSON object";
     var destination = state.string("destination");
     var content = state.string("content");
@@ -640,7 +741,28 @@ class ProjectDocumentSession implements Observable {
         path = oldPath;
       default: throw "Unknown live document type";
     }
+    variant = liveLayers(state);
     if (state.bool("dirty") == true) document.markExternallyDirty();
+  }
+
+  /** The variant files as they were when the document was last opened or saved, not as they are on disk now. */
+  static function liveLayers(state:JsonObject):Null<DocumentVariant> {
+    final texts:Map<String, String> = [];
+    var active:Null<String> = null;
+    for (entry in state.field("layers")?.asList() ?? []) {
+      final path = entry.at(0)?.asText(), text = entry.at(1)?.asText();
+      if (path == null || text == null) throw "Live document layers are incomplete";
+      texts.set(path, text);
+      active = path;
+    }
+    if (active == null) return null;
+    return switch DocumentVariant.load(active, path -> {
+      final text = texts.get(path);
+      return text == null ? Err('Missing live document layer $path') : Ok(text);
+    }) {
+      case Ok(found): found;
+      case Err(reason): throw new Exception(reason);
+    };
   }
 
   @:allow(app.SceneDocumentController)
@@ -708,7 +830,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   /** Open everything a project's generator made, retaining its source manifest. */
-  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:String):Void {
+  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void {
     openGeneratedScene(generated.objects,
       manifestPath,
       generated.geometryBySnapshot,
@@ -730,7 +852,8 @@ class ProjectDocumentSession implements Observable {
       generated.controllers,
       generated.signals,
       generated.sheets,
-      generated.printJob);
+      generated.printJob,
+      generated.wireJob);
     projectVariant = generated.projectVariant;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
@@ -786,11 +909,12 @@ class ProjectDocumentSession implements Observable {
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
       ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
+      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+      ?wire:WireCutJob):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null
-      || !std.fs.Files.metadata(manifestPath).isOk() ? null : std.fs.Files.canonical(manifestPath).unwrap().toString();
+      || !std.fs.Files.metadata(manifestPath).isOk() ? null : FileAccess.canonical(manifestPath).toString();
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
@@ -839,6 +963,7 @@ class ProjectDocumentSession implements Observable {
     signals = cellSignals == null ? [] : cellSignals.copy();
     sheets = sheetStocks == null ? [] : sheetStocks.copy();
     printJob = print;
+    wireJob = wire;
     if (reference != null) {
       projectReference = reference;
       projectBaseline = data;
@@ -854,7 +979,7 @@ class ProjectDocumentSession implements Observable {
   function openProjectDocument(absolute:String,
       root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final reference = std.fs.Files.canonical(projectFile(absolute, project.reference)).unwrap().toString();
+    final reference = FileAccess.canonical(projectFile(absolute, project.reference)).toString();
     if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
       throw new Exception("Resolved project type differs from the scene reference");
     if (snapshot != null) snapshot.verify(reference);
@@ -991,6 +1116,7 @@ class ProjectDocumentSession implements Observable {
     signals = generated.signals == null ? [] : generated.signals.copy();
     sheets = generated.sheets == null ? [] : generated.sheets.copy();
     printJob = generated.printJob;
+    wireJob = generated.wireJob;
   }
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
@@ -1000,12 +1126,12 @@ class ProjectDocumentSession implements Observable {
     var occurrence = sceneId.substr(8);
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
-      if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
-      var part = MachineKitRecipes.component(cast(element, InstanceElement));
+      if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
+      var part = MachineKitRecipes.component(element);
       if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
-        member: cast(part, machinekit.extrusion.ExtrusionMember),
+        member: part,
         pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
@@ -1085,7 +1211,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function describeMateError(error:Exception):String return (error is GeometricConnectorError)
-    ? cast(error, GeometricConnectorError).toString() : '$error';
+    ? error.toString() : '$error';
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -1364,8 +1490,8 @@ class ProjectDocumentSession implements Observable {
       var occurrenceId = sceneId.substr(8);
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
-        if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast(element, InstanceElement),
+        if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
+        result = result.concat(BimInspectorDescriptors.forInstanceInputs(element,
           (label, change, undo) -> applyRecipeEdit(label, change)));
         break;
       }
@@ -1397,9 +1523,7 @@ class ProjectDocumentSession implements Observable {
 
   /** A mate on the selected part, as a checked box: clearing it removes the mate (one undoable edit). */
   function assemblyMateProperty(mate:AssemblyMate):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Mates";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Mates", recordHistory = false};
     var label = mate.kind
       + ": " + mate.first + "." + mate.firstConnector + " ↔ " + mate.second + "." + mate.secondConnector;
     var id = mate.id;
@@ -1415,9 +1539,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   function assemblyDependentProperty(jointId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Assembly";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Assembly", recordHistory = false};
     return new PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
       PropertyType.Bool, () -> PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), (_,
       value) -> switch (value) {
@@ -1430,21 +1552,18 @@ class ProjectDocumentSession implements Observable {
 
   function assemblyJointProperty(jointId:String,
       type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Assembly";
-    options.unit = type == AssemblyJointType.Prismatic ? "m" : "rad";
-    options.step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01;
-    options.minimum = limits.lower == null ? null : limits.lower * factor;
-    options.maximum = limits.upper == null ? null : limits.upper * factor;
-    options.readOnly = assemblyDependentJoints.exists(jointId);
-    options.recordHistory = false;
-    options.validator = (_, value) -> switch (value) {
-      case PropertyValue.Float(number) if (Math.isFinite(number)):
-        null;
-      case PropertyValue.Int(_):
-        null;
-      default:
-        "Joint coordinate must be finite";
+    var options = new PropertyDescriptorOptions {category = "Assembly", unit = type == AssemblyJointType.Prismatic
+      ? "m" : "rad", step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01,
+      minimum = limits.lower == null ? null : limits.lower * factor,
+      maximum = limits.upper == null ? null : limits.upper * factor, readOnly = assemblyDependentJoints.exists(jointId),
+      recordHistory = false, validator = (_, value) -> switch (value) {
+        case PropertyValue.Float(number) if (Math.isFinite(number)):
+          null;
+        case PropertyValue.Int(_):
+          null;
+        default:
+          "Joint coordinate must be finite";
+      }
     };
     return new PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
       var state = assemblyRuntime;
@@ -1555,7 +1674,7 @@ class ProjectDocumentSession implements Observable {
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
     var copy:materia.presentation.AssemblyPresentation.Procedure =
-      JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(JsonWire.encode(procedure)).unwrap();
+      PresentationCopies.procedure(procedure);
     copy.source = Authored;
     var found = false;
     for (index in 0...next.procedures.length) if (next.procedures[index].id == copy.id) {
@@ -1581,7 +1700,7 @@ class ProjectDocumentSession implements Observable {
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
     var copy:materia.presentation.AssemblyPresentation.ExplodeOffset =
-      JsonWire.decode<materia.presentation.AssemblyPresentation.ExplodeOffset>(JsonWire.encode(offset)).unwrap();
+      PresentationCopies.explodeOffset(offset);
     copy.source = Authored;
     next.explode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
@@ -1603,7 +1722,7 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:PresentationView = JsonWire.decode<PresentationView>(JsonWire.encode(view)).unwrap();
+    var copy:PresentationView = PresentationCopies.view(view);
     copy.source = Authored;
     var found = false;
     for (index in 0...next.views.length) if (next.views[index].id == copy.id) {
@@ -1624,7 +1743,7 @@ class ProjectDocumentSession implements Observable {
 
   /** Metres in one unit of the project's assembly. */
   public function assemblyUnitMetres():Float return assemblyMetresPerUnit;
-  public function presentationCenters():Null<Map<String, Array<Float>>> return assemblyLocalCentersByDefinition;
+  public function presentationCenters():Null<ReadonlyMap<String, Array<Float>>> return assemblyLocalCentersByDefinition;
 
   /**
    * Shows the assembly with these joints (by id, in the assembly's units) set, without recording history: a mirror of a
@@ -1877,11 +1996,13 @@ class ProjectDocumentSession implements Observable {
     var absolute = checkedPath(destination);
     final part = scene.part;
     if (part != null) {
-      if (!absolute.endsWith(".part.hxd")) throw "Save a part with the .part.hxd extension";
+      if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
       if (part.recovering)
         throw new Exception("Repair the unresolved references and apply the rebuilt part before saving");
-      if (part.editingFeature) throw new Exception("Apply or cancel feature edits before saving");
-      AtomicWrite.text(absolute, part.current.source);
+      if (part.hasDraftChanges) throw new Exception("Apply or cancel feature edits before saving");
+      // A draft that changed nothing has nothing to lose.
+      if (part.editingFeature) part.cancelFeature();
+      writeDesign(absolute, part.current.source);
       path = absolute;
       document.markSaved();
       scene.markSaved();
@@ -1897,11 +2018,13 @@ class ProjectDocumentSession implements Observable {
       final link = project.links.find(candidate -> project.location(candidate) == absolute);
       // Check the links being saved, so that a repointed link can replace a broken one.
       final revision = assembly.current.source.document;
-      if (link == null || project.read(link.id, revision).item.document.source != savedAssembly)
+      if (link == null) throw new Exception("Assembly is no longer linked to the project");
+      final item = project.read(link.id, revision).item;
+      if (!assemblyUnchanged(item))
         throw new Exception("Assembly changed on disk. Reopen the project before saving.");
-      final source = assembly.current.source.document.source;
-      AtomicWrite.text(absolute, source);
-      savedAssembly = source;
+      writeDesign(absolute, revision.source);
+      savedAssembly = variant?.source ?? revision.source;
+      linkedLayers = item.partLayers;
       document.markSaved();
       scene.markSaved();
       // Assemblies that link this one rebuild from the saved file.
@@ -1911,17 +2034,17 @@ class ProjectDocumentSession implements Observable {
     }
     final editing = architecture;
     if (editing != null) {
-      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")
-        || absolute.endsWith(".project.hxd")) throw "Choose a building .hxd file";
+      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
+        || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
-      AtomicWrite.text(absolute, editing.accepted);
+      writeDesign(absolute, editing.accepted);
       path = absolute;
       document.markSaved();
       scene.markSaved();
       return;
     }
-    if (absolute.endsWith(".hxd")) throw "A scene cannot overwrite an HXD document";
+    if (absolute.endsWith(".hxon")) throw "A scene cannot overwrite an HXON document";
     var project = projectReference == null ? null : projectSaveData(absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(scene,
@@ -1976,8 +2099,10 @@ class ProjectDocumentSession implements Observable {
     invalidateInterference();
     assemblyRefreshError = null;
     designProject = null;
+    variant = null;
     mechanical = null;
     savedAssembly = null;
+    linkedLayers = [];
     placementError = null;
     architecture = null;
     var previous = scene;
@@ -2022,6 +2147,7 @@ class ProjectDocumentSession implements Observable {
     signals = [];
     sheets = [];
     printJob = null;
+    wireJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;
@@ -2086,7 +2212,9 @@ class ProjectDocumentSession implements Observable {
     } catch (error:Exception) {
       if (!first) {
         activeRecipe.undo();
-        try refreshRecipeScene() catch (_:Exception) {}
+        try refreshRecipeScene() catch (_:Exception) {
+          // `error` is what is reported; the recipe is already back to its last good state.
+        }
       }
       throw error;
     }
@@ -2248,7 +2376,7 @@ class ProjectDocumentSession implements Observable {
   static function sameAssemblyState(first:AssemblyStateRecord,
       second:AssemblyStateRecord):Bool return CanonicalJson.write(first) == CanonicalJson.write(second);
 
-  static var EDITABLE_FIELDS:Array<String> = [
+  static final EDITABLE_FIELDS:ReadonlyArray<String> = [
     "label",
     "x",
     "y",
@@ -2261,13 +2389,18 @@ class ProjectDocumentSession implements Observable {
     "visible",
     "hiddenBy"
   ];
-  static var VISUAL_FIELDS:Array<String> = ["visual.baseColor", "visual.finish", "visual.metallic", "visual.roughness"];
+  static final VISUAL_FIELDS:ReadonlyArray<String> = [
+    "visual.baseColor",
+    "visual.finish",
+    "visual.metallic",
+    "visual.roughness"
+  ];
 
   static function sameValue(property:String, a:Null<Any>, b:Null<Any>):Bool {
     if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));
     if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast(a, Null<Array<String>>),
       cast(b, Null<Array<String>>));
-    if (a != null && b != null && (a is Float) && (b is Float)) return Math.abs(cast(a, Float) - cast(b, Float)) < 1e-6;
+    if (a is Float && b is Float) return Math.abs(a - b) < 1e-6;
     return a == b;
   }
 
@@ -2387,18 +2520,18 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function expectFloat(value:Null<Any>):Float {
-    if (value == null || !(value is Float) || !Math.isFinite(cast(value, Float))) throw "Expected finite number";
-    return cast(value, Float);
+    if (value == null || !(value is Float) || !Math.isFinite(value)) throw "Expected finite number";
+    return value;
   }
 
   static function expectBool(value:Null<Any>):Bool {
     if (!(value is Bool)) throw "Expected boolean";
-    return cast(value, Bool);
+    return value;
   }
 
   static function expectString(value:Null<Any>):String {
     if (!(value is String)) throw "Expected text";
-    return cast(value, String);
+    return value;
   }
 
   static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Null<Any>):Void {
@@ -2487,7 +2620,7 @@ class ProjectDocumentSession implements Observable {
     var result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
-      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(materials))).unwrap(),
+      materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(materials)), "the material library"),
       objects: [SceneCodec.encodeObject(candidate, materials)]
     })))[0];
     result.meshSnapshot = snapshot;
@@ -2532,10 +2665,8 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function relativeReference(destination:String, target:String):String {
-    var from =
-      materia.project.LaunchPaths.normalize(std.fs.Files.canonical(({var _p = std.fs.Path.of(destination).parent();
-    _p == null ? "" : _p.toString();
-    })).unwrap().toString()).split("/");
+    var folder = std.fs.Path.of(destination).parent()?.toString() ?? "";
+    var from = materia.project.LaunchPaths.normalize(FileAccess.canonical(folder).toString()).split("/");
     var to = materia.project.LaunchPaths.normalize(target).split("/");
     if (from.length == 0 || to.length == 0 || from[0] != to[0]) return target;
     var index = 0;

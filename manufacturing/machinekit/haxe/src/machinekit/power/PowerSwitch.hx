@@ -1,6 +1,7 @@
 package machinekit.power;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
@@ -11,7 +12,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** What a `PowerSwitch` does to the power it passes. */
@@ -106,7 +106,7 @@ class PowerSwitch extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast PowerSwitch:Class<PowerSwitch>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(PowerSwitch) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setToken("kind", kindToken(kind))
@@ -116,6 +116,6 @@ class PowerSwitch extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return Solids.named(Part.box(width, depth, height, Center, Center, Min), "body");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Body");
 }

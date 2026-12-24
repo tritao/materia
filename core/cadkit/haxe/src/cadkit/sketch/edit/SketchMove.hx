@@ -13,7 +13,7 @@ class SketchMove {
   final y:Float;
   final anchors:Array<String> = [];
   final targets:Array<String> = [];
-  public var pose(default, null):Null<SolvedSketch>;
+  public private(set) var pose:Null<SolvedSketch>;
 
   public function new(sketch:ConstrainedSketch, initial:SolvedSketch, ids:ReadonlyArray<String>, x:Float, y:Float,
       relocate:Bool) {

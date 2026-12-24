@@ -8,6 +8,8 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.panels.LaminatedPanel;
+import machinekit.panels.PanelCatalogue;
 import materia.assembly.AssemblyFrames;
 import materia.project.MaterialLibrary;
 

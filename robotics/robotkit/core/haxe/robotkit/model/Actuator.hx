@@ -66,24 +66,22 @@ class Actuator {
    * wiring, so the deployment adds it. Setting it makes the actuator a stepper known only by its
    * steps, unless it already is one.
    */
-  public var fullStepsPerRevolution(get, set):Float;
-
-  function get_fullStepsPerRevolution():Float {
-    var current = drive;
-    return current != null && (current is StepperDrive) ? cast(current, StepperDrive).fullStepsPerRevolution : 0.0;
-  }
-
-  function set_fullStepsPerRevolution(value:Float):Float {
-    var current = drive;
-    if (value > 0.0) {
-      if (current == null || !(current is StepperDrive) || cast(current,
-        StepperDrive).fullStepsPerRevolution != value) drive = current != null
-        && (current is StepperDrive) ? new StepperDrive(value,
-        current.rotorInertia,
-        cast(current, StepperDrive).holdingTorque,
-        current.curve) : StepperDrive.stepsOnly(value);
-    } else if (current != null && (current is StepperDrive)) drive = null;
-    return value;
+  public var fullStepsPerRevolution:Float {
+    get {
+      var current = drive;
+      return current is StepperDrive ? current.fullStepsPerRevolution : 0.0;
+    }
+    set(value) {
+      var current = drive;
+      if (value > 0.0) {
+        if (!(current is StepperDrive) || current.fullStepsPerRevolution != value) drive = current != null
+          && (current is StepperDrive) ? new StepperDrive(value,
+          current.rotorInertia,
+          current.holdingTorque,
+          current.curve) : StepperDrive.stepsOnly(value);
+      } else if (current != null && (current is StepperDrive)) drive = null;
+      return value;
+    }
   }
 
   /**
@@ -140,7 +138,7 @@ class Actuator {
   public function torqueCurve():TorqueSpeedCurve {
     var current = drive;
     if (current != null
-      && (!(current is StepperDrive) || cast(current, StepperDrive).hasTorqueData())) return current.curve;
+      && (!(current is StepperDrive) || current.hasTorqueData())) return current.curve;
     return TorqueSpeedCurve.flat(requireEffort(), requireRate());
   }
 

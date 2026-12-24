@@ -11,8 +11,8 @@ class CabinetBackplateAssembly implements std.Disposable {
   public final layout:CabinetBackplateLayout;
   public final recipe:CabinetRecipeExecution;
   public final harnesses:CabinetHarnessExecution;
-  public var poseInput(default, null):Null<CabinetPoseInput>;
-  public var fastening(default, null):Null<CabinetControllerSequence>;
+  public private(set) var poseInput:Null<CabinetPoseInput>;
+  public private(set) var fastening:Null<CabinetControllerSequence>;
   public final placed:Array<String> = ["controller"];
   public function new(assets:CabinetExchangeAssets) {
     if (assets.available.indexOf("terminals") < 0) throw "Backplate assembly needs its actual smaller gripper";

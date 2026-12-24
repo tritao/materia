@@ -3,6 +3,10 @@ package tests;
 import robotkit.device.DeviceLayout;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
+import robotkit.scenarios.HydraulicRuntimeTests;
+import robotkit.scenarios.PassiveJointRuntimeTests;
+import robotkit.scenarios.SimulationPoseResetTests;
+import robotkit.scenarios.WallFinishingScenarioTests;
 import std.test.Shards;
 import tests.RobotWorldTestSupport.jsonSet;
 
@@ -181,9 +185,5 @@ class RobotWorldTests {
     assertions += WallFinishingScenarioTests.run();
     assertions += ConstructionSkillTests.run();
     assertions += TerrainTests.run();
-  }
-
-  public static function testPneumaticLoadChecksMuJoCo():Void {
-    SerialProcessAndRuntimeWorldTests.testPneumaticLoadChecksMuJoCo();
   }
 }

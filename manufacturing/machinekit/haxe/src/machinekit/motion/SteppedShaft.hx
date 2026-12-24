@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.project.JsonText;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentValues;
 import machinekit.standard.ParallelKeySpec;
@@ -341,7 +342,7 @@ class SteppedShaft extends MachineComponent {
   }
 
   static function rows(text:String):Array<JsonObject> {
-    var parsed = Json.parse(text).unwrap().asList();
+    var parsed = JsonText.parse(text, "SteppedShaft recipe").asList();
     if (parsed == null) throw "Expected JSON array in SteppedShaft recipe";
     return [for (item in parsed) {
       var obj = item.asObject();
@@ -358,6 +359,15 @@ class SteppedShaft extends MachineComponent {
     var value = obj.string(name);
     if (value == null) throw 'Expected string field "$name" in SteppedShaft recipe';
     return value;
+  }
+  /** A field its shape leaves optional: null when it is missing or null, and rejected when it holds something else. */
+  static function optionalNumber(obj:JsonObject, name:String):Null<Float>
+    return isAbsent(obj, name) ? null : requireNumber(obj, name);
+  static function optionalString(obj:JsonObject, name:String):Null<String>
+    return isAbsent(obj, name) ? null : requireString(obj, name);
+  static function isAbsent(obj:JsonObject, name:String):Bool return switch obj.field(name) {
+    case null, Null: true;
+    case _: false;
   }
   static function requireObject(obj:JsonObject, name:String):JsonObject {
     var value = obj.object(name);
@@ -390,21 +400,21 @@ class SteppedShaft extends MachineComponent {
       rebuilt.push({name: requireString(entry, "name"), z0: requireNumber(entry, "z0"), key: key});
     }
     var grooves:Array<ShaftGroove> = [for (row in rows(values.token("grooves"))) {
-      name: requireString(row, "name"),
+      name: optionalString(row, "name"),
       z0: requireNumber(row, "z0"),
       width: requireNumber(row, "width"),
       diameter: requireNumber(row, "diameter")
     }];
-    var raw = Json.parse(values.token("shaftDetail")).unwrap().asObject();
+    var raw = JsonText.parse(values.token("shaftDetail"), "SteppedShaft shaftDetail").asObject();
     var shouldersRaw = raw == null ? null : raw.array("shoulders");
     var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (item in shouldersRaw) {
       var row = item.asObject();
       if (row == null) throw "Expected shoulder object in SteppedShaft recipe";
       {
         z: requireNumber(row, "z"),
-        fillet: requireNumber(row, "fillet"),
-        reliefWidth: requireNumber(row, "reliefWidth"),
-        reliefDiameter: requireNumber(row, "reliefDiameter")
+        fillet: optionalNumber(row, "fillet"),
+        reliefWidth: optionalNumber(row, "reliefWidth"),
+        reliefDiameter: optionalNumber(row, "reliefDiameter")
       };
     }];
     var inputRaw = raw == null ? null : raw.object("inputThread"),
@@ -445,8 +455,7 @@ class SteppedShaft extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast SteppedShaft:Class<SteppedShaft>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(SteppedShaft) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return recipeValues().setToken("material",
     materialSpec());

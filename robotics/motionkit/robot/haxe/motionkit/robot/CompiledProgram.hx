@@ -1,5 +1,7 @@
 package motionkit.robot;
 
+import std.collections.ReadonlyArray;
+
 /** Validated plan blocks and nonfatal planning notes. Owns its plans. */
 class CompiledProgram implements std.Disposable {
   public final blocks:Array<ProgramBlock>;
@@ -12,10 +14,10 @@ class CompiledProgram implements std.Disposable {
   }
 
   /** Transfer plan ownership once to the execution queue. */
-  public function takeBlocks():Array<ProgramBlock> {
+  public function takeBlocks():ReadonlyArray<ProgramBlock> {
     if (!ownsPlans) throw "Compiled program plans were already transferred or disposed";
     ownsPlans = false;
-    return blocks.copy();
+    return blocks;
   }
 
   public function dispose():Void {

@@ -1,5 +1,7 @@
 package machinekit.hobbing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
@@ -153,10 +155,12 @@ class ExpandingMandrel extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** Oil pressure inside the sleeve, Pa. */
-  public var oilPressure(get, never):Float;
-  function get_oilPressure():Float return parameterNumber("oilPressure");
-  public var eccentricity(get, never):Float;
-  function get_eccentricity():Float return parameterNumber("eccentricity");
+  public var oilPressure:Float {
+    get return parameterNumber("oilPressure");
+  }
+  public var eccentricity:Float {
+    get return parameterNumber("eccentricity");
+  }
   /** Pressure must start at or below the cup's open edge `rimStart` (work height) and cover the band plus `pressedMargin`. */
   public function pressesBand(rimStart:Float, band:Float):Bool {
     var start = parameterNumber("sleeveStart");
@@ -165,83 +169,62 @@ class ExpandingMandrel extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
-    var stem = ComponentEnvelopes.annular(values());
-    if (parameterNumber("stopDiameter") > 0) stem = Solids.union([
-      stem,
-      Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("stopDiameter") / 2,
-        parameterNumber("workSeat") - 2,
-        parameterNumber("workSeat")),
-        [cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2,
-        parameterNumber("workSeat") - 2.1,
-        parameterNumber("workSeat") + 0.1)])
-    ]);
-    if (values().boolean("separateSleeve")) stem = Solids.cut(stem,
-      [Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 + 0.1,
-      parameterNumber("sleeveStart"),
-      parameterNumber("sleeveStart") + parameterNumber("sleeveLength")),
-      [cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 - parameterNumber("sleeveWall")
-      - parameterNumber("oilCavity"),
-      parameterNumber("sleeveStart") - 0.1,
-      parameterNumber("sleeveStart") + parameterNumber("sleeveLength") + 0.1)])]);
-    if (parameterNumber("baseHeight") == 0) return stem;
-    if (parameterNumber("baseDiameter") < parameterNumber("outside")
-      || parameterNumber("baseHeight") >= parameterNumber("workSeat")) throw "invalid integral mandrel base";
-    var outerBase:cadkit.modeling.Part;
-    if (parameterNumber("baseBoltPcd") > 0) {
-      var pieces = [cadkit.modeling.Part.cylinderSpan(parameterNumber("baseDiameter") / 2 - 25,
-        0,
-        parameterNumber("baseHeight"))];
-      for (i in 0...6) {
-        var a = (i + 0.5) * Math.PI / 3, r = parameterNumber("baseBoltPcd") / 2;
-        pieces.push(cadkit.modeling.Part.cylinderSpan(15,
-          0,
-          parameterNumber("baseHeight"),
-          r * Math.cos(a),
-          r * Math.sin(a)));
-      }
-      outerBase = Solids.union(pieces);
-    } else outerBase = cadkit.modeling.Part.cylinderSpan(parameterNumber("baseDiameter") / 2,
-      0,
-      parameterNumber("baseHeight"));
-    var base = Solids.cut(outerBase,
-      [cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2, -0.1, parameterNumber("baseHeight") + 0.1)]);
-    var complete = Solids.union([stem, base]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var bore = parameterNumber("bore") / 2,
+      outside = parameterNumber("outside") / 2,
+      seat = parameterNumber("workSeat");
+    var baseHeight = parameterNumber("baseHeight"), pilotDepth = parameterNumber("basePilotDepth");
+    var stem = ComponentEnvelopes.recordAnnular(b, values());
+    if (parameterNumber("stopDiameter") > 0) {
+      var stop:Feature = b.label(b.cylinderZ(parameterNumber("stopDiameter") / 2, seat - 2, seat), "Stop flange");
+      if (bore > 0) stop = b.label(b.cutAll(stop, [b.cylinderZ(bore, seat - 2.1, seat + 0.1)], ["Stop bore"]),
+        "Bored stop");
+      stem = b.label(b.unionAll([stem, stop]), "Stem and stop");
+    }
+    if (values().boolean("separateSleeve")) {
+      var start = parameterNumber("sleeveStart"), end = start + parameterNumber("sleeveLength");
+      var core = outside - parameterNumber("sleeveWall") - parameterNumber("oilCavity");
+      var pocket = b.cutAll(b.cylinderZ(outside + 0.1, start, end), [b.cylinderZ(core, start - 0.1, end + 0.1)],
+        ["Sleeve core"]);
+      stem = b.label(b.cutAll(stem, [pocket], ["Sleeve pocket"]), "Sleeve seat");
+    }
+    if (baseHeight == 0) return stem;
+    var baseRadius = parameterNumber("baseDiameter") / 2, boltRadius = parameterNumber("baseBoltPcd") / 2;
+    if (baseRadius < outside || baseHeight >= seat) throw "invalid integral mandrel base";
+    var bolts:Array<{x:Float, y:Float}> = [];
+    if (boltRadius > 0) for (i in 0...6) {
+      var a = (i + 0.5) * Math.PI / 3;
+      bolts.push({x: boltRadius * Math.cos(a), y: boltRadius * Math.sin(a)});
+    }
+    var pieces:Array<Feature> = [
+      b.label(b.cylinderZ(bolts.length > 0 ? baseRadius - 25 : baseRadius, 0, baseHeight), "Base")
+    ];
+    for (k => p in bolts) pieces.push(b.label(b.cylinderZ(15, 0, baseHeight, p.x, p.y), 'Bolt ear ${k + 1}'));
+    var base = b.unionAll(pieces);
+    if (bore > 0) base = b.label(b.cutAll(base, [b.cylinderZ(bore, -0.1, baseHeight + 0.1)], ["Base bore"]),
+      "Bored base");
+    var solids = [stem, base];
     if (parameterNumber("basePilotDiameter") > 0) {
-      if (parameterNumber("basePilotDepth") <= 0 || parameterNumber("basePilotDiameter")
-        >= parameterNumber("baseDiameter")) throw "invalid provisional fixture pilot";
-      complete = Solids.union([
-        complete,
-        Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("basePilotDiameter") / 2,
-          -parameterNumber("basePilotDepth"),
-          0.1),
-          [cadkit.modeling.Part.cylinderSpan(Math.max(parameterNumber("baseBore"), parameterNumber("bore")) / 2,
-          -parameterNumber("basePilotDepth") - 1,
-          1)])
-      ]);
+      var pilotRadius = parameterNumber("basePilotDiameter") / 2;
+      if (pilotDepth <= 0 || pilotRadius >= baseRadius) throw "invalid provisional fixture pilot";
+      var pilot:Feature = b.label(b.cylinderZ(pilotRadius, -pilotDepth, 0.1), "Pilot");
+      var opening = Math.max(parameterNumber("baseBore") / 2, bore);
+      if (opening > 0) pilot = b.label(b.cutAll(pilot, [b.cylinderZ(opening, -pilotDepth - 1, 1)], ["Pilot bore"]),
+        "Bored pilot");
+      solids.push(pilot);
     }
-    var cuts:Array<cadkit.modeling.Part> = [];
+    var complete = b.label(b.unionAll(solids), "Mandrel body");
+    var cuts:Array<Feature> = [];
     if (parameterNumber("baseBore") > 0) {
-      if (parameterNumber("baseBoreDepth") <= 0 || parameterNumber("baseBoreDepth") >= parameterNumber("baseHeight")
-        || parameterNumber("baseBore") >= parameterNumber("baseDiameter")) throw "invalid rotary union recess";
-      cuts.push(cadkit.modeling.Part.cylinderSpan(parameterNumber("baseBore") / 2,
-        -parameterNumber("basePilotDepth") - 1,
-        parameterNumber("baseBoreDepth")));
+      var recess = parameterNumber("baseBore") / 2, depth = parameterNumber("baseBoreDepth");
+      if (depth <= 0 || depth >= baseHeight || recess >= baseRadius) throw "invalid rotary union recess";
+      cuts.push(b.label(b.cylinderZ(recess, -pilotDepth - 1, depth), "Rotary union recess"));
     }
-    if (parameterNumber("baseBoltPcd") > 0) for (i in 0...6) {
-      var angle = (i + 0.5) * Math.PI / 3, r = parameterNumber("baseBoltPcd") / 2;
-      if (r + 4.5 >= parameterNumber("baseDiameter") / 2) throw "provisional M8 face holes outside fixture flange";
-      cuts.push(cadkit.modeling.Part.cylinderSpan(4.5,
-        -1,
-        parameterNumber("baseHeight") + 1,
-        r * Math.cos(angle),
-        r * Math.sin(angle)));
-      cuts.push(cadkit.modeling.Part.cylinderSpan(7,
-        parameterNumber("baseHeight") - 9,
-        parameterNumber("baseHeight") + 1,
-        r * Math.cos(angle),
-        r * Math.sin(angle)));
+    for (k => p in bolts) {
+      if (boltRadius + 4.5 >= baseRadius) throw "provisional M8 face holes outside fixture flange";
+      cuts.push(b.label(b.cylinderZ(4.5, -1, baseHeight + 1, p.x, p.y), 'M8 hole ${k + 1}'));
+      cuts.push(b.label(b.cylinderZ(7, baseHeight - 9, baseHeight + 1, p.x, p.y), 'M8 counterbore ${k + 1}'));
     }
-    return cuts.length == 0 ? complete : Solids.cut(complete, cuts);
+    return cuts.length == 0 ? complete : b.label(b.cutAll(complete, cuts), "Mounting holes");
   }
 }

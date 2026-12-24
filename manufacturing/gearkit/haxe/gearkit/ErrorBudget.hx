@@ -1,7 +1,15 @@
 package gearkit;
 
-typedef BudgetSource = {id:String, part:String, basis:String};
-typedef BudgetContribution = {source:BudgetSource, measurement:GearMeasurement, delta:Map<String, Float>};
+struct BudgetSource {
+  public final id:String;
+  public final part:String;
+  public final basis:String;
+}
+struct BudgetContribution {
+  public final source:BudgetSource;
+  public final measurement:GearMeasurement;
+  public final delta:Map<String, Float>;
+}
 
 /** Runs the SAME supplied job with no errors, each source, and all sources.
     Signed metric deltas are diagnostic, not additive independent random variances.
@@ -13,7 +21,7 @@ class ErrorBudget {
   public final dominant:Map<String, String> = [];
   public final interaction:Map<String, Float> = [];
   public final warnings:Array<String> = [];
-  public var additive(default, null):Bool = true;
+  public private(set) var additive:Bool = true;
   public final relativeTolerance:Float;
   public final absoluteTolerance:Float;
   public function new(sources:Array<BudgetSource>,
@@ -37,7 +45,7 @@ class ErrorBudget {
         if (!measured.values.exists(key)) throw 'source ${source.id} lost measurement $key';
         delta.set(key, measured.value(key) - baseline.value(key));
       }
-      contributions.push({source: source, measurement: measured, delta: delta});
+      contributions.push(new BudgetContribution(source:, measurement: measured, delta:));
     }
     combined = run(ids);
     for (key in baseline.values.keys()) {

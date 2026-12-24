@@ -320,6 +320,19 @@
      ]
     },
     {
+     "name": "CastingCurveKinds",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):CastingCurveKind",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CastingDimension",
      "kind": "abstract",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
@@ -374,9 +387,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CastingDimension",
        "static": true
       }
      ]
@@ -636,9 +649,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CastingFeatureKind",
        "static": true
       }
      ]
@@ -985,6 +998,19 @@
        "signature": ":CastingOpeningKind",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "CastingOpeningKinds",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):CastingOpeningKind",
+       "static": true
       }
      ]
     },
@@ -2999,6 +3025,19 @@
      ]
     },
     {
+     "name": "HoleExtents",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):HoleExtent",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "HoleRouteDecision",
      "kind": "enum",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
@@ -3973,6 +4012,12 @@
        "static": true
       },
       {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):InsertFinish",
+       "static": true
+      },
+      {
        "name": "tokens",
        "kind": "method",
        "signature": "():Array<String>",
@@ -4108,6 +4153,13 @@
      "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
+      {
+       "name": "threadDepth",
+       "kind": "method",
+       "signature": "(hole:InsertHole):Float",
+       "static": true,
+       "doc": "Usable full-thread depth from the hole's entry face; only a threaded hole has one."
+      },
       {
        "name": "threadLimits",
        "kind": "method",
@@ -4687,6 +4739,12 @@
        "name": "values",
        "kind": "method",
        "signature": "():Array<InsertRole>",
+       "static": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):InsertRole",
        "static": true
       },
       {
@@ -6136,7 +6194,10 @@
      "name": "SheetInventory",
      "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
-     "doc": "Local, atomic inventory workflow for registering, allocating, previewing and executing cuts.",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. Every change is saved at\nonce and replaces `record`, so a view that reads `record` follows every change, undo and redo.",
      "fields": [
       {
        "name": "record",
@@ -6203,13 +6264,13 @@
       {
        "name": "editPlan",
        "kind": "method",
-       "signature": "(planId:String, edit:(SheetCutPlan) -> Void):Void",
-       "doc": "Persist a manual layout edit and advance its plan revision."
+       "signature": "(planId:String, edit:(SheetCutPlan) -> Void, ?coalesceKey:String):Void",
+       "doc": "Persist a manual layout edit and advance its plan revision. Edits in a row with one `coalesceKey` undo together."
       },
       {
        "name": "editRequirement",
        "kind": "method",
-       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> Void):Void",
+       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> Void, ?coalesceKey:String):Void",
        "doc": "Persist changed part requirements. Existing plan fingerprints then report as stale."
       },
       {
@@ -6229,6 +6290,36 @@
        "kind": "method",
        "signature": "(planId:String, pieceId:String, executionId:String, confirmed:Bool):SheetCutExecution",
        "doc": "Confirmed execution consumes the allocated source and creates all outputs in one atomic save."
+      },
+      {
+       "name": "revertLastExecution",
+       "kind": "method",
+       "signature": "():SheetCutExecution",
+       "doc": "Takes back the newest recorded cut: its source is allocated to the plan again and its remnants are removed."
+      },
+      {
+       "name": "undoLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What `undo` would take back, or null."
+      },
+      {
+       "name": "redoLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What `redo` would repeat, or null."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores and saves the record from before the newest change."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores and saves the record the last `undo` left."
       }
      ]
     },
@@ -6524,18 +6615,25 @@
     },
     {
      "name": "SheetPoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float)"
       }
      ]
     },
@@ -9724,9 +9822,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CoreStrategy",
        "static": true
       }
      ]
@@ -10832,6 +10930,14 @@
      "doc": "All mold constructions use the same source-thread access and axial depth budget.",
      "fields": [
       {
+       "name": "LONGEST_FIXTURE_SCREW_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The longest planned fixture screw, grip plus insertion. The ISO 4762 preferred lengths end at 200 mm, and up to 5 mm\nof that goes through the washer under the head."
+      },
+      {
        "name": "requiredPostWidth",
        "kind": "method",
        "signature": "(input:CastingToolingInput, recipe:ToolingRecipe):Float",
@@ -10918,6 +11024,13 @@
        "kind": "method",
        "signature": "(hole:InsertHole):Float",
        "static": true
+      },
+      {
+       "name": "fixingKind",
+       "kind": "method",
+       "signature": "(length:Float):SupportHardwareKind",
+       "static": true,
+       "doc": "How a fixing of this planned length is made: a standard screw, or a cut stud where no screw is long enough."
       },
       {
        "name": "facing",
@@ -13287,9 +13400,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):StrategyOpening",
        "static": true
       }
      ]
@@ -13360,6 +13473,14 @@
        "final": true
       },
       {
+       "name": "FixtureStud",
+       "kind": "var",
+       "signature": ":SupportHardwareKind",
+       "static": true,
+       "final": true,
+       "doc": "A cut threaded rod, washer and nut, where the grip is longer than any standard screw."
+      },
+      {
        "name": "FixturePin",
        "kind": "var",
        "signature": ":SupportHardwareKind",
@@ -13390,6 +13511,12 @@
      "fields": [
       {
        "name": "fixtureScrew",
+       "kind": "method",
+       "signature": "(id:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "fixtureStud",
        "kind": "method",
        "signature": "(id:String):Array<String>",
        "static": true
@@ -13453,9 +13580,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):WithdrawalAxis",
        "static": true
       }
      ]

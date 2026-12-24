@@ -6,9 +6,9 @@
 
 | Editable model | Containment | Water supply | Extract | Services | Finished house | Saving vs K2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [K2](examples/housing-t2-k2.hxd) | 137.32 m | 30.36 m | 5.74 m | €18,588.52 | €125,179.95 | — |
-| [M1](examples/housing-t2-m1.hxd) | 114.52 m | 30.36 m | 5.74 m | €18,132.52 | €124,723.95 | €456.00 |
-| [M2](examples/housing-t2-m2.hxd) | 114.52 m | 28.90 m | 4.74 m | €18,031.61 | €124,623.04 | €556.91 |
+| [K2](examples/housing-t2-k2.hxon) | 137.32 m | 30.36 m | 5.74 m | €18,588.52 | €125,179.95 | — |
+| [M1](examples/housing-t2-m1.hxon) | 114.52 m | 30.36 m | 5.74 m | €18,132.52 | €124,723.95 | €456.00 |
+| [M2](examples/housing-t2-m2.hxon) | 114.52 m | 28.90 m | 4.74 m | €18,031.61 | €124,623.04 | €556.91 |
 
 ## What changes in the model
 
@@ -48,7 +48,7 @@ The counts are provisional locations. A seal location may require several compon
 Use Python 3.11 or later with IfcOpenShell and NumPy. Set `frame` to the unmodified IFC4 framing export in metres for this design. This study reuses the W1 frame. Regenerate the frame whenever the structure changes. Start with a new output directory.
 
 ```sh
-house=framingkit/examples/housing-t2-m2.hxd
+house=framingkit/examples/housing-t2-m2.hxon
 out=framingkit/build/housing/m2-review
 mkdir -p "$out"
 haxeon/scripts/haxeon run --project framingkit/examples -- --services "$house" > "$out/services.csv"
@@ -63,7 +63,7 @@ Record the reviewer and decision on each register row. Keep the revision with th
 
 ### Blocked routes and supplier input
 
-The tool writes the review files before stopping on clashes. For an obstructed axis-aligned segment, it tests two-bend offsets of 100, 200 and 300 mm in both directions along each perpendicular axis. The first screened option appears as two intermediate XYZ points in `via_xyz_mm`. Elbows, bend radii, access and routing inside the building still need review. Gravity waste and diagonal runs require manual redesign. Update the editable HXD and rerun coordination before accepting a detour.
+The tool writes the review files before stopping on clashes. For an obstructed axis-aligned segment, it tests two-bend offsets of 100, 200 and 300 mm in both directions along each perpendicular axis. The first screened option appears as two intermediate XYZ points in `via_xyz_mm`. Elbows, bend radii, access and routing inside the building still need review. Gravity waste and diagonal runs require manual redesign. Update the editable HXON and rerun coordination before accepting a detour.
 
 For a specific member contact, a supplier can return one CSV row per run, segment and member with the following header. Copy the revision, keys and XYZ values from the register. Enter the proposed diameter in mm and a supplier drawing or rule reference. Pass the file with `--supplier-rules path.csv`.
 
@@ -80,7 +80,7 @@ The frame and service models are review outputs. The two frame audits match K2 w
 Open M101 and E101 in the drawing sets. Each package includes a containment CSV with segment identifiers, diameter, length, circuit count and circuit IDs. Regenerate from the Materia root.
 
 ```sh
-house=framingkit/examples/housing-t2-m2.hxd
+house=framingkit/examples/housing-t2-m2.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- --containment "$house" > containment.csv
-haxeon/scripts/haxeon run --project framingkit/examples -- --costs framingkit/examples/housing-t2-k2.hxd "$house" > comparison.csv
+haxeon/scripts/haxeon run --project framingkit/examples -- --costs framingkit/examples/housing-t2-k2.hxon "$house" > comparison.csv
 ```

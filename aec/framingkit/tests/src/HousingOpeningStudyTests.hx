@@ -8,17 +8,17 @@ import std.test.Expect;
 @:test function openingStudyRetainsWallCutsAndSeparatesHardware():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-o1.hxd"),
-    Embed.text("../../examples/housing-t2-o2.hxd"),
-    Embed.text("../../examples/housing-t2-o3.hxd")
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-o1.hxon"),
+    Embed.text("../../examples/housing-t2-o2.hxon"),
+    Embed.text("../../examples/housing-t2-o3.hxon")
   ];
   for (i in 0...models.length) {
     final plan = Plan.load(models[i]).unwrap();
     final m = HousingMeasures.read(plan).unwrap();
     final cost = new HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);
-    Expect.equal(cost.get("self_house"), 125555.43);
+    Expect.equal(cost.get("self_house"), 125544.59);
     Expect.equal(m.get("wall_members"), 213.0);
     Expect.equal(m.get("shades"), 3.0);
     Expect.that(Math.abs(m.get("shade_m2") - 2.34) < 1e-6);

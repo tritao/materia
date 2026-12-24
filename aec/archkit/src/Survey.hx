@@ -498,7 +498,7 @@ class Survey {
   }
 
   /** -1 replaces the boundary, other indices edit or append breaklines or exclusion rings.
-      Empty paths remove the specified feature. References use stable HXD IDs. */
+      Empty paths remove the specified feature. References use stable HXON IDs. */
   public static function setPath(plan:Plan, index:Int, ids:Array<String>, exclusion:Bool = false):Result<Plan, String> {
     final site = plan.building.terrain;
     if (site == null) return Err("Select a terrain");

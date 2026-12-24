@@ -1,0 +1,37 @@
+variant "Workshop wall panels" {
+  base = "housing-t2-m3.hxon"
+  // The outside of each panel is finished before delivery. The mesh and finish
+  // stop short of the insulation, so the strip on site laps both.
+  set "cb2" { fitted = "workshop" }
+  set "cb3" { fitted = "workshop" jointSetback = 100mm }
+  set "cb4" { fitted = "workshop" jointSetback = 200mm }
+  set "cb6" { fitted = "workshop" }
+  // Inside, the bottom half board stays off so a drill can stand over the raft
+  // anchors. The space above the ceiling stays open for roof fixings and plugs.
+  set "cb1" { fitted = "workshop" jointSetback = 300mm workshopBase = 600mm workshopTop = 2650mm }
+  set "cb5" { fitted = "workshop" jointSetback = 300mm workshopBase = 600mm workshopTop = 2650mm }
+  // The sliding garden door is heavy and easily twisted, so it is fitted on site.
+  set "d1" { fitted = "workshop" }
+  set "d3" { fitted = "workshop" }
+  set "d4" { fitted = "workshop" }
+  set "e5" { fitted = "workshop" }
+  set "e6" { fitted = "workshop" }
+  set "e7" { fitted = "workshop" }
+  // The front splits between the living room window and the garden door.
+  add "b1" {
+    panelBreak "Garden panel" #fd1 { along = 6000mm }
+  }
+  // Whole gable walls are too tall and too wide for a lorry in any position.
+  add "b2" {
+    panelBreak "East 1 ridge side" #fd2 { along = 2100mm }
+  }
+  add "b3" {
+    panelBreak "West 1 ridge side" #fd3 { along = 1500mm }
+  }
+  add "b4" {
+    panelBreak "West 2 back" #fd4 { along = 2100mm }
+  }
+  add "b5" {
+    panelBreak "East 6 back" #fd5 { along = 2100mm }
+  }
+}

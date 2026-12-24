@@ -1,0 +1,97 @@
+// Parametric mounting plate with an independent stand boss authored in HXON.
+// Demonstrates dimensional expressions, sketches, extrudes, through holes,
+// chamfers, fillets, booleans, and incremental dirty-feature recomputation.
+part "Mounting Plate" #a001 {
+  length_unit = "mm"
+  output = "Combined Plate"
+  material = "aluminium"
+  description = "Parametric rounded mounting plate with center bore and offset stand boss"
+
+  // Plate driving parameters
+  param "Plate Width" #0101 {
+    value = 120mm // primary X span
+  }
+  param "Plate Depth" #0102 {
+    value = 80mm
+  }
+  param "Plate Thickness" #0103 {
+    value = 12mm
+  }
+  param "Corner Radius" #0104 {
+    value = 8mm
+  }
+  param "Bore Diameter" #0105 {
+    value = 24mm
+  }
+
+  // Independent boss parameters (editing these leaves the Plate Body cached!)
+  param "Boss Radius" #0106 {
+    value = 16mm // offset stand boss radius
+  }
+  param "Boss Height" #0107 {
+    value = 20mm
+  }
+
+  // Primary mounting plate body
+  body "Plate Body" #0201 {
+    sketch "Plate Outline" #0301 {
+      profile = "rounded-rectangle"
+      width = param.plate_width.value
+      height = param.plate_depth.value
+      radius = param.corner_radius.value
+      plane = "XY"
+    }
+
+    extrude "Plate Extrude" #0302 {
+      source = "Plate Outline"
+      amount = param.plate_thickness.value
+      direction = [0, 0, 1]
+    }
+
+    hole "Center Bore" #0303 {
+      target = "Plate Extrude"
+      style = "plain"
+      mode = "through-all"
+      x = 0mm
+      y = 0mm
+      diameter = param.bore_diameter.value
+    }
+
+    chamfer "Top Rim Chamfer" #0304 {
+      source = "Center Bore"
+      distance = 1.5mm
+      edge_geometry = "circle"
+      edge_position = "max"
+      edge_axis = [0, 0, 1]
+      expected_count = 5
+    }
+  }
+
+  // Secondary offset boss body fused onto the plate
+  body "Stand Boss" #0202 {
+    cylinder "Aux Boss" #0401 {
+      radius = param.boss_radius.value
+      from = 0mm
+      to = param.boss_height.value
+      origin_x = 36mm
+      origin_y = 0mm
+      origin_z = param.plate_thickness.value
+    }
+
+    fillet "Boss Top Fillet" #0402 {
+      source = "Aux Boss"
+      radius = 2mm
+      edge_geometry = "circle"
+      edge_position = "max"
+      edge_axis = [0, 0, 1]
+      expected_count = 1
+    }
+  }
+
+  // Final fused solid
+  boolean "Combined Plate" #0501 {
+    operation = "fuse"
+    first = "Top Rim Chamfer"
+    second = "Boss Top Fillet"
+  }
+}

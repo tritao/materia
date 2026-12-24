@@ -3,6 +3,7 @@ class ProjectKitTests {
   static function main():Void {
     PresentationTests.run();
     ProjectKitTestSupport.assertions += LaunchPathsTests.run();
+    ProjectKitTestSupport.assertions += CheckedOperationTests.run();
     ProjectKitTestSupport.assertions += DrawingProjectionTests.run();
     ProjectKitTestSupport.assertions += CanonicalJsonTests.run(ProjectKitTestSupport.sceneData());
     ProjectKitTestSupport.assertions += CommandTests.run(ProjectKitTestSupport.sceneData());
@@ -26,12 +27,13 @@ class ProjectKitTests {
     SceneMissionTests.perControllerPrograms();
     SceneProcessToolTests.torchTool();
     AssemblyDefinitionTests.bodies();
+    AssemblyLargePartsTests.main();
     MaterialLibraryTests.library();
     SceneArtifactTests.typedDecode();
     AssemblyDefinitionTests.homeSwitchLimit();
     MaterialLibraryTests.customMaterials();
     HardwareWireTests.run();
-    AssemblyHxdTests.run();
+    AssemblyHxonTests.run();
     AssemblyDefinitionCodecResultTests.run();
     println('ProjectKit tests passed (${ProjectKitTestSupport.assertions} assertions)');
   }

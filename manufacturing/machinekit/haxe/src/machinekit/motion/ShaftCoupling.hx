@@ -12,6 +12,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.project.JsonText;
 
 /** One radial tapped set-screw hole in a shaft coupling. `z` is the axial location and `angle`
  * is measured in radians from local +X toward +Y. The thread flanks are not modelled. */
@@ -100,8 +101,7 @@ class ShaftCoupling extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast ShaftCoupling:Class<ShaftCoupling>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ShaftCoupling) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("boreA",
@@ -164,7 +164,7 @@ class ShaftCoupling extends MachineComponent {
   }
 
   public static function setScrewsFromText(text:String):Array<ShaftCouplingSetScrew> {
-    var rows = std.json.Json.parse(text).unwrap().asList();
+    var rows = JsonText.parse(text, "set screws").asList();
     if (rows == null) throw "Set screws must be a JSON array";
     return [for (row in rows) {
       var obj = row.asObject();

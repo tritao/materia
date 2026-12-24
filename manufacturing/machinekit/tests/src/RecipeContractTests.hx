@@ -18,6 +18,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyArray;
 
 /** Cross-recipe checks for identity, generated solids, tools, and BOM part numbers. */
 private class UnregisteredCup extends SuctionCup {
@@ -77,16 +78,14 @@ class RecipeContractTests {
     for (type in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture naming one has no part to check here.
       if (!type.hasDefaultPart() && !hasFixture(type)) continue;
-      for (parameter in type.parameters()) switch parameter.type {
-        case CatalogDesignation(index):
-          for (designation in index.designations()) {
-            var selection = type.create(fixtureValues(type).setToken(parameter.name, designation));
-            check(selection.values().token(parameter.name) == designation,
-              '${type.id}: ${parameter.name} lost catalog entry $designation');
-            check(type.create(selection.values()).values().token(parameter.name) == designation,
-              '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild');
-          }
-        default:
+      for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
+        for (designation in index.designations()) {
+          var selection = type.create(fixtureValues(type).setToken(parameter.name, designation));
+          check(selection.values().token(parameter.name) == designation,
+            '${type.id}: ${parameter.name} lost catalog entry $designation');
+          check(type.create(selection.values()).values().token(parameter.name) == designation,
+            '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild');
+        }
       }
       var seenValues:Map<String, Bool> = [];
       var partNumbers:Map<String, String> = [];
@@ -124,7 +123,7 @@ class RecipeContractTests {
       }
 
       var baseline = type.create(fixtureValues(type));
-      var materialOptions = type.materialEditable ? MaterialLibrary.specs() : [];
+      var materialOptions:ReadonlyArray<String> = type.materialEditable ? MaterialLibrary.specs() : [];
       for (parameter in type.parameters()) if (parameter.name == "material") materialOptions = switch parameter.type {
         case Choice(options):
           options;

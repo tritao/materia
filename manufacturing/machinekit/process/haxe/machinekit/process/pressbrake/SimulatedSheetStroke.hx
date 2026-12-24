@@ -2,12 +2,12 @@ package machinekit.process.pressbrake;
 
 import cadkit.modeling.Location;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressStationGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
+import materialkit.sheetmetal.SheetDiagnosis;
 import processkit.tool.BendFollowTarget;
 import processkit.tool.PressBrakeDevice.PressBrakeFeedback;
 import spatialkit.Quat;
@@ -15,10 +15,10 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Measured displacement from the installed contact pose, in world metres and radians. */
-typedef SheetRegistrationError = {
-  var wall:Int;
-  var displacement:Vec3;
-  var angle:Float;
+struct SheetRegistrationError {
+  public final wall:Int;
+  public final displacement:Vec3;
+  public final angle:Float;
 }
 
 private enum SheetStrokePhase {
@@ -29,10 +29,10 @@ private enum SheetStrokePhase {
 
 /** One physical stroke and its robot target share measured depth and the same manufactured sheet motion. */
 class SimulatedSheetStroke implements BendFollowTarget {
-  public var releasedAngle(default, null):Null<Float> = null;
-  public var contactRamPositionMm(default, null):Null<Float> = null;
-  public var deepestDepthMm(default, null):Null<Float> = null;
-  public var loadedAngleBeforeRelease(default, null):Null<Float> = null;
+  public private(set) var releasedAngle:Null<Float> = null;
+  public private(set) var contactRamPositionMm:Null<Float> = null;
+  public private(set) var deepestDepthMm:Null<Float> = null;
+  public private(set) var loadedAngleBeforeRelease:Null<Float> = null;
   final source:Sheet;
   final stock:SimulatedSheet;
   final motion:ManufacturedSheetMotion;
@@ -164,11 +164,9 @@ class SimulatedSheetStroke implements BendFollowTarget {
     for (wall in source.walls()) {
       var expected = worldFromPress.compose(transform(contact.wall(wall.id)));
       var measured = stock.wallFrame(wall.id);
-      errors.push({
-        wall: wall.id,
+      errors.push(new SheetRegistrationError(wall: wall.id,
         displacement: measured.translation().sub(expected.translation()),
-        angle: expected.rotation().angularDistance(measured.rotation())
-      });
+        angle: expected.rotation().angularDistance(measured.rotation())));
     }
     return errors;
   }

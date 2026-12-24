@@ -69,10 +69,10 @@ struct CompiledDevicePlan6 {
 };
 
 /**
-  An actuator's position `tau` seconds into a segment, as the device computes it: the polynomial in 32-bit float,
-  added in 64 bits to the integer step base over `steps_per_unit` (a base of zero leaves the polynomial absolute).
+  An actuator's position `tau` seconds into a segment, as the device computes it: the f32 coefficients evaluated
+  in 64-bit float, added to the integer step base over `steps_per_unit` (a base of zero leaves the polynomial absolute).
 **/
-double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, float tau,
+double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, double tau,
                      double steps_per_unit);
 
 /**

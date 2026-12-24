@@ -36,12 +36,12 @@ class Terrain {
   public final points:Array<SurveyPoint>;
   public final vertices:Array<Vertex>;
   public final faces:Array<Triangle>;
-  public var parcel(default, null):Null<Parcel>;
+  public private(set) var parcel:Null<Parcel>;
   public final boundary:Array<Int> = [];
   public final exclusions:Array<Array<Int>> = [];
   public final breaklines:Array<Array<Int>> = [];
   public final meshLimits:Array<Segment> = [];
-  public var areaM2(default, null) = 0.0;
+  public private(set) var areaM2 = 0.0;
   public final contours:Array<Segment> = [];
   public final interval:Float;
   public final low:Vertex;

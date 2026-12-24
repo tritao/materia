@@ -31,10 +31,8 @@ class CncKitTests {
   /** Every lowered path primitive, in program order: moves between barriers share one path. */
   static function primitives(program:MotionProgram):Array<PosePrimitive> {
     var result:Array<PosePrimitive> = [];
-    for (op in program.ops) switch op {
-      case MotionOp.FollowPath(path, _, _, _):
-        for (primitive in path.primitives) result.push(primitive);
-      case _:
+    for (op in program.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+      for (primitive in path.primitives) result.push(primitive);
     }
     return result;
   }
@@ -58,9 +56,8 @@ class CncKitTests {
     var compiled = cnckit.CncCompiler.compileDetailed(source, controller);
     check(compiled.diagnostics.length == 0, "A indexes compile without diagnostics");
     var angles:Array<Float> = [];
-    for (op in compiled.program.ops) switch op {
-      case ToolpathOp.PositionJoint("fourthAxis/A", position, _): angles.push(position);
-      case _:
+    for (op in compiled.program.ops) if (op is ToolpathOp.PositionJoint("fourthAxis/A", position, _)) {
+      angles.push(position);
     }
     check(angles.length == 2, "two A indexes become two joint positions");
     near(angles[0], Math.PI / 2, "G90 A90 is a quarter turn");
@@ -140,10 +137,8 @@ class CncKitTests {
     near(switchedWork.x, 0.01, "G55 move stays in work coordinates");
     var switchedMotion = new CncTestCompiler(switchingMachine).compile("G21 G90 G54 G0 X10\nG55 G0 X10\nM2");
     var switchedMachineX = 0.0;
-    for (op in switchedMotion.ops) switch op {
-      case MotionOp.FollowPath(path, _, _, _):
-        switchedMachineX = path.poseAt(path.length()).x;
-      case _:
+    for (op in switchedMotion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+      switchedMachineX = path.poseAt(path.length()).x;
     }
     near(switchedMachineX, 0.21, "G55 adapter applies its setup offset");
     var arcs = 0;
@@ -492,10 +487,8 @@ class CncKitTests {
     var activeCycleG53 = new CncTestCompiler(machine).compileDetailed("G21 G90 F600 G81 X0 Y0 Z-1 R2\nG53 X0\nG80\nM2");
     check(hasError(activeCycleG53, 2, "G53 requires G80"), "G53 in an active cycle reports its own line");
     var secondLineOps = 0;
-    for (op in activeCycleG53.ops) switch op {
-      case ToolpathOp.Move(_, _, _, _, span):
-        if (span.line == 2) secondLineOps++;
-      case _:
+    for (op in activeCycleG53.ops) if (op is ToolpathOp.Move(_, _, _, _, span)) {
+      if (span.line == 2) secondLineOps++;
     }
     check(secondLineOps == 0, "rejected G53 does not drill another hole");
     rejects(fixtureMachine, "G80 G0 X1\nM2", "multiple motion G codes");
@@ -725,10 +718,8 @@ class CncKitTests {
     var measured = machine.compileDetailed("G21 G90 G54 T2 M6 G43 H2\nG0 X5 Y5 Z10\nF300 G1 Z-2\nG49 G0 Z60\nM2");
     check(measured.diagnostics.length == 0, 'G43 program compiles: ${measured.diagnostics}');
     var programmedZ:Array<Float> = [];
-    for (op in measured.program.ops) switch op {
-      case ToolpathOp.Move(_, Line(_, end), _, _, _):
-        programmedZ.push(end.z);
-      case _:
+    for (op in measured.program.ops) if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
+      programmedZ.push(end.z);
     }
     check(programmedZ.length == 3, "G43 program keeps three moves");
     near(programmedZ[0], 0.01, "G43 moves hold the programmed tip Z", 1e-12);
@@ -739,10 +730,8 @@ class CncKitTests {
       'writer emits programmed Z under G43: $rewritten');
     var reread = machine.compileDetailed(rewritten);
     var rereadZ:Array<Float> = [];
-    for (op in reread.program.ops) switch op {
-      case ToolpathOp.Move(_, Line(_, end), _, _, _):
-        rereadZ.push(end.z);
-      case _:
+    for (op in reread.program.ops) if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
+      rereadZ.push(end.z);
     }
     check(rereadZ.length == 3, "G43 round trip keeps three moves");
     for (index in 0...3) near(rereadZ[index], programmedZ[index], 'G43 round trip Z $index', 1e-12);

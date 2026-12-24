@@ -1,39 +1,21 @@
 version = 1
 entry = "SheetRouterChecksRunner"
-sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../../tests/mobile-welder/src", "../robot-screwdriver"]
+sourceRoots = ["fem/contour-sampler", "."]
 outputDir = "build/checks"
 
 [package]
 name = "machinekit-sheet-router-checks"
 
 [dependencies]
-cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
-machinekit-bench-mill-example = { workspace = true }
-machinekit-cnc-router-example = { workspace = true }
-machinekit-cobot-arm-example = { workspace = true }
-machinekit-corexy-plotter-example = { workspace = true }
-machinekit-corexy-printer-example = { workspace = true }
-machinekit-gantry-picker-example = { workspace = true }
-machinekit-gantry-welder-example = { workspace = true }
-machinekit-machine-tending-example = { workspace = true }
-machinekit-mobile-base-example = { workspace = true }
-machinekit-overhead-arm-example = { workspace = true }
-machinekit-picking-station-example = { workspace = true }
-machinekit-press-brake-example = { workspace = true }
-machinekit-process = { workspace = true }
-machinekit-robot = { workspace = true }
-machinekit-robot-arm-example = { workspace = true }
-machinekit-robot-welder-example = { workspace = true }
-machinekit-track-arm-example = { workspace = true }
+machinekit-testing = { workspace = true }
 manufacturingkit = { workspace = true }
 motionkit-robot = { workspace = true }
 motionkit-testing = { workspace = true }
-processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 stockkit = { workspace = true }

@@ -21,10 +21,8 @@ class StepMotions {
       false;
   }
   public static function failed(action:StepAction):Bool {
-    for (member in members(action)) switch member.motion.evidence {
-      case Checked(_, Failed, _, _):
-        return true;
-      case _:
+    for (member in members(action)) if (member.motion.evidence is Checked(_, Failed, _, _)) {
+      return true;
     }
     return false;
   }

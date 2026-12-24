@@ -28,10 +28,8 @@ class DefinitionOutputFeature extends Feature {
   override public function elementReferences():Array<ElementReference> return [instance];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var resolved = context.owner().resolveElement(instance);
-    if (resolved.kind != "instance") throw new ParametricError("definition output reference is not an instance: "
-      + instance.elementId.value);
-    var typed = cast(resolved, InstanceElement);
+    final typed = context.owner().resolveElement(instance) as? InstanceElement
+      ?? throw new ParametricError("definition output reference is not an instance: " + instance.elementId.value);
     var local = context.owner().definitionOutput(typed, outputName);
     return EvaluationResult.fromShape(typed.localPlacement.location.apply(local));
   }

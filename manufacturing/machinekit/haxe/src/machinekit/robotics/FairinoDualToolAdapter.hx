@@ -1,13 +1,13 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Purchased complete adapter: connector bodies and leads are not separate BOM purchases.
@@ -89,38 +89,35 @@ class FairinoDualToolAdapter extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("variant", variant);
   override public function hasGeometry():Bool return true;
-  static function tube(r:Float,
-      x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, length:Float):Part return Part.cylinderAlong(r,
-    new Vector(x, y, z),
-    new Vector(dx, dy, dz),
-    length);
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Every number below is a planning estimate; no connector pins/threads/key are invented.
-    var pieces:Array<Part> = [], bores:Array<Part> = [];
-    function piece(part:Part, tag:String):Void pieces.push(Solids.named(part, tag));
-    function bore(part:Part, tag:String):Void bores.push(Solids.named(part, tag));
+    var pieces:Array<Feature> = [], bores:Array<Feature> = [];
+    /** A tube along the harness (+Y) through (`x`, `z` = 10), from `y0` to `y1`. */
+    function along(label:String, r:Float, x:Float, y0:Float, y1:Float):Feature
+      return b.label(b.cylinderAlong(new Vector(x, 0, 10), Vector.Y(), r, y0, y1), label);
+    function body(x:Float, y:Float):Feature return b.label(b.boxBetween(-x, x, -y, y, 0, 20), "Body");
     if (!externalPower) {
-      piece(Part.box(42, 24, 20), "body");
-      piece(tube(7, 0, -24, 10, 0, 1, 0, 14), "cable-gland");
+      pieces.push(body(21, 12));
+      pieces.push(along("Cable gland", 7, 0, -24, -10));
       for (k => x in [-12.0, 12.0]) {
-        piece(tube(8, x, 10, 10, 0, 1, 0, 16), "tool-socket" + (k + 1));
-        bore(tube(5.5, x, 20, 10, 0, 1, 0, 7), "tool-socket-bore" + (k + 1));
+        pieces.push(along('Tool socket ${k + 1}', 8, x, 10, 26));
+        bores.push(along('Tool socket ${k + 1} bore', 5.5, x, 20, 27));
       }
     } else {
-      piece(Part.box(36, 44, 20), "body");
+      pieces.push(body(18, 22));
       // Short illustrative routes display the harness topology, not its full coiled stock length.
-      piece(tube(3, 0, -100, 10, 0, 1, 0, 80), "harness");
-      piece(tube(6, 0, -110, 10, 0, 1, 0, 16), "harness-sleeve");
-      piece(tube(7, 0, -110, 10, 0, 0, 1, 24), "harness-riser");
+      pieces.push(along("Harness", 3, 0, -100, -20));
+      pieces.push(along("Harness sleeve", 6, 0, -110, -94));
+      pieces.push(b.label(b.cylinderZ(7, 10, 34, 0, -110), "Harness riser"));
       for (k => x in [-12.0, 12.0]) {
-        piece(tube(3, x, 20, 10, 0, 1, 0, 105), "tool-lead" + (k + 1));
-        piece(tube(8, x, 122, 10, 0, 1, 0, 18), "tool-socket" + (k + 1));
-        bore(tube(5.5, x, 134, 10, 0, 1, 0, 7), "tool-socket-bore" + (k + 1));
+        pieces.push(along('Tool lead ${k + 1}', 3, x, 20, 125));
+        pieces.push(along('Tool socket ${k + 1}', 8, x, 122, 140));
+        bores.push(along('Tool socket ${k + 1} bore', 5.5, x, 134, 141));
       }
-      piece(tube(3, 12, 0, 10, 1, 0, 0, 12), "branch");
-      piece(tube(3, 24, 0, 10, 0, 1, 0, 170), "power-lead");
-      for (k => x in [22.0, 26.0]) piece(tube(0.8, x, 169, 10, 0, 1, 0, 11), "power-pin" + (k + 1));
+      pieces.push(b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 3, 12, 24), "Branch"));
+      pieces.push(along("Power lead", 3, 24, 0, 170));
+      for (k => x in [22.0, 26.0]) pieces.push(along('Power pin ${k + 1}', 0.8, x, 169, 180));
     }
-    return Solids.cut(Solids.union(pieces), bores);
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Adapter"), bores), "Socket bores");
   }
 }

@@ -6,9 +6,11 @@ import cadkit.sketch.SketchCheck;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchIssue;
+import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSession;
 import cadkit.sketch.SolveDiagnostic;
 import cadkit.sketch.SolvedSketch;
+import std.collections.ReadonlyArray;
 
 /**
 	The editing state of one sketch draft, with no window or renderer in it: the
@@ -33,7 +35,7 @@ class SketchEditor implements std.Disposable {
   /** Use authored coordinates when the document reproduces edits without a prior solution. */
   public var solveFromAuthored:Bool = false;
   /** The draft's session (replaced when an undo or redo restores an earlier draft, so do not keep it). */
-  public var session(default, null):SketchSession;
+  public private(set) var session:SketchSession;
   private var undoStack:Array<SketchHistoryEntry> = [];
   private var redoStack:Array<SketchHistoryEntry> = [];
   private var activeTool:SketchTool;
@@ -196,21 +198,42 @@ class SketchEditor implements std.Disposable {
 		point, and every constraint that names a deleted entity or point. A point that no entity or constraint uses
 		any more, and that a deleted entity used, goes too.
 	*/
-  public function deleteSelected():Bool {
+  public function deleteSelected():Bool return deleteSelection().ok;
+
+  /** `deleteSelected`, saying why when it deletes nothing. */
+  public function deleteSelection():SketchActionResult {
     if (selection.isEmpty())
-      return false;
+      return SketchActionResult.failure("Select geometry or a constraint to delete");
     var points = selection.points(), entities = selection.entities(), constraints = selection.constraints();
+    final pose = solveFromAuthored ? session.solution : null;
     try {
-      edit("Delete", draft -> deleteItems(draft, points, entities, constraints));
-    } catch (_:PatternError) {
-      return false;
+      edit("Delete", draft -> {
+        final held = pose;
+        if (held != null) holdPose(draft, held);
+        deleteItems(draft, points, entities, constraints);
+      });
+    } catch (problem:PatternError) {
+      return SketchActionResult.failure(problem.message);
     }
     selection.clear();
-    return true;
+    return SketchActionResult.success();
   }
 
-  private static function deleteItems(draft:ConstrainedSketch, points:Array<String>, entities:Array<String>,
-      constraints:Array<String>):Void {
+  /** Authored coordinates may predate a dimension edit. Without this, deleting that dimension would move its geometry. */
+  private static function holdPose(draft:ConstrainedSketch, pose:SolvedSketch):Void {
+    for (point in draft.points()) {
+      var x = pose.x(point.id), y = pose.y(point.id);
+      if (Math.abs(x - point.x) > 1e-9 || Math.abs(y - point.y) > 1e-9)
+        draft.replacePoint(new SketchPoint(point.id, x, y));
+    }
+    for (entity in draft.entities())
+      if (entity.kind == "circle" && Math.abs(pose.radius(entity.id) - entity.radius) > 1e-9)
+        draft.replaceEntity(entity.withRadius(pose.radius(entity.id)));
+  }
+
+  private static function deleteItems(draft:ConstrainedSketch, points:ReadonlyArray<String>,
+      entities:ReadonlyArray<String>,
+      constraints:ReadonlyArray<String>):Void {
     var doomedEntities = entities.copy();
     for (entity in draft.entities())
       if (doomedEntities.indexOf(entity.id) < 0)
@@ -328,11 +351,11 @@ class SketchEditor implements std.Disposable {
   // ---- Typing into a dimension in place ------------------------------------------------------------------
 
   /** The dimension whose value is being typed over on the canvas, or null. */
-  public var editingDimension(default, null):Null<String> = null;
+  public private(set) var editingDimension:Null<String> = null;
   /** What has been typed for it so far. */
-  public var dimensionText(default, null):String = "";
+  public private(set) var dimensionText:String = "";
   /** Why the last Enter did not take, or empty. */
-  public var dimensionError(default, null):String = "";
+  public private(set) var dimensionError:String = "";
   /** The text is as it was when the edit began: the first key replaces it instead of adding to it. */
   private var dimensionFresh:Bool = false;
 
@@ -475,7 +498,7 @@ class SketchEditor implements std.Disposable {
 
   public function preview():SketchPreview {
     var result = activeTool.preview();
-    if (activeTool is PatternTool) result.pattern = cast(activeTool, PatternTool).placements(this);
+    if (activeTool is PatternTool) result.pattern = activeTool.placements(this);
     return result;
   }
 

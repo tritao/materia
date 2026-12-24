@@ -12,7 +12,10 @@ import std.Int64;
 import std.collections.ReadonlyArray;
 
 /** Privileged simulator state, for debugging only; see PolicyController.debugTruth. */
-typedef DebugTruth = {down:Array<Float>, angularVelocity:Array<Float>};
+struct DebugTruth {
+  public final down:ReadonlyArray<Float>;
+  public final angularVelocity:Array<Float>;
+}
 
 /**
  * Runs a learned policy as a joint controller: each control period it reads
@@ -45,12 +48,12 @@ class PolicyController {
   var lastImuSequence:Int64 = Int64.ofInt(0);
   var lastImuTimeNs:Null<Int64> = null;
   var angularVelocity:Array<Float> = [0.0, 0.0, 0.0];
-  var down:Array<Float> = [0.0, 0.0, -1.0];
+  var down:ReadonlyArray<Float> = [0.0, 0.0, -1.0];
   var imuReady:Bool = false;
   /** Policy evaluations so far; the gait clock is this times the control period. */
-  public var evaluations(default, null):Int = 0;
+  public private(set) var evaluations:Int = 0;
   /** Policy targets that had to be clamped into a joint's travel so far. */
-  public var clampedTargets(default, null):Int = 0;
+  public private(set) var clampedTargets:Int = 0;
   /** Enables the privileged state debugging tools compare the estimator to; never set it in a real controller. */
   public var debugTruth:Null<() -> DebugTruth> = null;
 
@@ -64,9 +67,10 @@ class PolicyController {
     for (candidate in model.links) if (candidate.id == spec.imu.link
       || candidate.name == spec.imu.link) link = candidate;
     if (link == null) throw 'policy spec "${spec.name}": the model has no link "${spec.imu.link}" for the IMU';
-    var frame = new Frame(spec.imu.id + "_frame", link);
-    frame.position = spec.imu.position.copy();
-    frame.rotation = spec.imu.rotation.copy();
+    var frame = new Frame(spec.imu.id + "_frame", link) {
+      position = spec.imu.position.copy(),
+      rotation = spec.imu.rotation.copy()
+    };
     model.addFrame(frame);
     var sensor = new Sensor(spec.imu.id, "imu", 0.0);
     sensor.frame = frame;
@@ -196,15 +200,13 @@ class PolicyController {
     readImu(sensors);
     if (!imuReady) return standTargets();
     evaluations++;
-    var observed:Observed = {
-      q: [for (i in policyJoints) q[i]],
+    var observed:Observed = new Observed(q: [for (i in policyJoints) q[i]],
       dq: [for (i in policyJoints) dq[i]],
-      angularVelocity: angularVelocity,
-      down: down,
-      command: command,
-      lastAction: lastAction,
-      gaitTime: evaluations * spec.controlPeriod
-    };
+      angularVelocity:,
+      down:,
+      command:,
+      lastAction:,
+      gaitTime: evaluations * spec.controlPeriod);
     var inputs = new Map<String, Array<Float>>();
     inputs.set(observationTensor, observation.build(observed));
     for (state in spec.recurrent) {

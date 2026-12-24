@@ -29,9 +29,7 @@ class OpeningPreview implements Stateful<PreviewState> {
   public function createState(context:BuildContext):PreviewState return new PreviewState();
 
   public function body(context:BuildContext, state:PreviewState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(158);
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(158)};
     final node = context.createNode(context.rootId("preview"), LayoutVisualKind.Custom, style);
     final t = context.theme.tokens;
     node.onPaint((canvas, bounds) -> {
@@ -55,10 +53,10 @@ class OpeningPreview implements Stateful<PreviewState> {
         canvas.strokeTransient(path.build(), t.textSecondary, 1);
       }
       line(12, floor, w - 12, floor);
-      function box(a:Float, b:Float, c:Float, width:Float, depth:Float, height:Float, rgb:Int):Void {
+      function box(a:Float, b:Float, c:Float, width:Float, thickness:Float, height:Float, rgb:Int):Void {
         if (height <= 0 || width <= 0) return;
         final l = x(a, b), r = x(a + width, b), u = y(b, c + height), v = y(b, c);
-        final run = depth * dx * scale, rise = depth * dy * scale;
+        final run = thickness * dx * scale, rise = thickness * dy * scale;
         function face(p:PathBuilder, f:Float):Void {
           final shape = p.close().build();
           canvas.fillTransient(shape,

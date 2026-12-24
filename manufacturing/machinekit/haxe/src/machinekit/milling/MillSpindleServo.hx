@@ -1,7 +1,8 @@
 package machinekit.milling;
 
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
@@ -20,13 +21,12 @@ class MillSpindleServo extends ServoMotor {
   public static inline var BORE:Float = 14;
   public static inline var HOLE_PITCH:Float = 141.4;
 
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.spindle-servo-study", [],
+    return recipe.get(() -> new ComponentType("machinekit.milling.spindle-servo-study", [],
       v -> new MillSpindleServo())
-      .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW");
-    return recipe;
+      .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW"));
   }
 
   public function new() {
@@ -102,32 +102,28 @@ class MillSpindleServo extends ServoMotor {
   override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
     if (!Math.isFinite(minOffset) || !Math.isFinite(maxOffset)
       || minOffset > maxOffset) throw "Invalid motor axial envelope";
-    var span = maxOffset - minOffset;
-    var parts = [
-      Part.box(FRAME - 20, FRAME - 20,
-        rating.bodyLength - FLANGE + span).translated(new Vector(0, 0, -rating.bodyLength + minOffset)),
-      Part.box(FRAME, FRAME, FLANGE + span).translated(new Vector(0, 0, -FLANGE + minOffset)),
-      Part.cylinderSpan(114.3 / 2, minOffset, 4 + maxOffset)
-    ];
-    if (includeShaft) parts.push(Part.cylinderSpan(rating.shaftDiameter / 2, minOffset,
-      rating.shaftLength + maxOffset));
-    return Solids.union(parts);
+    return PartRecordings.evaluate(b -> b.unionAll(members(b, minOffset, maxOffset, includeShaft)));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var i = 0;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var flange = mounting();
     if (flange == null) throw "MillSpindleServo has no mounting flange";
-    var holes = [for (p in flange.holes) Solids.named(Part.cylinderSpan(6.75, -FLANGE - 1, 1, p.x, p.y),
-      'flange-hole-${i++}')];
-    holes.push(Solids.named(Part.cylinderSpan(BORE / 2, -rating.bodyLength - 1, rating.shaftLength + 1),
-      "through-bore"));
-    return Solids.cut(Solids.union([
-      Solids.named(Part.box(FRAME - 20, FRAME - 20, rating.bodyLength - FLANGE).translated(new Vector(0, 0,
-        -rating.bodyLength)), "body"),
-      Solids.named(Part.box(FRAME, FRAME, FLANGE).translated(new Vector(0, 0, -FLANGE)), "flange"),
-      Solids.named(Part.cylinderSpan(114.3 / 2, 0, 4), "pilot"),
-      Solids.named(Part.cylinderSpan(rating.shaftDiameter / 2, 0, rating.shaftLength), "shaft")
-    ]), holes);
+    var tools:Array<Feature> = [for (k => p in flange.holes)
+      b.label(b.cylinderZ(6.75, -FLANGE - 1, 1, p.x, p.y), 'Flange hole ${k + 1}')];
+    tools.push(b.label(b.cylinderZ(BORE / 2, -rating.bodyLength - 1, rating.shaftLength + 1), "Through bore"));
+    return b.label(b.cutAll(b.label(b.unionAll(members(b, 0, 0, true)), "Motor"), tools), "Drilled motor");
+  }
+
+  /** Body, flange, pilot and (with `includeShaft`) shaft, each swept from `minOffset` to `maxOffset` along the motor axis. */
+  function members(b:DocumentBuilder, minOffset:Float, maxOffset:Float, includeShaft:Bool):Array<Feature> {
+    var body = FRAME / 2 - 10, face = FRAME / 2;
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-body, body, -body, body, -rating.bodyLength + minOffset, -FLANGE + maxOffset), "Body"),
+      b.label(b.boxBetween(-face, face, -face, face, -FLANGE + minOffset, maxOffset), "Flange"),
+      b.label(b.cylinderZ(114.3 / 2, minOffset, 4 + maxOffset), "Pilot")
+    ];
+    if (includeShaft) parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
+      rating.shaftLength + maxOffset), "Shaft"));
+    return parts;
   }
 }

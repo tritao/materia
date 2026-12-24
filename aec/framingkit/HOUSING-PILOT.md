@@ -1,6 +1,6 @@
 # Casa Pátio T2 · first housing iteration
 
-[LGS roadmap](ROADMAP.md) · [Editable house](examples/housing-t2.hxd) · [Eight review sheets](examples/housing-t2.pdf) · [Framing workflows](README.md)
+[LGS roadmap](ROADMAP.md) · [Editable house](examples/housing-t2.hxon) · [Eight review sheets](examples/housing-t2.pdf) · [Framing workflows](README.md)
 
 ## Agreed brief
 
@@ -8,7 +8,7 @@ A new single-storey, two-bedroom house in Pataias, Portugal for **long-term rent
 
 ## First design for review
 
-The [HXD study](examples/housing-t2.hxd) places two equally sized bedrooms on opposite sides of a bathroom and laundry. All four doors open off a short hall. An open kitchen, dining and living area spans the garden side. A sliding door leads to a separate paved terrace. Assume a flat 20 × 30 m study plot with the living side facing south. This is a planning assumption only. The site, road, soil, utility positions, setbacks, solar access and wind exposure remain unknown.
+The [HXON study](examples/housing-t2.hxon) places two equally sized bedrooms on opposite sides of a bathroom and laundry. All four doors open off a short hall. An open kitchen, dining and living area spans the garden side. A sliding door leads to a separate paved terrace. Assume a flat 20 × 30 m study plot with the living side facing south. This is a planning assumption only. The site, road, soil, utility positions, setbacks, solar access and wind exposure remain unknown.
 
 A101 shows 31 editable plan footprints. The hall stays clear. The west kitchen wraps onto the bedroom partition, with the sink at the window, dishwasher (DW) alongside and a four-seat dining table. The lounge faces the media unit. Bedroom 1 has a 1.6 × 2 m double bed and Bedroom 2 has two 0.9 × 2 m beds and a desk. Both include wardrobes. The bathroom has a shower, WC and basin. The washing machine and storage face the laundry door.
 
@@ -39,7 +39,7 @@ The 10.8 × 8.4 m planning rectangle uses 600 mm increments and corresponds to t
 
 Use one complete supplier system for the first procurement comparison. [FERMAC’s catalog, page 3](https://fermac.pt/download/Catalogo.pdf#page=3) gives a concrete Portuguese reference. Its [product page](https://fermac.pt/produtos.html) lists 3, 6 and 12 m reference lengths and custom cuts. These products are a candidate for pricing. Supplier selection remains open.
 
-| Role | Portuguese catalog candidate | Current HXD study |
+| Role | Portuguese catalog candidate | Current HXON study |
 |---|---|---|
 | Interior | LSF02 C90 and LSF01 U93 | FERMAC-LSF02 / FERMAC-LSF01, 93 mm core |
 | Exterior | LSF04 C150 and LSF03 U153 | FERMAC-LSF04 / FERMAC-LSF03, 153 mm core |
@@ -49,7 +49,7 @@ The four wall profiles use 1.5 mm steel with 43 mm flanges and 15 mm lips on the
 
 ## Editable wall study
 
-Open the [assembly editor](README.md#layered-steel-walls) or change layer `#cb3` on exterior assembly `#c2` in the HXD. The working example uses 80 mm EPS for comparison. No plot or supplier is selected. Material colours and densities are illustrative. No vapour control layer has been selected. Verify moisture, fire, acoustic and thermal performance, fixings, compatible render and sheathing, wet-area linings and junctions before specifying products.
+Open the [assembly editor](README.md#layered-steel-walls) or change layer `#cb3` on exterior assembly `#c2` in the HXON. The working example uses 80 mm EPS for comparison. No plot or supplier is selected. Material colours and densities are illustrative. No vapour control layer has been selected. Verify moisture, fire, acoustic and thermal performance, fixings, compatible render and sheathing, wet-area linings and junctions before specifying products.
 
 | Assembly | Layers from the core outward | Finished width |
 |---|---|---:|
@@ -266,7 +266,7 @@ To regenerate the sheets and audit from the Materia repository root, use a tempo
 
 ```sh
 out=$(mktemp -d)
-house=framingkit/examples/housing-t2.hxd
+house=framingkit/examples/housing-t2.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- "$house" > "$out/cut.csv"
 haxeon/scripts/haxeon run --project framingkit/examples -- --base-detail b1 "$house" > "$out/base.svg"
 haxeon/scripts/haxeon run --project framingkit/examples -- --openings "$house" > "$out/openings.csv"
@@ -298,7 +298,7 @@ python3 archkit/ifc/tests/fixtures/verify_housing_openings.py "$out/review.zip" 
 
 | Deliverable | Acceptance test |
 |---|---|
-| Editable HXD, revisions A and B | The project reopens without missing dependencies. Room, wall and opening edits survive history and regeneration. |
+| Editable HXON, revisions A and B | The project reopens without missing dependencies. Room, wall and opening edits survive history and regeneration. |
 | Architectural PDF | Dimensioned floor plan, four elevations, two sections, room areas and door/window schedule agree with the model. |
 | Framing drawings | Identify wall panels and members, opening reinforcement, roof rows, bearings, anchors and key junctions. Match marks to schedules. Include the ceiling or explicitly record its exclusion. |
 | Quantities and machining | Reconcile counts, profile lengths and mass, fasteners, anchors, sheathing and insulation by host and unit. Distinguish installed material, purchased stock and excluded items. Explain any quantity delta. |
@@ -310,16 +310,16 @@ Full service design, final structural sizing, regulatory approval, thermal and f
 
 ## Earlier shell baseline
 
-The [housing shell](examples/housing-shell.hxd) uses the existing C150/U153 exterior assembly, C90 interior divider, Warren roof cassettes and a raft. The dimensions and profiles are illustrative. No site or design loads have been established.
+The [housing shell](examples/housing-shell.hxon) uses the existing C150/U153 exterior assembly, C90 interior divider, Warren roof cassettes and a raft. The dimensions and profiles are illustrative. No site or design loads have been established.
 
 From the Materia repository root, run the connection audit on the original shell and on a temporary edit.
 
 ```sh
 out=$(mktemp -d)
-source_file=framingkit/examples/housing-shell.hxd
-sed 's/along = 5200mm width = 1800mm/along = 5500mm width = 1800mm/' "$source_file" > "$out/moved.hxd"
+source_file=framingkit/examples/housing-shell.hxon
+sed 's/along = 5200mm width = 1800mm/along = 5500mm width = 1800mm/' "$source_file" > "$out/moved.hxon"
 haxeon/scripts/haxeon run --project archkit/ifc -- --audit "$source_file" "$out/base.csv"
-haxeon/scripts/haxeon run --project archkit/ifc -- --audit "$out/moved.hxd" "$out/moved.csv"
+haxeon/scripts/haxeon run --project archkit/ifc -- --audit "$out/moved.hxon" "$out/moved.csv"
 ```
 
 | Shell check | Members | Matched fasteners | Errors | Review items |
@@ -329,4 +329,4 @@ haxeon/scripts/haxeon run --project archkit/ifc -- --audit "$out/moved.hxd" "$ou
 
 Only the entry wall, `b1`, changed its set of member IDs. The audit checks modeled connectivity. These results cover the simplified shell only. Run the full review package again after resolving the actual house.
 
-For reference, [Riverside](../archkit/examples/house.hxd) demonstrates rooms and architectural sheets. [Auto frame](examples/automatic-roof.hxd) demonstrates generating a connected roof, walls and floors. [Roof light](examples/roof-light.hxd) demonstrates a framed skylight.
+For reference, [Riverside](../archkit/examples/house.hxon) demonstrates rooms and architectural sheets. [Auto frame](examples/automatic-roof.hxon) demonstrates generating a connected roof, walls and floors. [Roof light](examples/roof-light.hxon) demonstrates a framed skylight.

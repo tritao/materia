@@ -23,7 +23,7 @@ class MillIndexerPart extends MachineComponent {
   /** Centre point and quill ahead of the tailstock body. */
   public static inline var QUILL_REACH:Float = 40;
 
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
   public final spec:MillIndexerSpec;
 
@@ -37,7 +37,7 @@ class MillIndexerPart extends MachineComponent {
     return MillIndexerSpec.parameters().concat([P.choice("role", roles(), "body"), P.length("grip", 45)]);
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.indexer-part", parameters(),
+    return recipe.get(() -> new ComponentType("machinekit.milling.indexer-part", parameters(),
       v -> new MillIndexerPart(v))
       .numbered(v -> switch v.token("role") {
         case "body": "INDEXER-180-CLASS";
@@ -45,8 +45,7 @@ class MillIndexerPart extends MachineComponent {
         case "tailstock": "INDEXER-180-CLASS-TAILSTOCK";
         case "chuck": 'INDEXER-CHUCK-${Dimension.format(v.number("chuckDiameter"))}-4JAW';
         default: 'INDEXER-CHUCK-${Dimension.format(v.number("chuckDiameter"))}-JAW-${Dimension.format(v.number("grip"))}';
-      });
-    return recipe;
+      }));
   }
 
   public function new(?overrides:ComponentValues) {

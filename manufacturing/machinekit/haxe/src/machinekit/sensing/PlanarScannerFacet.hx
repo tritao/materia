@@ -27,7 +27,7 @@ class PlanarScannerFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<PlanarScannerFacet> {
-    for (facet in component.facets()) if ((facet is PlanarScannerFacet)) return cast(facet, PlanarScannerFacet);
+    for (facet in component.facets()) if (facet is PlanarScannerFacet) return facet;
     return null;
   }
 }

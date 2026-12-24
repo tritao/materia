@@ -9,22 +9,22 @@ import archkit.PlanDrawing;
 import haxeon.ui.Rect;
 import std.Observable;
 
-/** Capture the input and camera at press time. Resolve the HXD edit only on release. */
+/** Capture the input and camera at press time. Resolve the HXON edit only on release. */
 class PlanCreation implements Observable {
   public final base:Plan;
   public final frame:PlanFrame;
   public final tool:String;
-  public var outline(default, null):Rect;
-  public var caption(default, null):String = "";
+  public private(set) var outline:Rect;
+  public private(set) var caption:String = "";
   final snap:Bool;
-  public var guideX(default, null):Null<SnapTarget>;
-  public var guideY(default, null):Null<SnapTarget>;
-  public var objectTarget(default, null):Null<archkit.ObjectSnap>;
+  public private(set) var guideX:Null<SnapTarget>;
+  public private(set) var guideY:Null<SnapTarget>;
+  public private(set) var objectTarget:Null<archkit.ObjectSnap>;
   final xs:DrawingSnap;
   final ys:DrawingSnap;
   public final startX:Int;
   public final startY:Int;
-  public var stair(default, null):Null<bimkit.core.Stair>;
+  public private(set) var stair:Null<bimkit.core.Stair>;
   final floorIndex:Int;
   final winders:Int;
   final stringerWidth:Int;
@@ -38,14 +38,14 @@ class PlanCreation implements Observable {
   final width:Int;
   final depth:Int;
   final room:Null<bimkit.core.Space>;
-  public var x(default, null):Int = 0;
-  public var y(default, null):Int = 0;
+  public private(set) var x:Int = 0;
+  public private(set) var y:Int = 0;
   var vertical:Bool = false;
   final direction = new archkit.DraftVector();
   var lastX = 0.0;
   var lastY = 0.0;
   var lastShift = false;
-  public var input(default, null) = "";
+  public private(set) var input = "";
 
   public function wallDistance():Int {
     if (!input.contains(",")) return input == "" ? length : archkit.DraftDistance.parse(input);
@@ -241,7 +241,7 @@ class PlanCreation implements Observable {
     if (tool == "Wall") {
       final length = wallDistance();
       if (length < 0) return Err("Enter a positive length in mm");
-      if (assembly == "") return Err("Define a wall assembly in HXD first");
+      if (assembly == "") return Err("Define a wall assembly in HXON first");
       if (length > 0 && Math.abs(x * 1.0 - startX) + Math.abs(y * 1.0 - startY) != length)
         return Err("Wall endpoint outside the coordinate range");
       return Authoring.wall(base, frame.level.id, startX, startY, x, y, assembly);

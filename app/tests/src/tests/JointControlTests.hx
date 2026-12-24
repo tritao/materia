@@ -281,8 +281,8 @@ import tests.PrismaticJointTests.rejects;
   }
 
   public static function run():Void {
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
     final slide = jointed(pair, lug, true), turn = jointed(pair, lug, false);
     limits(slide, lug, 1);
     limits(turn, lug, Math.PI / 180);
@@ -304,12 +304,12 @@ import tests.PrismaticJointTests.rejects;
     for (source in [slide, turn]) {
       scoped var temp = TempDir.create().unwrap();
       final directory = Files.canonical(temp.path).unwrap().toString();
-      final manifest = directory + "/pair.project.hxd";
-      Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxd")
-        .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-        .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
-      Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
-      Files.writeText(directory + "/pair.hxd", source.document.source).unwrap();
+      final manifest = directory + "/pair.project.hxon";
+      Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
+        .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+        .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+      Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+      Files.writeText(directory + "/pair.hxon", source.document.source).unwrap();
       drag(directory, manifest, fonts, joint(source).prismatic);
     }
   }

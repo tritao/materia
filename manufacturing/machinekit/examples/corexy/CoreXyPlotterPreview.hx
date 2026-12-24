@@ -324,7 +324,7 @@ class CoreXyPlotterChecks {
 
   /** Belt `letter`'s loop with the gantry's idlers at `y`, the frame's where they are. */
   static function loopAt(plotter:CoreXyPlotter, letter:String, y:Float):TimingBelt {
-    var wraps = beltOf(plotter, "belt" + letter).wraps();
+    var wraps = beltOf(plotter, "belt" + letter).wraps().copy();
     for (index in 0...2) wraps[index] = new BeltWrap(wraps[index].x,
       wraps[index].y + y,
       wraps[index].radius,

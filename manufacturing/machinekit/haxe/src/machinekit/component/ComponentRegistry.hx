@@ -1,10 +1,19 @@
 package machinekit.component;
 
+import std.collections.ReadonlyArray;
+
 /** Component recipes by stable id; loading a saved assembly rebuilds its members through one. */
 class ComponentRegistry {
-  static final fallbackLock = new std.thread.Mutex();
+  // Any number of threads may register into a registry and read it: each call is atomic, and a list it returns is a snapshot.
+
+  @:processWide("guards the fallback registry and the recorded recipes")
+  static final fallbackLock =
+    new std.thread.Mutex();
+  @:processWide("the registry decoding falls back to, under fallbackLock")
   static var fallbackRegistry:Null<ComponentRegistry>;
+  @:processWide("the recipes this process has built from, under fallbackLock")
   static final builtinTypes:Array<ComponentType> = [];
+  @:processWide("the ids in builtinTypes, under fallbackLock")
   static final builtinByKey:Map<String, Bool> = [];
 
   /** Installs the shared registry used when an assembly is decoded without passing one. */
@@ -12,7 +21,7 @@ class ComponentRegistry {
     fallbackLock.acquire();
     defer fallbackLock.release();
     fallbackRegistry = registry;
-    for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
+    for (type in builtinTypes) registry.registerIfAbsent(type);
   }
 
   /** Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog. */
@@ -24,7 +33,7 @@ class ComponentRegistry {
       builtinByKey.set(type.id, true);
       builtinTypes.push(type);
       var registry = fallbackRegistry;
-      if (registry != null && !registry.has(type.id)) registry.register(type);
+      if (registry != null) registry.registerIfAbsent(type);
     }
   }
 
@@ -35,12 +44,14 @@ class ComponentRegistry {
     var registry = fallbackRegistry;
     if (registry == null) {
       registry = new ComponentRegistry();
-      for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
+      for (type in builtinTypes) registry.registerIfAbsent(type);
       fallbackRegistry = registry;
     }
     return registry;
   }
 
+  /** Guards every field below. Taken after `fallbackLock` when both are held, never before it. */
+  final lock = new std.thread.Mutex();
   final types:Array<ComponentType> = [];
   final byKey:Map<String, ComponentType> = [];
   final categories:Map<String, String> = [];
@@ -51,18 +62,32 @@ class ComponentRegistry {
 
   public function register(type:ComponentType):Void {
     if (type == null) throw "Null component type";
-    if (byKey.exists(type.id)) throw 'Duplicate component type "${type.id}"';
+    if (!registerIfAbsent(type)) throw 'Duplicate component type "${type.id}"';
+  }
+
+  /** Registers `type` unless its id is taken: whether it did. */
+  function registerIfAbsent(type:ComponentType):Bool {
+    lock.acquire();
+    defer lock.release();
+    if (byKey.exists(type.id)) return false;
     types.push(type);
     byKey.set(type.id, type);
+    return true;
   }
 
   public function registerFamily(family:ComponentFamily):Void register(family.recipe);
 
   public function familyForType(id:String):Null<ComponentFamily> return byId(id).manufacturingFamily;
 
-  public function has(id:String):Bool return byKey.exists(id);
+  public function has(id:String):Bool {
+    lock.acquire();
+    defer lock.release();
+    return byKey.exists(id);
+  }
 
   public function byId(id:String):ComponentType {
+    lock.acquire();
+    defer lock.release();
     var type = byKey.get(id);
     if (type == null) throw 'Unknown machine component type "$id"';
     return type;
@@ -75,19 +100,37 @@ class ComponentRegistry {
   public function classify(id:String, category:String, kind:ComponentKind):Void {
     byId(id);
     if (category == null || category.length == 0) throw 'Empty category for "$id"';
+    lock.acquire();
+    defer lock.release();
     categories.set(id, category);
     kinds.set(id, kind);
     if (categoryOrder.indexOf(category) < 0) categoryOrder.push(category);
   }
 
   /** Every category, in the order types were first filed under it (the display order). */
-  public function categoryNames():Array<String> return categoryOrder.copy();
+  public function categoryNames():ReadonlyArray<String> {
+    lock.acquire();
+    defer lock.release();
+    return categoryOrder.copy();
+  }
 
   /** The type's category, or null when it has not been classified. */
-  public function category(id:String):Null<String> return categories.get(id);
+  public function category(id:String):Null<String> {
+    lock.acquire();
+    defer lock.release();
+    return categories.get(id);
+  }
 
-  public function kind(id:String):Null<ComponentKind> return kinds.get(id);
+  public function kind(id:String):Null<ComponentKind> {
+    lock.acquire();
+    defer lock.release();
+    return kinds.get(id);
+  }
 
   /** Registered types in registration order. */
-  public function all():Array<ComponentType> return types.copy();
+  public function all():ReadonlyArray<ComponentType> {
+    lock.acquire();
+    defer lock.release();
+    return types.copy();
+  }
 }

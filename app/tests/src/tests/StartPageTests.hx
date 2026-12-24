@@ -28,10 +28,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   static function run():Void {
     var all = ExampleCatalog.entries;
+    check(ExampleBrowser.categories.length == ExampleCatalog.categories.length + 1,
+      "Start page categories are derived from ExampleCatalog");
     var groups = ExampleBrowser.families(all);
     var seen:Map<String, Bool> = new Map();
     for (family in groups) {
-      check(ExampleBrowser.categories.indexOf(family.category) > 0, "each family has a category");
+      check(family.category != null && ExampleBrowser.categories.indexOf(family.category) > 0,
+        "each family has a category");
       for (entry in family.examples) {
         check(!seen.exists(entry.id), "variants appear in exactly one family");
         seen.set(entry.id, true);
@@ -71,7 +74,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     if (benchEntry == null) throw "Bench mill entry is missing";
     switch benchEntry.kind {
       case Project(path):
-        check(path.endsWith("materia.bench.project.hxd"), "bench mill card opens its own project");
+        check(path.endsWith("materia.bench.project.hxon"), "bench mill card opens its own project");
       default:
         throw "Bench mill must open a source project";
     }
@@ -83,8 +86,24 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
       "hobber is directly accessible under Gear cutting");
     var hobber = ExampleCatalog.find("flexspline-hobber");
-    check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxd").isOk(),
+    check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxon").isOk(),
       "hobber project exists");
+    browser.selectCategory("Foam cutting");
+    var foam = browser.filtered(all);
+    check(foam.length == 1 && foam[0].examples[0].id == "foam-cutter",
+      "foam cutter is directly accessible under Foam cutting");
+    var foamEntry = ExampleCatalog.find("foam-cutter");
+    check(foamEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").isOk(),
+      "foam cutter project exists");
+    browser.selectCategory("CAD & design");
+    var cad = browser.filtered(all);
+    check([for (family in cad) if (family.id == "cabinet-assembly") family].length == 1,
+      "cabinet assembly is directly accessible under CAD & design");
+    var cabinetEntry = ExampleCatalog.find("cabinet-assembly");
+    check(cabinetEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon").isOk(),
+      "cabinet assembly project exists");
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.
@@ -102,11 +121,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     fonts.add(font);
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     editor.commands.execute("start.show");
-    var frame = new LayoutFrame(1600, 1000);
+    var frame = new LayoutFrame(1600, 1200);
     var root = editor.submit(frame);
     var startRoot = startContent(root);
     check(startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
       "search is present");
+    checkFirstScreen(editor.submit(new LayoutFrame(1600, 1000)));
+    root = editor.submit(frame);
     click(editor, frame, "Welding");
     check(editor.startExamples.category == "Welding", "category button updates navigation");
     root = editor.submit(frame);
@@ -158,7 +179,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     // Loading feedback belongs to the editor, even when the Start tab is closed.
     editor.workspace.close("start");
-    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxd");
+    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxon");
     check(!editor.workspace.isOpen("start"), "opening a project preserves workspace tabs");
     var pending = new PendingExampleLoadJob();
     editor.startJob = pending;
@@ -198,7 +219,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "failure stays visible without Start");
     click(editor, frame, "Dismiss");
     check(editor.projectLoadingFailure() == null, "global error is dismissible");
-    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxd");
+    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxon");
     click(editor, frame, "Cancel");
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");
@@ -210,6 +231,18 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static function startContent(root:RenderNode):Null<RenderNode> {
     var heading = UiQuery.find(root, "EXAMPLES", AccessibilityRole.Text);
     return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
+  }
+
+  /** In a 1600 x 1000 window the new-file cards share one row, and the first examples' pictures show unscrolled. */
+  static function checkFirstScreen(root:RenderNode):Void {
+    var first = Present.of(UiQuery.find(root, "Empty scene", AccessibilityRole.Button)).globalBounds();
+    var last = Present.of(UiQuery.find(root, "New project...", AccessibilityRole.Button)).globalBounds();
+    check(Math.abs(first.y - last.y) < 1.0, "the new-file cards fit on one row");
+    var content = Present.of(startContent(root)).globalBounds();
+    var card = Present.of(UiQuery.find(root, openLabel("picking-station"), AccessibilityRole.Button));
+    var preview = Present.of(UiQuery.first(card, node -> node.visualKind == LayoutVisualKind.Custom)).globalBounds();
+    check(preview.height > 0 && preview.y + preview.height <= content.y + content.height,
+      'the first example picture ends at ${preview.y + preview.height}, inside ${content.y + content.height}');
   }
 
   /** The accessible label of the card that opens example `id`. */
@@ -237,6 +270,7 @@ private class PendingExampleLoadJob extends app.ExampleLoadJob {
       title: "Test project",
       description: [],
       tag: "",
+      category: null,
       kind: app.editor.ExampleCatalog.ExampleKind.WorkerRackToTable
     });
   }

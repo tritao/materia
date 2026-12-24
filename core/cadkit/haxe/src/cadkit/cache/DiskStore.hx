@@ -38,9 +38,13 @@ class DiskStore {
     std.build.InputFiles.ignorePrefix(directory);
   }
 
+  @:processWide("guards shared and sharedResolved")
   static final sharedLock = new std.thread.Mutex();
+  @:processWide("the one disk store of the process, under sharedLock")
   static var shared:Null<DiskStore>;
+  @:processWide("whether shared was read from the environment, under sharedLock")
   static var sharedResolved = false;
+  @:processWide("a test hook, one value written whole")
   static var verifyOverride:Null<Bool>;
 
   /** For tests: forces verify mode on or off (null: follow the environment). */
@@ -120,11 +124,9 @@ class DiskStore {
   static function publish(path:String, content:Bytes):Bool {
     var temporary = path + "." + std.random.Random.fromEntropy().int(1 << 30) + "."
       + Math.round(std.time.Clock.unixTime() * 1000) + ".tmp";
-    switch std.fs.Files.write(temporary, content) {
-      case Ok(_):
-      case Err(_):
-        deleteQuietly(temporary);
-        return false;
+    if (std.fs.Files.write(temporary, content) is Err(_)) {
+      deleteQuietly(temporary);
+      return false;
     }
     switch std.fs.Files.rename(temporary, path) {
       case Ok(_):
@@ -213,10 +215,8 @@ class DiskStore {
     for (part in parts) {
       path = path == "" ? (part == "" ? "/" : part) : (path == "/" ? "/" + part : path + "/" + part);
       if (part != "" && !std.fs.Files.metadata(path).isOk()) {
-        switch std.fs.Files.createDirectory(path) {
-          case Ok(_):
-          case Err(_):
-            if (!std.fs.Files.metadata(path).isOk()) return false;
+        if (std.fs.Files.createDirectory(path) is Err(_)) {
+          if (!std.fs.Files.metadata(path).isOk()) return false;
         }
       }
     }

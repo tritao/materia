@@ -169,17 +169,15 @@ class MoldRegions {
   static function orthogonal(region:CastingRegion):Null<Array<Box3>> return switch region {
     case Placed(geometry):
       var candidate = geometry;
-      switch geometry.solid {
-        case Prism(profile, height):
-          var bounds = materia.casting.CastingProfileGeometry.bounds(profile);
-          if (profile.length != 4 || profile.filter(segment -> segment.center != null
-            || (segment.start.x != bounds.x && segment.start.x != bounds.x + bounds.width)
-            || (segment.start.y != bounds.y && segment.start.y != bounds.y + bounds.height)).length > 0) return null;
-          candidate = {
-            solid: CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(bounds.width, bounds.height, height)),
-            pose: F.compose(geometry.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0))
-          };
-        default:
+      if (geometry.solid is Prism(profile, height)) {
+        var bounds = materia.casting.CastingProfileGeometry.bounds(profile);
+        if (profile.length != 4 || profile.filter(segment -> segment.center != null
+          || (segment.start.x != bounds.x && segment.start.x != bounds.x + bounds.width)
+          || (segment.start.y != bounds.y && segment.start.y != bounds.y + bounds.height)).length > 0) return null;
+        candidate = {
+          solid: CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(bounds.width, bounds.height, height)),
+          pose: F.compose(geometry.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0))
+        };
       }
       if (!CastingGeometrySolids.isBox(candidate.solid)) return null;
       try {

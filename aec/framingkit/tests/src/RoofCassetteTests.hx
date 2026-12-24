@@ -7,7 +7,7 @@ import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
 
-function cassetteSource():String return Embed.text("../../examples/cassettes.hxd");
+function cassetteSource():String return Embed.text("../../examples/cassettes.hxon");
 
 function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00001, true);
 
@@ -141,7 +141,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 }
 
 @:test function seatsMeetActualWallsAndLowerChords():Void {
-  final src = Embed.text("../../examples/eaves.hxd");
+  final src = Embed.text("../../examples/eaves.hxon");
   for (input in [
     src,
     src.replace("200mm", "0mm"),
@@ -176,7 +176,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 }
 
 @:test function connectionBoresPairAndCountOnce():Void {
-  final src = Embed.text("../../examples/eaves.hxd");
+  final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("pitch = 20", "pitch = 30"), cassetteSource()]) {
     final plan = Plan.load(input).unwrap();
     final result = new ResolvedFraming(plan.building);
@@ -212,7 +212,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 }
 
 @:test function serviceOpeningMovesSeatOrBlocksAnEntireBay():Void {
-  final src = Embed.text("../../examples/eaves.hxd");
+  final src = Embed.text("../../examples/eaves.hxon");
   final shifted = src.replace('face = "south" assembly = "e1" }',
     'face = "south" assembly = "e1" steelMachining "Services" #e2 { '
     + 'trackServiceRun "Conflict" #e22 { along = 180mm from = 2980mm to = 3000mm } } }');
@@ -240,7 +240,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 }
 
 @:test function upliftTiesMeetOuterTrackFlangesAndAvoidSeats():Void {
-  final src = Embed.text("../../examples/eaves.hxd");
+  final src = Embed.text("../../examples/eaves.hxon");
   for (input in [
     src,
     src.replace("pitch = 20", "pitch = 30"),
@@ -271,7 +271,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 }
 
 @:test function narrowEaveBayPreservesClearanceOrReportsMissingTie():Void {
-  final src = Embed.text("../../examples/eaves.hxd");
+  final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("width = 2000mm", "width = 1970mm")]) {
     final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
     final fits = input == src;

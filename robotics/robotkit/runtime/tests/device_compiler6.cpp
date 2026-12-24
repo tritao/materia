@@ -170,6 +170,39 @@ int main() {
         assert(!robotkit::compile_device_segments6(invalid,902,false,2'000'000'000,
             clock,*model,1'000'000,40'000,5,2e-6).ok);
     }
+    {
+        // An axis that ramps to a cruise of exactly one step per device tick. Fitting its sub-tick phases to the
+        // tick grid bows the speed past that rate, so the boundary moves until the wire keeps the strict cap.
+        const double steps_per_unit=static_cast<double>(static_cast<float>(3200/6.283185307179586));
+        const double ratio=1256.6370614359173,cruise=40'000/(ratio*steps_per_unit);
+        auto model=std::make_unique<rk_robot_runtime_blueprint>(blueprint);
+        model->joints[0].limit_flags|=RK_LIMIT_JERK;model->joints[0].max_velocity=cruise*(1+2e-8);
+        model->joints[0].max_acceleration=5;model->joints[0].max_jerk=6540;
+        const robotkit::DeviceActuator6 motor[]{ {0,ratio,0,steps_per_unit} };
+        const auto ramp_to=[&](double speed) {
+            const std::uint64_t durations[]{216'631,750'985'308,216'631,50'000'000};
+            const double acceleration=speed/((durations[0]+durations[1])*1e-9);
+            const double jerk=acceleration/(durations[0]*1e-9);
+            const double accelerations[]{0,acceleration,acceleration,0},jerks[]{jerk,0,-jerk,0};
+            std::vector<robotkit::TrajectorySegment> rows(4);
+            double position=0,velocity=0;std::uint64_t start=0;
+            for(unsigned i=0;i<4;++i) {
+                auto &row=rows[i];auto &c=row.coefficients[0].value;const double seconds=durations[i]*1e-9;
+                if(i==3)velocity=speed;
+                row.time_from_start_ns=start;row.duration_ns=durations[i];row.joint_count=1;row.degree=3;
+                c[0]=position;c[1]=velocity;c[2]=accelerations[i]/2;c[3]=jerks[i]/6;
+                position+=((c[3]*seconds+c[2])*seconds+c[1])*seconds;
+                velocity+=(jerks[i]*seconds/2+accelerations[i])*seconds;
+                start+=durations[i];
+            }
+            return robotkit::compile_device_segments6(rows,904,false,2'000'000'000,
+                clock,*model,1'000'000,40'000,5,2e-6,motor);
+        };
+        const auto cruising=ramp_to(cruise);
+        if(!cruising.ok)std::fprintf(stderr,"step-rate cruise fixture: %s\n",cruising.error.c_str());
+        assert(cruising.ok && cruising.worst_position_error<=2e-6);
+        assert(!ramp_to(cruise*(1+1e-5)).ok); // A source over the step rate is never refitted into it.
+    }
     // The same projection as endpoint feedback reconstructs Cartesian rows
     // from actual CoreXY motor coefficients, while preserving measured shafts.
     {

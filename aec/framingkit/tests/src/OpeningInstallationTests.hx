@@ -1,0 +1,54 @@
+import archkit.Plan;
+import framingkit.OpeningInstallation;
+import std.test.Expect;
+
+@:test function installationPartsFollowTheLinedOpening():Void {
+  final level = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
+  final ids:Map<String, Bool> = [];
+  var count = 0, brackets = 0;
+  for (w in level.walls) for (o in w.openings) {
+    final parts = OpeningInstallation.parts(w, o);
+    if (w.assembly.id != "c2") {
+      Expect.equal(parts.length, 0);
+      continue;
+    }
+    for (p in parts) {
+      Expect.that(!ids.exists(p.id) && p.volume() > 0);
+      ids.set(p.id, true);
+      count++;
+    }
+    final clips = parts.filter(p -> p.role == "bracket");
+    brackets += clips.length;
+    Expect.equal(clips.length, o.height == 2100 ? 8 : o.height == 600 ? 4 : 6);
+    final support = parts.find(p -> p.role == (o.kind == "door" ? "threshold-support" : "sill-support"))
+      ?? throw new Exception("Missing bearing strip");
+    Expect.equal(support.volume(), o.width * (o.kind == "door" ? 153.0 * 9 - 30 : 153.0 * 10));
+    Expect.equal(support.station, o.along - w.startTrim);
+    final tray = parts.find(p -> p.role == "drain-tray") ?? throw new Exception("Missing tray");
+    final datum = o.cutBase() - (o.kind == "door" ? 1 : 0);
+    if (o.kind == "door") {
+      final seal = parts.find(p -> p.role == "threshold-membrane") ?? throw new Exception("Missing membrane");
+      Expect.equal(seal.volume(), o.width * 153.0);
+      Expect.equal(tray.outline[7][0] - tray.outline[0][0], 30.0);
+    }
+    Expect.equal(tray.outline[0][1], datum);
+    Expect.equal(tray.outline[1][1], datum - 5);
+    Expect.equal(tray.outline[1][0], o.kind == "door" ? -25.0 : -40.0);
+    for (c in clips) {
+      Expect.equal(c.volume(), 40.0 * (4 * 21 + 2 * 6));
+      Expect.that(c.station > o.sill && c.station + c.length < o.sill + o.height);
+    }
+  }
+  Expect.equal(count, 137);
+  Expect.equal(brackets, 44);
+}
+
+@:test function installationIsOptionalAndRejectsImpossibleGeometry():Void {
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
+  final disabled = Plan.load(source.replace("bracketPitch = 600mm", "").replace("jointWidth = 6mm", "")).unwrap();
+  Expect.equal(OpeningInstallation.csv(disabled.building).trim().split("\n").length, 1);
+  Expect.that(Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
+  Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
+  final closer = Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
+  Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 142);
+}

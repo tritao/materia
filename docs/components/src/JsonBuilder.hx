@@ -1,4 +1,5 @@
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -23,7 +24,7 @@ class JsonBuilder {
   public static function optionalText(value:Null<String>):JsonValue
     return value == null ? JsonValue.Null : JsonValue.Text(value);
 
-  public static function texts(values:Array<String>):JsonValue
+  public static function texts(values:ReadonlyArray<String>):JsonValue
     return JsonValue.List([for (value in values) JsonValue.Text(value)]);
 
   public static function numbers(values:Array<Float>):JsonValue

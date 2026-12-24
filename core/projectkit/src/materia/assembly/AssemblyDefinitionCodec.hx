@@ -98,9 +98,8 @@ class AssemblyDefinitionCodec {
   }
 
   public static function validate(definition:AssemblyDefinition):Void {
-    switch tryValidate(definition) {
-      case Ok(_):
-      case Err(error): throw AssemblyDefinitionErrors.format(error);
+    if (tryValidate(definition) is Err(error)) {
+      throw AssemblyDefinitionErrors.format(error);
     }
   }
 
@@ -295,17 +294,15 @@ class AssemblyDefinitionCodec {
         && boundJoint.passive == true) throw 'Actuator "${actuator.id}" cannot drive passive joint "${actuator.joint}"';
       actuatorIds.set(actuator.id, true);
       var cylinder = actuator.cylinder;
-      if (cylinder != null) switch cylinder.control {
-        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, _):
-          var joint = movable.get(actuator.joint);
-          if (joint == null || joint.type
-            != AssemblyJointType.Prismatic) throw 'Hydraulic actuator "${actuator.id}" needs a prismatic joint';
-          if (joint.limits.lower == null || joint.limits.upper == null
-            || Math.abs(joint.limits.upper - joint.limits.lower - cylinder.stroke)
-            > 1e-6) throw 'Hydraulic actuator "${actuator.id}" stroke differs from its guide travel';
-          if (actuator.maxRate < Math.max(approachSpeed, Math.max(workingSpeed,
-            returnSpeed))) throw 'Hydraulic actuator "${actuator.id}" phase speed exceeds its rate ceiling';
-        case Pneumatic(_, _, _):
+      if (cylinder != null) if (cylinder.control is Hydraulic(approachSpeed, workingSpeed, returnSpeed, _)) {
+        var joint = movable.get(actuator.joint);
+        if (joint == null || joint.type
+          != AssemblyJointType.Prismatic) throw 'Hydraulic actuator "${actuator.id}" needs a prismatic joint';
+        if (joint.limits.lower == null || joint.limits.upper == null
+          || Math.abs(joint.limits.upper - joint.limits.lower - cylinder.stroke)
+          > 1e-6) throw 'Hydraulic actuator "${actuator.id}" stroke differs from its guide travel';
+        if (actuator.maxRate < Math.max(approachSpeed, Math.max(workingSpeed,
+          returnSpeed))) throw 'Hydraulic actuator "${actuator.id}" phase speed exceeds its rate ceiling';
       }
       if (actuator.processVelocity != null) {
         var process = actuator.processVelocity;
@@ -462,9 +459,8 @@ class AssemblyDefinitionCodec {
 
   public static function tryValidateState(definition:AssemblyDefinition,
       state:AssemblyStateRecord):Result<AssemblyStateRecord, AssemblyDefinitionError> {
-    switch tryValidate(definition) {
-      case Ok(_):
-      case Err(error): return Err(error);
+    if (tryValidate(definition) is Err(error)) {
+      return Err(error);
     }
     if (state != null && !supportedVersion(state.schemaVersion))
       return Err(UnsupportedVersion(state.schemaVersion, VERSION));
@@ -478,9 +474,8 @@ class AssemblyDefinitionCodec {
   }
 
   public static function validateState(definition:AssemblyDefinition, state:AssemblyStateRecord):Void {
-    switch tryValidateState(definition, state) {
-      case Ok(_):
-      case Err(error): throw AssemblyDefinitionErrors.format(error);
+    if (tryValidateState(definition, state) is Err(error)) {
+      throw AssemblyDefinitionErrors.format(error);
     }
   }
 
@@ -499,9 +494,8 @@ class AssemblyDefinitionCodec {
 
   public static function validateStateForValidatedDefinition(definition:AssemblyDefinition,
       state:AssemblyStateRecord):Void {
-    switch tryValidateStateForValidatedDefinition(definition, state) {
-      case Ok(_):
-      case Err(error): throw AssemblyDefinitionErrors.format(error);
+    if (tryValidateStateForValidatedDefinition(definition, state) is Err(error)) {
+      throw AssemblyDefinitionErrors.format(error);
     }
   }
 

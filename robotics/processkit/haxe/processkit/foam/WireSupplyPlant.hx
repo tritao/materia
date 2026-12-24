@@ -1,9 +1,9 @@
 package processkit.foam;
 
-private typedef FoamContact = {
-  final model:WireFoamThermalModel;
-  final wireLength:Float;
-  final contactLength:Float;
+private struct FoamContact {
+  public final model:WireFoamThermalModel;
+  public final wireLength:Float;
+  public final contactLength:Float;
 }
 
 /** Simulation truth for parallel resistance wires on an open-loop transformer.
@@ -102,7 +102,7 @@ class WireSupplyPlant {
       throw "Foam contact needs its transfer model and physical lengths";
     if (cuttingLoads[index] != 0)
       throw "Measured cutting loads and a foam transfer boundary cannot be counted together";
-    foamContacts[index] = {model: model, wireLength: wireLength, contactLength: contactLength};
+    foamContacts[index] = new FoamContact(model:, wireLength:, contactLength:);
   }
 
   public function clearFoamContact(index:Int):Void {

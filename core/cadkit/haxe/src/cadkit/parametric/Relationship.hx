@@ -7,8 +7,8 @@ class Relationship implements Observable {
   public final document:Document;
   public final id:RelationshipId;
   public final typeName:String;
-  public var source(default, null):ElementReference;
-  public var target(default, null):ElementReference;
+  public private(set) var source:ElementReference;
+  public private(set) var target:ElementReference;
 
   private var propertyValues:Map<String, TypedProperty>;
 

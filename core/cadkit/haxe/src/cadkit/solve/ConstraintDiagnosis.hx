@@ -144,7 +144,7 @@ private typedef SparseFactor = {
   var dropped:Array<Bool>;
   var nearDegenerate:Bool;
   /** The equilibrated rows, in their original order. */
-  var rows:Array<{index:Array<Int>, value:Array<Float>}>;
+  var rows:Array<SparseRow>;
   /** L of the kept rows' Gram matrix, by factored position (dropped rows are identity rows). */
   var envelope:Array<Array<Float>>;
   var first:Array<Int>;
@@ -216,7 +216,7 @@ class ConstraintDiagnosis {
 		With a smaller t the sparse path can only prove clear independence
 		(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR.
 	*/
-  public static function diagnoseSparse(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int,
+  public static function diagnoseSparse(rows:Array<SparseRow>, variables:Int,
       owners:Array<String>,
       residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>,
       ?structure:RowStructure):DiagnosisReport {
@@ -241,7 +241,7 @@ class ConstraintDiagnosis {
     for (component in sparseComponents(rows, owners, variables)) {
       var colMap = new Map<Int, Int>();
       for (i in 0...component.columns.length) colMap.set(component.columns[i], i);
-      var localRows:Array<{index:Array<Int>, value:Array<Float>}> = [];
+      var localRows:Array<SparseRow> = [];
       for (rowId in component.rows) {
         var src = rows[rowId];
         var idx:Array<Int> = [], val:Array<Float> = [];
@@ -253,7 +253,7 @@ class ConstraintDiagnosis {
               val.push(src.value[e]);
             }
           }
-        localRows.push({index: idx, value: val});
+        localRows.push(new SparseRow(index: idx, value: val));
       }
       var result = sparseGivensFactor(localRows, component.rows, component.columns.length, tolerance);
       rank += result.rank;
@@ -271,7 +271,7 @@ class ConstraintDiagnosis {
   }
 
   /** Rows joined through shared nonzero variables and shared owners; untouched columns are omitted. */
-  static function sparseComponents(rows:Array<{index:Array<Int>, value:Array<Float>}>, owners:Array<String>,
+  static function sparseComponents(rows:Array<SparseRow>, owners:Array<String>,
       variables:Int):Array<{
         rows:Array<Int>,
         columns:Array<Int>
@@ -313,7 +313,7 @@ class ConstraintDiagnosis {
 		in RCM row order. Processes variables in ascending order of their first RCM
 		constraint so banded graphs keep a narrow active front.
 	*/
-  static function sparseGivensFactor(source:Array<{index:Array<Int>, value:Array<Float>}>, rowIds:Array<Int>,
+  static function sparseGivensFactor(source:Array<SparseRow>, rowIds:Array<Int>,
       variableCount:Int, tolerance:Float):{
         rank:Int,
         circuits:Array<Array<Int>>,
@@ -559,7 +559,7 @@ class ConstraintDiagnosis {
 		fundamental circuit (the row and the kept rows its coefficients reach)
 		and which rows were dropped; null when a pivot is ambiguous.
 	*/
-  static function sparseFactor(source:Array<{index:Array<Int>, value:Array<Float>}>, tolerance:Float,
+  static function sparseFactor(source:Array<SparseRow>, tolerance:Float,
       ?structure:RowStructure):Null<SparseFactor> {
     // Dependent at or below t², independent above `AMBIGUOUS_BAND` t² (a Gram pivot carries rounding of order
     // ε·κ², so a dependent row's can land just above t²; between the two the dense QR decides); near-degenerate
@@ -666,7 +666,7 @@ class ConstraintDiagnosis {
 		entry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in
 		O(rows · envelope width²): the cost of the factor, not of a solve per variable.
 	*/
-  public static function freedom(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int,
+  public static function freedom(rows:Array<SparseRow>, variables:Int,
       ?rankTolerance:Float,
       ?structure:RowStructure):Array<Float> {
     var tolerance = rankTolerance == null ? DEFAULT_RANK_TOLERANCE : rankTolerance;
@@ -759,7 +759,7 @@ class ConstraintDiagnosis {
   public static inline var FREE_TOLERANCE:Float = 1e-6;
 
   /** `freedom` by modified Gram-Schmidt over dense rows, when the sparse factor cannot decide a pivot. */
-  static function denseFreedom(source:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int,
+  static function denseFreedom(source:Array<SparseRow>, variables:Int,
       tolerance:Float):Array<Float> {
     var rows = equilibrate(source).rows;
     var basis:Array<Array<Float>> = [];
@@ -788,11 +788,11 @@ class ConstraintDiagnosis {
 		The rows equilibrated as `factor` does (rows, columns, rows), so a variable in small units is not a
 		dependency; `scale` is each row's norm before the last normalization (0 for an empty row).
 	*/
-  static function equilibrate(source:Array<{index:Array<Int>, value:Array<Float>}>):{
-    rows:Array<{index:Array<Int>, value:Array<Float>}>,
+  static function equilibrate(source:Array<SparseRow>):{
+    rows:Array<SparseRow>,
     scale:Array<Float>
   } {
-    var rows = [for (row in source) {index: row.index, value: row.value.copy()}];
+    var rows = [for (row in source) new SparseRow(index: row.index, value: row.value.copy())];
     normalizeRows(rows);
     var columnNorm = new Map<Int, Float>();
     for (row in rows)
@@ -809,7 +809,7 @@ class ConstraintDiagnosis {
   }
 
   /** Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee. */
-  public static function rowGraph(rows:Array<{index:Array<Int>, value:Array<Float>}>):RowStructure {
+  public static function rowGraph(rows:Array<SparseRow>):RowStructure {
     var rowsOf = new Map<Int, Array<Int>>();
     for (row in 0...rows.length)
       for (variable in rows[row].index) {
@@ -829,7 +829,7 @@ class ConstraintDiagnosis {
   }
 
   /** Scales each row to unit norm in place; returns the norms before scaling (0 for an empty row, left as is). */
-  static function normalizeRows(rows:Array<{index:Array<Int>, value:Array<Float>}>):Array<Float> {
+  static function normalizeRows(rows:Array<SparseRow>):Array<Float> {
     return [for (row in rows) {
       var sum = 0.0;
       for (value in row.value) sum += value * value;
@@ -839,7 +839,7 @@ class ConstraintDiagnosis {
     }];
   }
 
-  static function dot(a:{index:Array<Int>, value:Array<Float>}, b:{index:Array<Int>, value:Array<Float>}):Float {
+  static function dot(a:SparseRow, b:SparseRow):Float {
     var sum = 0.0;
     for (i in 0...a.index.length)
       for (j in 0...b.index.length)
@@ -848,7 +848,7 @@ class ConstraintDiagnosis {
   }
 
   /** Subsystems as `components` finds them (shared nonzero variable or owner), from sparse rows. */
-  static function sparseSubsystems(rows:Array<{index:Array<Int>, value:Array<Float>}>, owners:Array<String>,
+  static function sparseSubsystems(rows:Array<SparseRow>, owners:Array<String>,
       variables:Int,
       dropped:Array<Bool>):Array<DiagnosisSubsystem> {
     var m = rows.length, parent = [for (i in 0...m) i];

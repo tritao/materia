@@ -1,5 +1,7 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -7,13 +9,11 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /**
  * ISO 8734 type A dowel pin: hardened steel, diameter tolerance m6, driven into holes reamed H7 (a light press fit) in both
@@ -114,8 +114,8 @@ class DowelPin extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.named(Part.cylinderSpan(spec.diameter / 2, 0, length), "pin");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(spec.diameter / 2, 0, length), "Pin");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

@@ -14,10 +14,12 @@ import std.json.JsonValue;
 private class Call {
   public final id:Int;
   public final complete:Null<JsonValue>->Void;
+  public final refused:Null<String->Void>;
   public var deadline = 0.0;
-  public function new(id:Int, complete:Null<JsonValue>->Void) {
+  public function new(id:Int, complete:Null<JsonValue>->Void, refused:Null<String->Void>) {
     this.id = id;
     this.complete = complete;
+    this.refused = refused;
   }
 }
 
@@ -27,6 +29,10 @@ private class Call {
  * their state and then pushes `notify_status_update` with the fields that changed, each of which is merged into the state
  * kept here, so a twin is told the moment the machine reports instead of when it next asks. A handshake or a call that is
  * not answered within `timeout` seconds, a malformed frame or a close from the server is the socket's `fault`, and ends it.
+ *
+ * Klippy can go away and come back behind an open socket (a firmware restart does both), and Moonraker forgets the
+ * subscription when it does. The socket subscribes again when Klippy is ready; `klippyProblem` says why there is no live
+ * state until then. A call that the server refuses is told to its caller and does not end the socket.
  */
 class MoonrakerSocket implements std.Disposable {
   final transport:OwnedTransportHandle;
@@ -35,14 +41,16 @@ class MoonrakerSocket implements std.Disposable {
   public final host:String;
   public final port:Int;
   public final timeout:Float;
-  public var fault(default, null):Null<String> = null;
+  public private(set) var fault:Null<String> = null;
   /** Called with the machine's state each time the subscription answers or pushes an update. */
   public var onUpdate:Null<MoonrakerStatus->Void> = null;
   /** The latest state, once the subscription has answered. */
-  public var status(default, null):Null<MoonrakerStatus> = null;
+  public private(set) var status:Null<MoonrakerStatus> = null;
+  /** Why Klipper is not reporting its state, when the socket is open and it is not; null while it does. */
+  public private(set) var klippyProblem:Null<String> = null;
   /** How many updates have arrived (the answer to the subscription counts), and the clock of the latest. */
-  public var updates(default, null) = 0;
-  public var updatedAt(default, null) = Math.NEGATIVE_INFINITY;
+  public private(set) var updates = 0;
+  public private(set) var updatedAt = Math.NEGATIVE_INFINITY;
   final waiting:Array<{method:String, params:JsonValue, call:Call}> = [];
   final calls = new Map<Int, Call>();
   final merged = new Map<String, Map<String, JsonValue>>();
@@ -73,23 +81,35 @@ class MoonrakerSocket implements std.Disposable {
 
   public function isOpen():Bool return open && fault == null;
 
+  /** Whether the server has answered the subscription, with the machine's state or with why there is none. */
+  public function answered():Bool return isOpen() && (status != null || klippyProblem != null);
+
   /** Asks for the objects `MoonrakerStatus` reads once the socket is open; updates follow on their own. */
   public function subscribe():Void {
     if (subscribed) return;
     subscribed = true;
+    requestStatus();
+  }
+
+  function requestStatus():Void {
     call("printer.objects.subscribe",
       Object(JsonObject.of([new JsonField("objects", Object(MoonrakerStatus.subscription()))])), result -> {
         var obj = result == null ? null : result.asObject();
+        merged.clear();
         merge(obj == null ? null : obj.field("status"));
+        klippyProblem = null;
         announce();
-      });
+      }, why -> klippyProblem = 'Klipper is not available: $why');
   }
 
-  /** Calls a JSON-RPC method (sent when the socket opens, if it has not yet). */
-  public function call(method:String, params:JsonValue, complete:Null<JsonValue>->Void):Void {
+  /**
+   * Calls a JSON-RPC method (sent when the socket opens, if it has not yet). `refused` is told why when the server
+   * answers with an error.
+   */
+  public function call(method:String, params:JsonValue, complete:Null<JsonValue>->Void, ?refused:String->Void):Void {
     if (closed || fault != null) throw "Moonraker socket is disconnected";
     if (waiting.length + outstanding >= 64) throw "Moonraker call queue exceeded";
-    waiting.push({method: method, params: params, call: new Call(nextId++, complete)});
+    waiting.push({method: method, params: params, call: new Call(nextId++, complete, refused)});
   }
 
   public function close():Void {
@@ -159,14 +179,25 @@ class MoonrakerSocket implements std.Disposable {
       calls.remove(id);
       outstanding--;
       var problem = body.object("error");
-      if (problem != null) throw 'Moonraker error: ${problem.string("message")}';
-      pending.complete(body.field("result"));
-    } else if (body.string("method") == "notify_status_update") {
-      var params = body.array("params");
-      if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
-      merge(params[0]);
-      updatedAt = now;
-      announce();
+      if (problem != null) {
+        var why = problem.string("message"), refused = pending.refused;
+        if (refused != null) refused(why == null ? "no reason given" : why);
+      } else pending.complete(body.field("result"));
+    } else switch body.string("method") {
+      case "notify_status_update":
+        var params = body.array("params");
+        if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
+        merge(params[0]);
+        updatedAt = now;
+        announce();
+      case "notify_klippy_ready":
+        if (subscribed) requestStatus();
+        else klippyProblem = null;
+      case "notify_klippy_shutdown":
+        klippyProblem = "Klipper has shut down";
+      case "notify_klippy_disconnected":
+        klippyProblem = "Klipper is not running";
+      case _:
     }
   }
 

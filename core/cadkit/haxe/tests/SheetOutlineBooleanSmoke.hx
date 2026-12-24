@@ -3,9 +3,9 @@ import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Exact cut boundaries cover holes, open notches, circular intersections and refused disconnection. */
@@ -85,7 +85,7 @@ class SheetOutlineBooleanSmoke {
     try {
       OutlineBoolean.subtract(source, box(9, -1, 2, 12), "split");
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) disconnected = diagnosis.code == "sheet.cut-disconnected";
     }
     check(disconnected, "cut splitting a wall has a named diagnosis");
@@ -93,7 +93,7 @@ class SheetOutlineBooleanSmoke {
     try {
       OutlineBoolean.subtract(source, box(-1, -1, 22, 12), "all");
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) empty = diagnosis.code == "sheet.cut-empty";
     }
     check(empty, "cut consuming a wall has a named diagnosis");

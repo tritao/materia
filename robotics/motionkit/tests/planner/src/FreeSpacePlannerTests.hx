@@ -14,6 +14,7 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.CollisionPlannerSpace;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.StructuredJointPathPlanner;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
@@ -247,9 +248,8 @@ class FreeSpacePlannerTests {
     var scene = maze();
     var start = [-0.8, 0.6], goal = [0.8, 0.5];
     var speed = [0.5, 0.5];
-    var timing = new motionkit.robot.JointPathTiming([for (v in speed) {
-      velocity: v, acceleration: 2.0, jerk: 20.0
-    }]);
+    var timing = new motionkit.robot
+      .JointPathTiming([for (v in speed) new JointMotionRates(velocity: v, acceleration: 2.0, jerk: 20.0)]);
     check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
       "handling certificate fixture has clear endpoints");
     var blocked = timing.trajectory([start, goal]);
@@ -330,9 +330,8 @@ class FreeSpacePlannerTests {
   }
 
   static function testTimingCache():Void {
-    var rates = [for (_ in 0...2) {
-      velocity: 0.7, acceleration: 1.5, jerk: 5.0
-    }];
+    var rates = [for (_ in 0...2) new motionkit.robot.JointMotionPolicy.JointMotionRates(velocity: 0.7,
+      acceleration: 1.5, jerk: 5.0)];
     var timing = new motionkit.robot.JointPathTiming(rates);
     var path = [[0.0, 0.0], [0.2, 0.3], [0.2, 0.3], [-0.3, 0.8], [0.0, 0.0]];
     var original = timing.trajectory(path), expected = original.durationSeconds();
@@ -343,9 +342,8 @@ class FreeSpacePlannerTests {
     var lower = timing.lowerBound(path[0], path[1]);
     check(timing.lowerBound(path[0], path[1]) == lower && timing.lowerBoundCacheHits > 0,
       "repeated lower bounds are cached");
-    var slower = new motionkit.robot.JointPathTiming([for (_ in 0...2) {
-      velocity: 0.1, acceleration: 0.2, jerk: 0.5
-    }]);
+    var slower = new motionkit.robot
+      .JointPathTiming([for (_ in 0...2) new JointMotionRates(velocity: 0.1, acceleration: 0.2, jerk: 0.5)]);
     check(slower.duration(path) > expected, "timing caches do not cross rate configurations");
   }
 
@@ -460,9 +458,8 @@ class FreeSpacePlannerTests {
     for (k in 1...path.length) edges = edges.concat(path[k - 1]).concat(path[k]);
     for (clear in scene.space.edgesClear(edges, path.length - 1)) check(clear,
       "the gap path's straight edges are clear");
-    var rates = [for (_ in 0...2) {
-      velocity: 0.5, acceleration: 2.0, jerk: 20.0
-    }];
+    var rates = [for (_ in 0...2) new motionkit.robot.JointMotionPolicy.JointMotionRates(velocity: 0.5,
+      acceleration: 2.0, jerk: 20.0)];
     var timing = new motionkit.robot.JointPathTiming(rates);
     var stopped = timing.trajectory(path), blended = timing.blended(path, scene.space);
     check(blended.durationSeconds() < stopped.durationSeconds() - 0.1,
@@ -550,7 +547,8 @@ class FreeSpacePlannerTests {
       var planner = new RrtConnect(scene.space, seed);
       planner.step = 0.2;
       var plan = planner.plan([-0.8, 0.6], [0.8, 0.5]);
-      return plan.found() ? [for (q in (cast plan.waypoints:Array<Array<Float>>)) q.join(",")].join(";") : "none";
+      var waypoints = plan.waypoints;
+      return waypoints == null ? "none" : [for (q in waypoints) q.join(",")].join(";");
     }
     var first = path(5), again = path(5), other = path(6);
     check(first != "none" && first == again, "the same seed plans the same path");

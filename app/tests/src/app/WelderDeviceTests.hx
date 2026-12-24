@@ -24,7 +24,7 @@ class WelderDeviceTests {
     var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
       var manifest = std.fs.Files.canonical(root
-        + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
+        + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       if (onlyShutdown == null) runMission(root, true, null, generated);
       for (mode in ["stop",
@@ -44,7 +44,7 @@ class WelderDeviceTests {
     // Establish the live connection only after the static artifact is available.
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var native = Runtime.start();
     var listener = TransportInterop.listen(36278);
@@ -126,13 +126,14 @@ class WelderDeviceTests {
       ?hardware:FakeModbusOwner):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
     var generated = prepared == null ? MateriaProjectRunner.loadProject(manifest) : prepared;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
-    var simulation = new ApplicationSimulation(new RobotWorld());
-    simulation.virtualWelder = virtualDevice;
-    simulation.welderSupplyFactory = factory;
+    var simulation = new ApplicationSimulation(new RobotWorld()) {
+      virtualWelder = virtualDevice,
+      welderSupplyFactory = factory
+    };
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     var failure:Null<String> = null;
     try {

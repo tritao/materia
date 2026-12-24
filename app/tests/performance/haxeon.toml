@@ -1,6 +1,6 @@
 version = 1
 entry = "tests.HeadlessEditorProfile"
-sourceRoots = ["src", "../src", "../inspector-resize", "../reference-arms"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -8,3 +8,4 @@ name = "editor-performance"
 
 [dependencies]
 app = { workspace = true }
+app-tests = { path = ".." }

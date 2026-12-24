@@ -48,9 +48,9 @@ interface MissionBendingAdapter {
  */
 class MissionBending {
   /** Latest physical bend operation, retained for measured process diagnostics. */
-  public var lastBend(default, null):Null<BendOperation> = null;
+  public private(set) var lastBend:Null<BendOperation> = null;
   /** Latest physical regrip operation, retained for release ownership checks. */
-  public var lastRegrip(default, null):Null<Regrip> = null;
+  public private(set) var lastRegrip:Null<Regrip> = null;
   final host:MissionBendingHost;
   final adapter:Null<MissionBendingAdapter>;
 
@@ -100,19 +100,15 @@ class MissionBending {
     var regrip = lastRegrip;
     if (activeStep.kind == "regrip" && regrip != null && regrip.placingStock()) {
       var channel = host.handling.channelFor(activeStep);
-      switch host.robot.runtime.channelValue(channel) {
-        case Digital(false):
-          return channel;
-        case _:
+      if (host.robot.runtime.channelValue(channel) is Digital(false)) {
+        return channel;
       }
     }
     var bend = lastBend;
     if (activeStep.kind == "bend" && bend != null && bend.bendRunner().regripping()) {
       var channel = host.handling.channelFor(activeStep);
-      switch host.robot.runtime.channelValue(channel) {
-        case Digital(false):
-          return channel;
-        case _:
+      if (host.robot.runtime.channelValue(channel) is Digital(false)) {
+        return channel;
       }
     }
     return null;

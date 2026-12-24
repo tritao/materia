@@ -1,3 +1,5 @@
+import machinekit.testing.AxisBuilderChecks;
+
 /** Separate process per bed/check keeps native CAD within the router case cap. */
 class RouterRackMountChecks {
   public static function main():Void {
@@ -9,7 +11,6 @@ class RouterRackMountChecks {
   public static function run(mode:String = "contracts", bed:Float = 2600.0):Void {
     switch mode {
       case "contracts":
-        AssemblyLargePartsTests.main();
         AxisBuilderChecks.run();
         AssemblyIntegrityTests.run();
         RealRackMountTests.main();

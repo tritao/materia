@@ -43,8 +43,8 @@ typedef RibbonTab = {
 class RibbonModel implements Observable {
   public static inline var STATE_KEY:String = "ribbon";
 
-  public var activeTabId(default, null):String = "";
-  public var collapsed(default, null):Bool = false;
+  public private(set) var activeTabId:String = "";
+  public private(set) var collapsed:Bool = false;
   @:unobservable public var onPersist:Null<Void->Void> = null;
 
   public function new() {}
@@ -97,7 +97,7 @@ class RibbonModel implements Observable {
  * Tabs sit inline inside the main File bar (2 bars total, 1 bar when collapsed).
  */
 class RibbonBar {
-  /** Inline ribbon tab buttons for the main header bar. */
+  /** Inline ribbon tab buttons for the main header bar, on further rows where one is too narrow for them. */
   public static function tabsView(model:RibbonModel,
       tabs:Array<RibbonTab>,
       invalidate:Void->Void):View {
@@ -115,10 +115,13 @@ class RibbonBar {
       }, null, ButtonVariant.Navigation, selected, [app.EditorStyles.ToolbarButton], null, null, null, null, null, null,
         null, selected ? "Click to collapse ribbon" : "Show " + tab.label + " tools")));
     }
-    var rowStyle = new LayoutStyle();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 2.0;
+    var rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 2.0
+    };
     return new Row(items, rowStyle);
   }
 
@@ -141,20 +144,19 @@ class RibbonBar {
       tokens:ThemeTokens,
       invalidate:Void->Void):View {
     var activeTab = model.resolveTab(tabs);
-    var toolBarStyle = new LayoutStyle();
-    toolBarStyle.width = LayoutAxis.grow();
-    toolBarStyle.height = LayoutAxis.fit();
-    toolBarStyle.direction = LayoutDirection.LeftToRight;
-    toolBarStyle.wrapMode = LayoutWrapMode.Wrap;
-    toolBarStyle.childAlignY = LayoutAlignmentY.Center;
-    toolBarStyle.childGap = 2.0;
-    toolBarStyle.rowGap = 4.0;
-    toolBarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
-    toolBarStyle.background = tokens.surfaceRaised;
+    var toolBarStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 2.0,
+      rowGap = 4.0,
+      padding = new Insets(6.0, 4.0, 6.0, 4.0),
+      background = tokens.surfaceRaised
+    };
 
-    var toolBtnStyle = new LayoutStyle();
-    toolBtnStyle.padding = new Insets(5.0, 4.0, 5.0, 4.0);
-    toolBtnStyle.childGap = 4.0;
+    var toolBtnStyle = new LayoutStyle {padding = new Insets(5.0, 4.0, 5.0, 4.0), childGap = 4.0};
 
     var toolItems:Array<Keyed> = [];
     for (gi in 0...activeTab.groups.length) {

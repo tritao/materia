@@ -2,28 +2,40 @@ package app.editor;
 
 import std.Observable;
 
+import app.EditorPerspectiveViewport;
 import app.MachineControlModel;
+import app.MachineControlModel.MachineControlAxis;
 import app.Main.ReferenceEditorApp;
 import app.ProjectJointEdit;
+import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Length;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Checkbox;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.presentation.AssemblyPresentation.SectionPlane;
+import nativekit.sim.SimSession;
+import spatialkit.Metres;
+import spatialkit.Radians;
 
 /** Manual travel testing in design mode, independent of the selected component. */
-@:access(app.Main.ReferenceEditorApp) class MachineControlPanel implements Observable {
+@:access(app.Main
+  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class MachineControlPanel implements Observable {
   var drafts:Map<String, String> = [];
   /** Axes with detents that the user has set to turn freely instead of clicking into their positions. */
   var freeAxes:Map<String, Bool> = [];
@@ -34,6 +46,13 @@ import haxeon.ui.widgets.text.TextField;
   var editAxis:Null<String>;
   var editOwner:Null<ReferenceEditorApp>;
   var pointer:Null<{id:Int, x:Float, y:Float}>;
+  /** Set while the edit in progress is a held key's, which letting go of the key commits. */
+  @:unobservable var keyHeld = false;
+  /** What each simulated axis reads now, by joint ID, as shown; empty while nothing is simulated. */
+  var live:Map<String, String> = [];
+  /** The simulation the live readouts follow, and each axis's design position when it was built, in display units. */
+  @:unobservable var liveSession:Null<SimSession>;
+  @:unobservable var livePlacements:Map<String, Float> = [];
   public function new() {}
   public function dragging():Bool return edit != null;
   public function commitGesture():Void finishGesture(true);
@@ -44,6 +63,7 @@ import haxeon.ui.widgets.text.TextField;
     editAxis = null;
     editOwner = null;
     pointer = null;
+    keyHeld = false;
     if (current == null) return;
     if (commit) current.commit();
     else current.cancel();
@@ -61,6 +81,53 @@ import haxeon.ui.widgets.text.TextField;
     var scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
     return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
   }
+
+  /** A linear joint's name, scoped as `rotaryTitle` scopes one: "gantry/x-slide" is "gantry · X slide". */
+  static function linearTitle(id:String):String {
+    var path = id.split("/"), leaf = path.pop();
+    if (leaf == null || leaf == "") return id;
+    var name = leaf.replace("-", " ").replace("_", " ");
+    var title = name.substr(0, 1).toUpperCase() + name.substr(1);
+    return path.length == 0 ? title : path.join(" / ") + " · " + title;
+  }
+
+  static function axisTitle(axis:MachineControlAxis):String
+    return axis.unit == "deg" ? rotaryTitle(axis.id) : linearTitle(axis.id);
+
+  static function explained(anchor:View, text:String):View
+    return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
+
+  /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
+  static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
+    if (viewport.presentation == null) throw "Section view needs an open assembly";
+    var before = viewport.camera.state();
+    viewport.onSectionEdit = planes -> showSection(viewport, planes, before);
+    viewport.inspectObject(id);
+  }
+
+  static function flipSection(viewport:EditorPerspectiveViewport):Void {
+    viewport.onSectionEdit = planes -> showSection(viewport, planes);
+    viewport.flipSection();
+  }
+
+  static function showSection(viewport:EditorPerspectiveViewport, planes:Array<SectionPlane>,
+      ?camera:Array<Float>):Void {
+    // Ends an offset edit's preview and drops the evaluated frame, so the next one takes the new section.
+    viewport.cancelPresentationOffsetEdit();
+    var controller = viewport.presentation;
+    if (controller != null) controller.showInspection(planes, camera);
+    viewport.preparePresentationFrame();
+  }
+
+  /** Returns to the view and camera from before the inspection. */
+  static function closeSection(viewport:EditorPerspectiveViewport):Void {
+    viewport.cancelPresentationOffsetEdit();
+    var controller = viewport.presentation;
+    var camera = controller == null ? null : controller.closeInspection();
+    if (camera != null) viewport.camera.restore(camera);
+    viewport.preparePresentationFrame();
+  }
+
   static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
 
   /** Whether a typed entry names a position other than `shown`; text that does not parse counts as different. */
@@ -84,6 +151,69 @@ import haxeon.ui.widgets.text.TextField;
     if (app.simulation.isActive() || app.session.scriptOwnership != null || app.documents.blocked()) cancelGesture();
   }
 
+  /**
+   * Reads the simulated axes, once per frame and before the build. A robot counts its joints from where the assembly
+   * stood when the simulation was built, so that position is kept: an undo can still move the design meanwhile. The
+   * robots are only read while `shown`, and keep their last readouts while a stop is releasing them.
+   */
+  public function updateLive(app:ReferenceEditorApp, shown:Bool):Void {
+    var simulation = app.simulation, running = simulation.activeSession();
+    if (running == null) {
+      liveSession = null;
+      if (live.keys().hasNext()) live = [];
+      return;
+    }
+    if (running != liveSession) {
+      liveSession = running;
+      livePlacements = [];
+      for (axis in MachineControlModel.axes(app.session)) livePlacements.set(axis.id, axis.value);
+    }
+    if (!shown || app.simulationStop != null) return;
+    var next:Map<String, String> = [], changed = false;
+    for (axis in MachineControlModel.axes(app.session)) {
+      var travel = simulatedTravel(simulation, axis.id), placement = livePlacements.get(axis.id);
+      if (travel == null || placement == null) continue;
+      var value = placement + (axis.unit == "mm" ? Metres.of(travel).toMillimetres().value
+        : Radians.of(travel).toDegrees().value);
+      var text = liveText(axis, value);
+      next.set(axis.id, text);
+      if (live.get(axis.id) != text) changed = true;
+    }
+    for (id in live.keys()) if (!next.exists(id)) changed = true;
+    if (changed) live = next;
+  }
+
+  /** How far a joint of the simulated assembly has moved since the simulation was built, in metres or radians. */
+  static function simulatedTravel(simulation:app.ApplicationSimulation, joint:String):Null<Float> {
+    for (id in simulation.simulatedRobotIds()) {
+      // Robots set up in the scene can have joints of the same name; the machine's axes are the assembly's.
+      if (!id.startsWith("assembly:")) continue;
+      var robot = simulation.world.robot(id);
+      if (robot == null) continue;
+      var index = robot.description().joints.indexOf(joint);
+      if (index < 0) continue;
+      var positions = robot.snapshot().positions;
+      if (index < positions.length) return positions.get(index);
+    }
+    return null;
+  }
+
+  /** A measured position. Two decimals: a third would only show the servo's noise. */
+  static function liveText(axis:MachineControlAxis, value:Float):String {
+    var rounded = Math.fround(value * 100) / 100;
+    if (MachineControlModel.wrapsAngle(axis)) rounded = Math.fround(MachineControlModel.wrapDegrees(rounded) * 100)
+      / 100;
+    return number(rounded) + (axis.unit == "deg" ? "°" : " " + axis.unit);
+  }
+
+  /** An axis's live readout. It alone is built again as the simulation steps, not the whole panel. */
+  function liveReadout(app:ReferenceEditorApp, id:String):View
+    return new ReadScope("live-" + id, _ -> {
+      var tokens = app.appearance.theme.tokens, reading = live.get(id);
+      return new Text(reading == null ? "Live · not simulated" : "Live · " + reading, null,
+        reading == null ? tokens.textSecondary : tokens.accent);
+    });
+
   public function build(app:ReferenceEditorApp, context:BuildContext):View {
     _ = app.session.projectAssemblyDefinition;
     _ = app.session.liveAssemblyState;
@@ -93,10 +223,13 @@ import haxeon.ui.widgets.text.TextField;
     var owned = app.session.scriptOwnership != null;
     var blocked = app.documents.blocked();
     var editable = !active && !owned && !blocked;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 8;
-    style.padding = new Insets(12, 12, 12, 12);
+    var tokens = app.appearance.theme.tokens;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
+    // Secondary text under a control: what it accepts, or how to use it.
+    function caption(text:String):Text
+      return new Text(text, null, tokens.textSecondary,
+        TextStyleOverride.combine(TextStyleOverride.text(Length.px(11)),
+        TextStyleOverride.paragraph(TextWrap.WordCharacter)));
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MACHINE CONTROL"))];
     var guardPanel = active
       ? EnclosureGuardPanel.build(app.simulation, context) : EnclosureGuardPanel.preview(app.session, editable, (id,
@@ -133,18 +266,21 @@ import haxeon.ui.widgets.text.TextField;
           app.simulation.stop();
           cup.inspectCup(name);
           if (viewport != null && viewport.sectionActive()) {
-            viewport.clearSection();
+            closeSection(viewport);
             viewport.fitAll();
           }
           app.invalidateView();
         }, safe && (name != "finished" || cup.cutCompleted));
-        views.push(new Keyed(name, button));
+        views.push(new Keyed(name, explained(button, !safe ? "Available before the cut starts and after it completes."
+          : name == "finished" && !cup.cutCompleted ? "Available once the cut is complete."
+          : "Pauses the simulation to show the " + name + " cup.")));
       }
       rows.push(new Keyed("cup-views", new Row(views, ReferenceEditorApp.actionRowStyle())));
+      rows.push(new Keyed("cup-views-hint", caption("Showing a stage or its section pauses the simulation.")));
       var resume = new Button("Continue sequence", null, () -> {
         cup.inspectCup("sequence");
         if (viewport != null && viewport.sectionActive()) {
-          viewport.clearSection();
+          closeSection(viewport);
           viewport.fitAll();
         }
         app.simulation.start();
@@ -153,7 +289,7 @@ import haxeon.ui.widgets.text.TextField;
       var section = new Button("Clamped section", null, () -> {
         app.simulation.stop();
         cup.inspectCup("clamped");
-        if (viewport != null) viewport.inspectObject("project:" + cupId);
+        if (viewport != null) inspectSection(viewport, "project:" + cupId);
         app.invalidateView();
       }, safe);
       rows.push(new Keyed("cup-actions",
@@ -165,11 +301,11 @@ import haxeon.ui.widgets.text.TextField;
     }
     if (viewport != null && viewport.sectionActive()) {
       var close = new Button("Close section", null, () -> {
-        viewport.clearSection();
+        closeSection(viewport);
         app.invalidateView();
       });
       var flip = new Button("Flip side", null, () -> {
-        viewport.flipSection();
+        flipSection(viewport);
         app.invalidateView();
       });
       rows.push(new Keyed("section",
@@ -177,14 +313,20 @@ import haxeon.ui.widgets.text.TextField;
         ReferenceEditorApp.actionRowStyle())));
     }
     if (axes.length == 0) rows.push(new Keyed("empty",
-      new Text("Open a machine assembly with movable joints to test its travel.")));
+      new Text("Open a machine assembly with movable joints to test its travel.", null, tokens.textSecondary,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     else {
+      if (active) rows.push(new Keyed("lock", HierarchyPanel.simulationLockHint(app, context)));
       rows.push(new Keyed("hint",
-        new Text(editable
-        ? "Move axes to check travel. Undoable previews do not require saving." : app.simulation.isActive()
-        ? "Stop simulation to edit these design positions." : "The project currently controls this machine.")));
+        caption(editable ? "Move axes to check travel. Undoable previews do not require saving."
+        : active ? "These are the design positions. The simulated machine in the viewport moves on its own."
+        : owned ? "The project's script controls this machine, so its axes cannot be moved here."
+        : "Axes are locked until the open dialog or file operation finishes.")));
+      if (active) rows.push(new Keyed("live-hint",
+        caption("Live is where each simulated axis is now. Stop returns to the design positions.")));
       if (editable) {
-        var savePose = new Button("Save current pose as initial", null, () -> {
+        // Short enough for a narrow dock; assistive technology reads the full wording.
+        var savePose = new Button("Save as initial", null, () -> {
           try {
             commitGesture();
             app.session.saveCurrentPoseAsInitial();
@@ -194,13 +336,25 @@ import haxeon.ui.widgets.text.TextField;
             error = '$failure';
             app.invalidateView();
           }
-        });
-        rows.push(new Keyed("save-initial-pose", savePose));
+        }, accessibilityLabel: "Save current pose as initial");
+        rows.push(new Keyed("save-initial-pose",
+          explained(savePose, "Makes the pose shown now the one Reset returns to. Undo restores the previous one.")));
+        rows.push(new Keyed("save-initial-hint", caption("Changes where Reset returns every axis.")));
       }
-      var linked = 0;
+      // The joint that carries the selected part, whose axis stands out from the others.
+      var selectedJoint:Null<String> = null;
+      var definition = app.session.projectAssemblyDefinition, selectedPart = app.scene.selectedId;
+      if (definition != null) for (joint in definition.joints) if ("project:" + joint.child == selectedPart)
+        selectedJoint = joint.id;
+      var linked:Array<{id:String, text:String}> = [];
       for (axis in axes) {
         if (axis.follows != null) {
-          linked++;
+          var source = axis.follows;
+          for (other in axes) if (other.id == axis.follows) source = axisTitle(other);
+          linked.push({
+            id: axis.id,
+            text: axisTitle(axis) + (axis.follows == "closure" ? " closes a linkage" : " follows " + source)
+          });
           continue;
         }
         var id = axis.id;
@@ -255,27 +409,45 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }
         }
+        // Where the joint is after an edit: at a detent, at a limit, or where it was when the edit was refused.
+        function accepted():Float {
+          for (current in MachineControlModel.axes(app.session)) if (current.id == id) return current.value;
+          return axis.value;
+        }
         var finish = (commit:Bool) -> {
           finishGesture(commit);
 
         };
+        // A held key's steps join one edit, so undo takes them back together.
+        function hold(event:haxeon.ui.core.UiEvent):Void {
+          if (edit != null) return;
+          begin(event);
+          pointer = null;
+          keyHeld = edit != null;
+        }
+        function release():Void if (keyHeld) finishGesture(true);
 
         var rotary = axis.unit == "deg", wrapped = MachineControlModel.wrapsAngle(axis);
         // Round before wrapping so 359.9999 degrees displays as 0 rather than 360.
         var position = number(wrapped
           ? MachineControlModel.wrapDegrees(Math.fround(axis.value * 1000) / 1000) : axis.value);
-        var title = rotary ? rotaryTitle(id) : id + " · " + number(axis.value) + " " + axis.unit;
-        var controls:Array<Keyed> = [new Keyed("label", new Text(title))];
+        var title = axisTitle(axis), carriesSelection = selectedJoint == id;
+        var keys = "\nArrow keys step; Shift+arrows step finely; Page Up and Page Down step far."
+          + (axis.minimum != null && axis.maximum != null ? "\nHome and End go to the limits." : "");
+        var controls:Array<Keyed> = [new Keyed("label",
+          explained(new Text((rotary ? title
+          : title + (active ? " · design " : " · ") + number(axis.value) + " " + axis.unit)
+          + (carriesSelection ? " · selected part" : "")), id + keys))];
+        if (active) controls.push(new Keyed("live", liveReadout(app, id)));
         var minimum = axis.minimum, maximum = axis.maximum;
-        var tokens = app.appearance.theme.tokens;
-        // Secondary text under a control: what it accepts, or how to use it.
-        function caption(text:String):Text
-          return new Text(text, null, tokens.textSecondary, haxeon.ui.core.TextStyleOverride.text(Length.px(11)));
         // The range the field accepts, said once, under the field it describes.
-        var range:Null<String> = rotary ? (wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
-          ? number(minimum) + "° to " + number(maximum) + "°" : null) : minimum != null && maximum != null
-          && maximum > minimum ? number(minimum) + " to " + number(maximum) + " " + axis.unit : null;
+        var unit = rotary ? "°" : " " + axis.unit;
+        var range = wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
+          ? "Range " + number(minimum) + unit + " to " + number(maximum) + unit
+          : minimum != null ? "Minimum " + number(minimum) + unit + ", no maximum"
+          : maximum != null ? "Maximum " + number(maximum) + unit + ", no minimum" : "No travel limits";
         if (rotary) {
+          var clicks = freeAxes.exists(id) ? [] : axis.detents;
           var dial = new MachineAngleControl(title + " dial",
             axis.value,
             true,
@@ -283,7 +455,9 @@ import haxeon.ui.widgets.text.TextField;
             begin,
             finish,
             minimum,
-            maximum);
+            maximum,
+            accepted,
+            clicks);
           var scrub = new MachineAngleControl(title + " scrubber",
             axis.value,
             false,
@@ -291,26 +465,29 @@ import haxeon.ui.widgets.text.TextField;
             begin,
             finish,
             minimum,
-            maximum);
+            maximum,
+            accepted,
+            clicks);
           dial.enabled = editable;
           scrub.enabled = editable;
-          scrub.style.width = LayoutAxis.fixed(120);
-          var stripStyle = new LayoutStyle();
-          stripStyle.width = LayoutAxis.fixed(120);
-          stripStyle.childGap = 3;
+          dial.initial = wrapped ? MachineControlModel.wrapDegrees(axis.initial) : axis.initial;
+          dial.hold = hold;
+          dial.release = release;
+          scrub.hold = hold;
+          scrub.release = release;
+          var stripStyle = new LayoutStyle {width = LayoutAxis.grow(120), childGap = 3};
           var strip = new Column([
             new Keyed("scrub", scrub),
             new Keyed("hint", caption("Drag to turn · Shift for fine"))
           ],
             stripStyle);
           // The joint's angle under the dial, so the dial, its value and a typed draft can be told apart.
-          var dialStyle = new LayoutStyle();
-          dialStyle.childGap = 2;
-          dialStyle.childAlignX = LayoutAlignmentX.Center;
+          var dialStyle = new LayoutStyle {childGap = 2, childAlignX = LayoutAlignmentX.Center};
           var dialColumn = new Column([
             new Keyed("dial", dial),
             new Keyed("readout",
-              new Text(position + "°", null, tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(Length.px(12))))
+              new Text((active ? "Design " : "") + position + "°", null,
+              active ? tokens.textSecondary : tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(Length.px(12))))
           ],
             dialStyle);
           var angleStyle = ReferenceEditorApp.actionRowStyle();
@@ -327,22 +504,24 @@ import haxeon.ui.widgets.text.TextField;
             preview,
             begin,
             finish,
-            editable);
+            editable,
+            hold,
+            release);
           controls.push(new Keyed("slider", slider));
         }
         if (axis.detents.length > 0) {
-          var at = 0, nearest = Math.POSITIVE_INFINITY;
-          for (i in 0...axis.detents.length) if (Math.abs(axis.detents[i] - axis.value) < nearest) {
-            nearest = Math.abs(axis.detents[i] - axis.value);
-            at = i;
-          }
-          var onDetent = nearest < 1e-3;
+          // Detents ascend, so the joint is at or past the last one not above it.
+          var count = axis.detents.length, at = -1;
+          for (i in 0...count) if (axis.detents[i] <= axis.value + 1e-3) at = i;
+          var onDetent = at >= 0 && Math.abs(axis.detents[at] - axis.value) < 1e-3;
+          var place = onDetent ? "Position " + (at + 1) + " of " + count
+            : at < 0 ? "Before position 1" : at == count - 1 ? "Past position " + count
+            : "Between positions " + (at + 1) + " and " + (at + 2);
           var free = freeAxes.exists(id);
           controls.push(new Keyed("detents",
-            new Text(onDetent ? "Position " + (at + 1) + " of " + axis.detents.length : "Between positions "
-            + (at + 1) + " and " + axis.detents.length + " · " + (free ? "turning freely" : "clicks to a position"))));
+            new Text(onDetent ? place : place + " · " + (free ? "turning freely" : "clicks to a position"))));
           var freeBox = new Checkbox("Turn freely", free, on -> {
-            var next = copyFreeAxes(freeAxes);
+            var next = freeAxes.copy();
             if (on) next.set(id, true);
             else next.remove(id);
             freeAxes = next;
@@ -366,42 +545,39 @@ import haxeon.ui.widgets.text.TextField;
         fieldStyle.width = LayoutAxis.grow();
         var field = new TextField(drafts.get(id) ?? position,
           value -> {
-            var next = copyDrafts(drafts);
+            var next = drafts.copy();
             next.set(id, value);
             drafts = next;
           },
-            style: fieldStyle, label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable,
+            style: fieldStyle, label: title + (rotary ? " (deg)" : " target (" + axis.unit + ")"), enabled: editable,
             classes: [haxeon.ui.properties.PropertyEditor.InputClass], onSubmit: _ -> applyPosition(),
             trailing: new Text(rotary ? "°" : axis.unit, null, tokens.textSecondary));
         // Apply says there is an edit to apply: it is enabled only while the field holds something other than the
         // joint's position. Enter applies too.
         var draft = drafts.get(id);
         var pending = draft != null && differsFrom(draft, position);
-        if (!rotary) {
-          controls.push(new Keyed("value", field));
-          if (range != null) controls.push(new Keyed("range", caption(range)));
-        }
         var buttons:Array<Keyed> = [];
-        function button(key:String, label:String, value:Float):Void {
-          var b = new Button(label, null, () -> set(value), editable);
-          buttons.push(new Keyed(key, b));
+        // Each says where it goes on hover, and names its axis to assistive technology.
+        function button(key:String, label:String, value:Float, goes:String):Void {
+          var b = new Button(label, null, () -> set(value), editable, accessibilityLabel: label + " " + title);
+          buttons.push(new Keyed(key, explained(b, goes + " " + number(value) + unit)));
         }
-        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, editable && pending);
-        if (rotary) {
-          var valueStyle = new LayoutStyle();
-          valueStyle.width = LayoutAxis.grow();
-          valueStyle.childGap = 8;
-          valueStyle.childAlignY = LayoutAlignmentY.Center;
-          controls.push(new Keyed("value",
-            new Row([new Keyed("field", field), new Keyed("apply", apply)], valueStyle)));
-          if (range != null) controls.push(new Keyed("range", caption(range)));
-        } else buttons.push(new Keyed("set", apply));
+        var apply = new Button("Apply", null, applyPosition, editable && pending,
+          accessibilityLabel: rotary ? null : "Apply " + title);
+        var valueStyle = new LayoutStyle {
+          width = LayoutAxis.grow(),
+          childGap = 8,
+          childAlignY = LayoutAlignmentY.Center
+        };
+        controls.push(new Keyed("value",
+          new Row([new Keyed("field", field), new Keyed("apply", apply)], valueStyle)));
+        controls.push(new Keyed("range", caption(range)));
         if (viewport != null) {
           var inspect = new Button("Inspect", null, () -> {
             try {
-              var definition = app.session.projectAssemblyDefinition;
-              if (definition != null) for (joint in definition.joints) if (joint.id == id) {
-                viewport.inspectObject("project:" + joint.child);
+              var assembly = app.session.projectAssemblyDefinition;
+              if (assembly != null) for (joint in assembly.joints) if (joint.id == id) {
+                inspectSection(viewport, "project:" + joint.child);
                 error = null;
                 app.invalidateView();
                 break;
@@ -411,39 +587,45 @@ import haxeon.ui.widgets.text.TextField;
               app.invalidateView();
             }
           }, null, null, null, null, null, null, null, null, null, null, null, "Inspect " + id);
-          buttons.push(new Keyed("inspect", inspect));
+          buttons.push(new Keyed("inspect", explained(inspect, "Frame this axis's part in a section view")));
         }
-        if (minimum != null) button("min", "Min", minimum);
-        button("initial", rotary ? "Reset" : "Initial", axis.initial);
+        if (minimum != null) button("min", "Min", minimum, "Go to the lower limit,");
+        button("initial", "Reset", axis.initial, "Return to the initial position,");
         if (axis.initial != 0 && (minimum == null || minimum <= 0) && (maximum == null || maximum >= 0)) button("zero",
           "Zero",
-          0);
-        if (maximum != null) button("max", "Max", maximum);
+          0,
+          "Go to");
+        if (maximum != null) button("max", "Max", maximum, "Go to the upper limit,");
         controls.push(new Keyed("buttons",
           new Row(buttons, ReferenceEditorApp.actionRowStyle())));
-        rows.push(new Keyed(id, new Column(controls, style)));
+        var axisStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
+        if (carriesSelection) {
+          axisStyle.background = tokens.selection;
+          axisStyle.radius = CornerRadii.all(tokens.radiusMedium);
+        }
+        rows.push(new Keyed(id, new Column(controls, axisStyle)));
       }
-      if (linked > 0) rows.push(new Keyed("linked",
-        new Text('$linked linked or closure joints follow automatically.')));
+      if (linked.length > 0) {
+        rows.push(new Keyed("linked", new Text("Joints that move with the others")));
+        for (joint in linked) {
+          rows.push(new Keyed("linked-" + joint.id, caption(joint.text)));
+          if (active) rows.push(new Keyed("linked-live-" + joint.id, liveReadout(app, joint.id)));
+        }
+      }
     }
-    if (error != null) rows.push(new Keyed("error", new Text(error)));
+    // Above the scrolling axes, so a refused edit is seen wherever the panel is scrolled to.
+    var sections:Array<Keyed> = [];
+    var problem = error;
+    if (problem != null) {
+      var errorStyle = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(12, 8, 12, 8)};
+      sections.push(new Keyed("error",
+        new Text(problem, errorStyle, app.appearance.theme.tokens.danger,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    sections.push(new Keyed("axes",
+      new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), ScrollAxis.Vertical, scroll)));
     var fill = ReferenceEditorApp.fillStyle();
     fill.background = app.appearance.theme.tokens.surface;
-    return new ScrollView(new Column(rows, style),
-      fill,
-      ScrollAxis.Vertical,
-      scroll);
-  }
-
-  static function copyDrafts(source:Map<String, String>):Map<String, String> {
-    var result:Map<String, String> = new Map();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
-  }
-
-  static function copyFreeAxes(source:Map<String, Bool>):Map<String, Bool> {
-    var result:Map<String, Bool> = new Map();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
+    return new Column(sections, fill);
   }
 }

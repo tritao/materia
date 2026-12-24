@@ -1,6 +1,7 @@
 package machinekit.extrusion;
 
 import machinekit.cache.Once;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -34,7 +35,7 @@ class SupplierSectionData {
   static final CACHE = new Once<SupplierSectionTables>();
 
   static function tables():SupplierSectionTables return CACHE.get(() -> {
-    var root = requireObject(Json.parse(Embed.text("supplier-section-data.json")).unwrap(),
+    var root = requireObject(JsonText.parse(Embed.text("supplier-section-data.json"), "supplier-section-data.json"),
       "supplier-section-data.json");
     var entriesObj = requireObject(root.field("entries"), "entries");
     var entries = new Map<String, SupplierSectionEntry>();

@@ -29,7 +29,7 @@ class JointCoupling {
   public var stiffness:Float = 0.0;
   public var calibration:Null<materia.assembly.BeltCalibration> = null;
   /** Physical-pose constitutive law; stiffness is its certified minimum over travel for planning. */
-  public var stiffnessLaw(default, null):Null<PositionStiffness> = null;
+  public private(set) var stiffnessLaw:Null<PositionStiffness> = null;
   /**
    * How damped the coupling's response is, as a ratio of critical damping: a timing belt's is small (about 0.1), so a
    * carriage on it rings after a push, a steel screw's smaller (about 0.03). It comes from the part (an assumption

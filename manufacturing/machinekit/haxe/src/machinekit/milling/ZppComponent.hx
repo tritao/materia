@@ -2,6 +2,8 @@ package machinekit.milling;
 
 import cadkit.Shape;
 import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -87,8 +89,14 @@ class ZppComponent extends MachineComponent {
   /** The supplier's solids as its STEP ships them; the stud links are nominal envelopes. */
   override public function geometryFidelity():machinekit.component.GeometryFidelity return isLink()
     ? super.geometryFidelity() : machinekit.component.GeometryFidelity.Supplier;
+  /** A stud link's nominal envelope; the supplier members are solids of a pinned STEP file (`geometry`). */
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (!isLink()) return null;
+    var wide = role == "stud-link96", half = wide ? 10 : 8;
+    return b.label(b.cylinderZ(wide ? 5 : 4, -half, half), "Stud link");
+  }
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (isLink()) return role == "stud-link96" ? Part.cylinderSpan(5, -10, 10) : Part.cylinderSpan(4, -8, 8);
+    if (isLink()) return super.geometry(detail);
     var group = groups.get(model() + "|" + role, () -> solids());
     var pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
       0,

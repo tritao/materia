@@ -1,6 +1,6 @@
 package machinekit.component;
 
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -42,7 +42,7 @@ class EngineeringMetadata implements ComponentFacet {
   public function check(component:MachineComponent):Void {}
   public function describe():String return 'ratings: $ratingsBasis; errors: $errorsBasis; source: $source';
   public static function of(component:MachineComponent):Null<EngineeringMetadata> {
-    for (f in component.facets()) if ((f is EngineeringMetadata)) return cast(f, EngineeringMetadata);
+    for (f in component.facets()) if (f is EngineeringMetadata) return f;
     return null;
   }
   /** An unverified reference row carries its source instead of implying catalogue verification. */

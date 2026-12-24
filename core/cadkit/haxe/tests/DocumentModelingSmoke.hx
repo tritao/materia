@@ -148,10 +148,6 @@ class DocumentModelingSmoke {
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
     check(reported, "missing selector must fail explicitly");
-    // Dependency arrays are immutable from the caller's perspective.
-    var deps = loft.dependencyFeatures();
-    deps.truncate(0);
-    check(loft.dependencies().length == 2, "loft dependencies must be copied");
     document.close();
 
     var splitDocument = new Document();

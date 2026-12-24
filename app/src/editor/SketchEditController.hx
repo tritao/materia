@@ -29,13 +29,14 @@ import cadkit.sketch.edit.SketchPointerEvent;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 /** Shared sketch interaction. The document owner supplies placement and publishes accepted edits. */
 class SketchEditController implements Observable {
   var draft:Null<SketchDraft>;
   var locate:Null<Void->SketchSpace>;
   final refresh:Void->Void;
-  public var sketchDraftRevision(default, null):Int = 0;
+  public private(set) var sketchDraftRevision:Int = 0;
 
   /** What the last sketch command said (an error, or a warning on success); empty when it said nothing. */
   public var message:String = "";
@@ -193,7 +194,7 @@ class SketchEditController implements Observable {
   }
 
   /** The headless editor over the active draft (tools, selection, undo), or null outside sketch edit. */
-  public function editor():Null<SketchEditor> {
+  @:borrowed public function editor():Null<SketchEditor> {
     return draft == null ? null : draft.editor;
   }
 
@@ -205,7 +206,7 @@ class SketchEditController implements Observable {
 
   public function projectionTool():Null<ProjectGeometryTool> {
     final tool = editor()?.tool();
-    return tool is ProjectGeometryTool ? cast(tool, ProjectGeometryTool) : null;
+    return tool as? ProjectGeometryTool;
   }
 
   public function supportsTool(name:String):Bool {
@@ -235,17 +236,17 @@ class SketchEditController implements Observable {
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
     final tool = editor()?.tool();
-    if (tool is ContourTool) return cast(tool, ContourTool).removal;
+    if (tool is ContourTool) return tool.removal;
     return null;
   }
 
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
-    if (tool is ProjectGeometryTool) message = cast(tool, ProjectGeometryTool).message;
-    if (tool is ContourTool) message = cast(tool, ContourTool).message;
-    if (tool is SketchOperationTool) message = cast(tool, SketchOperationTool).lastResult?.message ?? "";
-    if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
-    if (tool is MoveTool) message = cast(tool, MoveTool).message;
+    if (tool is ProjectGeometryTool) message = tool.message;
+    if (tool is ContourTool) message = tool.message;
+    if (tool is SketchOperationTool) message = tool.lastResult?.message ?? "";
+    if (tool is DimensionTool) message = tool.message;
+    if (tool is MoveTool) message = tool.message;
   }
 
   /** Makes the tool of a keymap action ("tool:line") active; false for an action that is not a tool or outside sketch edit. */
@@ -336,7 +337,11 @@ class SketchEditController implements Observable {
       if (action != null && (action == "copy" || action == "paste" || action == "construction")) return command(action);
       if (action == "undo") return undo();
       if (action == "redo") return redo();
-      if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");
+      // While a gesture shows number fields, Backspace corrects the typed number instead.
+      if (action == "delete" && current.hud.fields().length == 0) {
+        command("delete");
+        return true;
+      }
       if (name != "Escape" && name != "Enter" && name != "Tab" && name != "Backspace"
         && !SketchEditor.isNumberKey(name)) return false;
     }
@@ -432,7 +437,7 @@ class SketchEditController implements Observable {
       case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete",
         "pattern-dissolve": true;
       case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy",
-        "paste": true;
+        "paste", "delete": true;
       default: false;
     }
   }
@@ -490,9 +495,7 @@ class SketchEditController implements Observable {
         active.canRepair(current.diagnostic()?.report?.suggestedRemovals ?? [])
           ? SketchDiagnosisTools.removeRedundant(current)
           : SketchActionResult.failure("Automatic repair would remove existing constraints. Try Resolve or undo the edit.");
-      case "delete":
-        current.deleteSelected()
-          ? SketchActionResult.success() : SketchActionResult.failure("select something to delete");
+      case "delete": current.deleteSelection();
       case "copy", "paste":
         current.keyDown(name == "copy" ? "ctrl+c" : "ctrl+v") ? SketchActionResult.success()
           : SketchActionResult.failure(name == "copy" ? "Select geometry to copy" : "No geometry to paste");
@@ -545,7 +548,8 @@ class SketchEditController implements Observable {
     for (p in SketchPatternActions.related(current)) for (id in p.members) related.set(id, true);
     var curves:Array<SketchOverlayCurve> = [];
     var native = SketchGeometry.build(sketch, solved);
-    try {
+    {
+      defer native.close();
       var lines = native.polylines(deflection);
       var index = 0;
       for (entity in sketch.entities()) {
@@ -554,10 +558,6 @@ class SketchEditController implements Observable {
           hoverId == entity.id || related.exists(entity.id)));
         index++;
       }
-      native.close();
-    } catch (error:Exception) {
-      native.close();
-      throw error;
     }
     overlayRevision = sketchDraftRevision;
     overlayDeflection = deflection;
@@ -593,7 +593,7 @@ class SketchEditController implements Observable {
     return true;
   }
 
-  public function selectedConstraints():Array<String> {
+  public function selectedConstraints():ReadonlyArray<String> {
     var current = editor();
     return current == null ? [] : current.selection.constraints();
   }
@@ -615,7 +615,7 @@ class SketchEditController implements Observable {
     if (draft == null) return null;
     final current = draft.editor;
     final tool = current.tool();
-    if (tool is MoveTool) return cast(tool, MoveTool).pose() ?? current.solution();
+    if (tool is MoveTool) return tool.pose() ?? current.solution();
     return current.solution();
   }
 

@@ -61,16 +61,16 @@ class MachineAssemblyDocuments {
   }
 
   public static function describeDocument(assembly:MachineAssembly):MachineDocumentRecord {
-    if ((assembly is EndEffectorSet)) {
-      var set = cast(assembly, EndEffectorSet);
+    final set = assembly as? EndEffectorSet;
+    if (set != null) {
       var description = set.describeSet();
       return {
         assembly: description.base.assembly,
         kind: MachineDocumentKind.EffectorSet(description.base.endEffector, description.changer, description.tools)
       };
     }
-    if ((assembly is EndEffector)) {
-      var effector = cast(assembly, EndEffector);
+    final effector = assembly as? EndEffector;
+    if (effector != null) {
       var description = effector.describeEndEffector();
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
     }
@@ -80,7 +80,10 @@ class MachineAssemblyDocuments {
   static function writeAssembly(document:Document, assembly:MachineAssembly):Element {
     // The generated codec checks all members, including tools, before creating document objects.
     var record:MachineDocumentRecord =
-      JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))).unwrap();
+      switch JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      };
     var description = record.assembly;
     MachineAssemblyCodec.encode(description);
     var tools = toolsOf(record.kind);
@@ -204,7 +207,10 @@ class MachineAssemblyDocuments {
   /** A copy with no members or port connections; the document holds those. */
   static function stripped(description:MachineAssemblyDescription):MachineAssemblyDescription {
     var copy:MachineAssemblyDescription =
-      JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)).unwrap();
+      switch JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      };
     return {
       schemaVersion: copy.schemaVersion,
       mechanical: copy.mechanical,
@@ -288,7 +294,7 @@ class MachineAssemblyDocuments {
 
   static function propertyText(element:Element, name:String):Null<String> {
     var property = element.property(name);
-    return property == null ? null : (cast property.value:String);
+    return property == null ? null : cast(property.value, String);
   }
 
   static function belongsToCadKit(element:Element, root:Element):Bool {
@@ -439,11 +445,11 @@ class MachineAssemblyDocuments {
   static function read(relationship:cadkit.parametric.Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : (cast property.value:String);
+    return property == null ? null : cast(property.value, String);
   }
 }

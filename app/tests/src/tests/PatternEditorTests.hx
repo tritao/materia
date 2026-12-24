@@ -62,7 +62,7 @@ class PatternEditorTests {
   }
 
   static function jointed(lug:String):Void {
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
     final project = new RecipeProject("jointed", RevoluteJointTests.mated(pair, lug, "c2"));
     defer project.close();
     final seated = RevoluteJointTests.seated(project.current.source);
@@ -82,13 +82,13 @@ class PatternEditorTests {
   static function editorInteraction(example:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/pattern.project.hxd";
-    final path = directory + "/patterns.hxd";
-    std.fs.Files.writeText(manifest, Embed.text("../../../../pattern-lugs.project.hxd")
-      .replace("app/examples/pattern-lugs.assembly.hxd", "patterns.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
+    final manifest = directory + "/pattern.project.hxon";
+    final path = directory + "/patterns.hxon";
+    std.fs.Files.writeText(manifest, Embed.text("../../../../pattern-lugs.project.hxon")
+      .replace("app/examples/pattern-lugs.assembly.hxon", "patterns.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(path, example).unwrap();
-    std.fs.Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
     final fonts = FontCollection.create();
     defer fonts.dispose();
@@ -196,8 +196,8 @@ class PatternEditorTests {
   }
 
   public static function run():Void {
-    final example = Embed.text("../../../examples/pattern-lugs.assembly.hxd");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final example = Embed.text("../../../examples/pattern-lugs.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     sourceEdits(example, lug);
     jointed(lug);
     editorInteraction(example, lug);

@@ -16,10 +16,18 @@ import toolpathkit.geometry.PathGeometry;
 typedef CamLevelLoop = {path:Array<PathGeometry>, linked:Bool, ?entry:Vec3, ?guarded:Bool};
 
 /** One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order. */
-typedef CamLevel = {z:Float, prior:Float, loops:Array<CamLevelLoop>};
+struct CamLevel {
+  public final z:Float;
+  public final prior:Float;
+  public final loops:Array<CamLevelLoop>;
+}
 
 /** A flat end mill in a waterline pass, in the solids' units: cutter radius, cutter length out of the holder, holder radius. */
-typedef CamWaterlineTool = {radius:Float, stickout:Float, holderRadius:Float};
+struct CamWaterlineTool {
+  public final radius:Float;
+  public final stickout:Float;
+  public final holderRadius:Float;
+}
 
 /**
 	Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.
@@ -235,7 +243,7 @@ class CamWaterline {
           }
           paths = cutLevel(new WaterlineLimits(reach, keep, held, owned), level);
         }
-        result.push({z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths});
+        result.push(new CamLevel(z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths));
         prior = level;
       }
     }

@@ -1,6 +1,6 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.EnclosureRules;
 import machinekit.enclosure.GeneratedEnclosure;
+import machinekit.panels.EnclosureRules;
 
 typedef HobberInstalledCell = {
   assembly:MachineAssembly, shell:GeneratedEnclosure, machine:FlexsplineHobber, report:Any
@@ -31,8 +31,9 @@ class HobberCell {
       assembly.exposePort(name, port.instanceId, port.portName);
     }
     var uses:Array<PanelUse> = [];
-    for (m in shell.components()) if ((m.component is machinekit.enclosure.EnclosurePanel)) {
-      var panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
+    for (m in shell.components()) {
+      final panel = m.component as? machinekit.enclosure.EnclosurePanel;
+      if (panel == null) continue;
       var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window,
         Impact, Splash] : m.id.startsWith("tray") ? [Chute] : [Splash];
       uses.push({

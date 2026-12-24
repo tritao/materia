@@ -1,6 +1,6 @@
 package machinekit.component;
 
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 
 /** Unverified catalogue-class layout part. Ratings and envelopes are assumptions,
  * never vendor data. Subclasses supply a saved recipe and meaningful interfaces. */

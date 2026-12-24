@@ -1,10 +1,10 @@
 package machinekit.structural;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.structural.LevelingFootSpec;
@@ -170,54 +170,30 @@ class LevelingFoot extends AssumedCatalogComponent {
       thread.externalMinorDiameter() / 2;
   };
 
-  static function threadedCylinder(radius:Float, bottom:Float, top:Float, thread:ThreadSpec):Part {
-    var raw = Solids.named(Part.cylinderSpan(radius, bottom, top), "thread");
-    defer raw.close();
-    var result = new Part(Threads.attach(raw.shape, "thread:cyl.side", thread, AxisMinimum));
-    return result;
-  }
+  static function threadedCylinder(b:DocumentBuilder, radius:Float, bottom:Float, top:Float,
+      thread:ThreadSpec):Feature return b.thread(b.cylinderZ(radius, bottom, top), "cyl.side", thread, AxisMinimum);
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return switch spec {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return switch spec {
     case Foot(d, h, thread, bottom, top, _, envelope, collar):
-      Solids.building([], owned -> {
-        var pad = Part.cylinderSpan(d / 2, 0, h);
-        owned.push(pad);
-        var stem = threadedCylinder(radius(thread, envelope), bottom, top, thread);
-        owned.push(stem);
-        var pieces = [pad, stem];
-        switch collar {
-          case NoCollar:
-          case RoundCollar(cd, ch, z):
-            var ring = Part.cylinderSpan(cd / 2, z, z + ch);
-            owned.push(ring);
-            pieces.push(ring);
-        }
-        return Solids.union(pieces);
-      });
+      var pieces:Array<Feature> = [
+        b.label(b.cylinderZ(d / 2, 0, h), "Pad"),
+        b.label(threadedCylinder(b, radius(thread, envelope), bottom, top, thread), "Stem")
+      ];
+      if (collar is RoundCollar(cd, ch, z)) pieces.push(b.label(b.cylinderZ(cd / 2, z, z + ch), "Collar"));
+      b.label(b.unionAll(pieces), "Foot");
     case Pad(d, h):
-      Part.cylinderSpan(d / 2, 0, h);
+      b.label(b.cylinderZ(d / 2, 0, h), "Pad");
     case Screw(thread, length, envelope):
-      threadedCylinder(radius(thread, envelope), 0, length, thread);
+      b.label(threadedCylinder(b, radius(thread, envelope), 0, length, thread), "Stud");
     case Plate(w, d, h, bore):
-      Solids.building([], owned -> {
-        var blank = Part.box(w, d, h);
-        owned.push(blank);
-        var hole = Part.cylinderSpan(bore / 2, -1, h + 1);
-        owned.push(hole);
-        return Solids.cut(blank, [hole]);
-      });
+      b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Plate"),
+        [b.cylinderZ(bore / 2, -1, h + 1)], ["Clearance hole"]), "Drilled plate");
     case Nut(profile, height, thread):
-      Solids.building([], owned -> {
-        var blank = switch profile {
-          case Round(d):
-            Part.cylinderSpan(d / 2, 0, height);
-          case Hexagon(af):
-            Part.prism(Polygon.regular(6, af), 0, height);
-        };
-        owned.push(blank);
-        var hole = threadedCylinder(thread.majorDiameter / 2, -1, height + 1, thread.mating());
-        owned.push(hole);
-        return Solids.cut(blank, [hole]);
-      });
+      var blank:Feature = switch profile {
+        case Round(d): b.cylinderZ(d / 2, 0, height);
+        case Hexagon(af): b.extrude(b.polygon(Polygon.regular(6, af)), height);
+      };
+      b.label(b.cutAll(b.label(blank, "Body"),
+        [threadedCylinder(b, thread.majorDiameter / 2, -1, height + 1, thread.mating())], ["Thread"]), "Tapped nut");
   };
 }

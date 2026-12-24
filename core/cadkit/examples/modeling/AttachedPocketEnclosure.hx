@@ -15,11 +15,11 @@ import cadkit.sketch.SketchPoint;
 /** Resizable enclosure with a blind top recess and two through-holes on one side. */
 class AttachedPocketEnclosure {
   public final document:Document;
-  public var enclosure(default, null):BlockFeature;
-  public var topProfile(default, null):ConstrainedSketchFeature;
-  public var topPocket(default, null):PocketFeature;
-  public var sideProfile(default, null):ConstrainedSketchFeature;
-  public var finish(default, null):PocketFeature;
+  public private(set) var enclosure:BlockFeature;
+  public private(set) var topProfile:ConstrainedSketchFeature;
+  public private(set) var topPocket:PocketFeature;
+  public private(set) var sideProfile:ConstrainedSketchFeature;
+  public private(set) var finish:PocketFeature;
 
   public function new() {
     var built = build();

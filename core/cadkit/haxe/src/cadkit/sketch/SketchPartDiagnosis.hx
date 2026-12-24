@@ -2,6 +2,7 @@ package cadkit.sketch;
 
 import cadkit.solve.ConstraintDiagnosis;
 import cadkit.solve.ConstraintDiagnosis.RowStructure;
+import cadkit.solve.SparseRow;
 
 /** A part's diagnosis (`ConstraintDiagnosis`) and its witness pose (plan decision CS-D6). */
 class SketchPartDiagnosis {
@@ -19,9 +20,9 @@ class SketchPartDiagnosis {
   }
 
   /** Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same. */
-  public function localRows(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SketchSparseRow> {
+  public function localRows(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SparseRow> {
     var rowData = solver.rows(at, part, rowCount);
-    var local:Array<SketchSparseRow> = [];
+    var local:Array<SparseRow> = [];
     local.reserve(rowData.length);
     for (row in rowData) local.push(partition.localEntries(row, part));
     return local;
@@ -33,7 +34,7 @@ class SketchPartDiagnosis {
 		solution; rows count as satisfied within ten times the solve tolerance.
 	*/
   public function diagnose(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
-      ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):DiagnosisReport {
+      ?rows:RowStructure, ?precomputed:Array<SparseRow>):DiagnosisReport {
     var local = precomputed != null ? precomputed : localRows(at, part, set.values.length);
     var satisfiedWithin = layout.solveTolerance * 10;
     var scaled:Array<Float> = [];
@@ -48,7 +49,7 @@ class SketchPartDiagnosis {
 		`ConstraintDiagnosis.freedom`): what still moves the part's geometry.
 	*/
   public function freeVariables(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
-      ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):Array<Int> {
+      ?rows:RowStructure, ?precomputed:Array<SparseRow>):Array<Int> {
     var local = precomputed != null ? precomputed : localRows(at, part, set.values.length);
     var freedom = ConstraintDiagnosis.freedom(local, part.variables.length, layout.sketch.settings.rankTolerance, rows);
     return [for (index in 0...part.variables.length) if (freedom[index] > ConstraintDiagnosis.FREE_TOLERANCE)
@@ -66,7 +67,8 @@ class SketchPartDiagnosis {
       for (_ in 0...SketchEquations.rowCount(layout.constraintList[index].kind))
         rowVariables.push(partition.references[index]);
     if (rowVariables.length != rows) return null;
-    return ConstraintDiagnosis.rowGraph([for (list in rowVariables) {index: list, value: [for (_ in list) 1.0]}]);
+    return ConstraintDiagnosis.rowGraph([for (list in rowVariables) new SparseRow(index: list,
+      value: [for (_ in list) 1.0])]);
   }
 
   /**

@@ -1,6 +1,6 @@
 # Casa Pátio · Groundworks and ground floor
 
-[Interactive quote and insulation layouts](examples/housing-ground.html) · [G0 editable model](examples/housing-t2-g0.hxd) · [G1 editable model](examples/housing-t2-g1.hxd) · [Illustrative G1 rates](examples/housing-ground-g1.tsv)
+[Interactive quote and insulation layouts](examples/housing-ground.html) · [G0 editable model](examples/housing-t2-g0.hxon) · [G1 editable model](examples/housing-t2-g1.hxon) · [Illustrative G1 rates](examples/housing-ground-g1.tsv)
 
 **Keep W1 at €125,555.43 for budgeting.** The current installed allowances give no automatic saving for smaller dig volumes or board orders. W1 retains its 90.72 m² grid, 84.82328 m² net floor, 150 mm build-up and 108 anchors. These studies leave the raft and structural specification unchanged. They exclude the separate envelope and wet-core price scenarios.
 
@@ -54,13 +54,13 @@ At an example €12/m², Y pooled saves €51.84 against X separate. Against X p
 
 The calculator starts with zero credits. The test button applies illustrative marginal credits of €20/m³ for excavation and €24/m³ for backfill plus €12/m² of board. Against G0 with X separate, G1 with Y pooled then saves €199.98 on earthworks and €51.84 on insulation. With zero extra labour the combined package becomes €24,187.45 and the house €125,303.61. No supplier offer supports those rates yet.
 
-For complete fixed quotes leave the credits at zero. For variable quotes confirm the baseline includes the original quantities. Enter extra handling once. The calculator converts credits into scenario-specific PT13, PT14 and PT34 prices and assigns extras to PT14. Save one TSV per selection. In Materia load the matching HXD and select **Quantities → Compare costs · Pataias → Load rates**. Both sides of a comparison share prices. Export each rate scenario separately.
+For complete fixed quotes leave the credits at zero. For variable quotes confirm the baseline includes the original quantities. Enter extra handling once. The calculator converts credits into scenario-specific PT13, PT14 and PT34 prices and assigns extras to PT14. Save one TSV per selection. In Materia load the matching HXON and select **Quantities → Compare costs · Pataias → Load rates**. Both sides of a comparison share prices. Export each rate scenario separately.
 
 ## Reproduce from the Materia root
 
 ```sh
-g0=framingkit/examples/housing-t2-g0.hxd
-g1=framingkit/examples/housing-t2-g1.hxd
+g0=framingkit/examples/housing-t2-g0.hxon
+g1=framingkit/examples/housing-t2-g1.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- --costs "$g0" "$g1" > ground.csv
 haxeon/scripts/haxeon run --project framingkit/examples -- --floor-outlines "$g1" > floor.csv
 haxeon/scripts/haxeon run --project framingkit/examples -- --floor-insulation "$g1" > insulation.csv

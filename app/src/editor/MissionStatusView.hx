@@ -1,8 +1,12 @@
 package app.editor;
 
+import app.CncSessionProvider;
 import app.MissionController;
+import app.MissionController.MissionViewState;
+import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
@@ -16,20 +20,42 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 
 /** Runtime mission status in a dock panel or viewport card. */
-class MissionStatusView {
+@:access(app.MissionController) class MissionStatusView {
   public static function build(controller:MissionController,
       tokens:ThemeTokens, ?showSteps:Void->Void):View {
     return new MissionStatusContent(controller, tokens, showSteps);
   }
 
+  /** The status line alone, for a card with no room for the rest of `view`; null when `view` is not a mission status. */
+  public static function headline(view:View):Null<View>
+    return view is MissionStatusContent ? view.headline() : null;
+
+  static function describeHeadline(controller:MissionController, tokens:ThemeTokens):View {
+    var state = controller.snapshot();
+    return new Text(state.status, null, statusColor(controller, state, tokens),
+      TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
+      TextStyleOverride.paragraph(TextWrap.WordCharacter)));
+  }
+
+  /** Red for a failure, green once everything is done; the words say it too. */
+  static function statusColor(controller:MissionController, state:MissionViewState, tokens:ThemeTokens):Color {
+    var progress = state.progress;
+    var failed = progress != null && progress.phase == "failed";
+    // Without a mission, the status line is the machining job's.
+    if (state.mission == null && state.machining != null) failed = CncSessionProvider.failure(controller.simulation)
+      != null;
+    if (failed) return tokens.danger;
+    return progress != null && progress.phase == "complete" ? tokens.success : tokens.textPrimary;
+  }
+
   static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
     var state = controller.snapshot();
+    var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
     var rows:Array<Keyed> = [];
     rows.push(new Keyed("status",
       new Text(state.status,
       null,
-      (state.progress != null && state.progress.phase == "failed")
-      || state.machiningStatus.startsWith("Failed") ? tokens.danger : tokens.textPrimary,
+      statusColor(controller, state, tokens),
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.machiningPreview) rows.push(new Keyed("preview",
       new Text("Kinematic preview · motor loads are not qualified.",
@@ -37,12 +63,13 @@ class MissionStatusView {
       tokens.textSecondary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.mission != null && state.machining != null) rows.push(new Keyed("machining",
-      new Text(state.machining.label + " · " + state.machiningStatus)));
+      new Text(state.machining.label + " · " + state.machiningStatus,
+      null,
+      machiningFailed ? tokens.danger : tokens.textPrimary,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (showSteps != null) rows.push(new Keyed("steps",
       new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
 }
@@ -59,4 +86,16 @@ class MissionStatusView {
   public function build(context:BuildContext):ViewRoot {
     return MissionStatusView.describe(controller, tokens, showSteps).build(context);
   }
+  public function headline():View return new MissionHeadline(controller, tokens);
+}
+
+@:access(app.editor.MissionStatusView) private class MissionHeadline implements View {
+  final controller:MissionController;
+  final tokens:ThemeTokens;
+  public function new(controller:MissionController, tokens:ThemeTokens) {
+    this.controller = controller;
+    this.tokens = tokens;
+  }
+  public function build(context:BuildContext):ViewRoot
+    return MissionStatusView.describeHeadline(controller, tokens).build(context);
 }

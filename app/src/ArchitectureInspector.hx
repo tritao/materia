@@ -3,10 +3,26 @@ package app;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyInspectorSection;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import std.expression.Value;
 
 class ArchitectureInspector {
+  static inline var FOUNDATIONS = "Foundations";
+
+  /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
+  static function drainageSummary(kind:String):String return switch kind {
+    case "disconnected": "Not connected";
+    case "trappedPipe": "Pipe to low point";
+    case "trapped": "Trapped runoff";
+    case "crossing": "Crosses building";
+    case "foundation": "Enters foundation";
+    case "channelFoundation": "Cuts foundation";
+    case "channelBuilding": "Enters building";
+    default: "Check drainage";
+  }
+
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final scalar:std.expression.Value = switch value {
       case Float(n): Number(n,
@@ -14,7 +30,7 @@ class ArchitectureInspector {
       case Int(n): Number(n, "");
       case Text(s): Text(s);
       case Enum(s): Text(s == "none" && name != "lining" && name != "handle" && name != "soffit" && name != "gutter"
-        && name != "downpipe" && name != "steelBase" && name != "steelBrace"
+        && name != "downpipe" && name != "railSides" && name != "infill" && name != "steelBase" && name != "steelBrace"
         && !archkit.Authoring.isDoorTrim(name) ? "" : s);
       case Bool(b): Boolean(b);
       default: return;
@@ -38,7 +54,9 @@ class ArchitectureInspector {
     else if (state.plan.binding.document.byId(id)?.kind == "skylight"
       && (name.endsWith("Material") || name == "frameWidth"))
       state.create(archkit.Authoring.skylightOption(state.plan, id, name, scalar));
-    else if (archkit.Authoring.isRoofTrim(name))
+    else if (block != null && block.kind == "roof" && name == "form") {
+      if (value is Enum(form)) state.create(archkit.RoofEdit.setForm(state.plan, id, form));
+    } else if (archkit.Authoring.isRoofTrim(name))
       state.create(archkit.Authoring.roofTrim(state.plan, id, name, scalar));
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
       state.create(archkit.Authoring.cassetteOption(state.plan, id, name, scalar));
@@ -58,11 +76,88 @@ class ArchitectureInspector {
     else state.write(id, name, scalar);
   }
 
+  /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
+  static final NAMED = [
+    "level", "room", "space", "polygonRoom", "wall", "door", "window", "deck", "column", "beam", "stair", "roof"
+  ];
+
+  static function rename(plan:Plan, id:String, name:String):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null) return Err("Select the object again");
+    if (name.trim() == "") return Err("Enter a name");
+    return Plan.resolve(try plan.binding.restructure([std.document.StructureEdit.Rename(block, 0, name.trim())]));
+  }
+
+  /** The name of the selected element, or of the room or level shown when no element is selected. */
+  static function nameField(state:ArchitectureSession, selected:String):Null<PropertyDescriptor> {
+    if (state.drainEdit != null || state.tool == "Terrain" || state.tool == "Place") return null;
+    final plan = state.plan;
+    var id = ArchitectureGeometry.sourceId(selected), label = "Name";
+    if (!selected.startsWith("hxon:")) {
+      final room = state.code.localRoom;
+      id = room == "" ? plan.levels[state.floorIndex].id : room;
+      label = room == "" ? "Level name" : "Room name";
+    } else for (level in plan.levels) {
+      final panel = level.slabs.find(p -> p.id == id);
+      if (panel != null) id = panel.space.id;
+    }
+    final block = plan.binding.document.byId(id);
+    if (block == null || block.labels.length == 0 || !NAMED.contains(block.kind)) return null;
+    final name = block.labels[0];
+    final options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false,
+      readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
+        if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the object again");
+        return switch value {
+          case Text(next): state.create(rename(plan, id, next)) ? Applied : Rejected(state.message);
+          default: Rejected("Enter a name");
+        };
+      }
+    };
+    return new PropertyDescriptor("name." + id, label, PropertyType.Text, () -> PropertyValue.Text(name), (_, _) -> {},
+      options);
+  }
+
+  /**
+   * The properties under one heading per category, in the order they first appear. Foundations start closed, except on
+   * a column, whose own footing is there. With nothing selected every level is listed, and only the one on the plan
+   * starts open: they all have the same fields.
+   */
+  public static function sections(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection> {
+    final categories:Array<String> = [];
+    final groups = new Map<String, Array<PropertyDescriptor>>();
+    for (property in properties(state, selected)) {
+      final category = property.category == "" ? "General" : property.category;
+      final group = groups.get(category);
+      if (group == null) {
+        categories.push(category);
+        groups.set(category, [property]);
+      } else group.push(property);
+    }
+    final column = state.plan.binding.document.byId(ArchitectureGeometry.sourceId(selected))?.kind == "column";
+    final overview = state.currentScene().object(selected) == null;
+    final shown = state.plan.levels[state.floorIndex].label;
+    function startsOpen(category:String):Bool {
+      if (category == FOUNDATIONS) return column;
+      return !overview || category == shown || !state.plan.levels.exists(l -> l.label == category);
+    }
+    return [for (category in categories) new PropertyInspectorSection("category:" + category, category,
+      groups.get(category) ?? [], startsOpen(category))];
+  }
+
   public static function properties(state:ArchitectureSession, selected:String):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor>= [];
     final plan = state.plan;
     final revision = state.revision();
-    final schema = Plan.schema().unwrap();
+    final schema = switch Plan.schema() {
+      case Ok(found): found;
+      case Err(reason): throw new Exception('The building schema is invalid: $reason');
+    };
+    final named = nameField(state, selected);
+    if (named != null) result.push(named);
+    function resolved(key:String):Value return switch plan.binding.model.resolve(key) {
+      case Ok(found): found;
+      case Err(reason): throw new Exception('Could not resolve $key: $reason');
+    };
     function inspect(id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
       final block = plan.binding.document.byId(id);
       if (block == null) return;
@@ -118,6 +213,9 @@ class ArchitectureInspector {
         }
         final raftOption = archkit.Authoring.isRaftOption(name);
         if (raftOption && name != "raftThickness" && plan.building.raft == null) continue;
+        // Set without a raft it is a mistake, so only the unset field is left out.
+        final raftEdging = name == "raftEdgeAssembly";
+        if (raftEdging && block.field(name) == null && plan.building.raft?.spec?.level != id) continue;
         if ((raftOption || strip || name == "padFootings") && id != plan.building.storeys[0].id) continue;
         if (pad && !plan.building.columns.exists(c -> c.id == id && c.base == plan.building.storeys[0].id
           && (name == "pad" || c.pad != null))) continue;
@@ -146,13 +244,13 @@ class ArchitectureInspector {
           if (mode == "sliding" || (mode == "double" && name == "hinge")) continue;
         }
         final shared = archkit.OpeningTypes.shared(block.kind, name);
-        if (name == "setback") switch plan.binding.model.resolve(block.kind + ".id_" + id + ".framePosition").unwrap() {
+        if (name == "setback") switch resolved(block.kind + ".id_" + id + ".framePosition") {
           case Text("custom"):
           default: continue;
         }
         final windowHinge = block.kind == "window" && name == "hinge";
         if (name == "openPercent" || windowHinge || name == "openingMode") {
-          final mode = switch plan.binding.model.resolve(block.kind + ".id_" + id + ".operation").unwrap() {
+          final mode = switch resolved(block.kind + ".id_" + id + ".operation") {
             case Text(s): s;
             default: "";
           };
@@ -180,6 +278,13 @@ class ArchitectureInspector {
           else if (shared) OpeningFields.choices(block.kind, name)
           else if (windowHinge)["start", "end"]
           else switch name {
+            case "form" if (block.kind == "roof"): ["flat", "mono", "gable", "hip"];
+            case "ridge" if (block.kind == "roof"): ["x", "y"];
+            case "direction" if (block.kind == "stair"): ["north", "east", "south", "west"];
+            case "layout" if (block.kind == "stair"): ["straight", "l-left", "l-right", "u-left", "u-right"];
+            case "railSides" if (block.kind == "stair"): ["both", "left", "right", "none"];
+            case "infill" if (block.kind == "stair"): ["balusters", "horizontal", "glass", "none"];
+            case "railMaterial" if (block.kind == "stair"): ["steel", "timber", "aluminium", "match"];
             case "stripStepAxis": ["off", "x", "y"];
             case "earthworkStage": ["excavation", "finished"];
             case "platformEdge": ["vertical", "batter", "retained"];
@@ -187,6 +292,7 @@ class ArchitectureInspector {
             case "steelBase": ["none", "floor", "foundation", "strip", "raft"];
             case "steelRivet": ["R48", "R40"];
             case "steelFlangeSide": ["negative", "positive"];
+            case "side" if (block.kind == "baseRun"): ["negative", "positive"];
             case "steelBrace": ["none", "rising", "falling", "cross"];
             case "steelAssembly" if (block.field(name) != null): framingkit.SteelAssembly.names();
             case "lining" if (block.kind == "ceiling"): ["gypsum", "mgo", "none"];
@@ -253,13 +359,17 @@ class ArchitectureInspector {
           "channelDepth",
           "channelBatter"
         ].contains(name) ? "Site drainage" : block.kind == "platform" ? block.labels[0] : platform
-          ? "Grading platform" : earth ? "Earthworks" : (raftOption || pad || name == "padFootings" || strip)
-          ? "Foundations" : name == "steelReinforced" ? "Steel framing" : archkit.Authoring.bracingFields.contains(name)
+          ? "Grading platform" : earth ? "Earthworks" : (raftOption || raftEdging || pad || name == "padFootings"
+          || strip) ? FOUNDATIONS : name == "steelReinforced"
+          ? "Steel framing" : archkit.Authoring.bracingFields.contains(name)
           ? "Steel bracing" : fastening ? "Steel fastening" : edge
           ? (drainage ? "Roof drainage" : "Roof edges") : (definition ? "Shared type · " : "") + block.labels[0];
         final inherited = opening && archkit.OpeningTypes.typeId(block) != "" && shared;
         if (contract != null && shared && !boardMaterial) {
-          final parameter = contract.inspect(plan.binding.document, plan.binding.model, id, name).unwrap();
+          final parameter = switch contract.inspect(plan.binding.document, plan.binding.model, id, name) {
+            case Ok(found): found;
+            case Err(reason): throw new Exception('Could not read $name of #$id: $reason');
+          };
           final suffix = inherited ? (field == null ? " (type)" : " (override)") : "";
           result.push(ComponentInspector.scalar(contract, parameter, key, OpeningFields.label(name) + suffix,
             options.category, state.draft != state.accepted || (inherited && field == null), value -> {
@@ -336,7 +446,7 @@ class ArchitectureInspector {
               readKey = "assembly.id_" + wall.assembly.id + "." + name;
           }
         }
-        final current:PropertyValue = switch plan.binding.model.resolve(readKey).unwrap() {
+        final current:PropertyValue = switch resolved(readKey) {
           case Number(n, _) if (spec.type == "Int"): Int(n.toInt());
           case Number(n, _): Float(n);
           case Text(s) if (boardMaterial): Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
@@ -345,7 +455,7 @@ class ArchitectureInspector {
           default: continue;
         };
         if (inherited && field == null) options.readOnly = true;
-        final prettyName = name.length > 0 ? name.substr(0, 1).toUpperCase() + name.substr(1) : name;
+        final prettyName = OpeningFields.label(name);
         final label = scuppers && drainage ? (switch name {
           case "gutter": "Drainage";
           case "scupperEdge": "Scupper edge";
@@ -354,6 +464,8 @@ class ArchitectureInspector {
           case "gutterMaterial": "Collector material";
           case "downpipeSize": "Downpipe size";
           case "downpipeInset": "Downpipe inset";
+          case "downpipeGap": "Downpipe wall gap";
+          case "rimInset": "Roof rim inset";
           case "downpipeMaterial": "Downpipe material";
           default: prettyName;
         }) : name.startsWith("parapet") ? (switch name {
@@ -405,6 +517,7 @@ class ArchitectureInspector {
           case "raftThickness": "Raft thickness";
           case "raftProjection": "Raft projection";
           case "raftEdgeWidth": "Raft edge width";
+          case "raftExposure": "Raft above ground";
           default: "Raft edge drop";
         }) : name == "padFootings" ? "Automatic pads" : pad ? (switch name {
           case "pad": "Footing";
@@ -434,11 +547,13 @@ class ArchitectureInspector {
           options));
       }
     }
-    function reading(key:String, label:String, text:String, ?category:String):Void {
-      final options = new PropertyDescriptorOptions();
-      options.category = category ?? "Floor measurements";
-      options.readOnly = true;
-      options.recordHistory = false;
+    function reading(key:String, label:String, text:String, ?category:String, ?description:String):Void {
+      final options = new PropertyDescriptorOptions {
+        category = category ?? "Floor measurements",
+        description,
+        readOnly = true,
+        recordHistory = false
+      };
       result.push(new PropertyDescriptor("measure." + key, label, PropertyType.Text,
         () -> PropertyValue.Text(text), (_, _) -> {}, options));
     }
@@ -456,10 +571,11 @@ class ArchitectureInspector {
       final parts = (skirting ? plan.building.skirtings : ceiling
         ? plan.building.roomCeilings : plan.building.floorFinishes).get(room);
       final assigned = parts == null ? null : parts[0].assembly;
-      final options = new PropertyDescriptorOptions();
-      options.category = category;
-      options.recordHistory = false;
-      options.readOnly = state.draft != state.accepted;
+      final options = new PropertyDescriptorOptions {
+        category,
+        recordHistory = false,
+        readOnly = state.draft != state.accepted
+      };
       options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption("none",
         skirting ? "No skirting" : ceiling ? "No ceiling" : "No finish"));
       for (a in plan.binding.value.assembly) if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
@@ -472,13 +588,16 @@ class ArchitectureInspector {
       options.commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
         return switch value {
-          case Enum(key): state.create(archkit.AssemblyEdit.roomAssembly(plan, room, key == "none" ? "" : key, field))
+          case Enum(choice): state.create(archkit.AssemblyEdit.roomAssembly(plan, room, choice == "none" ? "" : choice,
+            field))
             ? Applied : Rejected(state.message);
           default: Rejected("Choose an assembly");
         };
       };
       final current = assigned?.id ?? "none";
-      result.push(new PropertyDescriptor(key, "Assembly", PropertyType.Enum,
+      // A room shows all three pickers at once, so each says which surface it sets.
+      final label = skirting ? "Skirting assembly" : ceiling ? "Ceiling assembly" : "Floor assembly";
+      result.push(new PropertyDescriptor(key, label, PropertyType.Enum,
         () -> PropertyValue.Enum(current), (_, _) -> {}, options));
       if (assigned != null && parts != null) {
         var volume = 0.0;
@@ -487,19 +606,15 @@ class ArchitectureInspector {
           final floor = plan.building.floorFinishes.get(room);
           final clear = skirting
             ? parts[0].height : parts[0].bottom - level.elevation - (floor == null ? 0 : floor[0].height);
-          final height = new PropertyDescriptorOptions();
-          height.category = category;
-          height.unit = "mm";
-          height.step = 10;
-          height.recordHistory = false;
-          height.readOnly = options.readOnly;
-          height.commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
-            return switch value {
-              case Float(n): state.create(archkit.AssemblyEdit.roomHeight(plan, room, n, skirting))
-                ? Applied : Rejected(state.message);
-              default: Rejected("Enter the height above the finished floor");
-            };
+          final height = new PropertyDescriptorOptions {category, unit = "mm", step = 10,
+            recordHistory = false, readOnly = options.readOnly, commit = (_, value, _) -> {
+              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
+              return switch value {
+                case Float(n): state.create(archkit.AssemblyEdit.roomHeight(plan, room, n, skirting))
+                  ? Applied : Rejected(state.message);
+                default: Rejected("Enter the height above the finished floor");
+              };
+            }
           };
           result.push(new PropertyDescriptor(key + ".clear", skirting ? "Height" : "Clear height", PropertyType.Float,
             () -> PropertyValue.Float(clear), (_, _) -> {}, height));
@@ -563,8 +678,11 @@ class ArchitectureInspector {
           reading("preview.cut", "Channel cut",
             Math.fround((building.earthworks?.channelM3 ?? 0) * 1000) / 1000 + " m³", group);
         reading("preview.count", "Warnings", '${building.drainageIssues.length}', group);
-        for (i in 0...building.drainageIssues.length)
-          reading("preview.issue." + i, "Warning " + (i + 1), building.drainageIssues[i].message, group);
+        // The value is the short answer; the description wraps, so it holds the whole sentence.
+        for (i in 0...building.drainageIssues.length) {
+          final issue = building.drainageIssues[i];
+          reading("preview.issue." + i, "Warning " + (i + 1), drainageSummary(issue.kind), group, issue.message);
+        }
       }
       return result;
     }
@@ -572,25 +690,22 @@ class ArchitectureInspector {
     if (site != null && state.tool == "Place") {
       final pose = site.placement;
       function placement(name:String, label:String, current:Float):Void {
-        final options = new PropertyDescriptorOptions();
-        options.category = "Place building";
-        options.unit = name == "angle" ? "°" : "mm";
-        options.step = name == "angle" ? 1 : 100;
-        options.recordHistory = false;
-        options.readOnly = state.draft != state.accepted;
-        options.commit = (_, value, _) -> {
-          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the building again");
-          return switch value {
-            case Float(n):
-              final change = switch name {
-                case "x": archkit.Survey.place(plan, x: n);
-                case "y": archkit.Survey.place(plan, y: n);
-                case "angle": archkit.Survey.place(plan, angle: n);
-                default: archkit.Survey.place(plan, floor: n);
-              };
-              state.create(change) ? Applied : Rejected(state.message);
-            default: Rejected("Enter a number");
-          };
+        final options = new PropertyDescriptorOptions {category = "Place building", unit = name == "angle" ? "°" : "mm",
+          step = name == "angle" ? 1 : 100, recordHistory = false, readOnly = state.draft != state.accepted,
+          commit = (_, value, _) -> {
+            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the building again");
+            return switch value {
+              case Float(n):
+                final change = switch name {
+                  case "x": archkit.Survey.place(plan, x: n);
+                  case "y": archkit.Survey.place(plan, y: n);
+                  case "angle": archkit.Survey.place(plan, angle: n);
+                  default: archkit.Survey.place(plan, floor: n);
+                };
+                state.create(change) ? Applied : Rejected(state.message);
+              default: Rejected("Enter a number");
+            };
+          }
         };
         result.push(new PropertyDescriptor("placement." + name, label, PropertyType.Float,
           () -> PropertyValue.Float(current), (_, _) -> {}, options));
@@ -622,19 +737,15 @@ class ArchitectureInspector {
         for (i in 0...plot.boundary.edges.length) {
           final edge = plot.boundary.edges[i];
           final dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
-          final options = new PropertyDescriptorOptions();
-          options.category = "Setbacks";
-          options.unit = "mm";
-          options.step = 100;
-          options.recordHistory = false;
-          options.readOnly = state.draft != state.accepted;
-          options.commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the property again");
-            return switch value {
-              case Float(n): state.create(archkit.Survey.setParcel(plan, plot.boundary.rings[0], i, n))
-                ? Applied : Rejected(state.message);
-              default: Rejected("Enter a setback in millimetres");
-            };
+          final options = new PropertyDescriptorOptions {category = "Setbacks", unit = "mm", step = 100,
+            recordHistory = false, readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
+              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the property again");
+              return switch value {
+                case Float(n): state.create(archkit.Survey.setParcel(plan, plot.boundary.rings[0], i, n))
+                  ? Applied : Rejected(state.message);
+                default: Rejected("Enter a setback in millimetres");
+              };
+            }
           };
           result.push(new PropertyDescriptor("parcel.edge." + i,
             "Edge " + (i + 1) + " · " + Math.fround(Math.sqrt(dx * dx + dy * dy)) / 1000 + " m",
@@ -649,15 +760,15 @@ class ArchitectureInspector {
         final name = marker.header.labels[0];
         final point = state.surveyPoint;
         final pinned = source.benchmark.exists(b -> b.header.labels[0] == name);
-        final options = new PropertyDescriptorOptions();
-        options.category = "Existing terrain";
-        options.recordHistory = false;
-        options.commit = (_, value, _) -> {
-          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the point again");
-          return switch value {
-            case Bool(on): state.create(archkit.Survey.benchmark(plan, point, on)) ? Applied : Rejected(state.message);
-            default: Rejected("Choose a benchmark");
-          };
+        final options = new PropertyDescriptorOptions {category = "Existing terrain", recordHistory = false,
+          commit = (_, value, _) -> {
+            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the point again");
+            return switch value {
+              case Bool(on): state.create(archkit.Survey.benchmark(plan, point, on))
+                ? Applied : Rejected(state.message);
+              default: Rejected("Choose a benchmark");
+            };
+          }
         };
         result.push(new PropertyDescriptor("survey.benchmark", "Check on import", PropertyType.Bool,
           () -> PropertyValue.Bool(pinned), (_, _) -> {}, options));
@@ -668,20 +779,18 @@ class ArchitectureInspector {
           "LandXML reimport");
       }
       for (recipe in source.importDXF) {
-        final id = recipe.header.id ?? "";
+        final surveyId = recipe.header.id ?? "";
         reading("survey.dxf", "DXF source", recipe.header.labels[0] + " (" + recipe.units + ")", "DXF reimport");
         for (i in 0...recipe.dxfLayer.length) {
           final entry = recipe.dxfLayer[i];
           final name = entry.header.labels[0];
-          final options = new PropertyDescriptorOptions();
-          options.category = "DXF reimport";
-          options.recordHistory = false;
+          final options = new PropertyDescriptorOptions {category = "DXF reimport", recordHistory = false};
           for (role in archkit.DxfSurvey.roles)
             options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption(role, role));
           options.commit = (_, value, _) -> {
             if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the survey again");
             return switch value {
-              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, id, name, role))
+              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, surveyId, name, role))
                 ? Applied : Rejected(state.message);
               default: Rejected("Choose a layer role");
             };
@@ -696,9 +805,7 @@ class ArchitectureInspector {
         final issues = plan.building.drainageIssues;
         if (issues.length > 0 && state.tool == "Terrain" && state.lineIndex == -2 && state.ringIndex < 0
           && !state.editingEdges) {
-          final options = new PropertyDescriptorOptions();
-          options.category = "Site drainage";
-          options.recordHistory = false;
+          final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false};
           options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption("-1",
             "All warnings (" + issues.length + ")"));
           for (i in 0...issues.length)
@@ -719,7 +826,7 @@ class ArchitectureInspector {
         reading("site.lows", "Low points", '${flow.lows.length}', "Site drainage");
         reading("site.trapped", "Trapped catchment", area(flow.trappedM2), "Site drainage");
         reading("site.channels", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", "Site drainage");
-        if (marker != null) reading("site.drainId", "Selected point ID", state.surveyPoint, "Site drainage");
+        if (marker != null) reading("site.drainId", "Point ID", state.surveyPoint, "Site drainage");
       }
       final work = plan.building.earthworks;
       if (source.cutChannels)
@@ -777,7 +884,7 @@ class ArchitectureInspector {
       return result;
     }
     final raft = plan.building.raft;
-    if (raft != null && (id == raft.spec.level || !selected.startsWith("hxd:"))) {
+    if (raft != null && (id == raft.spec.level || !selected.startsWith("hxon:"))) {
       reading("raft.area", "Footprint", area(raft.area / 1e6), "Raft foundation");
       reading("raft.volume", "Concrete", Math.round(raft.volume() / 1e6) / 1000 + " m³", "Raft foundation");
       if (id == raft.spec.level) {
@@ -786,7 +893,7 @@ class ArchitectureInspector {
       }
     }
     final foundation = plan.building.foundation;
-    if (foundation != null && (id == foundation.spec.level || !selected.startsWith("hxd:"))) {
+    if (foundation != null && (id == foundation.spec.level || !selected.startsWith("hxon:"))) {
       if (foundation.spec.axis != "off") {
         reading("strip.base", "Lowest base", foundation.bottom + " mm", "Strip foundation");
         reading("strip.risers", "Step faces", '${foundation.risers.length}', "Strip foundation");
@@ -829,7 +936,10 @@ class ArchitectureInspector {
           final joined = cut.outline.length > 0;
           reading(id + ".join", "Roof connection", joined
             ? (d.form == "gable" ? "Two valleys" : "Straight intersection") : "Box · rear wall", "Dormer measurements");
-          final host = bimkit.core.RoofOpening.plane(r.surface, d.x, d.y).unwrap();
+          final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
+            case Ok(found): found;
+            case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+          };
           final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
           final span = acrossX ? cut.north() - cut.south() : cut.right() - cut.left();
           reading(id + ".run", "Actual depth", Math.round(span) + " mm", "Dormer measurements");
@@ -843,10 +953,11 @@ class ArchitectureInspector {
       final parapet = r.spec.trim?.parapet;
       reading(id + ".peak", "Highest point", (r.peak() + (parapet?.height ?? 0)) + " mm", "Roof measurements");
       if (parapet != null) for (run in bimkit.core.Parapet.edges(r.surface)) {
-        final options = new PropertyDescriptorOptions();
-        options.category = "Parapet edges";
-        options.recordHistory = false;
-        options.readOnly = state.draft != state.accepted;
+        final options = new PropertyDescriptorOptions {
+          category = "Parapet edges",
+          recordHistory = false,
+          readOnly = state.draft != state.accepted
+        };
         final name = run.name, gaps = parapet.open, enabled = !gaps.contains(name);
         options.commit = (_, value, _) -> {
           if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the roof again");
@@ -887,10 +998,11 @@ class ArchitectureInspector {
         if (part.label == "Fascia") reading(part.id + ".height", "Fascia height", part.height + " mm", "Roof edges");
       }
       for (length in [false, true]) for (end in r.ends) if (length || (r.spec.form == "hip" && end.gableId == null)) {
-        final options = new PropertyDescriptorOptions();
-        options.category = (length ? "Edge overhangs" : "Edge pitches") + " · auto to inherit";
-        options.recordHistory = false;
-        options.unit = length ? "mm" : "%";
+        final options = new PropertyDescriptorOptions {
+          category = (length ? "Edge overhangs" : "Edge pitches") + " · auto to inherit",
+          recordHistory = false,
+          unit = length ? "mm" : "%"
+        };
         final custom = length ? end.eave?.overhang : end.slope?.pitch;
         final computed = length ? !archkit.RoofEdit.overhangEditable(plan, id,
           end) : !archkit.RoofEdit.pitchEditable(plan, id, end);
@@ -930,9 +1042,9 @@ class ArchitectureInspector {
       }
       if (s.spec.balanced && s.spec.winders > 0)
         reading(id + ".walk", "Going on walking line", Math.round(s.turnGoing() * 10) / 10 + " mm");
-      var area = 0.0;
-      for (p in s.openings) area += p.width * 1.0 * p.depth;
-      reading(id + ".opening", "Slab opening", Math.round(area / 10000) / 100 + " m²");
+      var openingArea = 0.0;
+      for (p in s.openings) openingArea += p.width * 1.0 * p.depth;
+      reading(id + ".opening", "Slab opening", Math.round(openingArea / 10000) / 100 + " m²");
       return result;
     }
     for (b in plan.building.beams) if (b.spec.id == id) {
@@ -976,17 +1088,15 @@ class ArchitectureInspector {
         for (part in polygon.parts) if (part.id == id && !part.floor) {
           final angle = new archkit.PolygonAngle(polygon, part);
           function toggle(isLength:Bool, on:Bool):Void {
-            final lock = new PropertyDescriptorOptions();
-            lock.category = part.start.label;
-            lock.recordHistory = false;
-            lock.readOnly = state.draft != state.accepted;
-            lock.commit = (_, value, _) -> {
-              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
-              return switch value {
-                case Bool(enabled): state.create(isLength ? plan.lockWallLength(part.id, enabled)
-                  : plan.lockWallAngle(part.id, enabled)) ? Applied : Rejected(state.message);
-                default: Rejected("Choose whether to lock this dimension");
-              };
+            final lock = new PropertyDescriptorOptions {category = part.start.label, recordHistory = false,
+              readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
+                if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+                return switch value {
+                  case Bool(enabled): state.create(isLength ? plan.lockWallLength(part.id, enabled)
+                    : plan.lockWallAngle(part.id, enabled)) ? Applied : Rejected(state.message);
+                  default: Rejected("Choose whether to lock this dimension");
+                };
+              }
             };
             result.push(new PropertyDescriptor((isLength ? "polygon.lengthLock." : "polygon.lock.") + id,
               isLength ? "Lock length" : "Lock angle", PropertyType.Bool, () -> PropertyValue.Bool(on), (_, _) -> {},
@@ -994,35 +1104,27 @@ class ArchitectureInspector {
           }
           final fixedLength = plan.lengthLock(part.start.id) != 0;
           toggle(true, fixedLength);
-          final length = new PropertyDescriptorOptions();
-          length.category = part.start.label;
-          length.unit = "mm";
-          length.step = 10;
-          length.recordHistory = false;
-          length.readOnly = fixedLength || state.draft != state.accepted;
-          length.commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
-            return switch value {
-              case Float(n): state.create(plan.setWallLength(part.id, n)) ? Applied : Rejected(state.message);
-              default: Rejected("Enter a length in millimetres");
-            };
+          final length = new PropertyDescriptorOptions {category = part.start.label, unit = "mm", step = 10,
+            recordHistory = false, readOnly = fixedLength || state.draft != state.accepted, commit = (_, value, _) -> {
+              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+              return switch value {
+                case Float(n): state.create(plan.setWallLength(part.id, n)) ? Applied : Rejected(state.message);
+                default: Rejected("Enter a length in millimetres");
+              };
+            }
           };
           result.push(new PropertyDescriptor("polygon.length." + id, "Length", PropertyType.Float,
             () -> PropertyValue.Float(Math.round(part.length())), (_, _) -> {}, length));
           final locked = plan.angleLock(part.start.id) != 0;
           toggle(false, locked);
-          final options = new PropertyDescriptorOptions();
-          options.category = part.start.label;
-          options.unit = "°";
-          options.step = 1;
-          options.recordHistory = false;
-          options.readOnly = locked || state.draft != state.accepted;
-          options.commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
-            return switch value {
-              case Float(n): state.create(plan.setWallAngle(part.id, n)) ? Applied : Rejected(state.message);
-              default: Rejected("Enter an angle in degrees");
-            };
+          final options = new PropertyDescriptorOptions {category = part.start.label, unit = "°", step = 1,
+            recordHistory = false, readOnly = locked || state.draft != state.accepted, commit = (_, value, _) -> {
+              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+              return switch value {
+                case Float(n): state.create(plan.setWallAngle(part.id, n)) ? Applied : Rejected(state.message);
+                default: Rejected("Enter an angle in degrees");
+              };
+            }
           };
           result.push(new PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
             () -> PropertyValue.Float(angle.shown()), (_, _) -> {}, options));
@@ -1074,10 +1176,11 @@ class ArchitectureInspector {
           final network = l.wallNetwork();
           final nodes = network.along(id);
           function detail(key:String, label:String, text:String):Void {
-            final options = new PropertyDescriptorOptions();
-            options.category = "Wall connections";
-            options.readOnly = true;
-            options.recordHistory = false;
+            final options = new PropertyDescriptorOptions {
+              category = "Wall connections",
+              readOnly = true,
+              recordHistory = false
+            };
             result.push(new PropertyDescriptor("connections." + id + "." + key, label, PropertyType.Text,
               () -> PropertyValue.Text(text), (_, _) -> {}, options));
           }
@@ -1088,13 +1191,16 @@ class ArchitectureInspector {
               case FreeEnd: "Free end";
               case Straight: "Straight";
               case Corner: "Corner";
-              case Tee: "T-junction";
+              case Tee: "T-join";
               case Cross: "Cross";
             };
             final label = i == 0 ? "Start" : i == nodes.length - 1 ? "End" : "Join " + i;
-            detail("node" + i, label, kind + " (" + node.x + ", " + node.y + ") mm");
+            detail("node" + i, label, kind + " " + node.x + "," + node.y + " mm");
           }
-          for (neighbor in network.neighbors(id)) detail("neighbor." + neighbor, "Connected", neighbor);
+          final neighbors = network.neighbors(id);
+          if (neighbors.length == 1) detail("neighbor." + neighbors[0], "Connected", neighbors[0]);
+          else for (i in 0...neighbors.length)
+            detail("neighbor." + neighbors[i], "Connected " + (i + 1), neighbors[i]);
           inspect(plan.wallBlock(id)?.id ?? id);
           inspect(w.owner);
           inspect(l.id);
@@ -1132,10 +1238,11 @@ class ArchitectureInspector {
     final faces = plan.enclosures(state.floorIndex);
     for (i in 0...faces.length) {
       final face = faces[i];
-      final options = new PropertyDescriptorOptions();
-      options.category = "Detected enclosures";
-      options.readOnly = true;
-      options.recordHistory = false;
+      final options = new PropertyDescriptorOptions {
+        category = "Detected enclosures",
+        readOnly = true,
+        recordHistory = false
+      };
       final measure = plan.enclosureMeasure(level, face);
       final text = area(measure.areaM2) + " usable · " + area(face.areaM2) + " axis";
       result.push(new PropertyDescriptor("enclosure." + state.floorIndex + "." + i, "Enclosure " + (i + 1),

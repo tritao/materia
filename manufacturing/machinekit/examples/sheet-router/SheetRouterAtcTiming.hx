@@ -1,9 +1,13 @@
+import std.collections.ReadonlyArray;
 import std.process.Command;
 
 /** Independent seven-phase estimate checked against native Ruckig samples.
  * Straight moves use a scalar path whose largest axis displacement is length.
  */
 class SheetRouterAtcTiming {
+  /** Jerk limit of every tool-change move, for the estimate and the native planner alike. */
+  static inline final JERK_MM_PER_S3 = 20000.0;
+
   public final start:Array<Float>;
   public final target:Array<Float>;
   public final durationS:Float;
@@ -14,7 +18,7 @@ class SheetRouterAtcTiming {
 
   public static function estimate(distanceMm:Float, speedMmPerS:Float):Float {
     if (distanceMm <= 1e-9) return 0;
-    var acceleration = 3000.0, jerk = 20000.0, tj = acceleration / jerk, ta = 0.0;
+    var acceleration = 3000.0, jerk = JERK_MM_PER_S3, tj = acceleration / jerk, ta = 0.0;
     if (speedMmPerS < acceleration * tj) tj = Math.sqrt(speedMmPerS / jerk);
     else ta = speedMmPerS / acceleration - tj;
     var accelerationTime = 2 * tj + ta, critical = speedMmPerS * accelerationTime;
@@ -42,10 +46,10 @@ class SheetRouterAtcTiming {
     pathSpeedMmPerS = speed;
     if (initialSpeedMmPerS == 0) estimatedS = estimate(length, speed);
     else {
-      var stoppingDistance = initialSpeedMmPerS * Math.sqrt(initialSpeedMmPerS / 20000);
+      var stoppingDistance = initialSpeedMmPerS * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
       if (Math.abs(length - stoppingDistance)
         > 1e-7) throw "Only the minimum-distance probe stop accepts nonzero initial speed";
-      estimatedS = 2 * Math.sqrt(initialSpeedMmPerS / 20000);
+      estimatedS = 2 * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
     }
     if (length < 1e-9) {
       durationS = 0;
@@ -61,6 +65,7 @@ class SheetRouterAtcTiming {
         '${speed / 1000}',
         '${initialSpeedMmPerS / 1000}',
         "0",
+        '${JERK_MM_PER_S3 / 1000}',
         "0.005"
       ]).output().unwrap();
       if (!result.succeeded()) throw 'Native ATC planner failed: ${result.stderrText()}';
@@ -73,7 +78,7 @@ class SheetRouterAtcTiming {
           var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
           if (values.length < 5 || !Math.isFinite(values[0])) continue;
           if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
-            || Math.abs(values[4]) > 20.00001) throw "ATC native planner exceeds configured limits";
+            || Math.abs(values[4]) > JERK_MM_PER_S3 / 1000 + 1e-5) throw "ATC native planner exceeds configured limits";
           rows.push(values);
         }
       }
@@ -82,9 +87,9 @@ class SheetRouterAtcTiming {
       durationS = duration;
     }
   }
-  public function at(timeS:Float):Array<Float> {
-    if (durationS == 0 || timeS >= durationS) return target.copy();
-    if (timeS <= 0) return start.copy();
+  public function at(timeS:Float):ReadonlyArray<Float> {
+    if (durationS == 0 || timeS >= durationS) return target;
+    if (timeS <= 0) return start;
     var low = 0, high = rows.length - 1;
     while (high - low > 1) {
       var mid = ((low + high) / 2).toInt();

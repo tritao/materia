@@ -1,5 +1,8 @@
 package machinekit.routing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
@@ -39,33 +42,22 @@ class VacuumZoneValve extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** A flanged valve body: end flanges and a waisted body with its bolt circle, on the flow bore. Envelope detail is the cylinder, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
-    var r = n("diameter") / 2, l = n("length"), flange = Math.min(0.18 * l, 12);
-    var body = Solids.named(Part.revolve([
-      {r: n("bore") / 2, z: 0.0},
-      {r: r, z: 0.0},
-      {r: r, z: flange},
-      {r: 0.72 * r, z: flange},
-      {r: 0.72 * r, z: l - flange},
-      {r: r, z: l - flange},
-      {r: r, z: l},
-      {r: n("bore") / 2, z: l}
-    ]),
-      "valve-body");
-    var bolts = (r + n("bore") / 2) / 2 + (r - n("bore") / 2) * 0.2;
-    return Solids.cut(body,
-      [for (i in 0...4) Solids.named(Part.cylinderSpan(Math.min(3.0, (r - n("bore") / 2) * 0.15),
-      -0.1,
-      l + 0.1,
-      bolts * Math.cos(Math.PI / 4 + i * Math.PI / 2),
-      bolts * Math.sin(Math.PI / 4 + i * Math.PI / 2)),
-      "bolt" + (i + 1))]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return envelope(b);
+    var r = n("diameter") / 2, bore = n("bore") / 2, l = n("length"), flange = Math.min(0.18 * l, 12), waist = 0.72 * r;
+    var body = b.label(new Outline(bore, 0).line(r, 0).line(r, flange).line(waist, flange).line(waist, l - flange)
+      .line(r, l - flange).line(r, l).line(bore, l).close("bore").turned(b), "Valve body");
+    var circle = (r + bore) / 2 + (r - bore) * 0.2, bolt = Math.min(3.0, (r - bore) * 0.15);
+    return b.label(b.cutAll(body, [for (i in 0...4) {
+      var angle = Math.PI / 4 + i * Math.PI / 2;
+      b.label(b.cylinderZ(bolt, -0.1, l + 0.1, circle * Math.cos(angle), circle * Math.sin(angle)), 'Bolt ${i + 1}');
+    }]), "Bolt circle");
   }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(envelope);
 
-  function envelope():Part return Solids.cut(Solids.named(Part.cylinder(n("diameter") / 2, n("length")), "valve-body"),
-    [Solids.named(Part.cylinderSpan(n("bore") / 2, -1, n("length") + 1), "flow-bore")]);
+  function envelope(b:DocumentBuilder):Feature
+    return b.label(b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, 0, n("length")), "Valve envelope"),
+      [b.cylinderZ(n("bore") / 2, -1, n("length") + 1)], ["Flow bore"]), "Bored envelope");
   override public function io():MachineIo return {inputs: [], outputs: ["open"], analogOutputs: []};
 }

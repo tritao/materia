@@ -20,9 +20,8 @@ class VirtualServoOptions {
     options.baud = baud;
     options.targetError = 0.0;
     for (actuator in model.actuators) {
-      var drive = actuator.drive;
-      if (drive == null || !(drive is ServoDrive)) throw 'Virtual servo "${actuator.id}" needs servo drive data';
-      var servo = cast(drive, ServoDrive);
+      final servo = actuator.drive as? ServoDrive
+        ?? throw 'Virtual servo "${actuator.id}" needs servo drive data';
       var rate = actuator.planningRate();
       if (rate == null || rate <= 0.0) throw 'Virtual servo "${actuator.id}" needs a speed limit';
       // The simulated pulse board cannot represent more than one count per tick at rated peak speed.

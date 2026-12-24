@@ -166,7 +166,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   public final channels:WelderChannels;
   public final maxRestarts:Int;
   /** The process run of the weld in progress. */
-  public var current(default, null):Null<ProcessRun> = null;
+  public private(set) var current:Null<ProcessRun> = null;
 
   final wrist:WristLimits;
   final clearance:Null<ClearanceWorld>;
@@ -186,9 +186,9 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   var seam:Null<PosePath> = null;
   var planned:Null<PlannedWeld> = null;
   /** How long the last weld took to plan, in seconds, and what the plan is (for reports). */
-  public var planningSeconds(default, null):Float = 0.0;
+  public private(set) var planningSeconds:Float = 0.0;
   /** Numeric pose queries used by the complete geometric and compiled-motion check. */
-  public var planningIkSolves(default, null):Int = 0;
+  public private(set) var planningIkSolves:Int = 0;
   public function lastPlan():Null<PlannedWeld> return planned;
 
   /** The weld's complete motion, validated without arc outputs or robot submission. Exact stops match the process program. */
@@ -232,9 +232,10 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
     planning.requireGroup(manipulator);
     var limits = planning.validation();
-    var solver = new ManipulatorKinematics(manipulator, 1e-8);
-    solver.preferTargetOrientation = true;
-    solver.limitClearance = WeldPathPlanner.limitClearance(manipulator);
+    var solver = new ManipulatorKinematics(manipulator, 1e-8) {
+      preferTargetOrientation = true,
+      limitClearance = WeldPathPlanner.limitClearance(manipulator)
+    };
     var compiler = new ProgramCompiler(solver,
       limits,
       FRAME,
@@ -248,9 +249,10 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       0.2,
       PATH_TOLERANCE,
       0.02,
-      new IkTolerance(5e-5, 1e-3, 300, 0.03));
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.planCheck = planning.check();
+      new IkTolerance(5e-5, 1e-3, 300, 0.03)) {
+        planningAssumptions = planning.assumptions.copy(),
+        planCheck = planning.check()
+      };
     // Corner turns use the nearest rotary joints on the tool chain, in angular units.
     // A fixed torch has no angular cap to add; IK still rejects any change
     // of its hard wire axis. Linear drive limits are never angular limits.
@@ -433,9 +435,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
             chosen = selected;
             chosenIndex = direction.index;
           }
-          if (best == null || selected.cost < cast(best,
-            processkit.WeldPathProblem.WeldPathSelection).cost || selected.cost == cast(best,
-            processkit.WeldPathProblem.WeldPathSelection).cost && direction.index < bestIndex) {
+          if (best == null || selected.cost < best.cost || selected.cost == best.cost && direction.index < bestIndex) {
             best = selected;
             bestIndex = direction.index;
           }
@@ -475,7 +475,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       if (best != null) break;
     }
     if (best == null) throw 'Cannot select either weld travel direction: ${reasons.join("; ")}';
-    return cast(best, processkit.WeldPathProblem.WeldPathSelection);
+    return best;
   }
 
   /** Execute a global selection without running the legacy roll/entry search.

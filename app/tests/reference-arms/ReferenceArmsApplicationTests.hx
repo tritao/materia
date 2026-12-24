@@ -67,89 +67,84 @@ class ReferenceArmsApplicationTests {
       null,
       null,
       true);
-    try {
-      editor.session.openGeneratedProject(loaded, path);
-      check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
-        "Slow preview rebuild: " + editor.simulation.error);
-      var ids = editor.simulation.snapshot().robotIds();
-      check(ids.length == 1, "Expected one reference arm");
-      var robot = editor.world.robot(ids[0]);
-      if (robot == null) throw "Missing reference robot";
-      var program = machinekit.process.program.MachineProgramSessionProvider.player(editor.simulation);
-      if (program == null) throw "Missing single-pass program";
-      var maximumMotion = 0.0, maximumSpeed = 0.0, maximumEffort = 0.0, released = false, finishedAt = -1;
-      var initial = robot.snapshot().positions.toArray(),
-        samples:Array<{
-          t:Float,
-          q:Array<Float>,
-          velocity:Array<Float>,
-          effort:Array<Float>,
-          brakeReleased:Array<Float>
-        }> = [];
-      for (i in 0...2000) {
-        editor.simulation.step();
-        var state = robot.snapshot(),
-          q = state.positions.toArray(),
-          v = state.velocities.toArray(),
-          effort = state.efforts.toArray();
-        check(state.faultCode == 0, "Slow move fault " + state.faultCode);
-        check(program.failure == null, "Slow program: " + program.failure);
-        maximumMotion = Math.max(maximumMotion, q[1] - initial[1]);
-        for (x in v) maximumSpeed = Math.max(maximumSpeed, Math.abs(x));
-        for (x in effort) maximumEffort = Math.max(maximumEffort, Math.abs(x));
-        var contacts = [for (sensor in state.sensors.toArray()) if (sensor.kind
-          == "brake_released") sensor.values.toArray()[0]];
-        if (contacts.length == 6 && [for (x in contacts) if (x == 1) x].length == 6) released = true;
-        if (i % 10 == 0) samples.push({t: (i + 1) * 0.01, q: q, velocity: v, effort: effort, brakeReleased: contacts});
-        if (program.passes == 1 && finishedAt < 0) finishedAt = i;
-        if (finishedAt >= 0 && i - finishedAt >= 100) break;
-      }
-      check(released, "All six release contacts must acknowledge");
-      check(program.passes == 1, "One out-and-back pass must complete");
-      check(maximumMotion > 4 * Math.PI / 180 && maximumMotion < 6 * Math.PI / 180,
-        "J2 must execute the 5 degree excursion");
-      check(maximumSpeed < 2.5 * Math.PI / 180, "Measured speed must remain slow: " + maximumSpeed);
-      var returned = robot.snapshot().positions.toArray();
-      for (j in 0...returned.length) check(Math.abs(returned[j] - initial[j]) < 0.005,
-        "Must return to inspection pose");
-      // Exercise the existing latched power-off handoff only after the move has stopped.
-      robot.stop(robotkit.core.StopMode.Normal);
-      for (_ in 0...100) editor.simulation.step();
-      robot.stop(robotkit.core.StopMode.Emergency);
-      for (_ in 0...100) editor.simulation.step();
-      var parked = robot.snapshot(), parkedQ = parked.positions.toArray();
-      var contacts = [for (sensor in parked.sensors.toArray()) if (sensor.kind
+    defer editor.dispose();
+    editor.session.openGeneratedProject(loaded, path);
+    check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+      "Slow preview rebuild: " + editor.simulation.error);
+    var ids = editor.simulation.snapshot().robotIds();
+    check(ids.length == 1, "Expected one reference arm");
+    var robot = editor.world.robot(ids[0]);
+    if (robot == null) throw "Missing reference robot";
+    var program = machinekit.process.program.MachineProgramSessionProvider.player(editor.simulation);
+    if (program == null) throw "Missing single-pass program";
+    var maximumMotion = 0.0, maximumSpeed = 0.0, maximumEffort = 0.0, released = false, finishedAt = -1;
+    var initial = robot.snapshot().positions.toArray(),
+      samples:Array<{
+        t:Float,
+        q:Array<Float>,
+        velocity:Array<Float>,
+        effort:Array<Float>,
+        brakeReleased:Array<Float>
+      }> = [];
+    for (i in 0...2000) {
+      editor.simulation.step();
+      var state = robot.snapshot(),
+        q = state.positions.toArray(),
+        v = state.velocities.toArray(),
+        effort = state.efforts.toArray();
+      check(state.faultCode == 0, "Slow move fault " + state.faultCode);
+      check(program.failure == null, "Slow program: " + program.failure);
+      maximumMotion = Math.max(maximumMotion, q[1] - initial[1]);
+      for (x in v) maximumSpeed = Math.max(maximumSpeed, Math.abs(x));
+      for (x in effort) maximumEffort = Math.max(maximumEffort, Math.abs(x));
+      var contacts = [for (sensor in state.sensors.toArray()) if (sensor.kind
         == "brake_released") sensor.values.toArray()[0]];
-      check(contacts.length == 6 && [for (x in contacts) if (x == 0) x].length == 6,
-        "Power-off must confirm all brakes applied");
-      var drift = 0.0;
-      for (_ in 0...1000) {
-        editor.simulation.step();
-        var state = robot.snapshot(), q = state.positions.toArray();
-        check(state.faultCode == 0, "Parked arm must remain fault-free");
-        for (j in 0...q.length) drift = Math.max(drift, Math.abs(q[j] - parkedQ[j]));
-        for (x in state.efforts.toArray()) check(Math.abs(x) < 1e-6, "Motor effort must be off after brake handoff");
-      }
-      check(drift < 1e-5, "Brakes must retain parked pose");
-      std.fs.Files.writeText(root + "/build/arm-design/zeroerr-slow-review.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-          scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
-          passes: program.passes,
-          maxMotionRad: maximumMotion,
-          maxSpeedRadS: maximumSpeed,
-          maxEffortNm: maximumEffort,
-          parked10SecondDriftRad: drift,
-          brakesApplied: contacts,
-          samples: samples
-        }),
-        "  ")).unwrap();
-      println("One slow J2 out-and-back passed; max speed="
-        + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
-      editor.dispose();
-    } catch (error:Exception) {
-      editor.dispose();
-      throw error;
+      if (contacts.length == 6 && [for (x in contacts) if (x == 1) x].length == 6) released = true;
+      if (i % 10 == 0) samples.push({t: (i + 1) * 0.01, q: q, velocity: v, effort: effort, brakeReleased: contacts});
+      if (program.passes == 1 && finishedAt < 0) finishedAt = i;
+      if (finishedAt >= 0 && i - finishedAt >= 100) break;
     }
+    check(released, "All six release contacts must acknowledge");
+    check(program.passes == 1, "One out-and-back pass must complete");
+    check(maximumMotion > 4 * Math.PI / 180 && maximumMotion < 6 * Math.PI / 180,
+      "J2 must execute the 5 degree excursion");
+    check(maximumSpeed < 2.5 * Math.PI / 180, "Measured speed must remain slow: " + maximumSpeed);
+    var returned = robot.snapshot().positions.toArray();
+    for (j in 0...returned.length) check(Math.abs(returned[j] - initial[j]) < 0.005,
+      "Must return to inspection pose");
+    // Exercise the existing latched power-off handoff only after the move has stopped.
+    robot.stop(robotkit.core.StopMode.Normal);
+    for (_ in 0...100) editor.simulation.step();
+    robot.stop(robotkit.core.StopMode.Emergency);
+    for (_ in 0...100) editor.simulation.step();
+    var parked = robot.snapshot(), parkedQ = parked.positions.toArray();
+    var contacts = [for (sensor in parked.sensors.toArray()) if (sensor.kind
+      == "brake_released") sensor.values.toArray()[0]];
+    check(contacts.length == 6 && [for (x in contacts) if (x == 0) x].length == 6,
+      "Power-off must confirm all brakes applied");
+    var drift = 0.0;
+    for (_ in 0...1000) {
+      editor.simulation.step();
+      var state = robot.snapshot(), q = state.positions.toArray();
+      check(state.faultCode == 0, "Parked arm must remain fault-free");
+      for (j in 0...q.length) drift = Math.max(drift, Math.abs(q[j] - parkedQ[j]));
+      for (x in state.efforts.toArray()) check(Math.abs(x) < 1e-6, "Motor effort must be off after brake handoff");
+    }
+    check(drift < 1e-5, "Brakes must retain parked pose");
+    std.fs.Files.writeText(root + "/build/arm-design/zeroerr-slow-review.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
+        passes: program.passes,
+        maxMotionRad: maximumMotion,
+        maxSpeedRadS: maximumSpeed,
+        maxEffortNm: maximumEffort,
+        parked10SecondDriftRad: drift,
+        brakesApplied: contacts,
+        samples: samples
+      }),
+      "  ")).unwrap();
+    println("One slow J2 out-and-back passed; max speed="
+      + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
   }
 
   public static function main():Void {
@@ -167,14 +162,14 @@ class ReferenceArmsApplicationTests {
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
-      var generated = ProjectSourceLoader.load(root + "/materia.project.hxd", null, null, id);
+      var generated = ProjectSourceLoader.load(root + "/materia.project.hxon", null, null, id);
       var manifest = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links = manifest.array("links") ?? throw 'Manifest of $id has no links',
         expectedVisuals = 0,
         expectedMass = 0.0;
-      for (entry in links) {
-        var link = entry.asObject() ?? throw 'Manifest of $id has a link that is not an object';
+      for (listed in links) {
+        var link = listed.asObject() ?? throw 'Manifest of $id has a link that is not an object';
         var visuals = link.array("visuals") ?? throw 'Manifest of $id has a link without visuals';
         expectedVisuals += visuals.length;
         if (visuals.length > 0) expectedMass += link.number("massKg")
@@ -209,31 +204,26 @@ class ReferenceArmsApplicationTests {
         null,
         null,
         true);
-      try {
-        editor.session.openGeneratedProject(moving, path);
-        check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
-          "Reference simulation must rebuild: " + editor.simulation.error);
-        var robotId = "assembly:" + id;
-        var initial = editor.simulation.snapshot().robot(robotId);
-        if (initial == null) throw "Imported assembly must be a simulated robot";
-        var before = initial.positions.toArray();
-        for (_ in 0...200) editor.simulation.step();
-        var observed = editor.simulation.snapshot().robot(robotId);
-        if (observed == null) throw "Missing simulated reference robot";
-        check(observed.faultCode == 0, "Reference playback must remain fault-free");
-        var motion = 0.0, error = 0.0;
-        var positions = observed.positions.toArray(), setpoints = observed.setpointPositions.toArray();
-        for (j in 0...before.length) {
-          motion = Math.max(motion, Math.abs(positions[j] - before[j]));
-          error = Math.max(error, Math.abs(positions[j] - setpoints[j]));
-        }
-        check(motion > 1e-4, "Checked Cartesian keys must produce observed joint motion");
-        reports.push({model: id, parts: moving.objects.length, jointMotion: motion, maxTrackingError: error});
-        editor.dispose();
-      } catch (error:Exception) {
-        editor.dispose();
-        throw error;
+      defer editor.dispose();
+      editor.session.openGeneratedProject(moving, path);
+      check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+        "Reference simulation must rebuild: " + editor.simulation.error);
+      var robotId = "assembly:" + id;
+      var initial = editor.simulation.snapshot().robot(robotId);
+      if (initial == null) throw "Imported assembly must be a simulated robot";
+      var before = initial.positions.toArray();
+      for (_ in 0...200) editor.simulation.step();
+      var observed = editor.simulation.snapshot().robot(robotId);
+      if (observed == null) throw "Missing simulated reference robot";
+      check(observed.faultCode == 0, "Reference playback must remain fault-free");
+      var motion = 0.0, error = 0.0;
+      var positions = observed.positions.toArray(), setpoints = observed.setpointPositions.toArray();
+      for (j in 0...before.length) {
+        motion = Math.max(motion, Math.abs(positions[j] - before[j]));
+        error = Math.max(error, Math.abs(positions[j] - setpoints[j]));
       }
+      check(motion > 1e-4, "Checked Cartesian keys must produce observed joint motion");
+      reports.push({model: id, parts: moving.objects.length, jointMotion: motion, maxTrackingError: error});
     }
     if (std.process.Environment.arguments().indexOf("--commercial-only") >= 0) {
       println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
@@ -241,7 +231,7 @@ class ReferenceArmsApplicationTests {
     }
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
-      var generated = ProjectSourceLoader.load(root + "/comparison.project.hxd", null, null, mounting);
+      var generated = ProjectSourceLoader.load(root + "/comparison.project.hxon", null, null, mounting);
       check(generated.objects.length == 137 && generated.projectVariant == mounting,
         "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");

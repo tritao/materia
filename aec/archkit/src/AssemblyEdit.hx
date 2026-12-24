@@ -31,6 +31,7 @@ class AssemblyEdit {
     var count = 0;
     for (level in plan.binding.value.level) {
       if (level.slabAssembly == id) count++;
+      if (level.raftEdgeAssembly == id) count++;
       for (room in level.space) {
         if (room.floorFinish == id) count++;
         if (room.ceilingAssembly == id) count++;
@@ -48,6 +49,7 @@ class AssemblyEdit {
       }
     }
     for (w in plan.binding.value.wall) for (deck in w.deck) if (deck.surface == id) count++;
+    for (r in plan.binding.value.roof) if (r.rimAssembly == id) count++;
     for (r in plan.building.roofs) if (r.spec.assembly?.id == id || r.spec.cassetteCover?.id == id) count++;
     for (level in plan.levels) for (w in level.walls) if (w.assembly.id == id) count++;
     return count;
@@ -67,7 +69,7 @@ class AssemblyEdit {
     if (a == null || field == null) return Err("Choose a steel preset");
     switch field.expression {
       case Text(_):
-      default: return Err("Edit the assembly formula in HXD");
+      default: return Err("Edit the assembly formula in HXON");
     }
     final stock = try framingkit.SteelAssembly.resolve(id, a.header.labels[0], a.steelAssembly, a.steelCore.amount);
     final binding = try plan.binding.edit([{field: field, value: Text(framingkit.SteelAssembly.CUSTOM)}]);
@@ -129,7 +131,7 @@ class AssemblyEdit {
       default:
         switch field.expression {
           case Decimal(_, _): binding = try binding.edit([{field: field, value: Number(mm, "length")}]);
-          default: return Err("Edit the thickness expression in HXD");
+          default: return Err("Edit the thickness expression in HXON");
         }
     }
     if (face != "") {
@@ -138,7 +140,7 @@ class AssemblyEdit {
       switch role.expression {
         case Text(currentFace) if (currentFace == face):
         case Text(_): binding = try binding.edit([{field: role, value: Text(face)}]);
-        default: return Err("Edit the face formula in HXD");
+        default: return Err("Edit the face formula in HXON");
       }
     }
     if (block.labels[0] != material.trim()) {
@@ -223,7 +225,7 @@ class AssemblyEdit {
       final field = block.field(previous);
       if (field != null) switch field.expression {
         case Text(_), Decimal(_, _):
-        default: return Err("Edit the driving expression in HXD");
+        default: return Err("Edit the driving expression in HXON");
       }
       return switch doc.setField(block, name, quote(id), field == null ? null : previous) {
         case Err(problem): Err(problem.message);

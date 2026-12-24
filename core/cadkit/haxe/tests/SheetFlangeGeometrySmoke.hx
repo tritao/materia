@@ -4,12 +4,12 @@ import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Exact flange alignment, source isolation and bend attachment identity under contour edits. */
@@ -111,7 +111,7 @@ class SheetFlangeGeometrySmoke {
       channel.updateWall(1, new WallOutline(before.loops()[0], [], [["new0", "new1", "new2", "new3"]]));
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+        var diagnosis = error as? SheetDiagnosis;
         if (diagnosis == null) throw "unexpected error type";
         failed = diagnosis.code == "sheet.bend-edge-removed";
       }

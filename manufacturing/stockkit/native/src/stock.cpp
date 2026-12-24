@@ -1,4 +1,5 @@
 #include "stock.hpp"
+#include "components.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +43,7 @@ DexelGrid::Tile &DexelGrid::mutable_tile(uint32_t index, bool dense) {
     std::shared_ptr<Tile> &slot = tiles_[index];
     if (slot.use_count() > 1) slot = std::make_shared<Tile>(*slot);
     ++revisions_[index];
+    generation_.fetch_add(1, std::memory_order_relaxed);
     if (dense) slot->materialise();
     return *slot;
 }
@@ -59,12 +61,15 @@ bool DexelGrid::restore(const Snapshot &snapshot, std::vector<uint8_t> *changed)
         g.spacing != grid_.spacing || g.count[0] != grid_.count[0] || g.count[1] != grid_.count[1] ||
         g.tile != grid_.tile)
         return false;
+    bool any_changed = false;
     for (size_t k = 0; k < tiles_.size(); ++k)
         if (tiles_[k] != snapshot.tiles[k]) {
             tiles_[k] = snapshot.tiles[k];
             ++revisions_[k];
+            any_changed = true;
             if (changed) (*changed)[k] = 1;
         }
+    if (any_changed) generation_.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 
@@ -653,11 +658,13 @@ Stock::Stock(const Lattice &lattice) : lattice_(lattice) {
 }
 
 void Stock::cut(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    cached_components_.reset();
     record_cuts(moves);
     run(moves, results, summary, false);
 }
 
 void Stock::add(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    cached_components_.reset();
     if (!moves.empty()) { material_source_.reset(); material_trace_.reset(); }
     run(moves, results, summary, true);
 }
@@ -681,26 +688,52 @@ bool Stock::mass_properties(double density, MassProperties &result) const {
                 }
             }
     };
+    // Every sum adds its columns in the same order on one thread, so how the
+    // sums are split among threads leaves their rounding alone.
     long double weight = 0, first[3] = {};
-    columns([&](long double x, long double y, long double z, long double height) {
-        weight += height;
-        first[0] += height * x;
-        first[1] += height * y;
-        first[2] += height * z;
+    share(2, 1, [&](unsigned, uint32_t part) {
+        long double one = 0, other = 0;
+        if (part == 0)
+            columns([&](long double x, long double y, long double, long double height) {
+                one += height * x;
+                other += height * y;
+            });
+        else
+            columns([&](long double, long double, long double z, long double height) {
+                one += height;
+                other += height * z;
+            });
+        (part == 0 ? first[0] : weight) = one;
+        first[part == 0 ? 1 : 2] = other;
     });
     if (weight == 0) return true;
     long double center[3];
     for (int k = 0; k < 3; ++k) center[k] = first[k] / weight;
     long double tensor[6] = {};
-    columns([&](long double x, long double y, long double z, long double height) {
-        const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
-        const auto transverse = spacing * spacing / 12, axial = height * height / 12;
-        tensor[0] += height * (dy * dy + dz * dz + transverse + axial);
-        tensor[1] += height * (dx * dx + dz * dz + transverse + axial);
-        tensor[2] += height * (dx * dx + dy * dy + 2 * transverse);
-        tensor[3] -= height * dx * dy;
-        tensor[4] -= height * dx * dz;
-        tensor[5] -= height * dy * dz;
+    share(3, 1, [&](unsigned, uint32_t part) {
+        const auto transverse = spacing * spacing / 12;
+        long double one = 0, other = 0;
+        if (part == 0)
+            columns([&](long double x, long double y, long double z, long double height) {
+                const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
+                const auto axial = height * height / 12;
+                one += height * (dy * dy + dz * dz + transverse + axial);
+                other += height * (dx * dx + dz * dz + transverse + axial);
+            });
+        else if (part == 1)
+            columns([&](long double x, long double y, long double, long double height) {
+                const auto dx = x - center[0], dy = y - center[1];
+                one += height * (dx * dx + dy * dy + 2 * transverse);
+                other -= height * dx * dy;
+            });
+        else
+            columns([&](long double x, long double y, long double z, long double height) {
+                const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
+                one -= height * dx * dz;
+                other -= height * dy * dz;
+            });
+        tensor[2 * part] = one;
+        tensor[2 * part + 1] = other;
     });
     result.volume = double(weight * area);
     result.mass = double(weight * area * density);
@@ -771,6 +804,7 @@ std::unique_ptr<Stock::Snapshot> Stock::snapshot() const {
 
 bool Stock::restore(const Snapshot &snapshot) {
     if (!(snapshot.lattice == lattice_)) return false;
+    cached_components_.reset();
     // A failed partial restore must never grant the target's stronger source
     // certificate to grids that have not all reached that snapshot yet.
     material_source_.reset();
@@ -811,8 +845,43 @@ void Stock::touch_marked() {
 }
 
 void Stock::pack() {
+    cached_components_.reset();
     for (const auto &grid : grids_)
         if (grid) grid->pack();
+}
+
+unsigned Stock::sharers() const {
+    // Reading intervals is bound by memory, which a few threads already fill, and a small stock is done before they wake.
+    constexpr unsigned most = 8;
+    constexpr uint64_t least_intervals = 1 << 16;
+    uint64_t intervals = 0;
+    for (const auto &grid : grids_)
+        if (grid) intervals += grid->interval_count();
+    if (intervals < least_intervals) return 1;
+    return std::min(most, threads_ == 0 ? Pool::hardware() : threads_);
+}
+
+void Stock::share(uint32_t rows, uint32_t grain, const std::function<void(unsigned, uint32_t)> &job) const {
+    const unsigned workers = std::min(sharers(), (rows + grain - 1) / grain);
+    pool_.resize(std::max(pool_.size(), workers));
+    std::atomic<uint32_t> next{0};
+    pool_.run(workers, [&](unsigned worker) {
+        for (uint32_t begin; (begin = next.fetch_add(grain, std::memory_order_relaxed)) < rows;)
+            for (uint32_t row = begin; row < std::min(begin + grain, rows); ++row) job(worker, row);
+    });
+}
+
+std::shared_ptr<const Components> Stock::components() const {
+    std::array<uint64_t, 3> gen = {
+        grids_[0] ? grids_[0]->generation() : 0,
+        grids_[1] ? grids_[1]->generation() : 0,
+        grids_[2] ? grids_[2]->generation() : 0
+    };
+    if (!cached_components_ || cached_components_gen_ != gen) {
+        cached_components_ = std::make_shared<Components>(*this);
+        cached_components_gen_ = gen;
+    }
+    return cached_components_;
 }
 
 uint64_t Stock::bytes() const {

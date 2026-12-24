@@ -7,6 +7,7 @@ import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Segment;
 import machinekit.tooling.InsertAnchorGeometry;
 import materia.casting.CastingProfileGeometry;
+import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
@@ -41,25 +42,20 @@ class ToolingFabricationExport {
         lengthMm: null,
         diameterMm: null
       };
-    if ((component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw = cast(component, machinekit.standard.SocketHeadCapScrew);
-      return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
-    }
-    if ((component is machinekit.standard.HexFlangeBolt)) {
-      var bolt = cast(component, machinekit.standard.HexFlangeBolt);
-      return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
-    }
-    if ((component is machinekit.standard.FlatWasher)) {
-      var washer = cast(component, machinekit.standard.FlatWasher);
-      return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
-    }
-    if ((component is machinekit.standard.HexNut)) {
-      var nut = cast(component, machinekit.standard.HexNut);
-      return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
-    }
-    if ((component is machinekit.standard.SocketSetScrew)) {
-      var plug = cast(component, machinekit.standard.SocketSetScrew);
-      return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
+    switch component {
+      case screw is machinekit.standard.SocketHeadCapScrew:
+        return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
+      case bolt is machinekit.standard.HexFlangeBolt:
+        return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
+      case washer is machinekit.standard.FlatWasher:
+        return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
+      case nut is machinekit.standard.HexNut:
+        return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
+      case plug is machinekit.standard.SocketSetScrew:
+        return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
+      case rod is machinekit.standard.ThreadedRod:
+        return {classification: SupportedHardware, lengthMm: rod.length, diameterMm: rod.thread.majorDiameter};
+      case _:
     }
     if ((component is ToolingPin)) return {
       classification: SupportedHardware,
@@ -69,7 +65,7 @@ class ToolingFabricationExport {
     return {classification: UnsupportedHardware, lengthMm: null, diameterMm: null};
   }
 
-  static function text(dir:String, name:String, s:String):Void std.fs.Files.writeText(dir + "/" + name, s).unwrap();
+  static function text(dir:String, name:String, s:String):Void FileAccess.writeText(dir + "/" + name, s);
 
   static function data(dir:String, name:String, v:Any):Void text(dir,
     name,
@@ -159,88 +155,86 @@ class ToolingFabricationExport {
       "quantity"
     ]];
     for (insert in p.document.input.inserts.concat([for (row in p.document.input.postCureInserts) row.insert]))
-      switch insert.origin {
-        case Catalogue(_):
-        case Fabricated(_):
-          var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-          jobs.push(job);
-          var sheet = InsertDrawing.review(insert);
-          drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
-          checks.push(sheet.validation);
-          var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
-          if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
-          bomRows.push([
+      if (insert.origin is Fabricated(_)) {
+        var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
+        jobs.push(job);
+        var sheet = InsertDrawing.review(insert);
+        drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
+        checks.push(sheet.validation);
+        var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
+        if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
+        bomRows.push([
+          insert.id,
+          item.partNumber,
+          "Make",
+          item.manufacturingProcess,
+          job.specification.material.grade,
+          "1"
+        ]);
+        for (index in 0...job.operations.length) {
+          var operation = job.operations[index];
+          var stage = operation.stage
+            == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
+            ? materia.casting.InsertStages.InsertStage.BeforeCasting
+            : materia.casting.InsertStages.InsertStage.Service;
+          var machiningHoles = materia.casting.InsertStages.holes({
+            body: insert.body,
+            holes: insert.holes,
+            origin: insert.origin,
+            anchorage: insert.anchorage,
+            interfaces: insert.interfaces
+          },
+            stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
+          operationRows.push([
             insert.id,
-            item.partNumber,
-            "Make",
-            item.manufacturingProcess,
-            job.specification.material.grade,
-            "1"
+            '${index + 1}',
+            operation.id,
+            operation.stage,
+            operation.kind,
+            operation.sourceIds.join(";"),
+            inputText(job.specification.processReference),
+            materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec
+              .snapshot(materia.project.CanonicalJson.toJsonValue(machiningHoles))),
+            materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
           ]);
-          for (index in 0...job.operations.length) {
-            var operation = job.operations[index];
-            var stage = operation.stage
-              == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
-              ? materia.casting.InsertStages.InsertStage.BeforeCasting
-              : materia.casting.InsertStages.InsertStage.Service;
-            var machiningHoles = materia.casting.InsertStages.holes({
-              body: insert.body,
-              holes: insert.holes,
-              origin: insert.origin,
-              anchorage: insert.anchorage,
-              interfaces: insert.interfaces
-            },
-              stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
-            operationRows.push([
-              insert.id,
-              '${index + 1}',
-              operation.id,
-              operation.stage,
-              operation.kind,
-              operation.sourceIds.join(";"),
-              inputText(job.specification.processReference),
-              materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec
-                .snapshot(materia.project.CanonicalJson.toJsonValue(machiningHoles))),
-              materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
-            ]);
-          }
-          for (report in job.holeBudgets) {
-            var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
-            var budget = requirement.budget;
-            budgetRows.push([
-              insert.id,
-              report.holeId,
-              report.componentPath,
-              report.connectorId,
-              report.route == null ? "" : report.route,
-              report.status,
-              input(budget.clearanceDiameterMm),
-              '${budget.boltDiameterMm}',
-              '${budget.distanceFromDatumMm}',
-              input(budget.placementOffsetMm),
-              input(budget.placementAngleRad),
-              input(budget.assemblyAdjustmentMm),
-              input(budget.cureBowMm),
-              input(budget.machiningErrorMm),
-              input(budget.pitchAccumulationMm),
-              input(budget.requiredMarginMm),
-              optional(report.beforeCastingMarginMm),
-              optional(report.transferMarginMm),
-              report.missingInputs.join(";"),
-              inputText(requirement.clearanceReference)
-            ]);
-          }
-          for (inspection in job.inspectionRequirements) {
-            inspectionRows.push([
-              insert.id,
-              inspection.kind,
-              inspection.sourceIds.join(";"),
-              inspection.stage,
-              '${inspection.declared}',
-              inspection.toleranceMm == null ? "" : '${inspection.toleranceMm}',
-              "pending"
-            ]);
-          }
+        }
+        for (report in job.holeBudgets) {
+          var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
+          var budget = requirement.budget;
+          budgetRows.push([
+            insert.id,
+            report.holeId,
+            report.componentPath,
+            report.connectorId,
+            report.route == null ? "" : report.route,
+            report.status,
+            input(budget.clearanceDiameterMm),
+            '${budget.boltDiameterMm}',
+            '${budget.distanceFromDatumMm}',
+            input(budget.placementOffsetMm),
+            input(budget.placementAngleRad),
+            input(budget.assemblyAdjustmentMm),
+            input(budget.cureBowMm),
+            input(budget.machiningErrorMm),
+            input(budget.pitchAccumulationMm),
+            input(budget.requiredMarginMm),
+            optional(report.beforeCastingMarginMm),
+            optional(report.transferMarginMm),
+            report.missingInputs.join(";"),
+            inputText(requirement.clearanceReference)
+          ]);
+        }
+        for (inspection in job.inspectionRequirements) {
+          inspectionRows.push([
+            insert.id,
+            inspection.kind,
+            inspection.sourceIds.join(";"),
+            inspection.stage,
+            '${inspection.declared}',
+            inspection.toleranceMm == null ? "" : '${inspection.toleranceMm}',
+            "pending"
+          ]);
+        }
       }
     data(dir,
       "insert-manufacturing.json",
@@ -573,7 +567,7 @@ class ToolingFabricationExport {
     var unknown:Array<{memberId:String, typeId:Null<String>}> = [];
     if (f.sourceFingerprint
       != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)) throw "Stale fabrication plan";
-    std.fs.Files.createDirectory(dir).unwrap();
+    FileAccess.createDirectory(dir);
     var formerShop = formerReport == null ? FormerShopExport.build(p) : formerReport;
     f = FormerShopExport.applyValidation(formerShop, f, p);
     FormerShopExport.write(formerShop, dir);
@@ -664,7 +658,7 @@ class ToolingFabricationExport {
     text(dir, "panel-blanks.csv", ToolingFabrication.csv(blankRows));
     text(dir, "panel-operations.csv", ToolingFabrication.csv(operations));
     for (panel in [f.coupon.receiver, f.coupon.plug, f.locatorCoupon.fixed, f.locatorCoupon.moving]) {
-      var base = PanelDrawing.drawing(panel), entities = base.entities();
+      var base = PanelDrawing.drawing(panel), entities = base.entities().copy();
       entities.push(Label(Text,
         new Vec2(0, -22),
         3,

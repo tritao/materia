@@ -94,10 +94,11 @@ import haxeon.ui.host.*;
 
   public static function main():Int {
     if (std.process.Environment.arguments().indexOf("--preview") >= 0) {
-      var options = new UiHostOptions();
-      options.title = "Hobbing report preview";
-      options.width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507;
-      options.height = 900;
+      var options = new UiHostOptions {
+        title = "Hobbing report preview",
+        width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507,
+        height = 900
+      };
       options.diagnostics.capture =
         new haxeon.ui.host.UiHostOptions.Capture(std.process.Environment.arguments().indexOf("--wide")
         >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",
@@ -123,100 +124,96 @@ import haxeon.ui.host.*;
     var fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     var ui = new UiContext(null, fonts), frame = new LayoutFrame(507, 900);
-    try {
-      var root = ui.submit(new HobbingGearReport(data), frame), text = words(root), plots = charts(root);
-      check(text.indexOf("Estimated cutting load  573 N") >= 0, "estimated load visible without opening details");
-      check(text.indexOf("source spacing") < 0, "warning bodies collapsed by default");
-      check(text.indexOf("effective edge width") < 0, "load assumptions collapsed by default");
-      check(text.indexOf("raw ") < 0, "raw table collapsed by default");
-      check(plots.length == 2, "profile and lead charts exist");
-      check(plots[0].globalBounds().width > 400 && plots[0].globalBounds().height == 160,
-        "chart has useful nonzero size");
-      check(plots[1].globalBounds().y > plots[0].globalBounds().y + 160, "narrow charts stack");
-      for (plot in plots) {
-        var canvas = new Canvas();
-        check(plot.paintContent(canvas), "chart records paint commands");
-        var display = DisplayList.create();
-        canvas.update(display);
-        check(display.info().commandCount >= 5,
-          "chart paints background, grid and traces: " + display.info().commandCount);
-        display.dispose();
-        canvas.reset();
-      }
-      activate(ui, root, "Expand Sampling (1)");
-      root = ui.submit(new HobbingGearReport(data), frame);
-      check(words(root).indexOf("Profile source spacing") >= 0, "keyboard expands diagnostic group");
-      activate(ui, root, "Collapse Sampling (1)");
-      root = ui.submit(new HobbingGearReport(data), frame);
-      check(words(root).indexOf("Profile source spacing") < 0, "keyboard collapses diagnostic group");
-      activate(ui, root, "Expand Raw samples");
-      root = ui.submit(new HobbingGearReport(data), frame);
-      check(words(root).indexOf("Page 1 / 7") >= 0, "raw preview is paginated");
-      activate(ui, root, "Next");
-      root = ui.submit(new HobbingGearReport(data), frame);
-      check(words(root).indexOf("Page 2 / 7") >= 0, "next page changes samples");
-      frame = new LayoutFrame(1050, 900);
-      root = ui.submit(new HobbingGearReport(data), frame);
-      root = ui.submit(new HobbingGearReport(data), frame);
-      plots = charts(root);
-      check(Math.abs(plots[0].globalBounds().y - plots[1].globalBounds().y) < 1, "wide charts are side by side");
-      check(plots[1].globalBounds().x > plots[0].globalBounds().x + plots[0].globalBounds().width,
-        "wide charts have gap");
-      var oldPaint = new PaintMark(plots[0]);
-      var replacement = fixture();
-      root = ui.submit(new HobbingGearReport(replacement), frame);
-      check(!new PaintMark(charts(root)[0]).same(oldPaint),
-        "replacement inspection invalidates plot paint even with matching local revisions");
-      root = ui.submit(new HobbingGearReport(replacement), frame);
-      var stablePaint = new PaintMark(charts(root)[0]);
-      root = ui.submit(new HobbingGearReport(replacement), frame);
-      check(new PaintMark(charts(root)[0]).same(stablePaint), "unchanged inspection retains chart display lists");
-      frame = new LayoutFrame(320, 500);
-      root = ui.submit(new HobbingGearReport(data), frame);
-      root = ui.submit(new HobbingGearReport(data), frame);
-      plots = charts(root);
-      check(plots[1].globalBounds().y > plots[0].globalBounds().y, "resizing back stacks charts");
-      root.walk(node -> {
-        if (node.hasPaintHandler()) check(node.globalBounds().x + node.globalBounds().width <= 320,
-          "chart fits narrow pane");
-      });
-      var headingY = find(root, "Collapse Raw samples");
-      if (headingY == null) headingY = find(root, "Expand Raw samples");
-      if (headingY == null) throw "Missing raw samples toggle";
-      var beforeScroll = headingY.globalBounds().y;
-      ui.scroll(150, 300, 0, 500);
-      root = ui.submit(new HobbingGearReport(data), frame);
-      var afterScroll = find(root, "Collapse Raw samples");
-      if (afterScroll == null) afterScroll = find(root, "Expand Raw samples");
-      check(afterScroll != null && afterScroll.globalBounds().y < beforeScroll, "short panes scroll to details");
-      var empty = new HobbingReportData();
-      root = ui.submit(new HobbingGearReport(empty), frame);
-      check(charts(root).length == 0 && words(root).indexOf("Inspection pending") >= 0,
-        "running report has honest pending state");
-      var emptyTelemetry = empty.telemetry;
-      emptyTelemetry.complete = true;
-      emptyTelemetry.inspectionFailure = "Missing tooth flank";
-      empty.telemetry = emptyTelemetry;
-      root = ui.submit(new HobbingGearReport(empty), frame);
-      check(words(root).indexOf("Missing tooth flank") >= 0, "inspection failure stays visible");
-      var measured = data.measurement;
-      if (measured == null) throw "Missing test measurement";
-      measured.overallGrade = 7;
-      measured.isoClass = 7;
-      check(data.quality() == "Candidate grade 7 · ISO class 7", "qualified result preserved");
-    } catch (error:Exception) {
+    defer {
       ui.dispose();
       fonts.dispose();
-      throw error;
     }
-    ui.dispose();
-    fonts.dispose();
+    var root = ui.submit(new HobbingGearReport(data), frame), text = words(root), plots = charts(root);
+    check(text.indexOf("Estimated cutting load  573 N") >= 0, "estimated load visible without opening details");
+    check(text.indexOf("source spacing") < 0, "warning bodies collapsed by default");
+    check(text.indexOf("effective edge width") < 0, "load assumptions collapsed by default");
+    check(text.indexOf("raw ") < 0, "raw table collapsed by default");
+    check(plots.length == 2, "profile and lead charts exist");
+    check(plots[0].globalBounds().width > 400 && plots[0].globalBounds().height == 160,
+      "chart has useful nonzero size");
+    check(plots[1].globalBounds().y > plots[0].globalBounds().y + 160, "narrow charts stack");
+    for (plot in plots) {
+      var canvas = new Canvas();
+      check(plot.paintContent(canvas), "chart records paint commands");
+      var display = DisplayList.create();
+      canvas.update(display);
+      check(display.info().commandCount >= 5,
+        "chart paints background, grid and traces: " + display.info().commandCount);
+      display.dispose();
+      canvas.reset();
+    }
+    activate(ui, root, "Expand Sampling (1)");
+    root = ui.submit(new HobbingGearReport(data), frame);
+    check(words(root).indexOf("Profile source spacing") >= 0, "keyboard expands diagnostic group");
+    activate(ui, root, "Collapse Sampling (1)");
+    root = ui.submit(new HobbingGearReport(data), frame);
+    check(words(root).indexOf("Profile source spacing") < 0, "keyboard collapses diagnostic group");
+    activate(ui, root, "Expand Raw samples");
+    root = ui.submit(new HobbingGearReport(data), frame);
+    check(words(root).indexOf("Page 1 / 7") >= 0, "raw preview is paginated");
+    activate(ui, root, "Next");
+    root = ui.submit(new HobbingGearReport(data), frame);
+    check(words(root).indexOf("Page 2 / 7") >= 0, "next page changes samples");
+    frame = new LayoutFrame(1050, 900);
+    root = ui.submit(new HobbingGearReport(data), frame);
+    root = ui.submit(new HobbingGearReport(data), frame);
+    plots = charts(root);
+    check(Math.abs(plots[0].globalBounds().y - plots[1].globalBounds().y) < 1, "wide charts are side by side");
+    check(plots[1].globalBounds().x > plots[0].globalBounds().x + plots[0].globalBounds().width,
+      "wide charts have gap");
+    var oldPaint = new PaintMark(plots[0]);
+    var replacement = fixture();
+    root = ui.submit(new HobbingGearReport(replacement), frame);
+    check(!new PaintMark(charts(root)[0]).same(oldPaint),
+      "replacement inspection invalidates plot paint even with matching local revisions");
+    root = ui.submit(new HobbingGearReport(replacement), frame);
+    var stablePaint = new PaintMark(charts(root)[0]);
+    root = ui.submit(new HobbingGearReport(replacement), frame);
+    check(new PaintMark(charts(root)[0]).same(stablePaint), "unchanged inspection retains chart display lists");
+    frame = new LayoutFrame(320, 500);
+    root = ui.submit(new HobbingGearReport(data), frame);
+    root = ui.submit(new HobbingGearReport(data), frame);
+    plots = charts(root);
+    check(plots[1].globalBounds().y > plots[0].globalBounds().y, "resizing back stacks charts");
+    root.walk(node -> {
+      if (node.hasPaintHandler()) check(node.globalBounds().x + node.globalBounds().width <= 320,
+        "chart fits narrow pane");
+    });
+    var headingY = find(root, "Collapse Raw samples");
+    if (headingY == null) headingY = find(root, "Expand Raw samples");
+    if (headingY == null) throw "Missing raw samples toggle";
+    var beforeScroll = headingY.globalBounds().y;
+    ui.scroll(150, 300, 0, 500);
+    root = ui.submit(new HobbingGearReport(data), frame);
+    var afterScroll = find(root, "Collapse Raw samples");
+    if (afterScroll == null) afterScroll = find(root, "Expand Raw samples");
+    check(afterScroll != null && afterScroll.globalBounds().y < beforeScroll, "short panes scroll to details");
+    var empty = new HobbingReportData();
+    root = ui.submit(new HobbingGearReport(empty), frame);
+    check(charts(root).length == 0 && words(root).indexOf("Inspection pending") >= 0,
+      "running report has honest pending state");
+    var emptyTelemetry = empty.telemetry;
+    emptyTelemetry.complete = true;
+    emptyTelemetry.inspectionFailure = "Missing tooth flank";
+    empty.telemetry = emptyTelemetry;
+    root = ui.submit(new HobbingGearReport(empty), frame);
+    check(words(root).indexOf("Missing tooth flank") >= 0, "inspection failure stays visible");
+    var measured = data.measurement;
+    if (measured == null) throw "Missing test measurement";
+    measured.overallGrade = 7;
+    measured.isoClass = 7;
+    check(data.quality() == "Candidate grade 7 · ISO class 7", "qualified result preserved");
     println('Hobbing report: $checks checks passed');
     return 0;
   }
 }
 
-private class ReportPreview implements UiApplication implements UiDiagnosticsProvider {
+private class ReportPreview implements UiApplication implements UiDiagnosticsProvider implements std.Disposable {
   final ui:UiContext;
   final data:HobbingReportData;
   public function new(fonts:FontCollection, data:HobbingReportData) {

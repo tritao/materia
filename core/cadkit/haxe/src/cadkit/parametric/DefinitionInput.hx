@@ -1,6 +1,7 @@
 package cadkit.parametric;
 
 import std.Observable;
+import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** What a definition input or an instance override holds: a Bool, an Int, a Float in canonical units, or a text or token String. */
@@ -16,7 +17,7 @@ abstract DefinitionValue(Any) from Bool from Int from Float from String to Any {
   };
 
   /** The number a numeric input holds. */
-  public function toFloat():Float return (cast this:Float);
+  public function toFloat():Float return cast(this, Float);
 }
 
 /** One editable definition input, stored in canonical units when numeric. */
@@ -25,15 +26,15 @@ class DefinitionInput implements Observable {
   public final kind:String;
   public final unit:String;
   public final allowedValues:Null<Array<String>>;
-  public var defaultValue(default, null):DefinitionValue;
+  public private(set) var defaultValue:DefinitionValue;
   /** Whether a user explicitly changed this saved default from its generated value. */
-  public var editedByUser(default, null):Bool;
+  public private(set) var editedByUser:Bool;
 
   public function new(name:String,
       kind:String,
       unit:String,
       defaultValue:DefinitionValue,
-      ?allowedValues:Array<String>,
+      ?allowedValues:ReadonlyArray<String>,
       editedByUser:Bool = false) {
     if (name == null
       || name.trim() == "") throw new ParametricError("definition input name must not be empty");
@@ -75,7 +76,7 @@ class DefinitionInput implements Observable {
     value);
 
   public static function token(name:String,
-      value:String, allowedValues:Array<String>):DefinitionInput return new DefinitionInput(name,
+      value:String, allowedValues:ReadonlyArray<String>):DefinitionInput return new DefinitionInput(name,
     TypedProperty.TypeToken,
     "1",
     value,
@@ -105,8 +106,8 @@ class DefinitionInput implements Observable {
         if (!(value is String)) throw new ParametricError("text input requires a string: " + name);
       case TypedProperty.TypeToken:
         var allowed = allowedValues;
-        if (!(value is String) || allowed == null || allowed.indexOf(cast(value,
-          String)) < 0) throw new ParametricError("token is outside allowed values: " + name);
+        if (!(value is String) || allowed == null
+          || allowed.indexOf(value) < 0) throw new ParametricError("token is outside allowed values: " + name);
     }
     return value;
   }

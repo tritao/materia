@@ -8,7 +8,7 @@ import cadkit.sketch.edit.SketchEditor;
 class SketchDraft {
   public final editor:SketchEditor;
   public var projectGeometry:Null<Bool->ProjectGeometryTool>;
-  public var active(default, null):Bool = true;
+  public private(set) var active:Bool = true;
 
   /** Limit tool output to dimensioned profiles supported by the owner. */
   public final profilesOnly:Bool;
@@ -38,8 +38,9 @@ class SketchDraft {
   }
 
   /** Undo and redo can replace the editor's session. */
-  public var sketch(get, never):SketchSession;
-  function get_sketch():SketchSession return editor.session;
+  public var sketch:SketchSession {
+    get return editor.session;
+  }
 
   public function edit(change:ConstrainedSketch->Void):Bool {
     if (!active) throw new Exception("Sketch draft is closed");

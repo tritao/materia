@@ -1,5 +1,7 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -8,16 +10,15 @@ import machinekit.component.ToolSpec;
 import materia.assembly.AssemblyFrames;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** ISO 4032 hex nut. Threads are semantic (a plain through bore at the nominal diameter).
  * CAD frame: axis along +Z, bottom bearing face at z=0, top face at z=height, matching
@@ -31,8 +32,12 @@ class HexNut extends MachineComponent {
 
   public final spec:HexNutSpec;
   public final thread:ThreadSpec;
-  public var acrossFlats(get, never):Float;
-  public var height(get, never):Float;
+  public var acrossFlats:Float {
+    get return spec.acrossFlats;
+  }
+  public var height:Float {
+    get return spec.height;
+  }
 
   static function rows():Array<HexNutSpec> return [
     {size: "M3", diameter: 3, acrossFlats: 5.5, height: 2.4},
@@ -97,13 +102,11 @@ class HexNut extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats), 0, spec.height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats)), spec.height), "Body");
     if (detail == Envelope) return body;
-    var bore = Solids.named(Part.cylinderSpan(spec.diameter / 2, -0.1, spec.height + 0.1), "bore");
-    var threaded = new Part(Threads.attach(bore.shape, "bore:cyl.side", thread, AxisMinimum));
-    bore.close();
-    return Solids.cut(body, [threaded]);
+    var bore = b.label(b.cylinderZ(spec.diameter / 2, -0.1, spec.height + 0.1), "Bore");
+    return b.label(b.cutAll(body, [b.thread(bore, "cyl.side", thread, AxisMinimum)]), "Tapped nut");
   }
 
   /** Cutting tool for a trapped-nut pocket, sized with a 0.5 mm diametral clearance around
@@ -111,7 +114,7 @@ class HexNut extends MachineComponent {
 	 */
   public function pocket(depth:Float):Part {
     if (!(depth >= spec.height)) throw 'Nut pocket for ${spec.size} needs depth at least ${spec.height}';
-    return Part.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats + 0.5), 0, depth);
+    return Part.prism(Polygon.regular(6, spec.acrossFlats + 0.5), 0, depth);
   }
 
   override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("pocket",
@@ -121,9 +124,6 @@ class HexNut extends MachineComponent {
     if (name == "pocket") return pocket(values.number("depth"));
     return super.buildTool(name, values);
   }
-
-  function get_acrossFlats():Float return spec.acrossFlats;
-  function get_height():Float return spec.height;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

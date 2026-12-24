@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
+
 /** Close two selected flange ends and cut their relief as one verified material transaction. */
 class SheetCorner {
   public static function apply(source:Sheet,

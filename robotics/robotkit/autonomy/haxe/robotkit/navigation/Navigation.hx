@@ -21,16 +21,16 @@ class Navigation {
   public final maxAngularSpeed:Float;
   public final maxLateralAcceleration:Float;
   public final allowReverse:Bool;
-  public var status(default, null):NavigationStatus = Idle;
+  public private(set) var status:NavigationStatus = Idle;
   /**
    * Driving forward, a drive that can turn in place does so first when the route's lookahead point
    * lies more than this far off its heading, in radians, instead of sweeping a wide arc: leaving a
    * goal that faces a wall, an arc would run into it. Infinity always follows the arc.
    */
   public var rotateToHeadingAngle:Float = Math.PI / 4;
-  public var progressDistance(default, null):Float = 0.0;
+  public private(set) var progressDistance:Float = 0.0;
   /** Signed cross-track error, positive to the left of the path direction. */
-  public var crossTrackError(default, null):Float = 0.0;
+  public private(set) var crossTrackError:Float = 0.0;
 
   var currentPath:Null<Path> = null;
   var currentSpeedLimits:Array<PathSpeedLimit> = [];

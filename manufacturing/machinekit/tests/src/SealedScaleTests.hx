@@ -178,11 +178,9 @@ class SealedScaleTests {
         check(false, "the housing's face is clamped");
     }
     check(clampedHead[0].isClamped(), "the head's face is clamped (its slots are through)");
-    switch clampedHead[0].role {
-      case Clamped(size, clearance, grip, recess):
-        check(size == "M4" && clearance == 4.6 && recess != null && recess.diameter == 7.6 && recess.depth == 5
-          && Math.abs(grip - 13) < 1e-9, "Ø4.6 slots for M4, Ø7.6 counterbore 5 deep");
-      default:
+    if (clampedHead[0].role is Clamped(size, clearance, grip, recess)) {
+      check(size == "M4" && clearance == 4.6 && recess != null && recess.diameter == 7.6 && recess.depth == 5
+        && Math.abs(grip - 13) < 1e-9, "Ø4.6 slots for M4, Ø7.6 counterbore 5 deep");
     }
     check(pair.length == 2 && Math.abs(pair[1].x - 38.5) < 1e-9 && Math.abs(pair[0].x + 17.5) < 1e-9,
       "the head's M4 pair 56 mm apart, 10.5 mm past the reading finger's centre");

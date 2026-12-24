@@ -333,6 +333,12 @@ class StandardPartTests {
       });
     check(otherDetailedShaft.bom.partNumber != detailedShaft.bom.partNumber,
       "different shaft features have different BOM part numbers");
+    var unnamedGroove = new SteppedShaft([{diameter: 8, length: 20}], null, null, [
+      {z0: 5, width: 1.2, diameter: 7.6}
+    ]);
+    for (original in [detailedShaft, unnamedGroove])
+      check(SteppedShaft.fromRecipe(original.recipeValues()).designation == original.designation,
+        "a shaft's recipe rebuilds it when its optional shoulder and groove fields are absent");
     var shaftBom = new machinekit.component.Bom();
     shaftBom.addComponent(detailedShaft);
     shaftBom.addComponent(otherDetailedShaft);

@@ -241,11 +241,9 @@ class InsertAnchorageCodec {
         }
       case Bolted(rules, anchors):
         var back:Null<Float> = null, stock:Null<Box3> = null;
-        switch InsertFinishing.assess(body, interfaces) {
-          case Resolved(steel):
-            back = steel.pose.z;
-            stock = InsertFinishing.box(steel);
-          case Invalid(_), Unsupported(_):
+        if (InsertFinishing.assess(body, interfaces) is Resolved(steel)) {
+          back = steel.pose.z;
+          stock = InsertFinishing.box(steel);
         }
         for (anchor in anchors) {
           var matches = holes.filter(hole -> hole.id == anchor.holeId);
@@ -263,12 +261,10 @@ class InsertAnchorageCodec {
           if (internal.majorDiameter != external.majorDiameter
             || internal.pitch != external.pitch || internal.starts != external.starts || internal.hand != external.hand
             || internal.profile != external.profile) throw "Anchor screw differs from its source thread: " + anchor.id;
-          switch origin {
-            case Fabricated(manufacturing):
-              if (manufacturing.holeRoutes.filter(route -> route.holeId == hole.id
-                && route.route == InsertManufacturing.InsertHoleRoute.BeforeCasting).length
-                != 1) throw "Anchor source hole must be drilled before casting: " + anchor.id;
-            case Catalogue(_):
+          if (origin is Fabricated(manufacturing)) {
+            if (manufacturing.holeRoutes.filter(route -> route.holeId == hole.id
+              && route.route == InsertManufacturing.InsertHoleRoute.BeforeCasting).length
+              != 1) throw "Anchor source hole must be drilled before casting: " + anchor.id;
           }
         }
         var occupied = [for (anchor in anchors) anchor.holeId];
@@ -375,42 +371,40 @@ class EmbeddedAnchors {
       my += v * p.y;
       mz += v * p.z;
     }
-    switch spec.anchorage {
-      case Undeclared, CatalogueRetention:
-      case Bolted(_, anchors):
-        for (anchor in anchors) {
-          var hole = spec.holes.filter(h -> h.id == anchor.holeId)[0];
-          var frame = InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor);
-          var screw = anchor.screw;
-          var shankLength = exposedOnly ? -frame.z : screw.lengthMm;
-          if (shankLength < 0 || shankLength > screw.lengthMm) throw "Invalid anchor exposure: " + anchor.id;
-          add(Math.PI * Math.pow(screw.thread.majorDiameter / 2, 2) * shankLength, frame, shankLength / 2);
-          add(Math.PI * Math.pow(screw.flangeDiameterMm / 2, 2) * screw.flangeThicknessMm,
-            frame,
-            -screw.flangeThicknessMm / 2);
-          var hexHeight = screw.headHeightMm - screw.flangeThicknessMm;
-          add(Math.sqrt(3) / 2 * screw.headAcrossFlatsMm * screw.headAcrossFlatsMm * hexHeight,
-            frame,
-            -screw.flangeThicknessMm - hexHeight / 2);
-          if (!exposedOnly) {
-            var raw = InsertStages.holes(spec, InsertStages.InsertStage.BeforeCasting).filter(h -> h.id == hole.id)[0];
-            var end = hole.frame.z + anchor.insertionMm;
-            var events = [0.0, end];
-            if (raw.counterbore != null && raw.counterbore.depth < end) events.push(raw.counterbore.depth);
-            if (raw.relief != null && raw.relief.start < end) events.push(raw.relief.start);
-            std.Comparison.sort(events);
-            for (index in 0...events.length - 1) {
-              var low = events[index], high = events[index + 1], mid = (low + high) / 2;
-              var diameter = raw.diameter;
-              if (raw.counterbore != null && mid < raw.counterbore.depth) diameter = Math.max(diameter,
-                raw.counterbore.diameter);
-              if (raw.relief != null && mid >= raw.relief.start) diameter = Math.max(diameter, raw.relief.diameter);
-              var overlap = Math.PI / 4 * Math.max(0,
-                screw.thread.majorDiameter * screw.thread.majorDiameter - diameter * diameter) * (high - low);
-              add(-overlap, raw.frame, mid);
-            }
+    if (spec.anchorage is Bolted(_, anchors)) {
+      for (anchor in anchors) {
+        var hole = spec.holes.filter(h -> h.id == anchor.holeId)[0];
+        var frame = InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor);
+        var screw = anchor.screw;
+        var shankLength = exposedOnly ? -frame.z : screw.lengthMm;
+        if (shankLength < 0 || shankLength > screw.lengthMm) throw "Invalid anchor exposure: " + anchor.id;
+        add(Math.PI * Math.pow(screw.thread.majorDiameter / 2, 2) * shankLength, frame, shankLength / 2);
+        add(Math.PI * Math.pow(screw.flangeDiameterMm / 2, 2) * screw.flangeThicknessMm,
+          frame,
+          -screw.flangeThicknessMm / 2);
+        var hexHeight = screw.headHeightMm - screw.flangeThicknessMm;
+        add(Math.sqrt(3) / 2 * screw.headAcrossFlatsMm * screw.headAcrossFlatsMm * hexHeight,
+          frame,
+          -screw.flangeThicknessMm - hexHeight / 2);
+        if (!exposedOnly) {
+          var raw = InsertStages.holes(spec, InsertStages.InsertStage.BeforeCasting).filter(h -> h.id == hole.id)[0];
+          var end = hole.frame.z + anchor.insertionMm;
+          var events = [0.0, end];
+          if (raw.counterbore != null && raw.counterbore.depth < end) events.push(raw.counterbore.depth);
+          if (raw.relief != null && raw.relief.start < end) events.push(raw.relief.start);
+          std.Comparison.sort(events);
+          for (index in 0...events.length - 1) {
+            var low = events[index], high = events[index + 1], mid = (low + high) / 2;
+            var diameter = raw.diameter;
+            if (raw.counterbore != null && mid < raw.counterbore.depth) diameter = Math.max(diameter,
+              raw.counterbore.diameter);
+            if (raw.relief != null && mid >= raw.relief.start) diameter = Math.max(diameter, raw.relief.diameter);
+            var overlap = Math.PI / 4 * Math.max(0,
+              screw.thread.majorDiameter * screw.thread.majorDiameter - diameter * diameter) * (high - low);
+            add(-overlap, raw.frame, mid);
           }
         }
+      }
     }
     return {
       volume: volume,
@@ -481,57 +475,55 @@ class InsertAnchorageChecks {
         if (reason.trim().length == 0) throw "Missing unresolved mix strength reason";
     }
     var result:Array<ToolingValidation> = [];
-    switch insert.anchorage {
-      case Undeclared, CatalogueRetention:
-      case Bolted(rules, anchors):
-        if (facts.length != anchors.length) throw "Anchor capacity geometry differs from source: " + insert.id;
-        var circles:Array<{x:Float, y:Float, radius:Float}> = [];
-        for (anchor in anchors) {
-          var matches = facts.filter(fact -> fact.anchorId == anchor.id);
-          if (matches.length != 1) throw "Missing/duplicate anchor capacity geometry: " + insert.id + "/" + anchor.id;
-          var fact = matches[0];
-          if (!Math.isFinite(fact.bearingAreaMm2 + fact.embedmentMm) || fact.bearingAreaMm2 < 0
-            || fact.embedmentMm < 0) throw "Invalid anchor capacity geometry: " + insert.id + "/" + anchor.id;
-          var hole = insert.holes.filter(h -> h.id == anchor.holeId)[0];
-          circles.push({x: hole.frame.x, y: hole.frame.y, radius: fact.embedmentMm});
+    if (insert.anchorage is Bolted(rules, anchors)) {
+      if (facts.length != anchors.length) throw "Anchor capacity geometry differs from source: " + insert.id;
+      var circles:Array<{x:Float, y:Float, radius:Float}> = [];
+      for (anchor in anchors) {
+        var matches = facts.filter(fact -> fact.anchorId == anchor.id);
+        if (matches.length != 1) throw "Missing/duplicate anchor capacity geometry: " + insert.id + "/" + anchor.id;
+        var fact = matches[0];
+        if (!Math.isFinite(fact.bearingAreaMm2 + fact.embedmentMm) || fact.bearingAreaMm2 < 0
+          || fact.embedmentMm < 0) throw "Invalid anchor capacity geometry: " + insert.id + "/" + anchor.id;
+        var hole = insert.holes.filter(h -> h.id == anchor.holeId)[0];
+        circles.push({x: hole.frame.x, y: hole.frame.y, radius: fact.embedmentMm});
+      }
+      var projected = projectedConeUnionArea(circles), load = InsertAnchorageCodec.demandN(rules) / anchors.length;
+      for (index in 0...anchors.length) {
+        var anchor = anchors[index], fact = facts.filter(value -> value.anchorId == anchor.id)[0];
+        var bearing = Math.min(InsertAnchorageCodec.bearingArea(anchor.screw), fact.bearingAreaMm2);
+        // Each anchor receives no more than its own cone, nor more than an
+        // equal share of the union. Summed credit cannot exceed the union.
+        var cone = Math.min(Math.PI * fact.embedmentMm * fact.embedmentMm, projected / anchors.length);
+        var prefix = "tooling.insert.anchorage." + insert.id + "." + anchor.id + ".capacity.";
+        for (item in [
+          {name: "bearing", area: bearing, strength: bearingStrengthMPa, model: BEARING_MODEL},
+          {name: "cone", area: cone, strength: tensileStrengthMPa, model: CONE_MODEL}
+        ]) {
+          var status = item.area <= 0 ? ToolingCheckStatus.Fail : switch item.strength {
+            case Unresolved(_):
+              ToolingCheckStatus.Pending;
+            case Known(strength):
+              item.area * strength >= load ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail;
+          };
+          var strengthText = switch item.strength {
+            case Unresolved(reason):
+              "unresolved cured-mix strength (" + reason + ")";
+            case Known(strength):
+              strength + " MPa";
+          };
+          var message = item.model + ": " + item.area
+            + " mm2 x " + strengthText + "; demand " + load + " N per anchor; required strength " + (item.area
+            > 0 ? '${load / item.area}' : "undefined") + " MPa.";
+          var finding = status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(prefix + item.name,
+            [insert.id],
+            message) : record(prefix + item.name,
+            insert.id,
+            status,
+            message);
+          finding.affectedIds.push(anchor.id);
+          result.push(finding);
         }
-        var projected = projectedConeUnionArea(circles), load = InsertAnchorageCodec.demandN(rules) / anchors.length;
-        for (index in 0...anchors.length) {
-          var anchor = anchors[index], fact = facts.filter(value -> value.anchorId == anchor.id)[0];
-          var bearing = Math.min(InsertAnchorageCodec.bearingArea(anchor.screw), fact.bearingAreaMm2);
-          // Each anchor receives no more than its own cone, nor more than an
-          // equal share of the union. Summed credit cannot exceed the union.
-          var cone = Math.min(Math.PI * fact.embedmentMm * fact.embedmentMm, projected / anchors.length);
-          var prefix = "tooling.insert.anchorage." + insert.id + "." + anchor.id + ".capacity.";
-          for (item in [
-            {name: "bearing", area: bearing, strength: bearingStrengthMPa, model: BEARING_MODEL},
-            {name: "cone", area: cone, strength: tensileStrengthMPa, model: CONE_MODEL}
-          ]) {
-            var status = item.area <= 0 ? ToolingCheckStatus.Fail : switch item.strength {
-              case Unresolved(_):
-                ToolingCheckStatus.Pending;
-              case Known(strength):
-                item.area * strength >= load ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail;
-            };
-            var strengthText = switch item.strength {
-              case Unresolved(reason):
-                "unresolved cured-mix strength (" + reason + ")";
-              case Known(strength):
-                strength + " MPa";
-            };
-            var message = item.model + ": " + item.area
-              + " mm2 x " + strengthText + "; demand " + load + " N per anchor; required strength " + (item.area
-              > 0 ? '${load / item.area}' : "undefined") + " MPa.";
-            var finding = status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(prefix + item.name,
-              [insert.id],
-              message) : record(prefix + item.name,
-              insert.id,
-              status,
-              message);
-            finding.affectedIds.push(anchor.id);
-            result.push(finding);
-          }
-        }
+      }
     }
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;

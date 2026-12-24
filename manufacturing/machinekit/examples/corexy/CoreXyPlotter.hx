@@ -132,6 +132,8 @@ class CoreXyPlotter extends AxisBuilder {
   public static inline var RAIL_LENGTH:Float = 200;
   /** Supply of the stepper drivers, as on most desktop machines. */
   public static inline var SUPPLY_VOLTS:Float = 24;
+  /** Jerk of each axis, mm/s³: about 0.07 s to X's full acceleration. The motors state no torque slew to derive it from. */
+  public static inline var AXIS_JERK:Float = 1.0e6;
   /** Pen tip height above the bed's top at (0, 0), set by the pen's length. */
   public static inline var PEN_BASE:Float = 14;
 
@@ -338,6 +340,9 @@ class CoreXyPlotter extends AxisBuilder {
       connectPorts('$driver-power', "powerSupply", entry.id == "A" ? "power1" : "power2", driver, "power");
       addMotor('motor${entry.id}', 'pulley${entry.id}-turn', 'motor${entry.id}', driver);
     }
+    for (spec in specs) setJointJerkLimit(spec.id,
+      AXIS_JERK,
+      "CoreXY plotter commissioning assumption: 1000 m/s^3, no fitted-drive rating or measured structural guarantee");
   }
 
   /** A GT2 pulley of the plotter's size, bored for the motor shaft. */

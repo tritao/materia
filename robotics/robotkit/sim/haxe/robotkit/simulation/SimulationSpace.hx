@@ -110,8 +110,14 @@ class SimulationSpace implements std.Disposable {
     // Ideal rigid sources and diagnostic Test dynamics do not integrate these physical springs.
     if (session.modelLayers.driveEffects) {
       var rate = blueprint.fastestPositionLoopRate();
-      interval = Math.min(interval, blueprint.servoStabilityInterval());
+      interval = Math.min(interval, blueprint.servoStabilityInterval(false));
       if (rate != null) interval = Math.min(interval, 1.0 / rate);
+      // A servo that moves its load through a belt holds only a light rotor and pulley. Their vibration is far faster
+      // than anything the load does, so integrate it implicitly rather than resolve it.
+      if (Math.isFinite(blueprint.servoStabilityInterval(true))) {
+        integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_DISCRETE;
+        configureWorld(requiredSubsteps, integrator);
+      }
     }
     requireInterval(interval);
   }
@@ -131,7 +137,8 @@ class SimulationSpace implements std.Disposable {
   public function requireInterval(interval:Float):Void {
     if (!Math.isFinite(interval) || !(interval > 0.0)) return;
     requiredSubsteps = Math.max(requiredSubsteps, Math.ceil(timestep / interval)).toInt();
-    integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_IMPLICIT_FAST;
+    if (integrator != NativeKitSimConstants.NKSIM_INTEGRATOR_DISCRETE)
+      integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_IMPLICIT_FAST;
     configureWorld(requiredSubsteps, integrator);
   }
 

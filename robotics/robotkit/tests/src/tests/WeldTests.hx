@@ -54,12 +54,11 @@ class WeldTests {
   }
 
   static function config(?maxCurrent:Float = 350,
-      ?efficiency:Float = 0.88, ?wire:Float = 1.2, ?stickout:Float = 15):WeldArcConfig return {
-        maxCurrentA: maxCurrent,
-        efficiency: efficiency,
-        wireDiameterMm: wire,
-        stickoutMm: stickout
-      };
+      ?efficiency:Float = 0.88, ?wire:Float = 1.2,
+      ?stickout:Float = 15):WeldArcConfig return new WeldArcConfig(maxCurrentA: maxCurrent,
+    efficiency:,
+    wireDiameterMm: wire,
+    stickoutMm: stickout);
 
   /** The plate: 20 cm square, 1 cm thick, its top at z = 0. */
   static function plate():GroundedWork return new GroundedWork().addFixed(ConvexSolid.box(
@@ -81,14 +80,12 @@ class WeldTests {
       ?x:Float = 0.0,
       ?dt:Float = STEP):WeldReading {
     return model.step(dt,
-      {
-        arcCommanded: arc,
-        wireSpeed: wire,
-        voltageSet: volts,
-        supplyReady: ready,
-        tipDistance: work.distance(x, 0.0, height),
-        wireDistance: work.ray(x, 0.0, height, 0.0, 0.0, -1.0, WeldArcModel.STRIKE_REACH)
-      });
+      new WeldArcInput(arcCommanded: arc,
+      wireSpeed: wire,
+      voltageSet: volts,
+      supplyReady: ready,
+      tipDistance: work.distance(x, 0.0, height),
+      wireDistance: work.ray(x, 0.0, height, 0.0, 0.0, -1.0, WeldArcModel.STRIKE_REACH)));
   }
 
   /** Runs `seconds` of steps at a height and returns the last reading. */

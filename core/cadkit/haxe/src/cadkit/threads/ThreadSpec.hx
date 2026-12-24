@@ -17,7 +17,9 @@ class ThreadSpec {
   public final internal:Bool;
   public final toleranceClass:String;
   public final profile:ThreadProfile;
-  public var lead(get, never):Float;
+  public var lead:Float {
+    get return pitch * starts;
+  }
 
   public function new(designation:String,
       majorDiameter:Float,
@@ -75,8 +77,6 @@ class ThreadSpec {
       || profile != Metric) throw "External minor diameter is defined here only for ISO metric external threads";
     return majorDiameter - METRIC_EXTERNAL_MINOR_DIAMETER_RATIO * pitch;
   }
-
-  function get_lead():Float return pitch * starts;
 
   /** The same nominal thread on its mating face. */
   public function mating():ThreadSpec return new ThreadSpec(designation,

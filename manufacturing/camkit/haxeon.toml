@@ -8,6 +8,7 @@ name = "camkit"
 cadkit = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 

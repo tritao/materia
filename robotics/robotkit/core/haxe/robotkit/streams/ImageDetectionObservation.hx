@@ -1,5 +1,6 @@
 package robotkit.streams;
 
+import robotkit.core.HexDigits;
 import std.collections.ReadonlyArray;
 
 
@@ -20,7 +21,9 @@ class ImageDetectionObservation {
   public final completedClockId:String;
   public final droppedFrames:Int;
   final values:Array<ImageDetection>;
-  public var detections(get, never):ReadonlyArray<ImageDetection>;
+  public var detections:ReadonlyArray<ImageDetection> {
+    get return values;
+  }
 
   public function new(producerId:String,
       pipelineId:String,
@@ -40,7 +43,7 @@ class ImageDetectionObservation {
     if (producerId == null || producerId.length == 0
       || pipelineId == null || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null
       || modelId.length == 0 || modelDigest == null
-      || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(modelDigest) || sourceFrameId == null
+      || !HexDigits.isLower(modelDigest, 64) || sourceFrameId == null
       || sourceFrameId.length == 0 || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
       || receivedClockId.length == 0 || completedClockId == null || completedClockId.length == 0 || detections == null
       || droppedFrames < 0) throw "ImageDetectionObservation requires provenance, clocks, and detections";
@@ -61,5 +64,4 @@ class ImageDetectionObservation {
     this.values = detections.copy();
     this.droppedFrames = droppedFrames;
   }
-  function get_detections():ReadonlyArray<ImageDetection> return values;
 }

@@ -318,31 +318,41 @@
     },
     {
      "name": "GeometryStream",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/GeometryData.hx",
+     "doc": "Borrowed vertex stream; callers must keep its bytes immutable.",
      "fields": [
       {
        "name": "bytes",
        "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "count",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":Bytes",
+       "final": true
       },
       {
        "name": "format",
        "kind": "var",
-       "signature": ":NksceneVertexFormat"
+       "signature": ":NksceneVertexFormat",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "stride",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bytes:Bytes, format:NksceneVertexFormat, count:Int, stride:Int)",
+       "doc": "Borrowed vertex stream; callers must keep its bytes immutable."
       }
-     ],
-     "doc": "Borrowed vertex stream; callers must keep its bytes immutable."
+     ]
     },
     {
      "name": "Image",
@@ -1840,7 +1850,7 @@
       {
        "name": "diagnosticTintValues",
        "kind": "method",
-       "signature": "():Array<nkscene_render_material_override>"
+       "signature": "():ReadonlyArray<nkscene_render_material_override>"
       },
       {
        "name": "setSourceVisibility",
@@ -1924,22 +1934,22 @@
       {
        "name": "visibilityOverrideValues",
        "kind": "method",
-       "signature": "():Array<nkscene_render_visibility_override>"
+       "signature": "():ReadonlyArray<nkscene_render_visibility_override>"
       },
       {
        "name": "materialOverrideValues",
        "kind": "method",
-       "signature": "():Array<nkscene_render_material_override>"
+       "signature": "():ReadonlyArray<nkscene_render_material_override>"
       },
       {
        "name": "selectionOverrideValues",
        "kind": "method",
-       "signature": "():Array<nkscene_render_material_override>"
+       "signature": "():ReadonlyArray<nkscene_render_material_override>"
       },
       {
        "name": "hoverOverrideValues",
        "kind": "method",
-       "signature": "():Array<nkscene_render_material_override>"
+       "signature": "():ReadonlyArray<nkscene_render_material_override>"
       },
       {
        "name": "poseOverrideCount",

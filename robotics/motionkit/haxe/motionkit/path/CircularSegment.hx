@@ -1,5 +1,7 @@
 package motionkit.path;
 
+import std.collections.ReadonlyArray;
+
 /** Circle in a principal plane, optionally rising along its normal axis. */
 class CircularSegment implements PathPrimitive {
   public function kind():PathPrimitiveKind return PathPrimitiveKind.Circular;
@@ -40,7 +42,7 @@ class CircularSegment implements PathPrimitive {
     return atFraction(distance / segmentLength);
   }
 
-  public function tangentAt(distance:Float):Array<Float> {
+  public function tangentAt(distance:Float):ReadonlyArray<Float> {
     validateDistance(distance);
     var angle = startAngle + sweepAngle * distance / segmentLength;
     return axes(

@@ -12,7 +12,6 @@ import cadkit.sheetmetal.ReliefSizing;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetSolid;
@@ -21,6 +20,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact bend-end slots preserve straight attachments and explicit cap radii. */
 class SheetReliefSmoke {
@@ -111,7 +111,7 @@ class SheetReliefSmoke {
       flat.close();
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
       var restored =
-        (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(flange.id.toInt()));
+        loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
       if (restored == null) throw "unexpected restored relief feature";
       check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
       near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
@@ -138,9 +138,9 @@ class SheetReliefSmoke {
       try {
         document.recompute();
       } catch (error:Exception) {
-        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+        var failure = error as? RecomputeError;
         if (failure != null) {
-          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+          var diagnosis = failure.cause as? SheetDiagnosis;
           if (diagnosis != null) refused = diagnosis.code == "sheet.invalid-relief";
         }
       }
@@ -173,7 +173,7 @@ class SheetReliefSmoke {
     try {
       ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";
     }
     check(invalid, "round cap must fit the explicit depth");

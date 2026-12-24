@@ -135,7 +135,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
       start,
       Int64.ofInt(812));
     var plan = compiled.blocks[0].plans[0];
-    near(plan.copyPositionTolerances()[0], 0.00001, "program compiler preserves tight start position tolerance", 1e-12);
+    near(plan.positionTolerances()[0], 0.00001, "program compiler preserves tight start position tolerance", 1e-12);
     var segments = [for (segment in plan.segments()) new TrajectorySegment(segment.timeFromStartNs,
       segment.durationNs,
       segment.coefficients)];
@@ -143,15 +143,15 @@ class ProgramCompilerTests extends MotionKitTestSupport {
       plan.modelRevision,
       plan.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      plan.copyStartPositions(),
-      plan.copyStartVelocities(),
-      plan.copyStartAccelerations(),
+      plan.startPositions().copy(),
+      plan.startVelocities().copy(),
+      plan.startAccelerations().copy(),
       segments,
       null,
       null,
-      plan.copyPositionTolerances(),
-      plan.copyVelocityTolerances(),
-      plan.copyAccelerationTolerances());
+      plan.positionTolerances().copy(),
+      plan.velocityTolerances().copy(),
+      plan.accelerationTolerances().copy());
     var rejectedAtRuntime = false;
     try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {

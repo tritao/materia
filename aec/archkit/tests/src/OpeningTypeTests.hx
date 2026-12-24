@@ -5,7 +5,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function typedOpenings():Void {
-  final source = Embed.text("../../examples/opening-types.hxd");
+  final source = Embed.text("../../examples/opening-types.hxon");
   final plan = Plan.load(source).unwrap();
   final resized = plan.setLength("e5", "width", 1600).unwrap();
   final windows = new OpeningSchedule(resized, new OpeningQuery("windows", groupBy: "type"));
@@ -31,7 +31,7 @@ import std.test.Expect;
 }
 
 @:test function promoteOpeningType():Void {
-  final plan = Plan.load(Embed.text("../../examples/opening-schedules.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/opening-schedules.hxon")).unwrap();
   final typed = OpeningTypes.create(plan, "d2", "Standard").unwrap();
   final id = typed.binding.value.windowType[0].header.id ?? "";
   final linked = OpeningTypes.assign(typed, "d5", id).unwrap();

@@ -1,0 +1,17 @@
+project "Nested lug rows" {
+  version = 1
+  root = "a1"
+
+  document "Rows" #a1 {
+    kind = "assembly"
+    source = "app/examples/lug-rows.assembly.hxon"
+  }
+  document "Pivot lug" #b1 {
+    kind = "part"
+    source = "core/cadkit/examples/lug.part.hxon"
+  }
+  document "Pair" #c1 {
+    kind = "assembly"
+    source = "app/examples/lug-pair.assembly.hxon"
+  }
+}

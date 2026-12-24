@@ -5,11 +5,12 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetGraphEvaluator;
 import cadkit.sheetmetal.SheetIdentityLedger;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Graph publication must share the document's atomic shape and undo semantics. */
 class SheetFeatureStagingSmoke {
@@ -95,7 +96,7 @@ private class SheetStagingConsumer extends SheetFeature implements SheetGraphEva
   override public function dependencies():Array<FeatureId> {
     return [source.id];
   }
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
   public function buildSheet(context:EvaluationContext):Sheet {

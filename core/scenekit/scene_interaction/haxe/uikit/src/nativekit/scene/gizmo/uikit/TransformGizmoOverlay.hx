@@ -9,10 +9,10 @@ import std.collections.ReadonlyArray;
 
 /** Optional UIKit presentation of the pure gizmos. No documents, World, assets or history dependencies. */
 class TransformGizmoOverlay implements std.Disposable {
-  public var move(default, null):Null<TranslationGizmo>;
-  public var rotate(default, null):Null<RotationGizmo>;
-  public var scale(default, null):Null<ScaleGizmo>;
-  public var tool(default, null):GizmoTool = Move;
+  public private(set) var move:Null<TranslationGizmo>;
+  public private(set) var rotate:Null<RotationGizmo>;
+  public private(set) var scale:Null<ScaleGizmo>;
+  public private(set) var tool:GizmoTool = Move;
   public var hover:Null<String>;
   var frameKey:Null<String>;
   var canvasWidth:Float = 0;

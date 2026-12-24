@@ -94,12 +94,13 @@ stopping times. Independent stopped sensing must be commissioned.
 
 ## Reproduction and retained evidence
 
-Run `bash machinekit/examples/sheet-router/atc/check.sh` from the repository root.
-It uses the prebuilt native providers, heavy-run and a private pinned planner
-runtime. No OCCT rebuild is needed. Independent native runs can select `--bed2600` or
+Run `bash manufacturing/machinekit/examples/sheet-router/atc/check.sh` from the repository root,
+after building the MachineKit tests, whose native providers it uses. It builds the planner
+sampler from `fem/planner_sample.cpp`, or uses the one `SHEET_ROUTER_PLANNER_SAMPLE` names.
+No OCCT rebuild is needed. Independent native runs can select `--bed2600` or
 `--bed3150`; each saves its own sequence report after every completed exchange
 and reports PASS only after both changes. For the focused mass/modal/weld recheck, run
-`bash machinekit/examples/sheet-router/atc/check-structure.sh <inputs>`, where
+`bash manufacturing/machinekit/examples/sheet-router/atc/check-structure.sh <inputs>`, where
 `<inputs>` is the archive's `structural-inputs` directory containing the retained
 `y2600.json` and `y3150.json` SR6 manifests. The sampler is launched without the host
 LD_LIBRARY_PATH to prevent loading an incompatible MotionKit ABI.

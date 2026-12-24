@@ -61,9 +61,10 @@ class TrackedWeldingGpuTests {
     var axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     for (i in 0...3) {
       var child = model.addLink(new Link('axis$i'));
-      var joint = new Joint('q$i', JointType.Prismatic, parent, child);
-      joint.axis = axes[i];
-      joint.limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0);
+      var joint = new Joint('q$i', JointType.Prismatic, parent, child) {
+        axis = axes[i],
+        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+      };
       if (i == 0) joint.parentFramePosition = [0.2, 0, 0];
       model.addJoint(joint);
       parent = child;
@@ -140,7 +141,8 @@ class TrackedWeldingGpuTests {
     };
     var plan = new WeldPlan([new WeldSegment(start, stop, "rendered joint", new Vec3(1, 0, 0), joint)], parameters);
     var contactStop = processkit.WeldContactPath.interiorEnds(plan, 0.0012).stop().translation().z;
-    var supply = new WeldArcModel({maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2, stickoutMm: 15.0});
+    var supply = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
+      stickoutMm: 15.0));
     var phases = new Map<String, Bool>(),
       moved = false,
       maximumError = 0.0,
@@ -176,14 +178,12 @@ class TrackedWeldingGpuTests {
       };
       // A physical supply model stands in for the device; no nominal seam observations enter the controller.
       supply.step(0.01,
-        {
-          arcCommanded: commandedArc,
-          wireSpeed: wire,
-          voltageSet: voltage,
-          supplyReady: true,
-          tipDistance: 0.002,
-          wireDistance: 0.002
-        });
+        new WeldArcInput(arcCommanded: commandedArc,
+        wireSpeed: wire,
+        voltageSet: voltage,
+        supplyReady: true,
+        tipDistance: 0.002,
+        wireDistance: 0.002));
       runner.update(0.01, supply.reading);
       phases.set(runner.phaseName(), true);
       check(!(runner.motion.running && runner.tracking.ownsMotion()),
@@ -255,7 +255,8 @@ class TrackedWeldingGpuTests {
         obstacle,
         3,
         mode == "partition" ? [0.0, Math.PI] : null);
-      var device = new WeldArcModel({maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2, stickoutMm: 15.0});
+      var device = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
+        stickoutMm: 15.0));
       var variant = plan;
       if (mode == "partition") {
         // This Cartesian arm cannot roll. Each half has an allowed physical
@@ -334,14 +335,12 @@ class TrackedWeldingGpuTests {
           }
         }
         device.step(0.01,
-          {
-            arcCommanded: arc,
-            wireSpeed: wire,
-            voltageSet: voltage,
-            supplyReady: mode != "no-arc" && !drop && !dropout,
-            tipDistance: 0.002,
-            wireDistance: 0.002
-          });
+          new WeldArcInput(arcCommanded: arc,
+          wireSpeed: wire,
+          voltageSet: voltage,
+          supplyReady: mode != "no-arc" && !drop && !dropout,
+          tipDistance: 0.002,
+          wireDistance: 0.002));
         trial.update(0.01, device.reading);
         if (trial.runIndex > seenRun) {
           check(!arc && trial.tracking.atRest() && !trial.motion.running,

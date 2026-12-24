@@ -9,7 +9,7 @@ import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
 import std.Observable;
 
-/** Retained browser state; geometry is generated once per selected part and cut length. */
+/** Retained browser state; geometry is generated once per selected part and applied cut length. */
 class ExtrusionBrowser implements Observable {
   public var query:String = "";
   public var series:String = "";
@@ -17,7 +17,7 @@ class ExtrusionBrowser implements Observable {
   public var selectedId:String = "profile:I5-1x1";
   public var lengthText:String = "100";
   public var error:Null<String>;
-  public var last(default, null):Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>;
+  public private(set) var last:Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>;
   public var motedisEnabled:Bool = false;
   public var motedisQuery:String = "";
   public var motedisCategory:String = "";
@@ -45,6 +45,12 @@ class ExtrusionBrowser implements Observable {
   public final entries:Array<ExtrusionLibraryEntry>;
   @:unobservable var previewKey:String = "";
   @:unobservable var previewMesh:Null<Mesh>;
+  /** Why the geometry for `previewKey` could not be built. It is kept, so that every rebuild reports it again. */
+  @:unobservable var previewFailure:Null<String>;
+  /** A typed length or position that the preview does not show yet: building geometry waits for `applyPreview`. */
+  public var previewPending:Bool = false;
+  /** The failed Motedis catalog action, by its key, and why. */
+  public var motedisError:Null<{action:String, message:String}>;
 
   public function new() entries = ExtrusionLibrary.search();
 
@@ -126,7 +132,10 @@ class ExtrusionBrowser implements Observable {
     picking = false;
     previewKey = "";
     previewMesh = null;
+    previewFailure = null;
+    previewPending = false;
     error = null;
+    motedisError = null;
     var previous = last;
     if (previous != null) last = {id: previous.id, length: previous.length, mate: null};
   }
@@ -212,13 +221,25 @@ class ExtrusionBrowser implements Observable {
     selectedId = id;
     mountExistingId = "";
     existingAccessory = null;
+    previewPending = false;
     error = null;
   }
 
+  /** The typed cut length in mm. It may name its unit: mm, cm, m or in. */
   public function length():Float {
-    var text = lengthText.trim();
+    var text = lengthText.trim().toLowerCase(), scale = 1.0;
+    for (unit in [
+      {suffix: "mm", scale: 1.0},
+      {suffix: "cm", scale: 10.0},
+      {suffix: "m", scale: 1000.0},
+      {suffix: "in", scale: 25.4}
+    ]) if (text.endsWith(unit.suffix)) {
+      text = text.substring(0, text.length - unit.suffix.length).trim();
+      scale = unit.scale;
+      break;
+    }
     if (!isUnsignedDecimal(text, true)) throw "Enter a positive cut length in mm";
-    var value = Float.parse(text.trim()).unwrapOr(Math.NaN);
+    var value = Float.parse(text).unwrapOr(Math.NaN) * scale;
     if (!Math.isFinite(value) || value <= 0) throw "Enter a positive cut length in mm";
     return value;
   }
@@ -228,10 +249,11 @@ class ExtrusionBrowser implements Observable {
     if (model == null) throw "Select an extrusion accessory";
     var part = model.component();
     if (!(part is ExtrusionAccessory)) throw "Select an extrusion accessory";
-    existingAccessory = cast(part, ExtrusionAccessory);
+    existingAccessory = part;
     mountExistingId = id;
     mountTarget = "";
     mountEnabled = true;
+    previewPending = false;
     error = null;
   }
 
@@ -246,6 +268,7 @@ class ExtrusionBrowser implements Observable {
 
   public function useTarget(scene:EditorScene, id:String):Void {
     mountTarget = "";
+    previewPending = false;
     var target = scene.extrusionPlacement.target(id), part = accessory();
     if (target.member.section.series.id != part.series.id) throw "The profile and accessory use different series";
     if (part.kind == "cap") {
@@ -267,6 +290,7 @@ class ExtrusionBrowser implements Observable {
 
   public function pickTarget(scene:EditorScene, id:String, point:Array<Float>):Void {
     mountTarget = "";
+    previewPending = false;
     var spec = scene.extrusionPlacement.pick(id, point, accessory());
     if (spec.end != null) mountEnd = spec.end;
     mountTarget = spec.parent;
@@ -341,9 +365,46 @@ class ExtrusionBrowser implements Observable {
     var inserted = scene.insertExtrusion(id, cutLength, mate);
     if (inserted) {
       last = {id: id, length: cutLength, mate: mate};
+      previewPending = false;
       error = null;
     }
     return inserted;
+  }
+
+  /** What "Repeat last" inserts. */
+  public function lastLabel():Null<String> {
+    var previous = last;
+    if (previous == null) return null;
+    for (entry in entries) if (entry.id == previous.id) return label(entry)
+      + (entry.kind == "profile" ? " · " + Math.round(previous.length * 1000) / 1000 + " mm" : "")
+      + (previous.mate == null ? "" : ", mounted at the same place");
+    return previous.id;
+  }
+
+  /** Lets the preview follow the typed length or position, once that is valid. */
+  public function applyPreview(?scene:EditorScene):Void {
+    if (canInsert(scene)) previewPending = false;
+  }
+
+  /** The preview to show now. While typed input is pending it is the one already built, or its failure. */
+  public function shownPreview(?scene:EditorScene):Null<Mesh> {
+    if (!previewPending) return preview(scene);
+    var failure = previewFailure;
+    if (failure != null) throw failure;
+    return previewMesh;
+  }
+
+  /** Builds geometry once for each key, and throws the same failure for as long as the key stays. */
+  function built(key:String, build:Void->Mesh):Null<Mesh> {
+    if (key != previewKey) {
+      previewKey = key;
+      previewMesh = null;
+      previewFailure = null;
+      try previewMesh = build() catch (failure:Exception) previewFailure = '$failure';
+    }
+    var failure = previewFailure;
+    if (failure != null) throw failure;
+    return previewMesh;
   }
 
   public function preview(?scene:EditorScene):Null<Mesh> {
@@ -352,35 +413,20 @@ class ExtrusionBrowser implements Observable {
       var spec = mountSpec(scene), parent = scene.extrusionPlacement.target(spec.parent), part = accessory();
       var key = "mount:" + mountExistingId + ":" + selectedId + ":" + ExtrusionMount.encode(spec) + ":"
         + parent.member.section.spec.designation + ":" + parent.member.length;
-      if (key == previewKey) return previewMesh;
-      var shape = ExtrusionMount.preview(parent.member, part, spec);
-      try {
-        var mesh = shape.shape.tessellate(0.3, 0.5);
-        shape.close();
-        previewKey = key;
-        previewMesh = mesh;
-        return mesh;
-      } catch (failure:Exception) {
-        shape.close();
-        throw failure;
-      }
+      return built(key, () -> {
+        var shape = ExtrusionMount.preview(parent.member, part, spec);
+        defer shape.close();
+        return shape.shape.tessellate(0.3, 0.5);
+      });
     }
     var selected = selection();
     if (selected == null) return null;
-    var cutLength:Float;
+    var id = selected.id, cutLength:Float;
     try cutLength = selected.kind == "profile" ? length() : 100 catch (_:Exception) return null;
-    var key = selected.id + ":" + cutLength;
-    if (previewKey == key) return previewMesh;
-    previewKey = key;
-    previewMesh = null;
-    var part = ExtrusionLibrary.component(selected.id, cutLength).geometry();
-    try {
-      previewMesh = part.shape.tessellate(0.5, 0.75);
-      part.close();
-    } catch (failure:Exception) {
-      part.close();
-      throw failure;
-    }
-    return previewMesh;
+    return built(id + ":" + cutLength, () -> {
+      var part = ExtrusionLibrary.component(id, cutLength).geometry();
+      defer part.close();
+      return part.shape.tessellate(0.5, 0.75);
+    });
   }
 }

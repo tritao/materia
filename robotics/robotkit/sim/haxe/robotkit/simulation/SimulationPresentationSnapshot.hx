@@ -29,13 +29,11 @@ class SimulationPresentationSnapshot implements std.Disposable {
       value.set_struct_size(rk_simulation_presentation_pose.byteSize());
       check(RobotKitSimKit.rk_simulation_presentation_get_pose(owner.borrow(), index, value).status,
         "simulation.presentation.pose");
-      var pose:SimulationPresentationPose = {
-        kind: value.get_kind(),
+      var pose:SimulationPresentationPose = new SimulationPresentationPose(kind: value.get_kind(),
         robotIndex: value.get_robot_index(),
         linkIndex: value.get_link_index(),
         position: [for (component in 0...3) value.get_position(component)],
-        rotation: [for (component in 0...4) value.get_rotation(component)]
-      };
+        rotation: [for (component in 0...4) value.get_rotation(component)]);
       poses.push(pose);
       if (pose.kind == ROBOT_LINK) {
         if (pose.robotIndex < 0 || pose.linkIndex < 0) throw "Simulation returned a link pose with a negative index";

@@ -1,6 +1,5 @@
 package machinekit.gantry;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -64,9 +63,10 @@ class GantryExtrusion extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.box(profile.size, profile.height, length);
-    return profile.geometry(length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail != Envelope) return profile.record(b, length);
+    var x = profile.size / 2, y = profile.height / 2;
+    return b.label(b.boxBetween(-x, x, -y, y, 0, length), "Envelope");
   }
 }
 
@@ -113,7 +113,7 @@ class GantryPlate extends MachineComponent {
     this.motor = motor;
     this.motorFace = motorFace;
     if (drawing != null) declareDrawingNumber(drawing);
-    if ((cast GantryPlate:Class<GantryPlate>).isExactInstance(this)) {
+    if (isExactly(GantryPlate)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -327,7 +327,7 @@ class GantryBoredBracket extends GantryPlate {
     this.clearanceDiameter = clearanceDiameter;
     this.sections = sections == null ? [[-width / 2,
       -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
-    if ((cast GantryBoredBracket:Class<GantryBoredBracket>).isExactInstance(this)) {
+    if (isExactly(GantryBoredBracket)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));

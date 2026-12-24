@@ -23,9 +23,15 @@ class BlockFeature extends Feature {
   public static inline final CENTRE = "centre";
   public static inline final MAX = "max";
 
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var z(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("block.x");
+  }
+  public var y:Parameter {
+    get return parameter("block.y");
+  }
+  public var z:Parameter {
+    get return parameter("block.z");
+  }
   public final align:Array<String>;
 
   public function new(x:Float, y:Float, z:Float, ?align:Array<String>) {
@@ -38,10 +44,6 @@ class BlockFeature extends Feature {
     new Parameter(this, "block.y", y, 0.0, false, 1e300, ParameterKind.Length);
     new Parameter(this, "block.z", z, 0.0, false, 1e300, ParameterKind.Length);
   }
-
-  function get_x():Parameter return parameter("block.x");
-  function get_y():Parameter return parameter("block.y");
-  function get_z():Parameter return parameter("block.z");
 
   /** A block from the origin to (`x`, `y`, `z`): every axis starts at the origin. */
   public static function corner(x:Float, y:Float, z:Float):BlockFeature return new BlockFeature(x, y, z,

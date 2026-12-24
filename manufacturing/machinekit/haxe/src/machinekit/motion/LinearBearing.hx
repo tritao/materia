@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentValues;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
 import cadkit.modeling.Part;
@@ -27,9 +28,15 @@ class LinearBearing extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<LinearBearingSpec>>();
 
   public final spec:LinearBearingSpec;
-  public var boreDiameter(get, never):Float;
-  public var outerDiameter(get, never):Float;
-  public var length(get, never):Float;
+  public var boreDiameter:Float {
+    get return spec.boreDiameter;
+  }
+  public var outerDiameter:Float {
+    get return spec.outerDiameter;
+  }
+  public var length:Float {
+    get return spec.length;
+  }
 
   static function rows():Array<LinearBearingSpec> return [
     {designation: "LM8UU", boreDiameter: 8, outerDiameter: 15, length: 24},
@@ -107,12 +114,8 @@ class LinearBearing extends MachineComponent {
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
     var seatDepth = depth == null ? length : depth;
     if (!(seatDepth > 0) || !Math.isFinite(seatDepth)) throw "Linear bearing housing seat depth must be positive";
-    return Part.cylinderSpan(housingSeatDiameter(fit) / 2, 0, seatDepth);
+    return PartRecordings.evaluate(b -> b.cylinderZ(housingSeatDiameter(fit) / 2, 0, seatDepth));
   }
-
-  function get_boreDiameter():Float return spec.boreDiameter;
-  function get_outerDiameter():Float return spec.outerDiameter;
-  function get_length():Float return spec.length;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

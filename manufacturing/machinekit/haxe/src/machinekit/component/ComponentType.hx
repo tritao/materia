@@ -3,11 +3,13 @@ package machinekit.component;
 import machinekit.component.ComponentParameterType.*;
 import machinekit.component.ComponentValue.*;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyArray;
+import std.thread.ThreadLocal;
 
 /** Stable recipe for one kind of single part. */
 class ComponentType {
   public final id:String;
-  public var manufacturingFamily(default, null):Null<ComponentFamily>;
+  public private(set) var manufacturingFamily:Null<ComponentFamily>;
 
   /** False when a typed mechanical input already determines the material. */
   public final materialEditable:Bool;
@@ -15,19 +17,22 @@ class ComponentType {
   /** The inputs as declared, without the material input the generator's default material adds. */
   final declared:Array<ComponentParameter>;
   /** Every input, the material one included; settled on first use (`settle`). */
-  var inputs(get, never):Array<ComponentParameter>;
+  var inputs:Array<ComponentParameter> {
+    get return settle().inputs;
+  }
   final build:ComponentValues->MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
   final naturalBuild:ComponentValues->MachineComponent;
   final keepDesignation:Bool;
   final materialInDesignation:Bool;
   /** The material the generator gives at the default inputs; settled on first use (`settle`). */
-  var defaultMaterial(get, never):String;
+  var defaultMaterial:String {
+    get return settle().material;
+  }
   final baseline:ComponentValues;
   var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
-  var settling = false;
   final bomExcludedInputs:Array<String>;
-  public var generatorVersion(default, null):Int = 1;
+  public private(set) var generatorVersion:Int = 1;
   var numberFor:Null<ComponentValues->String>;
   var purchaseKeyFor:Null<ComponentValues->String>;
   var procurementFor:Null<ComponentValues->Procurement>;
@@ -42,8 +47,11 @@ class ComponentType {
   public static final masses:machinekit.cache.Memo<MassProperties> =
     new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
+  /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
+  static final settling = new ThreadLocal<Array<ComponentType>>();
+
   public function new(id:String,
-      inputs:Array<ComponentParameter>,
+      inputs:ReadonlyArray<ComponentParameter>,
       build:ComponentValues->MachineComponent,
       keepDesignation:Bool = false,
       materialInDesignation:Bool = false,
@@ -85,42 +93,40 @@ class ComponentType {
    * source part it is cast for), so such a recipe is only made from given values.
    */
   public function hasDefaultPart():Bool {
-    for (parameter in parameters()) switch parameter.defaultValue {
-      case Unset: return false;
-      case _:
+    for (parameter in parameters()) if (parameter.defaultValue.match(Unset)) {
+      return false;
     }
     return true;
   }
 
-  public function parameters():Array<ComponentParameter> return inputs.copy();
+  public function parameters():ReadonlyArray<ComponentParameter> return inputs;
 
   /**
    * The inputs as declared, without the material input: what a part's own construction may read. They never build a part,
    * so a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again.
    */
-  public function declaredInputs():Array<ComponentParameter> return declared.copy();
-
-  function get_inputs():Array<ComponentParameter> return settle().inputs;
-
-  function get_defaultMaterial():String return settle().material;
+  public function declaredInputs():ReadonlyArray<ComponentParameter> return declared;
 
   /**
    * The default material and the full input list, from one part built at the default inputs. Built on first use rather
-   * than with the recipe, so making a recipe never makes a part.
+   * than with the recipe, so making a recipe never makes a part. Threads that ask first at the same time each build it, and
+   * the first to finish decides; only a build that asks for its own recipe's inputs, on its own thread, is refused.
    */
   function settle():{inputs:Array<ComponentParameter>, material:String} {
     var known = settled;
     if (known != null) return known;
-    if (settling)
+    var building = settling.value;
+    if (building == null) {
+      building = [];
+      settling.value = building;
+    }
+    if (building.contains(this))
       throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
-    settling = true;
+    building.push(this);
     var material:String;
-    try {
+    {
+      defer building.pop();
       material = naturalBuild(baseline).materialSpec();
-      settling = false;
-    } catch (error:Exception) {
-      settling = false;
-      throw error;
     }
     var all = declared.copy(), named = seenIndex(all, "material");
     if (materialEditable
@@ -134,6 +140,8 @@ class ComponentType {
       };
       if (given != material) throw 'Component type "$id" material default differs from its generator';
     }
+    var raced = settled;
+    if (raced != null) return raced;
     var result = {inputs: all, material: material};
     settled = result;
     return result;

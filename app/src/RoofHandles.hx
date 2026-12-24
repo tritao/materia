@@ -70,7 +70,10 @@ class RoofHandles {
       ring(cut.polygon(), true);
     }
     for (d in roof.spec.dormers) {
-      final host = bimkit.core.RoofOpening.plane(roof.surface, d.x, d.y).unwrap();
+      final host = switch bimkit.core.RoofOpening.plane(roof.surface, d.x, d.y) {
+        case Ok(found): found;
+        case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+      };
       final cut = roof.openings.find(o -> o.id == d.id);
       if (cut == null) continue;
       final l = frame.x(cut.left()), r = frame.x(cut.right());

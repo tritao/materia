@@ -1,5 +1,7 @@
 package machinekit.hobbing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
@@ -48,6 +50,6 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
   public function applicationDelaySeconds():Float return parameterNumber("releaseTime");
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail =
-    Preview):cadkit.modeling.Part return ComponentEnvelopes.annular(values());
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return ComponentEnvelopes.recordAnnular(b, values());
 }

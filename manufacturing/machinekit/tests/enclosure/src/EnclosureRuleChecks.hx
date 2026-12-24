@@ -1,7 +1,7 @@
-import machinekit.enclosure.EnclosureRules;
-import machinekit.enclosure.LaminatedPanel;
-import machinekit.enclosure.PanelCatalogue;
-import machinekit.transmission.ValueBasis;
+import machinekit.panels.EnclosureRules;
+import machinekit.panels.LaminatedPanel;
+import machinekit.panels.PanelCatalogue;
+import materialkit.ValueBasis;
 
 class EnclosureRuleChecks {
   public static function run():Void {

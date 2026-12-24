@@ -22,6 +22,12 @@ import std.Int64;
 /** Executes the generated independent-axis program through the normal robot plan stream. */
 class MachineProgramPlayer implements SessionMember {
   final robot:AssemblyRobot;
+  /**
+   * The share of each axis limit the program is planned to. A controller checks its own rounded copy of the plan, which
+   * a plan at the limit itself would exceed.
+   */
+  static inline final LIMIT_SHARE = 0.95;
+
   final session:SimSession;
   final cellInput:Null<String->Null<EventValue>>;
   final authored:SceneArtifactAxisProgram;
@@ -31,9 +37,9 @@ class MachineProgramPlayer implements SessionMember {
   final tolerance:Float;
   final synchronizationDelay:Float;
   var readyAt:Float;
-  public var motion(default, null):ManipulatorMotion;
-  public var passes(default, null):Int = 0;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var motion:ManipulatorMotion;
+  public private(set) var passes:Int = 0;
+  public private(set) var failure:Null<String> = null;
   var started = false;
   var finished = false;
 
@@ -51,6 +57,7 @@ class MachineProgramPlayer implements SessionMember {
     synchronizationDelay = virtualDevice ? 0.15 : 0.0;
     readyAt = session.simulationTime() + synchronizationDelay;
     indices = [];
+    var origins:Array<Float> = [];
     var velocities:Array<Float> = [], accelerations:Array<Float> = [], jerks:Array<Float> = [];
     var sources:Array<String> = [];
     var limits = new ValidationLimits(authored.axes.length,
@@ -63,16 +70,22 @@ class MachineProgramPlayer implements SessionMember {
       var joint = robot.model.joints[found[0]], bound = joint.limits;
       if ([for (coupling in robot.model.couplings) if (coupling.follower
         == joint.id) coupling].length > 0) throw "Machine programs must plan independent axes";
-      velocities.push(bound.requireVelocity() * 0.95);
-      accelerations.push(bound.requireAcceleration() * 0.95);
-      jerks.push(bound.requireJerk());
+      velocities.push(bound.requireVelocity() * LIMIT_SHARE);
+      accelerations.push(bound.requireAcceleration() * LIMIT_SHARE);
+      jerks.push(bound.requireJerk() * LIMIT_SHARE);
       sources.push(bound.jerkSource);
       if (bound.lower < bound.upper) limits.position(i, bound.lower, bound.upper);
       limits.velocity(i, velocities[i]);
       limits.acceleration(i, accelerations[i]);
       limits.jerk(i, jerks[i]);
-      for (point in authored.waypoints) if (bound.lower < bound.upper
-        && (point[i] < bound.lower || point[i] > bound.upper)) throw "Machine program waypoint is outside axis travel";
+      var placed = robot.jointPlacements.get(joint.id);
+      if (placed == null) throw 'Machine program axis ${joint.id} has no assembly placement';
+      origins.push(placed);
+      for (w in 0...authored.waypoints.length) {
+        var at = authored.waypoints[w][i];
+        if (bound.lower < bound.upper && (at - placed < bound.lower || at - placed > bound.upper))
+          throw 'Machine program waypoint $w puts axis ${joint.id} at $at, outside its travel ${bound.lower + placed} to ${bound.upper + placed}';
+      }
     }
     compiler = new ProgramCompiler(new JointKinematics(indices.length),
       limits,
@@ -82,9 +95,11 @@ class MachineProgramPlayer implements SessionMember {
       jerks,
       sources,
       StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
-    compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, 0.95);
+    compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, LIMIT_SHARE);
     compiler.planCheck = new PlanCheck(robot.model, authored.axes);
-    program = new MotionProgram([for (point in authored.waypoints) MotionOp.MoveJ(MoveTarget.JointTarget(point.copy()),
+    // The program names axis coordinates as the machine does; the robot's joints count from where the assembly was placed.
+    program = new MotionProgram([for (point in authored.waypoints)
+      MotionOp.MoveJ(MoveTarget.JointTarget([for (i in 0...point.length) point[i] - origins[i]]),
       new MotionOptions(),
       Blend.ExactStop)]);
     motion = newMotion();

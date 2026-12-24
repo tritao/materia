@@ -1,15 +1,17 @@
-import MateriaMcpMain.protocol;
+import MateriaMcpMain.openPart;
+import MateriaMcpMain.openPlan;
+import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
-import archkit.ArchCommandHandler;
 import archkit.Plan;
-import cadkit.commands.AssemblyCommandHandler;
-import cadkit.commands.CadCommandHandler;
-import materia.commands.ProjectCommandHandler;
-import nativekit.sim.commands.SimulationCommandHandler;
+import materia.commands.McpProtocol;
 import std.bytes.Bytes;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.io.IoError;
 import std.io.Reader;
 import std.io.Writer;
+import std.json.Json;
+import std.json.JsonValue;
 import std.test.Expect;
 
 /** Hands out its text a few bytes at a time, as a pipe may. */
@@ -39,11 +41,10 @@ private class TextOutput implements Writer {
 }
 
 @:test function servesEveryKitLineByLine():Void {
-  final arch = new ArchCommandHandler(Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
-  final cad = new CadCommandHandler(), simulation = new SimulationCommandHandler();
-  defer cad.dispose();
-  defer simulation.dispose();
-  final server = protocol(new ProjectCommandHandler(), arch, cad, new AssemblyCommandHandler(), simulation);
+  final session = new McpSession(null, null,
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
   final output = new TextOutput();
   final input = new TextInput([
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}',
@@ -59,14 +60,233 @@ private class TextOutput implements Writer {
   Expect.equal(lines[4], "");
   Expect.that(lines[0].contains('"serverInfo":{"name":"materia"'));
   for (name in [
-    "project.compile_assembly_hxd",
+    "project.compile_assembly_hxon",
     "arch.resize_room",
     "cad.add_box",
     "assembly.set_mate",
+    "cnc.open_gcode",
+    "stock.cut_program",
     "simulation.step"
   ]) Expect.that(lines[1].contains('"$name"'));
   Expect.that(lines[2].contains('"isError":true')
     && lines[2].contains('"structuredContent":{"error":{"code":"no_document"'));
   Expect.that(lines[3].startsWith('{"jsonrpc":"2.0","id":4,') && lines[3].endsWith('"isError":false}}'));
   Expect.that(lines[3].contains("\\\"areaM2\\\":13.5"));
+}
+
+/** Calls a tool and returns its structured answer: the result, or the error when it `refuses`. */
+function call(server:McpProtocol, name:String, args:String = "{}", refuses:Bool = false):JsonValue {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final result = Json.parse(answer ?? "").unwrap().field("result");
+  if (result?.field("isError")?.asBool() != refuses) throw new Exception('$name $args: $answer');
+  return Json.parse(result?.field("content")?.at(0)?.field("text")?.asText() ?? "").unwrapOr(Null);
+}
+
+function refusal(server:McpProtocol, name:String, args:String = "{}"):String {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final error = Json.parse(answer ?? "").unwrap().field("result")?.field("structuredContent")?.field("error");
+  return error?.field("code")?.asText() ?? "";
+}
+
+/** Why a command refuses. */
+function problem(server:McpProtocol, name:String, args:String):String {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final result = Json.parse(answer ?? "").unwrap().field("result");
+  Expect.that(result?.field("isError")?.asBool() == true);
+  return result?.field("content")?.at(0)?.field("text")?.asText() ?? "";
+}
+
+function project(server:McpProtocol, field:String):Int
+  return call(server, "project.summarize_scene").field(field)?.asInteger()?.toInt() ?? -1;
+
+/** Where the project says an occurrence is. */
+function height(server:McpProtocol, occurrence:String):Float
+  return call(server, "project.inspect_occurrence", '{"occurrence":"$occurrence"}').field("occurrence")
+    ?.field("initialPose")?.field("z")?.asNumber() ?? Math.NaN;
+
+@:test function anAssemblyMadeByCommandsIsTheProject():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  Expect.equal(refusal(server, "assembly.list_occurrences"), "no_assembly");
+  _ = call(server, "assembly.new_assembly", '{"id":"stack"}');
+  Expect.equal(project(server, "occurrences"), 0);
+  final path = '${directory.path}/stack.assembly.hxon';
+  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "empty_assembly");
+
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
+  _ = call(server, "assembly.set_occurrence",
+    '{"occurrence":"block","component":"block","pose":{"x":40,"y":-1.25,"z":70}}');
+  Expect.equal(project(server, "occurrences"), 2);
+  Expect.equal(height(server, "block"), 70.0);
+  for (component => z in ["plate" => 10, "block" => -5]) _ = call(server, "assembly.set_connector",
+    '{"component":"$component","connector":"face","pose":{"x":0,"y":0,"z":$z}}');
+  _ = call(server, "assembly.set_mate",
+    '{"mate":"seat","kind":"Planar","first":"plate","firstConnector":"face","second":"block","secondConnector":"face","value":2}');
+  _ = call(server, "assembly.solve");
+  Expect.near(height(server, "block"), 17, 1e-4);
+
+  // Either service takes back and repeats what the other changed.
+  _ = call(server, "project.undo");
+  Expect.equal(height(server, "block"), 70.0);
+  _ = call(server, "assembly.redo");
+  Expect.near(height(server, "block"), 17, 1e-4);
+  _ = call(server, "project.set_occurrence_visibility", '{"occurrence":"plate","visible":false}');
+  _ = call(server, "assembly.undo");
+  Expect.equal(project(server, "hiddenOccurrences"), 0);
+  _ = call(server, "assembly.redo");
+
+  _ = call(server, "project.save", '{"path":"$path"}');
+  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "file_exists");
+  final again = new McpSession(openProject(path).unwrap());
+  defer again.dispose();
+  final reopened = again.protocol();
+  Expect.equal(project(reopened, "mates"), 1);
+  Expect.equal(project(reopened, "hiddenOccurrences"), 1);
+  Expect.near(height(reopened, "block"), 17, 1e-4);
+  Expect.that(call(reopened, "assembly.check_mates").field("converged")?.asBool() == true);
+
+  // The bare definition is saved and opened too.
+  final json = '${directory.path}/stack.assembly.json';
+  _ = call(server, "project.save", '{"path":"$json"}');
+  final bare = new McpSession(openProject(json).unwrap());
+  defer bare.dispose();
+  Expect.equal(project(bare.protocol(), "mates"), 1);
+}
+
+@:test function assemblyCommandsEditTheOpenProjectFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final path = '${directory.path}/bracket.assembly.hxon';
+  Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon")).unwrap();
+  final session = new McpSession(openProject(path).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":0,"z":50}}');
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"spare","component":"sensor_bracket"}');
+  _ = call(server, "assembly.remove_mate", '{"mate":"sensor_seat"}');
+  Expect.equal(project(server, "occurrences"), 5);
+  Expect.equal(project(server, "mates"), 0);
+  final source = call(server, "project.read_assembly_hxon").field("source")?.asText() ?? "";
+  Expect.that(source.contains("// primary carriage travel") && source.contains("z = 50mm"));
+
+  // A source compiled through the project is what the assembly commands then edit.
+  _ = call(server, "project.compile_assembly_hxon", '{"source":${Json.print(Text(source))}}');
+  Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
+  _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
+  final again = new McpSession(openProject(path).unwrap());
+  defer again.dispose();
+  Expect.equal(height(again.protocol(), "arm"), 50.0);
+  Expect.equal(project(again.protocol(), "occurrences"), 5);
+}
+
+@:test function thePartAndThePlanAreInTheSameSession():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession(null, null,
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
+  function part(of:McpProtocol):Null<JsonValue> return call(of, "project.inspect_session").field("part");
+  function width(of:McpProtocol):Float return part(of)?.field("size")?.field("x")?.asNumber() ?? Math.NaN;
+  final empty = call(server, "project.inspect_session");
+  Expect.that(empty.field("project")?.asText() == null && (empty.field("plan")?.field("rooms")?.asNumber() ?? 0) > 0);
+
+  _ = call(server, "cad.new_document");
+  Expect.equal(part(server)?.field("features")?.asNumber() ?? -1, 0.0);
+  final box = call(server, "cad.add_box", '{"x":20,"y":30,"z":10}');
+  Expect.near(width(server), 20, 1e-4);
+  final wide = box.field("parameters")?.asList()?.find(item -> item.field("value")?.asNumber() == 20);
+  _ = call(server, "cad.set_parameter",
+    '{"name":${wide?.field("name")?.toString()},"value":50,"feature":${box.field("id")?.toString()}}');
+  Expect.near(width(server), 50, 1e-4);
+
+  final path = '${directory.path}/box.json', building = '${directory.path}/stack.hxon';
+  _ = call(server, "cad.save_document", '{"path":"$path"}');
+  Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
+  _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
+  _ = call(server, "arch.save_plan", '{"path":"$building"}');
+  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap()?.plan);
+  defer again.dispose();
+  Expect.near(width(again.protocol()), 50, 1e-4);
+  Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
+    == (call(server, "arch.read_hxon").field("source")?.asText() ?? "-"));
+}
+
+@:test function aVariantIsSavedIntoItsOwnFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final base = '${directory.path}/stack.hxon',
+    wide = '${directory.path}/wide.hxon',
+    copy = '${directory.path}/copy.hxon';
+  final house = Embed.text("../../../../aec/archkit/examples/stack.hxon");
+  Files.writeText(base, house).unwrap();
+  Files.writeText(wide,
+    'variant "Wide" {\n  base = "stack.hxon"\n  // Room for a table.\n  set "a0" { width = 4300mm }\n  set "b0" { x = 4300mm }\n}\n')
+    .unwrap();
+  final opened = openPlan(wide).unwrap();
+  final session = new McpSession(null, null, opened?.plan, opened?.variant);
+  defer session.dispose();
+  final server = session.protocol();
+  _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
+  // A lower layer is never written, even when the client asks to overwrite.
+  Expect.that(problem(server, "arch.save_plan",
+    '{"path":"$base","overwrite":true}').contains("would lose that document"));
+  _ = call(server, "arch.save_plan", '{"path":"$wide","overwrite":true}');
+  Expect.equal(Files.readText(base).unwrap(), house);
+  final saved = Files.readText(wide).unwrap();
+  Expect.that(saved.contains("4500mm") && saved.contains("// Room for a table.") && !saved.contains("Building"));
+  // Another name gives a second variant of the same building.
+  _ = call(server, "arch.save_plan", '{"path":"$copy"}');
+  Expect.equal(Files.readText(copy).unwrap(), saved);
+  Expect.equal(openPlan(copy).unwrap()?.plan?.binding?.document?.source ?? "",
+    openPlan(wide).unwrap()?.plan?.binding?.document?.source ?? "-");
+  _ = call(server, "arch.apply_hxon", '{"source":${JsonValue.Text(house).toString()}}');
+  Expect.that(problem(server, "arch.save_plan", '{"path":"$wide","overwrite":true}').contains("stack.hxon"));
+}
+
+@:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  function number(value:JsonValue, field:String):Float return value.field(field)?.asNumber() ?? Math.NaN;
+  Expect.equal(refusal(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]}}'), "no_part");
+
+  // 40 by 30 by 10, centred on X and Y with its bottom at zero.
+  _ = call(server, "cad.new_document");
+  _ = call(server, "cad.add_box", '{"x":40,"y":30,"z":10}');
+  final stock = call(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]},"resolution":0.5}');
+  Expect.near(number(stock, "volume"), 14400, 1);
+
+  // The program's zero is the top of the part, so its slot takes 40 by 10 of the 2 on top.
+  _ = call(server, "cnc.set_tool", '{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}');
+  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":10}}');
+  final source = "G21 G90 G17 G54\\nT1 M6\\nS8000 M3\\nG0 X-30 Y0 Z20\\nG0 Z0\\nG1 X30 F600\\nG0 Z20\\nM30";
+  _ = call(server, "cnc.open_gcode", '{"source":"$source"}');
+  final program = call(server, "project.inspect_session").field("program");
+  Expect.equal(program?.field("tools")?.at(0)?.asNumber() ?? -1, 1.0);
+
+  final cut = call(server, "stock.cut_program");
+  Expect.near(number(cut, "removedVolume"), 800, 20);
+  Expect.equal(number(cut, "contacts"), 0.0);
+  final sound = call(server, "stock.compare_part");
+  Expect.near(number(sound, "leftoverVolume"), 1600, 20);
+  Expect.near(number(sound, "gougeVolume"), 0, 1);
+  Expect.equal(sound.field("gougingLines")?.asList()?.length ?? -1, 0);
+
+  // Set 1 too low, the same program cuts into the part, and the comparison names the line that does.
+  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":9}}');
+  _ = call(server, "stock.reset");
+  _ = call(server, "stock.cut_program");
+  final gouged = call(server, "stock.compare_part");
+  Expect.near(number(gouged, "gougeVolume"), 400, 20);
+  Expect.equal(gouged.field("gougingLines")?.toString() ?? "", "[6]");
+
+  _ = call(server, "cad.add_box", '{"x":60,"y":30,"z":10}');
+  Expect.equal(refusal(server, "stock.compare_part"), "part_outside_stock");
 }

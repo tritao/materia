@@ -33,7 +33,7 @@ class FastenerPlacementTests {
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap()).unwrap();
 
   static function domainRules():Void {
-    final template = Embed.text("../../../templates/motor.assembly.hxd");
+    final template = Embed.text("../../../templates/motor.assembly.hxon");
     final initial = load(template);
     final seats = initial.screwSeats("c2").unwrap();
     check(seats.length == 4 && seats[0].connector == "bolt1" && seats[0].size == "M3"
@@ -59,7 +59,7 @@ class FastenerPlacementTests {
       && placed.contains("// keep this comment") && placed.contains("thickness = 6mm"), "Alias or comments");
 
     // The fixture's formula type is shared by screws on its own plate, and occupied seats stay occupied.
-    final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd");
+    final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     final full = load(fixture);
     rejects(full.placeScrew("c2", "bolt1", "M3", 10), "already holds");
     final open =
@@ -84,11 +84,11 @@ class FastenerPlacementTests {
     domainRules();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/motor.project.hxd";
-    final path = directory + "/motor.hxd";
-    final template = Embed.text("../../../templates/motor.assembly.hxd")
+    final manifest = directory + "/motor.project.hxon";
+    final path = directory + "/motor.hxon";
+    final template = Embed.text("../../../templates/motor.assembly.hxon")
       .replace("version = 1\n", 'version = 1\n  // authored note\n');
-    _ = ProjectFiles.create(manifest, "Motor", "Motor", "motor.hxd", template).unwrap();
+    _ = ProjectFiles.create(manifest, "Motor", "Motor", "motor.hxon", template).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());

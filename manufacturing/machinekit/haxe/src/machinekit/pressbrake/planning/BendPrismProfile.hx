@@ -4,9 +4,10 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Evaluated bend material as convex pieces, with explicit curvature and cut-mapping error in mm. */
 class BendPrismProfile {
@@ -16,7 +17,7 @@ class BendPrismProfile {
     this.error = error;
     this.solids = solids.copy();
   }
-  public function pieces():Array<ConvexPrism> return solids.copy();
+  public function pieces():ReadonlyArray<ConvexPrism> return solids;
 
   /** Canonical developed cut regions remain the material owner through flat and curved states. */
   public static function of(record:Bend, zone:BendZone, maximumError:Float = 0.01):BendPrismProfile {

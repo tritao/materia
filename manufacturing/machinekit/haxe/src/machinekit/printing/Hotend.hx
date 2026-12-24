@@ -1,6 +1,9 @@
 package machinekit.printing;
 
 import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +12,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
 typedef HotendSpec = {
@@ -72,7 +75,7 @@ class Hotend extends MachineComponent {
     var row = catalog().get(designation);
     super(designation, "Hotend heatsink and heater block", "aluminium 6061");
     spec = row;
-    if ((cast Hotend:Class<Hotend>).isExactInstance(this))
+    if (isExactly(Hotend))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("nozzleSeat", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("filamentEntry", Axis, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength));
@@ -108,49 +111,42 @@ class Hotend extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Hotend:Class<Hotend>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Hotend)
     ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Solids.named(Part.box(spec.blockWidth, spec.blockDepth, spec.blockHeight), "block");
-    var sink = Solids.named(Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight,
-      spec.blockHeight + spec.heatsinkLength),
-      "heatsink");
-    if (detail == Envelope) return Solids.union([block, sink]);
-    var breakNeck = Solids.named(Part.cylinderSpan(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "neck");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.unionAll([block(b), plainSink(b)]), "Hotend");
     // The heatsink's fins: a core with a fin every 2.5 mm below a solid mounting collar at its top.
-    sink.close();
     var r = spec.heatsinkDiameter / 2,
+      core = 0.4 * r,
       base = spec.blockHeight + 3,
       top = spec.blockHeight + spec.heatsinkLength,
       collar = top - 8;
-    var profile:Array<{r:Float, z:Float}> = [{r: 0.0, z: base}, {r: 0.4 * r, z: base}];
-    var z = base;
+    var section = new Outline(0, base).line(core, base), z = base;
     while (z + 2.5 <= collar) {
-      profile.push({r: 0.4 * r, z: z + 1.5});
-      profile.push({r: r, z: z + 1.5});
-      profile.push({r: r, z: z + 2.5});
-      profile.push({r: 0.4 * r, z: z + 2.5});
+      section.line(core, z + 1.5).line(r, z + 1.5).line(r, z + 2.5).line(core, z + 2.5);
       z += 2.5;
     }
-    if (z < collar) profile.push({r: 0.4 * r, z: collar});
-    profile = profile.concat([{r: r, z: collar}, {r: r, z: top}, {r: 0.0, z: top}]);
-    return Solids.union([block, breakNeck, Solids.named(Part.revolve(profile), "heatsink")]);
+    section.line(core, collar).line(r, collar).line(r, top).line(0, top).close();
+    return b.label(b.unionAll([block(b), neck(b), b.label(section.turned(b), "Heatsink")]), "Hotend");
   }
 
   /** The turned heatsink without its fins, as before they were drawn. */
-  override public function massGeometry():Null<Part> {
-    var block = Solids.named(Part.box(spec.blockWidth, spec.blockDepth, spec.blockHeight), "block");
-    var sink = Solids.named(Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight,
-      spec.blockHeight + spec.heatsinkLength),
-      "heatsink");
-    return Solids.union([
-      block,
-      Solids.named(Part.cylinderSpan(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "neck"),
-      sink
-    ]);
-  }
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> b.unionAll([
+    block(b),
+    neck(b),
+    plainSink(b)
+  ]));
+
+  function block(b:DocumentBuilder):Feature return b.label(b.boxBetween(-spec.blockWidth / 2, spec.blockWidth / 2,
+    -spec.blockDepth / 2, spec.blockDepth / 2, 0, spec.blockHeight), "Block");
+
+  function neck(b:DocumentBuilder):Feature
+    return b.label(b.cylinderZ(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "Neck");
+
+  function plainSink(b:DocumentBuilder):Feature return b.label(b.cylinderZ(spec.heatsinkDiameter / 2,
+    spec.blockHeight, spec.blockHeight + spec.heatsinkLength), "Heatsink");
 }

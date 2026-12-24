@@ -124,7 +124,7 @@ This plan simplifies the implementation around them.
 ### MK10 — one assembly integrity check for every machine
 Added 2026-10-12. Today each machine hand-rolls a clearance check over `PosedParts`
 (`CncRouterPreview.checkClearWith`, the mobile-base, robot-welder and CoreXY preview checks,
-`machinekit/tests/src/GantryClearanceChecks`), each with its own list of allowed overlaps, and none
+`machinekit/tests/support/GantryClearanceChecks`), each with its own list of allowed overlaps, and none
 checks the opposite failure: a fixed member that does not touch what it is mated to. The press brake
 showed parts "fixed to the bed" half a metre away from it (sheet metal plan SM13R R12).
 - `machinekit.assembly.AssemblyIntegrity` (built first by sheet metal SM13R R12 and used by the press

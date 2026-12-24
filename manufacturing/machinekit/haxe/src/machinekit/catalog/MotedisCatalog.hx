@@ -1,6 +1,8 @@
 package machinekit.catalog;
 
 import machinekit.extrusion.SupplierSectionData;
+import materia.project.JsonText;
+import std.collections.ReadonlyArray;
 
 typedef MotedisDownload = {
   var url:String;
@@ -33,21 +35,16 @@ typedef MotedisProduct = {
  * The snapshot covers the public CAD/technical database, not all shop inventory.
  */
 class MotedisCatalog {
-  static var cached:Null<Array<MotedisProduct>>;
-  static var snapshotDate:String = "";
+  static final snapshot = new machinekit.cache.Once<MotedisSnapshot>();
 
-  public static function all():Array<MotedisProduct> {
-    var rows = cached;
-    if (rows == null) {
-      var parsed = std.json.Json.parse(MotedisCatalogData.json()).unwrap();
-      rows = MotedisProductCodec.products(parsed);
-      cached = rows;
-      var parsedObj = parsed.asObject();
-      var checkedDate = parsedObj == null ? null : parsedObj.string("checkedDate");
-      snapshotDate = checkedDate == null ? "" : checkedDate;
-    }
-    return rows.copy();
-  }
+  static function read():MotedisSnapshot return snapshot.get(() -> {
+    var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
+    var object = parsed.asObject();
+    var checkedDate = object == null ? null : object.string("checkedDate");
+    return new MotedisSnapshot(MotedisProductCodec.products(parsed), checkedDate == null ? "" : checkedDate);
+  });
+
+  public static function all():ReadonlyArray<MotedisProduct> return read().products;
 
   public static function product(id:String):MotedisProduct {
     for (row in all()) if (row.id == id || row.sku == id) return row;
@@ -107,8 +104,16 @@ class MotedisCatalog {
     return null;
   }
 
-  public static function checkedDate():String {
-    all();
-    return snapshotDate;
+  public static function checkedDate():String return read().checkedDate;
+}
+
+/** The products and the day they were checked, read together. */
+private class MotedisSnapshot {
+  public final products:ReadonlyArray<MotedisProduct>;
+  public final checkedDate:String;
+
+  public function new(products:ReadonlyArray<MotedisProduct>, checkedDate:String) {
+    this.products = products;
+    this.checkedDate = checkedDate;
   }
 }

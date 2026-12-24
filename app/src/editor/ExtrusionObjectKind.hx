@@ -27,7 +27,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
   public function commands(scene:EditorScene, id:String):Array<String> return scene.extrusionPlacement.isMounted(id)
     ? ["extrusion.detach"]
-    : ((cast scene.cadSession(id).model:CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
+    : (cast(scene.cadSession(id).model, CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
     ? ["extrusion.mount-selected"] : [];
 
   public function createDefaultRecord(id:String):SceneObjectData throw "Choose a part in the extrusion library";
@@ -46,11 +46,12 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
     var result:Array<PropertyDescriptor> = [];
     var model = cast(scene.cadSession(id).model, CadExtrusionModel);
     if (model.length() != null) {
-      var options = new PropertyDescriptorOptions();
-      options.category = "Extrusion";
-      options.unit = "mm";
-      options.minimum = 0.001;
-      options.recordHistory = false; // setExtrusionLength owns one scene edit.
+      var options = new PropertyDescriptorOptions {
+        category = "Extrusion",
+        unit = "mm",
+        minimum = 0.001,
+        recordHistory = false
+      }; // setExtrusionLength owns one scene edit.
       options.validator = (_, value) -> switch value {
         case PropertyValue.Float(v): Math.isFinite(v) && v > 0 ? null : "Enter a positive cut length";
         default: "Cut length requires a number";
@@ -66,13 +67,11 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
       }, options));
     }
     var component = model.component();
-    if ((component is machinekit.extrusion.ExtrusionMember)) {
-      var member = cast(component, machinekit.extrusion.ExtrusionMember);
+    final member = component as? machinekit.extrusion.ExtrusionMember;
+    if (member != null) {
       if (machinekit.extrusion.SupplierExtrusions.has(member.section.spec.designation)) {
         var source = machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation);
-        var info = new PropertyDescriptorOptions();
-        info.category = "Extrusion";
-        info.readOnly = true;
+        var info = new PropertyDescriptorOptions {category = "Extrusion", readOnly = true};
         result.push(new PropertyDescriptor(prefix + "source", "Geometry source", PropertyType.Text,
           () -> PropertyValue.Text(source.cadUrl), (_, _) -> {}, info));
         result.push(new PropertyDescriptor(prefix + "verification", "Verification", PropertyType.Text,
@@ -83,9 +82,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
     var hardware = model.supplierHardware();
     if (hardware != null) {
       var source = machinekit.extrusion.SupplierHardware.info(hardware.productId);
-      var info = new PropertyDescriptorOptions();
-      info.category = "Extrusion";
-      info.readOnly = true;
+      var info = new PropertyDescriptorOptions {category = "Extrusion", readOnly = true};
       result.push(new PropertyDescriptor(prefix + "hardware-source", "Geometry source", PropertyType.Text,
         () -> PropertyValue.Text(source.cadUrl), (_, _) -> {}, info));
       result.push(new PropertyDescriptor(prefix + "hardware-verification", "Verification", PropertyType.Text,
@@ -95,9 +92,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
     var mate = model.slotMate();
     if (mate != null) {
       final currentMate = mate;
-      var info = new PropertyDescriptorOptions();
-      info.category = "Extrusion";
-      info.readOnly = true;
+      var info = new PropertyDescriptorOptions {category = "Extrusion", readOnly = true};
       result.push(new PropertyDescriptor(prefix + "slot-mate", "Attachment", PropertyType.Text, () -> {
         var current = scene.extrusionPlacement.mate(id);
         return PropertyValue.Text(current == null ? "Detached" : current.parent
@@ -110,10 +105,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
           ? currentMate.end == null ? "Fixed to slot" : "Fixed to end" : diagnostics.join("; "));
       }, (_, _) -> {}, info));
       if (currentMate.end == null) {
-        var position = new PropertyDescriptorOptions();
-        position.category = "Extrusion";
-        position.unit = "mm";
-        position.recordHistory = false;
+        var position = new PropertyDescriptorOptions {category = "Extrusion", unit = "mm", recordHistory = false};
         result.push(new PropertyDescriptor(prefix + "slot-distance", "Distance from start", PropertyType.Float, () -> {
           var current = scene.extrusionPlacement.mate(id);
           return PropertyValue.Float(current == null ? 0 : current.distance);

@@ -1,6 +1,7 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -61,7 +62,7 @@ class ToolingPin extends MachineComponent {
       if (hole.counterbore != null) throw "Threaded counterbore protection needs a sealing cap: " + hole.id;
       return machinekit.standard.SocketSetScrew
         .forThread(machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
-        (cast plugLength:Float));
+        plugLength);
     }
     return new ToolingPin(new ComponentValues().setNumber("diameter",
       hole.diameter).setNumber("length", hole.depth).setNumber("headDiameter",
@@ -69,13 +70,10 @@ class ToolingPin extends MachineComponent {
       hole.counterbore == null ? 0 : hole.counterbore.depth));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var shaft = Part.cylinder(parameterNumber("diameter") / 2, parameterNumber("length"));
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var shaft = b.label(b.cylinderZ(parameterNumber("diameter") / 2, 0, parameterNumber("length")), "Shaft");
     if (parameterNumber("headDiameter") == 0) return shaft;
-    return machinekit.component.Solids.building([shaft], parts -> {
-      parts.push(Part.cylinder(parameterNumber("headDiameter") / 2,
-        parameterNumber("headLength")));
-      return machinekit.component.Solids.union(parts);
-    });
+    var head = b.label(b.cylinderZ(parameterNumber("headDiameter") / 2, 0, parameterNumber("headLength")), "Head");
+    return b.label(b.unionAll([shaft, head]), "Stepped pin");
   }
 }

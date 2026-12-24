@@ -2,6 +2,8 @@ package archkit;
 
 import archkit.ArchCommandService;
 import bimkit.core.Boundary.Face;
+import std.bytes.Bytes;
+import std.fs.Files;
 
 /** Holds the open plan and its undo history, and carries out the building commands on it. */
 class ArchCommandHandler implements ArchCommandService {
@@ -10,10 +12,16 @@ class ArchCommandHandler implements ArchCommandService {
   /** The open plan, for a caller to show or save. */
   public private(set) var plan:Null<Plan>;
 
+  /** The text to keep in the file `path` for the source of the open plan, or why it cannot be kept there. */
+  final written:(path:String, source:String) -> Result<String, String>;
   final undone:Array<Plan> = [];
   final done:Array<Plan> = [];
 
-  public function new(?plan:Plan) this.plan = plan;
+  /** A plan composed from several files passes `written`, so that saving it does not merge them into one. */
+  public function new(?plan:Plan, escaping ?written:(path:String, source:String) -> Result<String, String>) {
+    this.plan = plan;
+    this.written = written ?? (_, source) -> Ok(source);
+  }
 
   /** Makes `next` the open plan, as a change that can be undone. */
   public function open(next:Plan):Void {
@@ -50,10 +58,10 @@ class ArchCommandHandler implements ArchCommandService {
       PlanWarning(level.id, warning.id, warning.reason)]));
   }
 
-  public function readHxd():Result<PlanSource, String>
+  public function readHxon():Result<PlanSource, String>
     return Ok(PlanSource((try current()).binding.document.source));
 
-  public function applyHxd(request:PlanSource):Result<PlanSummary, String> {
+  public function applyHxon(request:PlanSource):Result<PlanSummary, String> {
     final loaded = try Plan.load(request.source);
     open(loaded);
     return Ok(summarize(loaded));
@@ -79,6 +87,17 @@ class ArchCommandHandler implements ArchCommandService {
     // A side already in place leaves the source, and so the history, as it was.
     if (after.binding.document.source != before.binding.document.source) open(after);
     return Ok(ResizeRoomResult(resized, others));
+  }
+
+  public function savePlan(request:SavePlanRequest):Result<SavedPlan, String> {
+    final path = request.path, source = (try current()).binding.document.source;
+    final content = Bytes.ofString(try written(path, source));
+    try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
+      content)).mapErr(error -> switch error {
+        case AlreadyExists: 'There is already a file at "$path"; set overwrite to replace it';
+        case _: 'Cannot write $path: $error';
+      });
+    return Ok(SavedPlan(path));
   }
 
   public function undo():Result<PlanSummary, String> return step(done, undone, "undo");

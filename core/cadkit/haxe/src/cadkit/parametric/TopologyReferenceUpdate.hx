@@ -15,7 +15,7 @@ class TopologyReferenceUpdate implements std.Disposable {
   public final method:ResolutionMethod;
   /** When ambiguous: the candidate elements, captured from the shape it was resolved against. */
   public final candidates:Array<TopologyFingerprint>;
-  public var published(default, null):Bool;
+  public private(set) var published:Bool;
 
   public function new(reference:TopologyReference,
       current:Null<Shape>,

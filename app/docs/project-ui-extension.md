@@ -2,7 +2,7 @@
 
 A Materia project may provide an inspector panel and respond to selection through a local Haxeon command. The editor provides widgets and scene colours; the project owns the action logic and text. Projects without a `uiExtension` declaration use the normal inspector.
 
-Declare the extension inside the `project` block in `materia.project.hxd`.
+Declare the extension inside the `project` block in `materia.project.hxon`.
 
 ```hcl
 uiExtension {

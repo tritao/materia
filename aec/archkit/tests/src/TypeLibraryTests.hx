@@ -5,7 +5,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function manageOpeningTypes():Void {
-  final source = Embed.text("../../examples/opening-types.hxd");
+  final source = Embed.text("../../examples/opening-types.hxon");
   final plan = Plan.load(source).unwrap();
   final library = OpeningTypes.library(plan);
   Expect.equal(library.entries.length, 2);
@@ -35,7 +35,7 @@ import std.test.Expect;
 }
 
 @:test function typeExpressionsAndPartitions():Void {
-  final source = Embed.text("../../examples/opening-types.hxd")
+  final source = Embed.text("../../examples/opening-types.hxon")
     .replace("width = 1500mm", "width = doorType.id_e4.width + 600mm");
   final plan = Plan.load(source).unwrap();
   final copy = OpeningTypes.library(plan).duplicate("e5").unwrap();
@@ -45,13 +45,13 @@ import std.test.Expect;
   Expect.that(OpeningTypes.update(copy, id, "Adjusted", 1500, 1250, 900).isOk());
   final individual = OpeningTypes.assign(OpeningTypes.assign(plan, "d1", "").unwrap(), "d3", "").unwrap();
   Expect.that(OpeningTypes.library(individual).remove("e4").isErr());
-  final shell = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final typed = OpeningTypes.create(shell, "a7", "Entry").unwrap();
   Expect.equal(OpeningTypes.library(typed).entries[0].users.length, 1);
 }
 
 @:test function newOpeningType():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final defined = OpeningTypes.define(plan, "window", "Shopfront", 1600, 2000, 0).unwrap();
   final spec = OpeningTypes.library(defined).entries[0];
   Expect.equal(spec.users.length, 0);

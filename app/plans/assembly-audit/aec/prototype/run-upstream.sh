@@ -8,7 +8,6 @@ snapshot=$(cd "$1" && pwd)
 target=$snapshot/app/plans/assembly-audit/aec/prototype/tests
 mkdir -p "$target/src"
 cp "$here"/tests/src/*.hx "$here"/upstream/*.hx "$target/src/"
-sed -i 's/\.hxd")/.hxon")/' "$target"/src/OccurrenceTests.hx
 sed 's/^\[dependencies\]$/&\n"projectkit.authoring" = { workspace = true }/' "$here/tests/haxeon.toml" > "$target/haxeon.toml"
 export HAXEON_NATIVE_READY=1 HAXEON_COMPILER_SERVER=0
 "$snapshot/haxeon/scripts/haxeon" test --project "$target"

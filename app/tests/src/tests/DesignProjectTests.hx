@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
 import std.fs.Files;
@@ -152,17 +153,83 @@ class DesignProjectTests {
       "Inclined twist changed alignment or depth");
   }
 
+  /** Saving an assembly variant edits its active layer. A part variant follows edits to its base. */
+  static function linkedVariants():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final manifest = directory + "/demo.project.hxon";
+    final assembly = directory + "/offset.hxon";
+    final base = directory + "/pair.hxon";
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final wide = 'variant "Wide" { base = "lug.part.hxon" set "42" { length = 9mm } }';
+    Files.writeText(base, pair).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/wide.part.hxon", wide).unwrap();
+    Files.writeText(assembly, 'variant "Offset" { base = "pair.hxon" set "d1" { x = -65mm } }').unwrap();
+    Files.writeText(manifest,
+      'project "Demo" {
+      version = 1
+      root = "a1"
+      document "Offset" #a1 { kind = "assembly" source = "offset.hxon" }
+      document "Wide" #b1 { kind = "part" source = "wide.part.hxon" }
+      document "Base" #b2 { kind = "part" source = "lug.part.hxon" }
+    }')
+      .unwrap();
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(TestPaths.font());
+    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    defer editor.dispose();
+    editor.documents.requestOpenPath(manifest);
+    final tab = editor.session;
+    final project = tab.designProject ?? throw new Exception("Variant project failed: " + editor.documents.error);
+    function current():app.RecipeProject return tab.mechanical ?? throw new Exception("Missing variant");
+    function move(x:Float):Void {
+      final owner = current(), before = owner.current.source;
+      check(owner.apply(before, before.setPlacement("c1", "x", x)).unwrap(), "Variant placement refused");
+    }
+    check(current().current.placementOrigin("c1")[0] == -65, "Missing variant override");
+    for (x in [-70, -75]) {
+      move(x);
+      tab.save();
+      check(!tab.isDirty() && Files.readText(base).unwrap() == pair
+        && Files.readText(assembly).unwrap().startsWith("variant "), "Overwrote variant or base");
+    }
+    check(tab.tryOpenDesign(manifest) && current().current.placementOrigin("c1")[0] == -75, "Lost variant on reopen");
+    final original = current(), volume = original.current.volume("c1");
+    editor.openProjectLink(project, project.links[2]);
+    final part = editor.session.scene.part ?? throw new Exception("Missing base part");
+    check(part.edit("b1", "amount", Units.lengthMm(24), part.revision).unwrap(), "Base edit refused");
+    editor.documents.save();
+    check(original.current.isClosed() && Math.abs(current().current.volume("c1") - volume * 2) < 0.01
+      && current().current.placementOrigin("c1")[0] == -75, "Base change failed to refresh variant");
+    move(-80);
+    final pending = current();
+    check(part.edit("b1", "amount", Units.lengthMm(18), part.revision).unwrap(), "Second base edit");
+    editor.documents.save();
+    check(tab.isDirty() && tab.assemblyRefreshError != null && pending == current()
+      && pending.current.placementOrigin("c1")[0] == -80, "Refresh discarded pending placement");
+    final external = Files.readText(assembly).unwrap() + "\n// external note\n";
+    Files.writeText(assembly, external).unwrap();
+    var conflict = false;
+    try tab.save() catch (_:Exception) conflict = true;
+    check(conflict && tab.isDirty() && Files.readText(assembly).unwrap() == external
+      && Files.readText(base).unwrap() == pair && Files.readText(directory + "/wide.part.hxon").unwrap() == wide,
+      "A stale variant save changed a source file");
+  }
+
   static function linkedParts():Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final path = directory + "/pair.project.hxd";
-    final assembly = directory + "/pair.hxd";
-    final part = directory + "/lug.part.hxd";
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
-    Files.writeText(path, Embed.text("../../../../linked-parts.project.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
+    final path = directory + "/pair.project.hxon";
+    final assembly = directory + "/pair.hxon";
+    final part = directory + "/lug.part.hxon";
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
+    Files.writeText(path, Embed.text("../../../../linked-parts.project.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     Files.writeText(part, lug).unwrap();
     Files.writeText(assembly, pair).unwrap();
     final session = new app.ProjectDocumentSession(null, false);
@@ -410,7 +477,7 @@ class DesignProjectTests {
     check(session.tryOpenDesign(path), "Refresh failed");
     final next = session.mechanical ?? throw new Exception("Missing refreshed projection");
     check(Math.abs(next.current.volume("c1") - volume * 2) < 0.01, "Refresh ignored saved part");
-    final motor = Embed.text("../../../templates/motor.assembly.hxd");
+    final motor = Embed.text("../../../templates/motor.assembly.hxon");
     Files.writeText(assembly,
       motor.replace("version = 1\n", 'version = 1\n  linkedPart "Lug" #f1 { document = "b1" }\n')).unwrap();
     check(session.tryOpenDesign(path) && session.scene.records().length == 3, "Mixed assembly failed");
@@ -426,9 +493,9 @@ class DesignProjectTests {
 
   static function refreshOnSave(directory:String, path:String, pair:String, volume:Float):Void {
     final original = ProjectFiles.open(path).unwrap();
-    final second = ProjectFiles.edit(path, original.source, CreateLink("Second", "second.hxd", pair)).unwrap();
-    final motor = Embed.text("../../../templates/motor.assembly.hxd");
-    _ = ProjectFiles.edit(path, second.source, CreateLink("Motor", "motor.hxd", motor)).unwrap();
+    final second = ProjectFiles.edit(path, original.source, CreateLink("Second", "second.hxon", pair)).unwrap();
+    final motor = Embed.text("../../../templates/motor.assembly.hxon");
+    _ = ProjectFiles.edit(path, second.source, CreateLink("Motor", "motor.hxon", motor)).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
@@ -487,7 +554,7 @@ class DesignProjectTests {
     }
     final changed = constrained.editFace(mate, SetGap(4)).unwrap();
     check(changed.document.source == constrained.document.source.replace("2.5mm", "4mm"),
-      "Gap edit changed unrelated HXD");
+      "Gap edit changed unrelated HXON");
     check(old.apply(constrained, Ok(changed)).unwrap() && Math.abs(old.current.placementOrigin("c1")[2] - 16) < 0.00001,
       "Gap edit failed");
     first.document.undo();
@@ -520,7 +587,7 @@ class DesignProjectTests {
     final part = active.scene.part ?? throw new Exception("Missing editable part");
     check(part.edit("b1", "amount", Units.lengthMm(24), part.revision).unwrap(), "Edit linked thickness");
     check(first.mechanical == old && active.isDirty(), "Draft triggered a refresh");
-    final stale = directory + "/second.hxd";
+    final stale = directory + "/second.hxon";
     Files.writeText(stale, pair + "// external edit").unwrap();
     editor.documents.save();
     check(editor.session == active && !active.isDirty() && editor.documents.error == null
@@ -554,19 +621,20 @@ class DesignProjectTests {
     OccurrencePatternTests.run();
     PatternEditorTests.run();
     linkedParts();
+    linkedVariants();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/sample.project.hxd";
-    final source = Embed.text("../../../../examples.project.hxd")
-      .replace("aec/archkit/examples/house.hxd", "house.hxd")
-      .replace("manufacturing/machinekit/tests/authoring/motor-mount.hxd", "motor.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd");
+    final manifest = directory + "/sample.project.hxon";
+    final source = Embed.text("../../../../examples.project.hxon")
+      .replace("aec/archkit/examples/house.hxon", "house.hxon")
+      .replace("manufacturing/machinekit/tests/authoring/motor-mount.hxon", "motor.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon");
     Files.writeText(manifest, source).unwrap();
-    Files.writeText(directory + "/house.hxd", Embed.text("../../../../aec/archkit/examples/house.hxd")).unwrap();
-    Files.writeText(directory + "/motor.hxd",
-      Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd")).unwrap();
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final partPath = directory + "/lug.part.hxd";
+    Files.writeText(directory + "/house.hxon", Embed.text("../../../../aec/archkit/examples/house.hxon")).unwrap();
+    Files.writeText(directory + "/motor.hxon",
+      Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon")).unwrap();
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final partPath = directory + "/lug.part.hxon";
     Files.writeText(partPath, lug).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
@@ -579,14 +647,14 @@ class DesignProjectTests {
     final building = editor.session;
     final project = building.designProject ?? throw new Exception("Missing project");
     final editing = building.architecture ?? throw new Exception("Wrong root");
-    check(building.path == directory + "/house.hxd" && editor.workspace.isOpen("design-documents"), "Missing browser");
+    check(building.path == directory + "/house.hxon" && editor.workspace.isOpen("design-documents"), "Missing browser");
     editor.submit(frame);
     editing.input("Building {");
     editor.openProjectLink(project, project.links[1]);
     editor.submit(frame);
     check(editor.session.mechanical != null && editor.openTabs.length == 2, "Assembly was not opened");
     final assembly = editor.session;
-    Files.writeText(partPath, 'part "Broken" {}').unwrap();
+    Files.writeText(partPath, 'part "Broken" {').unwrap();
     editor.openProjectLink(project, project.links[2]);
     check(editor.documents.error != null && editor.session == assembly && editor.openTabs.length == 2,
       "A broken part replaced a working tab");
@@ -595,6 +663,7 @@ class DesignProjectTests {
     editor.openProjectLink(project, project.links[2]);
     editor.submit(frame);
     check(editor.session.scene.part != null && editor.session.path == partPath, "Part was not opened");
+    browserRows(project, editor);
     editor.editProject(project, project.links[2], SetStartup(project.links[2].id));
     editor.submit(frame);
     check(project.rootId == "c1" && assembly.designProject?.rootId == "c1"
@@ -625,8 +694,8 @@ class DesignProjectTests {
     check(reloaded.links[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
-    check(reloaded.relativeSource(partPath) == "lug.part.hxd"
-      && reloaded.relativeSource(directory + "-other/lug.part.hxd") == null, "Incorrect chooser boundary");
+    check(reloaded.relativeSource(partPath) == "lug.part.hxon"
+      && reloaded.relativeSource(directory + "-other/lug.part.hxon") == null, "Incorrect chooser boundary");
     editor.editProject(reloaded, reloaded.links[0], RenameLink("a1", "New building"));
     check(reloaded.links[0].label == "New building" && reloaded.links[0].id == "a1", "Rename changed identity");
     editor.openProjectLink(reloaded, reloaded.links[1]);
@@ -634,7 +703,7 @@ class DesignProjectTests {
     check(editor.session == assembly && assembly.designProject == null && assembly.mechanical != null
       && reloaded.links.length == 2, "Unlink discarded the open assembly");
     editor.switchTab(0);
-    editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.hxd"));
+    editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.hxon"));
     check(reloaded.links.length == 3 && reloaded.links[2].label == "Motor", "Relink failed");
     editor.openProjectLink(reloaded, reloaded.links[2]);
     check(editor.session == assembly && assembly.designProject == reloaded && editor.openTabs.length == 2,
@@ -669,15 +738,15 @@ class DesignProjectTests {
     editor.showStartPage();
     editor.createProject(destination, Existing(partPath));
     final created = editor.session.designProject ?? throw new Exception("Missing created project");
-    check(created.name == "Workshop" && created.path == destination + ".project.hxd"
-      && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxd"
+    check(created.name == "Workshop" && created.path == destination + ".project.hxon"
+      && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxon"
       && editor.session.path == partPath && !editor.workspace.isOpen("start"), "Wrong new project");
-    editor.createProject(created.path, Existing(directory + "/house.hxd"));
+    editor.createProject(created.path, Existing(directory + "/house.hxon"));
     check(editor.documents.error != null && editor.session.designProject == created, "Overwrote a project");
     editor.documents.dismissError();
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = "Starter " + kind;
-      final target = directory + "/" + title + ".project.hxd";
+      final target = directory + "/" + title + ".project.hxon";
       editor.createProject(target, Template(kind));
       editor.submit(frame);
       final starter = editor.session.designProject ?? throw new Exception("Missing template " + title);
@@ -694,5 +763,30 @@ class DesignProjectTests {
         "Template did not reopen");
     }
     check(editing.draft == "Building {" && building.isDirty(), "New project discarded unsaved edits");
+  }
+
+  /** The browser's rows with the unsaved building and the assembly open behind the current part. */
+  static function browserRows(project:app.DesignProject, editor:ReferenceEditorApp):Void {
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(TestPaths.font());
+    final ui = new haxeon.ui.core.UiContext(null, fonts);
+    defer ui.dispose();
+    final chosen:Array<String> = [];
+    function row(simulating:Bool, label:String):haxeon.ui.core.RenderNode
+      return UiQuery.require(ui.submit(app.editor.ProjectBrowserPanel.documents(project, editor.session.path,
+        link -> chosen.push(link.id), link -> new haxeon.ui.widgets.text.Text("Edit " + link.label),
+        haxeon.ui.theme.Theme.light().tokens, editor.openTabs, simulating),
+        new LayoutFrame(320, 600)), label, AccessibilityRole.Button);
+    final building = project.links[0].label + " (startup) (unsaved)";
+    final assembly = project.links[1].label + " (open)";
+    final part = project.links[2].label;
+    check(UiQuery.find(row(false, building).parent ?? row(false, building), building) != null, "Missing unsaved row");
+    UiQuery.click(ui, row(false, assembly));
+    check(chosen.length == 1 && chosen[0] == project.links[1].id, "A row did not open its document");
+    check(!row(true, building).enabled && !row(true, assembly).enabled && row(true, part).enabled,
+      "A simulation does not lock the other documents");
+    UiQuery.click(ui, row(true, assembly));
+    check(chosen.length == 1, "A locked row opened its document");
   }
 }

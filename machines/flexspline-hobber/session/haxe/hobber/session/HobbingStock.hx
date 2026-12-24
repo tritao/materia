@@ -20,11 +20,11 @@ class HobbingStock implements std.Disposable {
   public final stream:HobbingStream;
   public final forces:HobbingForces;
   public final preview:RingPreviewWorker;
-  public var measurement(default, null):Null<GearMeasurement> = null;
-  public var measurementFailure(default, null):Null<String> = null;
-  public var maxBytes(default, null):Float = 0;
-  public var collisions(default, null):Int = 0;
-  public var report(default, null):String = "Cutting";
+  public private(set) var measurement:Null<GearMeasurement> = null;
+  public private(set) var measurementFailure:Null<String> = null;
+  public private(set) var maxBytes:Float = 0;
+  public private(set) var collisions:Int = 0;
+  public private(set) var report:String = "Cutting";
   final centerMetres:Array<Float>;
   final config:SceneArtifactHobbing;
   final initialBand:nativekit.scene.GeometryData;
@@ -33,7 +33,7 @@ class HobbingStock implements std.Disposable {
   final blankGeometry:GeometryData;
   var cutGeometry:Null<GeometryData>;
   var presented = false;
-  public var displayMeshUpdates(default, null) = 0;
+  public private(set) var displayMeshUpdates = 0;
   var lastBlank = false;
   var previewPasses = -1;
   var lastPreviewTime = -1e30;

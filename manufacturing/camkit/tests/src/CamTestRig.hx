@@ -13,13 +13,13 @@ import toolpathkit.tool.ToolLibrary;
 class CamTestRig {
   public final controller:CncController = new CncController();
   public final binding:MachineBinding;
-  public var toolLibrary(get, never):ToolLibrary;
+  public var toolLibrary:ToolLibrary {
+    get return controller.toolLibrary;
+  }
 
   public function new() {
     binding = new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels(""));
   }
-
-  function get_toolLibrary():ToolLibrary return controller.toolLibrary;
 
   public function setTravelEnvelope(lower:Array<Float>,
       upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),
@@ -35,14 +35,12 @@ class CamTestRig {
     var setups = [setup];
     var ids = new Map<String, Bool>();
     ids.set(setup.id, true);
-    for (op in program.ops) switch op {
-      case SetSetup(id, _):
-        if (!ids.exists(id)) {
-          var offset = controller.workOffset(controller.gCodeForSetup(id));
-          setups.push(new Setup(id, new Vec3(offset[0], offset[1], offset[2])));
-          ids.set(id, true);
-        }
-      case _:
+    for (op in program.ops) if (op is SetSetup(id, _)) {
+      if (!ids.exists(id)) {
+        var offset = controller.workOffset(controller.gCodeForSetup(id));
+        setups.push(new Setup(id, new Vec3(offset[0], offset[1], offset[2])));
+        ids.set(id, true);
+      }
     }
     return CncWriter.write(new ToolpathProgram(program.ops, program.tools, setups), controller, binding.travel);
   }

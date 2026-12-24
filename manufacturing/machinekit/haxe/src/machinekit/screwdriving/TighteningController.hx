@@ -1,6 +1,7 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
@@ -52,5 +53,6 @@ class TighteningController extends MachineComponent {
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(250, 200, 400);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-125, 125, -100, 100, 0, 400), "Cabinet");
 }

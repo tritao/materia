@@ -134,15 +134,15 @@
     "files": [
       {
         "id": "hobber-bed",
-        "stepSha256": "39c68637c80cc48f36d686890bdbd723f0d9d3995180f138bcde5694881f95e8",
-        "stepBytes": 7415693,
-        "compressedBytes": 1072170
+        "stepSha256": "2ab4f44f5a73feb760d273edcf0c1600e08a72b6c57d0775c197478f48fbce60",
+        "stepBytes": 6782927,
+        "compressedBytes": 994404
       },
       {
         "id": "hobber-column",
-        "stepSha256": "a76808113ab0e52068468f4e2d4c837819359cc0b42b26957aedf301d5dff322",
-        "stepBytes": 1177336,
-        "compressedBytes": 180678
+        "stepSha256": "ea4590b4bc57709d5688d6af71fb21f35e39dfb38c91f183223ed52c4b8783dd",
+        "stepBytes": 3747842,
+        "compressedBytes": 557395
       }
     ],
     "aggregateCorrection": {
@@ -172,6 +172,60 @@
         "Merge each column side lifting pair into a 60 x 151.9 x 30 mm C45 plate with two explicit M12 threads; common finished top Z=500, original X/Y centres retained, additional Y=43.9 for 10 mm clearance to actual rail-anchor heads",
         "Shared-plate anchor demand includes both active lifting paths; four declared source threads remain four lifting points, capacity and sling evidence Pending",
         "Derive chip-tray front from the revised well plus its existing 5 mm clearance, preserving mounting frame, drain and table interfaces"
+      ]
+    },
+    "machineDesignRefresh": {
+      "status": "Regression baseline of the committed November 2026 machine design, not a new geometry approval. The casting freeze gate in machines/flexspline-hobber/docs/FRAME_PLAN.md stays open.",
+      "previousFiles": [
+        {
+          "id": "hobber-bed",
+          "stepSha256": "39c68637c80cc48f36d686890bdbd723f0d9d3995180f138bcde5694881f95e8",
+          "stepBytes": 7415693,
+          "compressedBytes": 1072170
+        },
+        {
+          "id": "hobber-column",
+          "stepSha256": "a76808113ab0e52068468f4e2d4c837819359cc0b42b26957aedf301d5dff322",
+          "stepBytes": 1177336,
+          "compressedBytes": 180678
+        }
+      ],
+      "changes": [
+        "Bed: the X drive's floating support, its rib and the drive channel front move 5.5 mm forward, and the drive seat and its anchors follow (cd93edd2f3, 67c5181515)",
+        "Bed: the tray service bridge seats and the two inner clamp sockets are filled where the X motor bay opened (758a9ae92e, f9daef5d01)",
+        "Bed: the plinth lifting plates move 0.014 mm in X with the casting's centre of mass, which places them",
+        "Column: the Z drive stands off the A axis housing, so the head recess on its side stops at the spine's front face and opens 4 mm wider, and the drive seat narrows and moves with the screw (dc60e5cf20, 9a4c74099b, 6211853f8c)",
+        "Column: four corner sole pads replace the rear sole plate (25f7ca1276)",
+        "Column: the cast-in anchors are resized to M5 for the new insert set; the lifting plates sit nearer the rails behind the smaller anchor heads"
+      ]
+    },
+    "aggregateLandCorrection": {
+      "status": "Restores the 2026-10-28 aggregate decision, unchanged: 25 mm walls and 10 mm of resin over cast-in steel. A regression baseline like machineDesignRefresh, not a casting release.",
+      "resolvedFindings": [
+        "Plinth, 4 locations: 20.5 mm of wall between the X drive channel and the work well, now 25 mm",
+        "Column, 12 locations: 5-6 mm of resin between the head recesses and the sole, rail and lifting steel, now at least 10 mm"
+      ],
+      "verification": "CastingAggregateReview reports 0 failing locations on the mill base, mill column, hobber plinth and hobber column. HobberSourceTests checks both lands on the source design.",
+      "previousFiles": [
+        {
+          "id": "hobber-bed",
+          "stepSha256": "42f4357b32323903295dfb4062a08be4167bbcdddcba447b5bf8e8ad86bc2728",
+          "stepBytes": 6782863,
+          "compressedBytes": 994255
+        },
+        {
+          "id": "hobber-column",
+          "stepSha256": "f554ea943f69e200a4470295ca8d0a9a3046e1be0b7cb194ee45c873672c0b00",
+          "stepBytes": 3746385,
+          "compressedBytes": 556552
+        }
+      ],
+      "changes": [
+        "Bed: the X drive channel opens 10 mm in front of the drive seat instead of 12.5, 2 mm in front of the chip covers' feet; the floating support, its bar and rib and the drive seat stay",
+        "Bed: the work well's rear wall moves 2 mm forward (396 mm wide, was 398), 5 mm behind the chip tray's skirt; its front wall, the tray and the table seat stay",
+        "Bed: the two added plinth lifting plates move 0.007 mm in X with the casting's centre of mass, which places them",
+        "Column: the drive side's head recess is sized from the ground bars that carry the Z drive (70 mm at most), not the 80 mm pads they replaced, so it opens to 120 mm like the other side; the bar keeps 4 mm to its wall",
+        "Column: the front-left sole pad starts 10 mm from the recess instead of 5 (60 mm wide, was 65), with its bolt line unmoved; the anchors of both front sole pads are laid out again"
       ]
     }
   }

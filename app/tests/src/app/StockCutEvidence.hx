@@ -32,18 +32,13 @@ class StockCutEvidence {
     if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.stocks.allStocks.length)
       throw "Finished-cut evidence lost its matching machining stock";
     var cut = cnc.stocks.allStocks[index], captured = cut.stock.snapshot();
-    try {
-      write(cnc,
-        cut,
-        cnc.completedStocks[index].occurrence,
-        captured.history,
-        [CanonicalJson.toJsonValue({phase: "finished", moves: captured.history.length, deviation: cut.deviation()})],
-        folder + '/finished-cut-${index + 1}.json');
-    } catch (error:Exception) {
-      captured.dispose();
-      throw error;
-    }
-    captured.dispose();
+    defer captured.dispose();
+    write(cnc,
+      cut,
+      cnc.completedStocks[index].occurrence,
+      captured.history,
+      [CanonicalJson.toJsonValue({phase: "finished", moves: captured.history.length, deviation: cut.deviation()})],
+      folder + '/finished-cut-${index + 1}.json');
   }
 
   public static function write(cnc:CncProgramPlayer,

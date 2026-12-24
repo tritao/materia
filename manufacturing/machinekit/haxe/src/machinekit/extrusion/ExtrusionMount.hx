@@ -8,6 +8,7 @@ import cadkit.modeling.Vector;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 
 /** A slot location in the parent profile's CAD frame; distances are millimetres from its start. */
 typedef ExtrusionSlotMate = {
@@ -120,7 +121,7 @@ class ExtrusionMount {
   }
 
   public static function decode(text:String):ExtrusionSlotMate {
-    var value = std.json.Json.parse(text).unwrap().asObject();
+    var value = JsonText.parse(text, "extrusion slot mate").asObject();
     var parent = value == null ? null : value.string("parent");
     var face = value == null ? null : value.int("face");
     var slot = value == null ? null : value.int("slot");

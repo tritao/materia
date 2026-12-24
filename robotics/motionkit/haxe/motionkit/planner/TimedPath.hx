@@ -8,7 +8,17 @@ import std.collections.ReadonlyArray;
 class TimedPath {
   public final trajectory:Trajectory;
   /** Which limit bound each stage of the time law; read lazily, and only while the time law is still held. */
-  public var bindingConstraints(get, never):Array<BindingConstraint>;
+  public var bindingConstraints:Array<BindingConstraint> {
+    get {
+      if (bindings == null) {
+        if (mapReleased) throw "Timed path bindings must be read before its distance map is released";
+        var supplier = bindingSupplier;
+        if (supplier == null) throw "Timed path has no binding constraints";
+        bindings = supplier();
+      }
+      return bindings;
+    }
+  }
   var bindings:Null<Array<BindingConstraint>>;
   final bindingSupplier:Null<Void->Array<BindingConstraint>>;
   final distanceToTimeMap:Float->Float;
@@ -93,9 +103,10 @@ class TimedPath {
         releaseMap,
         timesToDistancesMap,
         bindings == null ? bindingSupplier : null,
-        timingSupplier);
-      result.nativeLaw = nativeLaw;
-      result.selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]];
+        timingSupplier) {
+          nativeLaw,
+          selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]]
+        };
       mapReleased = true;
       trajectory.dispose();
       return result;
@@ -103,16 +114,6 @@ class TimedPath {
       selected.dispose();
       throw error;
     }
-  }
-
-  function get_bindingConstraints():Array<BindingConstraint> {
-    if (bindings == null) {
-      if (mapReleased) throw "Timed path bindings must be read before its distance map is released";
-      var supplier = bindingSupplier;
-      if (supplier == null) throw "Timed path has no binding constraints";
-      bindings = supplier();
-    }
-    return bindings;
   }
 
   public function distanceToTime(distance:Float):Float {

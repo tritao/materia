@@ -114,17 +114,17 @@ class NestedAssemblyTests {
   static function hosts(pair:String, lug:String):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/nested.project.hxd";
-    final manifestText = Embed.text("../../../../nested-parts.project.hxd")
-      .replace("app/examples/lug-rows.assembly.hxd", "rows.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd");
-    final rows = Embed.text("../../../examples/lug-rows.assembly.hxd").replace("\n}",
+    final manifest = directory + "/nested.project.hxon";
+    final manifestText = Embed.text("../../../../nested-parts.project.hxon")
+      .replace("app/examples/lug-rows.assembly.hxon", "rows.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon");
+    final rows = Embed.text("../../../examples/lug-rows.assembly.hxon").replace("\n}",
       '\n  linkedPart "Loose" #c9 { document = "b1" }\n}');
     Files.writeText(manifest, manifestText).unwrap();
-    Files.writeText(directory + "/rows.hxd", rows).unwrap();
-    Files.writeText(directory + "/pair.hxd", pair).unwrap();
-    Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    Files.writeText(directory + "/rows.hxon", rows).unwrap();
+    Files.writeText(directory + "/pair.hxon", pair).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -138,8 +138,8 @@ class NestedAssemblyTests {
     final source = opened.current.source;
     check(opened.apply(source, source.setPlacement("c9", "z", 25)).unwrap(), "Direct part edit failed");
     session.save();
-    check(Files.readText(directory + "/rows.hxd").unwrap() == opened.current.source.document.source
-      && Files.readText(directory + "/pair.hxd").unwrap() == pair, "Save wrote the wrong owner");
+    check(Files.readText(directory + "/rows.hxon").unwrap() == opened.current.source.document.source
+      && Files.readText(directory + "/pair.hxon").unwrap() == pair, "Save wrote the wrong owner");
     check(session.tryOpenDesign(manifest), "Reopen failed");
     final reopened = session.mechanical ?? throw new Exception("Missing reopened projection");
     near(reopened.current.placementOrigin("c9")[2], 25, "saved placement");
@@ -147,7 +147,7 @@ class NestedAssemblyTests {
 
     // Failures in a linked document leave the accepted assembly in place.
     function refused(nested:String, reason:String):Void {
-      Files.writeText(directory + "/pair.hxd", nested).unwrap();
+      Files.writeText(directory + "/pair.hxon", nested).unwrap();
       var message = "";
       try session.tryOpenDesign(manifest) catch (error:Exception) message = '$error';
       check(message.contains(reason), 'Expected "$reason" in: $message');
@@ -158,7 +158,7 @@ class NestedAssemblyTests {
     refused(assembly(link("ab1", "ff")), "unknown document #ff");
     refused(assembly(link("ab1", "b1")), "expected an assembly for #b1");
     refused(assembly('linkedPart "A" #c1 { document = "a1" }'), "expected a part for #a1");
-    Files.writeText(directory + "/pair.hxd", pair).unwrap();
+    Files.writeText(directory + "/pair.hxon", pair).unwrap();
 
     final files = ProjectFiles.open(std.fs.Path.of(manifest)).unwrap();
     final top = files.byId("a1") ?? throw new Exception("Missing root");
@@ -169,14 +169,14 @@ class NestedAssemblyTests {
   static function savedChild(pair:String, lug:String):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/nested.project.hxd";
-    Files.writeText(manifest, Embed.text("../../../../nested-parts.project.hxd")
-      .replace("app/examples/lug-rows.assembly.hxd", "rows.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
-    Files.writeText(directory + "/rows.hxd", Embed.text("../../../examples/lug-rows.assembly.hxd")).unwrap();
-    Files.writeText(directory + "/pair.hxd", pair).unwrap();
-    Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    final manifest = directory + "/nested.project.hxon";
+    Files.writeText(manifest, Embed.text("../../../../nested-parts.project.hxon")
+      .replace("app/examples/lug-rows.assembly.hxon", "rows.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+    Files.writeText(directory + "/rows.hxon", Embed.text("../../../examples/lug-rows.assembly.hxon")).unwrap();
+    Files.writeText(directory + "/pair.hxon", pair).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
@@ -222,11 +222,11 @@ class NestedAssemblyTests {
   }
 
   public static function run():Void {
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     composition(pair, lug);
     combined(pair, lug);
-    purchases(pair, lug, Embed.text("../../../templates/motor.assembly.hxd"));
+    purchases(pair, lug, Embed.text("../../../templates/motor.assembly.hxon"));
     rejections(pair, lug);
     hosts(pair, lug);
     savedChild(pair, lug);

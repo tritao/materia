@@ -1,27 +1,11 @@
 version = 1
 entry = "GearRackChecks"
-sourceRoots = ["../../tests/src", "."]
+sourceRoots = ["."]
 outputDir = "../../../../build/sheet-router-work/rack-proposal-build"
 
 [package]
 name = "gear-rack-checks"
 
 [dependencies]
-cadbridge = { workspace = true }
-cadkit = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
-collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
-machinekit-eoat-example = { workspace = true }
-machinekit-picking-station-example = { workspace = true }
-machinekit-press-brake-example = { workspace = true }
-machinekit-process = { workspace = true }
-machinekit-robot = { workspace = true }
-manufacturingkit = { workspace = true }
-motionkit-robot = { workspace = true }
-processkit = { workspace = true }
 projectkit = { workspace = true }
-robotkit = { workspace = true }
-toolpathkit = { workspace = true }
-toolpathkit-motion = { workspace = true }

@@ -47,7 +47,6 @@ class FixtureExport {
       6,
       10);
     var effector = tool.build(new RobotFlange(50));
-    effector.mount("plate", "robot");
     var assembly = new MachineAssembly();
     assembly.group("Tool and fixtures");
     assembly.include("tool", effector);

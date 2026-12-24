@@ -1,7 +1,10 @@
 #pragma once
 #include "stock.hpp"
+#include <algorithm>
 #include <cmath>
+#include <set>
 #include <tuple>
+#include <vector>
 
 namespace stockkit {
 struct MaterialBox { double min[3], max[3]; };
@@ -15,7 +18,7 @@ inline bool material_boxes(const Stock &stock,double expansion,uint32_t max_boxe
     work=0;axial_margin=0;result.clear();
     auto consume=[&]() {if(work==budget) return false;++work;return true;};
     struct Range {
-        uint32_t i0,i1,j0,j1,parts,slot;
+        uint32_t i0,i1,j0,j1;
         double lo,hi,lo_floor,hi_ceiling,highest_lo,lowest_hi;
     };
     // Rounded subtraction/addition must never enlarge a face's allowance.
@@ -25,6 +28,14 @@ inline bool material_boxes(const Stock &stock,double expansion,uint32_t max_boxe
         auto error=[&]() {return upper?bound-value:value-bound;};
         if(error()>amount) bound=std::nextafter(bound,value);
         return error()>=0 && error()<=amount ? bound : value;
+    };
+    auto make_cell=[&](const RayView &ray,uint32_t i,uint32_t j,uint32_t n) {
+        // Reserve half of each original gap: either neighbouring face receives
+        // at most a quarter, under the caller's axial allowance.
+        double below=n>0 ? std::min(expansion,(ray.lo[n]-ray.hi[n-1])/4) : expansion;
+        double above=n+1<ray.count ? std::min(expansion,(ray.lo[n+1]-ray.hi[n])/4) : expansion;
+        return Range{i,i+1,j,j+1,ray.lo[n],ray.hi[n],
+            allowance(ray.lo[n],below,false),allowance(ray.hi[n],above,true),ray.lo[n],ray.hi[n]};
     };
     auto combine=[](Range &next,const Range &prior) {
         double lo=std::min(next.lo,prior.lo),hi=std::max(next.hi,prior.hi);
@@ -36,77 +47,123 @@ inline bool material_boxes(const Stock &stock,double expansion,uint32_t max_boxe
         next.lo=lo;next.hi=hi;next.lo_floor=floor;next.hi_ceiling=ceiling;
         next.highest_lo=highest;next.lowest_hi=lowest;return true;
     };
-    std::vector<Range> active,current,strips;
+    auto box_growth=[](const Range &r) {
+        return std::max(r.highest_lo-r.lo,r.hi-r.lowest_hi);
+    };
+
     const auto &rays=stock.z();const auto &grid=rays.grid();
-    auto key=[](const Range &a) {return std::tie(a.i0,a.parts,a.slot);};
-    for(uint32_t j=0;j<grid.count[1];++j) {
+    const uint32_t nx=grid.count[0],ny=grid.count[1];
+    if(nx==0 || ny==0) return true;
+    if(uint64_t(nx)*uint64_t(ny)>uint64_t(budget)) {work=budget;return false;}
+
+    std::vector<uint8_t> used_small(size_t(nx)*size_t(ny),0);
+    std::set<std::tuple<uint32_t,uint32_t,uint32_t>> used_large;
+    auto is_used=[&](uint32_t i,uint32_t j,uint32_t n) -> bool {
+        if(n<8) return (used_small[size_t(j)*nx+i]&(uint8_t(1)<<n))!=0;
+        return used_large.find({i,j,n})!=used_large.end();
+    };
+    auto mark_used=[&](uint32_t i,uint32_t j,uint32_t n) {
+        if(n<8) used_small[size_t(j)*nx+i]|=uint8_t(1)<<n;
+        else used_large.insert({i,j,n});
+    };
+
+    auto match_cell=[&](uint32_t i,uint32_t j,Range &trial,uint32_t &picked,bool &exhausted) -> bool {
+        if(!consume()) {exhausted=true;return false;}
+        const auto ray=rays.view(i,j);
+        if(ray.count==0) return false;
+        uint32_t m=0;
+        if(ray.count>4) {
+            const double *it=std::upper_bound(ray.hi,ray.hi+ray.count,trial.highest_lo);
+            m=uint32_t(it-ray.hi);
+        }
+        for(;m<ray.count;++m) {
+            if(ray.lo[m]>=trial.lowest_hi) break;
+            if(ray.hi[m]<=trial.highest_lo) continue;
+            if(is_used(i,j,m)) continue;
+            Range cand=trial;
+            if(combine(cand,make_cell(ray,i,j,m))) {
+                trial=cand;picked=m;return true;
+            }
+        }
+        return false;
+    };
+
+    std::vector<uint32_t> picks;
+    for(uint32_t j=0;j<ny;++j) {
         if(!consume()) return false;
-        current.clear();size_t previous=0;
-        for(uint32_t i=0;i<grid.count[0];++i) {
+        for(uint32_t i=0;i<nx;++i) {
             if(!consume()) return false;
             const auto ray=rays.view(i,j);
             for(uint32_t n=0;n<ray.count;++n) {
+                if(is_used(i,j,n)) continue;
                 if(!consume()) return false;
-                // Reserve half of each original gap: either neighbouring
-                // face receives at most a quarter, under the caller's axial
-                // allowance. Small gaps remain open without requiring every
-                // varying face to become its own collision primitive.
-                double below=n>0 ? std::min(expansion,(ray.lo[n]-ray.hi[n-1])/4) : expansion;
-                double above=n+1<ray.count ? std::min(expansion,(ray.lo[n+1]-ray.hi[n])/4) : expansion;
-                Range next{i,i+1,j,j+1,ray.count,n,ray.lo[n],ray.hi[n],
-                    allowance(ray.lo[n],below,false),allowance(ray.hi[n],above,true),ray.lo[n],ray.hi[n]};
-                while(previous<active.size() && key(active[previous])<key(next)) {
-                    if(!consume()) return false;
-                    strips.push_back(active[previous++]);
+                if(result.size()==max_boxes) return false;
+                Range box=make_cell(ray,i,j,n);
+                mark_used(i,j,n);
+                bool can_x=(box.i1<nx),can_y=(box.j1<ny);
+                double gx=0,gy=0,cur_g=0;
+                while(can_x || can_y) {
+                    bool try_x;
+                    if(can_x && can_y) {
+                        if(gx!=gy) try_x=gx<gy;
+                        else try_x=(box.i1-box.i0)<=(box.j1-box.j0);
+                    } else {
+                        try_x=can_x;
+                    }
+                    bool exhausted=false;
+                    if(try_x) {
+                        Range trial=box;
+                        const uint32_t h=box.j1-box.j0;
+                        picks.resize(h);
+                        bool ok=true;
+                        for(uint32_t k=0;k<h;++k) {
+                            if(!match_cell(box.i1,box.j0+k,trial,picks[k],exhausted)) {ok=false;break;}
+                        }
+                        if(exhausted) return false;
+                        if(ok) {
+                            for(uint32_t k=0;k<h;++k) mark_used(box.i1,box.j0+k,picks[k]);
+                            trial.i1=box.i1+1;
+                            box=trial;
+                            double g=box_growth(box);
+                            if(g>cur_g) {gx+=g-cur_g;cur_g=g;}
+                            if(box.i1==nx) can_x=false;
+                        } else {
+                            can_x=false;
+                        }
+                    } else {
+                        Range trial=box;
+                        const uint32_t w=box.i1-box.i0;
+                        picks.resize(w);
+                        bool ok=true;
+                        for(uint32_t k=0;k<w;++k) {
+                            if(!match_cell(box.i0+k,box.j1,trial,picks[k],exhausted)) {ok=false;break;}
+                        }
+                        if(exhausted) return false;
+                        if(ok) {
+                            for(uint32_t k=0;k<w;++k) mark_used(box.i0+k,box.j1,picks[k]);
+                            trial.j1=box.j1+1;
+                            box=trial;
+                            double g=box_growth(box);
+                            if(g>cur_g) {gy+=g-cur_g;cur_g=g;}
+                            if(box.j1==ny) can_y=false;
+                        } else {
+                            can_y=false;
+                        }
+                    }
                 }
-                if(previous<active.size() && key(active[previous])==key(next)) {
-                    if(!consume()) return false;
-                    const auto &prior=active[previous++];
-                    if(combine(next,prior)) next.j0=prior.j0;else strips.push_back(prior);
-                }
-                current.push_back(next);
+                MaterialBox out{};
+                out.min[0]=grid.origin[0]+(double(box.i0)-.5)*grid.spacing;
+                out.max[0]=grid.origin[0]+(double(box.i1)-.5)*grid.spacing;
+                out.min[1]=grid.origin[1]+(double(box.j0)-.5)*grid.spacing;
+                out.max[1]=grid.origin[1]+(double(box.j1)-.5)*grid.spacing;
+                out.min[2]=box.lo;out.max[2]=box.hi;
+                for(int k=0;k<3;++k) if(!std::isfinite(out.min[k]) || !std::isfinite(out.max[k]) || out.max[k]<=out.min[k]) return false;
+                double growth=box_growth(box);
+                if(growth>expansion) return false;
+                axial_margin=std::max(axial_margin,growth);
+                result.push_back(out);
             }
         }
-        while(previous<active.size()) {
-            if(!consume()) return false;
-            strips.push_back(active[previous++]);
-        }
-        active.swap(current);
-    }
-    for(const auto &range:active) {if(!consume()) return false;strips.push_back(range);}
-    struct Exhausted {};
-    try {
-        std::sort(strips.begin(),strips.end(),[&](const Range &a,const Range &b) {
-            if(!consume()) throw Exhausted{};
-            return std::tie(a.j0,a.j1,a.parts,a.slot,a.i0)<std::tie(b.j0,b.j1,b.parts,b.slot,b.i0);
-        });
-    } catch(const Exhausted &) {return false;}
-    size_t count=0;
-    for(const auto &range:strips) {
-        if(!consume()) return false;
-        if(count) {
-            const auto &prior=strips[count-1];
-            if(prior.j0==range.j0 && prior.j1==range.j1 && prior.parts==range.parts && prior.slot==range.slot && prior.i1==range.i0) {
-                if(!consume()) return false;
-                Range merged=range;
-                if(combine(merged,prior)) {merged.i0=prior.i0;strips[count-1]=merged;continue;}
-            }
-        }
-        if(count==max_boxes) return false;
-        strips[count++]=range;
-    }
-    for(size_t n=0;n<count;++n) {
-        if(!consume()) return false;
-        const auto &r=strips[n];MaterialBox box{};
-        box.min[0]=grid.origin[0]+(double(r.i0)-.5)*grid.spacing;
-        box.max[0]=grid.origin[0]+(double(r.i1)-.5)*grid.spacing;
-        box.min[1]=grid.origin[1]+(double(r.j0)-.5)*grid.spacing;
-        box.max[1]=grid.origin[1]+(double(r.j1)-.5)*grid.spacing;
-        box.min[2]=r.lo;box.max[2]=r.hi;
-        for(int k=0;k<3;++k) if(!std::isfinite(box.min[k]) || !std::isfinite(box.max[k]) || box.max[k]<=box.min[k]) return false;
-        double growth=std::max(r.highest_lo-r.lo,r.hi-r.lowest_hi);
-        if(growth>expansion) return false;
-        axial_margin=std::max(axial_margin,growth);result.push_back(box);
     }
     return true;
 }

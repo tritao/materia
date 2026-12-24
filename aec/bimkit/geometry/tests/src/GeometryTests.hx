@@ -5,7 +5,7 @@ import bimkit.core.Storey;
 import bimkit.geometry.LiveModel;
 import std.test.Expect;
 
-// This consumer has no ArchKit, document parser or HXD schema dependency.
+// This consumer has no ArchKit, document parser or HXON schema dependency.
 function building(width:Int):Building {
   final space = new Space("office", "Office", "work", 0, 0, width, 4000);
   final slab = new Slab("site", space, 200);

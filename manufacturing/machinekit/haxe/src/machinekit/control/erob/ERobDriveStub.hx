@@ -19,7 +19,7 @@ class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
   var q:Array<Float> = [];
   var v:Array<Float> = [];
   var tau:Array<Float> = [];
-  public var commands(default, null) = 0;
+  public private(set) var commands = 0;
   public function new() {}
   public function configure(joints:Int):Void {
     if (closed || joints != 6) throw "eRob reference stub requires six joints";

@@ -2,13 +2,21 @@ package archkit;
 
 import archkit.ServiceLayout.ServiceSegment;
 
+/** A segment of a run whose envelope reaches into the element or run `other`, by `overlap` mm. */
+struct ServiceClash {
+  public final run:String;
+  public final segment:Int;
+  public final other:String;
+  public final overlap:Float;
+}
+
 /** Route lengths in a validated containment tree. Each circuit uses a common
     segment once regardless of downstream device count. No conductor sizing. */
 class ServiceReview {
   public final circuitMetres:Map<String, Float> = [];
-  public var longest(default, null) = 0.0;
-  public var shared(default, null) = 0.0;
-  public var peak(default, null) = 0;
+  public private(set) var longest = 0.0;
+  public private(set) var shared = 0.0;
+  public private(set) var peak = 0;
   final groups:Map<String, Array<String>> = [];
   final segments:Array<ServiceSegment>;
 
@@ -48,5 +56,63 @@ class ServiceReview {
       rows.push('${text(s.id)},${s.index},${text(s.a.id)},${text(s.b.id)},${s.diameter},${s.length()},${users.length},${text(users.join(" "))}');
     }
     return rows.join("\r\n") + "\r\n";
+  }
+
+  /** Where a service runs into a beam, a column or another system. Runs of one system meet by design. */
+  public static function clashes(plan:Plan):Result<Array<ServiceClash>, String> {
+    final routes = try ServiceLayout.resolve(plan), result:Array<ServiceClash> = [];
+    final boxes:Array<{id:String, low:Array<Float>, size:Array<Float>}> = [];
+    for (b in plan.building.beams)
+      boxes.push({id: b.spec.id, low: [b.left, b.south, b.bottom], size: [b.sizeX(), b.sizeY(), b.spec.depth]});
+    for (c in plan.building.columns)
+      boxes.push({id: c.id, low: [c.left(), c.south(), c.bottom], size: [c.width, c.depth, c.height]});
+    for (i in 0...routes.length) {
+      final s = routes[i], radius = s.diameter / 2;
+      function found(other:String, gap:Float):Void {
+        final overlap = Math.round(-gap * 1000) / 1000;
+        if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
+      }
+      for (box in boxes) found(box.id, distance(s, t -> {
+        final p = [s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t];
+        var sum = 0.0;
+        for (k in 0...3) {
+          final d = Math.max(0, Math.max(box.low[k] - p[k], p[k] - box.low[k] - box.size[k]));
+          sum += d * d;
+        }
+        return sum;
+      }) - radius);
+      for (j in i + 1...routes.length) {
+        final o = routes[j];
+        if (o.system != s.system) found(o.id, distance(s, t -> square(o, s.a.x + (s.b.x - s.a.x) * t,
+          s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t)) - radius - o.diameter / 2);
+      }
+    }
+    return Ok(result);
+  }
+
+  /** The squared distance from a point to a segment. */
+  static function square(s:ServiceSegment, x:Float, y:Float, z:Float):Float {
+    final ux = s.b.x - s.a.x, uy = s.b.y - s.a.y, uz = s.b.z - s.a.z;
+    final t = ((x - s.a.x) * ux + (y - s.a.y) * uy + (z - s.a.z) * uz) / (ux * ux + uy * uy + uz * uz);
+    final u = Math.max(0, Math.min(1, t));
+    final dx = x - s.a.x - ux * u, dy = y - s.a.y - uy * u, dz = z - s.a.z - uz * u;
+    return dx * dx + dy * dy + dz * dz;
+  }
+
+  /** The least distance along a segment to a convex body, whose squared distance has a single valley. */
+  static function distance(s:ServiceSegment, square:Float->Float):Float {
+    var low = 0.0, high = 1.0;
+    while ((high - low) * s.length() > 0.0001) {
+      final a = low + (high - low) / 3, b = high - (high - low) / 3;
+      if (square(a) <= square(b)) high = b;
+      else low = a;
+    }
+    return Math.sqrt(square((low + high) / 2));
+  }
+
+  public static function clashCsv(plan:Plan):Result<String, String> {
+    final rows = ["run,segment,other,overlap_mm"], text = QuantityExport.field;
+    for (c in try clashes(plan)) rows.push('${text(c.run)},${c.segment},${text(c.other)},${c.overlap}');
+    return Ok(rows.join("\r\n") + "\r\n");
   }
 }

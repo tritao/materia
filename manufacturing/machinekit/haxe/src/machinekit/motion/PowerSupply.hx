@@ -108,8 +108,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
       }));
   }
 
-  override public function componentType():Null<ComponentType> return (cast PowerSupply:Class<PowerSupply>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(PowerSupply) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("voltage",
     voltage.volts()).setNumber("current",
     current.amps()).setInteger("outlets",

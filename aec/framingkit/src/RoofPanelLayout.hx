@@ -5,6 +5,8 @@ struct PanelProduct {
   public final material:String;
   public final thickness:Int;
   public final kgM2:Float;
+  /** Declared thermal resistance in m²K/W without surface films. */
+  public final resistance:Float;
   public final cover:Int = 1000;
   public final longest:Int = 20000;
 }
@@ -24,17 +26,17 @@ struct PanelCut {
 /** Cassette-local X follows the eave and Y climbs the slope. No offcut reuse assumed. */
 class RoofPanelLayout {
   public static function catalog():Array<PanelProduct> return [
-    new PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21),
-    new PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00),
-    new PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77)
+    new PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21, 2.53),
+    new PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00, 3.39),
+    new PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77, 4.26)
   ];
 
   public final product:PanelProduct;
   public final pieces:Array<PanelCut> = [];
-  public var ordered(default, null) = 0.0;
-  public var net(default, null) = 0.0;
-  public var endLaps(default, null) = 0.0;
-  public var sideSeams(default, null) = 0.0;
+  public private(set) var ordered = 0.0;
+  public private(set) var net = 0.0;
+  public private(set) var endLaps = 0.0;
+  public private(set) var sideSeams = 0.0;
 
   public function new(product:PanelProduct) this.product = product;
 
@@ -45,15 +47,15 @@ class RoofPanelLayout {
     return rows;
   }
 
-  public function add(unit:RoofCassette, limit:Int = 20000, lap:Int = 150):Result<Bool, String> {
+  /** Cover one slope. Rows are the upslope positions of the steel that can carry an end lap. */
+  public function add(unit:RoofFace, rows:Array<Float>, limit:Int = 20000, lap:Int = 150):Result<Bool, String> {
     final spec = unit.roof.spec, cover = spec.cassetteCover;
     if (cover == null || cover.layers.length != 1 || cover.layers[0].material != product.material
-      || cover.thickness != product.thickness || unit.cuts.length > 0)
+      || cover.thickness != product.thickness || unit.roof.openings.length > 0)
       return Err("Panel needs an uninterrupted matching single-layer cover");
     final cap = Math.min(limit, product.longest);
     if (cap <= lap || lap < 50 || lap > 250) return Err("Invalid panel length or end lap");
     if (Math.abs(spec.pitch) < (unit.width > cap ? 10 : 7)) return Err("Panel slope outside catalogue limits");
-    final rows = supports(unit);
     final spans:Array<{start:Float, end:Float}> = [];
     var y = 0.0;
     while (y < unit.width) {

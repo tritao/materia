@@ -8,7 +8,7 @@ import std.document.Document;
 import std.document.StructureEdit;
 import std.json.Json;
 
-/** A template is a named HXD assembly. Its ID is the link shared by all users. */
+/** A template is a named HXON assembly. Its ID is the link shared by all users. */
 class SteelTemplates {
   static function quote(value:String):String return Json.print(Text(value));
 
@@ -77,7 +77,7 @@ class SteelTemplates {
     final field = block.field(name);
     if (field != null) switch field.expression {
       case Text(_), Decimal(_, _):
-      default: return Err('Edit the $name formula on #$key in HXD');
+      default: return Err('Edit the $name formula on #$key in HXON');
     }
     return Ok();
   }

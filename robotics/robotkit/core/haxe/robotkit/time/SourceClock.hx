@@ -5,7 +5,9 @@ import std.Int64;
 
 /** Endpoint-owned clock identity. A restarted time line is a new epoch, never an implicit mapping. */
 class SourceClock {
+  @:processWide("ordinals unique in the process, under instanceMutex")
   static var nextInstance:Int = 0;
+  @:processWide("guards nextInstance")
   static final instanceMutex = new std.thread.Mutex();
   final name:String;
   var epoch:Int = 0;
@@ -39,7 +41,7 @@ class SourceClock {
   /** Native observations are ordered by the runtime. A backward source timestamp starts a new epoch. */
   public function observe(timestampNs:Int64):Void {
     if (timestampNs < Int64.ofInt(0)) throw "Source clock timestamp must be nonnegative";
-    if (previous != null && timestampNs < cast(previous, Int64)) beginEpoch();
+    if (previous != null && timestampNs < previous) beginEpoch();
     previous = timestampNs;
   }
 }

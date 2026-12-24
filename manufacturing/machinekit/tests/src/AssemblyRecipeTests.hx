@@ -252,7 +252,7 @@ class AssemblyRecipeTests {
       receivedClock: a.receivedClock,
       receivedAt: a.receivedAt,
       torqueSource: a.torqueSource,
-      observation: nullObservation ? (cast null: robotkit.manipulation.FasteningObservation) : {
+      observation: nullObservation ? machinekit.testing.MissingValue.like(obs) : {
         sourceClock: obs.sourceClock,
         timeSeconds: obs.timeSeconds,
         fastenerId: obs.fastenerId,
@@ -275,7 +275,7 @@ class AssemblyRecipeTests {
     return {
       acquisition: acq != null ? acq : r.acquisition,
       withdrawal: nullWithdrawal
-        ? (cast null: robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation) : {
+        ? machinekit.testing.MissingValue.like(w) : {
           sourceClock: sourceClock != null ? sourceClock : w.sourceClock,
           timeSeconds: w.timeSeconds,
           sequence: w.sequence,
@@ -769,17 +769,14 @@ class AssemblyRecipeTests {
     var attached = false;
     var process = new ClockedTighteningProcess(model,
       1,
-      {
-        start: false,
-        screwPresent: true,
-        vacuum: true,
-        angle: 0,
-        strokeMm: 1,
-        radialErrorMm: 0,
-        axialErrorMm: 0,
-        axisAngle: 0,
-        damagedLeadIn: false
-      },
+      new TighteningInput(screwPresent: true,
+      vacuum: true, start: false,
+      angle: 0,
+      strokeMm: 1,
+      radialErrorMm: 0,
+      axialErrorMm: 0,
+      axisAngle: 0,
+      damagedLeadIn: false),
       () -> attached = true);
     process.start(true);
     for (_ in 0...1000) {

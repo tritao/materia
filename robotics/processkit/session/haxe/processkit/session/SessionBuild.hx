@@ -45,16 +45,16 @@ class SessionBuild {
   /** The cell's wired signals, when it has any. */
   public final signals:Null<CellSignals>;
   /** The assembly robot programs without a controller run on, once the controllers are built. */
-  public var assembly(default, null):Null<AssemblyRobot> = null;
-  public var assemblyIndex(default, null):Int = -1;
+  public private(set) var assembly:Null<AssemblyRobot> = null;
+  public private(set) var assemblyIndex:Int = -1;
   /** Every simulated robot's id and model, in simulation order. */
   public final robotIds:Array<String> = [];
   public final robotModels:Array<RobotModel> = [];
   /** The environment's objects and the tools that act on them, once the environment is built. */
-  public var tools(default, null):Null<SimulatedTools> = null;
-  public var objects(default, null):Array<{id:String, object:SimObject}> = [];
+  public private(set) var tools:Null<SimulatedTools> = null;
+  public private(set) var objects:Array<{id:String, object:SimObject}> = [];
   /** Static environment boxes a mobile robot plans around. */
-  public var floorObstacles(default, null):Array<MissionPlayer.FloorObstacle> = [];
+  public private(set) var floorObstacles:Array<MissionPlayer.FloorObstacle> = [];
   /** Warnings for the user about what was built. */
   public final warnings:Array<String> = [];
   final robotsByController = new Map<String, AssemblyRobot>();
@@ -176,5 +176,5 @@ class SessionBuild {
   public function put<T>(key:SessionKey<T>, value:T):Void values.set(key.name, value);
 
   /** The value shared under `key`, or null. */
-  public function get<T>(key:SessionKey<T>):Null<T> return (cast values.get(key.name):Null<T>);
+  @:borrowed public function get<T>(key:SessionKey<T>):Null<T> return cast(values.get(key.name), Null<T>);
 }

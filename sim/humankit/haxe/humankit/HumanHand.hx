@@ -36,7 +36,7 @@ class HumanHand {
   /** How curled each finger is now (by kind), or -1 before the first curl. */
   final curls:Array<Float> = [for (_ in 0...FINGERS) -1.0];
   /** How curled the hand is now on average, or -1 before the first curl. */
-  public var curl(default, null):Float = -1.0;
+  public private(set) var curl:Float = -1.0;
 
   function new(instance:AnimationInstance, source:Int) {
     this.instance = instance;

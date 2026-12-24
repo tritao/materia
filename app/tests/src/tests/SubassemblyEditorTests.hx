@@ -34,22 +34,22 @@ class SubassemblyEditorTests {
 
   /** The nested-parts example plus assemblies that its root does not load. */
   static function write(directory:String, rows:String, lug:String):String {
-    final manifest = directory + "/nested.project.hxd";
-    final links = declaration("d1", "assembly", "single.hxd") + declaration("b2", "part", "other.part.hxd")
-      + declaration("c9", "assembly", "cycle.hxd") + declaration("f9", "assembly", "motor.hxd");
-    Files.writeText(manifest, Embed.text("../../../../nested-parts.project.hxd")
-      .replace("app/examples/lug-rows.assembly.hxd", "rows.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")
+    final manifest = directory + "/nested.project.hxon";
+    final links = declaration("d1", "assembly", "single.hxon") + declaration("b2", "part", "other.part.hxon")
+      + declaration("c9", "assembly", "cycle.hxon") + declaration("f9", "assembly", "motor.hxon");
+    Files.writeText(manifest, Embed.text("../../../../nested-parts.project.hxon")
+      .replace("app/examples/lug-rows.assembly.hxon", "rows.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")
       .replace("\n}", links + "\n}")).unwrap();
-    Files.writeText(directory + "/rows.hxd", rows).unwrap();
-    Files.writeText(directory + "/pair.hxd", Embed.text("../../../examples/lug-pair.assembly.hxd")).unwrap();
-    Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
-    Files.writeText(directory + "/other.part.hxd", lug).unwrap();
-    Files.writeText(directory + "/single.hxd", single("b2")).unwrap();
-    Files.writeText(directory + "/cycle.hxd",
+    Files.writeText(directory + "/rows.hxon", rows).unwrap();
+    Files.writeText(directory + "/pair.hxon", Embed.text("../../../examples/lug-pair.assembly.hxon")).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/other.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/single.hxon", single("b2")).unwrap();
+    Files.writeText(directory + "/cycle.hxon",
       'assembly "Loop" {\n  version = 1\n  linkedAssembly "Back" #e1 { document = "a1" }\n}\n').unwrap();
-    Files.writeText(directory + "/motor.hxd", Embed.text("../../../templates/motor.assembly.hxd")).unwrap();
+    Files.writeText(directory + "/motor.hxon", Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
     return manifest;
   }
 
@@ -58,7 +58,7 @@ class SubassemblyEditorTests {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     // A comment and a formula that no edit may touch.
-    final rows = Embed.text("../../../examples/lug-rows.assembly.hxd")
+    final rows = Embed.text("../../../examples/lug-rows.assembly.hxon")
       .replace("member = \"e2\" y = 40mm", "member = \"e2\" y = 20mm * 2");
     final manifest = write(directory, rows, lug);
     final fonts = FontCollection.create();
@@ -128,7 +128,7 @@ class SubassemblyEditorTests {
     check(session.document.undo() && project.current.source == placed && session.document.redo(), "Repoint history");
 
     session.save();
-    final saved = Files.readText(directory + "/rows.hxd").unwrap();
+    final saved = Files.readText(directory + "/rows.hxon").unwrap();
     check(!session.isDirty() && saved == project.current.source.document.source && saved.contains("20mm * 2")
       && saved.contains("// Both rows are the whole of"), "Save lost source text");
     final reopened = new ProjectDocumentSession(null, false);
@@ -142,20 +142,20 @@ class SubassemblyEditorTests {
     check(SubassemblyEdit.retarget(session, project, project.current.source, "e3", "d1").match(Ok(true)),
       "Repoint to the single part");
     session.save();
-    Files.writeText(directory + "/single.hxd", "broken {").unwrap();
+    Files.writeText(directory + "/single.hxon", "broken {").unwrap();
     check(SubassemblyEdit.retarget(session, project, project.current.source, "e3", "c1").match(Ok(true)),
       "Repoint away from a broken link: " + session.placementError);
     session.save();
     // Opening a project reads every listed document, so the broken one must be repaired before a reopen.
-    Files.writeText(directory + "/single.hxd", single("b2")).unwrap();
+    Files.writeText(directory + "/single.hxon", single("b2")).unwrap();
     check(reopened.tryOpenDesign(manifest), "Reopen after repair");
-    Files.writeText(directory + "/single.hxd", "broken {").unwrap();
+    Files.writeText(directory + "/single.hxon", "broken {").unwrap();
 
     // A dependency that is broken on disk is refused, as is a changed manifest.
     final current = project.current.source;
     refused(SubassemblyEdit.insert(session, project, current, SubassemblyEdit.candidates(session)
       .find(link -> link.id == "d1") ?? throw new Exception("Missing candidate")), "#d1");
-    Files.writeText(directory + "/single.hxd", single("b2")).unwrap();
+    Files.writeText(directory + "/single.hxon", single("b2")).unwrap();
     Files.writeText(manifest, Files.readText(manifest).unwrap() + "// changed\n").unwrap();
     refused(SubassemblyEdit.retarget(session, project, current, "e1", "d1"), "manifest changed");
     check(project.current.source == current, "A refused link changed the assembly");
@@ -165,7 +165,7 @@ class SubassemblyEditorTests {
   static function firstLink(lug:String):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = write(directory, Embed.text("../../../examples/lug-rows.assembly.hxd"), lug);
+    final manifest = write(directory, Embed.text("../../../examples/lug-rows.assembly.hxon"), lug);
     Files.writeText(manifest, Files.readText(manifest).unwrap().replace('root = "a1"', 'root = "f9"')).unwrap();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -220,7 +220,7 @@ class SubassemblyEditorTests {
   }
 
   public static function run():Void {
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
     firstLink(lug);
     patternAndLink(lug);

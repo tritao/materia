@@ -73,11 +73,9 @@ class HobSolid {
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("HOB_DETAIL_TRACE") #end) != "1") return;
       // Resident memory with each stage, where the platform reports it.
       var resident = "";
-      switch std.fs.Files.readText("/proc/self/status") {
-        case Ok(content):
-          for (line in content.split("\n"))
-            if (line.startsWith("VmRSS:")) resident = " rss=" + line.substr(6).trim();
-        case Err(_):
+      if (std.fs.Files.readText("/proc/self/status") is Ok(content)) {
+        for (line in content.split("\n"))
+          if (line.startsWith("VmRSS:")) resident = " rss=" + line.substr(6).trim();
       }
       _ = std.io.Stdio.stderr().writeText("HOB_SOLID " + std.time.Clock.unixTime() + " " + message + resident + "\n");
     }

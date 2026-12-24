@@ -15,7 +15,7 @@ class BlowFeedModel implements ScrewFeederDevice {
   var blocked = false;
   var noseJam = false;
   var transitLoss = false;
-  public var airOn(default, null):Bool = false;
+  public private(set) var airOn:Bool = false;
   public function new(inventory:Array<String>,
       capacity:Int,
       trackDelay:Float,

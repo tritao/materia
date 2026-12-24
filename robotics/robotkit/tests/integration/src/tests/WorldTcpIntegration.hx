@@ -320,9 +320,8 @@ class WorldTcpIntegration {
           recordedTargets[index])).update(replay) != 1) throw "replayed observation changed behavior output";
       }
       replay.close();
-      switch std.fs.Files.delete(recordingPath) {
-        case Ok(_):
-        case Err(e): throw 'Could not delete temporary recording "$recordingPath": $e';
+      if (std.fs.Files.delete(recordingPath) is Err(e)) {
+        throw 'Could not delete temporary recording "$recordingPath": $e';
       }
       remote.submit(robotkit.core.RobotCommand.JointTargets([
         robotkit.core.JointTarget.position(0, 0.25),

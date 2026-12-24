@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParameterRole;
 import cadkit.parametric.recording.DocumentBuilder;
+import std.collections.ReadonlyArray;
 
 /** A part's saved recording and its top-level steps (history row id, label with its group, faces it made). */
 typedef RecordedHistory = {document:String, steps:Array<{id:Int, label:String, faces:Array<Int>}>};
@@ -85,11 +86,12 @@ class PartRecordings {
         return null;
       }
       // The envelope is the part's outer clearance volume: the joints' holes are not part of it.
-      var cuts = detail == ComponentDetail.Envelope ? [] : component.machinedCuts();
+      var cuts:ReadonlyArray<cadkit.parametric.HoleSpec> = detail == ComponentDetail.Envelope
+        ? [] : component.machinedCuts();
       final recordedBody = body;
       var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
-      var sheet = (cast cadkit.sheetmetal.SheetFeature:Class<cadkit.sheetmetal.SheetFeature>).downcast(recordedBody);
+      var sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
       if (cuts.length > 0) builder.group("Fasteners", () -> {
         var target = sheet;
         result = builder.label(target != null ? builder.sheetHoles(target, cuts)

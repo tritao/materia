@@ -88,10 +88,8 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
   }
   public function recordRobotEvent(robotId:RobotId, value:RobotEvent):Void {
     staging.recordRobotEvent(robotId, value);
-    switch value {
-      case Observation(_, _):
-        flushLast();
-      case Overflow(_, _):
+    if (value is Observation(_, _)) {
+      flushLast();
     }
   }
   public function recordChannel(robotId:RobotId, name:String, payload:Any):Void {

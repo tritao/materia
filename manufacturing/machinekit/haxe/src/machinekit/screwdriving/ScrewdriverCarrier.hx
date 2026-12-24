@@ -1,6 +1,7 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
@@ -41,5 +42,6 @@ class ScrewdriverCarrier extends MachineComponent {
     "radius=8",
     "length=15"
   ].join("|"), 1);
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(8, 0, 15);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(8, 0, 15), "Nose");
 }

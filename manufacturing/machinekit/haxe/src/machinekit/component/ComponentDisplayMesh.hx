@@ -7,7 +7,7 @@ class ComponentDisplayMesh implements ComponentFacet {
   public final build:Void->ComponentDisplayMeshData;
   public function new(build:Void->ComponentDisplayMeshData) this.build = build;
   public static function of(component:MachineComponent):Null<ComponentDisplayMesh> {
-    for (facet in component.facets()) if ((facet is ComponentDisplayMesh)) return cast(facet, ComponentDisplayMesh);
+    for (facet in component.facets()) if (facet is ComponentDisplayMesh) return facet;
     return null;
   }
   public function check(component:MachineComponent):Void {}

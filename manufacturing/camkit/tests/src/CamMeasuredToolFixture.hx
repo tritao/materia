@@ -53,25 +53,19 @@ class CamMeasuredToolFixture {
       "the untouched spindle is re-expressed at the new tool's tip");
     // Before the 20 mm longer drill goes in, the mill retracts 20 mm above safe Z.
     var drillChange = -1, highest = -1e9;
-    for (index in 0...program.ops.length) switch program.ops[index] {
-      case ToolChange(32, _):
-        drillChange = index;
-      case _:
+    for (index in 0...program.ops.length) if (program.ops[index] is ToolChange(32, _)) {
+      drillChange = index;
     }
-    for (index in 0...drillChange) switch program.ops[index] {
-      case Move(_, geometry, _, _, _):
-        highest = GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z;
-      case _:
+    for (index in 0...drillChange) if (program.ops[index] is Move(_, geometry, _, _, _)) {
+      highest = GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z;
     }
     check(Math.abs(highest - (0.005 + 0.02)) < 1e-12,
       'the mill clears the longer drill\'s extra length before the change, at $highest');
     check(Math.abs(lowest + 0.004) < 1e-12, "drill depth is programmed at the tip");
 
     var tips = CutMoves.fromProgram(program), lowestTip = 1e9;
-    for (move in tips) switch move.motion {
-      case Path(geometry):
-        lowestTip = Math.min(lowestTip, GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z);
-      case _:
+    for (move in tips) if (move.motion is Path(geometry)) {
+      lowestTip = Math.min(lowestTip, GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z);
     }
     check(Math.abs(lowestTip + 0.004) < 1e-12, "stock simulation cuts at the programmed tip");
 
@@ -84,15 +78,13 @@ class CamMeasuredToolFixture {
     var gaugeStart = Math.NaN, previousEnd = Math.NaN;
     var ends:Array<Float> = [];
     var continuous = true;
-    for (op in motion.ops) switch op {
-      case MotionOp.FollowPath(path, _, _, _):
-        var start = path.poseAt(0.0).z;
-        if (Math.isNaN(gaugeStart)) gaugeStart = start;
-        if (!Math.isNaN(previousEnd) && Math.abs(start - previousEnd) > 1e-12) continuous = false;
-        previousEnd = path.poseAt(path.length()).z;
-        // Moves between barriers share a path, so each move ends at a primitive's end.
-        for (primitive in path.primitives) ends.push(primitive.waypointAt(primitive.length()).pose.z);
-      case _:
+    for (op in motion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+      var start = path.poseAt(0.0).z;
+      if (Math.isNaN(gaugeStart)) gaugeStart = start;
+      if (!Math.isNaN(previousEnd) && Math.abs(start - previousEnd) > 1e-12) continuous = false;
+      previousEnd = path.poseAt(path.length()).z;
+      // Moves between barriers share a path, so each move ends at a primitive's end.
+      for (primitive in path.primitives) ends.push(primitive.waypointAt(primitive.length()).pose.z);
     }
     check(continuous, "tool changes keep the spindle continuous in machine space");
     check(Math.abs(gaugeStart - 0.05) < 1e-12, "the machine starts from where the spindle stood");
@@ -131,16 +123,14 @@ class CamMeasuredToolFixture {
       var blendedMotion = blendedLowered.program;
       if (blendedMotion == null) throw 'blended pocket lowers: ${blendedLowered.diagnostics}';
       var corners = 0;
-      for (op in blendedMotion.ops) switch op {
-        case MotionOp.FollowPath(path, _, _, _):
-          for (k in 1...path.primitives.length) {
-            var before = path.primitives[k - 1];
-            var arriving = before.derivativesAt(before.length()).linear;
-            var leaving = path.primitives[k].derivativesAt(0.0).linear;
-            if (Math.abs(arriving[0]
-              - leaving[0]) + Math.abs(arriving[1] - leaving[1]) + Math.abs(arriving[2] - leaving[2]) > 1e-6) corners++;
-          }
-        case _:
+      for (op in blendedMotion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
+        for (k in 1...path.primitives.length) {
+          var before = path.primitives[k - 1];
+          var arriving = before.derivativesAt(before.length()).linear;
+          var leaving = path.primitives[k].derivativesAt(0.0).linear;
+          if (Math.abs(arriving[0]
+            - leaving[0]) + Math.abs(arriving[1] - leaving[1]) + Math.abs(arriving[2] - leaving[2]) > 1e-6) corners++;
+        }
       }
       return {count: corners, gcode: machine.export(blended, CamTestSetup.standard())};
     }

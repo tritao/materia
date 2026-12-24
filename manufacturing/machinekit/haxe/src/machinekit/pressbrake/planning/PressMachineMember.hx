@@ -2,7 +2,8 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Local collision material placed by the assembly's compiled forward kinematics. */
 class PressMachineMember {
@@ -12,7 +13,7 @@ class PressMachineMember {
   var lastBody:Null<PressCollisionBody> = null;
   final poseAt:(Float, Float, Float, Float) -> Location;
 
-  public function new(id:String, pieces:Array<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location) {
+  public function new(id:String, pieces:ReadonlyArray<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location) {
     if (id == null || id.length == 0 || poseAt == null || pieces == null || pieces.length == 0)
       throw new SheetDiagnosis("press.machine-volume",
         "Machine material needs an identity, kinematics and nonempty pieces");

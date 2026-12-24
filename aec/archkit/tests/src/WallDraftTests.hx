@@ -80,7 +80,7 @@ function base():Plan {
 }
 
 @:test function diagonalFoot():Void {
-  final level = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap().levels[0];
+  final level = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap().levels[0];
   final hit = archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7200, y: 4800}]);
   Expect.that(hit.x == 6200 && hit.y == 3800 && hit.label == "Perpendicular");
   Expect.equal(archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7201, y: 4800}]).label, "Wall");

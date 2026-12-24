@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Robot MIG torch: a breakaway mount, a straight handle, a swan neck bent 22 or 45 degrees, a gas
@@ -93,12 +93,11 @@ class WeldingTorch extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.union([
-      Solids.named(Part.cylinderSpan(MOUNT_RADIUS, 0, MOUNT_LENGTH), "breakaway"),
-      Solids.named(Part.cylinderSpan(HANDLE_RADIUS, MOUNT_LENGTH, BEND_Z), "handle")
-    ]);
-  }
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(MOUNT_RADIUS, 0, MOUNT_LENGTH), "Breakaway"),
+      b.label(b.cylinderZ(HANDLE_RADIUS, MOUNT_LENGTH, BEND_Z), "Handle")
+    ]), "Torch");
 
   /** The radii of the neck's parts, for `WeldingTorchNeck`. */
   public static inline var NECK_R:Float = NECK_RADIUS;

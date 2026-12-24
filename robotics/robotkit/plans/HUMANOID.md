@@ -434,7 +434,7 @@ RobotKit runtime in MuJoCo on IMU and encoder observations only, stands,
 walks at 1 m/s for 30 s, turns, survives pushes, and its run records to MCAP
 and replays bit for bit. `tools/humanoid/check-walk.sh` is the gate;
 `tools/humanoid/tests` holds the tests (`haxeon run --project
-tools/humanoid/tests/haxeon.json`, about 40 s).
+tools/humanoid/haxeon.tests.toml`, about 40 s).
 
 Baseline verification, run first in the new worktree at ffcec085:
 - The app tests did not compile: `EditorToolbarLayoutTests` imports both a

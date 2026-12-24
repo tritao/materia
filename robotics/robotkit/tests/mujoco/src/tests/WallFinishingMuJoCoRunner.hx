@@ -1,0 +1,35 @@
+package tests;
+
+import robotkit.scenarios.HydraulicRuntimeTests;
+import robotkit.scenarios.PassiveJointRuntimeTests;
+import robotkit.scenarios.SimulationPoseResetTests;
+import robotkit.scenarios.WallFinishingScenarioTests;
+import std.test.Shards;
+
+/**
+ * Entry point for the separate `robotkit/tests/mujoco` haxeon project (see
+ * ARCHITECTURE.md "Simulated wall-finishing robot (M9)"): runs only the
+ * MuJoCo-backend scenarios, collision-MuJoCo checks, and shared hydraulic process drives.
+ */
+class WallFinishingMuJoCoRunner {
+  public static function main():Void {
+    Shards.run([{name: "WallFinishingMuJoCo",
+      run: () -> {
+        SimulationPoseResetTests.run(1);
+        var passiveAssertions = PassiveJointRuntimeTests.run(1);
+        println('Passive MuJoCo runtime tests passed ($passiveAssertions assertions)');
+        var strokeAssertions = HydraulicRuntimeTests.run(1);
+        var pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
+        println('Hydraulic MuJoCo runtime tests passed (${strokeAssertions + pressureAssertions} assertions)');
+        PneumaticLoadCheckTests.run();
+        println("Pneumatic load-check MuJoCo test passed");
+        WallFinishingScenarioTests.runMuJoCo();
+      }
+    },
+      {name: "PressFingerContactTests", run: PressFingerContactTests.main},
+      {
+        name: "CollisionMuJoCoTests",
+        run: CollisionMuJoCoTests.main
+      }]);
+  }
+}

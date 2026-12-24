@@ -22,12 +22,10 @@ class InsertGeometry {
       size.height);
     var physicalBody = spec.body, pose = materia.assembly.AssemblyFrames.identity();
     if (stage == materia.casting.InsertStages.InsertStage.Service)
-      switch materia.casting.InsertFinishing.assess(spec.body,
-        spec.interfaces) {
-        case Resolved(steel):
-          physicalBody = steel.body;
-          pose = steel.pose;
-        case Invalid(_), Unsupported(_):
+      if (materia.casting.InsertFinishing.assess(spec.body,
+        spec.interfaces) is Resolved(steel)) {
+        physicalBody = steel.body;
+        pose = steel.pose;
       }
     var local = InsertBodies.part(physicalBody);
     var placed:Part;

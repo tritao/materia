@@ -120,7 +120,7 @@ is not an error-source export; runtime error consumption is later work.
 tests recipes, BOMs, direct-drive limits, winding/encoder data, generating rake
 geometry, edited error bounds/provenance and assembly save/load. `geometry` checks
 solid volumes, mineral-cast mass and housing-seat interference using native CAD.
-The non-geometry group is registered in `MachineKitSmoke` as `HobberPartTests.run`.
+The non-geometry group is registered in `FlexsplineHobberTests` as `HobberPartTests`.
 It still needs CadKit because the built-in recipe registry constructs some standard
 parts while registering their defaults.
 
@@ -164,7 +164,7 @@ separate part masses and all six drives. Precision foundation mounts identify th
 steel insert parents. Paired rail faces are also checked directly for coplanarity,
 including the case where each face passes its individual position tolerance.
 
-Open `materia.project.hxd` in this directory, or the **Gear cutting** Start-page
+Open `materia.project.hxon` in this directory, or the **Gear cutting** Start-page
 card. It currently opens the mechanical twin; the cutting program is HB8 work.
 `machines/flexspline-hobber/tests/hobber/haxeon.json` runs the mechanical checks; `scene` also exports
 and decodes the scene artifact. The registered app `flexspline-hobber` project-source

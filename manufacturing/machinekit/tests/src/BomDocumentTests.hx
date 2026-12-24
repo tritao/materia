@@ -115,7 +115,7 @@ class BomDocumentTests {
     var basePanel = new machinekit.enclosure.EnclosurePanel(100, 200).bom;
     var baseProps = basePanel.properties;
     if (baseProps == null) throw "Panel metadata missing";
-    var heat:machinekit.enclosure.LaminatedPanel.PanelProperty = {value: 80, basis: Assumed, source: "test"};
+    var heat:machinekit.panels.LaminatedPanel.PanelProperty = {value: 80, basis: Assumed, source: "test"};
     var baseC = baseProps.construction;
     var baseQ = baseC.qualifications;
     var sourcePanel:machinekit.component.BomItem.BomProperties = {

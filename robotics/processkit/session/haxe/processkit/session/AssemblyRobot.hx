@@ -44,6 +44,8 @@ class AssemblyRobot {
   public final shapes:Array<RobotRuntimeLinkShape>;
   /** Parts whose collision shape could not be made exact, each tagged with its part. */
   public final warnings:Array<String>;
+  /** Each joint's assembly coordinate at the model's zero, SI (`AssemblySimulationModel.jointPlacements`). */
+  public final jointPlacements:Map<String, Float>;
   /**
    * The drive of a wheeled assembly, which takes body twists; its wheels roll the chassis over the
    * floor in the simulation. Null for an assembly fixed to the world.
@@ -71,7 +73,8 @@ class AssemblyRobot {
       toolFrames:Map<String, robotkit.model.Frame>,
       missionFrames:Map<String, robotkit.model.Frame>,
       heaters:Null<robotkit.simulation.VirtualHeaters>,
-      ?sensorFrames:Map<String, robotkit.model.Frame>) {
+      ?sensorFrames:Map<String, robotkit.model.Frame>,
+      ?jointPlacements:Map<String, Float>) {
     this.heaters = heaters;
     this.robot = robot;
     this.runtime = runtime;
@@ -80,6 +83,7 @@ class AssemblyRobot {
     this.parts = parts;
     this.shapes = shapes;
     this.warnings = warnings;
+    this.jointPlacements = jointPlacements == null ? new Map<String, Float>():jointPlacements;
     this.mobile = mobile;
     this.toolFrames = toolFrames;
     this.sensorFrames = sensorFrames == null ? new Map<String, robotkit.model.Frame>():sensorFrames;

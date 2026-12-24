@@ -138,7 +138,7 @@ stream as a cache input. Preparation also generates an absolute asset-location m
 under ignored `build/assets/`; rerun preparation after moving the checkout.
 
 ```sh
-./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/materia.project.hxd
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/materia.project.hxon
 ./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --cartesian
 python3 manufacturing/machinekit/examples/reference-arms/render-preview.py --cartesian
 ./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/build/ur5e/ur5e-cartesian.mtrg
@@ -182,7 +182,7 @@ Prepare and export the straight ZeroErr variant using its README, then run:
 ./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --comparison
 python3 manufacturing/machinekit/examples/reference-arms/render-comparison.py
 python3 manufacturing/machinekit/examples/reference-arms/render-comparison.py --closeup
-./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/comparison.project.hxd
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/comparison.project.hxon
 ```
 
 The **Robot arm comparison** Start-page example opens the same source project.

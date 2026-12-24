@@ -32,7 +32,7 @@ class MotionGuard {
    * what the costmap remembers (an obstacle behind it, or between two rays) and keeps no memory of its own.
    */
   public final costmap:Null<Costmap2>;
-  public var state(default, null):MotionGuardState = Blocked("No perception observation");
+  public private(set) var state:MotionGuardState = Blocked("No perception observation");
 
   final points:Array<FootprintPoint>;
   var observations:Null<PerceptionSnapshot> = null;

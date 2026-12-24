@@ -3,6 +3,7 @@ package cnckit.hotwire;
 import cnckit.CncDiagnostic;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncWord;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
@@ -16,22 +17,26 @@ private class WireState {
   public var motion = -1;
   public var work = 54;
   public var s = 0.0;
+  /** How far a feed move may leave the corner into the next: 0 under G61. */
+  public var blend = 0.0;
   public var on = false;
   public var ended = false;
 
   public function new(q:Array<Float>) this.q = q.copy();
 
   public function copy():WireState {
-    var value = new WireState(q);
-    value.unit = unit;
-    value.absolute = absolute;
-    value.inverse = inverse;
-    value.feed = feed;
-    value.motion = motion;
-    value.work = work;
-    value.s = s;
-    value.on = on;
-    value.ended = ended;
+    var value = new WireState(q) {
+      unit,
+      absolute,
+      inverse,
+      feed,
+      motion,
+      work,
+      s,
+      blend,
+      on,
+      ended
+    };
     return value;
   }
 }
@@ -43,8 +48,8 @@ private class WireState {
 **/
 class HotWireInterpreter {
   public final settings:HotWireSettings;
-  public var ops(default, null):Array<ToolpathOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var ops:Array<ToolpathOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   final initial:Array<Float>;
   var state:WireState;
 
@@ -55,12 +60,12 @@ class HotWireInterpreter {
     state = new WireState(initial);
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<ToolpathOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp> {
     if (settings.flavour == MarlinFoam) {
       var reader = new MarlinFoamInterpreter(settings, initial);
-      ops = reader.interpret(blocks);
+      ops = reader.interpret(blocks).copy();
       diagnostics = reader.diagnostics;
-      return ops.copy();
+      return ops;
     }
     state = new WireState(initial);
     ops = [];
@@ -73,7 +78,7 @@ class HotWireInterpreter {
         diagnostics.push(error);
       }
     }
-    return ops.copy();
+    return ops;
   }
 
   @:noReturn function fail(block:CncBlock, message:String, ?word:CncWord):Void throw new CncDiagnostic(Error,
@@ -114,7 +119,7 @@ class HotWireInterpreter {
             group("machine coordinates", code, word);
           case 54, 55, 56, 57, 58, 59:
             group("work coordinates", code, word);
-          case 61:
+          case 61, 64:
             group("path control", code, word);
           case _:
             fail(block, 'Unsupported hot-wire G$code', word);
@@ -167,7 +172,9 @@ class HotWireInterpreter {
     var hasAxes = axes.keys().hasNext(), dwell = codes.exists("dwell"), machine = codes.exists("machine coordinates");
     if (dwell && (hasAxes || codes.exists("motion") || machine))
       fail(block, "Dwell cannot share a hot-wire motion block");
-    if (values.exists("P") && !dwell) fail(block, "P requires G4");
+    var pathCode = codes.get("path control");
+    if (pathCode != null) state.blend = pathCode == 61 ? 0.0 : constantVelocity(block, dwell ? null : values.get("P"));
+    if (values.exists("P") && !dwell && pathCode != 64) fail(block, "P requires G4 or G64");
     if (machine && (!hasAxes || !state.absolute || (state.motion != 0 && state.motion != 1)))
       fail(block, "G53 needs absolute G0/G1 tower motion");
     var powerCode = codes.get("wire power");
@@ -214,7 +221,8 @@ class HotWireInterpreter {
           speed = RuledGeometry.length(geometry) / seconds;
           if (!(speed > 0) || !Math.isFinite(speed)) fail(block, "Hot-wire feed duration must be finite and positive");
         }
-        ops.push(Move(state.motion == 0 ? Rapid : Cut, geometry, speed, 0, block.span));
+        ops.push(Move(state.motion == 0 ? Rapid : Cut, geometry, speed, state.motion == 0 ? 0 : state.blend,
+          block.span));
       }
       state.q = next;
     }
@@ -230,6 +238,19 @@ class HotWireInterpreter {
         state.on = false;
         state.ended = true;
     }
+  }
+
+  /** G64's corner tolerance: its P word on LinuxCNC, the configured CV distance on Mach3. */
+  function constantVelocity(block:CncBlock, p:Null<CncWord>):Float {
+    var tolerance = settings.cvTolerance;
+    if (settings.flavour == LinuxCnc) {
+      if (p == null) fail(block, "G64 needs a P tolerance");
+      if (!(p.value > 0)) fail(block, "G64 P tolerance must be positive", p);
+      return p.value * state.unit;
+    }
+    if (p != null) fail(block, "Only LinuxCNC takes a G64 P tolerance", p);
+    if (tolerance == null) fail(block, "G64 needs the controller's configured CV distance tolerance");
+    return tolerance;
   }
 
   function checkedGeometry(block:CncBlock, from:Array<Float>, to:Array<Float>):PathGeometry {

@@ -1,6 +1,6 @@
 version = 1
 entry = "BenchMillChecksRunner"
-sourceRoots = [".", "../../tests/src"]
+sourceRoots = ["."]
 outputDir = "build/checks"
 
 [package]
@@ -13,6 +13,7 @@ casting-shop = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-testing = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

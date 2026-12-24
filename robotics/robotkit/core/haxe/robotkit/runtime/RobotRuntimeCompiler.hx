@@ -119,9 +119,10 @@ class RobotRuntimeCompiler {
         joint.childFrameRotation,
         joint.axis,
         joint.limits.maxAcceleration,
-        joint.limits.maxJerk);
-      compiled.overtravel = joint.limits.overtravel;
-      compiled.passive = joint.passive;
+        joint.limits.maxJerk) {
+          overtravel = joint.limits.overtravel,
+          passive = joint.passive
+        };
       for (actuator in robot.actuators) switch actuator.transmission {
         case SimpleTransmission(jointId, ratio, _) if (jointId == joint.id):
           var drive = actuator.drive;
@@ -198,9 +199,10 @@ class RobotRuntimeCompiler {
         if (robot.joints[index].id == coupling.leader) leader = index;
         if (robot.joints[index].id == coupling.follower) follower = index;
       }
-      var compiledCoupling = new RobotRuntimeJointCouplingBlueprint(leader, follower, coupling.ratio, coupling.offset);
-      compiledCoupling.stiffness = coupling.stiffness / (coupling.ratio * coupling.ratio);
-      compiledCoupling.dampingRatio = coupling.dampingRatio;
+      var compiledCoupling = new RobotRuntimeJointCouplingBlueprint(leader, follower, coupling.ratio, coupling.offset) {
+        stiffness = coupling.stiffness / (coupling.ratio * coupling.ratio),
+        dampingRatio = coupling.dampingRatio
+      };
       if (coupling.stiffnessLaw
         != null) compiledCoupling.stiffnessLaw =
         [for (spring in coupling.stiffnessLaw.springs) {compliance: spring.compliance * coupling.ratio * coupling.ratio,

@@ -1,6 +1,7 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.component.CollisionHullFacet;
@@ -112,39 +113,25 @@ class ToolSegment extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var part = ToolProfiles.geometry(profile, 0, length);
-    if (horn == null) return part;
-    var cutter:Null<Part> = null;
-    try {
-      var section = switch profile {
-        case Punch(p):
-          p.upperSection.points();
-        case _:
-          throw "Tool horn needs a punch profile";
-      };
-      var minimum = section[0].y, maximum = section[0].y;
-      for (point in section) {
-        minimum = Math.min(minimum, point.y);
-        maximum = Math.max(maximum, point.y);
-      }
-      var start = horn.end == Left ? 0 : length - horn.reliefLength;
-      var rectangle = new ToolProfilePolygon([
-        new ToolProfilePoint(minimum - 1, horn.remainingHeight),
-        new ToolProfilePoint(maximum + 1, horn.remainingHeight),
-        new ToolProfilePoint(maximum + 1, ToolProfiles.height(profile) + 1),
-        new ToolProfilePoint(minimum - 1, ToolProfiles.height(profile) + 1)
-      ]);
-      cutter = new ToolProfilePrism(rectangle, start, start + horn.reliefLength).geometry();
-      var result = part.subtract(cutter);
-      cutter.close();
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      if (cutter != null) cutter.close();
-      part.close();
-      throw error;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(ToolProfiles.record(b, profile, length), "Section");
+    if (horn == null) return body;
+    var section = switch profile {
+      case Punch(p):
+        p.upperSection.points();
+      case _:
+        throw "Tool horn needs a punch profile";
+    };
+    var minimum = section[0].y, maximum = section[0].y;
+    for (point in section) {
+      minimum = Math.min(minimum, point.y);
+      maximum = Math.max(maximum, point.y);
     }
+    var start = horn.end == Left ? 0 : length - horn.reliefLength;
+    return b.label(b.cutAll(body, [
+      b.boxBetween(start, start + horn.reliefLength, minimum - 1, maximum + 1, horn.remainingHeight,
+        ToolProfiles.height(profile) + 1)
+    ], ["Horn relief"]), "Relieved section");
   }
 
   /** Conservative convex tooling volumes, in this segment's CAD frame. */

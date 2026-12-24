@@ -41,7 +41,7 @@ class PlanDrawing {
   }
 
   /** Baseline extent, shared by the desktop camera and the SVG projection. */
-  public static function bounds(levels:Array<Storey>, ?columns:Array<bimkit.core.Column>):{
+  public static function bounds(levels:Array<Storey>, ?columns:Array<bimkit.core.Column>, decks:Bool = true):{
     west:Int,
     south:Int,
     east:Int,
@@ -57,7 +57,7 @@ class PlanDrawing {
       empty = false;
     }
     for (level in levels) {
-      for (deck in level.decks) include(Math.floor(deck.west), Math.floor(deck.south), Math.ceil(deck.east),
+      if (decks) for (deck in level.decks) include(Math.floor(deck.west), Math.floor(deck.south), Math.ceil(deck.east),
         Math.ceil(deck.north));
       for (polygon in level.polygons) for (p in polygon.outer)
         include(Math.floor(p.x), Math.floor(p.y), Math.ceil(p.x), Math.ceil(p.y));

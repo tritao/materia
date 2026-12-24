@@ -1,7 +1,8 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.ToolContactPrism;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Exact sections remain attached to a typed installed tooling owner. */
 class PressToolContact {
@@ -16,5 +17,5 @@ class PressToolContact {
     this.owner = owner;
     sections = prisms.copy();
   }
-  public function prisms():Array<ToolContactPrism> return sections.copy();
+  public function prisms():ReadonlyArray<ToolContactPrism> return sections;
 }

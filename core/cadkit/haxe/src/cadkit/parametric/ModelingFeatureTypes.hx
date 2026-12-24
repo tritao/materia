@@ -63,7 +63,7 @@ private class WireCodec extends ModelingCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
     return JsonObject.of([
-      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId((cast feature:WireFeature).source))))
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(cast(feature, WireFeature).source))))
     ]);
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
@@ -311,7 +311,7 @@ private class HoleCodec extends ModelingCodec {
       new JsonField("recessDepth", JsonValue.Number(value.recessDepth.value)),
       new JsonField("includedAngle", JsonValue.Number(value.includedAngle.value)),
       new JsonField("thread", value.thread == null ? JsonValue.Null
-        : DocumentCodec.parseJsonValue(JsonWire.encode((cast value.thread:ThreadSpec).data()))),
+        : DocumentCodec.parseJsonValue(JsonWire.encode(value.thread.data()))),
       new JsonField("threadDepth", JsonValue.Number(value.threadDepth.value))
     ]);
   }

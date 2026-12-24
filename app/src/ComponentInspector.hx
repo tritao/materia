@@ -13,10 +13,11 @@ import std.expression.Value;
 /** Snapshot rows. The host checks freshness and owns validation and history. */
 class ComponentInspector {
   static function settings(field:ParameterState, category:String, locked:Bool):PropertyDescriptorOptions {
-    final options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = category;
-    options.readOnly = locked || field.formula;
+    final options = new PropertyDescriptorOptions {
+      recordHistory = false,
+      category,
+      readOnly = locked || field.formula
+    };
     final origin = switch field.source {
       case Authored: "Authored here";
       case Inherited(id): "Inherited from #" + id;
@@ -36,7 +37,7 @@ class ComponentInspector {
   }
 
   public static function scalar(contract:ComponentContract, field:ParameterState, id:String, label:String,
-      category:String, locked:Bool, @:escaping submit:Value->PropertyEditResult, ?step:Float):PropertyDescriptor {
+      category:String, locked:Bool, escaping submit:Value->PropertyEditResult, ?step:Float):PropertyDescriptor {
     final options = settings(field, category, locked);
     final hints = field.spec.hints;
     final integer = field.spec.type == "Int" || field.spec.type == "Null<Int>";
@@ -86,7 +87,7 @@ class ComponentInspector {
 
   /** Presence changes independently of value equality. */
   public static function pin(field:ParameterState, id:String, label:String, category:String, locked:Bool,
-      @:escaping submit:Null<Value>->PropertyEditResult, resetPending:Bool = false):PropertyDescriptor {
+      escaping submit:Null<Value>->PropertyEditResult, resetPending:Bool = false):PropertyDescriptor {
     final local = !resetPending && switch field.source {
       case Authored: true;
       default: false;

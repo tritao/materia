@@ -377,6 +377,20 @@ void rejected_command_faults_only_its_robot() {
     assert(std::abs(snapshot(first).position[0] - 0.06) < 1e-12);
 }
 
+/** Waits until a running session has stepped past `step_index`. */
+void wait_for_step_after(rk_simulation simulation, uint64_t step_index) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    for (;;) {
+        rk_simulation_clock clock{};
+        clock.struct_size = sizeof(clock);
+        assert(rk_simulation_get_clock(simulation, &clock) == RK_OK);
+        if (clock.step_index > step_index)
+            return;
+        assert(std::chrono::steady_clock::now() < deadline && "the realtime session did not step");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+
 void realtime_presentation_keeps_one_revision() {
     SessionFixture fixture(0.005);
     auto simulation = fixture.simulation;
@@ -385,7 +399,7 @@ void realtime_presentation_keeps_one_revision() {
     rk_robot_runtime runtime = RK_INVALID_ROBOT_RUNTIME;
     assert(rk_simulation_add_robot(simulation, &model, nullptr, &runtime) == RK_OK);
     assert(start(session) == RK_OK);
-    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    wait_for_step_after(simulation, 0);
 
     rk_simulation_presentation presentation = RK_INVALID_SIMULATION_PRESENTATION;
     assert(rk_simulation_capture_presentation(simulation, &presentation) == RK_OK);
@@ -393,7 +407,7 @@ void realtime_presentation_keeps_one_revision() {
     captured.struct_size = sizeof(captured);
     assert(rk_simulation_presentation_get_info(presentation, &captured) == RK_OK);
     assert(captured.step_index > 0 && captured.pose_count == 3);
-    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    wait_for_step_after(simulation, captured.step_index);
     rk_simulation_presentation_info reread{};
     reread.struct_size = sizeof(reread);
     assert(rk_simulation_presentation_get_info(presentation, &reread) == RK_OK);

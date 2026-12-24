@@ -32,6 +32,12 @@ import toolpathkit.motion.PrintProgramPlayer;
  * collision hulls and closures taken from the project's physical data and the scene's part objects.
  */
 class AssemblyRobotBuilder {
+  /**
+   * The simulated link to a controller that plays an axis program. Its plans hold segments as short as the program's
+   * 1 ms period, which the endpoint refuses to refill at a UART's usual 921600 baud.
+   */
+  static inline final PROGRAM_LINK_BAUD = 2000000;
+
   /** The program of `control` (or of the one implicit controller), or null when it runs none. */
   static function programOf(session:ProjectDocumentSession,
       control:Null<materia.project.SceneArtifact.SceneArtifactCellController>):Null<materia.project.SceneArtifact.SceneArtifactMission> {
@@ -99,15 +105,9 @@ class AssemblyRobotBuilder {
     }
     for (i in 0...model.links.length) model.links[i].collisionShapes = saved[i];
     var world = new collisionkit.native.NativeCollisionWorld();
-    try {
-      var build = description.build(world);
-      var excludes = robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
-      world.dispose();
-      return excludes;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
-    }
+    defer world.dispose();
+    var build = description.build(world);
+    return robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
   }
 
   /** Canonical connector-to-link frame construction, shared by simulation and
@@ -147,6 +147,11 @@ class AssemblyRobotBuilder {
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
+    // Process stock must retain its own body: baking it into the machine's
+    // fixed root would leave the original full-solid collider after a cut.
+    // Its authored motion remains the environment object's reset description.
+    var cuttingJob = session.wireJob;
+    if (cuttingJob != null) for (source in cuttingJob.stockSources) free.set(source.occurrence, true);
     var unowned = floating == null ? unownedOccurrences(session, assembly, free) : free;
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
@@ -232,12 +237,11 @@ class AssemblyRobotBuilder {
     // A wheeled base rolls by its drive plant, which stands for its wheels' contact with the floor: their
     // hulls would only chatter against the floor and kick the wheel joints the odometry reads.
     var rolling = new Map<Int, Bool>();
-    if (converted.profile.mobileBase != null) switch (converted.profile.mobileBase.drive) {
-      case Differential(left, right, _, _):
-        for (joint in converted.model.joints) if (joint.id == left
-          || joint.id == right) rolling.set(converted.model.links.indexOf(joint.child),
-          true);
-      case _:
+    if (converted.profile.mobileBase != null) if (converted.profile.mobileBase.drive is Differential(left, right, _, _))
+      {
+      for (joint in converted.model.joints) if (joint.id == left
+        || joint.id == right) rolling.set(converted.model.links.indexOf(joint.child),
+        true);
     }
     var contacts = new Map<String, materia.project.SceneContactSurface>();
     var motion = session.machineMotion;
@@ -267,14 +271,7 @@ class AssemblyRobotBuilder {
         var friction = SimulationContactSurfaces.materialFriction(record.materialId, session.customMaterials);
         if (surface != null) {
           simulationShape.surface = SimulationContactSurfaces.declared(surface, friction);
-          simulationShape.contact = switch surface.filter {
-            case Layers:
-              ShapeContact.Layers;
-            case PairsOnly:
-              ShapeContact.PairsOnly;
-            case PairsAndEnvironment:
-              ShapeContact.PairsAndEnvironment;
-          };
+          simulationShape.contact = surface.filter;
         } else {
           var padSurface = fingerPadSurfaces.get(hull.shape.name);
           simulationShape.surface = padSurface != null ? padSurface : SimulationContactSurfaces.robotPart(friction);
@@ -321,8 +318,8 @@ class AssemblyRobotBuilder {
       var carrier = converted.partLinks.get(tool.contact.occurrence);
       if (carrier == null) throw 'Robot tool "${tool.contact.occurrence}" is not part of the robot';
       if (tool.kind == "gripper") {
-        var physical = [for (sensor in converted.model.sensors) if (sensor.id == sensorId) sensor];
-        if (physical.length != 1 || physical[0].kind
+        var jointSwitches = [for (sensor in converted.model.sensors) if (sensor.id == sensorId) sensor];
+        if (jointSwitches.length != 1 || jointSwitches[0].kind
           != "joint_switch") throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
       } else {
         var kind = tool.kind == "screwdriver" ? robotkit.tool.ScrewdriverContract.SENSOR_KIND
@@ -348,6 +345,20 @@ class AssemblyRobotBuilder {
         0.0,
         heater.sensor));
       var mount = converted.model.addFrame(new robotkit.model.Frame(heater.sensor + " mount",
+        converted.model.links[carrier.link]));
+      mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
+      sensor.frame = mount;
+    }
+    var loadedWire = floating == null ? session.wireJob : null;
+    var wireJob = loadedWire == null ? null : loadedWire.specification;
+    if (wireJob != null && control != null && wireJob.program.controllerId != control.id) wireJob = null;
+    var wireConfig = wireJob == null ? null : new WireCutConfiguration(wireJob);
+    if (wireConfig != null && wireJob != null) {
+      var carrier = converted.partLinks.get(wireJob.supply.mount), setup = wireConfig.newHeaterSetup();
+      if (carrier == null) throw "Wire supply is not in its controller's assembly";
+      var sensor = converted.model.addSensor(new robotkit.model.Sensor(setup.sensorId,
+        robotkit.tool.HeaterSensor.KIND, 0.0, setup.sensorId));
+      var mount = converted.model.addFrame(new robotkit.model.Frame(setup.sensorId + " mount",
         converted.model.links[carrier.link]));
       mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
       sensor.frame = mount;
@@ -436,6 +447,7 @@ class AssemblyRobotBuilder {
     }
     var machine = floating == null ? session.machineMotion : null;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
+    var virtualBinding:Null<robotkit.device.DeviceBinding> = null;
     var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
     if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(converted.model);
     else if (printJob != null) {
@@ -446,20 +458,37 @@ class AssemblyRobotBuilder {
         robotkit.device.DeviceLayout.forActuators(converted.model),
         printJob.controller.stepTickHz);
       converted.model = binding.model;
+      virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.baud = PrintProgramPlayer.LINK_BAUD;
       extruder = PrintProgramPlayer.extruderOnDevice(binding, printJob.extruder);
-    } else if (machine != null && machine.virtualDevice == true) {
+    } else if (wireJob != null) {
+      var controllerSpec = wireJob.program.controller;
+      if (controllerSpec == null) throw "Wire job needs its controller step rate";
       var binding = robotkit.device.DeviceBinding.bind(converted.model,
-        robotkit.device.DeviceLayout.forActuators(converted.model),
-        40000);
+        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+        controllerSpec.stepTickHz);
       converted.model = binding.model;
+      virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
+      device.inputs = binding.virtualInputs();
+      device.baud = PROGRAM_LINK_BAUD;
+    } else if (machine != null && machine.virtualDevice == true) {
+      // Each home or limit switch is read by the board beside its motor, as on the machine.
+      var binding = robotkit.device.DeviceBinding.bind(converted.model,
+        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+        40000);
+      converted.model = binding.model;
+      virtualBinding = binding;
+      device = new robotkit.runtime.VirtualDeviceOptions();
+      device.actuators = binding.virtualActuators();
+      device.inputs = binding.virtualInputs();
+      device.baud = PROGRAM_LINK_BAUD;
     }
-    if (machine != null
-      && (machine.program != null || machine.pressBrake != null)) converted.model.materializeLimits(true);
+    if (wireJob != null || (machine != null
+      && (machine.program != null || machine.pressBrake != null))) converted.model.materializeLimits(true);
     if (virtualWelder || virtualNutrunner) {
       // The device's braking bound is the same arm-program policy, rather than an invented motor acceleration.
       for (joint in converted.model.joints) {
@@ -539,6 +568,11 @@ class AssemblyRobotBuilder {
       if (extruder == null) throw "Print job extruder is missing";
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
+      robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
+    }
+    if (wireConfig != null && device != null) {
+      heaterSetups = [wireConfig.newHeaterSetup()];
+      blueprint.addTool(wireConfig.heaterChannels);
       robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (control != null && floating == null) for (name in control.channels) {
@@ -633,6 +667,10 @@ class AssemblyRobotBuilder {
       true,
       simulationExcludes(converted.model, simulationShapes),
       restContactGroup);
+    if (virtualBinding != null && virtualBinding.inputs.length > 0) {
+      var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
+      runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
+    }
     var offsetJob = session.cncJob;
     if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
       offsetJob = null;
@@ -702,7 +740,7 @@ class AssemblyRobotBuilder {
         center: [for (coordinate in center) coordinate * physical.metresPerUnit]
       });
     }
-    var heaters = printJob == null ? null : new robotkit.simulation.VirtualHeaters(candidate,
+    var heaters = printJob == null && wireConfig == null ? null : new robotkit.simulation.VirtualHeaters(candidate,
       runtime,
       robotIndex,
       heaterSetups);
@@ -717,6 +755,7 @@ class AssemblyRobotBuilder {
       toolFrames,
       missionFrames,
       heaters,
-      sensorFrames);
+      sensorFrames,
+      converted.jointPlacements);
   }
 }

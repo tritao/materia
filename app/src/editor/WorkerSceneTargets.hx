@@ -39,12 +39,14 @@ class WorkerSceneTargets implements HumanJobTargets {
         var bounds = session == null ? null : session.collisionBounds;
         if (bounds != null) {
           var x = bounds.center.x, y = bounds.center.y, z = bounds.center.z;
-          var q = record.rotation;
-          if (q != null) {
-            var tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x);
-            x += q[3] * tx + q[1] * tz - q[2] * ty;
-            y += q[3] * ty + q[2] * tx - q[0] * tz;
-            z += q[3] * tz + q[0] * ty - q[1] * tx;
+          var turn = record.rotation;
+          if (turn != null) {
+            var tx = 2 * (turn[1] * z - turn[2] * y),
+              ty = 2 * (turn[2] * x - turn[0] * z),
+              tz = 2 * (turn[0] * y - turn[1] * x);
+            x += turn[3] * tx + turn[1] * tz - turn[2] * ty;
+            y += turn[3] * ty + turn[2] * tx - turn[0] * tz;
+            z += turn[3] * tz + turn[0] * ty - turn[1] * tx;
           }
           center = [record.x + x, record.y + y, record.z + z];
           half = [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z];

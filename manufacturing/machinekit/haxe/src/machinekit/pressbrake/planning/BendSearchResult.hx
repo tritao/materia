@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** A bounded search never confuses budget exhaustion with proving the candidate domain infeasible. */
 enum BendSearchResult {

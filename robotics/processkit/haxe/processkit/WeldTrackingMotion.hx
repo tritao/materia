@@ -10,8 +10,13 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
-typedef WeldTrackingReference = {pose:Transform3, linear:Vec3, angular:Vec3};
+struct WeldTrackingReference {
+  public final pose:Transform3;
+  public final linear:Vec3;
+  public final angular:Vec3;
+}
 
 class WeldTrackingTick {
   public final capture:LaserProfileCapture;
@@ -37,9 +42,9 @@ class WeldTrackingTick {
 class WeldTrackingMotion {
   public final servo:ServoSession;
   public final tracker:LaserSeamTracker;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   final capture:Void->Null<LaserProfileCapture>;
-  final indices:Array<Int>;
+  final indices:ReadonlyArray<Int>;
   var sequence:Int = 0;
   var startedAt:Float = -1;
   var observed:Bool = false;

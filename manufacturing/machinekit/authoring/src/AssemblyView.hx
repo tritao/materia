@@ -43,7 +43,7 @@ typedef AssemblyViewOccurrence = {
 /**
  * A read-only evaluation of one recipe assembly as ProjectKit data. A part with an explicit
  * prismatic or revolute joint hangs from its parent. Other linked parts are roots whose solved frames are root poses of the transient state. Their directed relations stay in the
- * HXD source, so this snapshot is not a lossless structural assembly: do not save or export it,
+ * HXON source, so this snapshot is not a lossless structural assembly: do not save or export it,
  * or simulate the linked roots as if they were unconstrained.
  */
 class AssemblyView {

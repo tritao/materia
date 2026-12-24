@@ -102,11 +102,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
 
   /** The same kinematics with its own posture preference; the group is shared, as it is safe to. */
   public function fork():KinematicsSolver {
-    var copy = new ManipulatorKinematics(manipulator, differentialDamping);
-    copy.preferredPosture = preferredPosture == null ? null : preferredPosture.copy();
-    copy.preferredOrientation = preferredOrientation;
-    copy.preferTargetOrientation = preferTargetOrientation;
-    copy.limitClearance = limitClearance == null ? null : limitClearance.copy();
+    var copy = new ManipulatorKinematics(manipulator, differentialDamping) {
+      preferredPosture = preferredPosture == null ? null : preferredPosture.copy(),
+      preferredOrientation,
+      preferTargetOrientation,
+      limitClearance = limitClearance == null ? null : limitClearance.copy()
+    };
     return copy;
   }
 
@@ -346,10 +347,8 @@ class ManipulatorKinematics implements RedundantPathSolver {
     var n = jointCount();
     var projection = ToolFreedom.twistRows(forward(q), freedom);
     var asked = twist.toArray();
-    switch freedom {
-      case Cone(_, _):
-        for (i in 3...6) asked[i] = 0.0;
-      default:
+    if (freedom is Cone(_, _)) {
+      for (i in 3...6) asked[i] = 0.0;
     }
     var reduced:Array<Float> = [], target:Array<Float> = [];
     for (row in projection) {

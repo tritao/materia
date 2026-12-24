@@ -9,7 +9,10 @@ cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }
 gearkit = { workspace = true }
+machinekit-actuator = { workspace = true }
+machinekit-panels = { workspace = true }
 manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
 

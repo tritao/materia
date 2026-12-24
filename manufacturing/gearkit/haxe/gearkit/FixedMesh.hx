@@ -41,11 +41,12 @@ class FixedMesh {
     var input = pair.input, zf = input.flexTeeth, zc = input.circularTeeth;
     if (spline.teeth != zc) throw "circular spline tooth count differs from the pair's";
     if (thetaSamples < 1) throw "need at least one wave-generator angle";
-    var report = new FixedMeshReport();
-    report.name = input.name;
-    report.spline = spline.label;
-    report.contactTolerance = contactTolerance;
-    report.contactOffset = contactOffset;
+    var report = new FixedMeshReport {
+      name = input.name,
+      spline = spline.label,
+      contactTolerance,
+      contactOffset
+    };
     var kin = pair.kinematics;
     if (errors.camAmplitude != 0) {
       var rn = kin.deformation.neutralRadius;

@@ -337,11 +337,9 @@ class AnalyticPathRefiner {
             bounds.push(ConstrainedRefinement.bound(i, unit, 0, 0));
             bounds.push(ConstrainedRefinement.bound(i, unit, 0, 0, 1));
             pinned[c] = true;
-          } else if (c > prescribedJoints.length) switch target.freedom {
-            case Cone(_, angle):
-              var box = angle / Math.sqrt(2);
-              bounds.push(ConstrainedRefinement.bound(i, unit, -box, box));
-            default:
+          } else if (c > prescribedJoints.length) if (target.freedom is Cone(_, angle)) {
+            var box = angle / Math.sqrt(2);
+            bounds.push(ConstrainedRefinement.bound(i, unit, -box, box));
           }
         }
         if (problem.pinnedStart && i == 0) for (c in 0...d) if (!pinned[c]) {
@@ -544,17 +542,15 @@ class AnalyticPathRefiner {
       centreOmega:Array<Float>,
       centreAlpha:Array<Float>):motionkit.robot.OrientationDifferential.OrientationMotion {
     var centre = OrientationLattice.centre(target, freedom);
-    switch freedom {
-      case Free:
-        // Authored rotation is unconstrained. Its movement must not inject
-        // angular rates or put the selected start at an artificial pole.
-        return OrientationDifferential.refine(freeCentre,
-          [0.0, 0.0, 0.0],
-          [0.0, 0.0, 0.0],
-          swingX.evaluate(distance),
-          swingY.evaluate(distance),
-          roll.evaluate(distance));
-      default:
+    if (freedom.match(Free)) {
+      // Authored rotation is unconstrained. Its movement must not inject
+      // angular rates or put the selected start at an artificial pole.
+      return OrientationDifferential.refine(freeCentre,
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0],
+        swingX.evaluate(distance),
+        swingY.evaluate(distance),
+        roll.evaluate(distance));
     }
     return OrientationDifferential.refine(new Quat(centre.qx, centre.qy, centre.qz, centre.qw),
       centreOmega,
@@ -702,8 +698,8 @@ class AnalyticPathRefiner {
       throw "Analytic path refiner has no candidate sampler";
     }
     var configuration = problem.configuration;
-    for (c in candidates) if ((numeric != null || c.branch == branch) && (configuration == null || cast(configuration,
-      SixAxisConfiguration).accepts(c.configuration))) {
+    for (c in candidates) if ((numeric != null || c.branch == branch)
+      && (configuration == null || configuration.accepts(c.configuration))) {
       var d = 0.0, legal = true;
       for (j in 0...q.length) {
         d += Math.abs(c.q[j] - q[j]);

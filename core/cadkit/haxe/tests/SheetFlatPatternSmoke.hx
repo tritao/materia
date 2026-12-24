@@ -123,7 +123,7 @@ class SheetFlatPatternSmoke {
     near(grainBounds.maxX - grainBounds.minX, 10, "blank X follows grain");
     near(grainBounds.maxY - grainBounds.minY, 20, "grain frame rotates the stock rectangle exactly");
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var restored = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
+    var restored = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
     if (restored == null) throw "unexpected saved grained base";
     var angle = restored.stock().grainAngle;
     if (angle == null) throw "lost authored grain";

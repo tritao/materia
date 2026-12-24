@@ -1,6 +1,7 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +10,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Beta-model NTC thermistor: R = R25 * exp(beta * (1/T - 1/T25)), T in kelvin. */
@@ -58,7 +58,7 @@ class Thermistor extends MachineComponent {
       'NTC thermistor, ${Math.round(row.ohmsAt25 / 1000)}k beta ${Math.round(row.beta)}',
       "plastic");
     spec = row;
-    if ((cast Thermistor:Class<Thermistor>).isExactInstance(this))
+    if (isExactly(Thermistor))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("sense", Face, AssemblyFrames.axial(0, 0, row.length));
@@ -91,13 +91,11 @@ class Thermistor extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Thermistor:Class<Thermistor>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(Thermistor) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.named(Part.cylinderSpan(spec.beadDiameter / 2, 0, spec.length),
-    "bead");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(spec.beadDiameter / 2, 0, spec.length), "Bead");
 }

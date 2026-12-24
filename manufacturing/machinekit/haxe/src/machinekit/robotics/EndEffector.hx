@@ -30,7 +30,7 @@ class EndEffector extends MachineAssembly {
   var mountRef:Null<{instanceId:String, connectorName:String}>;
   final frames:Array<WorkingFrame> = [];
   final collisionExclusions:Map<String, Bool> = [];
-  public var primaryFrame(default, null):Null<String>;
+  public private(set) var primaryFrame:Null<String>;
 
   public function new() super();
 

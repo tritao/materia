@@ -7,6 +7,7 @@ import cnckit.interp.CncInterpOp;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncWord;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
@@ -18,9 +19,9 @@ import toolpathkit.path.ToolpathOp;
 class CncInterpreter {
   public final controller:CncController;
   public final start:Vec3;
-  public var state(default, null):CncState;
-  public var ops(default, null):Array<CncInterpOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var state:CncState;
+  public private(set) var ops:Array<CncInterpOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
 
   public function new(controller:CncController, start:Vec3) {
     this.controller = controller;
@@ -29,13 +30,13 @@ class CncInterpreter {
   }
 
   /** Interprets blocks and returns `Err` when any error-severity diagnostic was recorded. */
-  public function tryInterpret(blocks:Array<CncBlock>):Result<Array<CncInterpOp>, Array<CncDiagnostic>> {
+  public function tryInterpret(blocks:Array<CncBlock>):Result<ReadonlyArray<CncInterpOp>, Array<CncDiagnostic>> {
     var result = interpret(blocks);
     var errors = [for (d in diagnostics) if (d.severity == CncSeverity.Error) d];
     return errors.length == 0 ? Ok(result) : Err(errors);
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<CncInterpOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<CncInterpOp> {
     state = new CncState(start);
     ops = [];
     diagnostics = [];
@@ -50,7 +51,7 @@ class CncInterpreter {
         diagnostics.push(error);
       }
     }
-    return ops.copy();
+    return ops;
   }
 
   function emit(op:ToolpathOp):Void ops.push(CncInterpOp.Path(op));

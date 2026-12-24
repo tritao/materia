@@ -2,6 +2,7 @@ package app;
 
 import app.PreparedProjectPart;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
+import materia.project.JsonText;
 import std.Int64;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
@@ -23,7 +24,7 @@ class PreparedSceneCodec {
     for (i in 0...32) if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
     var length = bytes.getInt32(4);
     if (length <= 0 || length > end - 8) throw "Invalid prepared cache metadata";
-    var entries = Json.parse(bytes.getString(8, length)).unwrap().asList();
+    var entries = JsonText.parse(bytes.getString(8, length), "the prepared cache metadata").asList();
     if (entries == null || entries.length != parts.length) throw "Prepared cache part count mismatch";
     var offset = 8 + length;
     var result:Array<PreparedProjectPart> = [];

@@ -9,6 +9,7 @@ import cnckit.parse.CncBlock;
 import cnckit.parse.CncComment;
 import cnckit.parse.CncWord;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
@@ -34,10 +35,10 @@ private enum PendingMarker {
 class PrinterInterpreter {
   public final controller:CncController;
   public final start:Vec3;
-  public var ops(default, null):Array<ToolpathOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var ops:Array<ToolpathOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   /** Did the program ask to home? */
-  public var homes(default, null):Bool = false;
+  public private(set) var homes:Bool = false;
 
   final settings:PrinterSettings;
   var x = 0.0;
@@ -74,7 +75,7 @@ class PrinterInterpreter {
     layerHeight = settings.defaultLayerHeight;
   }
 
-  public function interpret(blocks:Array<CncBlock>):Array<ToolpathOp> {
+  public function interpret(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp> {
     ops = [];
     diagnostics = [];
     x = start.x;
@@ -89,7 +90,7 @@ class PrinterInterpreter {
       }
     }
     flushMarkers(z);
-    return ops.copy();
+    return ops;
   }
 
   function process(block:CncBlock):Void {

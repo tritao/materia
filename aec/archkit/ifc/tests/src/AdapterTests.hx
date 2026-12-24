@@ -3,7 +3,7 @@ import bimkit.geometry.LiveModel;
 import std.text.StringBuilder;
 
 @:test function riverside():Void {
-  final plan = Plan.load(Embed.text("../../../examples/house.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   final data = live.model.exportIfc();
   LiveSmoke.run(plan, live, data);

@@ -15,9 +15,10 @@ class RoomNumbering {
   final base:Plan;
   final checks = new Map<String, RoomCheck>();
   final changes:Array<String> = [];
-  public var count(default, null) = 0;
-  public var proposed(get, never):Int;
-  function get_proposed():Int return changes.length;
+  public private(set) var count = 0;
+  public var proposed:Int {
+    get return changes.length;
+  }
 
   public function check(id:String):Null<RoomCheck> return checks.get(id);
 
@@ -50,7 +51,7 @@ class RoomNumbering {
             case Text(_): true;
             default: false;
           };
-          if (block == null || !editable) issues.push("Missing number (edit in HXD)");
+          if (block == null || !editable) issues.push("Missing number (edit in HXON)");
           else {
             issues.push("Missing number");
             do {
@@ -90,7 +91,7 @@ class RoomNumbering {
       final item = checks.get(room.id);
       final expected = item != null && item.proposal != "" ? item.proposal : base.roomNumber(room.id);
       if (result.roomNumber(room.id) != expected)
-        return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXD.");
+        return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXON.");
     }
     return Ok(result);
   }

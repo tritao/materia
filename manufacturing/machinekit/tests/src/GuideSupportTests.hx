@@ -10,9 +10,9 @@ class GuideSupportTests {
   public static function run():Void {
     var support = new GuideSupport(0.14, 0.0654, 0.02, -0.03);
     var cases:Array<GuideSupportWrench> = [
-      {fx: 0, fy: 1000, fz: 0, mx: 0, my: 0, mz: 0},
-      {fx: 170, fy: -2300, fz: 480, mx: 63, my: -37, mz: 121},
-      {fx: -170, fy: 2300, fz: -480, mx: -63, my: 37, mz: -121}
+      new GuideSupportWrench(fx: 0, fy: 1000, fz: 0, mx: 0, my: 0, mz: 0),
+      new GuideSupportWrench(fx: 170, fy: -2300, fz: 480, mx: 63, my: -37, mz: 121),
+      new GuideSupportWrench(fx: -170, fy: 2300, fz: -480, mx: -63, my: 37, mz: -121)
     ];
     for (wrench in cases) {
       var fx = 0.0, fy = 0.0, fz = wrench.fz;
@@ -38,7 +38,7 @@ class GuideSupportTests {
     var wider = new GuideSupport(0.28, 0.1308, support.driveX, support.driveY);
     if (!(wider.utilization(cases[1], 1000,
       2) < support.utilization(cases[1], 1000, 2))) throw "Wider support must reduce the moment-induced bearing load";
-    var axial:GuideSupportWrench = {fx: 0, fy: 0, fz: 1000, mx: 0, my: 0, mz: 0};
+    var axial:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 1000, mx: 0, my: 0, mz: 0);
     var centred = new GuideSupport(0.14, 0.0654, 0, 0);
     near(centred.utilization(axial, 1000, 2), 0, "centred drive carries the axial load");
     if (!(support.utilization(axial,

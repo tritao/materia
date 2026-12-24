@@ -7,7 +7,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
-/** Mechanical HXD projects use the normal perspective viewport and source-owned placements. */
+/** Mechanical HXON projects use the normal perspective viewport and source-owned placements. */
 class RecipeDomain implements EditorDomain {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;
@@ -111,7 +111,10 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
       final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
       if (!available.exists(id)) continue;
       final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");
-      final type = family.contract.family.reference(block).unwrap();
+      final type = switch family.contract.family.reference(block) {
+        case Ok(reference): reference;
+        case Err(reason): throw new Exception('Could not read the type of ${block.kind} #${block.id}: $reason');
+      };
       final key = "recipe-type:" + type;
       var members = children.get(key);
       if (members == null) {

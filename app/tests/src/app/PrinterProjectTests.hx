@@ -3,6 +3,7 @@ package app;
 import app.ApplicationSimulation;
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.MateriaProjectRunner;
+import app.PrinterLink.PrinterPhase;
 import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import cadbridge.AssemblySimulationBridge;
@@ -83,7 +84,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterStiffness(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString());
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString());
     var model = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
       generated.physical,
       generated.assemblyState).model;
@@ -118,7 +119,7 @@ class PrinterProjectTests {
   public static function checkPrinter(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -178,7 +179,8 @@ class PrinterProjectTests {
     }];
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
     var harness = new SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
-    try {
+    {
+      defer harness.dispose();
       var runtime = harness.simulation.addRobot(blueprint.runtime);
       var robot = new robotkit.simulation.SimulatedRobot("printer",
         runtime,
@@ -208,10 +210,6 @@ class PrinterProjectTests {
           + 'at ${snapshot.q.get(index)} against ${home}');
       }
       println('printer: homed in ${ticks * 0.01} s');
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
     }
     printSmallTab(session, simulation, world, model);
     simulation.dispose();
@@ -242,7 +240,7 @@ class PrinterProjectTests {
   public static function checkPrinterFrame(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -427,7 +425,7 @@ class PrinterProjectTests {
   public static function checkPrinterSag(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     for (dt in [0.01, 0.0025]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -473,7 +471,7 @@ class PrinterProjectTests {
   public static function checkPrinterTab(root:String, backend:Int, ?reference:PartRun):PartRun {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -772,7 +770,7 @@ class PrinterProjectTests {
       ?reference:CubeRun):CubeRun {
     var absolute = reference == null;
     var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/" + project
-      + "/materia.project.hxd").unwrap().toString();
+      + "/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -882,7 +880,7 @@ class PrinterProjectTests {
   static function checkPrinterShapingAt(root:String, start:Float):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var ends:Array<Float> = [], finishes:Array<Int> = [], rings:Array<Float> = [], swings:Array<Int> = [];
     var step = 0.0;
     // The move plain, shaped for the belts' frequency, and shaped for a frequency ten percent off either way.
@@ -990,6 +988,37 @@ class PrinterProjectTests {
       + '(${Math.round(rings[0] / Math.max(rings[1], 1e-9))}x less; ${Math.round(rings[2] * 1e6)} um at -10 %, ${Math.round(rings[3] * 1e6)} um at +10 %), ${swings[0]} crossings plain');
   }
 
+  /** A machine past the model's travel holds the model at its limit, says so once, and stopping restores the design pose. */
+  static function checkMirrorLimits(session:ProjectDocumentSession):Void {
+    var job = session.printJob, definition = session.projectAssemblyDefinition;
+    if (job == null || definition == null) throw "the printer project has no print to mirror";
+    function at(id:String):Float {
+      var state = session.projectAssemblyState;
+      if (state != null) for (joint in state.jointCoordinates) if (joint.joint == id) return joint.value;
+      throw 'no joint $id';
+    }
+    var driven = job.axes.concat([job.extruder]);
+    var design = [for (id in driven) at(id)];
+    var upper:Null<Float> = null;
+    for (joint in definition.joints) if (joint.id == job.axes[0]) upper = joint.limits.upper;
+    if (upper == null) throw "the printer's X axis has no upper limit";
+    function status(x:Float):MoonrakerStatus {
+      var cold = new processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
+      return new MoonrakerStatus("printing", "part.gcode", 0.5, [x, 20.0, 5.0, 3.0], 0.0, 0.0, [x, 20.0, 5.0, 3.0],
+        cold,
+        cold, "");
+    }
+    var mirror = new PrinterMirror(session);
+    var first = mirror.follow(status(1.0e5));
+    check(first != null && first.contains(job.axes[0]) && at(job.axes[0]) == upper,
+      'an axis past its travel stays at the limit and is told: $first');
+    check(mirror.follow(status(1.0e5)) == null, "the limit is told once");
+    check(mirror.follow(status(30.0)) == null && at(job.axes[0]) < upper, "back in range the model follows again");
+    mirror.restore();
+    for (index in 0...driven.length) check(at(driven[index]) == design[index],
+      'the design pose of ${driven[index]} is back');
+  }
+
   /**
    * The editor's link to a printer: the print is sent to a Moonraker (a fake on a real socket) and started, and the
    * printer model follows the machine over the WebSocket subscription, each update putting the model's axes and
@@ -1000,19 +1029,24 @@ class PrinterProjectTests {
   public static function checkPrinterMirror(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var job = session.printJob, definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
+    check(PrinterMirror.blocked(session, false, false) == null && PrinterMirror.blocked(session, true, false) != null
+      && PrinterMirror.blocked(session, false, true) != null,
+      "the model mirrors the machine unless a simulation or a preview moves it");
+    checkMirrorLimits(session);
+    var mirror = new PrinterMirror(session);
     var runtime = Runtime.start();
     var fake = FakeMoonrakerServer.start(runtime, 36292);
     var link = new PrinterLink(runtime.events);
     var seen:Array<MoonrakerStatus> = [];
     link.onStatus = status -> {
       seen.push(status);
-      PrinterMirror.follow(session, status);
+      _ = mirror.follow(status);
     };
     check(PrinterLink.parse("printer.local").port == 7125 && PrinterLink.parse("10.0.0.5:80").port == 80,
       "an address is host or host:port");
@@ -1020,8 +1054,8 @@ class PrinterProjectTests {
       && PrinterLink.parse("[fe80::1]:80").port == 80 && PrinterLink.parse("[::1]").port == 7125
       && PrinterLink.parse("::1").host == "::1" && PrinterLink.parse("::1").port == 7125,
       "an IPv6 literal is bracketed with a port, or bare without one");
-    check(processkit.moonraker.HttpFrames.HttpRequest.authority("fe80::1",
-      80) == "[fe80::1]:80" && processkit.moonraker.HttpFrames.HttpRequest.authority("a.b",
+    check(processkit.testing.HttpFrames.HttpRequest.authority("fe80::1",
+      80) == "[fe80::1]:80" && processkit.testing.HttpFrames.HttpRequest.authority("a.b",
       80) == "a.b:80",
       "the Host header brackets an IPv6 literal");
     var refused = false;
@@ -1093,12 +1127,164 @@ class PrinterProjectTests {
     if (second == null) throw "the second install did not finish";
     check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
       'a value Klipper changed is reported ($second)');
-    check(link.summary().indexOf("differs") >= 0, "and the link says so");
+    var said = link.errorMessage();
+    check(said != null && said.indexOf("differs") >= 0, "and the link says so");
+    check(link.summary().indexOf("hotend") >= 0, "beside the state of the machine");
     link.disconnect();
     fake.stop();
     runtime.dispose();
     println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
     session.dispose();
+  }
+
+  /**
+   * The editor's link when things go wrong, against a fake Moonraker: a refused pause, a stuck upload, a failed print, a
+   * config install while printing, a dropped connection, and an address where nothing answers.
+   */
+  public static function checkPrinterLink():Void {
+    var runtime = Runtime.start();
+    var fake = FakeMoonrakerServer.start(runtime, 36293);
+    var link = new PrinterLink(runtime.events);
+    var events:Array<String> = [];
+    link.onEvent = (text, failed) -> events.push((failed ? "! " : "") + text);
+    function pump(until:Void->Bool, what:String, seconds:Float = 5.0):Void {
+      var limit = std.time.Clock.unixTime() + seconds;
+      while (!until() && std.time.Clock.unixTime() < limit) {
+        while (runtime.events.poll()) {}
+        fake.poll();
+        link.poll(std.time.Clock.unixTime());
+        runtime.events.wait(0.001);
+      }
+      check(until(), '$what timed out: ${link.summary()}');
+    }
+    function last():String return events.length == 0 ? "" : events[events.length - 1];
+    check(link.phase() == PrinterPhase.Disconnected && link.pauseBlocked() != null, "no link, no orders");
+    link.connect("127.0.0.1:36293");
+    check(link.phase() == PrinterPhase.Connecting && link.connecting() && !link.connected()
+      && link.cancelBlocked() == "The printer has not answered yet.",
+      "a link is not connected before the printer answers");
+    pump(() -> link.status != null, "connecting");
+    pump(() -> link.connected(), "the printer's first answer");
+    check(link.phase() == PrinterPhase.Ready && link.pauseBlocked() != null && link.resumeBlocked() != null
+      && link.cancelBlocked() != null, "a printer in standby has nothing to pause, resume or cancel");
+
+    // Nothing that waits for the user runs by itself, and it runs once.
+    var ran = 0;
+    link.ask("Print?", "Heats", "Print", () -> ran++);
+    check(ran == 0 && link.confirmation != null, "an action waits for the user");
+    link.confirm();
+    link.confirm();
+    check(ran == 1 && link.confirmation == null, "and runs once when the user agrees");
+    link.ask("Print?", "Heats", "Print", () -> ran++);
+    link.dismissConfirmation();
+    link.confirm();
+    check(ran == 1, "or not at all");
+
+    // Uploading alone does not print.
+    link.send("part.gcode", "G28\n", false);
+    pump(() -> last() == "Sent part.gcode", "an upload");
+    check(fake.state == "standby" && link.actionNote == "Sent part.gcode" && link.summary().indexOf("hotend") >= 0,
+      "the file is there, nothing prints, and the state still shows");
+    link.send("part.gcode", "G28\n", true);
+    pump(() -> last() == "Printing part.gcode" && link.printing(), "an upload that prints");
+    check(link.phase() == PrinterPhase.Printing && link.pauseBlocked() == null && link.resumeBlocked() != null
+      && link.cancelBlocked() == null, "a running print can be paused and cancelled");
+
+    // A refused pause is told with its reason; the link stays up and the next order works.
+    fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
+    link.pause();
+    pump(() -> last().indexOf("Pause was refused") >= 0, "a refused pause");
+    var error = link.errorMessage();
+    check(error != null && error.indexOf("Macro PAUSE failed") >= 0 && link.connected() && link.error == null,
+      'the reason is shown and the link stays up: $error');
+    check(link.dismissable(), "the failure can be dismissed");
+    link.clearError();
+    check(!link.isError() && !link.dismissable(), "and is gone");
+    fake.refusals.clear();
+    link.pause();
+    pump(() -> last() == "Print paused", "a pause");
+
+    // A paused print blocks an install at once.
+    var refused = false;
+    pump(() -> link.status?.state == "paused", "the paused state");
+    check(link.phase() == PrinterPhase.Paused && link.pauseBlocked() != null && link.resumeBlocked() == null
+      && link.cancelBlocked() == null, "a paused print can be resumed and cancelled");
+    try link.installConfig("printer.cfg", "[mcu]\n", KlipperConfig.parse("[mcu]\n")) catch (_:Exception) refused = true;
+    check(refused && fake.restarts == 0, "no config install while a print is paused");
+
+    // A cancel passes an upload that hangs.
+    fake.unanswered.set("/server/files/upload", true);
+    link.send("next.gcode", "G28\n", false);
+    link.cancel();
+    pump(() -> last() == "Print cancelled" && fake.state == "cancelled", "a cancel beside a stuck upload");
+    check(link.sendProgress() != null, "the upload goes on");
+    fake.unanswered.clear();
+
+    // The connection drops: the link says so, stays active, and comes back by itself, also for the live state.
+    fake.drop();
+    pump(() -> !link.connected(), "a dropped connection");
+    check(link.active() && link.isError() && link.summary().indexOf("reconnecting") >= 0,
+      'the link is lost, not ended: ${link.summary()}');
+    check(link.phase() == PrinterPhase.Reconnecting && !link.connecting(), "and is being opened again");
+    link.pause();
+    pump(() -> last().indexOf("Reconnected") >= 0 || events.indexOf("Reconnected to 127.0.0.1:36293") >= 0,
+      "reconnecting");
+    check(link.connected() && link.error == null, "it is up again");
+    pump(() -> events.indexOf("Print paused") != events.lastIndexOf("Print paused"), "a pause sent while it was down");
+    fake.bed = new MoonrakerHeater(temperature: 44.0, target: 0.0);
+    fake.advance(0.0);
+    pump(() -> link.summary().indexOf("bed 44/0") >= 0, "the live state after reconnecting");
+    link.disconnect();
+    link.connect("127.0.0.1:36293");
+    pump(() -> link.status != null, "connecting anew");
+
+    // After an install the live state goes on, though the restart took the subscription with it.
+    var text = "[stepper_x]\nrotation_distance: 40\n";
+    link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
+    pump(() -> link.configMismatches != null, "an install");
+    check(last().indexOf("Klipper runs the config") >= 0 && link.summary().indexOf("Klipper runs") < 0,
+      "the result is told, and the summary keeps to the machine");
+    fake.bed = new MoonrakerHeater(temperature: 51.0, target: 0.0);
+    pump(() -> {
+      fake.advance(0.0);
+      return link.summary().indexOf("bed 51/0") >= 0;
+    }, "the temperature after an install");
+
+    // A failed print says why, and so does a Klipper that has shut down.
+    fake.state = "error";
+    fake.message = "Move out of range";
+    fake.advance(0.0);
+    pump(() -> link.isError(), "a failed print");
+    var failure = link.errorMessage();
+    check(failure != null && failure.indexOf("Move out of range") >= 0
+      && link.summary().indexOf("Move out of range") >= 0, 'the printer\'s own reason: $failure');
+    fake.klippyState = "shutdown";
+    fake.stateMessage = "MCU shutdown\nTimer too close";
+    fake.advance(0.0);
+    pump(() -> link.summary().indexOf("MCU shutdown Timer too close") >= 0, "a shutdown");
+    check(!link.printing(), "a printer that has shut down is not printing");
+    check(link.phase() == PrinterPhase.Failed && link.pauseBlocked() != null, "and takes no orders about a print");
+
+    // Where nothing answers, the link ends with an error that can be dismissed, and can be tried again.
+    link.disconnect();
+    check(link.configMismatches == null && !link.isError() && !link.active(), "disconnecting clears what was said");
+    link.connect("127.0.0.1:1");
+    pump(() -> link.error != null, "an address where nothing answers", 8.0);
+    check(!link.active() && link.isError() && link.dismissable(), "it ends with an error");
+    link.clearError();
+    check(!link.isError() && link.endpoint == "127.0.0.1:1", "which can be dismissed");
+    link.reconnect();
+    check(link.active(), "and the printer can be tried again");
+    link.disconnect();
+
+    check(app.editor.MachiningCommands
+      .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
+      == "hotend up to 210 C, bed up to 65.5 C",
+      app.editor.MachiningCommands
+      .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
+    fake.stop();
+    runtime.dispose();
+    println("printer link: refusals, stuck uploads, reconnecting, installs and failures checked");
   }
 
   /** The filament a printer program feeds, millimetres: the sum of its extrusion words (relative extrusion). */
@@ -1273,7 +1459,7 @@ class PrinterProjectTests {
   public static function checkCoreXyPlotter(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/corexy/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/corexy/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

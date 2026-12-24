@@ -1,16 +1,22 @@
 package robotkit.core;
 
-
+import std.collections.ReadonlyArray;
 
 /** Owning, read-only view over a finite sequence of floating-point values. */
 class ImmutableFloatArray {
   final values:Array<Float>;
 
-  public var length(get, never):Int;
+  public var length:Int {
+    inline get return values.length;
+  }
 
   public function new(source:Null<Array<Float>>, copy:Bool = true) {
     values = source == null ? [] : (copy ? source.copy() : source);
   }
+
+  /** An independent copy of `source`; empty for null. */
+  public static function copyOf(source:Null<ReadonlyArray<Float>>):ImmutableFloatArray
+    return source == null ? EMPTY : new ImmutableFloatArray(source.copy(), false);
 
   /** Shared empty immutable float sequence. */
   @:allow(robotkit.runtime.RobotSnapshot,
@@ -30,7 +36,6 @@ class ImmutableFloatArray {
     return new ImmutableFloatArray(owned, false);
   }
 
-  inline function get_length():Int return values.length;
 
   @:arrayAccess public inline function get(index:Int):Float return values[index];
 

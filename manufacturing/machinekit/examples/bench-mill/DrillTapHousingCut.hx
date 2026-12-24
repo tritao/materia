@@ -196,12 +196,10 @@ class DrillTapHousingCut {
         + '${rapid.length} rapids and ${holder.length} holders touched the stock');
       for (o in rapid.concat(holder).slice(0, 4)) {
         var from = "", to = "";
-        switch p.program.ops[o.move.opIndex] {
-          case Move(_, g, _, _, _):
-            function mm(q:Vec3):String return '(${round(q.x * 1000, 2)}, ${round(q.y * 1000, 2)}, ${round(q.z * 1000, 2)})';
-            from = mm(toolpathkit.geometry.GeometryTools.pointAt(g, 0));
-            to = mm(toolpathkit.geometry.GeometryTools.pointAt(g, toolpathkit.geometry.GeometryTools.length(g)));
-          case _:
+        if (p.program.ops[o.move.opIndex] is Move(_, g, _, _, _)) {
+          function mm(q:Vec3):String return '(${round(q.x * 1000, 2)}, ${round(q.y * 1000, 2)}, ${round(q.z * 1000, 2)})';
+          from = mm(toolpathkit.geometry.GeometryTools.pointAt(g, 0));
+          to = mm(toolpathkit.geometry.GeometryTools.pointAt(g, toolpathkit.geometry.GeometryTools.length(g)));
         }
         println('  ${o.move.kind} at op ${o.move.opIndex} (${o.move.provenance.featureRef}) $from to $to work mm: '
           + 'cut ${round(o.removed * 1e9, 3)} mm³, holder ${round(o.holderContact * 1e9, 3)} mm³');

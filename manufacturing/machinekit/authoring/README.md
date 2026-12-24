@@ -1,6 +1,6 @@
 # Mechanical component authoring prototype
 
-This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. ProjectKit’s [structural assembly contract](../../../core/projectkit/schemas/assembly.schema.hxd) also uses `.assembly.hxd`. The two contracts have different loaders, chosen by their [content](../../../core/projectkit/README.md#assembly-authoring-contracts). See the [assembly consolidation plan](../../../app/plans/ASSEMBLY_CONSOLIDATION.md). The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../../core/componentkit/ADR-001-component-authoring.md).
+This optional package binds MachineKit recipes to HXON types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. ProjectKit’s [structural assembly contract](../../../core/projectkit/schemas/assembly.schema.hxon) also uses `.assembly.hxon`. The two contracts have different loaders, chosen by their [content](../../../core/projectkit/README.md#assembly-authoring-contracts). See the [assembly consolidation plan](../../../app/plans/ASSEMBLY_CONSOLIDATION.md). The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxon) is a test fixture for the [component authoring decision](../../../core/componentkit/ADR-001-component-authoring.md).
 
 ```haxe
 final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
@@ -13,7 +13,7 @@ defer cad.close();
 
 The host supplies the recipe. A source document cannot request arbitrary generator execution. For a single recipe, the `components` root label identifies the recipe and `version` must match its generator version. Definition and occurrence blocks require persistent hexadecimal IDs. Each occurrence must reference a local type by literal ID.
 
-[RecipeContract](src/RecipeContract.hx) builds the runtime schema from the recipe's settled parameters. Catalog designations retain their identity and choices. Optional HXD `null` maps to MachineKit `Unset`. A number equal to zero stays numeric. The prototype supports scalar, count, Boolean, text, choice, catalog, millimetre length and degree angle inputs, including single-level optional forms. Unsupported unit or type combinations fail contract compilation. Recipe fields must use HXD identifiers and leave `type` available for the reference.
+[RecipeContract](src/RecipeContract.hx) builds the runtime schema from the recipe's settled parameters. Catalog designations retain their identity and choices. Optional HXON `null` maps to MachineKit `Unset`. A number equal to zero stays numeric. The prototype supports scalar, count, Boolean, text, choice, catalog, millimetre length and degree angle inputs, including single-level optional forms. Unsupported unit or type combinations fail contract compilation. Recipe fields must use HXON identifiers and leave `type` available for the reference.
 
 [RecipeDocument](src/RecipeDocument.hx) validates every type and occurrence through the existing generator, including unused types. Inspect a parameter to see its resolved value and origin. Persist `document.source`. Each edit returns a candidate snapshot. Production callers must handle errors instead of unwrapping results as in the example. Keep the prior snapshot until projection succeeds.
 
@@ -21,21 +21,21 @@ Projection requires the registered recipe. It returns an independent CAD documen
 
 ## Fixed assemblies
 
-The [plate stack](../tests/authoring/plate-stack.hxd) uses the same component declarations as the standalone fixture. Adding a placement or a fixed mate selects the assembly writer. Give each block a persistent hexadecimal ID.
+The [plate stack](../tests/authoring/plate-stack.hxon) uses the same component declarations as the standalone fixture. Adding a placement or a fixed mate selects the assembly writer. Give each block a persistent hexadecimal ID.
 
 - A `placement` names a root occurrence in `member`. The optional lengths `x`, `y`, `z` and angles `roll`, `pitch`, `yaw` default to zero. Rotation applies about X, then Y, then Z before translation.
 - A `fixedMate` identifies `parent` and `child` occurrences and their named `parentConnector` and `childConnector`. A driven child takes its pose from one mate. Explicit child placements, duplicate drivers, cycles and missing endpoints fail validation.
 - `snapshot.makeUnique("c2","a2","Independent")` copies the shared type into a new type and reassigns just the selected member. Expressions and local overrides survive. The member ID and mate endpoints stay the same.
 
-[RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXD source to retain type inheritance. Recipe-to-recipe connections currently support fixed mates. Linked CAD parts also support [face and concentric mates](../../../app/README.md#persistent-face-mates), evaluated by [AxisDriver](src/AxisDriver.hx) after the machine instances have been placed. A concentric mate with a set twist and free travel can be declared a [prismatic joint](../../../app/README.md#making-a-concentric-mate-a-prismatic-joint), and one with a set offset and free twist a [revolute joint](../../../app/README.md#making-a-concentric-mate-a-revolute-joint).
+[RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXON source to retain type inheritance. Recipe-to-recipe connections currently support fixed mates. Linked CAD parts also support [face and concentric mates](../../../app/README.md#persistent-face-mates), evaluated by [AxisDriver](src/AxisDriver.hx) after the machine instances have been placed. A concentric mate with a set twist and free travel can be declared a [prismatic joint](../../../app/README.md#making-a-concentric-mate-a-prismatic-joint), and one with a set offset and free twist a [revolute joint](../../../app/README.md#making-a-concentric-mate-a-revolute-joint).
 
 ## Linked CAD parts
 
-For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.loadRegistered(item.document, item.parts)`. The host supplies the document IDs and text. MachineKit performs no path lookup. Each referenced millimetre part becomes one CadKit feature graph definition, shared by its occurrences. The existing `placement` block positions each occurrence. Linked parts have no recipe connectors or purchase data, so they cannot participate in fixed mates and do not contribute to the purchase BOM. See the [lug pair](../../../app/examples/lug-pair.assembly.hxd).
+For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.loadRegistered(item.document, item.parts)`. The host supplies the document IDs and text. MachineKit performs no path lookup. Each referenced millimetre part becomes one CadKit feature graph definition, shared by its occurrences. The existing `placement` block positions each occurrence. Linked parts have no recipe connectors or purchase data, so they cannot participate in fixed mates and do not contribute to the purchase BOM. See the [lug pair](../../../app/examples/lug-pair.assembly.hxon).
 
 ## Mixed recipes
 
-The [motor mount](../tests/authoring/motor-mount.hxd) attaches a plate to a NEMA 17 motor and seats four M3 screws. The host chooses the generators once when compiling the contract.
+The [motor mount](../tests/authoring/motor-mount.hxon) attaches a plate to a NEMA 17 motor and seats four M3 screws. The host chooses the generators once when compiling the contract.
 
 ```haxe
 final binding = RecipeContract.compileAssembly([
@@ -71,7 +71,7 @@ The example rule applies to the motor mount fixture. A host can also run `valida
 
 ## Motor mount validation
 
-[MotorMountChecks](../haxe/src/machinekit/assembly/MotorMountChecks.hx) runs on the solved assembly before an HXD candidate can be published. Direct MachineKit callers can use `MotorMountChecks.check(assembly)` to obtain the same diagnostics. The checks apply to a motor mounted directly on a MotorPlate and screws seated on that plate's motor bolt holes. They accept either mate direction and allow empty holes during construction.
+[MotorMountChecks](../haxe/src/machinekit/assembly/MotorMountChecks.hx) runs on the solved assembly before an HXON candidate can be published. Direct MachineKit callers can use `MotorMountChecks.check(assembly)` to obtain the same diagnostics. The checks apply to a motor mounted directly on a MotorPlate and screws seated on that plate's motor bolt holes. They accept either mate direction and allow empty holes during construction.
 
 The checker compares the motor's mounting pattern and pilot against the plate. It checks seat occupancy, head placement, thread compatibility, shank clearance, minimum engagement and remaining tip clearance. It rejects a direct screw into a drilled flange. Through bolts with nuts, spacers, rail mounts, collision analysis and strength qualification are outside this check.
 
@@ -111,7 +111,7 @@ The [native fixture](../tests/authoring/src/MotorPlateAuthoring.hx) exercises th
 - A profile mounting pattern that fails with the original margin succeeds when the margin and hole pattern change together.
 - Editing a generated CAD copy cannot change the authored snapshot. Regeneration restores the original values and BOM grouping. Motor and bolt connectors are checked against the selected thickness.
 - A hex flange bolt retains catalog metadata. A parallel gripper finger distinguishes absent, explicitly null and zero inputs.
-- The stack test saves HXD and a CAD export, closes the documents, deletes the export and reloads HXD with a fresh contract. It checks joint identity, connector coincidence, rotated placement, geometry and BOM grouping, and solves the reconstructed CAD assembly independently.
+- The stack test saves HXON and a CAD export, closes the documents, deletes the export and reloads HXON with a fresh contract. It checks joint identity, connector coincidence, rotated placement, geometry and BOM grouping, and solves the reconstructed CAD assembly independently.
 - The [mixed assembly test](../tests/authoring/src/MotorMountAuthoring.hx) compares all six occurrences with direct MachineKit construction before and after a thickness edit and a motor catalog change. It reports load, projection, edit and regeneration times for this small fixture.
-- [Motor mount validation](../tests/authoring/src/MotorMountValidation.hx) compares direct and HXD checks at the engagement and tip limits and exercises connector, pitch, pattern and catalog mismatches.
+- [Motor mount validation](../tests/authoring/src/MotorMountValidation.hx) compares direct and HXON checks at the engagement and tip limits and exercises connector, pitch, pattern and catalog mismatches.
 - [Validation pipeline tests](../tests/authoring/src/ValidationPipeline.hx) cover isolated host rules, warnings, exceptions, error ordering and diagnostic IDs.

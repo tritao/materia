@@ -21,10 +21,10 @@ class MobileBase {
   public final robot:Robot;
   public final driveModel:DriveModel;
   public final nominalMotionLimits:MotionLimits;
-  public var motionLimits(default, null):MotionLimits;
+  public private(set) var motionLimits:MotionLimits;
   public final footprint:Null<Footprint>;
-  public var velocityEnvelope(default, null):Null<UnicycleEnvelope> = null;
-  public var safetyStopRequired(default, null):Bool = false;
+  public private(set) var velocityEnvelope:Null<UnicycleEnvelope> = null;
+  public private(set) var safetyStopRequired:Bool = false;
   var previousCommand:Twist2 = new Twist2();
 
   /** Builds the mobile view from roles and dimensions authored on a RobotProfile, resolved against a RobotModel. */
@@ -75,8 +75,8 @@ class MobileBase {
       config.maxLinearAcceleration,
       config.maxAngularAcceleration),
       footprint);
-    if ((drive is DifferentialDrive)) {
-      var differential = cast(drive, DifferentialDrive);
+    final differential = drive as? DifferentialDrive;
+    if (differential != null) {
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
       if (left != null || right != null) result.velocityEnvelope =

@@ -40,13 +40,11 @@ class JointFastenerJoin {
       id,
       '$id: the members are not held together by fixed mates, so a bolted joint between them contradicts the model');
     var clampedSize:Null<String> = null, clearance = 0.0, grip = 0.0, recess:Null<BoltRecess> = null;
-    switch a.face.role {
-      case Clamped(size, c, g, r):
-        clampedSize = size;
-        clearance = c;
-        grip = g;
-        recess = r;
-      case _:
+    if (a.face.role is Clamped(size, c, g, r)) {
+      clampedSize = size;
+      clearance = c;
+      grip = g;
+      recess = r;
     }
     var receivingSize:Null<String> = null,
       depth = 0.0,

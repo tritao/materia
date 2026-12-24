@@ -21,6 +21,8 @@ class ProjectScenePreparation {
       if (artifact.machining.target != null) targets.set(artifact.machining.target, true);
       if (artifact.machining.targets != null) for (entry in artifact.machining.targets) targets.set(entry.part, true);
     }
+    var wire = artifact.wireCutting;
+    if (wire != null && wire.program.target != null) targets.set(wire.program.target, true);
     return [for (part in artifact.parts) if (!targets.exists(part.id)) part];
   }
 

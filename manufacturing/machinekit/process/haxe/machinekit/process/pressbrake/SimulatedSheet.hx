@@ -3,7 +3,6 @@ package machinekit.process.pressbrake;
 import NativeKitSim;
 import cadkit.modeling.Location;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
@@ -13,6 +12,7 @@ import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressStationGeometry;
 import machinekit.pressbrake.planning.SheetBodyGeometry;
 import materia.project.MaterialDef.MaterialMechanical;
+import materialkit.sheetmetal.SheetDiagnosis;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimFixedJoint;
 import nativekit.sim.SimInertialProperties;
@@ -359,22 +359,21 @@ class SimulatedSheet implements std.Disposable {
 private class SheetBody {
   public final geometry:SheetBodyGeometry;
   var current:Null<SimObject>;
-  public var object(get, set):SimObject;
+  public var object:SimObject {
+    get {
+      var value = current;
+      if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
+      return value;
+    }
+    set(value) {
+      current = value;
+      return value;
+    }
+  }
 
   public function new(geometry:SheetBodyGeometry, object:SimObject) {
     this.geometry = geometry;
     current = object;
-  }
-
-  function get_object():SimObject {
-    var value = current;
-    if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
-    return value;
-  }
-
-  function set_object(value:SimObject):SimObject {
-    current = value;
-    return value;
   }
 
   public function present():Bool return current != null;

@@ -45,7 +45,7 @@ class SteelEdit {
         final field = target.field(item.name);
         if (field != null) switch field.expression {
           case Text(_), Decimal(_, _):
-          default: return Err('Edit the ${item.name} formula in HXD');
+          default: return Err('Edit the ${item.name} formula in HXON');
         }
         doc = switch doc.setField(target, item.name, item.value) {
           case Ok(updated): updated;

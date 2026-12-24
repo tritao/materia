@@ -10,19 +10,20 @@ the selected physics backend. Mutable world operations are single-owner-thread
 operations. Callers on other threads should enqueue application commands and
 apply them from the simulation owner.
 
-`nativekit_sim_host.h` provides the optional `nksim_host` owner-thread loop.
+`nativekit_sim_host.h` provides the optional `nksim_host` owner loop.
 Creating a host does not start a thread or change the world. `nksim_host_start`
-transfers world ownership to the host thread; `nksim_host_stop` joins it and
-transfers ownership back to the caller. While a host is running, callers must
+transfers world ownership to the host; `nksim_host_stop` waits for a step in
+progress and transfers ownership back to the caller. While a host is running, callers must
 not invoke mutable `nksim_world_*`, body, joint, or shape operations directly.
 Submit force and joint-target batches through the host instead.
 
 The host supports three scheduling modes:
 
-* `NKSIM_HOST_MODE_EXTERNAL` waits for `nksim_host_step`, which returns the
-  step's owned scene change set.
+* `NKSIM_HOST_MODE_EXTERNAL` has no thread of its own. `nksim_host_step` runs
+  the tick on the calling thread, one caller at a time, and returns the step's
+  owned scene change set. Direct world calls are refused between steps too.
 * `NKSIM_HOST_MODE_REALTIME` schedules fixed ticks against monotonic wall time.
-* `NKSIM_HOST_MODE_UNBOUNDED` runs fixed ticks as quickly as the owner thread
+* `NKSIM_HOST_MODE_UNBOUNDED` runs fixed ticks as quickly as the host thread
   can complete them.
 
 Every host publishes an immutable latest `nksim_snapshot`. Snapshot reads do
@@ -104,7 +105,7 @@ owns physics.
   interface is native only; Haxe code takes part through objects and actors.
 
 The session hosts the world from its first tick or start until stop or reset:
-while hosted, the world belongs to the physics owner thread, topology is
+while hosted, the world belongs to the physics host, topology is
 fixed, and session calls may come from any thread. While not hosted, calls
 that touch the world must come from the world's owner thread.
 

@@ -430,6 +430,30 @@ SK_API sk_result SK_CALL sk_stock_material_boxes(sk_stock_handle stock,
     sk_material_box *out_boxes SK_OUT_ARRAY(box_count) SK_INITIAL_CAPACITY(8),
     uint32_t *box_count SK_INOUT);
 
+typedef struct sk_material_prism {
+    uint32_t struct_size SK_STRUCT_SIZE;
+    double min_x;
+    double max_x;
+    double min_y;
+    double max_y;
+    double lo_z[4];
+    double hi_z[4];
+} sk_material_prism;
+
+/** Read-only 8-vertex vertical convex prism decomposition of the Z grid's
+ * square material columns. Each prism covers [min_x, max_x] x [min_y, max_y]
+ * with planar bottom and top faces (lo_z and hi_z ordered at (min_x, min_y),
+ * (max_x, min_y), (min_x, max_y), (max_x, max_y)). Flat patches emit exact
+ * axis-aligned boxes. Every column interval is enclosed at all four corners,
+ * outward axial growth never exceeds axial_expansion or one quarter of any
+ * adjacent axial gap in the same ray, and no transverse hole is filled.
+ */
+SK_API sk_result SK_CALL sk_stock_material_prisms(sk_stock_handle stock,
+    double axial_expansion, uint32_t max_prisms, uint32_t max_work,
+    uint32_t *out_work SK_OUT, double *out_axial_margin SK_OUT, double *out_grid_margin SK_OUT,
+    sk_material_prism *out_prisms SK_OUT_ARRAY(prism_count) SK_INITIAL_CAPACITY(8),
+    uint32_t *prism_count SK_INOUT);
+
 /**
  * Each tile's revision in the grid along `axis`, row by row (`tiles[0]` per
  * row). A revision changes whenever the tile's rays change, by a cut or a
@@ -515,9 +539,10 @@ SK_API sk_result SK_CALL sk_stock_components(sk_stock_handle stock,
 
 /** Conservative geometry-backed grouping of raw component IDs. For each raw
  * ID, returns the minimum raw ID in its group. Extra links require a short
- * axis-aligned path inside the original source and outside every wire cut
- * (including approximation/numerical margins) and every previously discarded
- * interval column on all axes. Unproved links stay separate. Read-only;
+ * axis-aligned path, or a straight chord from a small fragment, inside the
+ * original source and outside every wire cut (including
+ * approximation/numerical margins) and every previously discarded interval
+ * column on all axes. Unproved links stay separate. Read-only;
  * snapshots retain the evidence. Unsupported after additive/non-wire edits,
  * or on empty-created stock without a source snapshot. Needs three grids.
  * max_work bounds witness preparation, BVH comparisons/tests, neighbouring
@@ -635,6 +660,16 @@ typedef struct sk_ray_comparison {
 SK_API sk_result SK_CALL sk_stock_compare(sk_stock_handle stock, sk_stock_handle target, uint32_t axis,
     uint32_t i0, uint32_t j0, uint32_t ni, uint32_t nj,
     sk_ray_comparison *out_comparisons SK_OUT_ARRAY(comparison_capacity), uint32_t comparison_capacity);
+
+/**
+ * Compares the rays of the grid along `axis` in the block [i0, i0 + ni) x
+ * [j0, j0 + nj), i fastest, with `target`, writing 36 bytes per ray:
+ * double leftover, double gouge, double largest_leftover, double largest_gouge,
+ * uint32_t gouge_source. Pass a null output to query the required byte size.
+ */
+SK_API sk_result SK_CALL sk_stock_compare_packed(sk_stock_handle stock, sk_stock_handle target, uint32_t axis,
+    uint32_t i0, uint32_t j0, uint32_t ni, uint32_t nj,
+    uint8_t *output SK_OUT_BUFFER(byte_capacity), uint32_t *byte_capacity SK_INOUT);
 
 /* ------------------------------------------------------------------------- */
 /* Meshing                                                                   */

@@ -54,7 +54,7 @@ class MatesAndPressBrakeProjectTests {
    */
   public static function checkMates(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxd").unwrap().toString();
+      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
@@ -386,14 +386,15 @@ class MatesAndPressBrakeProjectTests {
   }
 
   public static function checkPressBrake(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";
     check(generated.objects.length == definition.occurrences.length, "press preview includes every physical member");
     for (part in generated.objects) check(part.mass > 0, 'press part ${part.id} has material-derived mass');
     var session = new ProjectDocumentSession(null, false);
-    try {
+    {
+      defer session.dispose();
       session.openGeneratedScene(generated.objects,
         manifest,
         generated.geometryBySnapshot,
@@ -417,11 +418,7 @@ class MatesAndPressBrakeProjectTests {
       var finger = moved.worldConnector("fingerLeft", "contact");
       check(Math.abs(finger.y - 125) < 1e-6 && Math.abs(finger.z - 850) < 1e-6,
         "editor X/R coordinates move the physical finger contact");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
     println("press brake project: coupled ram, independent depth stop and X/R editor axes passed");
     checkPressBrakePhysics(generated, manifest);
   }
@@ -475,150 +472,145 @@ class MatesAndPressBrakeProjectTests {
     var session = new ProjectDocumentSession(null, false);
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
-    try {
-      session.openGeneratedProject(generated, manifest);
-      simulation.setBackend(ApplicationSimulation.MUJOCO);
-      check(simulation.rebuild(session.sensors,
-        session.scene, session), 'press simulation builds: ${simulation.error}');
-      var player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
-      if (player == null) throw "Press simulation lost its timed hydraulic program";
-      var robot:AssemblyRobot = @:privateAccess player.robot;
-      var unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
-        durationSec: 1,
-        loop: false,
-        events: [{timeSec: 0, channel: "absent", value: false}]
-      };
-      rejectDigital(() -> {
-        new MachineDigitalProgramPlayer(unknown, robot);
-      }, "unknown output channel");
-      var unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
-        durationSec: 1,
-        loop: false,
-        events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
-      };
-      rejectDigital(() -> {
-        new MachineDigitalProgramPlayer(unsafe, robot);
-      }, "unsafe terminal coil output");
-      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
-        ProcessEventValue.Analog(0)));
-      var analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
-        durationSec: 1,
-        loop: false,
-        events: [{timeSec: 0, channel: "test-analog", value: false}]
-      };
-      rejectDigital(() -> {
-        new MachineDigitalProgramPlayer(analog, robot);
-      }, "non-digital output channel");
-      robot.blueprint.channels.pop();
-      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
-        ProcessEventValue.Digital(false),
-        true));
-      var held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
-        durationSec: 1,
-        loop: false,
-        events: [{timeSec: 0, channel: "test-held", value: false}]
-      };
-      rejectDigital(() -> {
-        new MachineDigitalProgramPlayer(held, robot);
-      }, "output retained on stop");
-      robot.blueprint.channels.pop();
-      var stock = simulation.environmentObject("contact-sheet");
-      if (stock == null) throw "Press simulation lost its test stock";
-      var peak = 0.0, changed = false;
-      for (_ in 0...100) {
-        simulation.step();
-        var observed = world.snapshot().robots()[0];
-        peak = Math.max(peak, observed.positions.get(ram));
-        if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
-      }
-      var resting = world.snapshot().robots()[0];
-      check(resting.positions.get(left) < -0.006 && resting.positions.get(right) < -0.006 && pressSignal(resting,
-        "fingerLeft-contact") == 0 && pressSignal(resting,
-        "fingerRight-contact") == 0,
-        "both CAD gauge fingers drop under gravity and open their measured switches");
-      for (advance in 0...20) {
-        var measured = world.snapshot().robots()[0];
-        // Place stock against the measured carrier; the passive finger's angle is never prescribed.
-        var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
-        simulation.stop();
-        stock.teleport(new spatialkit.Transform3(0,
-          tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
-        for (_ in 0...2) {
-          simulation.step();
-          var observed = world.snapshot().robots()[0];
-          peak = Math.max(peak, observed.positions.get(ram));
-          if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
-        }
-      }
-      for (_ in 0...100) {
-        var measured = world.snapshot().robots()[0];
-        simulation.stop();
-        stock.teleport(new spatialkit.Transform3(0,
-          gaugeFace + measured.positions.get(gaugeX) - 0.050,
-          stockHeight + measured.positions.get(gaugeR) + 0.00075));
-        simulation.step();
-      }
-      check(player.failure == null, 'press program remains healthy while stock settles: ${player.failure}');
-      var touching = world.snapshot().robots()[0];
-      var leftContact = pressSignal(touching, "fingerLeft-contact"),
-        rightContact = pressSignal(touching,
-          "fingerRight-contact");
-      var contactDatum = initial.worldConnector("fingerLeft", "contact");
-      check(touching.positions.get(left) > -0.001
-        && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
-        'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
-      simulation.stop();
-      stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
-      for (_ in 0...100) simulation.step();
-      var released = world.snapshot().robots()[0];
-      check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,
-        "fingerLeft-contact") == 0 && pressSignal(released,
-        "fingerRight-contact") == 0,
-        "removing stock lets both CAD contact fingers reset by gravity");
-      check(simulation.reset(), "press resets after independent stock contact checks");
-      peak = 0;
-      changed = false;
-      var ticks = 0;
-      while (player.passes == 0 && player.failure == null && ticks++ < 1000) {
-        simulation.step();
-        var observed = world.snapshot().robots()[0];
-        peak = Math.max(peak, observed.positions.get(ram));
-        if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
-        check(Math.abs(observed.positions.get(ram) - observed.positions.get(follower)) < 0.0005,
-          "both hydraulic ram guides remain coupled");
-        check(pressSignal(observed, "ram-bottom") == 0,
-          "empty tooling stroke stays away from nominal mechanical bottom");
-      }
-      check(player.failure == null && player.passes == 1,
-        'press completes its native timed valve plan: ${player.failure}');
-      check(peak > 0 && peak < toolGap && changed,
-        'press crosses its speed-change switch with installed tooling still clear: peak=$peak gap=$toolGap');
-      var returned = world.snapshot().robots()[0];
-      check(Math.abs(returned.positions.get(ram)) < 0.0002 && pressSignal(returned, "ram-top") == 1,
-        'ram returns to its measured top switch: q=${returned.positions.get(ram)} m, switch=${pressSignal(returned, "ram-top")}');
-      var homeDeflection = Math.abs(returned.positions.get(ram));
-      check(homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
-        'settled ram home is within its declared cap deflection allowance: $homeDeflection m');
-      println('press ram home: $homeDeflection m cap deflection');
-      check(simulation.reset() && player.passes == 0, "press reset clears its timed program completion");
-      for (_ in 0...25) simulation.step();
-      check(player.failure == null && world.snapshot().robots()[0].trajectoryActive,
-        "press timed valve program restarts after reset");
-      robot.robot.stop(robotkit.core.StopMode.Emergency);
-      simulation.step();
-      simulation.step();
-      check(player.failure != null, "press timed program reports native emergency-stop failure");
-      check(simulation.reset() && player.failure == null, "press reset clears its native fault diagnosis");
-      println('press brake simulation: contacts, hydraulic stroke, home and lifecycle passed (peak=$peak m)');
+    defer {
       simulation.dispose();
       session.dispose();
       generated.objects.pop();
-    } catch (error:Exception) {
-      simulation.dispose();
-      session.dispose();
-      generated.objects.pop();
-      throw error;
     }
+    session.openGeneratedProject(generated, manifest);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(session.sensors,
+      session.scene, session), 'press simulation builds: ${simulation.error}');
+    var player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
+    if (player == null) throw "Press simulation lost its timed hydraulic program";
+    var robot:AssemblyRobot = @:privateAccess player.robot;
+    var unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+      durationSec: 1,
+      loop: false,
+      events: [{timeSec: 0, channel: "absent", value: false}]
+    };
+    rejectDigital(() -> {
+      new MachineDigitalProgramPlayer(unknown, robot);
+    }, "unknown output channel");
+    var unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+      durationSec: 1,
+      loop: false,
+      events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
+    };
+    rejectDigital(() -> {
+      new MachineDigitalProgramPlayer(unsafe, robot);
+    }, "unsafe terminal coil output");
+    robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
+      ProcessEventValue.Analog(0)));
+    var analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+      durationSec: 1,
+      loop: false,
+      events: [{timeSec: 0, channel: "test-analog", value: false}]
+    };
+    rejectDigital(() -> {
+      new MachineDigitalProgramPlayer(analog, robot);
+    }, "non-digital output channel");
+    robot.blueprint.channels.pop();
+    robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
+      ProcessEventValue.Digital(false),
+      true));
+    var held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+      durationSec: 1,
+      loop: false,
+      events: [{timeSec: 0, channel: "test-held", value: false}]
+    };
+    rejectDigital(() -> {
+      new MachineDigitalProgramPlayer(held, robot);
+    }, "output retained on stop");
+    robot.blueprint.channels.pop();
+    var stock = simulation.environmentObject("contact-sheet");
+    if (stock == null) throw "Press simulation lost its test stock";
+    var peak = 0.0, changed = false;
+    for (_ in 0...100) {
+      simulation.step();
+      var observed = world.snapshot().robots()[0];
+      peak = Math.max(peak, observed.positions.get(ram));
+      if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
+    }
+    var resting = world.snapshot().robots()[0];
+    check(resting.positions.get(left) < -0.006 && resting.positions.get(right) < -0.006 && pressSignal(resting,
+      "fingerLeft-contact") == 0 && pressSignal(resting,
+      "fingerRight-contact") == 0,
+      "both CAD gauge fingers drop under gravity and open their measured switches");
+    for (advance in 0...20) {
+      var measured = world.snapshot().robots()[0];
+      // Place stock against the measured carrier; the passive finger's angle is never prescribed.
+      var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
+      simulation.stop();
+      stock.teleport(new spatialkit.Transform3(0,
+        tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
+      for (_ in 0...2) {
+        simulation.step();
+        var observed = world.snapshot().robots()[0];
+        peak = Math.max(peak, observed.positions.get(ram));
+        if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
+      }
+    }
+    for (_ in 0...100) {
+      var measured = world.snapshot().robots()[0];
+      simulation.stop();
+      stock.teleport(new spatialkit.Transform3(0,
+        gaugeFace + measured.positions.get(gaugeX) - 0.050,
+        stockHeight + measured.positions.get(gaugeR) + 0.00075));
+      simulation.step();
+    }
+    check(player.failure == null, 'press program remains healthy while stock settles: ${player.failure}');
+    var touching = world.snapshot().robots()[0];
+    var leftContact = pressSignal(touching, "fingerLeft-contact"),
+      rightContact = pressSignal(touching,
+        "fingerRight-contact");
+    var contactDatum = initial.worldConnector("fingerLeft", "contact");
+    check(touching.positions.get(left) > -0.001
+      && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
+      'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
+    simulation.stop();
+    stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
+    for (_ in 0...100) simulation.step();
+    var released = world.snapshot().robots()[0];
+    check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,
+      "fingerLeft-contact") == 0 && pressSignal(released,
+      "fingerRight-contact") == 0,
+      "removing stock lets both CAD contact fingers reset by gravity");
+    check(simulation.reset(), "press resets after independent stock contact checks");
+    peak = 0;
+    changed = false;
+    var ticks = 0;
+    while (player.passes == 0 && player.failure == null && ticks++ < 1000) {
+      simulation.step();
+      var observed = world.snapshot().robots()[0];
+      peak = Math.max(peak, observed.positions.get(ram));
+      if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
+      check(Math.abs(observed.positions.get(ram) - observed.positions.get(follower)) < 0.0005,
+        "both hydraulic ram guides remain coupled");
+      check(pressSignal(observed, "ram-bottom") == 0,
+        "empty tooling stroke stays away from nominal mechanical bottom");
+    }
+    check(player.failure == null && player.passes == 1,
+      'press completes its native timed valve plan: ${player.failure}');
+    check(peak > 0 && peak < toolGap && changed,
+      'press crosses its speed-change switch with installed tooling still clear: peak=$peak gap=$toolGap');
+    var returned = world.snapshot().robots()[0];
+    check(Math.abs(returned.positions.get(ram)) < 0.0002 && pressSignal(returned, "ram-top") == 1,
+      'ram returns to its measured top switch: q=${returned.positions.get(ram)} m, switch=${pressSignal(returned, "ram-top")}');
+    var homeDeflection = Math.abs(returned.positions.get(ram));
+    check(homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
+      'settled ram home is within its declared cap deflection allowance: $homeDeflection m');
+    println('press ram home: $homeDeflection m cap deflection');
+    check(simulation.reset() && player.passes == 0, "press reset clears its timed program completion");
+    for (_ in 0...25) simulation.step();
+    check(player.failure == null && world.snapshot().robots()[0].trajectoryActive,
+      "press timed valve program restarts after reset");
+    robot.robot.stop(robotkit.core.StopMode.Emergency);
+    simulation.step();
+    simulation.step();
+    check(player.failure != null, "press timed program reports native emergency-stop failure");
+    check(simulation.reset() && player.failure == null, "press reset clears its native fault diagnosis");
+    println('press brake simulation: contacts, hydraulic stroke, home and lifecycle passed (peak=$peak m)');
   }
 
   static function rejectDigital(action:Void->Void, label:String):Void {
@@ -640,95 +632,91 @@ class MatesAndPressBrakeProjectTests {
 
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
   public static function checkBendingStock(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
     var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
-    try {
-      project.openGeneratedProject(generated, manifest);
-      simulation.setBackend(ApplicationSimulation.MUJOCO);
-      check(simulation.rebuild(project.sensors, project.scene, project),
-        'Physical stock builds: ${simulation.error}');
-      var stock = SheetStockSessionProvider.stock(simulation, "project:blank");
-      if (stock == null) throw "The generated stock lost its physical sheet adapter";
-      var graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
-      var bend = graph.bends()[0], rootObject = stock.sheet.root;
-      var originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
-      check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
-        "Actual sheet walls and bend patches replace the generic one-hull stock body");
-      // Developed on material A's K = 0.38 neutral axis at the tooling radius (SM13R R1).
-      check(Math.abs(stock.sheet.mass - 0.11432510247889845) < 1e-10,
-        'Source stock preserves reference P1 steel mass: ${stock.sheet.mass} kg');
-      check(Math.abs(start.translation().x + 1) < 1e-7 && Math.abs(start.translation().y + 1) < 1e-7
-        && Math.abs(start.translation().z - 0.8015) < 1e-7,
-        'Authored wall placement is applied once in metres: ${start.translation().x},${start.translation().y},${start.translation().z}');
-      var active = simulation.simulation;
-      var space = simulation.space;
-      if (active == null || space == null) throw "Physical stock lost its shared native world";
-      var carriers = new Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
-      carriers.set(stock.id, new SheetStockCarrier(active, stock));
-      var resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
-        new ProjectSessionBuildContext(project), carriers);
-      var part = resolver.get(stock.id), initialPieces = part.pieces;
-      for (_ in 0...300) simulation.step();
-      var rest = stock.sheet.wallFrame(bend.wallA);
-      check(Math.abs(rest.translation().z - start.translation().z) < 0.0001,
-        "The free sheet rests on its authored table with ordinary native contacts");
-      var visuals = project.scene.runtimeParts;
-      var visual = visuals.get(stock.id);
-      check(visual != null && visual.count == stock.sheet.physicalParts().length,
-        "The stock scene renders every actual physical patch");
-      var geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
-      var station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
-      var orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
-      var frame = Transform3.from(new Vec3(-3, -3, 2), Quat.identity());
-      space.session.stop();
-      var carrier = space.session.createObject(nativekit.sim.MotionType.Static,
-        nativekit.sim.SimShape.box(0.01, 0.01, 0.01), new Transform3(-3, -3, 0));
-      var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
-        bend.edgeA.span.length());
-      stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
-        PressCarrier.ofObject(space.session, carrier));
-      for (i in 0...21) {
-        var state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
-        var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station,
-          orientation);
-        stock.sheet.driveAtDepth(pose.depth);
-        simulation.step();
-      }
-      var released = stock.sheet.release();
-      simulation.step();
-      stock.present();
-      check(Math.abs(stock.sheet.measuredAngle(bend.id) - released) < Math.PI / 1800,
-        "Source stock carries the measured manufactured angle after rebuilding its physical children");
-      var pieces = part.pieces, difference = 0.0;
-      var commonPieces = pieces.length < initialPieces.length ? pieces.length : initialPieces.length;
-      for (i in 0...commonPieces) {
-        var commonCoords = pieces[i].length < initialPieces[i].length ? pieces[i].length : initialPieces[i].length;
-        for (j in 0...commonCoords)
-          difference = Math.max(difference, Math.abs(pieces[i][j] - initialPieces[i][j]));
-      }
-      check(difference > 0.01, "Mission clearance reads actual bent geometry instead of the flat preview");
-      space.session.stop();
-      carrier.dispose();
-      check(simulation.reset(), "The complete application stock session resets");
-      check(stock.sheet.root == rootObject && stock.sheet.wallBodies()[0] == originalWalls[0]
-        && stock.sheet.wallBodies()[1] != originalWalls[1],
-        "Reset preserves the root and refreshes physical child handles");
-      check(Math.abs(stock.sheet.state().angle(bend.id)) < 1e-12
-        && Math.abs(stock.sheet.measuredAngle(bend.id)) < 1e-6,
-        "Reset restores actual flat angles and native wall creation frames");
-      check(stock.sheet.wallFrame(bend.wallA).translation().sub(start.translation()).norm() < 1e-7,
-        "Reset returns the root to the source stock placement");
-      println('Physical bending stock loading, display, clearance and reset passed: mass=${stock.sheet.mass}, released=$released, patches=${stock.sheet.physicalParts().length}');
-    } catch (failure:Exception) {
+    defer {
       simulation.dispose();
       project.dispose();
-      throw failure;
     }
-    simulation.dispose();
-    project.dispose();
+    project.openGeneratedProject(generated, manifest);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(project.sensors, project.scene, project),
+      'Physical stock builds: ${simulation.error}');
+    var stock = SheetStockSessionProvider.stock(simulation, "project:blank");
+    if (stock == null) throw "The generated stock lost its physical sheet adapter";
+    var graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
+    var bend = graph.bends()[0], rootObject = stock.sheet.root;
+    var originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
+    check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
+      "Actual sheet walls and bend patches replace the generic one-hull stock body");
+    // Developed on material A's K = 0.38 neutral axis at the tooling radius (SM13R R1).
+    check(Math.abs(stock.sheet.mass - 0.11432510247889845) < 1e-10,
+      'Source stock preserves reference P1 steel mass: ${stock.sheet.mass} kg');
+    check(Math.abs(start.translation().x + 1) < 1e-7 && Math.abs(start.translation().y + 1) < 1e-7
+      && Math.abs(start.translation().z - 0.8015) < 1e-7,
+      'Authored wall placement is applied once in metres: ${start.translation().x},${start.translation().y},${start.translation().z}');
+    var active = simulation.simulation;
+    var space = simulation.space;
+    if (active == null || space == null) throw "Physical stock lost its shared native world";
+    var carriers = new Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
+    carriers.set(stock.id, new SheetStockCarrier(active, stock));
+    var resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
+      new ProjectSessionBuildContext(project), carriers);
+    var part = resolver.get(stock.id), initialPieces = part.pieces;
+    for (_ in 0...300) simulation.step();
+    var rest = stock.sheet.wallFrame(bend.wallA);
+    check(Math.abs(rest.translation().z - start.translation().z) < 0.0001,
+      "The free sheet rests on its authored table with ordinary native contacts");
+    var visuals = project.scene.runtimeParts;
+    var visual = visuals.get(stock.id);
+    check(visual != null && visual.count == stock.sheet.physicalParts().length,
+      "The stock scene renders every actual physical patch");
+    var geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
+    var station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
+    var orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
+    var frame = Transform3.from(new Vec3(-3, -3, 2), Quat.identity());
+    space.session.stop();
+    var carrier = space.session.createObject(nativekit.sim.MotionType.Static,
+      nativekit.sim.SimShape.box(0.01, 0.01, 0.01), new Transform3(-3, -3, 0));
+    var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
+      bend.edgeA.span.length());
+    stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
+      PressCarrier.ofObject(space.session, carrier));
+    for (i in 0...21) {
+      var state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
+      var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station,
+        orientation);
+      stock.sheet.driveAtDepth(pose.depth);
+      simulation.step();
+    }
+    var released = stock.sheet.release();
+    simulation.step();
+    stock.present();
+    check(Math.abs(stock.sheet.measuredAngle(bend.id) - released) < Math.PI / 1800,
+      "Source stock carries the measured manufactured angle after rebuilding its physical children");
+    var pieces = part.pieces, difference = 0.0;
+    var commonPieces = pieces.length < initialPieces.length ? pieces.length : initialPieces.length;
+    for (i in 0...commonPieces) {
+      var commonCoords = pieces[i].length < initialPieces[i].length ? pieces[i].length : initialPieces[i].length;
+      for (j in 0...commonCoords)
+        difference = Math.max(difference, Math.abs(pieces[i][j] - initialPieces[i][j]));
+    }
+    check(difference > 0.01, "Mission clearance reads actual bent geometry instead of the flat preview");
+    space.session.stop();
+    carrier.dispose();
+    check(simulation.reset(), "The complete application stock session resets");
+    check(stock.sheet.root == rootObject && stock.sheet.wallBodies()[0] == originalWalls[0]
+      && stock.sheet.wallBodies()[1] != originalWalls[1],
+      "Reset preserves the root and refreshes physical child handles");
+    check(Math.abs(stock.sheet.state().angle(bend.id)) < 1e-12
+      && Math.abs(stock.sheet.measuredAngle(bend.id)) < 1e-6,
+      "Reset restores actual flat angles and native wall creation frames");
+    check(stock.sheet.wallFrame(bend.wallA).translation().sub(start.translation()).norm() < 1e-7,
+      "Reset returns the root to the source stock placement");
+    println('Physical bending stock loading, display, clearance and reset passed: mass=${stock.sheet.mass}, released=$released, patches=${stock.sheet.physicalParts().length}');
   }
 
   /** The actual source-picked sheet is carried by the grouped tool, with measured seal feedback. */
@@ -743,64 +731,60 @@ class MatesAndPressBrakeProjectTests {
 
   /** Both real controller runtimes receive their own channels and safe startup image. */
   public static function checkBendingControllers(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
-    try {
-      session.openGeneratedProject(generated, manifest);
-      simulation.setBackend(ApplicationSimulation.MUJOCO);
-      check(simulation.rebuild(session.sensors, session.scene, session),
-        'Bending controller probe builds both native runtimes: ${simulation.error}');
-      check(simulation.simulatedRobotIds().length == 2 && PressBrakeSessionProvider.player(simulation) != null,
-        "The press and robot run independently with the measured press controller");
-      var tools = SimulatedToolsSessionProvider.tools(simulation);
-      if (tools == null || tools.tools.length != 1) throw "The robot lost its grouped suction tool";
-      var vacuum = tools.tools[0], channel = vacuum.channel;
-      if (channel == null) throw "The vacuum tool lost its wired output";
-      for (_ in 0...20) simulation.step();
-      check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
-        case Digital(value): !value;
-        case _: false;
-      }, "Native startup keeps the robot's press safety request unarmed");
-      var description = session.robotTools;
-      if (description == null || description.length != 1 || description[0].sensor == null
-        || description[0].suction == null)
-        throw "Bending controller source lost its pressure sensor or ideal seal assumptions";
-      var sensor = description[0].sensor;
-      var suction = description[0].suction;
-      if (sensor == null
-        || suction == null) throw "Bending controller source lost its pressure sensor or suction model";
-      check(suction.sealedVacuumKpa == 60.0 && suction.pickupPressDepthMetres == 0.0011,
-        "The mounted bending tool uses its explicit installed-source ideal vacuum and grasp clearance");
-      var pressure:Null<Float> = null, measured = vacuum.runtime.snapshot();
-      for (index in 0...measured.sensors.length) {
-        var frame = measured.sensors.get(index);
-        if (frame.sensorId == sensor && frame.values.length == 1) pressure = frame.values.get(0);
-      }
-      if (pressure == null) throw 'The robot snapshot has no vacuum frame "$sensor"';
-      check(Math.abs(pressure) < 1e-9,
-        "The physical vacuum sensor reports zero pressure without a sealed stock contact");
-      vacuum.runtime.writeDigitalOutput(channel, true);
-      vacuum.runtime.submitStop(1, false);
-      for (_ in 0...5) simulation.step();
-      check(switch vacuum.runtime.channelValue(channel) {
-        case Digital(value): value;
-        case _: false;
-      }, "A commanded stop retains the physically wired vacuum output");
-      vacuum.runtime.submitStop(2, true);
-      for (_ in 0...5) simulation.step();
-      check(switch vacuum.runtime.channelValue(channel) {
-        case Digital(value): !value;
-        case _: false;
-      }, "An emergency stop applies the vacuum tool's safe output");
-      println("Bending controller native startup and vacuum stop policies passed");
-    } catch (error:Exception) {
+    defer {
       simulation.dispose();
       session.dispose();
-      throw error;
     }
-    simulation.dispose();
-    session.dispose();
+    session.openGeneratedProject(generated, manifest);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      'Bending controller probe builds both native runtimes: ${simulation.error}');
+    check(simulation.simulatedRobotIds().length == 2 && PressBrakeSessionProvider.player(simulation) != null,
+      "The press and robot run independently with the measured press controller");
+    var tools = SimulatedToolsSessionProvider.tools(simulation);
+    if (tools == null || tools.tools.length != 1) throw "The robot lost its grouped suction tool";
+    var vacuum = tools.tools[0], channel = vacuum.channel;
+    if (channel == null) throw "The vacuum tool lost its wired output";
+    for (_ in 0...20) simulation.step();
+    check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
+      case Digital(value): !value;
+      case _: false;
+    }, "Native startup keeps the robot's press safety request unarmed");
+    var description = session.robotTools;
+    if (description == null || description.length != 1 || description[0].sensor == null
+      || description[0].suction == null)
+      throw "Bending controller source lost its pressure sensor or ideal seal assumptions";
+    var sensor = description[0].sensor;
+    var suction = description[0].suction;
+    if (sensor == null
+      || suction == null) throw "Bending controller source lost its pressure sensor or suction model";
+    check(suction.sealedVacuumKpa == 60.0 && suction.pickupPressDepthMetres == 0.0011,
+      "The mounted bending tool uses its explicit installed-source ideal vacuum and grasp clearance");
+    var pressure:Null<Float> = null, measured = vacuum.runtime.snapshot();
+    for (index in 0...measured.sensors.length) {
+      var frame = measured.sensors.get(index);
+      if (frame.sensorId == sensor && frame.values.length == 1) pressure = frame.values.get(0);
+    }
+    if (pressure == null) throw 'The robot snapshot has no vacuum frame "$sensor"';
+    check(Math.abs(pressure) < 1e-9,
+      "The physical vacuum sensor reports zero pressure without a sealed stock contact");
+    vacuum.runtime.writeDigitalOutput(channel, true);
+    vacuum.runtime.submitStop(1, false);
+    for (_ in 0...5) simulation.step();
+    check(switch vacuum.runtime.channelValue(channel) {
+      case Digital(value): value;
+      case _: false;
+    }, "A commanded stop retains the physically wired vacuum output");
+    vacuum.runtime.submitStop(2, true);
+    for (_ in 0...5) simulation.step();
+    check(switch vacuum.runtime.channelValue(channel) {
+      case Digital(value): !value;
+      case _: false;
+    }, "An emergency stop applies the vacuum tool's safe output");
+    println("Bending controller native startup and vacuum stop policies passed");
   }
 }

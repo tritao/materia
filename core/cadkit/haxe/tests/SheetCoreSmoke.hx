@@ -7,11 +7,11 @@ import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Native-free graph, exact curves and folding invariants for SM1. */
@@ -38,7 +38,7 @@ class SheetCoreSmoke {
       action();
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+        var diagnosis = error as? SheetDiagnosis;
         if (diagnosis == null) throw "unexpected error type";
         if (diagnosis.code == code) return;
       }

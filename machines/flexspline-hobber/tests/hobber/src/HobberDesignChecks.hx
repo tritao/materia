@@ -94,7 +94,7 @@ class HobberDesignChecks {
       for (m in members) if ((m.component is HobberMadePart)) {
         count++;
         if (["A-yoke", "Y-saddle", "X-bridge",
-          "Z-saddle"].indexOf((cast m.component:HobberMadePart).designId) >= 0)
+          "Z-saddle"].indexOf(m.component.designId) >= 0)
           throw "retired overhead saddle installed";
       }
       for (contact in machine.mountContacts) {

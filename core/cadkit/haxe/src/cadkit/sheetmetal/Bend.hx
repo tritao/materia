@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** A permanent connection between two nominal straight wall seams, with angle in radians. */

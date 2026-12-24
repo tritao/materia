@@ -31,7 +31,7 @@ class GearedArmJoint extends ArmJoint {
       {diameter: pocketDiameter, length: pocketLength});
     this.pocketDiameter = pocketDiameter;
     this.pocketLength = pocketLength;
-    if ((cast GearedArmJoint:Class<GearedArmJoint>).isExactInstance(this))
+    if (isExactly(GearedArmJoint))
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
@@ -62,8 +62,7 @@ class GearedArmJoint extends ArmJoint {
       v.token("servo") == "none" ? null : ServoMotor.model(v.token("servo"),
       ServoMotor.basisFromToken(v.token("servoBasis"))));
   }
-  override public function componentType():Null<ComponentType> return (cast GearedArmJoint:Class<GearedArmJoint>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(GearedArmJoint) ? recipeType() : null;
   override public function values():ComponentValues return super.values().setNumber("pocketDiameter",
     pocketDiameter).setNumber("pocketLength",
     pocketLength);

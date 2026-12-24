@@ -1,6 +1,5 @@
 import cadkit.ConvexHullVertices;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
@@ -17,6 +16,7 @@ import machinekit.process.pressbrake.PressBendFollowTarget;
 import machinekit.robotics.EndEffector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.collision.CollisionClearance;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -80,9 +80,8 @@ class BendingToolGripCheck implements GripCheck {
     var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
     for (sample in 0...(clampOnly ? 1 : stroke.length)) {
       var remaining = false;
-      for (candidate in result) switch candidate {
-        case GripAccepted(_): remaining = true;
-        case GripRejected(_, _):
+      for (candidate in result) if (candidate is GripAccepted(_)) {
+        remaining = true;
       }
       if (!remaining) break;
       var pose = stroke[sample], travel = station.ramTravel(pose.depth);
@@ -103,23 +102,21 @@ class BendingToolGripCheck implements GripCheck {
           1);
       var stockObjects = addFixtures(world, labels, PressCollisionGeometry.sheet(sheet, pose), 2);
       BendingStockClearance.apply(world, stockObjects, cupObjects);
-      for (i in 0...grips.length) switch result[i] {
-        case GripRejected(_, _):
-        case GripAccepted(grip):
-          var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
-          world.setBodyPose(carrier, target);
-          var hit = world.violation(margins);
-          if (hit != null) {
-            var a = labels.get(hit.a), b = labels.get(hit.b);
-            if (a == null || b == null) throw "Tool grip check lost collision object ownership";
-            result[i] = GripRejected(grip,
-              new SheetDiagnosis("press.tool-grip-clearance",
-              '$a/$b at sample $sample: ${hit.distance} m, required ${hit.required} m', [
-                "wall:" + grip.wall,
-                a + "/" + b,
-                'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}'
-              ]));
-          }
+      for (i in 0...grips.length) if (result[i] is GripAccepted(grip)) {
+        var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
+        world.setBodyPose(carrier, target);
+        var hit = world.violation(margins);
+        if (hit != null) {
+          var a = labels.get(hit.a), b = labels.get(hit.b);
+          if (a == null || b == null) throw "Tool grip check lost collision object ownership";
+          result[i] = GripRejected(grip,
+            new SheetDiagnosis("press.tool-grip-clearance",
+            '$a/$b at sample $sample: ${hit.distance} m, required ${hit.required} m', [
+              "wall:" + grip.wall,
+              a + "/" + b,
+              'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}'
+            ]));
+        }
       }
     }
     return result;

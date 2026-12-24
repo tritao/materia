@@ -8,10 +8,10 @@
 #![no_main]
 
 use embassy_executor::Spawner;
+use embassy_futures::select::{select, Either};
 use embassy_stm32::peripherals::FDCAN1;
 use embassy_stm32::wdg::IndependentWatchdog;
 use embassy_stm32::{bind_interrupts, can, Config};
-use embassy_futures::select::{select, Either};
 use embedded_can::Id;
 use operator_link::STATE_ID;
 use panic_halt as _;

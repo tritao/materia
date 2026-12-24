@@ -4,6 +4,7 @@ import NativeKitSim;
 import RobotKitRuntime;
 import RobotKitSimKit;
 import collisionkit.CollisionGeometry;
+import robotkit.core.HexDigits;
 import robotkit.model.CollisionShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
@@ -24,10 +25,13 @@ class SimulationRobotDescBuilder {
    * Reuse one zero-initialized scratch struct under `descMutex`, resetting every
    * count/header field and clearing any array slots dirtied by the prior call.
    */
+  @:processWide("guards the shared scratch description")
   static final descMutex = new Mutex();
   static final descScratch = new rk_simulation_robot_desc();
   static final zeroPose = createZeroPose();
+  @:processWide("what the last call left in the scratch description, under descMutex")
   static var prevVirtualDevice:Bool = false;
+  @:processWide("what the last call left in the scratch description, under descMutex")
   static var prevCollisionBoxLinks:Int = 0;
 
   static function createZeroPose():rk_simulation_pose {
@@ -169,7 +173,7 @@ class SimulationRobotDescBuilder {
       virtualDevice:VirtualDeviceOptions):Void {
     if (blueprint.jointCount > 64 || virtualDevice.actuators.length > 64
       || virtualDevice.controller.length != 32
-      || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(virtualDevice.controller)
+      || !HexDigits.matches(virtualDevice.controller, 32)
       || (virtualDevice.stepsPerUnit.length != 0 && virtualDevice.stepsPerUnit.length
       != blueprint.jointCount)) throw "Simulation virtual device configuration is invalid";
     if (virtualDevice.peripheralParameters.length > 64) throw "Too many virtual peripheral parameters";
@@ -458,9 +462,10 @@ class SimulationRobotDescBuilder {
         case Box(x, y, z):
           var points = [for (i in 0...8) for (a in 0...3)((i & (1
             << a)) == 0 ? -1 : 1) * (a == 0 ? x : a == 1 ? y : z)];
-          var convex = new CollisionShape(Convex(points), shape.position, shape.rotation);
-          convex.surface = shape.surface;
-          convex.contact = shape.contact;
+          var convex = new CollisionShape(Convex(points), shape.position, shape.rotation) {
+            surface = shape.surface,
+            contact = shape.contact
+          };
           convex;
         case _:
           shape;

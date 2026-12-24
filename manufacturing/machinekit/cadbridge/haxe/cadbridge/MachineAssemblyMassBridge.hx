@@ -16,15 +16,15 @@ class MachineAssemblyMassBridge {
   static function complete(assembly:MachineAssembly,
       state:Null<AssemblyState>, needInertia:Bool):MachineAssemblyMassProperties {
     if (assembly == null) throw "Machine assembly is required";
-    var mounted = (assembly is EndEffector);
-    var properties = mounted
-      ? (cast assembly:EndEffector).massPropertiesAtMount(state) : assembly.massProperties(state);
+    var mounted = assembly as? EndEffector;
+    var properties = mounted != null
+      ? mounted.massPropertiesAtMount(state) : assembly.massProperties(state);
     if (properties.unaccounted.length
       != 0) throw 'Machine assembly has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
     if (!Math.isFinite(properties.mass) || properties.mass <= 0) throw "Machine assembly requires positive mass";
     if (needInertia && properties.inertia
       == null) throw 'Machine assembly has missing inertia: ${properties.unaccountedInertia.join(", ")}';
-    if (mounted) {
+    if (mounted != null) {
       var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
         properties.centreOfMass.y,
         properties.centreOfMass.z);

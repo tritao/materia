@@ -1,9 +1,8 @@
 package machinekit.structural;
 
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 
 /** Rectangular (or, with `width == height`, square) hollow structural tube, extruded along
@@ -34,12 +33,7 @@ class RectTube implements FrameAssembly.RecordedProfile {
     return b.label(b.cutAll(outer, [b.boxBetween(-w, w, -h, h, -0.1, length + 0.1)], ["Bore"]), "Hollow tube");
   }
 
-  public function geometry(length:Float):Part {
-    if (!(length > 0)) throw "Rect tube needs a positive length";
-    var outer = Solids.named(Part.prism(rectangle(width, height), 0, length), "outer");
-    var inner = Solids.named(Part.prism(rectangle(width - 2 * wall, height - 2 * wall), -0.1, length + 0.1), "bore");
-    return Solids.cut(outer, [inner]);
-  }
+  public function geometry(length:Float):Part return PartRecordings.evaluate(b -> record(b, length));
 
   /** A closed thin-walled tube (Bredt): 4 Am² t / pm over the wall's mid-line. */
   public function torsionConstant():Float {
@@ -55,11 +49,4 @@ class RectTube implements FrameAssembly.RecordedProfile {
     minY: -height / 2,
     maxY: height / 2
   };
-
-  static function rectangle(width:Float, height:Float):Array<Vector> return [
-    new Vector(-width / 2, -height / 2),
-    new Vector(width / 2, -height / 2),
-    new Vector(width / 2, height / 2),
-    new Vector(-width / 2, height / 2)
-  ];
 }

@@ -3,12 +3,13 @@ package motionkit.robot;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.manipulation.ClearanceWorld;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Certifies each quadratic servo chunk with joint interval bounds and
  * per-body displacement inflation and a synchronized abort braking reserve;
  * uncertain intervals are subdivided. */
 class ServoChunkClearance {
-  public static function check(world:ClearanceWorld, submission:ExecutionPlanSubmission, indices:Array<Int>,
+  public static function check(world:ClearanceWorld, submission:ExecutionPlanSubmission, indices:ReadonlyArray<Int>,
       periodSeconds:Float, contact:Bool = false, ?brakingAcceleration:Array<Float>,
       ?contactAt:(Array<Float>, Float) -> Bool):Void {
     if (!(periodSeconds > 0.0) || !Math.isFinite(periodSeconds))
@@ -30,7 +31,7 @@ class ServoChunkClearance {
       for (i in 0...speeds.length) {
         var acceleration = brakingAcceleration == null
           ? world.group().group.limitsOf(i).maxAcceleration : brakingAcceleration[i];
-        if (acceleration == null || !(acceleration > 0.0) || !Math.isFinite(cast(acceleration, Float)))
+        if (acceleration == null || !(acceleration > 0.0) || !Math.isFinite(acceleration))
           throw "Servo clearance needs positive braking acceleration limits";
         stopDuration = Math.max(stopDuration, speeds[i] / acceleration);
       }

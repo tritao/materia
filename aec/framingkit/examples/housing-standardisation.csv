@@ -1,0 +1,3 @@
+review_family,target_family,profile,role,affected,target_copies,from_mm,to_mm,change_mm,max_station_shift_mm,stock_change_kg,status
+F16,F5,"Eave seat","eave-seat",4,36,40,40,0,10,0,DESIGN_REVIEW
+F102,F101,"FERMAC-LSF04","stud",1,1,3775.770294,3762.870294,-12.9,12.9,-0.040405,DESIGN_REVIEW

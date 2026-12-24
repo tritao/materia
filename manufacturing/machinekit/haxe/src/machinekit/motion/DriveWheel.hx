@@ -20,7 +20,9 @@ class DriveWheel extends MachineComponent {
   public final boreDiameter:Float;
   public final hubDiameter:Float;
   public final hubLength:Float;
-  public var radius(get, never):Float;
+  public var radius:Float {
+    get return diameter / 2;
+  }
 
   /** Depth of the dish in the outer face, and the tread ring it leaves round it. */
   static inline var DISH_DEPTH:Float = 3;
@@ -42,13 +44,11 @@ class DriveWheel extends MachineComponent {
     this.boreDiameter = boreDiameter;
     this.hubDiameter = hubDiameter;
     this.hubLength = hubLength;
-    if ((cast DriveWheel:Class<DriveWheel>).isExactInstance(this))
+    if (isExactly(DriveWheel))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
-
-  function get_radius():Float return diameter / 2;
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
@@ -70,8 +70,7 @@ class DriveWheel extends MachineComponent {
       .requiringInputs(["diameter", "width", "boreDiameter", "hubDiameter", "hubLength", "material"]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast DriveWheel:Class<DriveWheel>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(DriveWheel) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
     diameter).setNumber("width",

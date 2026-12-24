@@ -21,6 +21,7 @@ import motionkit.trajectory.ValidationLimits;
 import robotkit.model.JointCoupling;
 import spatialkit.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Lowers an authored program to validated, exact-stop plans. */
 @:allow(motionkit.robot.ProgramJointMoves)
@@ -325,12 +326,12 @@ class ProgramCompiler {
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
-    if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast(solver, RuledKinematics));
-    if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast(solver, AxisKinematics));
+    if (solver is RuledKinematics) return new RuledJointPathPlanner(solver);
+    if (solver is AxisKinematics) return new AxisJointPathPlanner(solver);
     if ((solver is EaikKinematics))
-      return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
-    if ((solver is ManipulatorKinematics)) {
-      var adapter = cast(solver, ManipulatorKinematics);
+      return StructuredJointPathPlanner.forGroup(solver.manipulator);
+    final adapter = solver as? ManipulatorKinematics;
+    if (adapter != null) {
       // A seven-joint arm keeps its swivel resolver until the ladder has a
       // swivel coordinate. Any other group with external axes, or a six-axis
       // arm, plans its redundancy through the ladder.
@@ -486,9 +487,8 @@ class ProgramCompiler {
 
   function resetClearanceScene():Void {
     if (clearanceEvents.length == 0 || jointPathPlanner == null) return;
-    var world = jointPathPlanner.clearanceWorld();
-    if (world != null && (world is robotkit.manipulation.ClearanceScene)) {
-      var scene = cast(world, robotkit.manipulation.ClearanceScene);
+    final scene = jointPathPlanner.clearanceWorld() as? robotkit.manipulation.ClearanceScene;
+    if (scene != null) {
       scene.reset();
     }
   }
@@ -549,7 +549,7 @@ class PendingMotion {
   public var geometryMergeBudget:Null<PathMergeBudget> = null;
 
   public function new(opIndex:Int,
-      startQ:Array<Float>,
+      startQ:ReadonlyArray<Float>,
       endQ:Array<Float>,
       trajectory:Trajectory,
       events:Array<TimedEvent>,

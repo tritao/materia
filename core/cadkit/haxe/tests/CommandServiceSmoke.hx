@@ -73,7 +73,7 @@ class CommandServiceSmoke {
         exposedConnectors: [{name: "foot", occurrence: "body", connector: "foot"}]
       }]
     };
-    final assembly = new AssemblyCommandHandler(definition);
+    final assembly = new AssemblyCommandHandler(new AssemblyHistory(definition));
     final body = assembly.inspectOccurrence(AssemblyOccurrenceRequest("module/body")).unwrap();
     check((body.worldPose.z - 107).abs() < 1e-9, 'a member is in the world: ${body.worldPose}');
     _ = assembly.setMate(SetAssemblyMateRequest("seat", Lock, "base", "top", "module", "foot")).unwrap();

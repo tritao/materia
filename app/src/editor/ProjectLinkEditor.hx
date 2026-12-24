@@ -109,8 +109,8 @@ class ProjectLinkEditor implements Observable {
         field.width = LayoutAxis.grow();
         if (mode == Add) {
           rows.push(new Keyed("path",
-            new TextField(source, value -> source = value, field, "Project-relative HXD path",
-            placeholder: "Project-relative HXD path")));
+            new TextField(source, value -> source = value, field, "Project-relative HXON path",
+            placeholder: "Project-relative HXON path")));
           if (files != null) {
             final chooser:SceneFileDialogs = files;
             button("browse", "Browse…", () -> browse(chooser, project));
@@ -134,9 +134,7 @@ class ProjectLinkEditor implements Observable {
       if (message != "") rows.push(new Keyed("error", new Text(message)));
       button("cancel", "Cancel", reset);
     }
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6.0;
+    final style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
 }

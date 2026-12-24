@@ -1,9 +1,9 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType.*;
@@ -15,6 +15,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
  * radius), for meshing with a `SpurGear` of the same module and pressure angle.
@@ -41,7 +42,7 @@ class Rack extends MachineComponent {
       null,
       pinion.backlash + (rack == null ? 0 : rack.backlash));
     result.setBasis("efficiency", ValueBasis.Assumed, "rack efficiency");
-    result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
   }
 
@@ -80,32 +81,29 @@ class Rack extends MachineComponent {
     this.barHeight = resolvedBarHeight;
     this.backlash = backlash;
     this.length = length;
-    if ((cast Rack:Class<Rack>).isExactInstance(this)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if (isExactly(Rack)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(faceWidth / 2, 0, length / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(faceWidth / 2, 0, 0));
   }
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var a = moduleSize, b = 1.25 * moduleSize, p = Math.PI * moduleSize, halfThickness = p / 4;
-    var bottom = -b - barHeight;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var a = moduleSize, root = 1.25 * moduleSize, p = Math.PI * moduleSize, halfThickness = p / 4;
+    var bottom = -root - barHeight;
     function halfWidth(y:Float):Float return halfThickness - y * Math.tan(pressureAngle);
     // Square ends: the root line runs out to z=0 and z=length before the bar drops to `bottom`.
-    var points:Array<Vector> = [new Vector(bottom, 0), new Vector(-b, 0)];
+    var points:Array<Vector> = [new Vector(bottom, 0), new Vector(-root, 0)];
     for (k in 0...teethCount) {
       var center = (k + 0.5) * p;
-      points.push(new Vector(-b, center - halfWidth(-b)));
+      points.push(new Vector(-root, center - halfWidth(-root)));
       points.push(new Vector(a, center - halfWidth(a)));
       points.push(new Vector(a, center + halfWidth(a)));
-      points.push(new Vector(-b, center + halfWidth(-b)));
+      points.push(new Vector(-root, center + halfWidth(-root)));
     }
-    points.push(new Vector(-b, length));
+    points.push(new Vector(-root, length));
     points.push(new Vector(bottom, length));
-    var sketch = Sketch.polygon(points, Plane.YZ());
-    defer sketch.close();
-    var result = sketch.extrude(faceWidth);
-    return result;
+    return b.label(b.extrude(b.polygon(points, Plane.YZ()), faceWidth), "Rack");
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
@@ -136,7 +134,7 @@ class Rack extends MachineComponent {
       ["backlash"]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast Rack:Class<Rack>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Rack)
     ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",

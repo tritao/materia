@@ -36,7 +36,7 @@ The direction is sound. The layering lint passes on both revisions. No AEC sourc
 
 | Concern | Mechanical | AEC |
 | --- | --- | --- |
-| Identity | Authored ID or generated path. [Lug pair](../../../examples/lug-pair.assembly.hxd) has `c1` and `c2`. Nested leaves become `c1/…`. | Walls may derive IDs from room contact ([`WallIdentity`](../../../../aec/archkit/src/WallIdentity.hx)). Members derive theirs from role, such as `b1/d1/header`. A topology change can retire an ID. |
+| Identity | Authored ID or generated path. [Lug pair](../../../examples/lug-pair.assembly.hxon) has `c1` and `c2`. Nested leaves become `c1/…`. | Walls may derive IDs from room contact ([`WallIdentity`](../../../../aec/archkit/src/WallIdentity.hx)). Members derive theirs from role, such as `b1/d1/header`. A topology change can retire an ID. |
 | Placement | Six-value `placement`, or a pose driven by mates ([`AxisDriver`](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx)). | Calculated from rooms, walls and roof faces. Members use wall, floor or cassette coordinates. |
 | Connection | Named frames on a definition. One tree parent per part, plus closures. | A `Rivet` names two members, a grip and an axis, and drills both ([`ConnectionPattern`](../../../../aec/framingkit/src/ConnectionPattern.hx)). |
 | Configuration | Type and occurrence overrides, plus saved joint state. | Opening types and rules. One Studio window gives different geometry in walls of different depth. No joint state. |

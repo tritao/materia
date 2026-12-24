@@ -1,0 +1,183 @@
+// Parametric swivel-bracket assembly authored in HXON.
+// Demonstrates shared CAD units, cross-block formulas, groups, mates,
+// kinematic joints, couplings, saved configuration state, and 2-segment paths.
+assembly "Bracket Assembly" #a001 {
+  version = 13
+  length_unit = "mm"
+  description = "Parametric base-and-arm swivel bracket assembly"
+  author = "Materia"
+
+  // Shared driving parameters
+  param "Rail Span" #0101 {
+    value = 120mm // primary carriage travel
+    description = "Prismatic slide span along +X"
+  }
+  param "Arm Swing" #0102 {
+    value = 90deg // symmetric swivel half-range
+  }
+  param "Plate Thickness" #0103 {
+    value = 12mm
+  }
+
+  // Reusable component definitions with local connector frames
+  component "Base Plate" #0201 {
+    id = "base_plate"
+    part_source = "mounting-plate.part.hxon"
+    material = "aluminium"
+
+    connector "Base Rail Origin" #0301 {
+      name = "rail_origin"
+      x = 0mm
+      y = 0mm
+      z = param.plate_thickness.value
+    }
+    connector "Base Aux Mount" #0302 {
+      name = "aux_mount"
+      x = param.rail_span.value
+      y = 0mm
+      z = param.plate_thickness.value
+    }
+  }
+
+  component "Linear Carriage" #0202 {
+    id = "carriage"
+    material = "mild-steel"
+
+    connector "Carriage Rail Seat" #0303 {
+      name = "rail_seat"
+      x = 0mm
+      y = 0mm
+      z = 0mm
+    }
+    connector "Carriage Pivot Boss" #0304 {
+      name = "pivot_boss"
+      x = 0mm
+      y = 0mm
+      z = 25mm
+    }
+  }
+
+  component "Swivel Arm" #0203 {
+    id = "swivel_arm"
+    material = "aluminium"
+
+    connector "Arm Pivot Bore" #0305 {
+      name = "pivot_bore"
+      x = 0mm
+      y = 0mm
+      z = 0mm
+    }
+    connector "Arm Tip Flange" #0306 {
+      name = "tip_flange"
+      x = 80mm
+      y = 0mm
+      z = 0mm
+      rz = 90deg
+    }
+  }
+
+  component "Sensor Bracket" #0204 {
+    id = "sensor_bracket"
+    material = "aluminium"
+
+    connector "Sensor Mount" #0307 {
+      name = "mount"
+      x = 0mm
+      y = 0mm
+      z = 0mm
+    }
+  }
+
+  // Organized occurrence groups (supports lossless StructureTransaction.Move reparenting)
+  group "Frame" #0401 {
+    path = "frame"
+
+    occurrence "Base" #0501 {
+      id = "base"
+      component = "base_plate"
+      grounded = true
+    }
+
+    occurrence "Aux Sensor" #0504 {
+      id = "aux_sensor"
+      component = "sensor_bracket"
+      x = param.rail_span.value
+      z = param.plate_thickness.value
+    }
+  }
+
+  group "Motion Stage" #0402 {
+    path = "motion"
+
+    occurrence "Carriage" #0502 {
+      id = "carriage"
+      component = "carriage"
+      z = param.plate_thickness.value
+    }
+
+    occurrence "Arm" #0503 {
+      id = "arm"
+      component = "swivel_arm"
+      z = param.plate_thickness.value + 25mm
+    }
+  }
+
+  // Placement mate anchoring the sensor bracket onto the base aux mount
+  mate "Sensor Seat" #0601 {
+    id = "sensor_seat"
+    kind = "planar"
+    first = "base"
+    first_connector = "aux_mount"
+    second = "aux_sensor"
+    second_connector = "mount"
+    axis = [0, 0, 1]
+    offset = 0mm
+  }
+
+  // Kinematic tree joints driven by shared parameters
+  joint "Slide X" #0701 {
+    id = "slide_x"
+    type = "prismatic"
+    role = "tree"
+    parent = "base"
+    parent_connector = "rail_origin"
+    child = "carriage"
+    child_connector = "rail_seat"
+    axis = [1, 0, 0]
+    default_value = param.rail_span.value / 2
+    lower = 0mm
+    upper = param.rail_span.value
+    velocity = 0.25m_s
+    effort = 180N
+    driven = true
+  }
+
+  joint "Arm Pivot" #0702 {
+    id = "arm_pivot"
+    type = "revolute"
+    role = "tree"
+    parent = "carriage"
+    parent_connector = "pivot_boss"
+    child = "arm"
+    child_connector = "pivot_bore"
+    axis = [0, 0, 1]
+    default_value = 0deg
+    lower = -param.arm_swing.value
+    upper = param.arm_swing.value
+    velocity = 180deg_s
+    effort = 12Nm
+    driven = true
+  }
+
+  // Saved initial configuration state
+  state "Commissioned Home" #0801 {
+    joint_coordinate "Slide Home" #0901 {
+      joint = "slide_x"
+      value = param.rail_span.value / 4
+    }
+    joint_coordinate "Arm Home" #0902 {
+      joint = "arm_pivot"
+      value = 30deg
+    }
+  }
+}

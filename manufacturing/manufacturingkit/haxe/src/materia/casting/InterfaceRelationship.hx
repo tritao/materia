@@ -177,10 +177,8 @@ class InterfaceRelationships {
       var instrument = CastingInput.CastingInputs.text(instrumentRaw == null ? std.json.JsonValue.Null : instrumentRaw);
       var uncertainty = CastingInput.CastingInputs.number(uncertaintyRaw == null
         ? std.json.JsonValue.Null : uncertaintyRaw);
-      switch uncertainty {
-        case Known(value):
-          if (value <= 0) throw "Measurement uncertainty must be positive: " + id;
-        case Unresolved(_):
+      if (uncertainty is Known(value)) {
+        if (value <= 0) throw "Measurement uncertainty must be positive: " + id;
       }
       result.push({
         id: id,

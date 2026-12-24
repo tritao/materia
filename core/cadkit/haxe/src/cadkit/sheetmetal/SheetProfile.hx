@@ -4,6 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.ProfileRegion;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;
 

@@ -21,9 +21,12 @@ class Parallel {
   /** More threads than this do not pay for the build steps there are (two foundations, a handful of trials). */
   static inline final MAX_THREADS = 8;
 
+  @:processWide("guards threadCount and helpers")
   static final threadLock = new Mutex();
+  @:processWide("the thread cap of the process, under threadLock")
   static var threadCount = 0;
   /** Helper threads running now, across all steps. */
+  @:processWide("the helper threads running in the process, under threadLock")
   static var helpers = 0;
 
   /** The workers a step may use (1: serial). */
@@ -66,7 +69,9 @@ class Parallel {
   }
 
   /** Native work that must not run on two threads at once, one call at a time process-wide. */
-  static final serialLock = new Mutex();
+  @:processWide("one caller at a time in native code that keeps process-wide state")
+  static final serialLock =
+    new Mutex();
 
   /**
    * `work` run while no other thread runs serialized work: OCCT's STEP translator keeps process-wide state (its static
@@ -81,21 +86,12 @@ class Parallel {
 
   /** Every task's result, in task order. */
   public static function all<T>(tasks:Array<() -> T>):Array<T> {
-    var results:Array<Null<T>> = [], errors:Array<Null<Exception>> = [], failed:Array<Bool> = [];
-    for (_ in tasks) {
-      results.push(null);
-      errors.push(null);
-      failed.push(false);
-    }
     #if wasm
-    for (index in 0...tasks.length) results[index] = tasks[index]();
-    return cast results;
+    return [for (task in tasks) task()];
     #else
     var extra = claim(tasks.length - 1);
-    if (extra == 0) {
-      for (index in 0...tasks.length) results[index] = tasks[index]();
-      return (cast results:Array<T>);
-    }
+    if (extra == 0) return [for (task in tasks) task()];
+    var outcomes:Array<Null<Result<T, Exception>>> = [for (_ in tasks) null];
     var queue = new Mutex(), next = 0, finished = new Semaphore();
     function work():Void {
       while (true) {
@@ -103,10 +99,7 @@ class Parallel {
         var index = next++;
         queue.release();
         if (index >= tasks.length) break;
-        try results[index] = tasks[index]() catch (error:Exception) {
-          errors[index] = error;
-          failed[index] = true;
-        }
+        outcomes[index] = try Ok(tasks[index]()) catch (error:Exception) Err(error);
       }
     }
     for (_ in 0...extra) Thread.spawn("Parallel", () -> {
@@ -119,11 +112,11 @@ class Parallel {
     // The calling thread takes tasks too, so the step finishes even when every other thread is busy.
     work();
     for (_ in 0...extra) finished.acquire();
-    for (index in 0...tasks.length) if (failed[index]) {
-      var err = errors[index];
-      if (err != null) throw err;
-    }
-    return (cast results:Array<T>);
+    return [for (outcome in outcomes) switch outcome {
+      case Ok(value): value;
+      case Err(error): throw error;
+      case null: throw new Exception("A parallel task never finished");
+    }];
     #end
   }
 

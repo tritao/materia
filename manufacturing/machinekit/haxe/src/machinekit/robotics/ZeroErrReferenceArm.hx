@@ -9,6 +9,8 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -63,7 +65,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
 
   public function new(layoutPath:String, vendorDirectory:String) {
     super();
-    layout = decode(std.fs.Files.readText(layoutPath).unwrap());
+    layout = decode(FileAccess.readText(layoutPath));
     if (layout.schema != 1) throw "Unsupported ZeroErr reference layout";
     try {
       for (asset in layout.assets) {
@@ -81,7 +83,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       {
         var records =
-          requireArray(std.json.Json.parse(std.fs.Files.readText(preparedPath).unwrap()).unwrap(),
+          requireArray(JsonText.parse(FileAccess.readText(preparedPath), preparedPath),
           "Expected repairs array");
         for (raw in records) {
           var r = requireObject(raw, "Expected repair record object");
@@ -113,7 +115,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       var derivedPath = vendorDirectory + "/derived-links.json";
       if (std.fs.Files.metadata(derivedPath).isOk()) {
         var records =
-          requireArray(std.json.Json.parse(std.fs.Files.readText(derivedPath).unwrap()).unwrap(),
+          requireArray(JsonText.parse(FileAccess.readText(derivedPath), derivedPath),
           "Expected derived links array");
         for (raw in records) {
           var record = requireObject(raw, "Expected derived link object");
@@ -206,7 +208,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   }
 
   static function fileDigest(path:String):String {
-    var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+    var digest = std.crypto.Sha256.digest(FileAccess.read(path)), hex = new StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
@@ -242,7 +244,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   }
 
   static function decode(text:String):ZeroErrLayout {
-    var value = requireObject(Json.parse(text).unwrap(), "Expected ZeroErr layout object");
+    var value = requireObject(JsonText.parse(text, "ZeroErr layout"), "Expected ZeroErr layout object");
     var assets:Array<ZeroErrAsset> = [];
     var rawAssets = value.array("assets");
     if (rawAssets == null) throw "Expected ZeroErr assets array";

@@ -4,7 +4,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function reinforcedDoorAndWindowMaintainClearanceAndConnections():Void {
-  final plan = Plan.load(Embed.text("../../examples/reinforced.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/reinforced.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final run = frame.walls[0];
   final audit = new ConnectionAudit(frame);
@@ -42,7 +42,7 @@ import std.test.Expect;
 }
 
 @:test function openingOptionIsLocalAndReversible():Void {
-  final source = Embed.text("../../examples/reinforced.hxd");
+  final source = Embed.text("../../examples/reinforced.hxon");
   final plan = Plan.load(source).unwrap();
   final standard = archkit.Authoring.openingOption(plan, "b1", "steelReinforced", Boolean(false)).unwrap();
   final frame = new ResolvedFraming(standard.building);

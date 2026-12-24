@@ -1,7 +1,7 @@
 version = 1
 entry = "MachineKitSmoke"
-sources = ["../examples/robot-screwdriver/ScrewdrivingCell.hx", "../examples/picking-station/src/pickingstation/OperatorBench.hx", "../examples/picking-station/src/pickingstation/PickingStation.hx", "../examples/foam-cutter/FoamCutter.hx", "../examples/reference-arms/FixtureExport.hx", "../examples/sheet-router/SheetRouter.hx", "../examples/sheet-router/SheetRouterAtcCover.hx", "../examples/sheet-router/SheetValveServiceStand.hx", "src/AssemblyIntegrityTests.hx", "src/AxisBuilderChecks.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
-sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations", "${workspace}/core/projectkit/tests/src", "${workspace}/machines/flexspline-hobber/tests/hobbing/src", "${workspace}/machines/flexspline-hobber/tests/hobber/src", "../examples/box-mold", "../examples/sheet-router", "../examples", "../examples/foam-cutter", "../examples/robot-screwdriver"]
+sources = ["src/AssemblyIntegrityTests.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
+sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations"]
 outputDir = "build"
 
 [package]
@@ -17,26 +17,33 @@ collisionkit-native = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
+machinekit-box-mold-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-corexy-printer-example = { workspace = true }
+machinekit-foam-cutter-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-gantry-welder-example = { workspace = true }
 machinekit-linear-stage-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-motion = { workspace = true }
+machinekit-motor-shaft-example = { workspace = true }
 machinekit-overhead-arm-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-screwdriver = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
+machinekit-sheet-router-example = { workspace = true }
+machinekit-testing = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

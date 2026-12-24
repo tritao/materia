@@ -1,9 +1,0 @@
-assembly "Lug rows" {
-  version = 1
-
-  // Both rows are the whole of lug-pair.assembly.hxd, project document #c1.
-  linkedAssembly "Front row" #e1 { document = "c1" }
-  linkedAssembly "Back row" #e2 { document = "c1" }
-  placement #d1 { member = "e1" y = -40mm }
-  placement #d2 { member = "e2" y = 40mm yaw = 180deg }
-}

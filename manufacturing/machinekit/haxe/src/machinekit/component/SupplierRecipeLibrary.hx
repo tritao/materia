@@ -1,5 +1,6 @@
 package machinekit.component;
 
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 
@@ -12,7 +13,7 @@ class SupplierRecipeLibrary {
 
   public function new(text:String, registry:ComponentRegistry) {
     this.registry = registry;
-    var data = Json.parse(text).unwrap().asObject();
+    var data = JsonText.parse(text, "supplier recipe library").asObject();
     if (data == null || data.int("schema_version") != 1) throw "Unsupported supplier recipe library";
     var recipes = data.array("recipes");
     if (recipes == null) throw "Unsupported supplier recipe library";

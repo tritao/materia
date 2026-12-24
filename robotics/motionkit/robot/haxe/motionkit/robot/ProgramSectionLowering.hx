@@ -88,25 +88,23 @@ class ProgramSectionLowering {
     var blended:Null<PosePath> = null;
     var blendTolerance = 0.0;
     var blendNextPose:Null<Transform3> = null;
-    switch blend {
-      case ToleranceBlend(metres):
-        blendTolerance = metres;
-        if (index + 1 < c.program.ops.length) switch c.program.ops[index + 1] {
-          case MoveL(nextPose, nextFrame, nextFeed, ExactStop, nextFreedom):
-            if (nextFrame == compiler.frameId && ToolFreedom.isFull(freedom) && ToolFreedom.isFull(nextFreedom)) {
-              blended = ProgramPathLowering.blendLinear(compiler,
-                compiler.solver.forward(q),
-                pose,
-                nextPose,
-                metres,
-                feed,
-                nextFeed);
-              blendNextPose = nextPose;
-            }
-          case _:
+    // Program validation admits a fly-by only between planned joint moves.
+    if (blend is ToleranceBlend(metres)) {
+      blendTolerance = metres;
+      if (index + 1 < c.program.ops.length) {
+        if (c.program.ops[index + 1] is MoveL(nextPose, nextFrame, nextFeed, ExactStop, nextFreedom)) {
+          if (nextFrame == compiler.frameId && ToolFreedom.isFull(freedom) && ToolFreedom.isFull(nextFreedom)) {
+            blended = ProgramPathLowering.blendLinear(compiler,
+              compiler.solver.forward(q),
+              pose,
+              nextPose,
+              metres,
+              feed,
+              nextFeed);
+            blendNextPose = nextPose;
+          }
         }
-      // Program validation admits a fly-by only between planned joint moves.
-      case ExactStop, FlyBy:
+      }
     }
     var pending:PendingMotion;
     var nextPose = blendNextPose;
@@ -268,8 +266,8 @@ class ProgramSectionLowering {
       }
     }
     try {
-      if (k == 0 && c.sections.length > 1 && (compiler.jointPathPlanner is StructuredJointPathPlanner)) {
-        var structured = cast(compiler.jointPathPlanner, StructuredJointPathPlanner);
+      final structured = compiler.jointPathPlanner as? StructuredJointPathPlanner;
+      if (k == 0 && c.sections.length > 1 && structured != null) {
         var distances:Array<Float> = [],
           poses:Array<Transform3> = [],
           freedoms:Array<motionkit.path.OrientationPolicy> = [],
@@ -430,8 +428,8 @@ class ProgramSectionLowering {
         // A custom factory may depend on the individual chunk, so keep calling it there.
         var currentTiming = compiler.timing;
         var mergeProof = currentTiming != null && compiler.mergeSegmentsSeconds > 0
-          && compiler.mergeBudgetForMotion == null && (compiler.solver is AxisKinematics)
-          ? new PathMergeBudget(cast(compiler.solver, AxisKinematics),
+          && compiler.mergeBudgetForMotion == null && PathMergeBudget.supports(compiler.solver)
+          ? new PathMergeBudget(compiler.solver,
           currentTiming,
           section.path,
           prepared.jointPath,

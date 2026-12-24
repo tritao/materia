@@ -12,14 +12,14 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MountingHoles;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.component.ToolSpec;
 import machinekit.motion.ErobActuatorData as D;
 import machinekit.motion.ErobActuatorData.ErobInput;
 import machinekit.motion.PrecisionErrors;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
@@ -157,8 +157,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   // Ratings ------------------------------------------------------------------------------------------------
 
-  public var ratioRow(get, never):D.ErobRatioRow;
-  function get_ratioRow():D.ErobRatioRow return row;
+  public var ratioRow:D.ErobRatioRow {
+    get return row;
+  }
   /** Output speed at rated torque on the 48 V bus, rad/s. */
   public function ratedSpeed():Float return row.speedRpm * 2 * Math.PI / 60;
   /** Output rotor inertia seen at the output flange: the motor rotor through the ratio squared, kg m2. */
@@ -421,8 +422,8 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   public function mountingCutout(pocketDepth:Float = 8, runningGap:Float = 1, pilotClearance:Float = 0.4,
       depth:Float = 0, ?outputClearance:Float):Part
-    return Solids.union([for (c in cutoutCylinders(pocketDepth, runningGap, pilotClearance, depth, outputClearance))
-      Solids.named(Part.cylinderSpan(c.radius, c.z0, c.z1, c.x, c.y), c.name)]);
+    return PartRecordings.evaluate(b -> b.unionAll(recordMountingCutout(b, AssemblyFrames.identity(), pocketDepth,
+      runningGap, pilotClearance, depth, outputClearance)));
 
   /** The same cylinders recorded in a host's recording, the actuator at `pose` in the host's frame; labelled by name. */
   public function recordMountingCutout(b:cadkit.parametric.recording.DocumentBuilder, pose:AssemblyFrame,

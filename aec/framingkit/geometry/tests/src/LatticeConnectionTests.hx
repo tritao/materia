@@ -8,7 +8,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function latticeBoresRemoveOneGaugeAndFitRivets():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/eaves.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/eaves.hxon")).unwrap().building);
   final unit = frame.cassettes[0];
   for (name in ["lattice/start/brace/1", "lattice/start/brace/2", "transverse-strap/start"]) {
     final entry = unit.schedule.find(e -> e.member.component.id == name) ?? throw new Exception(name);
@@ -36,7 +36,7 @@ import std.test.Expect;
 }
 
 @:test function transverseStrapClearsProjectingTip():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/eaves.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/eaves.hxon")).unwrap().building);
   final unit = frame.cassettes[0];
   final strap = unit.schedule.find(e -> e.member.component.id == "transverse-strap/start")
     ?? throw new Exception("No strap");

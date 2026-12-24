@@ -9,7 +9,7 @@ import framingkit.WallSheathing.SheathingPiece;
 /** Sweep between framing edges, subtracting occupied intervals in each vertical strip. */
 class WallInfill {
   public static function append(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
-      members:Array<CutMember>, ?head:SteelRoofHead):Void {
+      members:Array<CutMember>, joints:Array<Float>, ?head:SteelRoofHead):Void {
     final edges:Array<Float> = [0, wall.span()];
     final cuts:Array<{left:Float, right:Float, low:Float, high:Float}> = [];
     function block(left:Float, right:Float, low:Float, high:Float):Void {
@@ -18,16 +18,24 @@ class WallInfill {
       edges.push(Math.min(wall.span(), right));
       cuts.push({left: left, right: right, low: low, high: high});
     }
+    if (!wall.independent()) for (p in out) if (p.face == "wrap-face") {
+      final c = p.component;
+      if (c.along + c.width <= wall.assembly.exteriorFinish) block(0, c.along + c.width, 0, height);
+      else block(c.along, wall.span(), 0, height);
+    }
     for (m in members) {
       final c = m.component;
       if (m.role == "top-track" && head != null) continue;
       block(c.along, c.along + c.width, c.base, c.base + c.height);
     }
     final liner = wall.assembly.openingLiner?.thickness ?? 0;
-    for (o in wall.openings) {
+    for (opening in wall.openings) {
+      final o = opening.framingCut();
       final start = o.along - wall.startTrim;
       block(start - liner, start + o.width + liner, o.cutBase() - liner, o.sill + o.height + liner);
     }
+    for (x in joints) for (stop in [x - layer.jointSetback, x + layer.jointSetback])
+      if (stop > 0 && stop < wall.span()) edges.push(stop);
     edges.sort((a, b) -> std.Comparison.compare(a, b));
     cuts.sort((a, b) -> std.Comparison.compare(a.low, b.low));
     final flange = SteelFraming.track(wall).flange;
@@ -42,10 +50,12 @@ class WallInfill {
           final width = Math.min(600, end - left);
           var z = bottom;
           while (z < top - 0.000001) {
-            final h = Math.min(2400, top - z);
+            var h = Math.min(2400, top - z);
+            for (stop in [layer.workshopBase, layer.workshopTop]) if (stop > z) h = Math.min(h, stop - z);
             final c = new WallComponent('sheathing/${layer.id}/${index++}', layer.material, left, z, width, h,
               layer.thickness);
-            final piece = new SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer);
+            final piece = new SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer,
+              closing: layer.waits(joints, left + width / 2, z + h / 2));
             final roof = head;
             if (roof == null) out.push(piece);
             else WallSheathing.clip(out, piece, roof, flange);

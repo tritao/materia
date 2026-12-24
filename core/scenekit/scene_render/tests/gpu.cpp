@@ -2,8 +2,10 @@
 #include "nativekit.h"
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
+#include "render_thread.h"
 
 #include "scene_internal.hpp"
+#include "surface_lod.hpp"
 
 #include <array>
 #include <cassert>
@@ -117,7 +119,22 @@ void surface_lod_regression(nkgpu_renderer renderer) {
         mesh.bounds.maximum[2] = 0.128f;
         scene->publish();
         nkscene::refresh(plan,scene->snapshot(),view);
-        capture(); // Small curved surface permits LOD at this target size.
+        // Geometry that keeps changing is not simplified, and is once it has stayed as it is for a while. The small
+        // curved surface permits LOD at this target size.
+        nkgpu_renderer_stats changing{}, settled{};
+        changing.struct_size = settled.struct_size = sizeof(changing);
+        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames * 2; ++frame) {
+            mesh.edit_payload().vertices.front().position[2] = 0.128f - 0.0001f * float(frame % 2);
+            scene->publish();
+            nkscene::refresh(plan,scene->snapshot(),view);
+            capture();
+            if (frame == 0) assert(nkgpu_renderer_get_stats(renderer,&changing) == NKGPU_OK);
+        }
+        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
+        assert(changing.buffers_live == settled.buffers_live);
+        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames; ++frame) capture();
+        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
+        assert(settled.buffers_live > changing.buffers_live);
         view.camera.enabled = true;
         view.camera.view_projection[0] = view.camera.view_projection[5] = 1000000;
         nkscene::refresh(plan,scene->snapshot(),view);
@@ -1155,6 +1172,14 @@ void geometry_replacement_regression(nkgpu_renderer renderer) {
     view.camera_view_pose_enabled=1;view.camera_world_position[2]=2;view.camera_view_direction[2]=1;
     view.studio_lighting_enabled=1;view.studio_light_directions[2]=1;view.studio_light_directions[3]=1;
     view.studio_light_colors[0]=view.studio_light_colors[1]=view.studio_light_colors[2]=1;
+    const auto live_resources=[&]{
+        nkgpu_renderer_stats stats{};
+        stats.struct_size=sizeof(stats);
+        assert(nkgpu_renderer_get_stats(renderer,&stats)==NKGPU_OK);
+        return std::array<std::uint64_t,5>{stats.buffers_live,stats.images_live,stats.samplers_live,
+            stats.shaders_live,stats.pipelines_live};
+    };
+    const auto live_before=live_resources();
     nkscene_render_executor executor=0;
     assert(nkscene_render_executor_create(renderer,&executor)==NKS_OK);
     auto capture=[&]{
@@ -1170,7 +1195,11 @@ void geometry_replacement_regression(nkgpu_renderer renderer) {
     assert(created[(8*16+8)*4]>100&&"the lit quad is bright");
     assert(nkscene_geometry_set_data(scene,geometry,&data)==NKS_OK);
     assert(capture()==created&&"replaced data renders as created");
+    assert(live_resources()!=live_before);
+    // This thread owns the renderer, so its context has to free them: another thread's would leave this one with a
+    // deleted shader program bound.
     nkscene_render_executor_destroy(executor);
+    assert(live_resources()==live_before&&"destroying an executor frees its GPU resources on its owner's thread");
     nkscene_scene_destroy(scene);
     std::puts("geometry replacement passed");
 }
@@ -1252,6 +1281,7 @@ int main() {
     nk_init_options init{};
     init.struct_size = sizeof(init);
     init.api_version = NK_API_VERSION;
+    init.render_thread = nkscene_test_render_thread();
     if (nk_init(&init) != NK_OK)
         return 1;
 

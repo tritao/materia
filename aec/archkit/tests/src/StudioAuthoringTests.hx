@@ -8,7 +8,7 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function studioAuthoredValuesSurviveSharedEdits():Void {
-  final source = Embed.text("../../examples/frame-types.hxd");
+  final source = Embed.text("../../examples/frame-types.hxon");
   final base = Plan.load(source).unwrap();
   final studio = OpeningTypes.library(base).find("e3");
   Expect.that(studio != null && studio.users.length == 3);
@@ -43,7 +43,7 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function studioFormulaIsNotAnEditableLiteral():Void {
-  final source = Embed.text("../../examples/frame-types.hxd").replace("width = 1800mm", "width = 900mm + 900mm");
+  final source = Embed.text("../../examples/frame-types.hxon").replace("width = 1800mm", "width = 900mm + 900mm");
   final base = Plan.load(source).unwrap();
   Expect.equal(studioWindow(base, "d2").width, 1800);
   Expect.that(OpeningTypes.setProperty(base, "e3", "width", Number(1500, "length")).isErr());
@@ -53,7 +53,7 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function studioComponentContract():Void {
-  final plan = Plan.load(Embed.text("../../examples/frame-types.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final contract = OpeningTypes.parameters("window");
   final doc = plan.binding.document, model = plan.binding.model;
   final width = contract.inspect(doc, model, "d4", "width").unwrap();
@@ -68,5 +68,5 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
   final changed = OpeningTypes.setProperty(plan, "e3", "operation", Text("casement")).unwrap();
   final reset = OpeningTypes.setProperty(changed, "e3", "operation", null).unwrap();
   Expect.equal(studioWindow(reset, "d2").operation, "fixed");
-  Expect.equal(doc.source, Embed.text("../../examples/frame-types.hxd"));
+  Expect.equal(doc.source, Embed.text("../../examples/frame-types.hxon"));
 }

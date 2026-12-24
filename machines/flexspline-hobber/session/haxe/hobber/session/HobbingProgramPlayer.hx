@@ -25,28 +25,28 @@ import toolpathkit.motion.CutterGeometry;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */
 class HobbingProgramPlayer implements SessionMember implements SessionWallClock implements SessionPhysicsPresentation implements SimulationStepObserver implements Observable implements GuardedProcess {
-  public var scenario(default, null):Null<String>;
-  public var scenarioStage(default, null) = "waiting";
+  public private(set) var scenario:Null<String>;
+  public private(set) var scenarioStage = "waiting";
   var scenarioAccess = false;
   var parkStarted = false;
   public final job:HobbingJob;
   public final handling:Null<HobbingHandling>;
-  public var cutCompleted(default, null) = false;
-  public var cutStarted(default, null) = false;
-  public var headRetracted(default, null) = false;
+  public private(set) var cutCompleted = false;
+  public private(set) var cutStarted = false;
+  public private(set) var headRetracted = false;
   var handlingStart = -1.0;
   var handlingClock = 0.0;
   var unloadStart = -1.0;
   var sleeveDisplay = -1.0;
   var sleeveInstalled = false;
-  public var sleeveMeshUploads(default, null) = 0;
+  public private(set) var sleeveMeshUploads = 0;
   final sleeveCenter:Array<Float>;
   final withdrawal:Null<motionkit.program.MotionProgram>;
-  public var stock(default, null):HobbingStock;
-  public var failure(default, null):Null<String> = null;
-  public var completed(default, null):Bool = false;
-  public var elapsed(default, null):Float = 0;
-  public var syncError(default, null):Float = 0;
+  public private(set) var stock:HobbingStock;
+  public private(set) var failure:Null<String> = null;
+  public private(set) var completed:Bool = false;
+  public private(set) var elapsed:Float = 0;
+  public private(set) var syncError:Float = 0;
   final config:SceneArtifactHobbing;
   final robot:AssemblyRobot;
   final simulation:Simulation;
@@ -63,7 +63,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   var motion:ManipulatorMotion;
   var started = false;
   var guardPermission = true;
-  public var guardInterrupted(default, null) = false;
+  public private(set) var guardInterrupted = false;
   var guardStopRequested = false;
   public function canStartGuardedCut():Bool return scenario != "idle"
     && !started && !completed && failure == null && !guardInterrupted;
@@ -114,9 +114,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     centerMetres = c == null ? [0.0, 0, 0] : [for (value in c) value * project.assemblyUnitMetres()];
     var spec = new GearSpec(config.module, config.teeth, config.width, new Involute(config.pressureAngle));
     var hob = new HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
-    var settings = new HobbingSettings();
-    settings.feedPerRevolution = config.feed;
-    settings.cuttingSpeed = config.cuttingSpeed;
+    var settings = new HobbingSettings {feedPerRevolution = config.feed, cuttingSpeed = config.cuttingSpeed};
     if (config.tolerance >= 0.001) settings.infeed = 5; // coarse smoke: faster below-face air approach, mm/s
     settings.xAxis = config.axes[0];
     settings.yAxis = config.axes[1];
@@ -210,13 +208,11 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     }
   }
   /** Runs on the guard's playback owner after a measured feedback image is published. */
-  public function guardedState():GuardedProcessState return {
-    idle: scenario == "idle",
+  public function guardedState():GuardedProcessState return new GuardedProcessState(idle: scenario == "idle",
     failed: failure != null,
     interrupted: guardInterrupted,
-    completed: completed,
-    started: cutStarted
-  };
+    completed:,
+    started: cutStarted);
 
   public function advanceScenario(guard:EnclosureGuardPlayer):Void {
     if (scenario == null || scenario == "idle" || completed) return;

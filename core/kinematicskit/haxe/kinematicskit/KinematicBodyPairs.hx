@@ -12,11 +12,12 @@ class KinematicBodyPairs {
   public static function of(model:KinematicModel):Array<BodyPair> {
     var group = rigidGroups(model);
     var count = model.bodyCount();
-    var relation:Array<Int> = [for (_ in 0...count * count) -1];
+    var relation:Array<Null<BodyPairRelation>> = [for (_ in 0...count * count) null];
     function mark(a:Int, b:Int, kind:BodyPairRelation):Void {
       if (a == b) return;
       var i = a < b ? a * count + b : b * count + a;
-      if (relation[i] < 0 || relation[i] > (kind:Int)) relation[i] = kind;
+      var known = relation[i];
+      if (known == null || (known:Int) > (kind:Int)) relation[i] = kind;
     }
     // Groups joined by one movable joint, and groups meeting through a closure.
     var groupAdjacent:Array<Array<Int>> = [];
@@ -61,7 +62,7 @@ class KinematicBodyPairs {
     var pairs:Array<BodyPair> = [];
     for (a in 0...count) for (b in a + 1...count) {
       var kind = relation[a * count + b];
-      if (kind >= 0) pairs.push(new BodyPair(a, b, (cast kind:BodyPairRelation)));
+      if (kind != null) pairs.push(new BodyPair(a, b, kind));
     }
     return pairs;
   }

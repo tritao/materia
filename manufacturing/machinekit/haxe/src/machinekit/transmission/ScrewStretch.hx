@@ -19,16 +19,17 @@ class ScrewStretch {
     for (member in flat.members) {
       // A fixed bearing pair: a fixed screw support, or a motor mount with its own (a connector at the bearing centre).
       var rigidity:Null<Float> = null, connector = "axis";
-      if ((member.component is ScrewSupportUnit)) {
-        var unit = cast(member.component, ScrewSupportUnit);
-        if (!unit.fixed) continue;
-        rigidity = unit.axialStiffness();
-      } else if ((member.component is machinekit.motion.MotorMount)) {
-        var mount = cast(member.component, machinekit.motion.MotorMount);
-        if (mount.axialStiffness() == null) continue;
-        rigidity = mount.axialStiffness();
-        connector = "bearingAxis";
-      } else continue;
+      switch member.component {
+        case unit is ScrewSupportUnit:
+          if (!unit.fixed) continue;
+          rigidity = unit.axialStiffness();
+        case mount is machinekit.motion.MotorMount:
+          if (mount.axialStiffness() == null) continue;
+          rigidity = mount.axialStiffness();
+          connector = "bearingAxis";
+        case _:
+          continue;
+      }
       var world = state.worldConnector(member.id, connector);
       var local = AssemblyFrames.transformPoint(inverse, world.x, world.y, world.z);
       if (Math.abs(local.x) > 1e-5 || Math.abs(local.y) > 1e-5 || local.z < 0 || local.z > screw.totalLength) continue;

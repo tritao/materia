@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -271,6 +272,8 @@ public:
     nksim_result initialize();
     bool owns_thread() const noexcept { return owner_thread == std::this_thread::get_id(); }
     void claim_thread() noexcept { owner_thread = std::this_thread::get_id(); }
+    /** Leaves the world without an owner, so calls from every thread are refused until one claims it. */
+    void release_thread() noexcept { owner_thread = std::thread::id(); }
 
     nksim_result get_clock(nksim_clock *out_clock) const noexcept;
     std::uint32_t features() const noexcept { return backend ? backend->features() : 0u; }
@@ -343,7 +346,7 @@ private:
     nksim_world_desc world_desc{};
     const std::uint32_t model_layers_;
     Clock clock;
-    std::thread::id owner_thread;
+    std::atomic<std::thread::id> owner_thread;
     std::unique_ptr<PhysicsBackend> backend;
     bool topology_update_open = false;
     OwnedTable<Shape> shapes;

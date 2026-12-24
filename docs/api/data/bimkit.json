@@ -389,18 +389,18 @@
      ]
     },
     {
-     "name": "BimHxdDocument",
+     "name": "BimHxonDocument",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimHxdDocument.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimHxonDocument.hx",
      "implements": [
       "Disposable"
      ],
-     "doc": "Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
+     "doc": "Bound HXON BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
      "fields": [
       {
-       "name": "hxd",
+       "name": "hxon",
        "kind": "var",
-       "signature": ":HxdDocument<HxdFacility>",
+       "signature": ":HxonDocument<HxonFacility>",
        "final": true
       },
       {
@@ -412,7 +412,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdFacility>"
+       "signature": "(get, never):Binding<HxonFacility>"
       },
       {
        "name": "source",
@@ -422,99 +422,99 @@
       {
        "name": "facility",
        "kind": "var",
-       "signature": "(get, never):HxdFacility"
+       "signature": "(get, never):HxonFacility"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Parse an HXD facility source string and compile it to a live BimDocument."
+       "doc": "Parse an HXON facility source string and compile it to a live BimDocument."
       },
       {
-       "name": "fromHxdDocument",
+       "name": "fromHxonDocument",
        "kind": "method",
-       "signature": "(hxd:HxdDocument<HxdFacility>):Result<BimHxdDocument, String>",
+       "signature": "(hxon:HxonDocument<HxonFacility>):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdFacility>` into a live BimDocument."
+       "doc": "Compile an already-bound `HxonDocument<HxonFacility>` into a live BimDocument."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Load an HXD facility file from disk and compile it to a live BimDocument."
+       "doc": "Load an HXON facility file from disk and compile it to a live BimDocument."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "elementByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Element>",
-       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXD block `#id`."
+       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXON block `#id`."
       },
       {
        "name": "definitionByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Definition>",
-       "doc": "Look up the compiled opening definition corresponding to an HXD type block `#id`."
+       "doc": "Look up the compiled opening definition corresponding to an HXON type block `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxdDocument, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the BIM model."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxonDocument, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the BIM model."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxonDocument, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxdDocument, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxonDocument, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<BimHxdDocument, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<BimHxonDocument, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<BimHxdDocument, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<BimHxonDocument, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the BIM model."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, newLabel:String):Result<BimHxonDocument, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<BimHxonDocument, String>",
        "doc": "Move a block to a new parent block losslessly, preserving its `#id`, comments, and formatting."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<BimHxdDocument, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<BimHxonDocument, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String):Result<BimHxonDocument, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       },
       {
@@ -1547,6 +1547,13 @@
        "final": true
       },
       {
+       "name": "raftEdge",
+       "kind": "var",
+       "signature": ":Array<PolygonPart>",
+       "final": true,
+       "doc": "Vertical courses on the outer face of the raft, innermost first."
+      },
+      {
        "name": "skirtings",
        "kind": "var",
        "signature": ":Map<String, Array<PolygonPart>>",
@@ -2435,6 +2442,24 @@
        "final": true
       },
       {
+       "name": "outwardFall",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wallGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "framed",
        "kind": "method",
        "signature": "():Bool"
@@ -2462,7 +2487,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, wall:String, west:Float, south:Float, east:Float, north:Float, top:Float, guardLength:Float, parts:Array<PolygonPart>)",
+       "signature": "(id:String, label:String, kind:String, wall:String, west:Float, south:Float, east:Float, north:Float, top:Float, guardLength:Float, parts:Array<PolygonPart>, outwardFall:Int = 0, jointWidth:Int = 0, wallGap:Int = 0)",
        "doc": "A wall-hosted outdoor floor. Coordinates are in building space, in mm."
       }
      ]
@@ -2794,18 +2819,45 @@
        "final": true
       },
       {
+       "name": "workshop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fitted to the wall panel before delivery. Other layers go on at the site."
+      },
+      {
+       "name": "jointSetback",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far a workshop layer stops short of a panel joint. A strip closes the gap on site."
+      },
+      {
+       "name": "workshopBase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A workshop layer starts at this height above the wall's underside, so anchors stay reachable."
+      },
+      {
+       "name": "workshopTop",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A workshop layer ends at this height, so roof fixings and connectors stay reachable. Zero is the wall head."
+      },
+      {
+       "name": "waits",
+       "kind": "method",
+       "signature": "(joints:Array<Float>, along:Float, up:Float):Bool",
+       "doc": "Whether the part of a workshop layer around this point waits for the site."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project)"
+       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project, workshop:Bool = false, jointSetback:Float = 0, workshopBase:Float = 0, workshopTop:Float = 0)"
       }
      ]
-    },
-    {
-     "name": "Material",
-     "kind": "typedef",
-     "file": "aec/bimkit/core/src/Material.hx",
-     "alias": "MaterialDef",
-     "doc": "Compatibility name for the shared portable material definition."
     },
     {
      "name": "MemberEndChamfer",
@@ -3030,6 +3082,31 @@
        "final": true
       },
       {
+       "name": "installationGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bracketPitch",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "workshop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Installed in its wall panel before delivery."
+      },
+      {
+       "name": "framingCut",
+       "kind": "method",
+       "signature": "():Opening",
+       "doc": "Lined aperture used for steel, sheathing and insulation only. Keep the product dimensions nominal."
+      },
+      {
        "name": "shadeHeight",
        "kind": "method",
        "signature": "():Int"
@@ -3241,7 +3318,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0)"
+       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0, installationGap:Int = 0, bracketPitch:Int = 0, workshop:Bool = false)"
       }
      ]
     },
@@ -3638,6 +3715,18 @@
        "final": true
       },
       {
+       "name": "outline",
+       "kind": "method",
+       "signature": "(rooms:Array<PolygonRoom>):Result<Array<Array<Corner>>, String>",
+       "static": true
+      },
+      {
+       "name": "offset",
+       "kind": "method",
+       "signature": "(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String>",
+       "static": true
+      },
+      {
        "name": "resolve",
        "kind": "method",
        "signature": "(rooms:Array<PolygonRoom>, margin:Float, width:Float):Result<PolygonMat, String>",
@@ -3748,6 +3837,35 @@
        "final": true
       },
       {
+       "name": "slopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Vertical rise per horizontal mm, referenced to the first path vertex."
+      },
+      {
+       "name": "slopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rise",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float"
+      },
+      {
+       "name": "sloping",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
        "name": "layers",
        "kind": "method",
        "signature": "():Array<PanelLayer>"
@@ -3800,7 +3918,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, floor:Bool, path:Array<Corner>, bottom:Float, height:Float, start:Corner, end:Corner, depth:Float, openings:Array<Opening> = [], assembly:Null<Assembly> = null)"
+       "signature": "(id:String, label:String, floor:Bool, path:Array<Corner>, bottom:Float, height:Float, start:Corner, end:Corner, depth:Float, openings:Array<Opening> = [], assembly:Null<Assembly> = null, slopeX:Float = 0, slopeY:Float = 0, role:String = \"\")"
       }
      ]
     },
@@ -3927,6 +4045,71 @@
        "name": "Exterior",
        "kind": "case",
        "signature": "(from:Face)"
+      }
+     ]
+    },
+    {
+     "name": "PurlinSpec",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/PurlinSpec.hx",
+     "doc": "Purlins along the ridge in place of lattice cassettes. The framing kit resolves the sections.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Lines on each slope, counting the eave and the ridge."
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Cross walls that carry the lines passing over them."
+      },
+      {
+       "name": "girders",
+       "kind": "var",
+       "signature": ":Array<RoofGirder>",
+       "final": true
+      },
+      {
+       "name": "carrierSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "carrierRise",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Underside of the ceiling carriers above the wall head. Leaves services room to pass below."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, profile:String, lines:Int, walls:Array<String>, girders:Array<RoofGirder>, carrierSpacing:Int, carrierRise:Int)",
+       "doc": "Purlins along the ridge in place of lattice cassettes. The framing kit resolves the sections."
       }
      ]
     },
@@ -4259,9 +4442,16 @@
        "final": true
       },
       {
+       "name": "exposure",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Raft face left showing above finished ground where no survey sets the level."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(level:String, thickness:Int, projection:Int = 200, edgeWidth:Int = 600, edgeDrop:Int = 300, slab:Int = 0)"
+       "signature": "(level:String, thickness:Int, projection:Int = 200, edgeWidth:Int = 600, edgeDrop:Int = 300, slab:Int = 0, exposure:Int = 0)"
       }
      ]
     },
@@ -4583,14 +4773,21 @@
        "final": true
       },
       {
+       "name": "wallGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Clear distance between the finished wall and the lower leg."
+      },
+      {
        "name": "build",
        "kind": "method",
-       "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage):Result<Array<RoofTrim>, String>"
+       "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage, exposure:Int = 0):Result<Array<RoofTrim>, String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(gutter:Layer, pipe:Layer, round:Bool, width:Int, depth:Int, position:String, size:Int, inset:Int, scupperEdge:String = \"\")",
+       "signature": "(gutter:Layer, pipe:Layer, round:Bool, width:Int, depth:Int, position:String, size:Int, inset:Int, scupperEdge:String = \"\", wallGap:Int = 25)",
        "doc": "Level channels and hollow square drops. Work in a local section with U\npositive outwards and Z zero at the channel rim."
       }
      ]
@@ -4732,6 +4929,57 @@
        "kind": "method",
        "signature": "(owner:String, face:String, horizontal:Bool, at:Float, start:Float, end:Float, gableId:Null<String>, slope:Null<SlopeSpec>, eave:Null<EaveSpec> = null)",
        "doc": "A full straight eave between two convex corners. A room on that eave\nanchors its treatment independently of coordinates and face ordering."
+      }
+     ]
+    },
+    {
+     "name": "RoofGirder",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/PurlinSpec.hx",
+     "doc": "A level steel beam across the building. It carries purlins where no wall can.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Position along the ridge, then the two ends across it, in storey coordinates."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, profile:String, at:Int, start:Int, end:Int)",
+       "doc": "A level steel beam across the building. It carries purlins where no wall can."
       }
      ]
     },
@@ -5296,6 +5544,19 @@
        "final": true
       },
       {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Null<PurlinSpec>",
+       "final": true,
+       "doc": "Replaces cassettes. The roof thickness is then the purlin depth."
+      },
+      {
+       "name": "framed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Steel members resolved by the framing kit replace the solid roof body."
+      },
+      {
        "name": "slopeFactor",
        "kind": "method",
        "signature": "():Float"
@@ -5313,7 +5574,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, level:String, form:String, ridge:String, pitch:Int, thickness:Int, overhang:Int, gables:Null<Array<GableSpec>> = null, slopes:Null<Array<SlopeSpec>> = null, eaves:Null<Array<EaveSpec>> = null, assembly:Null<Assembly> = null, cassettePattern:String = \"\", cassetteSpacing:Int = 600, trim:Null<TrimSpec> = null, skylights:Array<Skylight> = [], dormers:Array<Dormer> = [], penetrations:Array<RoofPenetration> = [], cassetteCover:Null<Assembly> = null, ventGap:Int = 0, seatClearance:Float = 0)",
+       "signature": "(id:String, label:String, level:String, form:String, ridge:String, pitch:Int, thickness:Int, overhang:Int, gables:Null<Array<GableSpec>> = null, slopes:Null<Array<SlopeSpec>> = null, eaves:Null<Array<EaveSpec>> = null, assembly:Null<Assembly> = null, cassettePattern:String = \"\", cassetteSpacing:Int = 600, trim:Null<TrimSpec> = null, skylights:Array<Skylight> = [], dormers:Array<Dormer> = [], penetrations:Array<RoofPenetration> = [], cassetteCover:Null<Assembly> = null, ventGap:Int = 0, seatClearance:Float = 0, purlins:Null<PurlinSpec> = null)",
        "doc": "Pitch is rise per 100 horizontal units. Thickness is measured vertically."
       }
      ]
@@ -6991,9 +7252,23 @@
        "final": true
       },
       {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":Array<Layer>",
+       "final": true,
+       "doc": "Courses closing the roof frame above the walls, from the wall core outwards."
+      },
+      {
+       "name": "rimInset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Distance from the finished wall face to the outermost rim course."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(fascia:Null<Layer> = null, drop:Int = 40, soffit:Null<Layer> = null, horizontal:Bool = false, drainage:Null<RoofDrainage> = null, parapet:Null<Parapet> = null)"
+       "signature": "(fascia:Null<Layer> = null, drop:Int = 40, soffit:Null<Layer> = null, horizontal:Bool = false, drainage:Null<RoofDrainage> = null, parapet:Null<Parapet> = null, rim:Array<Layer> = [], rimInset:Int = 0)"
       }
      ]
     },

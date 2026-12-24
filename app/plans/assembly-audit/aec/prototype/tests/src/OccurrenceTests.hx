@@ -15,10 +15,10 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.test.Expect;
 
-final houseKitchen = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2.hxd");
-final kitchen = Embed.text("../../../../../../../aec/cabinetrykit/examples/kitchen.hxd");
-final panels = Embed.text("../../../../../../../aec/framingkit/examples/panel-break.hxd");
-final systems = Embed.text("../../../../../../../aec/framingkit/examples/wall-systems.hxd");
+final houseKitchen = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2.hxon");
+final kitchen = Embed.text("../../../../../../../aec/cabinetrykit/examples/kitchen.hxon");
+final panels = Embed.text("../../../../../../../aec/framingkit/examples/panel-break.hxon");
+final systems = Embed.text("../../../../../../../aec/framingkit/examples/wall-systems.hxon");
 
 function load(source:String):Plan return Plan.load(source).unwrap();
 

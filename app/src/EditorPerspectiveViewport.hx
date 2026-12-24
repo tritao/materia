@@ -4,6 +4,7 @@ import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.style.StyleType;
 import std.Observable;
+import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 import app.editor.PresentationController;
@@ -52,7 +53,7 @@ import processkit.session.MissionPlayer.MissionOverlay;
 import spatialkit.Transform3;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements View implements Observable {
+class EditorPerspectiveViewport implements View implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = new StyleType("editor-perspective-viewport");
 
@@ -139,8 +140,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000
     });
   }
-  public var presentation(default, null):Null<PresentationController>;
-  @:unobservable var presentationCenters:Null<Map<String, Array<Float>>>;
+  public private(set) var presentation:Null<PresentationController>;
+  @:unobservable var presentationCenters:Null<ReadonlyMap<String, Array<Float>>>;
   @:unobservable var presentationScale = 1.0;
   // Published frame state; changed only by the owner update phase.
   var presentationResult:Null<PresentationFrame>;
@@ -187,7 +188,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
       && !offset.select.subtree) draft =
-      std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(offset)).unwrap();
+      PresentationCopies.explodeOffset(offset);
     draft.source = Authored;
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -229,10 +230,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (original == null || draft == null) return;
     draft.distance = distance;
     var record:AssemblyPresentation =
-      std.wire.JsonWire.decode<AssemblyPresentation>(std.wire.JsonWire.encode(original.record)).unwrap();
+      PresentationCopies.presentation(original.record);
     record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
       || offset.select.subtree != draft.select.subtree) offset];
-    record.explode.push(std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(draft)).unwrap());
+    record.explode.push(PresentationCopies.explodeOffset(draft));
     var next = new PresentationController(original.definition, record);
     next.retainCursor(original);
     next.selectProcedure(null);
@@ -300,7 +301,7 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   public function setPresentation(record:Null<AssemblyPresentation>,
       definition:Null<AssemblyDefinition>,
-      centers:Null<Map<String, Array<Float>>>,
+      centers:Null<ReadonlyMap<String, Array<Float>>>,
       scale:Float,
       readOnly:Bool = false):Void {
     // Ordinary editor refreshes rebind the same generated record while the preview owns a temporary controller.
@@ -429,7 +430,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       camera.yaw,
       camera.pitch), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored);
     if (selected.displayTransform != null) value.displayTransform = selected.displayTransform;
-    return std.wire.JsonWire.decode<PresentationView>(std.wire.JsonWire.encode(value)).unwrap();
+    return PresentationCopies.view(value);
   }
   /** Read-only result of the last owner preparation; safe inside reactive builds. */
   public function presentationFrame():Null<PresentationFrame> {
@@ -563,10 +564,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     // Step transport changes geometry, not camera intent. Reframe only on an explicit
     // view change/reset; framing moving or disappearing parts causes camera jumps.
     var reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
-    if (!reframe) switch frame.camera {
-      case Frame(_, _, _, _):
-        return;
-      case Anchored(_, _, _, _, _):
+    if (!reframe) if (frame.camera is Frame(_, _, _, _)) {
+      return;
     }
     var point:Array<Float>, span = 0.0, yaw:Float, pitch:Float;
     switch frame.camera {
@@ -655,6 +654,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
   var touchpadOrbitAt = Math.NEGATIVE_INFINITY;
   static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
+  /** Called with window coordinates when a right click (a press that neither dragged nor flew) asks for the context menu. */
+  public var onContextMenu:Null<(Float, Float) -> Void> = null;
   final flyKeys:Map<Int, Bool> = new Map();
   var flyFast:Bool = false;
   var sketchDragRevision:Int = 0;
@@ -684,7 +685,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   var sketchGesture:Bool = false;
   @:unobservable var lastPartClick:Null<{
-    step:cadkit.parametric.DocumentHxd.HxdTimelineStep,
+    step:cadkit.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
     x:Float,
     y:Float,
@@ -750,8 +751,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     host.requestFrame();
   }
 
-  public function new(key:String, scene:EditorScene, host:UiHostContext, ?style:LayoutStyle) {
+  final accessibleName:String;
+
+  /** `accessibleName` tells a second 3D view apart from the main one. */
+  public function new(key:String, scene:EditorScene, host:UiHostContext, ?style:LayoutStyle,
+      accessibleName:String = "Scene perspective GPU view") {
     this.key = key;
+    this.accessibleName = accessibleName;
     this.scene = scene;
     this.host = host;
     this.style = style == null ? defaultStyle() : style;
@@ -845,7 +851,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     });
     node.hitTestSelf = true;
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "Scene perspective GPU view");
+    node.semantics = new Semantics(AccessibilityRole.Image, accessibleName);
     // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
     // viewport for every camera move, hover or collision change.
     submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
@@ -893,12 +899,11 @@ class EditorPerspectiveViewport implements View implements Observable {
       // gradient shows through.
       var changes = scene.takeRenderChanges();
       var step:SurfaceFrameStep;
-      try step = activeRenderer.renderImageStep(scene.renderSnapshot(),
-        view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Exception) {
-          if (changes != null) changes.dispose();
-          throw error;
-        }
-      if (changes != null) changes.dispose();
+      {
+        defer changes?.dispose();
+        step = activeRenderer.renderImageStep(scene.renderSnapshot(),
+          view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes);
+      }
       host.submitFrameStep(step);
       renderedRevision = displayRevision;
       renderedCameraRevision = camera.revision;
@@ -1028,6 +1033,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       || key == UiKey.E;
     if (!movement && !shift) return false;
     if (movement) {
+      // Flying without moving the pointer is still a gesture, not a click.
+      if (down) pointerMoved = true;
       if (down) flyKeys.set(key.rawValue, true);
       else flyKeys.remove(key.rawValue);
     }
@@ -1726,6 +1733,11 @@ class EditorPerspectiveViewport implements View implements Observable {
     return Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
   }
 
+  /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
+  function contextMenuAvailable():Bool return !readOnly && matePick == null
+    && extrusionPick == null && offsetOriginal == null && scene.part?.overlaySketch == null
+    && !scene.hasActiveSketchEdit();
+
   /** Only completed clicks on the same displayed face can open a feature draft. */
   function clickAt(x:Float, y:Float, toggle:Bool = false):Void {
     final prior = lastPartClick;
@@ -1737,12 +1749,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (part == null || !editingEnabled() || id != part.objectId) return;
     final step = part.focusedStep;
     final pick = scene.pickedFace;
-    if (step == null || pick == null || !part.canEditFeature(step)) return;
+    if (step == null || pick == null || part.editingFeature) return;
     final now = std.time.Clock.unixTime();
     if (prior != null && prior.step == step && before == step && prior.face == pick.index && face == pick.index
       && now - prior.time <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
       && Math.abs(x - prior.x) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
       && Math.abs(y - prior.y) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
+      // A step that cannot be edited now reports why.
       part.beginFeature(part.timeline.indexOf(step));
       host.requestFrame();
     } else lastPartClick = {step: step, face: pick.index, x: x, y: y, time: now};
@@ -1965,6 +1978,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     return result;
   }
 
+  /** Whether this viewport has shown a rendered scene: false without a GPU, and before its first frame. */
+  public function hasRenderedImage():Bool return renderer != null && surface != null;
+
   /**
    * The displayed frame as RGBA8 from this camera at `width` x `height`, with the
    * viewport's own lighting, edges and sample count; an empty background is transparent.
@@ -1983,6 +1999,9 @@ class EditorPerspectiveViewport implements View implements Observable {
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
       pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
+      // The capture brought the render plan up to this snapshot, so the next live frame must not apply its changes again.
+      var changes = scene.takeRenderChanges();
+      if (changes != null) changes.dispose();
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
@@ -2237,7 +2256,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           || !visibleMount) continue;
         var values = reading.values;
         for (index in 0...values.length) {
-          var angle = index * 6.283185307179586 / values.length;
+          var angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
           var vx = Math.cos(angle), vy = Math.sin(angle);
           var dx = -2 * rz * vy, dy = 2 * rz * vx, dz = 2 * (rx * vy - ry * vx);
           var directionX = vx + rw * dx + ry * dz - rz * dy;
@@ -2340,6 +2359,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var constrained = new PathBuilder(), free = new PathBuilder(), construction = new PathBuilder();
     var selected = new PathBuilder(), hovered = new PathBuilder();
     var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
+    final conflicts = conflictingGeometry(sketch), conflicting = new PathBuilder();
+    var hasConflicting = false;
     // The grid of the sketch plane under the geometry.
     paintSketchGrid(canvas, space, project, width, height, pixel);
     final picker = scene.sketchProjectionTool();
@@ -2384,13 +2405,15 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (strokePolyline(deletion, curve.points, project)) marked = true;
         continue;
       }
-      var path = curve.selected ? selected : curve.hovered ? hovered : curve.construction ? construction
-        : curve.free ? free : constrained;
+      final conflict = conflicts.exists(curve.entityId);
+      var path = curve.selected ? selected : curve.hovered ? hovered : conflict ? conflicting
+        : curve.construction ? construction : curve.free ? free : constrained;
       var drawn = curve.construction && !curve.selected && !curve.hovered
         ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
       if (drawn) {
         if (curve.selected) hasSelected = true;
         else if (curve.hovered) hasHovered = true;
+        else if (conflict) hasConflicting = true;
         else if (curve.construction) hasConstruction = true;
         else if (curve.free) hasFree = true;
         else hasConstrained = true;
@@ -2399,6 +2422,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_SKETCH_COLOR, 1.0);
     if (hasConstrained) canvas.strokeTransient(constrained.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
     if (hasFree) canvas.strokeTransient(free.build(), FREE_SKETCH_COLOR, 2.0);
+    if (hasConflicting) canvas.strokeTransient(conflicting.build(), CONFLICT_SKETCH_COLOR, 3.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_SKETCH_COLOR, 3.0);
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_SKETCH_COLOR, 3.0);
     if (hasGhosts) canvas.strokeTransient(ghosts.build(), PREVIEW_SKETCH_COLOR, 2.0);
@@ -2407,7 +2431,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     for (point in sketch.points()) {
       var at = [point.x, point.y];
       if (solution != null) {
-        try at = solution.point(point.id) catch (_:Exception) {}
+        try at = solution.point(point.id) catch (_:Exception) {
+          // A point the solution does not hold is drawn where the sketch has it.
+        }
       }
       var projected = project(at[0], at[1]);
       if (projected == null) continue;
@@ -2420,7 +2446,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       var isSelected = editor != null && editor.selection.hasPoint(point.id);
       var size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
-        isSelected ? SELECTED_SKETCH_COLOR : isFree ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
+        isSelected ? SELECTED_SKETCH_COLOR : conflicts.exists(point.id) ? CONFLICT_SKETCH_COLOR : isFree
+        ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
     }
     var painter = sketchPainter;
     if (painter == null) {
@@ -2433,6 +2460,29 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
     if (preview != null) paintSketchPreview(canvas, preview, project);
+  }
+
+  /**
+   * The points and curves the constraints in conflict are about, by id: what they name, and a curve when one of them names two of its
+   * points (a line's length is a distance between its ends). Empty while the sketch solves.
+   */
+  function conflictingGeometry(sketch:cadkit.sketch.ConstrainedSketch):Map<String, Bool> {
+    final result = new Map<String, Bool>();
+    final diagnostic = scene.sketchEditor()?.diagnostic();
+    if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "nonconvergent"))
+      return result;
+    for (constraint in sketch.viewConstraints()) {
+      if (!diagnostic.constraintIds.contains(constraint.id)) continue;
+      final named = [constraint.first, constraint.second, constraint.third];
+      for (id in named) if (id != null) result.set(id, true);
+      for (entity in sketch.viewEntities()) {
+        var shared = 0;
+        for (id in [entity.first, entity.second, entity.third, entity.fourth])
+          if (id != null && named.contains(id)) shared++;
+        if (shared >= 2) result.set(entity.id, true);
+      }
+    }
+    return result;
   }
 
   function paintSketchPreview(canvas:Canvas, preview:cadkit.sketch.edit.SketchPreview,
@@ -2662,6 +2712,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   static final GRID_SKETCH_COLOR = Color.rgba(0.5, 0.55, 0.62, 0.22);
   static final PREVIEW_SKETCH_COLOR = Color.rgba(0.9, 0.95, 1.0, 0.95);
   static final GUIDE_SKETCH_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
+
+  /** Sketch geometry whose constraints contradict each other. */
+  static final CONFLICT_SKETCH_COLOR = Color.rgba(0.9, 0.1, 0.16, 1.0);
 
   /** Sketch geometry its constraints still leave free to move. */
   static final FREE_SKETCH_COLOR = Color.rgba(0.36, 0.72, 1.0, 0.98);
@@ -3065,6 +3118,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
+      var contextClick = event.kind == UiEventKind.PointerUp && flying() && !pointerMoved && contextMenuAvailable();
       if (navigationMode == PARAMETER_DRAG) {
         final tool = parameters;
         final accept = event.kind == UiEventKind.PointerUp && editingEnabled();
@@ -3107,6 +3161,13 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.releasePointer();
       event.preventDefault();
       event.stopPropagation();
+      var openMenu = onContextMenu;
+      if (contextClick && openMenu != null) {
+        // The menu's commands act on the selected object, so the click selects what is under it first. In a part
+        // document a pick can feed the feature being edited, so there the selection stays.
+        if (scene.part == null) selectAt(event.localX, event.localY);
+        openMenu(event.x, event.y);
+      }
     };
     node.on(UiEventKind.PointerUp, finish);
     node.on(UiEventKind.PointerCancel, finish);
@@ -3185,7 +3246,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (flyKey(event, true)) return;
       if (editingEnabled() && scene.hasActiveSketchEdit()) {
         var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
-        if (name != null && scene.sketchKey(name)) {
+        if (name != null && scene.sketchInput(name)) {
           if (name == "Escape" && sketchGesture) {
             sketchGesture = false;
             navigationPointer = null;
@@ -3340,10 +3401,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   static function defaultStyle():LayoutStyle {
-    var result = new LayoutStyle();
-    result.width = LayoutAxis.stretch();
-    result.height = LayoutAxis.stretch();
-    result.clipToParent = true;
+    var result = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
     return result;
   }
 }

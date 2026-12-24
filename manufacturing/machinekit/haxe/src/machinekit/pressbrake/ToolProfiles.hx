@@ -1,6 +1,10 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.WallOutline;
 
 /** Typed operations shared by tooling segments; no runtime class casts are required. */
@@ -58,14 +62,17 @@ class ToolProfiles {
 
   static function grooveKey(groove:DieGroove):String return '${groove.vWidth},${groove.includedAngle},${groove.shoulderRadius}';
 
-  public static function geometry(profile:ToolProfile, start:Float, end:Float):Part return switch profile {
-    case Punch(p):
-      p.geometry(start, end);
-    case SingleV(p):
-      p.geometry(start, end);
-    case FourV(p, face):
-      p.geometry(start, end, face);
-  };
+  /** Records in `b` the profile's exact section extruded from x=0 to `length` along the bed, its faces named by section edge. */
+  public static function record(b:DocumentBuilder, profile:ToolProfile, length:Float):Feature {
+    var loops = contactSection(profile).loops();
+    if (loops.length != 1) throw 'Tool profile "${identity(profile)}" needs one closed section';
+    var edges = [for (i => edge in loops[0]) Named('section$i', edge.isLine()
+      ? Straight(point(edge.start), point(edge.end))
+      : Arc(point(edge.arcCenter()), edge.radius, edge.startAngle, edge.startAngle + edge.sweep, edge.sweep < 0))];
+    return b.extrude(b.profile(edges, Plane.YZ()), length);
+  }
+
+  static function point(at:spatialkit.Vec2):Vector return new Vector(at.x, at.y);
 
   public static function collisionSection(profile:ToolProfile,
       maximumError:Float):ToolProfilePolygon return switch profile {

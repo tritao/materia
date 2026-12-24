@@ -23,8 +23,12 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   public final wall:Float;
   public final capLength:Float;
   public final stemLength:Float;
-  public var bodyLength(get, never):Float;
-  public var outerDiameter(get, never):Float;
+  public var bodyLength:Float {
+    get return stroke + 2 * capLength;
+  }
+  public var outerDiameter:Float {
+    get return bore + 2 * wall;
+  }
 
   public function new(bore:Float,
       rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50) {
@@ -60,8 +64,6 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   public function strokeMm():Float return stroke;
   public function controlSpec():CylinderControlSpec return FlowLimited;
   override public function cylinderSpec():Null<CylinderSpec> return this;
-  function get_bodyLength():Float return stroke + 2 * capLength;
-  function get_outerDiameter():Float return bore + 2 * wall;
   public function pistonArea():Float return Math.PI * bore * bore / 4e6;
   public function annularArea():Float return Math.PI * (bore * bore - rod * rod) / 4e6;
   public function extendForce(pressurePa:Float):Float return checkedPressure(pressurePa) * pistonArea();

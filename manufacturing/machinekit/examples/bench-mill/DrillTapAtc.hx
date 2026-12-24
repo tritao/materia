@@ -55,7 +55,7 @@ class DrillTapAtc {
   public final exchangeZ:Float;
   /** Pocket of each tool; the spindle's tool keeps its pocket while it is out. */
   public final pocketOf:Map<String, Int> = [];
-  public var loaded(default, null):String;
+  public private(set) var loaded:String;
 
   public function new(turret:MillToolTurret, toolChangeHeight:Float, tools:Array<String>, loaded:String) {
     this.turret = turret;

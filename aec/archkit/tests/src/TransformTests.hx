@@ -3,7 +3,7 @@ import archkit.PlanTransform;
 import std.test.Expect;
 
 function layout():Plan {
-  return Plan.load(Embed.text("../../examples/empty.hxd").replace("slab = 200mm",
+  return Plan.load(Embed.text("../../examples/empty.hxon").replace("slab = 200mm",
     'slab = 200mm
     space "Kitchen" #a1 { use = "kitchen" width = 4m depth = 3m }
     space "Dining" #a2 { use = "dining" x = 4m width = 2m depth = 3m }')
@@ -40,7 +40,7 @@ function layout():Plan {
 }
 
 @:test function polygonTransform():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final copy = new PlanTransform(plan.levels[0], ["a1"], 8000, 0, true, "x").apply(plan).unwrap();
   Expect.equal(copy.levels[0].polygons.length, 2);
   Expect.equal(copy.levels[0].polygons[1].corners[0].x, 15000.0);
@@ -76,13 +76,13 @@ function layout():Plan {
   Expect.equal(new archkit.TransformBox(-20, -20, 4200, 3100).select(plan, level).join(","), "a1");
   Expect.equal(new archkit.TransformBox(4200, 3100, -20, -20).select(plan, level).join(","), "a1,a2");
   Expect.equal(new archkit.TransformBox(2400, 600, 2300, 800).select(plan, level).join(","), "a1");
-  final studio = Plan.load(Embed.text("../../examples/studio.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/studio.hxon")).unwrap();
   function studioBox(x:Float, y:Float, u:Float, v:Float):Int
     return new archkit.TransformBox(x, y, u, v).select(studio, studio.levels[0]).length;
   Expect.equal(studioBox(-1, -1, 6100, 3100), 0);
   Expect.equal(studioBox(6100, 3100, -1, -1), 1);
   Expect.equal(studioBox(4500, 4100, 4000, 4200), 0);
-  final polygon = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final polygon = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   Expect.equal(new archkit.TransformBox(6200, 3950, 5800, 4050).select(polygon, polygon.levels[0]).length, 1);
   Expect.equal(new archkit.TransformBox(6900, 4600, 6600, 4900).select(polygon, polygon.levels[0]).length, 0);
 }
@@ -109,7 +109,7 @@ function layout():Plan {
 }
 
 @:test function mirroredWallSnap():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final plan = archkit.Authoring.polygonRoom(base, "10",
     [{x: 9000, y: 0}, {x: 10000, y: 0}, {x: 9000, y: 1000}]).unwrap();
   final level = plan.levels[0];
@@ -148,7 +148,7 @@ function layout():Plan {
   final edit = new PlanTransform(level, [id], 300, 250, false, "x", 1);
   final wall = edit.apply(plan).unwrap().levels[0].walls[0];
   Expect.that(wall.vertical && wall.length == 5001 && wall.x == edit.point(0, 0).x && wall.y == edit.point(5001, 0).y);
-  final poly = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final poly = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final turned = new PlanTransform(poly.levels[0], ["a1"], 0, 0, false, "", 1).apply(poly).unwrap();
   final start = turned.levels[0].polygons[0].corners[0];
   Expect.that(start.x == 6000 && start.y == -1000 && turned.areaM2() == poly.areaM2());
@@ -171,7 +171,7 @@ function layout():Plan {
 }
 
 @:test function alignSelection():Void {
-  final plan = Plan.load(Embed.text("../../examples/empty.hxd").replace("slab = 200mm",
+  final plan = Plan.load(Embed.text("../../examples/empty.hxon").replace("slab = 200mm",
     'slab = 200mm
     space "Kitchen" #a1 { use = "kitchen" width = 4m depth = 3m }
     space "Dining" #a2 { use = "dining" x = 6m y = 7m width = 2m depth = 1m }'))
@@ -249,4 +249,39 @@ function layout():Plan {
   Expect.that(result.spaces.exists(s -> s.y == 10000 && s.x == 4000));
   Expect.that(new PlanTransform(level, ids, 0, 1000, true, "", 0, "", 3, plan).apply(plan).isErr());
   Expect.equal(level.spaces.length, 2);
+}
+
+@:test function copiedRoomNames():Void {
+  final plan = layout(), ids = ["a1", "a2"];
+  function labels(result:Plan):String return [for (room in result.levels[0].spaces) room.label].join(",");
+  final once = new PlanTransform(plan.levels[0], ids, 0, 4000, true, "").apply(plan).unwrap();
+  Expect.equal(labels(once), "Kitchen,Dining,Kitchen copy,Dining copy");
+  final twice = new PlanTransform(once.levels[0], ids, 0, 8000, true, "").apply(once).unwrap();
+  Expect.equal(labels(twice), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
+  final row = new PlanTransform(plan.levels[0], ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
+  Expect.equal(labels(row), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
+  final moved = new PlanTransform(plan.levels[0], ids, 0, 500, false, "").apply(plan).unwrap();
+  Expect.equal(labels(moved), "Kitchen,Dining");
+  final outline = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
+  final polygons = new PlanTransform(outline.levels[0], ["a1"], 8000, 0, true, "").apply(outline).unwrap()
+    .levels[0].polygons;
+  Expect.equal(polygons[1].label, polygons[0].label + " copy");
+}
+
+@:test function enclosureAboveARoom():Void {
+  final ground = archkit.Authoring.room(archkit.Authoring.template("Empty").unwrap(), "10", 1000, 1000, 6000,
+    4000).unwrap();
+  var plan = archkit.Authoring.storey(ground, "10", false).unwrap();
+  final upper = plan.levels[1].id;
+  final corners = [{x: 1000, y: 1000}, {x: 5000, y: 1000}, {x: 5000, y: 4000}, {x: 1000, y: 4000}];
+  for (i in 0...corners.length) {
+    final a = corners[i], b = corners[(i + 1) % corners.length];
+    plan = archkit.Authoring.wall(plan, upper, a.x, a.y, b.x, b.y, "e1").unwrap();
+  }
+  Expect.equal(plan.levels[1].walls.filter(w -> w.independent()).length, 4);
+  Expect.equal(plan.levels[1].spaces.length, 0);
+  final named = archkit.Authoring.promote(plan, upper, 3000, 2500, "Studio").unwrap();
+  Expect.equal(named.levels[1].spaces.length, 1);
+  Expect.equal(named.levels[1].spaces[0].label, "Studio");
+  Expect.that(archkit.Authoring.wall(ground, "10", 1000, 1000, 5000, 1000, "e1").isErr());
 }

@@ -11,8 +11,8 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
     they could be timed (each lowering costs speed; three are a rest at every boundary). Diagnostics of this instance's
     plans, for a caller that times on one thread.
   **/
-  public var windowedPaths(default, null):Int = 0;
-  public var boundaryLowerings(default, null):Int = 0;
+  public private(set) var windowedPaths:Int = 0;
+  public private(set) var boundaryLowerings:Int = 0;
 
   public function new(?loweringTolerance:Float = 1e-6) {
     if (!Math.isFinite(loweringTolerance)

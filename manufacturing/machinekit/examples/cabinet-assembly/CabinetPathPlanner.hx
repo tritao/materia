@@ -16,6 +16,7 @@ import robotkit.model.Frame;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 private typedef CabinetProofSpace = {
   revision:Int, screw:Null<String>, world:NativeCollisionWorld, space:ManipulatorPlannerSpace,
@@ -35,7 +36,7 @@ class CabinetPathPlanner {
   var carriedId:Null<String>;
   var carriedLocal:Null<Transform3>;
   public final state:cadkit.modeling.AssemblyState;
-  public var timeSeconds(default, null) = 0.0;
+  public private(set) var timeSeconds = 0.0;
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
   var revision = 0;
@@ -55,7 +56,7 @@ class CabinetPathPlanner {
   final jobs:Array<SceneScrew>;
   var ik:Null<CabinetPlanningRobot>;
   final bit:String;
-  public var failure(default, null):Null<String>;
+  public private(set) var failure:Null<String>;
 
   public function new(scene:SceneArtifact.SceneArtifactData, ?prepared:AssemblyPhysicalData) {
     source = scene;
@@ -91,9 +92,10 @@ class CabinetPathPlanner {
     var frame = AssemblyFrames.compose(part.offset,
       new AssemblyFrame(face.frame.x * scene.metresPerUnit, face.frame.y * scene.metresPerUnit,
       face.frame.z * scene.metresPerUnit, face.frame.qx, face.frame.qy, face.frame.qz, face.frame.qw));
-    var flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange");
-    flange.position = [frame.x, frame.y, frame.z];
-    flange.rotation = [frame.qx, frame.qy, frame.qz, frame.qw];
+    var flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange") {
+      position = [frame.x, frame.y, frame.z],
+      rotation = [frame.qx, frame.qy, frame.qz, frame.qw]
+    };
     converted.model.addFrame(flange);
     arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id);
     if (arm.dofCount() != 6) throw "Cabinet planning must select exactly the six arm joints";
@@ -156,7 +158,7 @@ class CabinetPathPlanner {
     revision++;
   }
   /** Canonical execution of a short certified contact/feed chord. */
-  public function processCoordinates(q:Array<Float>, dt:Float, screw:String):Void {
+  public function processCoordinates(q:ReadonlyArray<Float>, dt:Float, screw:String):Void {
     if (!bounded(q) || !Math.isFinite(dt) || dt <= 0) throw "Invalid kinematic process sample";
     if (!certify(coordinates(), q, screw)) throw 'Process path refused: $failure';
     acceptCoordinates(q, dt);
@@ -227,7 +229,7 @@ class CabinetPathPlanner {
     for (seed in seeds) {
       robot.setCoordinates(seed);
       if (!robot.solveFlange(sourcePose(target))) continue;
-      var candidate = robot.coordinates(), actual = metricFrame(robot.flange());
+      var candidate = robot.coordinates().copy(), actual = metricFrame(robot.flange());
       if (actual.translation().sub(target.translation()).norm() > 0.000005
         || actual.rotation().angularDistance(target.rotation()) > 0.00005)
         throw "Cabinet IK endpoint failed independent CAD flange acceptance";
@@ -304,7 +306,7 @@ class CabinetPathPlanner {
     }, speeds, 0.1, accelerations, routing);
   }
 
-  function acceptCoordinates(q:Array<Float>, dt:Float):Void {
+  function acceptCoordinates(q:ReadonlyArray<Float>, dt:Float):Void {
     for (i in 0...6) state.setJoint('arm/j${i+1}', q[i]);
     var local = carriedLocal, id = carriedId;
     if (local != null && id != null) {
@@ -390,9 +392,11 @@ class CabinetPathPlanner {
     revision++;
   }
 
-  public function certify(from:Array<Float>, to:Array<Float>, ?activeScrew:String):Bool return certifyRefined(from, to,
+  public function certify(from:ReadonlyArray<Float>, to:ReadonlyArray<Float>,
+      ?activeScrew:String):Bool return certifyRefined(from, to,
     activeScrew, 0);
-  function certifyRefined(from:Array<Float>, to:Array<Float>, activeScrew:Null<String>, attempt:Int):Bool {
+  function certifyRefined(from:ReadonlyArray<Float>, to:ReadonlyArray<Float>, activeScrew:Null<String>,
+      attempt:Int):Bool {
     if (from == null || to == null || from.length != 6
       || to.length != 6) throw "Cabinet path needs six arm coordinates at each end";
     if (!bounded(from) || !bounded(to)) {
@@ -466,11 +470,12 @@ class CabinetPathPlanner {
     if (!bounded(from) || !bounded(to)) throw "Cabinet route needs finite in-bounds endpoints";
     return withCollisionChecks(() -> {
       var current = collisionSpace(from, activeScrew);
-      var search = new motionkit.planner.RrtConnect(current.space, 7);
-      search.maxIterations = 1000;
-      search.step = 0.4;
-      search.shortcutRounds = 16;
-      search.visibilityCheckLimit = 64;
+      var search = new motionkit.planner.RrtConnect(current.space, 7) {
+        maxIterations = 1000,
+        step = 0.4,
+        shortcutRounds = 16,
+        visibilityCheckLimit = 64
+      };
       var result = search.plan([for (i in 0...6) from[i] - initial[i]], [for (i in 0...6) to[i] - initial[i]]);
       var path = result.waypoints;
       if (path == null) throw 'Cabinet free-space route refused: ${result.failure}';
@@ -512,7 +517,7 @@ class CabinetPathPlanner {
       querySpace = null;
     }
   }
-  function collisionSpace(from:Array<Float>, activeScrew:Null<String>):CabinetProofSpace {
+  function collisionSpace(from:ReadonlyArray<Float>, activeScrew:Null<String>):CabinetProofSpace {
     var current = querySpace;
     if (current != null && current.revision == revision && current.screw == activeScrew) return current;
     closeCollisionSpace();
@@ -520,7 +525,7 @@ class CabinetPathPlanner {
     var held = carried;
     var source = held == null ? snapshot : held;
     var observe = observations;
-    if (observe != null) source = observe(source, from);
+    if (observe != null) source = observe(source, from.copy());
     source = CabinetCollisionProxies.snapshot(source, precise, exactGeometry);
     var scene = source.describe(arm, reference, 0.001);
     for (pair in converted.jointInterfaces) for (a in scene.contacts([pair.first]))
@@ -568,12 +573,12 @@ class CabinetPathPlanner {
     }
   }
 
-  static function sameCoordinates(a:Array<Float>, b:Array<Float>):Bool {
+  static function sameCoordinates(a:ReadonlyArray<Float>, b:ReadonlyArray<Float>):Bool {
     for (i in 0...6) if (a[i] != b[i]) return false;
     return true;
   }
 
-  function bounded(q:Array<Float>):Bool {
+  function bounded(q:ReadonlyArray<Float>):Bool {
     if (q == null || q.length != 6) return false;
     for (i in 0...6) {
       var value = q[i] - initial[i], limit = arm.group.limitsOf(i);

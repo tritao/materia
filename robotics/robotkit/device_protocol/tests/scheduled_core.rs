@@ -584,3 +584,42 @@ fn pre_start_hold_and_final_rest_snap_clamp_to_position_limits() {
     assert_eq!(board.position, 1.0);
     assert_eq!(board.velocity, 0.0);
 }
+
+#[test]
+fn long_high_ratio_cruise_keeps_seam_continuity_in_f64_evaluation() {
+    // A 13.9 s constant-velocity ball-screw retract at 78.54 rad/s travels ~1092 rad.
+    // Binary32 tau/Horner evaluation drifts > 1e-4 rad at the seam and trips BadBoundary;
+    // binary64 evaluation of the f32 wire coefficients keeps the seam within 1e-4 rad.
+    let spu = 509.295807_f64;
+    let mut core = ScheduledCore::<1, 4>::new(
+        1_000_000,
+        ActuatorLimits {
+            max_velocity: [78.54],
+            max_acceleration: [6011.0],
+            lower: [0.0],
+            upper: [1508.0],
+            overtravel: [71.0],
+            steps_per_unit: [spu],
+        },
+        5_000_000,
+    );
+    let mut board = TestBoard::default();
+    let base1: i64 = (415.271433892 * spu).round() as i64;
+    let c0_1: f32 = -0.00039632982;
+    let c1_1: f32 = 78.53982;
+    let start1 = base1 as f64 / spu + f64::from(c0_1);
+    core.stop(StopReason::Stop);
+    core.tick(&mut board);
+    core.prepare_stopped_queue(0, [start1]).unwrap();
+    core.queue_begin_with_state(1, 0, [start1], [0.0]).unwrap();
+    let cruise = ScheduledSegment::new(1, 0, 13_904_866, 2, [[c0_1, c1_1, 0.0, 0.0, 0.0, 0.0]], false)
+        .unwrap()
+        .with_base_steps([base1]);
+    core.push_segment(cruise).unwrap();
+    let base2: i64 = (1507.355822731 * spu).round() as i64;
+    let decel =
+        ScheduledSegment::new(2, 13_904_866, 14_790, 2, [[0.00081279885, 78.53608, -2655.0398, 0.0, 0.0, 0.0]], true)
+            .unwrap()
+            .with_base_steps([base2]);
+    assert_eq!(core.push_segment(decel), Ok(()));
+}

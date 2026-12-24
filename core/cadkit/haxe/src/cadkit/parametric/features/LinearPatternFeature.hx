@@ -10,16 +10,25 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Centered copies along one arbitrary direction and an optional second axis. */
 class LinearPatternFeature extends Feature {
   public final source:Feature;
   public final direction:Vector;
   public final secondDirection:Null<Vector>;
-  public var count(get, never):Parameter;
-  public var spacing(get, never):Parameter;
-  public var secondCount(get, never):Parameter;
-  public var secondSpacing(get, never):Parameter;
+  public var count:Parameter {
+    get return parameter("linear.count");
+  }
+  public var spacing:Parameter {
+    get return parameter("linear.spacing");
+  }
+  public var secondCount:Parameter {
+    get return parameter("linear.secondCount");
+  }
+  public var secondSpacing:Parameter {
+    get return parameter("linear.secondSpacing");
+  }
 
   public function new(source:Feature,
       countValue:Float,
@@ -49,11 +58,6 @@ class LinearPatternFeature extends Feature {
       ParameterKind.Length);
   }
 
-  function get_count():Parameter return parameter("linear.count");
-  function get_spacing():Parameter return parameter("linear.spacing");
-  function get_secondCount():Parameter return parameter("linear.secondCount");
-  function get_secondSpacing():Parameter return parameter("linear.secondSpacing");
-
   override public function serializationType():String {
     return "linear-pattern";
   }
@@ -62,7 +66,7 @@ class LinearPatternFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

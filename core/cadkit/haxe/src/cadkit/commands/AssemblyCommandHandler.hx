@@ -16,28 +16,78 @@ import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-/** Holds the open assembly definition and carries out the assembly commands on it. */
-class AssemblyCommandHandler implements AssemblyCommandService {
+/**
+ * Where the open assembly lives, with its undo history. A program that already has one, such as a project, lets the
+ * assembly commands edit that one. A change replaces the definition and never edits it in place.
+ */
+interface AssemblyDocument {
+  /** The open assembly, or null when there is none. */
+  function current():Null<AssemblyDefinition>;
+
+  /** Opens `next`, which may still be empty, in place of the current assembly. */
+  function open(next:AssemblyDefinition):Result<Void, CadCommandError>;
+
+  /** Makes `next`, which is valid, the open assembly as one step of the undo history. */
+  function change(next:AssemblyDefinition):Result<Void, CadCommandError>;
+
+  /** Goes back a step; false when there is none. */
+  function undo():Bool;
+
+  /** Repeats the step last undone; false when there is none. */
+  function redo():Bool;
+}
+
+/** An assembly document of its own, held in memory. */
+class AssemblyHistory implements AssemblyDocument {
   static inline final MAX_UNDO = 100;
 
-  /** The open assembly, for a caller to show or save. A change replaces it and never edits it in place. */
-  public private(set) var definition:Null<AssemblyDefinition>;
-
+  var definition:Null<AssemblyDefinition>;
   var past:Array<AssemblyDefinition> = [];
   var future:Array<AssemblyDefinition> = [];
 
   /** Opens `definition`, which is valid and which the caller no longer edits. */
   public function new(?definition:AssemblyDefinition) this.definition = definition;
 
-  /** Opens `next` in place of the current assembly, as the constructor does. */
-  public function open(next:AssemblyDefinition):Void {
+  public function current():Null<AssemblyDefinition> return definition;
+
+  public function open(next:AssemblyDefinition):Result<Void, CadCommandError> {
     definition = next;
     past = [];
     future = [];
+    return Ok();
   }
 
+  public function change(next:AssemblyDefinition):Result<Void, CadCommandError> {
+    final before = definition;
+    if (before != null) past.push(before);
+    if (past.length > MAX_UNDO) past.shift();
+    future = [];
+    definition = next;
+    return Ok();
+  }
+
+  public function undo():Bool return step(past, future);
+
+  public function redo():Bool return step(future, past);
+
+  function step(from:Array<AssemblyDefinition>, to:Array<AssemblyDefinition>):Bool {
+    final open = definition, next = from.pop();
+    if (next == null) return false;
+    if (open != null) to.push(open);
+    definition = next;
+    return true;
+  }
+}
+
+/** Carries out the assembly commands on the open assembly of a document. */
+class AssemblyCommandHandler implements AssemblyCommandService {
+  final document:AssemblyDocument;
+
+  /** Edits the assembly of `document`, or one of its own when left out. */
+  public function new(?document:AssemblyDocument) this.document = document ?? new AssemblyHistory();
+
   function current():Result<AssemblyDefinition, CadCommandError> {
-    final open = definition;
+    final open = document.current();
     return open == null ? Err(CadCommandError("no_assembly", "No assembly is open")) : Ok(open);
   }
 
@@ -47,14 +97,14 @@ class AssemblyCommandHandler implements AssemblyCommandService {
       occurrences: [],
       joints: []
     };
-    open(made);
+    try document.open(made);
     return Ok(summarize(made));
   }
 
   public function openDefinition(request:AssemblyDefinitionSource):Result<AssemblySummary, CadCommandError> {
     final loaded = try AssemblyDefinitionCodec.tryDecode(request.source)
       .mapErr(error -> CadCommandError("invalid_assembly", AssemblyDefinitionErrors.format(error)));
-    open(loaded);
+    try document.open(loaded);
     return Ok(summarize(loaded));
   }
 
@@ -154,17 +204,14 @@ class AssemblyCommandHandler implements AssemblyCommandService {
     return Ok(report(result));
   }
 
-  public function undo():Result<AssemblySummary, CadCommandError> return step("undo", past, future);
+  public function undo():Result<AssemblySummary, CadCommandError> return step("undo", document.undo);
 
-  public function redo():Result<AssemblySummary, CadCommandError> return step("redo", future, past);
+  public function redo():Result<AssemblySummary, CadCommandError> return step("redo", document.redo);
 
-  function step(verb:String, from:Array<AssemblyDefinition>,
-      to:Array<AssemblyDefinition>):Result<AssemblySummary, CadCommandError> {
-    final open = try current(), next = from.pop();
-    if (next == null) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
-    to.push(open);
-    definition = next;
-    return Ok(summarize(next));
+  function step(verb:String, move:Void->Bool):Result<AssemblySummary, CadCommandError> {
+    _ = try current();
+    if (!move()) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
+    return current().map(summarize);
   }
 
   /** The open assembly, once it has something in it: an empty one is not a definition others can read. */
@@ -176,14 +223,10 @@ class AssemblyCommandHandler implements AssemblyCommandService {
 
   /** Makes `next` the open assembly as one step of the undo history, if it is valid. */
   function change(next:AssemblyDefinition):Result<AssemblyDefinition, CadCommandError> {
-    final open = try current();
     try AssemblyDefinitionCodec.tryValidate(next)
       .mapErr(error -> CadCommandError("invalid_edit", AssemblyDefinitionErrors.format(error)));
-    past.push(open);
-    if (past.length > MAX_UNDO) past.shift();
-    future = [];
-    definition = next;
-    return Ok(next);
+    try document.change(next);
+    return current();
   }
 
   /** The assembly model throws what it finds wrong. */

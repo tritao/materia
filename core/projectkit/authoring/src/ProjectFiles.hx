@@ -17,9 +17,18 @@ private typedef PendingDesign = {
 
 typedef LinkedDocument = {
   final link:ProjectLink;
+  /** The complete document. For a variant, the composed one. */
   final document:Document;
-  /** Saved HXD snapshots keyed by manifest ID, limited to parts and nested assemblies this assembly uses. */
+  /** Saved HXON snapshots keyed by manifest ID, limited to parts and nested assemblies this assembly uses. */
   final parts:Map<String, String>;
+  final partLayers:Map<String, DocumentVariant>;
+  /** The files behind a composed document, or null for an ordinary one. */
+  final variant:Null<DocumentVariant>;
+}
+
+private typedef Design = {
+  final document:Document;
+  final variant:Null<DocumentVariant>;
 }
 
 /** All linked syntax trees are staged before a project is returned. Domain validation belongs to the consuming kit. */
@@ -43,10 +52,23 @@ class ProjectFiles {
     return root.readText(path).mapErr(e -> e.describe());
   }
 
-  static function readLink(root:Root, link:ProjectLink, ?template:String):Result<LinkedDocument, String> {
+  /** Read a design inside the project directory, with the files that a variant builds on. */
+  static function readDesign(root:Root, directory:Path, source:String, ?template:String):Result<Design, String> {
+    final path = directory.join(source).toString(), prefix = path.substr(0, path.length - source.length);
+    final variant = try DocumentVariant.load(path, file -> {
+      if (file == path && template != null) return Ok(template);
+      final name = file.startsWith(prefix) ? file.substr(prefix.length) : file;
+      return readFile(root, name).mapErr(e -> file == path ? e : '$name: $e');
+    });
+    final text = variant != null ? variant.source : template == null ? (try readFile(root, source)) : template;
+    return Ok({document: try Document.parse(text).mapErr(e -> e.describe(text)), variant: variant});
+  }
+
+  static function readLink(root:Root, directory:Path, link:ProjectLink,
+      ?template:String):Result<LinkedDocument, String> {
     final prefix = 'Document #${link.id} (${link.source}): ';
-    final text = template == null ? (try readFile(root, link.source).mapErr(e -> prefix + e)) : template;
-    final doc = try Document.parse(text).mapErr(e -> prefix + e.describe(text));
+    final design = try readDesign(root, directory, link.source, template).mapErr(e -> prefix + e),
+      doc = design.document;
     final expected = switch link.kind {
       case Building: "Building";
       case Assembly: "assembly";
@@ -54,19 +76,19 @@ class ProjectFiles {
     };
     if (doc.roots.length != 1 || doc.roots[0].kind != expected)
       return Err(prefix + "expected one " + expected + " block");
-    return Ok({link: link, document: doc, parts: []});
+    return Ok({link: link, document: doc, variant: design.variant, parts: [], partLayers: []});
   }
 
   /** Snapshot the parts an assembly places, following linked assemblies. */
-  static function resolveParts(root:Root, item:LinkedDocument, links:Array<ProjectLink>,
+  static function resolveParts(directory:Path, root:Root, item:LinkedDocument, links:Array<ProjectLink>,
       ?staged:Map<String, LinkedDocument>):Result<LinkedDocument, String> {
     if (item.link.kind != Assembly) return Ok(item);
-    _ = try resolveLinks(root, item, item.document, [item.link.id], links, staged);
+    _ = try resolveLinks(directory, root, item, item.document, [item.link.id], links, staged);
     return Ok(item);
   }
 
   /** `chain` holds the assembly documents from `item` down to `design`. A known snapshot is not walked again. */
-  static function resolveLinks(root:Root, item:LinkedDocument, design:Document, chain:Array<String>,
+  static function resolveLinks(directory:Path, root:Root, item:LinkedDocument, design:Document, chain:Array<String>,
       links:Array<ProjectLink>, ?staged:Map<String, LinkedDocument>):Result<Bool, String> {
     for (block in design.roots[0].children) if (block.kind == "linkedPart" || block.kind == "linkedAssembly") {
       final nested = block.kind == "linkedAssembly";
@@ -84,10 +106,11 @@ class ProjectFiles {
       if (chain.contains(id)) return Err(prefix + "assembly cycle #" + chain.concat([id]).join(" → #"));
       if (item.parts.exists(id)) continue;
       if (nested && chain.length >= MAX_NESTING) return Err(prefix + 'nesting is deeper than $MAX_NESTING levels');
-      final linked = staged == null ? (try readLink(root, target).mapErr(e -> prefix + e)) : staged.get(id);
+      final linked = staged == null ? (try readLink(root, directory, target).mapErr(e -> prefix + e)) : staged.get(id);
       if (linked == null) return Err(prefix + "missing staged document #" + id);
       item.parts.set(id, linked.document.source);
-      if (nested) _ = try resolveLinks(root, item, linked.document, chain.concat([id]), links, staged);
+      if (linked.variant != null) item.partLayers.set(id, linked.variant);
+      if (nested) _ = try resolveLinks(directory, root, item, linked.document, chain.concat([id]), links, staged);
     }
     return Ok(true);
   }
@@ -108,10 +131,10 @@ class ProjectFiles {
       case Documents(_, links):
         final link = links.find(candidate -> candidate.id == id);
         if (link == null) return Err("Unknown project document #" + id);
-        final item = try readLink(root, link);
-        if (revision == null) return resolveParts(root, item, links);
+        final item = try readLink(root, directory, link);
+        if (revision == null) return resolveParts(directory, root, item, links);
         if (link.kind != Assembly) return Err("Expected an assembly document #" + id);
-        _ = try resolveLinks(root, item, revision, [id], links);
+        _ = try resolveLinks(directory, root, item, revision, [id], links);
         Ok(item);
       case Generator(_): Err("Expected a document project");
     };
@@ -138,7 +161,7 @@ class ProjectFiles {
     final model = try ProjectReader.fromDocument(doc);
     final edited = switch model.content {
       case Generator(_): return Err("Expected a document project");
-      case Documents(startup, _): try revise(root, doc, startup.id, change);
+      case Documents(startup, _): try revise(root, directory, doc, startup.id, change);
     };
     final pending:Null<PendingDesign> = switch change {
       case CreateLink(_, source, template): {source: source, text: template};
@@ -152,11 +175,11 @@ class ProjectFiles {
   public static function create(path:Path, name:String, label:String, source:String,
       ?template:String):Result<ProjectFiles, String> {
     final directory = path.parent();
-    if (directory == null || !path.name().endsWith(".project.hxd")) return Err("Expected a .project.hxd file");
+    if (directory == null || !path.name().endsWith(".project.hxon")) return Err("Expected a .project.hxon file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final id = freshId(null);
-    final design = try designDocument(root, source, template);
-    final link = try declaration(design, id, label, source);
+    final design = try designDocument(root, directory, source, template);
+    final link = try declaration(design.document, id, label, source);
     final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = "$id"\n\n  '
       + link.replace("\n", "\n  ") + "\n}\n";
     final model = try ProjectReader.parse(path.toString(), text);
@@ -164,8 +187,14 @@ class ProjectFiles {
       case Documents(first, _): first;
       case Generator(_): return Err("Expected a design project");
     };
-    final item:LinkedDocument = {link: startup, document: design, parts: []};
-    _ = try resolveParts(root, item, [startup]);
+    final item:LinkedDocument = {
+      link: startup,
+      document: design.document,
+      variant: design.variant,
+      parts: [],
+      partLayers: []
+    };
+    _ = try resolveParts(directory, root, item, [startup]);
     final files = new ProjectFiles(model, text, [item]);
     return publish(root, path, files, null, template == null ? null : {source: source, text: template});
   }
@@ -208,10 +237,9 @@ class ProjectFiles {
     return id;
   }
 
-  static function designDocument(root:Root, source:String, ?template:String):Result<Document, String> {
+  static function designDocument(root:Root, directory:Path, source:String, ?template:String):Result<Design, String> {
     _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
-    final text = template == null ? (try readFile(root, source).mapErr(e -> source + ": " + e)) : template;
-    return Document.parse(text).mapErr(e -> e.describe(text));
+    return readDesign(root, directory, source, template).mapErr(e -> template == null ? '$source: $e' : e);
   }
 
   static function declaration(design:Document, id:String, label:String, source:String):Result<String, String> {
@@ -225,15 +253,16 @@ class ProjectFiles {
     return Ok('document ${Json.print(Text(label))} #$id {\n  kind = "$kind"\n  source = ${Json.print(Text(source))}\n}');
   }
 
-  static function revise(root:Root, doc:Document, startup:String, change:ProjectEdit):Result<Document, String> {
+  static function revise(root:Root, directory:Path, doc:Document, startup:String,
+      change:ProjectEdit):Result<Document, String> {
     final project = doc.roots[0];
     final action:std.document.StructureEdit = switch change {
       case AddLink(label, source):
         final id = freshId(doc);
-        Insert(project, try declaration(try designDocument(root, source), id, label, source));
+        Insert(project, try declaration((try designDocument(root, directory, source)).document, id, label, source));
       case CreateLink(label, source, template):
-        final design = try designDocument(root, source, template);
-        Insert(project, try declaration(design, freshId(doc), label, source));
+        final design = try designDocument(root, directory, source, template);
+        Insert(project, try declaration(design.document, freshId(doc), label, source));
       case SetStartup(id):
         if (doc.byId(id) == null) return Err("Unknown project document #" + id);
         final field = project.field("root");
@@ -254,15 +283,15 @@ class ProjectFiles {
 
   static function stage(root:Root, path:Path, source:String, ?pending:PendingDesign):Result<ProjectFiles, String> {
     final model = try ProjectReader.parse(path.toString(), source);
-    final docs:Array<LinkedDocument> = [];
+    final docs:Array<LinkedDocument> = [], directory = path.parent() ?? Path.of(".");
     switch model.content {
       case Documents(_, links):
         for (link in links) {
           final template = pending != null && pending.source == link.source ? pending.text : null;
-          docs.push(try readLink(root, link, template));
+          docs.push(try readLink(root, directory, link, template));
         }
         final index = [for (item in docs) item.link.id => item];
-        for (item in docs) _ = try resolveParts(root, item, links, index);
+        for (item in docs) _ = try resolveParts(directory, root, item, links, index);
       case Generator(_):
         // Generator metadata is inspectable even when the SDK and generator are absent.
     }

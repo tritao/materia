@@ -291,8 +291,7 @@ class MotorDriver extends MachineComponent {
     }));
   }
 
-  override public function componentType():Null<ComponentType> return (cast MotorDriver:Class<MotorDriver>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(MotorDriver) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     rating.designation).setNumber("current",
     current.amps()).setInteger("microsteps",

@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "bimkit.core.tests"
 
 [package]
 name = "bimkit-core-tests"

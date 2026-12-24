@@ -1,10 +1,10 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Shielding gas cylinder with its regulator: a 50 litre steel bottle 1.2 m tall.
@@ -72,8 +72,9 @@ class GasCylinder extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.union([
-    Solids.named(Part.cylinderSpan(DIAMETER / 2, 0, BOTTLE_HEIGHT), "bottle"),
-    Solids.named(Part.cylinderSpan(REGULATOR_DIAMETER / 2, BOTTLE_HEIGHT, HEIGHT), "regulator")
-  ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(DIAMETER / 2, 0, BOTTLE_HEIGHT), "Bottle"),
+      b.label(b.cylinderZ(REGULATOR_DIAMETER / 2, BOTTLE_HEIGHT, HEIGHT), "Regulator")
+    ]), "Gas cylinder");
 }

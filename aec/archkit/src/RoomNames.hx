@@ -3,7 +3,7 @@ package archkit;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 
-/** Per-storey names. Older automatic labels are presented without changing their HXD blocks. */
+/** Per-storey names. Older automatic labels are presented without changing their HXON blocks. */
 class RoomNames {
   final used = new Map<String, Bool>();
   final aliases = new Map<String, String>();

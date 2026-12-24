@@ -1,5 +1,8 @@
 package app;
 
+import app.DraftInput.SizeInput;
+import app.editor.PlanChecksPopover;
+import app.editor.RoomPresets;
 import app.editor.StyledBox;
 import app.editor.ViewportOverlayCard;
 import haxeon.ui.Insets;
@@ -11,13 +14,20 @@ import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventPhase;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select;
@@ -32,9 +42,13 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.FileAccess;
 import std.Exception;
 
 class ArchKitPanel {
+  /** The plan pane width from which the view, level and labelled level buttons fit on one row. */
+  static inline final WIDE_PLAN = 460.0;
+
   static final DOCUMENT_VIEWS:Array<{id:String, label:String}> = [
     {id: "Plan", label: "Plan"},
     {id: "Section", label: "Section"},
@@ -43,46 +57,17 @@ class ArchKitPanel {
     {id: "Quantities", label: "Quantities"}
   ];
 
-  static final PLAN_TOOLS:Array<{id:String, label:String}> = [
-    {id: "Select", label: "Select"},
-    {id: "Room", label: "Space · Room"},
-    {id: "Partition", label: "Space · Partition"},
-    {id: "Merge", label: "Space · Merge"},
-    {id: "Wall", label: "Element · Wall"},
-    {id: "Door", label: "Element · Door"},
-    {id: "Window", label: "Element · Window"},
-    {id: "Column", label: "Element · Column"},
-    {id: "Beam", label: "Element · Beam"},
-    {id: "Stair", label: "Element · Stair"},
-    {id: "Balcony", label: "Element · Balcony"},
-    {id: "Terrace", label: "Element · Terrace"},
-    {id: "Roof", label: "Element · Roof"},
-    {id: "Terrain", label: "Site · Terrain"},
-    {id: "Transform", label: "Modify · Transform"},
-    {id: "Walls", label: "Modify · Walls"},
-    {id: "Guides", label: "Modify · Guides"},
-    {id: "Extend", label: "Modify · Extend"},
-    {id: "Split", label: "Modify · Split"},
-    {id: "Join", label: "Modify · Join"},
-    {id: "Promote", label: "Modify · Promote"},
-    {id: "Remove", label: "Modify · Remove"}
-  ];
-
   static function isDocumentView(tool:String):Bool {
     return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities";
   }
 
   static function toolbarIconStyle(paddingX:Float = 6.0):LayoutStyle {
-    var style = new LayoutStyle();
-    style.padding = new Insets(paddingX, 5.0, paddingX, 5.0);
-    style.childGap = 4.0;
+    var style = new LayoutStyle {padding = new Insets(paddingX, 5.0, paddingX, 5.0), childGap = 4.0};
     return style;
   }
 
   static function selectStyle(width:Float):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(28.0);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(28.0)};
     return style;
   }
 
@@ -94,28 +79,82 @@ class ArchKitPanel {
     return new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border);
   }
 
+  /** The plan drops an open dimension on any press or loss of focus, so its typed value is settled first. */
+  static function planKeys(state:ArchitectureSession):RootModifier {
+    function settle(event:UiEvent):Void if (!state.settleDimension()) event.stopPropagation();
+    function drop(event:UiEvent):Void {
+      if (event.key != UiKey.Escape || state.typedDimension == null) return;
+      state.typedDimension = null;
+      state.reportPreviewError("");
+    }
+    function remove(event:UiEvent):Void {
+      // Num Lock and Caps Lock are modifiers too, and do not matter here.
+      final held = event.modifiers.remove(UiModifier.NumLock | UiModifier.CapsLock);
+      if (event.key != UiKey.Delete || event.defaultPrevented || !held.isEmpty()) return;
+      state.deleteSelected();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    return new RootModifier()
+      .on(UiEventKind.PointerDown, _ -> state.closePopovers(), UiEventPhase.Capture)
+      .on(UiEventKind.PointerDown, settle, UiEventPhase.Capture)
+      .on(UiEventKind.Blur, settle, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, drop, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, remove);
+  }
+
+  /** Code undoes its own typing only while that text is unapplied. Otherwise the project's history has the key. */
+  static function codeKeys(session:ProjectDocumentSession, state:ArchitectureSession):RootModifier {
+    function route(event:UiEvent):Void {
+      final command = event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super);
+      if (!command || state.draft != state.accepted) return;
+      // Unhandled here, Ctrl+Z and Ctrl+Shift+Z reach the Undo and Redo commands.
+      if (event.key == UiKey.Z) event.stopPropagation();
+      else if (event.key == UiKey.Y) {
+        try _ = session.document.redo() catch (error:Exception) state.reportPreviewError(error.message);
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    return new RootModifier()
+      .on(UiEventKind.KeyDown, route, UiEventPhase.Capture)
+      .on(UiEventKind.KeyRepeat, route, UiEventPhase.Capture);
+  }
+
+  static function codePanel(session:ProjectDocumentSession, state:ArchitectureSession, tokens:ThemeTokens):View {
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final rows:Array<Keyed> = [];
+    if (state.draftError != "" && session.path != null)
+      rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
+        () -> state.saveLastValid()))], contextBarStyle(tokens))));
+    rows.push(new Keyed("code", new HxonCodePanel(session, state)));
+    return codeKeys(session, state).modify(new Column(rows, style));
+  }
+
   static function primaryBarStyle(tokens:ThemeTokens):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(38.0);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 4.0;
-    style.padding = new Insets(8.0, 4.0, 8.0, 4.0);
-    style.background = tokens.surfaceRaised;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(38.0),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 4.0,
+      padding = new Insets(8.0, 4.0, 8.0, 4.0),
+      background = tokens.surfaceRaised
+    };
     return style;
   }
 
   static function contextBarStyle(tokens:ThemeTokens):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.wrapMode = LayoutWrapMode.Wrap;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6.0;
-    style.rowGap = 4.0;
-    style.padding = new Insets(8.0, 5.0, 8.0, 5.0);
-    style.background = tokens.surfaceRaised;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0,
+      rowGap = 4.0,
+      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      background = tokens.surfaceRaised
+    };
     return style;
   }
 
@@ -135,89 +174,187 @@ class ArchKitPanel {
     var current = isDocumentView(state.tool) ? state.tool : "Plan";
     return new Keyed("view-mode", new Select<String>([for (v in DOCUMENT_VIEWS)
       new SelectOption<String>(v.id, v.label, v.id)], current, choice -> {
-        state.displayMenuOpen = false;
+        state.closePopovers();
         state.setTool(choice == "Plan" ? "Select" : choice);
-      }, selectStyle(84.0), accessibilityLabel: "Document view"));
+      }, selectStyle(108.0), accessibilityLabel: "Document view"));
   }
 
-  static final QUICK_TOOLS:Array<{id:String, label:String, icon:IconName, hint:String}> = [
-    {id: "Select", label: "Select", icon: IconName.ArrowUp, hint: "Select and edit elements"},
-    {id: "Room", label: "Room", icon: IconName.Grid, hint: "Draw a room"},
-    {id: "Wall", label: "Wall", icon: IconName.Plus, hint: "Draw a wall"},
-    {id: "Door", label: "Door", icon: IconName.Building, hint: "Place a door"},
-    {id: "Window", label: "Window", icon: IconName.Cube, hint: "Place a window"},
-    {id: "Remove", label: "Remove", icon: IconName.Trash, hint: "Remove elements"}
-  ];
+  /** A primary bar that adds rows in a narrow pane instead of cutting its buttons off. */
+  static function drawingBarStyle(tokens:ThemeTokens):LayoutStyle {
+    var style = primaryBarStyle(tokens);
+    style.height = LayoutAxis.fit(38.0);
+    style.wrapMode = LayoutWrapMode.Wrap;
+    style.rowGap = 4.0;
+    return style;
+  }
 
-  static function floatingToolPalette(state:ArchitectureSession, tokens:ThemeTokens):View {
-    var rowStyle = new LayoutStyle();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 2.0;
-    var items:Array<Keyed> = [];
-    for (tool in QUICK_TOOLS) {
-      var id = tool.id;
-      items.push(new Keyed("quick-" + id, toolbarButton(tool.label, tool.icon, tool.hint, () -> {
-        state.displayMenuOpen = false;
-        state.setTool(id);
-      }, state.tool == id)));
+  /**
+   * Escape closes the display options or the building's warnings before it reaches the tool behind them. What neither
+   * the plan nor the focused control uses leaves the tool, so a ribbon button or a field can have the focus.
+   */
+  static function escapeKeys(state:ArchitectureSession):RootModifier {
+    function closeFirst(event:UiEvent):Void {
+      if (event.key != UiKey.Escape || !(state.displayMenuOpen || state.checksOpen)) return;
+      state.closePopovers();
+      event.preventDefault();
+      event.stopPropagation();
     }
-    var card = ViewportOverlayCard.card([new Keyed("palette-row", new Row(items, rowStyle))],
-      tokens, LayoutAxis.fit(), new Insets(6.0, 4.0, 6.0, 4.0), 0.0);
-    // Keep clear of FloorPlanRenderer's bottom status / warnings caption (drawn at height - 14).
-    return ViewportOverlayCard.cornerLayer("plan-tool-palette", card, LayoutAlignmentX.Center,
-      LayoutDistribution.End, ViewportOverlayCard.MARGIN, new Insets(10.0, 10.0, 10.0, 36.0));
+    function leave(event:UiEvent):Void {
+      if (event.key != UiKey.Escape || event.defaultPrevented || state.tool == "Select") return;
+      leaveTool(state);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    return new RootModifier()
+      .on(UiEventKind.KeyDown, closeFirst, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, leave);
+  }
+
+  /** Cancels the terrain edit in progress, as Escape in the plan does, or else returns to Select. */
+  static function leaveTool(state:ArchitectureSession):Void {
+    if (state.controlData != null) state.showControls(null);
+    else if (state.drainEdit != null || state.editingEdges || state.lineIndex != -2 || state.ringIndex >= 0)
+      state.beginSurveyPath(-2);
+    else state.setTool("Select");
+  }
+
+  static function sizeField(key:String, label:String, placeholder:String, size:SizeInput, style:LayoutStyle,
+      tokens:ThemeTokens):Array<Keyed> {
+    final result = [new Keyed(key, new TextField(size.text, value -> size.text = value, style, label,
+      placeholder:))];
+    final note = size.note();
+    if (note != "") result.push(new Keyed(key + "-note", new Text(note, null,
+      size.mm() < 0 ? tokens.danger : tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0)))));
+    return result;
+  }
+
+  /** Why `tool` cannot work on this level yet, or null. */
+  static function missing(state:ArchitectureSession, tool:String):Null<String> {
+    final level = state.plan.levels[state.floorIndex];
+    final walls = level.walls.length > 0, rooms = level.spaces.length;
+    final onlyPolygons = rooms == 0 && level.polygons.length > 0;
+    return switch tool {
+      case "Stair": state.floorIndex + 1 < state.plan.levels.length ? null : "Stairs need a level above this one.";
+      case "Polygon": rooms == 0 && !walls ? null
+        : "Polygon rooms need a level without rectangular rooms or walls.";
+      case "Partition": rooms > 0 ? null : onlyPolygons ? "Partition works on rectangular rooms."
+        : "Draw a room first. Partition splits one in two.";
+      case "Merge": rooms > 1 ? null : "Merge needs two adjacent rooms on this level.";
+      case "Extend": rooms > 0 ? null : onlyPolygons ? "Extend works on rectangular rooms."
+        : "Draw a room first. Extend adds to its edge.";
+      case "Door", "Window": walls || level.polygons.length > 0 ? null : "Draw a room or wall to place this in.";
+      case "Balcony", "Terrace": walls ? null : "Draw a room first. This attaches to its exterior wall.";
+      case "Split", "Join": walls ? null : "Draw a wall first.";
+      case "Promote": walls ? null : "Draw walls that enclose an area first.";
+      case "Beam": state.plan.building.columns.filter(c -> c.crosses(level)).length > 1 ? null
+        : "Beams span two columns. Place two on this level first.";
+      case "Bearing": state.floorIndex == 0 ? null : "Bearing walls are edited on the lowest level.";
+      default: null;
+    };
+  }
+
+  static function toolNote(state:ArchitectureSession, reason:String, tokens:ThemeTokens):View {
+    final style = contextBarStyle(tokens);
+    style.wrapMode = LayoutWrapMode.NoWrap;
+    final offersLevel = state.tool == "Stair" || state.tool == "Polygon";
+    final grow = new LayoutStyle();
+    grow.width = LayoutAxis.grow();
+    final items = [new Keyed("reason", new Text(reason, grow, tokens.textSecondary,
+      TextStyleOverride.paragraph(TextWrap.Word)))];
+    if (state.tool == "Stair")
+      items.push(new Keyed("add", new Button("Duplicate level above", null, () -> state.addLevelAbove())));
+    else if (state.tool == "Polygon")
+      items.push(new Keyed("add", new Button("Add empty level", null, () -> state.addStorey(false))));
+    // Beside the button, a narrow pane would leave the reason a word or two per line.
+    return offersLevel && !state.widePlan ? new Column(items, style) : new Row(items, style);
+  }
+
+  static function noBuilding():View {
+    final actions = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 6.0,
+      rowGap = 6.0
+    };
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8.0,
+      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+    };
+    return new Column([
+      new Keyed("help", new Text("No building is open. Choose Empty, House or Apartment on the Start page, "
+        + "or open an .hxon building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
+      new Keyed("actions", new Row([
+        new Keyed("new", new CommandButton("start.show", displayLabel: "Go to Start page")),
+        new Keyed("open", new CommandButton("editor.open", displayLabel: "Open building"))
+      ], actions))
+    ], style);
   }
 
   static function planRibbonHeader(state:ArchitectureSession,
       tabs:Array<app.editor.RibbonBar.RibbonTab>,
       tokens:ThemeTokens):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(28.0);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.padding = new Insets(8.0, 2.0, 8.0, 2.0);
-    style.background = tokens.surface;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(28.0),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      padding = new Insets(8.0, 2.0, 8.0, 2.0),
+      background = tokens.surface
+    };
     return new Row([
       new Keyed("tabs", app.editor.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
-      new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+      new Keyed("simple", toolbarButton(state.simpleMode ? "All tools" : "Simple", null, "Toggle simple BIM toolbar",
+        () -> state.toggleSimpleMode())),
       new Keyed("collapse", app.editor.RibbonBar.collapseButton(state.ribbon, () -> {}))
     ], style);
   }
 
+  /** The plan's tools. Simple mode keeps those for a plain house, and moves Remove to the Structure tab. */
   static function planRibbon(state:ArchitectureSession):Array<app.editor.RibbonBar.RibbonTab> {
     function item(id:String, label:String, icon:IconName, hint:String):app.editor.RibbonBar.RibbonItem {
+      final reason = missing(state, id);
       return {id: "plan-" + id,
         label: label,
         icon: icon,
         active: state.tool == id,
-        hint: hint,
+        hint: reason == null ? hint : hint + ". " + reason,
         onClick: () -> {
-          state.displayMenuOpen = false;
+          state.closePopovers();
           state.setTool(id);
         }
       };
     }
-    return [
+    final simple = state.simpleMode;
+    final spaces = [
+      item("Room", "Room", IconName.WindowMaximize, "Drag to draw a room · Esc returns to Select"),
+      item("Partition", "Partition", IconName.Sliders, "Split a room with a partition"),
+      item("Merge", "Merge", IconName.Plus, "Merge adjacent rooms")
+    ];
+    if (!simple) spaces.insert(1, item("Polygon", "Polygon", IconName.WindowRestore,
+      "Click the corners of a room · Enter closes it · Backspace removes the last corner"));
+    final roof = item("Roof", "Roof", IconName.Building, "Add or edit a roof");
+    final stair = item("Stair", "Stair", IconName.Hierarchy, "Place a stair");
+    final remove = item("Remove", "Remove", IconName.Trash, "Click elements to delete them, or remove the level");
+    final tabs:Array<app.editor.RibbonBar.RibbonTab> = [
       {
         id: "model",
         label: "Model",
         groups: [
-          {id: "select", items: [item("Select", "Select", IconName.ArrowUp, "Select and edit elements")]},
+          {
+            id: "select",
+            items: [item("Select", "Select", IconName.ArrowUp,
+              "Select and edit elements · Delete removes the selected one")]
+          },
           {
             id: "spaces",
-            items: [
-              item("Room", "Room", IconName.Grid, "Draw a room"),
-              item("Polygon", "Polygon", IconName.Grid, "Draw a polygon room with full or partial shared walls"),
-              item("Partition", "Partition", IconName.Sliders, "Split a room with a partition"),
-              item("Merge", "Merge", IconName.Plus, "Merge adjacent rooms")
-            ]
+            items: spaces
           },
           {
             id: "elements",
             items: [
-              item("Wall", "Wall", IconName.Plus, "Draw a wall"),
+              item("Wall", "Wall", IconName.Plus,
+                "Click to draw walls · Type a length and press Enter · Shift locks the axis · Esc finishes"),
               item("Door", "Door", IconName.Building, "Place a door"),
               item("Window", "Window", IconName.Cube, "Place a window")
             ]
@@ -230,54 +367,56 @@ class ArchKitPanel {
         groups: [
           {
             id: "frame",
-            items: [
-              item("Bearing", "Bearing", IconName.Grid, "View foundations and edit support along a wall"),
+            items: simple ? [roof, stair, remove] : [
+              item("Bearing", "Bearing", IconName.ArrowDown, "View foundations and edit support along a wall"),
               item("Column", "Column", IconName.Cube, "Place a column"),
               item("Beam", "Beam", IconName.Sliders, "Span a beam between columns"),
               item("Balcony", "Balcony", IconName.Building, "Click an exterior wall to place a balcony"),
-              item("Terrace", "Terrace", IconName.Grid, "Click an exterior wall to place a terrace"),
-              item("Roof", "Roof", IconName.Building, "Add or edit a roof"),
-              item("Stair", "Stair", IconName.Hierarchy, "Place a stair"),
-              item("Terrain", "Terrain", IconName.Grid, "Import or edit site terrain")
-            ]
-          }
-        ]
-      },
-      {
-        id: "modify",
-        label: "Modify",
-        groups: [
-          {
-            id: "edit",
-            items: [
-              item("Transform", "Transform", IconName.Copy, "Select, move, copy or mirror rooms and standalone walls"),
-              item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
-              item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
-              item("Extend", "Extend", IconName.ArrowRight, "Extend a room or wall"),
-              item("Split", "Split", IconName.Sliders, "Split a wall"),
-              item("Join", "Join", IconName.Magnet, "Join walls"),
-              item("Promote", "Promote", IconName.Building, "Promote enclosed walls to a room"),
-              item("Remove", "Remove", IconName.Trash, "Remove elements or levels")
-            ]
-          }
-        ]
-      },
-      {
-        id: "views",
-        label: "Views",
-        groups: [
-          {
-            id: "drawings",
-            items: [
-              item("Section", "Section", IconName.Sliders, "Create or view a section cut"),
-              item("Elevation", "Elevation", IconName.Building, "View building elevations"),
-              item("Sheet", "Sheets", IconName.NewFile, "View or edit drawing sheets"),
-              item("Quantities", "Quantities", IconName.Activity, "Inspect schedules and quantities")
+              item("Terrace", "Terrace", IconName.Sun, "Click an exterior wall to place a terrace"),
+              roof,
+              stair,
+              item("Terrain", "Terrain", IconName.Radar, "Import or edit site terrain")
             ]
           }
         ]
       }
     ];
+    if (!simple) tabs.push({
+      id: "modify",
+      label: "Modify",
+      groups: [
+        {
+          id: "edit",
+          items: [
+            item("Transform", "Transform", IconName.Copy,
+              "Move, copy or mirror rooms and standalone walls · R rotates · Enter applies · Esc cancels"),
+            item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
+            item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
+            item("Extend", "Extend", IconName.ArrowRight, "Extend a room"),
+            item("Split", "Split", IconName.Sliders, "Split a wall"),
+            item("Join", "Join", IconName.Magnet, "Join walls"),
+            item("Promote", "Promote", IconName.Building, "Promote enclosed walls to a room"),
+            remove
+          ]
+        }
+      ]
+    });
+    tabs.push({
+      id: "views",
+      label: "Views",
+      groups: [
+        {
+          id: "drawings",
+          items: [
+            item("Section", "Section", IconName.Sliders, "Create or view a section cut"),
+            item("Elevation", "Elevation", IconName.Building, "View building elevations"),
+            item("Sheet", "Sheets", IconName.NewFile, "View or edit drawing sheets"),
+            item("Quantities", "Quantities", IconName.Activity, "Inspect schedules and quantities")
+          ]
+        }
+      ]
+    });
+    return tabs;
   }
 
   static function displayPopover(state:ArchitectureSession,
@@ -291,11 +430,12 @@ class ArchKitPanel {
     ];
 
     // Measurement mode (Centrelines vs Clear faces)
-    var rowStyle = new LayoutStyle();
-    rowStyle.width = LayoutAxis.grow();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 6.0;
+    var rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0
+    };
 
     rows.push(new Keyed("measure-row", new Row([
       new Keyed("measure-label",
@@ -358,7 +498,8 @@ class ArchKitPanel {
       ], rowStyle)));
     }
 
-    var card = ViewportOverlayCard.card(rows, tokens, LayoutAxis.fixed(236.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
+    var card = ViewportOverlayCard.card(rows, tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0),
+      new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
     return ViewportOverlayCard.cornerLayer("plan-display-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }
@@ -371,9 +512,7 @@ class ArchKitPanel {
       () -> state.compareTerrain = !state.compareTerrain, state.compareTerrain)));
     if (!state.compareTerrain) return;
     function item(id:String, text:String, ink:haxeon.ui.Color, line:Bool = false):Void {
-      final style = new LayoutStyle();
-      style.childAlignY = LayoutAlignmentY.Center;
-      style.childGap = 5;
+      final style = new LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 5};
       controls.push(new Keyed(id, new Row([
         new Keyed("swatch", new StyledBox(LayoutAxis.fixed(line ? 16 : 10), LayoutAxis.fixed(line ? 3 : 10), ink, 2)),
         new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))))
@@ -469,7 +608,7 @@ class ArchKitPanel {
     }
     final drawing = data.drawing;
     if (drawing != null) {
-      row("source", [label("file", drawing.file), label("note", "Layer mappings are saved in HXD")]);
+      row("source", [label("file", drawing.file), label("note", "Layer mappings are saved in HXON")]);
       for (i in 0...drawing.layers.length) {
         final item = drawing.layers[i];
         final counts = item.points + " points · " + item.lines + " lines";
@@ -570,9 +709,7 @@ class ArchKitPanel {
         ], false);
       }
     } else for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new Column([
       new Keyed("actions", header),
       new Keyed("review",
@@ -582,14 +719,16 @@ class ArchKitPanel {
 
   public static function plan(session:ProjectDocumentSession, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
     final maybeState = session.architecture;
-    if (maybeState == null) return new Text("Open an HXD building to view a plan.");
+    if (maybeState == null) return noBuilding();
     final state:ArchitectureSession = maybeState;
     final tokens = themeTokens ?? Theme.light().tokens;
-    if (state.tool == "Quantities") return state.quantities.build(state, session.scene, files);
-
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    if (state.tool == "Quantities") return new Column([
+      new Keyed("toolbar", new Row([viewSwitcher(state)], drawingBarStyle(tokens))),
+      new Keyed("divider", dividerH(tokens)),
+      new Keyed("quantities", new SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
+        LayoutAxis.grow()))
+    ], style);
     final review = state.surveyReview;
     if (review != null && state.tool == "Terrain") return surveyPreview(state, review, tokens, style);
     final camera = state.camera;
@@ -609,7 +748,7 @@ class ArchKitPanel {
       ];
       if (current == null) {
         return new Column([
-          new Keyed("toolbar", new Row(topControls, primaryBarStyle(tokens))),
+          new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
           new Keyed("divider", dividerH(tokens)),
           new Keyed("help", new Text("Choose New to create a sheet."))
         ], style);
@@ -617,16 +756,15 @@ class ArchKitPanel {
       final id = current.header.id ?? "";
       final list = [for (s in state.plan.binding.value.sheet)
         new SelectOption<String>(s.header.id ?? "", s.number, s.header.id ?? "")];
-      topControls.push(new Keyed("sheets", new Select<String>(list, id, key -> {
-        sheets.open(state.plan, key);
-        state.reportSheetStatus("");
-        state.sheetCamera.fit();
+      // A select keeps the user's choice, so a refused change mounts a new one that names the sheet still shown.
+      topControls.push(new Keyed("sheets-" + sheets.refusals, new Select<String>(list, id, key -> {
+        _ = sheets.show(state, key);
       }, picker, accessibilityLabel: "Drawing sheet")));
       topControls.push(new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))));
       topControls.push(new Keyed("fitSheet", toolbarButton("Fit", IconName.Inspect, "Fit sheet to view",
         () -> state.sheetCamera.fit())));
       return new Column([
-        new Keyed("toolbar", new Row(topControls, primaryBarStyle(tokens))),
+        new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
         new Keyed("divider", dividerH(tokens)),
         new Keyed("sheet-" + id, new SheetView(state, id))
       ], style);
@@ -656,12 +794,14 @@ class ArchKitPanel {
           accessibilityLabel: "Saved elevations")),
         new Keyed("elevationName", new TextField(view.name, value -> view.name = value,
           floors, "Elevation name", placeholder: "Elevation name")),
-        new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state)))
+        new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state),
+          accessibilityLabel: view.active == null ? "Save elevation" : "Update elevation"))
       ];
       if (view.active != null)
-        library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state))));
+        library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state),
+          accessibilityLabel: "Delete elevation")));
       return new Column([
-        new Keyed("toolbar", new Row(topControls, primaryBarStyle(tokens))),
+        new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
         new Keyed("divider", dividerH(tokens)),
         new Keyed("library", new Row(library, contextBar)),
         new Keyed("divider-2", dividerH(tokens)),
@@ -707,13 +847,14 @@ class ArchKitPanel {
         library.push(new Keyed("sectionName", new TextField(cut.name, value -> cut.name = value,
           floors, "Section name", placeholder: "Section name")));
         library.push(new Keyed("saveSection", new Button(cut.active == null ? "Save" : "Update", null,
-          () -> cut.save(state))));
+          () -> cut.save(state), accessibilityLabel: cut.active == null ? "Save section" : "Update section")));
         if (cut.active != null)
-          library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state))));
+          library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state),
+            accessibilityLabel: "Delete section")));
         terrainKey(state, library, tokens, true);
       }
       return new Column([
-        new Keyed("toolbar", new Row(topControls, primaryBarStyle(tokens))),
+        new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
         new Keyed("divider", dividerH(tokens)),
         new Keyed("library", new Row(library, contextBar)),
         new Keyed("divider-2", dividerH(tokens)),
@@ -726,19 +867,31 @@ class ArchKitPanel {
     final choicesByLevel = [for (l in state.plan.levels)
       new SelectOption<String>(l.id, l.label + " · " + (l.elevation / 1000) + " m", l.id)];
     final topControls:Array<Keyed> = [
+      viewSwitcher(state),
+      new Keyed("div-1", dividerV(tokens)),
       new Keyed("level", new Select<String>(choicesByLevel, level.id, id -> state.selectFloor(id), floors,
         accessibilityLabel: "Active level")),
-      new Keyed("add-level", toolbarButton("", IconName.Plus, "Add level", () -> state.addStorey(false))),
-      new Keyed("dup-level", toolbarButton("", IconName.Copy, "Duplicate level", () -> state.addStorey(true))),
+      new Keyed("add-level", toolbarButton(state.widePlan ? "Add level" : "", IconName.Plus, "Add level",
+        () -> state.addStorey(false))),
+      new Keyed("dup-level", toolbarButton(state.widePlan ? "Duplicate" : "", IconName.Copy, "Duplicate level",
+        () -> state.addStorey(true))),
       new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
       new Keyed("fit", toolbarButton("Fit", IconName.Inspect, "Fit plan to view", () -> state.fit())),
       new Keyed("grid", toolbarButton("", IconName.Grid, camera.grid ? "Hide grid" : "Show grid",
         () -> camera.grid = !camera.grid, camera.grid)),
-      new Keyed("snap", toolbarButton("", IconName.Magnet, camera.snap ? "Disable 100 mm snap" : "Enable 100 mm snap",
+      new Keyed("snap", toolbarButton("", IconName.Magnet, camera.snap
+        ? "Turn off all snapping: 100 mm grid, points, walls and guides"
+        : "Turn on snapping: 100 mm grid, points, walls and guides",
         () -> camera.snap = !camera.snap, camera.snap)),
       new Keyed("display", toolbarButton("Display", IconName.Sliders, "Plan display options",
-        () -> state.displayMenuOpen = !state.displayMenuOpen, state.displayMenuOpen, IconName.ChevronDown))
+        () -> state.toggleDisplayMenu(), state.displayMenuOpen, IconName.ChevronDown))
     ];
+    final warnings = state.allWarnings();
+    if (warnings.length > 0) {
+      final count = PlanChecksPopover.count(warnings.length);
+      topControls.push(new Keyed("checks", toolbarButton(count, IconName.AlertTriangle, "Building checks: " + count,
+        () -> state.toggleChecks(), state.checksOpen)));
+    }
 
     // Contextual second strip — only rendered when the active tool or selection has specific controls.
     final contextControls:Array<Keyed> = [];
@@ -841,13 +994,13 @@ class ArchKitPanel {
         group.resetDistance();
         group.dx = v;
         changed();
-      }, selectStyle(84), "X offset in mm")));
+      }, selectStyle(84), "X offset in mm", onSubmit: _ -> group.apply(state))));
       contextControls.push(new Keyed("offsetY", new Text("ΔY")));
       contextControls.push(new Keyed("groupY", new TextField(group.dy, v -> {
         group.resetDistance();
         group.dy = v;
         changed();
-      }, selectStyle(84), "Y offset in mm")));
+      }, selectStyle(84), "Y offset in mm", onSubmit: _ -> group.apply(state))));
       contextControls.push(new Keyed("unit", new Text("mm")));
       contextControls.push(new Keyed("resetGroup", new Button("Clear", null, () -> {
         state.groupEdit = new TransformSelection();
@@ -856,7 +1009,7 @@ class ArchKitPanel {
       contextControls.push(new Keyed("cancelGroup", new Button("Cancel", null, () -> state.setTool("Select"))));
       contextControls.push(new Keyed("applyGroup",
         new Button("Apply", null, () -> group.apply(state), count > 0, ButtonVariant.Primary)));
-    } else if (state.tool == "Select" && session.scene.selectedId.startsWith("hxd:")) {
+    } else if (state.tool == "Select" && session.scene.selectedId.startsWith("hxon:")) {
       final id = ArchitectureGeometry.sourceId(session.scene.selectedId);
       final door = state.plan.door(id);
       if (door != null && door.operation != "sliding" && level.walls.exists(w -> w.openings.exists(o -> o.id == id))) {
@@ -872,7 +1025,7 @@ class ArchKitPanel {
         new SelectOption<String>("no", "Exclude", "no"),
         new SelectOption<String>("yes", "Include", "yes"),
         new SelectOption<String>("auto", "Reset", "auto")
-      ], state.bearingMode, value -> state.bearingMode = value)));
+      ], state.bearingMode, value -> state.bearingMode = value, accessibilityLabel: "Wall support")));
       contextControls.push(new Keyed("legend", new Text("Solid · bearing     Dashed · excluded")));
       contextControls.push(new Keyed("done", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Place") {
@@ -1014,11 +1167,11 @@ class ArchKitPanel {
                 return;
               }
               try {
-                switch archkit.SurveyImport.read(before, std.fs.Files.readText(path).unwrap(), path, controls) {
+                switch archkit.SurveyImport.read(before, FileAccess.readText(path), path, controls) {
                   case Err(problem): state.reportPreviewError(problem);
-                  case Ok(review):
-                    review.refresh();
-                    state.surveyReview = review;
+                  case Ok(imported):
+                    imported.refresh();
+                    state.surveyReview = imported;
                 }
               } catch (e:Exception) state.reportPreviewError("Survey import failed: " + '${e}');
             });
@@ -1114,11 +1267,10 @@ class ArchKitPanel {
       final thickness = current == null ? 200 : current.spec.thickness;
       final overhang = current == null ? 400 : current.spec.overhang;
       function saveRoof(editor:ArchitectureSession, kind:String, axis:String):Void {
-        final slope = kind == "flat" ? 0 : pitch == 0 ? 30 : (kind == "gable" || kind == "hip")
-          && pitch < 0 ? -pitch : pitch;
+        final slope = archkit.RoofEdit.pitchFor(kind, pitch);
         if (editor.create(archkit.RoofEdit.save(editor.plan, levelId, kind, axis, slope, thickness, overhang))) {
           for (saved in editor.plan.building.roofs) if (saved.spec.level == levelId) {
-            _ = session.scene.select("hxd:" + saved.spec.id);
+            _ = session.scene.select("hxon:" + saved.spec.id);
             break;
           }
         }
@@ -1137,10 +1289,11 @@ class ArchKitPanel {
         final roofId = current.spec.id;
         if (form == "mono"
           || form == "gable") contextControls.push(new Keyed("ridge", new Button("Ridge " + ridge.toUpperCase(),
-          null, () -> saveRoof(state, form, ridge == "x" ? "y" : "x"))));
+          null, () -> saveRoof(state, form, ridge == "x" ? "y" : "x"),
+          accessibilityLabel: "Turn roof ridge, now along " + ridge.toUpperCase())));
         contextControls.push(new Keyed("inspectRoof", new Button("Edit", null, () -> {
-          _ = session.scene.select("hxd:" + roofId);
-        })));
+          _ = session.scene.select("hxon:" + roofId);
+        }, accessibilityLabel: "Edit roof")));
         final picked = ArchitectureGeometry.sourceId(session.scene.selectedId);
         {
           final framed = current.spec.cassettePattern != "";
@@ -1154,29 +1307,29 @@ class ArchKitPanel {
         if (current.spec.penetrations.exists(p -> p.id == picked))
           contextControls.push(new Keyed("removePenetration", new Button("Remove opening", null, () -> {
             if (state.create(archkit.RoofEdit.removePenetration(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else if (current.spec.dormers.exists(d -> d.id == picked))
           contextControls.push(new Keyed("removeDormer", new Button("Remove dormer", null, () -> {
             if (state.create(archkit.RoofEdit.removeDormer(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else if (current.spec.skylights.exists(s -> s.id == picked))
           contextControls.push(new Keyed("removeSkylight", new Button("Remove light", null, () -> {
             if (state.create(archkit.RoofEdit.removeSkylight(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else contextControls.push(new Keyed("deleteRoof", new Button("Delete", null, () -> {
           _ = state.create(archkit.RoofEdit.remove(state.plan, roofId));
-        })));
+        }, accessibilityLabel: "Delete roof")));
       }
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Beam") {
       final field = selectStyle(88.0);
-      contextControls.push(new Keyed("beamWidth", new TextField(state.beamWidth, value -> state.beamWidth = value,
-        field, "Beam width in mm", placeholder: "Width")));
-      contextControls.push(new Keyed("beamDepth", new TextField(state.beamDepth, value -> state.beamDepth = value,
-        field, "Beam depth in mm", placeholder: "Depth")));
+      for (item in sizeField("beamWidth", "Beam width in mm or metres", "Width", state.beamWidthInput, field, tokens))
+        contextControls.push(item);
+      for (item in sizeField("beamDepth", "Beam depth in mm or metres", "Depth", state.beamDepthInput, field, tokens))
+        contextControls.push(item);
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Stair") {
       final field = selectStyle(60.0);
@@ -1199,13 +1352,14 @@ class ArchKitPanel {
       }
       contextControls.push(new Keyed("stairStyle", new Select<String>(styles, state.stairStyle,
         value -> state.stairStyle = value, construction, accessibilityLabel: "Stair construction")));
-      contextControls.push(new Keyed("stairWidth", new TextField(state.stairWidth, value -> state.stairWidth = value,
-        field, "Stair width in mm", placeholder: "Width")));
+      for (item in sizeField("stairWidth", "Stair width in mm or metres", "Width", state.stairWidthInput, field,
+        tokens))
+        contextControls.push(item);
       contextControls.push(new Keyed("stairRisers", new TextField(state.stairRisers, value -> state.stairRisers = value,
         field, "Riser count (blank for automatic)", placeholder: "Auto")));
-      contextControls.push(new Keyed("stairHeadroom",
-        new TextField(state.stairHeadroom, value -> state.stairHeadroom = value,
-        field, "Headroom in mm", placeholder: "Clear")));
+      for (item in sizeField("stairHeadroom", "Headroom in mm or metres", "Clear", state.stairHeadroomInput, field,
+        tokens))
+        contextControls.push(item);
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Column") {
       final field = selectStyle(76.0);
@@ -1213,10 +1367,12 @@ class ArchKitPanel {
         new SelectOption<String>(l.id, "To " + l.label, l.id)];
       contextControls.push(new Keyed("columnTop", new Select<String>(tops, state.topStorey(),
         id -> state.columnTop = id, floors, accessibilityLabel: "Top storey (inclusive)")));
-      contextControls.push(new Keyed("columnWidth", new TextField(state.columnWidth, value -> state.columnWidth = value,
-        field, "Column width in mm", placeholder: "Width")));
-      contextControls.push(new Keyed("columnDepth", new TextField(state.columnDepth, value -> state.columnDepth = value,
-        field, "Column depth in mm", placeholder: "Depth")));
+      for (item in sizeField("columnWidth", "Column width in mm or metres", "Width", state.columnWidthInput, field,
+        tokens))
+        contextControls.push(item);
+      for (item in sizeField("columnDepth", "Column depth in mm or metres", "Depth", state.columnDepthInput, field,
+        tokens))
+        contextControls.push(item);
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Door" || state.tool == "Window") {
       final door = state.tool == "Door";
@@ -1243,19 +1399,26 @@ class ArchKitPanel {
         selectStyle(180.0), "Room name", placeholder: "Room name")));
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Wall") {
-      contextControls.push(new Keyed("length", new TextField(state.wallLength, value -> state.wallLength = value,
-        selectStyle(100.0), "Wall length in mm", placeholder: "Length mm")));
+      for (item in sizeField("length", "Wall length in mm or metres", "Length mm", state.wallLengthInput,
+        selectStyle(100.0), tokens))
+        contextControls.push(item);
       final choices = [for (a in state.plan.binding.value.assembly)
         new SelectOption<String>(a.header.id ?? "", a.header.labels[0], a.header.id ?? "")];
       if (choices.length > 0) contextControls.push(new Keyed("assembly", new Select<String>(choices, state.wallAssembly,
         id -> state.wallAssembly = id, picker, accessibilityLabel: "Wall assembly")));
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Room" || state.tool == "Extend") {
+      if (state.tool == "Room") for (preset in RoomPresets.ALL) {
+        final about = preset.custom() ? "Custom room: draw or type any size"
+          : preset.name + " preset: click for " + preset.width + " × " + preset.depth + " mm, or drag any size";
+        contextControls.push(new Keyed("preset-" + preset.use, toolbarButton(preset.name, null, about,
+          () -> state.chooseRoomPreset(preset), state.roomPreset.use == preset.use)));
+      }
       final field = selectStyle(90.0);
-      contextControls.push(new Keyed("width", new TextField(state.roomWidth, value -> state.roomWidth = value,
-        field, "Width in mm", placeholder: "Width mm")));
-      contextControls.push(new Keyed("depth", new TextField(state.roomDepth, value -> state.roomDepth = value,
-        field, "Depth in mm", placeholder: "Depth mm")));
+      for (item in sizeField("width", "Width in mm or metres", "Width mm", state.roomWidthInput, field, tokens))
+        contextControls.push(item);
+      for (item in sizeField("depth", "Depth in mm or metres", "Depth mm", state.roomDepthInput, field, tokens))
+        contextControls.push(item);
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Remove" && state.plan.levels.length > 1) {
       contextControls.push(new Keyed("delete", new Button("Remove level", null, () -> {
@@ -1264,16 +1427,22 @@ class ArchKitPanel {
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     }
 
-    final selectedStair = state.tool == "Select" && session.scene.selectedId.startsWith("hxd:")
+    final selectedStair = state.tool == "Select" && session.scene.selectedId.startsWith("hxon:")
       ? state.plan.building.stairs.find(s -> s.spec.id == ArchitectureGeometry.sourceId(session.scene.selectedId))
       : null;
 
+    // The bar fills the pane, so its width does not depend on the labels. The next frame builds the change.
+    final measure = new RootModifier().onResolved(bounds -> {
+      final wide = bounds.width >= WIDE_PLAN;
+      if (wide != state.widePlan) state.widePlan = wide;
+    });
     final rows:Array<Keyed> = [
-      new Keyed("toolbar", new Row(topControls, primaryBarStyle(tokens))),
+      new Keyed("toolbar", measure.modify(new Row(topControls, drawingBarStyle(tokens)))),
       new Keyed("divider", dividerH(tokens))
     ];
     final planRibbonTabs = planRibbon(state);
-    for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files))) planRibbonTabs.push(tab);
+    if (!state.simpleMode) for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files)))
+      planRibbonTabs.push(tab);
     rows.push(new Keyed("plan-ribbon-tabs", planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
       rows.push(new Keyed("plan-ribbon-div", dividerH(tokens)));
@@ -1282,6 +1451,11 @@ class ArchKitPanel {
     }
     rows.push(new Keyed("plan-ribbon-end", dividerH(tokens)));
     if (state.tool == "Terrain") terrainKey(state, contextControls, tokens, false);
+    final reason = missing(state, state.tool);
+    if (reason != null) {
+      rows.push(new Keyed("tool-note", toolNote(state, reason, tokens)));
+      rows.push(new Keyed("tool-note-divider", dividerH(tokens)));
+    }
     if (contextControls.length > 0) {
       rows.push(new Keyed("actions", new Row(contextControls, contextBar)));
       rows.push(new Keyed("actions-divider", dividerH(tokens)));
@@ -1289,15 +1463,19 @@ class ArchKitPanel {
     railingControls(rows, state, selectedStair, picker, contextBar, tokens);
 
     final layers:Array<StackChild> = [
-      new StackChild("drawing", new FloorPlanView(state, session.scene), 0.0, 0.0, 0, LayoutAxis.grow(),
-        LayoutAxis.grow())
+      new StackChild("drawing", planKeys(state).modify(new SizedBox(new FloorPlanView(state, session.scene),
+        LayoutAxis.grow(), LayoutAxis.grow())), 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow())
     ];
     if (state.displayMenuOpen) {
       layers.push(new StackChild("display-popover", displayPopover(state, session, level, selectedStair, tokens),
         0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
     }
+    if (state.checksOpen && warnings.length > 0) {
+      layers.push(new StackChild("checks-popover", PlanChecksPopover.build(state, warnings, tokens),
+        0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
+    }
     rows.push(new Keyed("canvas", new SizedBox(new Stack(layers), LayoutAxis.grow(), LayoutAxis.grow())));
-    return new Column(rows, style);
+    return escapeKeys(state).modify(new Column(rows, style));
   }
 
   static function railingControls(rows:Array<Keyed>, state:ArchitectureSession, selected:Null<bimkit.core.Stair>,
@@ -1348,7 +1526,8 @@ class ArchKitPanel {
 
   static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
     var box = new LayoutStyle();
-    box.width = LayoutAxis.grow();
+    // Wide enough for a word of the label, so that a wrapping row moves the card down before the word would break.
+    box.width = LayoutAxis.grow(76.0);
     box.direction = LayoutDirection.TopToBottom;
     box.childGap = 2.0;
     box.padding = new Insets(8.0, 6.0, 8.0, 6.0);
@@ -1364,30 +1543,32 @@ class ArchKitPanel {
   public static function build(session:ProjectDocumentSession, source:Bool, ?openCode:Void->Void,
       ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
     final maybeState = session.architecture;
-    if (maybeState == null) return new Text("No HXD document");
+    if (maybeState == null) return noBuilding();
     final state:ArchitectureSession = maybeState;
-    if (source) return new HxdCodePanel(session, state);
+    if (source) return codePanel(session, state, themeTokens ?? Theme.light().tokens);
     if (state.openingLibrary.open) return state.openingLibrary.build(state, session.scene);
     if (state.assemblies.open) return state.assemblies.build(state, session.scene);
     final tokens = themeTokens ?? Theme.light().tokens;
     final scene = session.scene;
     final selected = scene.object(scene.selectedId);
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
 
-    // 38px header bar aligned with the 2D Plan and 3D Viewport toolbars.
+    // 38px header bar aligned with the 2D Plan and 3D Viewport toolbars. The title takes the room the buttons leave.
     final title = selected == null ? "Building" : selected.label;
     final headerItems:Array<Keyed> = [
-      new Keyed("title", new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
+      new Keyed("title", new SizedBox(new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
-        TextStyleOverride.foreground(tokens.textPrimary)))),
-      new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+        TextStyleOverride.foreground(tokens.textPrimary))), LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
       new Keyed("assemblies", toolbarButton("", IconName.Hierarchy, "Assemblies",
         () -> state.assemblies.show(state.plan, scene.selectedId))),
       new Keyed("types", toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
+    if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "")
+      headerItems.push(new Keyed("delete", toolbarButton("", IconName.Trash, "Delete selected element", () -> {
+        if (state.tool != "Select") state.setTool("Select");
+        state.deleteSelected();
+      })));
     final workbenches = state.workbenches.forDomain(Architecture);
     for (bench in workbenches) {
       final about = bench.descriptor();
@@ -1395,10 +1576,10 @@ class ArchKitPanel {
         about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
     }
     if (openCode != null)
-      headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXD code", openCode)));
+      headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXON code", openCode)));
 
     final rows:Array<Keyed> = [
-      new Keyed("header", new Row(headerItems, primaryBarStyle(tokens))),
+      new Keyed("header", new Row(headerItems, drawingBarStyle(tokens))),
       new Keyed("divider", dividerH(tokens))
     ];
 
@@ -1412,19 +1593,24 @@ class ArchKitPanel {
       }
     }
 
-    final bodyWrap = new LayoutStyle();
-    bodyWrap.width = LayoutAxis.grow();
-    bodyWrap.height = LayoutAxis.grow();
-    bodyWrap.padding = new Insets(10.0, 8.0, 10.0, 10.0);
-    bodyWrap.childGap = 8.0;
+    final bodyWrap = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      padding = new Insets(10.0, 8.0, 10.0, 10.0),
+      childGap = 8.0
+    };
     final bodyRows:Array<Keyed> = [];
 
     if (state.message != "" || state.pending) {
-      final status = state.message != "" ? state.message : "Checking changes…";
-      bodyRows.push(new Keyed("status", new Text(status, null,
+      final report = state.message != "" ? state.message : "Checking changes…";
+      bodyRows.push(new Keyed("status", new Text(report, null,
         state.message != "" ? tokens.danger : tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
     }
+    // The draft's error comes first; the refusal of the last action still needs its own line.
+    if (state.draftError != "" && state.status != "")
+      bodyRows.push(new Keyed("action-status", new Text(state.status, null, tokens.textSecondary,
+        TextStyleOverride.paragraph(TextWrap.Word))));
 
     // Compact KPI readout strip for building-level measurements instead of disabled text boxes.
     final level = state.plan.levels[state.floorIndex];
@@ -1433,10 +1619,13 @@ class ArchKitPanel {
       for (polygon in level.polygons) levelUsable += polygon.usableM2;
       for (room in level.spaces) levelUsable += state.plan.roomMeasure(level, room).areaM2;
       inline function fmtArea(v:Float):String return (Math.round(v * 10.0) / 10.0) + " m²";
-      final kpiStyle = new LayoutStyle();
-      kpiStyle.width = LayoutAxis.grow();
-      kpiStyle.direction = LayoutDirection.LeftToRight;
-      kpiStyle.childGap = 6.0;
+      final kpiStyle = new LayoutStyle {
+        width = LayoutAxis.grow(),
+        direction = LayoutDirection.LeftToRight,
+        wrapMode = LayoutWrapMode.Wrap,
+        childGap = 6.0,
+        rowGap = 6.0
+      };
       bodyRows.push(new Keyed("kpi", new Row([
         new Keyed("usable", metricCard(level.label + " usable", fmtArea(levelUsable), tokens)),
         new Keyed("gross", metricCard("Gross", fmtArea(level.areaM2()), tokens)),
@@ -1444,12 +1633,10 @@ class ArchKitPanel {
       ], kpiStyle)));
     }
 
-    final propStyle = new LayoutStyle();
-    propStyle.width = LayoutAxis.grow();
-    propStyle.height = LayoutAxis.grow();
+    final propStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     bodyRows.push(new Keyed("inspector",
-      new PropertyInspector(ArchitectureInspector.properties(state, scene.selectedId),
-      propStyle, label: "HXD properties", labelWidth: 112)));
+      new PropertyInspector(null, propStyle, sections: ArchitectureInspector.sections(state, scene.selectedId),
+      label: "HXON properties", labelWidth: 112)));
     rows.push(new Keyed("body", new Column(bodyRows, bodyWrap)));
     return new Column(rows, style);
   }

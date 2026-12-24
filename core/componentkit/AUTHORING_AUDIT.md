@@ -4,23 +4,23 @@
 
 Phase 1 of the [shared component roadmap](ROADMAP.md). This records current behavior and the boundary for a first read-only inspector. The two fixtures run independently. Neither domain depends on the other.
 
-**Phase 1 recommendation** — Share a view of parameter information. Keep HXD and CadKit responsible for resolving their own instances. Both already preserve an explicit override equal to its default. A comparison of the two numbers cannot tell the editor whether Reset is available.
+**Phase 1 recommendation** — Share a view of parameter information. Keep HXON and CadKit responsible for resolving their own instances. Both already preserve an explicit override equal to its default. A comparison of the two numbers cannot tell the editor whether Reset is available.
 
 ## What changes when the user edits a type?
 
 | Question | Studio window | MotorPlate |
 | --- | --- | --- |
-| What defines the inputs? | The `windowType` block in [building.schema.hxd](../archkit/schemas/building.schema.hxd) and its matching instance fields | [MotorPlate.recipeType()](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machinekit/haxe/src/machinekit/component/ComponentType.hx) |
-| What is the shared configuration? | A named HXD block, Studio `#e3` | A CadKit definition created from recipe `machinekit.assembly.motor-plate`. Many definitions can use that recipe. |
+| What defines the inputs? | The `windowType` block in [building.schema.hxon](../archkit/schemas/building.schema.hxon) and its matching instance fields | [MotorPlate.recipeType()](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machinekit/haxe/src/machinekit/component/ComponentType.hx) |
+| What is the shared configuration? | A named HXON block, Studio `#e3` | A CadKit definition created from recipe `machinekit.assembly.motor-plate`. Many definitions can use that recipe. |
 | Where does a local value live? | An authored field on a window block such as East `#d4` | An entry in the [InstanceElement](../cadkit/haxe/src/cadkit/parametric/InstanceElement.hx) override map |
 | How do we read it? | Inspect the field and its expression, then resolve the model path. A missing field on a typed instance can depend on a type field that itself uses a schema default. | Inspect `overrideNames()`, the definition input and its `editedByUser` marker. Read `resolvedValue()` for the effective CAD value. A recipe's defaults can differ from this definition's defaults. |
-| How do we edit it? | [OpeningTypes.configure](../archkit/src/OpeningTypes.hx) validates a candidate plan. Reset removes the local field. Formula edits belong in HXD. | [Definition.setUserEditedDefault](../cadkit/haxe/src/cadkit/parametric/Definition.hx) changes a definition. Instance setters and `removeOverride` change a single occurrence. The generator's recipe defaults stay fixed. |
-| How is it saved? | Save the HXD source and load it with [Plan.load](../archkit/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
-| What identifies the result? | HXD IDs identify types and windows. A geometry key may also depend on wall depth. | Recipe ID selects a generator, definition ID shares configuration, occurrence ID selects a placement, and the recipe's BOM key groups parts. |
+| How do we edit it? | [OpeningTypes.configure](../archkit/src/OpeningTypes.hx) validates a candidate plan. Reset removes the local field. Formula edits belong in HXON. | [Definition.setUserEditedDefault](../cadkit/haxe/src/cadkit/parametric/Definition.hx) changes a definition. Instance setters and `removeOverride` change a single occurrence. The generator's recipe defaults stay fixed. |
+| How is it saved? | Save the HXON source and load it with [Plan.load](../archkit/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
+| What identifies the result? | HXON IDs identify types and windows. A geometry key may also depend on wall depth. | Recipe ID selects a generator, definition ID shares configuration, occurrence ID selects a placement, and the recipe's BOM key groups parts. |
 
 ### Studio window
 
-[Frame studies](../archkit/examples/frame-types.hxd) has a 240 mm wall with three Studio windows. West inherits every shared setting. Middle sets its finish to white. East sets its mullion count to one. The following table covers all 18 shared fields. Lengths are whole millimetres after HXD unit conversion. A required field has no schema default.
+[Frame studies](../archkit/examples/frame-types.hxon) has a 240 mm wall with three Studio windows. West inherits every shared setting. Middle sets its finish to white. East sets its mullion count to one. The following table covers all 18 shared fields. Lengths are whole millimetres after HXON unit conversion. A required field has no schema default.
 
 | Field | Schema default | Studio value | Effect or constraint |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ The plate records a box with a pilot bore and mounting holes. The motor connecto
 | Case | What the adapter must retain |
 | --- | --- |
 | Missing field versus local value equal to its default | Field or override presence. Both systems preserve this distinction across a shared edit. |
-| Formula versus literal | HXD expression kind, displayed result and edit restriction. Do not replace a formula with the displayed number. |
+| Formula versus literal | HXON expression kind, displayed result and edit restriction. Do not replace a formula with the displayed number. |
 | Optional unset versus zero | [ComponentValues.get](../machinekit/haxe/src/machinekit/component/ComponentValues.hx) distinguishes `Unset` and `Number(0)`. The convenience method `optionalNumber()` returns null for both. Preserve the raw value. |
 | Choice versus catalog designation | MotorPlate uses a choice even though its labels come from catalogs. A true `CatalogDesignation` carries a [CatalogIndex](../machinekit/haxe/src/machinekit/catalog/CatalogIndex.hx) with provenance. The CAD bridge presents both as tokens. Consult the recipe before offering catalog metadata. |
 | Stored zero versus derived geometry | Window frame depth zero requests automatic sizing. A plate with no profile requires zero rail spacing. Keep the authored value separate from the computed result. |
@@ -101,4 +101,4 @@ haxeon/scripts/haxeon run --project machinekit/tests/authoring
 
 Build two read-only adapters. Start with Studio width, mullions and finish, plus plate thickness, motor and profile system. For each field expose the stable key, value kind, unit, effective value, known defaults, source, editability and available choices. Distinguish an unknown source from an inherited value. Include bounds only where the host declares them.
 
-Require the HXD source and encoded CAD document to remain unchanged during inspection. Compare geometry and BOM identity before and after. Keep the tests in the consuming packages so ComponentKit stays independent of geometry, desktop UI and native libraries. Defer a shared writer and a portable file format until the two adapters demonstrate what can be represented faithfully.
+Require the HXON source and encoded CAD document to remain unchanged during inspection. Compare geometry and BOM identity before and after. Keep the tests in the consuming packages so ComponentKit stays independent of geometry, desktop UI and native libraries. Defer a shared writer and a portable file format until the two adapters demonstrate what can be represented faithfully.

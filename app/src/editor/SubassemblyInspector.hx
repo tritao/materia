@@ -56,7 +56,7 @@ class SubassemblyInspector {
         if (path != null && path.startsWith(owner + "/"))
           rows.push(new Keyed(prefix + "path", new Text('Selected part $path · read-only, edits move #$owner')));
         final target = LinkedAssemblyEdit.target(source, owner);
-        if (target == null) rows.push(new Keyed(prefix + "reference-fx", new Text("Reference is driven by HXD")));
+        if (target == null) rows.push(new Keyed(prefix + "reference-fx", new Text("Reference is driven by HXON")));
         else {
           final options = [for (link in candidates)
             new SelectOption(link.id, 'Reference · ${link.label} #${link.id}', link.id)];
@@ -75,7 +75,7 @@ class SubassemblyInspector {
             + (angle ? " (°)" : " (mm)");
           final value = LinkedAssemblyEdit.placementValue(source, owner, axis);
           rows.push(new Keyed(prefix + axis + "-title",
-            new Text(title + (value == null ? " · Driven by HXD" : " · Enter to apply"))));
+            new Text(title + (value == null ? " · Driven by HXON" : " · Enter to apply"))));
           if (value == null) continue;
           final input = new LayoutStyle();
           input.width = LayoutAxis.grow();

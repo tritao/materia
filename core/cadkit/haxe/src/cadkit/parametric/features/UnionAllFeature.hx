@@ -6,6 +6,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /**
  * Several solids fused into one in a single step. Fused as a balanced tree, so each boolean joins two halves of similar size
@@ -28,7 +29,7 @@ class UnionAllFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [for (part in parts) part.id];
 
-  override public function dependencyFeatures():Array<Feature> return parts.copy();
+  override public function dependencyFeatures():ReadonlyArray<Feature> return parts;
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     final fused = fuseRange(context, 0, parts.length);

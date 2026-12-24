@@ -6,16 +6,16 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Production sheet-base creation, stock persistence, source edits and workplane semantics. */
 class SheetBaseSmoke {
@@ -62,7 +62,7 @@ class SheetBaseSmoke {
       near(bounds.get_max().get_x(), side == SheetSide.A ? 7 : 8.5, "solid ends on the correct side of the profile");
       var encoded = DocumentCodec.encode(document);
       var loaded = DocumentCodec.decode(encoded);
-      var decoded = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
+      var decoded = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
       if (decoded == null) throw "unexpected loaded feature type";
       check(decoded.side == side && decoded.stock().id == "mild-steel", "base side and material identity round trip");
       check(SheetMetalSmoke.shapeOf(decoded).elementNames(CadKit.ShapeKind.Face).join("\n")
@@ -109,7 +109,7 @@ class SheetBaseSmoke {
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     loaded.parameter("plate.thickness").set(3);
     loaded.recompute();
-    var restored = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
+    var restored = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
     if (restored == null) throw "unexpected loaded feature type";
     near(restored.sheet().thickness(), 3, "loaded named thickness binding");
     check(restored.stock().mechanical == null, "optional mechanical data stays absent");
@@ -141,10 +141,10 @@ class SheetBaseSmoke {
       bad.recompute();
     } catch (error:Exception) {
       if ((error is RecomputeError)) {
-        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+        var failure = error as? RecomputeError;
         if (failure == null) throw "unexpected error type";
         if ((failure.cause is SheetDiagnosis)) {
-          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+          var diagnosis = failure.cause as? SheetDiagnosis;
           if (diagnosis == null) throw "unexpected error type";
           diagnosed = diagnosis.code == "sheet.base-region-count";
         }

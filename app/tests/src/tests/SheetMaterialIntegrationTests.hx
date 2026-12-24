@@ -4,10 +4,10 @@ import app.EditorScene;
 import app.SceneCodec;
 import app.editor.SheetMetalAuthoring;
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.wire.JsonWire;
 
 /** Library-to-stock ownership and current scene persistence retain typed sheet-grade data. */
@@ -50,10 +50,7 @@ class SheetMaterialIntegrationTests {
     near(mechanical.uts, 400, "stock isolates mutable library properties");
     near(BendDimensions.allowance(stock,
       1.5, Math.PI / 2), Math.PI / 2 * 2.07, "stock isolates mutable library K rows");
-    var form = new SheetMetalAuthoring();
-    form.materialId = "aluminium-5052-h32";
-    form.thickness = "1";
-    form.grainDegrees = "30";
+    var form = new SheetMetalAuthoring {materialId = "aluminium-5052-h32", thickness = "1", grainDegrees = "30"};
     var aluminium = form.stock();
     var aluminiumMechanical = aluminium.mechanical;
     if (aluminiumMechanical == null) throw "missing aluminium properties";
@@ -69,35 +66,30 @@ class SheetMaterialIntegrationTests {
     custom.id = "custom-sheet-lot";
     custom.name = "Custom sheet lot";
     var scene = new EditorScene([]);
+    defer scene.dispose();
+    var encoded = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
+    var restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
+    check(restored.length == 1, "scene preserves custom material identity");
+    form.materialId = custom.id;
+    form.kFactor = "";
+    form.thickness = "1.5";
+    var restoredStock = form.stock(restored);
+    var restoredMechanical = restoredStock.mechanical;
+    if (restoredMechanical == null) throw "missing persisted properties";
+    near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
+    near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
+    near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
+    custom.sheet = null;
+    form.kFactor = "0.35";
+    var explicitStock = form.stock([custom]);
+    var explicitMechanical = explicitStock.mechanical;
+    if (explicitMechanical == null) throw "missing explicit stock properties";
+    near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
+    var rejected = false;
     try {
-      var encoded = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
-      var restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
-      check(restored.length == 1, "scene preserves custom material identity");
-      form.materialId = custom.id;
-      form.kFactor = "";
-      form.thickness = "1.5";
-      var restoredStock = form.stock(restored);
-      var restoredMechanical = restoredStock.mechanical;
-      if (restoredMechanical == null) throw "missing persisted properties";
-      near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
-      near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
-      near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
-      custom.sheet = null;
-      form.kFactor = "0.35";
-      var explicitStock = form.stock([custom]);
-      var explicitMechanical = explicitStock.mechanical;
-      if (explicitMechanical == null) throw "missing explicit stock properties";
-      near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
-      var rejected = false;
-      try {
-        SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
-      } catch (_:Exception) rejected = true;
-      check(rejected, "old scene format is rejected");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+      SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
+    } catch (_:Exception) rejected = true;
+    check(rejected, "old scene format is rejected");
   }
   static function main():Void {
     run();

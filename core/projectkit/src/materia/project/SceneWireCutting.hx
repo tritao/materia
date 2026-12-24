@@ -118,6 +118,8 @@ import std.wire.WireFailure;
   @:id(4) var fullScaleWatts:Float;
   @:id(5) var powerScale:String;
   @:id(6) var dwellPSeconds:Float;
+  /** Configured CV distance tolerance, metres: how far G64 may leave a corner. Zero without constant velocity. */
+  @:id(7) var cvTolerance:Float;
 }
 
 /** Typed wire codec and semantic validator for hot-wire scene jobs. */
@@ -268,8 +270,9 @@ class SceneWireCuttingCodec {
     var mach3 = job.mach3;
     if (mach3.axisLetters.length != 4 || !positive(mach3.fullScaleS) || !positive(mach3.fullScaleWatts)
       || (mach3.powerScale != "voltage" && mach3.powerScale != "power")
-      || (mach3.dwellPSeconds != 1 && mach3.dwellPSeconds != 0.001))
-      fail("needs explicit Mach3 axis, S and dwell conventions");
+      || (mach3.dwellPSeconds != 1 && mach3.dwellPSeconds != 0.001) || !Math.isFinite(mach3.cvTolerance)
+      || mach3.cvTolerance < 0)
+      fail("needs explicit Mach3 axis, S, dwell and constant velocity conventions");
     if (mach3.workOffsets.length != 6) fail("needs explicit G54 through G59 offsets");
     for (offset in mach3.workOffsets) {
       if (offset.length != 4) fail("needs four tower coordinates per work offset");

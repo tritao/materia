@@ -8,7 +8,7 @@ import framingkit.WallClash;
 import framingkit.WallClash.JunctionPart;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/automatic-walls.hxd");
+function source():String return Embed.text("../../examples/automatic-walls.hxon");
 
 @:test function buildingPreview():Void {
   final original = source().replace('face = "north"', 'face = "north" steelFlangeSide = "positive"');

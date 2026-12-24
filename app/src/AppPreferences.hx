@@ -1,5 +1,6 @@
 package app;
 
+import materia.project.FileAccess;
 import std.Observable;
 
 import haxeon.ui.Path;
@@ -21,9 +22,11 @@ class AppPreferences implements Observable {
   static inline var RECENT_STATE:String = "recent";
 
   public final store:SettingsStore;
-  public var showStartPage(default, null):Bool;
+  public private(set) var showStartPage:Bool;
   /** Samples per pixel for the 3D viewport; one means anti-aliasing is off. */
-  public var antialiasing(get, never):Int;
+  public var antialiasing:Int {
+    get return store.getInt(AppSettings.ANTIALIASING);
+  }
   public var recent:Array<String> = [];
   final recentAvailability:Map<String, RecentAvailability> = new Map();
 
@@ -43,8 +46,6 @@ class AppPreferences implements Observable {
     return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
   }
 
-  function get_antialiasing():Int return store.getInt(AppSettings.ANTIALIASING);
-
   public function setShowStartPage(value:Bool):Void store.set(AppSettings.SHOW_START_PAGE, PropertyValue.Bool(value));
 
   /** Counts outside one to sixteen are refused and leave the saved choice alone. */
@@ -53,7 +54,7 @@ class AppPreferences implements Observable {
   /** Moves the path to the front of the recent list, dropping duplicates and the oldest entries. */
   public function addRecent(path:String):Void {
     if (path == null || path.length == 0) return;
-    var absolute = std.fs.Files.metadata(path).isOk() ? std.fs.Files.canonical(path).unwrap().toString() : path;
+    var absolute = std.fs.Files.metadata(path).isOk() ? FileAccess.canonical(path).toString() : path;
     var next = recent.copy();
     next.remove(absolute);
     next.unshift(absolute);

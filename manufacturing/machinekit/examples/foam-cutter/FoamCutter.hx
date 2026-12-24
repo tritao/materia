@@ -882,7 +882,7 @@ class FoamCutter extends AxisBuilder {
    * tripped by one flag, each with its own face.
    */
   function addHoming():Void {
-    var frame:StructuralFrame = cast component("frame");
+    var frame = structuralFrame();
     var switches:Array<String> = [];
     for (sign in [-1, 1]) {
       var name = side(sign);
@@ -905,6 +905,14 @@ class FoamCutter extends AxisBuilder {
     for (index in 0...switches.length)
       connectPorts('signal-${switches[index]}', switches[index], "signal", "controller", 'input${index + 1}');
   }
+
+  /** The frame the cutter stands on. */
+  public function structuralFrame():StructuralFrame
+    return component("frame") as? StructuralFrame ?? throw "The cutter's frame is not a structural frame";
+
+  /** The transformer that heats the wires. */
+  public function wireSupply():WireSupply
+    return component("wireSupply") as? WireSupply ?? throw "The cutter's wire supply is not a wire supply";
 
   /**
    * The cutter's wire kinematics for the wire in slot `slot` at `celsius`, in metres: its towers are the combs'

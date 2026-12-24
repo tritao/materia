@@ -11,7 +11,7 @@ import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
-import materia.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 
 /** Checks, record-editing helpers and fixtures shared by the ProjectKit suites. */

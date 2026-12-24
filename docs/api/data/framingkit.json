@@ -5,6 +5,227 @@
    "name": "framingkit",
    "types": [
     {
+     "name": "AssemblyHost",
+     "kind": "class",
+     "file": "aec/framingkit/src/AssemblyPlan.hx",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supports",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "kits",
+       "kind": "var",
+       "signature": ":Array<AssemblyKit>",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:String, id:String, label:String, stage:String, supports:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyKit",
+     "kind": "class",
+     "file": "aec/framingkit/src/AssemblyPlan.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "dispatch",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "stockHold",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, panel:String, dispatch:String, handling:String, stockHold:Bool)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(piece:ProductionPiece):Void"
+      },
+      {
+       "name": "tag",
+       "kind": "method",
+       "signature": "(index:Int):String"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPlan",
+     "kind": "class",
+     "file": "aec/framingkit/src/AssemblyPlan.hx",
+     "doc": "Review order for loose-part preparation. Structural erection remains a separate release.",
+     "fields": [
+      {
+       "name": "hosts",
+       "kind": "var",
+       "signature": ":Array<AssemblyHost>",
+       "final": true
+      },
+      {
+       "name": "kits",
+       "kind": "var",
+       "signature": ":Array<AssemblyKit>",
+       "final": true
+      },
+      {
+       "name": "production",
+       "kind": "var",
+       "signature": ":ProductionPlan",
+       "final": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":ConnectionAudit",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":ResolvedFraming",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":KitLimits",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "special",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, limits:KitLimits, delivery:ProductionLimits)"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyReport",
+     "kind": "class",
+     "file": "aec/framingkit/src/AssemblyReport.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:AssemblyPlan):String",
+       "static": true
+      },
+      {
+       "name": "labels",
+       "kind": "method",
+       "signature": "(plan:AssemblyPlan):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "AuditFinding",
      "kind": "class",
      "file": "aec/framingkit/src/ConnectionAudit.hx",
@@ -717,7 +938,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>):Void",
+       "signature": "(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>, preferCentredFeet:Bool = false):Void",
        "static": true
       }
      ]
@@ -873,6 +1094,48 @@
        "name": "new",
        "kind": "method",
        "signature": "(component:WallComponent, profile:String, length:Float, role:String, elevation:Float, flipped:Bool, panel:String = \"\", bayEnd:String = \"\", trackSlope:Float = 0, headSlope:Float = 0, lattice:Bool = false, braceRise:Float = 0, sheetPiece:Null<SheetPiece> = null, strap:Null<StrapLine> = null)"
+      }
+     ]
+    },
+    {
+     "name": "DeckRaftReview",
+     "kind": "class",
+     "file": "aec/framingkit/src/DeckRaftReview.hx",
+     "doc": "Intersections of axis-aligned deck courses with the raft, in world mm.\nCourses may slope along one axis. CSV bounds include the full vertical extent.",
+     "fields": [
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DispatchLoad",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "fields": [
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       }
      ]
     },
@@ -1347,6 +1610,108 @@
      ]
     },
     {
+     "name": "GuideFixing",
+     "kind": "class",
+     "file": "aec/framingkit/src/WallGuide.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hardware",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tags",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, group:String, hardware:String, tags:Array<String>, step:Int, along:Float, across:Float, height:Float, hole:Float)"
+      }
+     ]
+    },
+    {
+     "name": "GuideMember",
+     "kind": "class",
+     "file": "aec/framingkit/src/WallGuide.hx",
+     "fields": [
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "piece",
+       "kind": "var",
+       "signature": ":ProductionPiece",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tag:String, piece:ProductionPiece, step:Int, handling:String)"
+      }
+     ]
+    },
+    {
      "name": "HorizontalFraming",
      "kind": "class",
      "file": "aec/framingkit/src/HorizontalFraming.hx",
@@ -1357,6 +1722,159 @@
        "kind": "method",
        "signature": "(width:Int, depth:Int, spacing:Int, system:SteelPreset):Array<MemberSchedule>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "HouseJoint",
+     "kind": "class",
+     "file": "aec/framingkit/src/HouseManual.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hosts",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "tags",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, hosts:Array<String>, tags:Array<String>, point:RoofVertex, code:String)"
+      }
+     ]
+    },
+    {
+     "name": "HouseManual",
+     "kind": "class",
+     "file": "aec/framingkit/src/HouseManual.hx",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":AssemblyPlan",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<HouseJoint>",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<WallGuide>",
+       "final": true
+      },
+      {
+       "name": "unlinked",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:AssemblyPlan)"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "html",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "InstallationPart",
+     "kind": "class",
+     "file": "aec/framingkit/src/OpeningInstallation.hx",
+     "doc": "Sweeps in wall coordinates. Plan profiles use along/depth and rise from station.\nSection profiles use depth/elevation and run along the wall from station.\nDepth increases from the outside finish towards the room. All values in mm.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "signedArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, role:String, material:String, plan:Bool, station:Float, length:Float, outline:Array<Array<Float>>)",
+       "doc": "Sweeps in wall coordinates. Plan profiles use along/depth and rise from station.\nSection profiles use depth/elevation and run along the wall from station.\nDepth increases from the outside finish towards the room. All values in mm."
       }
      ]
     },
@@ -1462,6 +1980,49 @@
      ]
     },
     {
+     "name": "KitLimits",
+     "kind": "class",
+     "file": "aec/framingkit/src/AssemblyPlan.hx",
+     "doc": "Packing targets only. These are not manual lifting limits.",
+     "fields": [
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mass:Float = 50, count:Int = 24, span:Float = 6000, revision:String = \"DRAFT\")",
+       "doc": "Packing targets only. These are not manual lifting limits."
+      }
+     ]
+    },
+    {
      "name": "LatticeConnections",
      "kind": "class",
      "file": "aec/framingkit/src/LatticeConnections.hx",
@@ -1528,6 +2089,55 @@
        "kind": "method",
        "signature": "(system:SteelPreset, span:Float, depth:Float, spacing:Float, pattern:String, slot:String = \"start\", offset:Float = 0, ridge:Bool = false):Array<MemberSchedule>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "LorryLimits",
+     "kind": "class",
+     "file": "aec/framingkit/src/ShopPanels.hx",
+     "doc": "Common road limits for an ordinary lorry. The haulier confirms the real vehicle and rack.",
+     "fields": [
+      {
+       "name": "deck",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tilt",
+       "kind": "method",
+       "signature": "(stand:Float, along:Float, thickness:Float):Null<Int>",
+       "doc": "Leaning angle from upright, or null when this edge cannot stand on the deck."
+      },
+      {
+       "name": "carry",
+       "kind": "method",
+       "signature": "(length:Float, height:Float, thickness:Float):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(deck:Float = 1100, height:Float = 4000, width:Float = 2550, length:Float = 13600)",
+       "doc": "Common road limits for an ordinary lorry. The haulier confirms the real vehicle and rack."
       }
      ]
     },
@@ -1607,6 +2217,94 @@
      ]
     },
     {
+     "name": "ManufacturingAudit",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingAudit.hx",
+     "doc": "A read-only view over resolved schedules. IDs are local to the current report.",
+     "fields": [
+      {
+       "name": "families",
+       "kind": "var",
+       "signature": ":Array<PartFamily>",
+       "final": true
+      },
+      {
+       "name": "blanks",
+       "kind": "var",
+       "signature": ":Map<String, Int>",
+       "final": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Map<String, Int>",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":Array<StandardisationOption>",
+       "final": true
+      },
+      {
+       "name": "window",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, window:Float = 15):ManufacturingAudit",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(parts:Array<ShopPart>, window:Float = 15)"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "comparisons",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "ManufacturingReport",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingReport.hx",
+     "doc": "Markdown summary for supplier review. Trial geometry is never selected for production.",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, window:Float = 15):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MemberSchedule",
      "kind": "class",
      "file": "aec/framingkit/src/FramingMachining.hx",
@@ -1627,6 +2325,32 @@
        "name": "new",
        "kind": "method",
        "signature": "(member:CutMember, operations:Array<MachiningOperation>)"
+      }
+     ]
+    },
+    {
+     "name": "OpeningInstallation",
+     "kind": "class",
+     "file": "aec/framingkit/src/OpeningInstallation.hx",
+     "doc": "Coordination components only. No holes or machining instructions are inferred.",
+     "fields": [
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(w:Wall, o:Opening):Null<String>",
+       "static": true
+      },
+      {
+       "name": "parts",
+       "kind": "method",
+       "signature": "(w:Wall, o:Opening):Array<InstallationPart>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "static": true
       }
      ]
     },
@@ -1837,6 +2561,13 @@
        "final": true
       },
       {
+       "name": "resistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Declared thermal resistance in m²K/W without surface films."
+      },
+      {
        "name": "cover",
        "kind": "var",
        "signature": ":Int",
@@ -1851,8 +2582,467 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(material:String, thickness:Int, kgM2:Float, cover:Int = 1000, longest:Int = 20000)",
+       "signature": "(material:String, thickness:Int, kgM2:Float, resistance:Float, cover:Int = 1000, longest:Int = 20000)",
        "doc": "Alaço C5-1000 data sheet, 6 Dec 2024. Width is effective cover after side laps."
+      }
+     ]
+    },
+    {
+     "name": "PartFamily",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingAudit.hx",
+     "fields": [
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<ShopPart>",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blank",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "setup",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "kgPerMetre",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gauge",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(part:ShopPart)"
+      },
+      {
+       "name": "stationChange",
+       "kind": "method",
+       "signature": "(other:PartFamily):Float"
+      }
+     ]
+    },
+    {
+     "name": "ProductionBatch",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "fields": [
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "families",
+       "kind": "var",
+       "signature": ":Array<PartFamily>",
+       "final": true
+      },
+      {
+       "name": "bars",
+       "kind": "var",
+       "signature": ":Array<StockBar>",
+       "final": true
+      },
+      {
+       "name": "oversize",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "netKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "feedMm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "kerfTrimKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "remnantKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "separateKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "coilLossKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(first:PartFamily)"
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(rules:ProductionLimits):Void"
+      },
+      {
+       "name": "purchasedKg",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "ProductionLimits",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "doc": "Quotation scenarios only. Lengths in mm and payload in kg.",
+     "fields": [
+      {
+       "name": "deck",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "payload",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shortBar",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "longBar",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "trim",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "extra",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengths",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "maximum",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(deck:Float = 12000, payload:Float = 3000, shortBar:Float = 6000, longBar:Float = 12000, kerf:Float = 3, trim:Float = 10, startLoss:Float = 1000, extra:Float = 0)",
+       "doc": "Quotation scenarios only. Lengths in mm and payload in kg."
+      }
+     ]
+    },
+    {
+     "name": "ProductionPiece",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "fields": [
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":PartFamily",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":ShopPart",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "dispatch",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(family:PartFamily, part:ShopPart)"
+      }
+     ]
+    },
+    {
+     "name": "ProductionPlan",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "doc": "Alternative channel supply routes with one shared finished-member dispatch screen.",
+     "fields": [
+      {
+       "name": "batches",
+       "kind": "var",
+       "signature": ":Array<ProductionBatch>",
+       "final": true
+      },
+      {
+       "name": "loads",
+       "kind": "var",
+       "signature": ":Array<DispatchLoad>",
+       "final": true
+      },
+      {
+       "name": "held",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":ProductionLimits",
+       "final": true
+      },
+      {
+       "name": "audit",
+       "kind": "var",
+       "signature": ":ManufacturingAudit",
+       "final": true
+      },
+      {
+       "name": "stockHolds",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "channelKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "orderedKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "isolatedKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "coilLossKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "trimKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "tailKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(audit:ManufacturingAudit, limits:ProductionLimits)"
+      },
+      {
+       "name": "schedule",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "ProductionReport",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionReport.hx",
+     "doc": "Compare indicative procurement quantities without changing the model or budget.",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(label:String, plan:ProductionPlan):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PurlinRoof",
+     "kind": "class",
+     "file": "aec/framingkit/src/PurlinRoof.hx",
+     "doc": "Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.\nThis places and measures the steel. Connections, bracing and sizes stay with the engineer.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PurlinSpec",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<RoofFace>",
+       "final": true
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Upslope position of each line, shared by both slopes."
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<RoofSteelPart>",
+       "final": true
+      },
+      {
+       "name": "bay",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Longest purlin bay between supports."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building):Array<PurlinRoof>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
       }
      ]
     },
@@ -1979,6 +3169,12 @@
        "final": true
       },
       {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Array<PurlinRoof>",
+       "final": true
+      },
+      {
        "name": "connected",
        "kind": "method",
        "signature": "(building:Building):Bool",
@@ -2010,7 +3206,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(building:Building)"
+       "signature": "(building:Building, preferCentredFeet:Bool = false)"
       }
      ]
     },
@@ -2538,36 +3734,16 @@
      "name": "RoofCassette",
      "kind": "class",
      "file": "aec/framingkit/src/RoofCassette.hx",
+     "extends": [
+      "RoofFace"
+     ],
      "doc": "One right-handed frame, with its datum at the outer eave and Y running up the slope.",
      "fields": [
-      {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "neighbor",
        "kind": "var",
        "signature": ":Int",
        "final": true
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": "(default, null):RoofVertex"
       },
       {
        "name": "bearings",
@@ -2585,36 +3761,6 @@
        "name": "lift",
        "kind": "var",
        "signature": "(default, null):Float"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
       },
       {
        "name": "schedule",
@@ -2668,6 +3814,84 @@
        "name": "report",
        "kind": "method",
        "signature": "(units:Array<RoofCassette>):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RoofFace",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofFace.hx",
+     "doc": "Right-handed axes of one rectangular slope. X follows the eave and Y climbs from the outer eave.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": "(default, null):RoofVertex"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roof:Roof, index:Int, id:String)"
+      },
+      {
+       "name": "corners",
+       "kind": "method",
+       "signature": "(roof:Roof, face:Array<Int>):Array<RoofVertex>",
+       "static": true
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(a:RoofVertex, b:RoofVertex):Float",
        "static": true
       },
       {
@@ -2735,7 +3959,8 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(unit:RoofCassette, limit:Int = 20000, lap:Int = 150):Result<Bool, String>"
+       "signature": "(unit:RoofFace, rows:Array<Float>, limit:Int = 20000, lap:Int = 150):Result<Bool, String>",
+       "doc": "Cover one slope. Rows are the upslope positions of the steel that can carry an end lap."
       },
       {
        "name": "csv",
@@ -2745,10 +3970,149 @@
      ]
     },
     {
+     "name": "RoofSection",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofSection.hx",
+     "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kgM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reach",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Longest bay in mm accepted before an engineer sizes the member."
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":Array<SectionPoint>",
+       "final": true
+      },
+      {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Array<RoofSection>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "girders",
+       "kind": "var",
+       "signature": ":Array<RoofSection>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "carrier",
+       "kind": "var",
+       "signature": ":RoofSection",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:Array<SectionPoint>)",
+       "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero."
+      }
+     ]
+    },
+    {
+     "name": "RoofSteelPart",
+     "kind": "class",
+     "file": "aec/framingkit/src/PurlinRoof.hx",
+     "doc": "One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":RoofSection",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, role:String, section:RoofSection, origin:RoofVertex, across:RoofVertex, along:RoofVertex, length:Float)",
+       "doc": "One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis."
+      }
+     ]
+    },
+    {
      "name": "RoomCourse",
      "kind": "class",
      "file": "aec/framingkit/src/RoomCourse.hx",
-     "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
+     "doc": "A room finish or raft edge course has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
      "fields": [
       {
        "name": "level",
@@ -2804,7 +4168,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(level:String, role:String, part:PolygonPart, course:PanelLayer)",
-       "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically."
+       "doc": "A room finish or raft edge course has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically."
       }
      ]
     },
@@ -2874,6 +4238,19 @@
        "final": true
       },
       {
+       "name": "closing",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Closes an open strip that a workshop layer leaves for the site."
+      },
+      {
+       "name": "inWorkshop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Corner returns cross the joint between two walls, so they always wait for the site."
+      },
+      {
        "name": "area",
        "kind": "method",
        "signature": "():Float"
@@ -2887,7 +4264,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(component:WallComponent, material:String, thickness:Float, face:String, rise:Float = 0, source:Null<Layer> = null)"
+       "signature": "(component:WallComponent, material:String, thickness:Float, face:String, rise:Float = 0, source:Null<Layer> = null, closing:Bool = false)"
       }
      ]
     },
@@ -2955,6 +4332,225 @@
        "name": "new",
        "kind": "method",
        "signature": "(points:Array<SectionPoint>, bevel:Float, blank:Float, fold:Float = 0, gauge:Float = 0)"
+      }
+     ]
+    },
+    {
+     "name": "ShopPanel",
+     "kind": "class",
+     "file": "aec/framingkit/src/ShopPanels.hx",
+     "doc": "One wall frame with the layers, doors and windows fitted before delivery.",
+     "fields": [
+      {
+       "name": "openingWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Planning weight of a double glazed window or entrance door, in kg per m². The supplier replaces it."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":ResolvedWallFraming",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "glazing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "balanceX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Balance point from the left end and the underside, seen as the wall is drawn."
+      },
+      {
+       "name": "balanceZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Array<Opening>",
+       "final": true
+      },
+      {
+       "name": "closingOutside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Areas in m² left for the site: outside layers, inside boards and cavity fill."
+      },
+      {
+       "name": "closingInside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "closingFill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "anchors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "Distance on plan from a point to the steel of this panel."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Result<Array<ShopPanel>, String>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(panels:Array<ShopPanel>, limits:LorryLimits):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, run:ResolvedWallFraming, start:Float, length:Float, height:Float, thickness:Float, members:Int, steel:Float, layers:Float, glazing:Float, balanceX:Float, balanceZ:Float, openings:Array<Opening>, closingOutside:Float, closingInside:Float, closingFill:Float, anchors:Int)",
+       "doc": "One wall frame with the layers, doors and windows fitted before delivery."
+      }
+     ]
+    },
+    {
+     "name": "ShopPart",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingAudit.hx",
+     "fields": [
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":MemberSchedule",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:String, host:String, entry:MemberSchedule)"
+      }
+     ]
+    },
+    {
+     "name": "StandardisationOption",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingAudit.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":PartFamily",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":PartFamily",
+       "final": true
+      },
+      {
+       "name": "shift",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthChange",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "stockChangeKg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:PartFamily, target:PartFamily, shift:Float)"
       }
      ]
     },
@@ -3201,6 +4797,44 @@
        "kind": "method",
        "signature": "(start:Float, slope:Float, ridge:Null<Float> = null, ridgeHeight:Float = 0, rightSlope:Float = 0)",
        "doc": "The roof underside along the wall run, in trimmed wall coordinates."
+      }
+     ]
+    },
+    {
+     "name": "StockBar",
+     "kind": "class",
+     "file": "aec/framingkit/src/ProductionPlan.hx",
+     "fields": [
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "used",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(limit:Float, trim:Float)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(piece:ProductionPiece, kerf:Float):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(lengths:Array<Float>):Void"
       }
      ]
     },
@@ -3508,6 +5142,81 @@
      ]
     },
     {
+     "name": "WallGuide",
+     "kind": "class",
+     "file": "aec/framingkit/src/WallGuide.hx",
+     "doc": "Wall-local review drawings. Fastener coordinates come from the connection audit.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":AssemblyPlan",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":AssemblyHost",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<GuideMember>",
+       "final": true
+      },
+      {
+       "name": "fixings",
+       "kind": "var",
+       "signature": ":Array<GuideFixing>",
+       "final": true
+      },
+      {
+       "name": "datum",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unlinked",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:AssemblyPlan, id:String)"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "payload",
+       "kind": "method",
+       "signature": "():JsonValue"
+      },
+      {
+       "name": "html",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
      "name": "WallInfill",
      "kind": "class",
      "file": "aec/framingkit/src/WallInfill.hx",
@@ -3516,7 +5225,7 @@
       {
        "name": "append",
        "kind": "method",
-       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, ?head:SteelRoofHead):Void",
+       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, joints:Array<Float>, ?head:SteelRoofHead):Void",
        "static": true
       }
      ]
@@ -3538,6 +5247,13 @@
        "kind": "method",
        "signature": "(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float",
        "static": true
+      },
+      {
+       "name": "joints",
+       "kind": "method",
+       "signature": "(wall:Wall, layer:Layer, junctions:Array<WallJunction>):Array<Float>",
+       "static": true,
+       "doc": "Stations where a workshop layer stops. Inside, that includes every place where another wall is fixed."
       },
       {
        "name": "faces",
@@ -3758,6 +5474,20 @@
        "kind": "method",
        "signature": "(web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>):Part",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "PurlinGeometry",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/PurlinGeometry.hx",
+     "fields": [
+      {
+       "name": "solid",
+       "kind": "method",
+       "signature": "(part:RoofSteelPart):Part",
+       "static": true,
+       "doc": "Swept section in building coordinates."
       }
      ]
     },

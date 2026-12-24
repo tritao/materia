@@ -212,7 +212,7 @@ void drained_queue_keeps_encoded_hold() {
     assert(endpoint->sample(120'300'000, state) == RK_OK);
     assert(observed->segment_frames == 2);
     const auto &c = observed->last_coefficients;
-    const float tau = static_cast<float>(observed->last_segment.duration_ticks) / 1'000'000.0f;
+    const double tau = static_cast<double>(observed->last_segment.duration_ticks) / 1'000'000.0;
     const double held = wire_position(c, observed->last_segment.degree, tau, 1.0);
     const double desired = b.coefficients[0].value[0] + b.coefficients[0].value[1] * dt - 50 * dt * dt;
     assert(std::abs(held - desired) < 2e-4);

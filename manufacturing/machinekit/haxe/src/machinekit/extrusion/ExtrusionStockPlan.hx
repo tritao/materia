@@ -31,11 +31,11 @@ class ExtrusionStockPlan {
   public final bars:Array<ExtrusionStockBar> = [];
   public final kerf:Float;
   public final reusableMinimum:Float;
-  public var purchasedLength(default, null):Float = 0;
-  public var cutLength(default, null):Float = 0;
-  public var kerfLoss(default, null):Float = 0;
-  public var reusableLength(default, null):Float = 0;
-  public var scrapLength(default, null):Float = 0;
+  public private(set) var purchasedLength:Float = 0;
+  public private(set) var cutLength:Float = 0;
+  public private(set) var kerfLoss:Float = 0;
+  public private(set) var reusableLength:Float = 0;
+  public private(set) var scrapLength:Float = 0;
   static inline var EPS = 0.000001;
 
   public function new(lines:Array<ExtrusionCutLine>,

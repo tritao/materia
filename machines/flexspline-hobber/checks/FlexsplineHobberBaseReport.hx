@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import hobber.HobberSkeleton;
 import materia.assembly.AssemblyFrames as F;
@@ -36,8 +37,8 @@ class FlexsplineHobberBaseReport {
       if (parent == root || parent.length == 0) throw "Cannot find typed foundation baseline";
       root = parent;
     }
-    var raw = R.parseJsonObject(std.fs.Files.readText(root
-      + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
+    var raw = R.parseJsonObject(FileAccess.readText(root
+      + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));
     if (raw.string("format") != "machinekit.foundation-baseline"
       || raw.int("version") != 3) throw "Unsupported foundation baseline format/version";
     var oldMoving = R.jsonNumber(raw, "movingXKg"),

@@ -24,7 +24,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   final manipulator:Manipulator;
   final contactPairs:Array<collisionkit.CollisionPair> = [];
   final contactNames:Array<String> = [];
-  public var lastEdgeReason(default, null):Null<String> = null;
+  public private(set) var lastEdgeReason:Null<String> = null;
   final continuous:CollisionPlannerSpace;
   final space:CachedPlannerSpace;
   public final buildSeconds:Float;
@@ -331,10 +331,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       };
       rejected.push(failure);
     }
-    var planner = new RrtConnect(combined, 17);
-    planner.maxIterations = 1000;
-    planner.shortcutRounds = 16;
-    planner.visibilityCheckLimit = 128;
+    var planner = new RrtConnect(combined, 17) {maxIterations = 1000, shortcutRounds = 16, visibilityCheckLimit = 128};
     var result = planner.plan(start, goal);
     return {
       found: result.found(),

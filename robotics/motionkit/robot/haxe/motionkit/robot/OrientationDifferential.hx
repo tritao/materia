@@ -1,6 +1,7 @@
 package motionkit.robot;
 import motionkit.robot.RedundancySpline.SplineSample;
 import spatialkit.Quat;
+import std.collections.ReadonlyArray;
 
 /** Analytic second-order quaternion composition for a moving orientation
  * centre, a spline swing vector, and periodic roll. Angular rates are spatial
@@ -45,7 +46,7 @@ class OrientationDifferential {
   }
   /** Differentiate the minimal rotation aligning tool Z to a fixed cone axis. */
   public static function cone(orientation:Quat,
-      omega:Array<Float>, alpha:Array<Float>, axis:Array<Float>):OrientationMotion {
+      omega:ReadonlyArray<Float>, alpha:ReadonlyArray<Float>, axis:Array<Float>):OrientationMotion {
     if (orientation == null || omega == null || alpha == null || omega.length != 3 || alpha.length != 3
       || axis == null || axis.length != 3) throw "Cone centre needs an orientation, angular rates and axis";
     for (v in omega.concat(alpha).concat(axis)) if (!Math.isFinite(v)) throw "Cone centre data must be finite";

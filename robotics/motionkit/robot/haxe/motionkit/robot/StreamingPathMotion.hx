@@ -54,7 +54,7 @@ class StreamingPathMotion implements std.Disposable {
   var startV:Array<Float>;
   var startA:Array<Float>;
   var disposed = false;
-  public var offeredFinal(default, null) = false;
+  public private(set) var offeredFinal = false;
 
   public function new(timing:PathTimingStream,
       buffer:TimedMotionBuffer,
@@ -216,18 +216,19 @@ class StreamingPathMotion implements std.Disposable {
       blendTolerance,
       sampled,
       distances,
-      times);
-    pending.startVelocity = startV.copy();
-    pending.startAcceleration = startA.copy();
-    pending.continues = !candidate.finalChunk;
-    pending.filtered = true;
-    pending.filteredShaped = candidate.shaped;
-    pending.distanceOffset = offset;
-    pending.endDistance = sampled[sampled.length - 1];
-    pending.geometryMergeBudget = mergeBudget;
-    pending.geometryCurve = prepared.jointPath;
-    pending.geometryRefined = prepared.refined;
-    pending.feed = feed;
+      times) {
+        startVelocity = startV.copy(),
+        startAcceleration = startA.copy(),
+        continues = !candidate.finalChunk,
+        filtered = true,
+        filteredShaped = candidate.shaped,
+        distanceOffset = offset,
+        endDistance = sampled[sampled.length - 1],
+        geometryMergeBudget = mergeBudget,
+        geometryCurve = prepared.jointPath,
+        geometryRefined = prepared.refined,
+        feed
+      };
     if (affine) pending.retainContext = executed -> captureContext(candidate);
     pending.accept = accept;
     pending.abandon = dispose;

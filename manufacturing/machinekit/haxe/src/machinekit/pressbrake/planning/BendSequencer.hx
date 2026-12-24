@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.process.BendProcess;
 import machinekit.pressbrake.planning.GripCandidateResult.GripAccepted;
 import machinekit.pressbrake.planning.GripCandidateResult.GripRejected;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Deterministic best-first search over checked finite setups and authored wall grips. */
 class BendSequencer {

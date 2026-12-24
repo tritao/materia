@@ -90,7 +90,7 @@ class MotorMountAuthoring {
   }
 
   public static function run():Void {
-    final source = Embed.text("../motor-mount.hxd");
+    final source = Embed.text("../motor-mount.hxon");
     final contract = binding();
     MotorMountValidation.run(contract, source);
     projectionLifetime(contract, source);
@@ -143,6 +143,6 @@ class MotorMountAuthoring {
     check(RecipeContract.compileAssembly(["x" => MotorPlate.recipeType(),
       "xType" => NemaStepper.namedRecipeType()]).isErr(),
       "Overlapping recipe aliases accepted");
-    println("Mixed HXD motor mount and direct MachineKit parity passed");
+    println("Mixed HXON motor mount and direct MachineKit parity passed");
   }
 }

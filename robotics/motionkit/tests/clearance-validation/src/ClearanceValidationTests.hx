@@ -32,12 +32,12 @@ class ClearanceValidationTests {
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
   static var armValue:Null<Manipulator> = null;
-  static var arm(get, never):Manipulator;
-
-  static function get_arm():Manipulator {
-    var value = armValue;
-    if (value == null) throw "ClearanceValidationTests arm is not initialized";
-    return value;
+  static var arm:Manipulator {
+    get {
+      var value = armValue;
+      if (value == null) throw "ClearanceValidationTests arm is not initialized";
+      return value;
+    }
   }
 
   public static function main():Void {
@@ -363,11 +363,10 @@ class ClearanceValidationTests {
     var world = new NativeCollisionWorld();
     var build = description.build(world);
     check(build.layoutErrors.length == 0, "the arm starts clear of the table");
-    var servo = new motionkit.robot.ManipulatorServo(arm);
-    servo.avoidanceSpeed = 0.2;
-    servo.avoidance = state -> {
+    var servo = new motionkit.robot.ManipulatorServo(arm) {avoidanceSpeed = 0.2, avoidance = state -> {
       bodies.place(build, state);
       return bodies.avoidancePairs(build, world.distances(0.05), 0.005, 0.05);
+    }
     };
     var q = START.copy(), closest = Math.POSITIVE_INFINITY, slid = 0.0, start = arm.tcpPose(q).translation(), held = 0;
     for (_ in 0...1500) {

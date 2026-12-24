@@ -49,9 +49,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** Peak observed following error per machine axis, metres, aligned with the drive interval end. */
   public final axisTrackingPeak:Array<Float> = [];
   /** Passes of the program completed since the session started. */
-  public var passes(default, null):Int = 0;
+  public private(set) var passes:Int = 0;
   /** Why the program stopped, when it failed. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   /** What the plan check assumes and allows, as the player was given it. */
   public final checkOptions:PlanCheckOptions;
   /**
@@ -67,9 +67,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
 	 */
   public var encoders:EncoderMonitor;
   /** Physical homing time, excluded from planning/execution timings. */
-  public var homingSeconds(default, null):Float = 0.0;
+  public private(set) var homingSeconds:Float = 0.0;
   /** Wall-clock seconds spent running the machine, for profiling. */
-  public var motionSeconds(default, null):Float = 0.0;
+  public private(set) var motionSeconds:Float = 0.0;
   /**
 	 * Whether the program's first plan is made on the planner thread while the simulation goes on, as it is in the
 	 * editor, rather than waited for, as a deterministic stepper (a test) does so that its results do not depend on how
@@ -78,12 +78,12 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public var planAhead:Bool = false;
 
   public function setPlanAhead(realtime:Bool):Void planAhead = realtime;
-  public var runSeconds(default, null):Float = 0.0;
-  public var slowestUpdate(default, null):Float = 0.0;
+  public private(set) var runSeconds:Float = 0.0;
+  public private(set) var slowestUpdate:Float = 0.0;
   /** The G-code line the machine is executing; 0 between lines. */
-  public var currentLine(default, null):Int = 0;
+  public private(set) var currentLine:Int = 0;
   /** Speed of every move, as a fraction of the program's. */
-  public var speedOverride(default, null):Float = 1.0;
+  public private(set) var speedOverride:Float = 1.0;
 
   function new(robot:AssemblyRobot, session:SimSession, source:String, loop:Bool, check:Null<PlanCheckOptions>,
       setup:{

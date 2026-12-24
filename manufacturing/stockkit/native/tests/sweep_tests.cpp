@@ -435,6 +435,54 @@ void horizontal_sampled() {
 }
 
 /** A flat disc of diameter `d` and height `h`: swept along a line it lays a bead of that width and height. */
+/**
+ * Motion a machine measured rather than commanded: a level line whose ends
+ * differ by a nanometre in height, or a plunge that drifts sideways as much,
+ * sweeps what the exact move sweeps.
+ */
+void horizontal_measured_motion() {
+    const std::vector<std::pair<const char *, sk_tool_handle>> tools = {
+        {"flat", flat(6, 20)},
+        {"ball", ball(6, 20)},
+        {"bull", bull(10, 2, 20)},
+        {"V-bit", tool({line(0, 0, 5, 5), line(5, 5, 5, 20)})},
+        {"necked", tool({line(0, 0, 3, 0), line(3, 0, 3, 5), line(3, 5, 2, 5), line(2, 5, 2, 15), line(2, 15, 3, 15),
+                       line(3, 15, 3, 25)})},
+    };
+    const double e = 1e-9;
+    struct Case {
+        const char *name;
+        sk_move exact, measured;
+    };
+    const std::vector<Case> cases = {
+        {"line along X", line_move(10, 15, 10, 38, 15, 10), line_move(10, 15, 10, 38, 15 + e, 10 - e)},
+        {"line along Y", line_move(20, 8, 10, 20, 30, 10), line_move(20, 8, 10, 20 - e, 30, 10 + e)},
+        {"diagonal", line_move(10, 12, 10, 38, 25, 10), line_move(10, 12, 10 - e, 38, 25, 10 + e)},
+        {"one tick", line_move(20, 15, 10, 20.03, 15.01, 10), line_move(20, 15, 10, 20.03, 15.01, 10 - e)},
+        {"plunge", line_move(24, 18, 16, 24, 18, 6), line_move(24, 18, 16, 24 + e, 18 - e, 6)},
+    };
+    for (const auto &[name, handle] : tools)
+        for (const Case &c : cases) {
+            int wrong = 0, hit = 0;
+            for (uint32_t axis : {SK_AXIS_X, SK_AXIS_Y})
+                for (int i = 0; i < 40; ++i)
+                    for (int j = 0; j < 24; ++j) {
+                        const double u = 6.013 + 0.77 * i, v = 8.037 + 0.93 * j;
+                        const auto exact = sweep_axis(handle, c.exact, axis, u, v);
+                        const auto measured = sweep_axis(handle, c.measured, axis, u, v);
+                        hit += !exact.empty();
+                        bool same = exact.size() == measured.size();
+                        for (size_t k = 0; same && k < exact.size(); ++k)
+                            same = std::abs(exact[k].lo - measured[k].lo) < 1e-6 &&
+                                std::abs(exact[k].hi - measured[k].hi) < 1e-6;
+                        wrong += !same;
+                    }
+            check(wrong == 0 && hit > 0, std::string(name) + " " + c.name + " measured off the exact move (" +
+                    std::to_string(wrong) + " wrong)");
+        }
+    for (const auto &entry : tools) sk_tool_destroy(entry.second);
+}
+
 std::vector<double> add(sk_stock_handle s, sk_tool_handle t, const std::vector<sk_move> &moves, const std::string &what) {
     std::vector<double> added(moves.size());
     sk_add_summary summary{};
@@ -714,6 +762,7 @@ int main() {
     horizontal_level();
     horizontal_plunge_ramp_helix();
     horizontal_sampled();
+    horizontal_measured_motion();
     framed_moves();
     return finish();
 }

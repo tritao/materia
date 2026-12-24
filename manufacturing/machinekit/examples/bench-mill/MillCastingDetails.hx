@@ -28,23 +28,25 @@ class MillCastingDetails {
   public var footNutAcrossFlats:Float = 24;
   public var footGroundClearance:Float = 50;
   public var footStemEndClearance:Float = 2;
-  public var footRoof(get, never):Float;
-  function get_footRoof():Float return footAccessFloor + footAccessHeight;
+  public var footRoof:Float {
+    get return footAccessFloor + footAccessHeight;
+  }
   public var frontBearingSeatWidth:Float = 106;
   public var rearBayDesignClearance:Float = 1;
   public var levelingClearanceDiameter:Float = 18;
   /** The complete foot uses the removable plate underside as its mounting datum. */
-  public var levelingFoot(get, never):machinekit.structural.LevelingFootSpec;
+  public var levelingFoot:machinekit.structural.LevelingFootSpec {
+    get return Foot(levelingPadDiameter,
+      levelingPadHeight,
+      levelingThread,
+      levelingPadHeight,
+      footGroundClearance + footRoof - footStemEndClearance,
+      footGroundClearance + footRoof - footPlateThickness,
+      Nominal,
+      NoCollar);
+  }
   public var levelingPadDiameter:Float = 70;
   public var levelingPadHeight:Float = 20;
-  function get_levelingFoot():machinekit.structural.LevelingFootSpec return Foot(levelingPadDiameter,
-    levelingPadHeight,
-    levelingThread,
-    levelingPadHeight,
-    footGroundClearance + footRoof - footStemEndClearance,
-    footGroundClearance + footRoof - footPlateThickness,
-    Nominal,
-    NoCollar);
   public var levelingThread:cadkit.threads.ThreadSpec;
   public var selectedShaftClearance:Float = 22;
   /** 30 mm stock accommodates the selected M12 service screw, full thread,
@@ -75,21 +77,23 @@ class MillCastingDetails {
   public var jointToolClearanceMm:Float = 2.5;
   public var jointJackThread:machinekit.design.ThreadedHolePolicy.ThreadedHoleChoice;
   public var jointFixtureThread:machinekit.design.ThreadedHolePolicy.ThreadedHoleChoice;
-  public var jointHolePitchMm(get, never):Float;
-  function get_jointHolePitchMm():Float {
-    var clearance = machinekit.design.ThreadedHolePolicy.clearance(columnAnchorThread.clearanceDiameter);
-    var jack = machinekit.design.ThreadedHolePolicy.resolve(jointJackThread.thread, C45Bright);
-    var fixture = machinekit.design.ThreadedHolePolicy.resolve(jointFixtureThread.thread, C45Bright);
-    var separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(jointJackThread.clearanceDiameter,
-      jointFixtureThread.clearanceDiameter) / 2 + Math.max(Math.max(clearance.minWall, clearance.minClearance),
-      Math.max(Math.max(jack.minWall, jack.minClearance), Math.max(fixture.minWall, fixture.minClearance)));
-    return columnBoltLengthIncrement * Math.ceil(separation / columnBoltLengthIncrement);
+  public var jointHolePitchMm:Float {
+    get {
+      var clearance = machinekit.design.ThreadedHolePolicy.clearance(columnAnchorThread.clearanceDiameter);
+      var jack = machinekit.design.ThreadedHolePolicy.resolve(jointJackThread.thread, C45Bright);
+      var fixture = machinekit.design.ThreadedHolePolicy.resolve(jointFixtureThread.thread, C45Bright);
+      var separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(jointJackThread.clearanceDiameter,
+        jointFixtureThread.clearanceDiameter) / 2 + Math.max(Math.max(clearance.minWall, clearance.minClearance),
+        Math.max(Math.max(jack.minWall, jack.minClearance), Math.max(fixture.minWall, fixture.minClearance)));
+      return columnBoltLengthIncrement * Math.ceil(separation / columnBoltLengthIncrement);
+    }
   }
-  public var columnBoltAccessDepth(get, never):Float;
-  function get_columnBoltAccessDepth():Float {
-    // Reserve a normal M8 head/tool envelope even with headless jacks.
-    var head = machinekit.standard.SocketHeadCapScrew.catalog().get(jointJackThread.thread.designation).headDiameter;
-    return 2 * (jointHolePitchMm + head / 2 + jointToolClearanceMm);
+  public var columnBoltAccessDepth:Float {
+    get {
+      // Reserve a normal M8 head/tool envelope even with headless jacks.
+      var head = machinekit.standard.SocketHeadCapScrew.catalog().get(jointJackThread.thread.designation).headDiameter;
+      return 2 * (jointHolePitchMm + head / 2 + jointToolClearanceMm);
+    }
   }
   public var zBearingAnchorOffset:Float = 10;
   /** RM0 accuracy allocations are user inputs, not inferred design-hole limits. */

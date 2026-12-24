@@ -3,7 +3,7 @@ package machinekit.authoring;
 import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PlacementFrames;
 import cadkit.parametric.TypedProperty;
 import componentkit.ComponentContract;
@@ -16,6 +16,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
 import std.expression.Evaluator;
+import std.expression.Value;
 
 /** Translate authored constraints into MachineKit's native assembly graph.
     Linked parts can combine independent constraints on different world axes. */
@@ -36,13 +37,18 @@ class RecipeAssembly {
     final poses = new Map<String, AssemblyFrame>();
     final result = new RecipeAssembly();
     final assembly = result.machine;
+    function resolve(block:Block, key:String):Value
+      return switch model.resolve(ComponentContract.path(block) + "." + key) {
+        case Ok(value): value;
+        case Err(error): throw new Exception('Could not resolve $key of #${block.id}: $error');
+      };
     function text(block:Block,
-        key:String):String return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+        key:String):String return switch resolve(block, key) {
           case Text(value): value;
           default: throw new Exception("Expected text for " + key);
         };
     function number(block:Block,
-        key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+        key:String):Float return switch resolve(block, key) {
           case Number(value, _): value;
           default: throw new Exception("Expected quantity for " + key);
         };
@@ -131,7 +137,7 @@ class RecipeAssembly {
       final key = text(block, "mate");
       final mate = result.coaxial.find(candidate -> candidate.id == key);
       if (mate == null) throw new RecipeFailure("assembly.joint", id,
-        'Prismatic joint #$id needs concentric mate #$key. Remove the joint in HXD first.');
+        'Prismatic joint #$id needs concentric mate #$key. Remove the joint in HXON first.');
       if (result.prismatic.exists(other -> other.mate.child == mate.child))
         throw new RecipeFailure("assembly.joint", id, '#${mate.child} already has a prismatic joint');
       final refusal = PrismaticJoint.refusal(mate, result.mates, result.coaxial);
@@ -146,7 +152,7 @@ class RecipeAssembly {
       final key = text(block, "mate");
       final mate = result.coaxial.find(candidate -> candidate.id == key);
       if (mate == null) throw new RecipeFailure("assembly.joint", id,
-        'Revolute joint #$id needs concentric mate #$key. Remove the joint in HXD first.');
+        'Revolute joint #$id needs concentric mate #$key. Remove the joint in HXON first.');
       if (result.revolute.exists(other -> other.mate.child == mate.child))
         throw new RecipeFailure("assembly.joint", id, '#${mate.child} already has a revolute joint');
       final refusal = RevoluteJoint.refusal(mate, result.mates, result.coaxial);
@@ -207,7 +213,7 @@ class RecipeAssembly {
   }
 
   static function definePart(cad:Document, key:String, text:String):Definition {
-    final part = switch DocumentHxd.parse(text) {
+    final part = switch DocumentHxon.parse(text) {
       case Ok(value): value;
       case Err(reason): throw new RecipeFailure("assembly.part", key, 'Part #$key: $reason');
     };

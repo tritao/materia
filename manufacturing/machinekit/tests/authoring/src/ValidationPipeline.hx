@@ -19,7 +19,7 @@ class ValidationPipeline {
   ], new AssemblyValidation(rules)).unwrap();
 
   public static function run():Void {
-    final source = Embed.text("../motor-mount.hxd");
+    final source = Embed.text("../motor-mount.hxon");
     final issues:Array<ComponentDiagnostic> = [];
     final warning:AssemblyRule = assembly -> {
       final result = new Diagnostics();

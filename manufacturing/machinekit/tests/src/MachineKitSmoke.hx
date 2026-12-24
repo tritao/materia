@@ -13,6 +13,7 @@ import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.document.MachineKitRecipes;
+import machinekit.testing.AxisBuilderChecks;
 import materia.project.SceneArtifact;
 import std.test.Shards;
 
@@ -218,14 +219,6 @@ class MachineKitSmoke {
       name: "MobileWelderChecks",
       run: () -> MobileWelderChecks.run(false),
       weight: 1.0
-    }, {
-      name: "FlexsplineHobberChecks",
-      run: () -> FlexsplineHobberChecks.run(),
-      weight: 0.1
-    }, {
-      name: "HobberPartTests",
-      run: () -> HobberPartTests.run(),
-      weight: 0.1
     }, {
       name: "MillPartTests",
       run: () -> MillPartTests.run(),

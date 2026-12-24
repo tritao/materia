@@ -16,10 +16,11 @@ class OpeningAlignmentInspector {
     if (current != null && current.driverSide != "") return;
     final reference = state.referenceFloor();
     final selected = current == null ? "none" : current.header.labels[0] + ":" + current.driver;
-    final options = new PropertyDescriptorOptions();
-    options.category = "Storey alignment";
-    options.readOnly = state.draft != state.accepted;
-    options.recordHistory = false;
+    final options = new PropertyDescriptorOptions {
+      category = "Storey alignment",
+      readOnly = state.draft != state.accepted,
+      recordHistory = false
+    };
     options.options.push(new PropertyOption("none", "Unlinked"));
     for (level in plan.levels) {
       if (level.id == levelId) continue;

@@ -22,8 +22,8 @@ class MachineDigitalProgramPlayer implements SessionMember {
   var started:Bool = false;
   var finished:Bool = false;
   var fired:Int = 0;
-  public var passes(default, null):Int = 0;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var passes:Int = 0;
+  public private(set) var failure:Null<String> = null;
 
   public function new(authored:SceneArtifactDigitalProgram, robot:AssemblyRobot) {
     this.authored = authored;
@@ -56,10 +56,8 @@ class MachineDigitalProgramPlayer implements SessionMember {
       previous = time;
     }
     for (channel in robot.blueprint.channels) if (last.exists(channel.id)) {
-      switch channel.safeValue {
-        case Digital(value):
-          if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
-        case _:
+      if (channel.safeValue is Digital(value)) {
+        if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
       }
     }
   }

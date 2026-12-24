@@ -11,6 +11,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
+import std.collections.ReadonlyArray;
 
 class SweepFeature extends Feature {
   public final profile:Feature;
@@ -35,7 +36,7 @@ class SweepFeature extends Feature {
     return [profile.id, path.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [profile, path];
   }
 
@@ -44,7 +45,7 @@ class SweepFeature extends Feature {
     final spine = context.shape(path);
     final wire = pathWire(spine);
     defer wire.close();
-    if (path is ConstrainedSketchFeature && cast(path, ConstrainedSketchFeature).openPath)
+    if (path is ConstrainedSketchFeature && path.openPath)
       checkTangents(wire);
     return EvaluationResult.fromOperation(new Operation(CadKit.sweepOperationChecked(section.borrowHandle(),
       wire.borrowHandle()), [

@@ -46,6 +46,6 @@ class LaunchPaths {
   public static function existing(path:Null<String>):String {
     var resolved = resolve(path);
     if (resolved == "" || !Files.metadata(resolved).isOk()) return resolved;
-    return Files.canonical(resolved).unwrap().toString();
+    return FileAccess.canonical(resolved).toString();
   }
 }

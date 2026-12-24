@@ -14,7 +14,6 @@ import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetHem;
@@ -28,6 +27,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Developed cuts cross walls and bends with exact curves, conserved axes and named native faces. */
@@ -67,7 +67,7 @@ class SheetBendCutSmoke {
     try {
       source.evaluate(source.flat());
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) refused = diagnosis.code == "sheet.cut-isolated-bend-patch";
     }
     check(refused, "material islands cannot masquerade as attached bend patches");
@@ -83,7 +83,7 @@ class SheetBendCutSmoke {
     try {
       divided.evaluate(divided.flat());
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) detached = diagnosis.code == "sheet.cut-bend-disconnected";
     }
     check(detached, "an active bend requires a surviving material bridge");
@@ -204,7 +204,7 @@ class SheetBendCutSmoke {
     var originalNames = names(SheetMetalSmoke.shapeOf(cut));
     var originalVolume = SheetMetalSmoke.shapeOf(cut).volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
+    var restored = loaded.featureById(cut.id.toInt()) as? SheetCutFeature;
     if (restored == null) throw "unexpected saved hem cut";
     check(names(SheetMetalSmoke.shapeOf(restored)) == originalNames, "closed-hem cut codec identities");
     near(SheetMetalSmoke.shapeOf(restored).volume(1e-10), originalVolume, "closed-hem cut codec volume");
@@ -247,7 +247,7 @@ class SheetBendCutSmoke {
     var originalNames = names(SheetMetalSmoke.shapeOf(cut));
     var originalVolume = SheetMetalSmoke.shapeOf(cut).volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
+    var restored = loaded.featureById(cut.id.toInt()) as? SheetCutFeature;
     if (restored == null) throw "unexpected saved cross-bend cut";
     near(SheetMetalSmoke.shapeOf(restored).volume(1e-10), originalVolume, "cross-bend codec volume");
     check(names(SheetMetalSmoke.shapeOf(restored)) == originalNames, "cross-bend codec identities");
@@ -270,9 +270,9 @@ class SheetBendCutSmoke {
     try {
       document.recompute();
     } catch (error:Exception) {
-      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+      var failure = error as? RecomputeError;
       if (failure != null) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+        var diagnosis = failure.cause as? SheetDiagnosis;
         if (diagnosis != null) refused = diagnosis.code == "sheet.cut-empty";
       }
     }

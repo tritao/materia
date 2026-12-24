@@ -2,7 +2,7 @@
 
 **Draft for review · 22 December 2026 · Framing baseline `9a07aea3a`**
 
-The first milestone is [one editable house](HOUSING-PILOT.md). Use [Casa Pátio T2](examples/housing-t2.hxd), a single-storey long-term rental in Pataias, Portugal, with a small terrace. Start with supplier-machined loose parts assembled by our team. Compare the [kit and assembly budget](examples/housing-budget.html) with an installed offer. Prioritize robust, replaceable finishes and manufacturing simplicity. Confirm a local section catalog before pricing. Defer the carport. Exercise it from plan through framing and export review, then use the failures to order the backlog. A rectangular house can start now. General roof topology is the first platform change if the selected design needs intersecting roofs.
+The first milestone is [one editable house](HOUSING-PILOT.md). Use [Casa Pátio T2](examples/housing-t2.hxon), a single-storey long-term rental in Pataias, Portugal, with a small terrace. Start with supplier-machined loose parts assembled by our team. Compare the [kit and assembly budget](examples/housing-budget.html) with an installed offer. Prioritize robust, replaceable finishes and manufacturing simplicity. Confirm a local section catalog before pricing. Defer the carport. Exercise it from plan through framing and export review, then use the failures to order the backlog. A rectangular house can start now. General roof topology is the first platform change if the selected design needs intersecting roofs.
 
 [Current workflows](README.md) · [FreeCAD port audit](FREECAD-PORT.md) · [FreeCAD source inventory](freecad-source-index.csv)
 
@@ -15,7 +15,7 @@ The first milestone is [one editable house](HOUSING-PILOT.md). Use [Casa Pátio 
 | Rectangular gable and mono-pitch cassettes, ridge hardware, eave seats and ties, layered covers on uninterrupted faces, tapered EPS, rectangular skylights and penetrations | The current cassette resolver requires explicit thickness. Complex faces, dormers and circular penetrations need further work. |
 | Auto frame, connection audits, 3D inspection, foundation attachments, cut lists, machining CSV, takeoff, fabrication sheets and detailed IFC export | A verified fastener path establishes connectivity only. Capacity, compliance and machine acceptance have separate review steps. |
 
-The historical port audit records which cases were compared against FreeCAD. Use the current tests and examples for implementation status. During the last roof-opening implementation, 146 framing tests passed in the shared worktree. A two-storey skylight example passed an IFC check for 474 members with 1,022 matched fasteners. The editor placement menu was tested in the shared worktree and depends on separate editor changes. The committed examples work through HXD.
+The historical port audit records which cases were compared against FreeCAD. Use the current tests and examples for implementation status. During the last roof-opening implementation, 146 framing tests passed in the shared worktree. A two-storey skylight example passed an IFC check for 474 members with 1,022 matched fasteners. The editor placement menu was tested in the shared worktree and depends on separate editor changes. The committed examples work through HXON.
 
 ## Delivery sequence
 
@@ -100,4 +100,4 @@ Extract separate analysis, connection, MEP or construction libraries when a seco
 
 ## How to choose the next task
 
-For each pilot issue record the source HXD, expected result, observed result, affected member IDs, severity, owner and regression test. Fix lost design intent, incomplete load-path representation, clashes and inconsistent outputs first. Rank other work by how often it blocks a real design. At each review update the evidence in this document and record any relevant FreeCAD comparison in the port audit.
+For each pilot issue record the source HXON, expected result, observed result, affected member IDs, severity, owner and regression test. Fix lost design intent, incomplete load-path representation, clashes and inconsistent outputs first. Rank other work by how often it blocks a real design. At each review update the evidence in this document and record any relevant FreeCAD comparison in the port audit.

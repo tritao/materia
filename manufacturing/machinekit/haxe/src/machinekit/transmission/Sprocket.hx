@@ -1,5 +1,8 @@
 package machinekit.transmission;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -7,8 +10,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.Procurement;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
@@ -17,7 +20,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Roller chain sprocket with a simplified tooth outline (straight flanks between root and tip
  * radii, not the true ANSI B29.1 seating-curve profile), extruded along local +Z.
@@ -45,7 +47,7 @@ class Sprocket extends MachineComponent {
       DEFAULT_DRAG);
     result.setBasis("efficiency", ValueBasis.Assumed, "chain efficiency");
     result.setBasis("drag", ValueBasis.Assumed, "chain drag");
-    result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
   }
 
@@ -124,30 +126,33 @@ class Sprocket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = outline().extrude(0, thickness);
-    return Solids.cut(body, [Part.cylinderSpan(boreDiameter / 2, -0.1, thickness + 0.1)]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.extrude(b.profile(outline(), null, [
+      {name: "pitchDiameter", value: pitchDiameter},
+      {name: "outsideDiameter", value: outsideDiameter},
+      {name: "rootDiameter", value: rootDiameter}
+    ]), thickness), "Teeth");
+    return b.label(b.cutAll(body, [b.cylinderZ(boreDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Bored sprocket");
   }
 
-  /** Nominal teeth: straight flanks, the tip an arc on the outside circle, the gaps arcs on the root circle. */
-  function outline():ToothOutline {
+  /**
+   * Nominal teeth: straight flanks `t<k>.rise` and `t<k>.fall`, the tip `t<k>.tip` an arc on the outside circle, the gap after
+   * it `t<k>.root` an arc on the root circle. Tooth `k` counts from 1, the first centred on +X.
+   */
+  function outline():Array<ProfileEdge> {
     var rf = rootDiameter / 2, ra = outsideDiameter / 2;
     var angleStep = 2 * Math.PI / teeth;
     var halfRoot = 0.35 * angleStep / 2, halfTip = 0.2 * angleStep / 2;
     inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
-    var result = new ToothOutline(), first = polar(rf, -halfRoot);
+    var result:Array<ProfileEdge> = [], axis = new Vector(0, 0, 0);
     for (i in 0...teeth) {
-      var center = i * angleStep;
-      var rootStart = i == 0 ? first : polar(rf, center - halfRoot),
-        next = i == teeth - 1 ? first : polar(rf,
-          center + angleStep - halfRoot);
-      var tipStart = polar(ra, center - halfTip),
-        tipEnd = polar(ra, center + halfTip),
-        rootEnd = polar(rf,
-          center + halfRoot);
-      result.line(rootStart, tipStart).arc(tipStart, polar(ra, center), tipEnd).line(tipEnd, rootEnd).arc(rootEnd,
-        polar(rf, center + angleStep / 2),
-        next);
+      var center = i * angleStep, tooth = 't${i + 1}';
+      result.push(Named('$tooth.rise', Straight(polar(rf, center - halfRoot), polar(ra, center - halfTip))));
+      result.push(Named('$tooth.tip', Arc(axis, ra, center - halfTip, center + halfTip, false)));
+      result.push(Named('$tooth.fall', Straight(polar(ra, center + halfTip), polar(rf, center + halfRoot))));
+      // The last gap closes on the first tooth's own angle, not on one a full turn away.
+      var next = i == teeth - 1 ? -halfRoot : center + angleStep - halfRoot;
+      result.push(Named('$tooth.root', Arc(axis, rf, center + halfRoot, next, false)));
     }
     return result;
   }

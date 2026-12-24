@@ -3,7 +3,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.enclosure.EnclosureLayout;
-import machinekit.enclosure.EnclosureRules;
+import machinekit.panels.EnclosureRules;
 import machinekit.enclosure.GeneratedEnclosure;
 import machinekit.milling.MillToolTurret;
 

@@ -15,16 +15,21 @@ class FabricationIssue {
     final framing = new ResolvedFraming(building);
     final sheets = FabricationSheets.pages(building, framing);
     if (sheets.length == 0) throw new Exception("The building has no steel framing to issue");
-    final dir = TempDir.create("materia-fabrication-").unwrap();
+    final dir = switch TempDir.create("materia-fabrication-") {
+      case Ok(created): created;
+      case Err(error): throw new Exception('Could not create a temporary directory: ${error.describe()}');
+    };
     defer dir.dispose();
 
-    SheetPdf.write(sheets, dir.path.join("elevations.pdf").toString()).unwrap();
-    Files.writeText(dir.path.join("cut-list.csv"), SteelFraming.cutList(building, framing)).unwrap();
-    Files.writeText(dir.path.join("machining.csv"), SteelFraming.machiningSchedule(building, framing)).unwrap();
-    Files.writeText(dir.path.join("material-takeoff.csv"), WallSheathing.takeoff(building, framing)).unwrap();
-    Files.writeText(dir.path.join("building.ifc"), BuildingIfc.encode(live, framing)).unwrap();
+    if (SheetPdf.write(sheets, dir.path.join("elevations.pdf").toString()) is Err(error)) {
+      throw new Exception('Could not write elevations.pdf: $error');
+    }
+    save(dir, "cut-list.csv", SteelFraming.cutList(building, framing));
+    save(dir, "machining.csv", SteelFraming.machiningSchedule(building, framing));
+    save(dir, "material-takeoff.csv", WallSheathing.takeoff(building, framing));
+    save(dir, "building.ifc", BuildingIfc.encode(live, framing));
 
-    Files.writeText(dir.path.join("connection-audit.csv"), new framingkit.ConnectionAudit(framing).csv()).unwrap();
+    save(dir, "connection-audit.csv", new framingkit.ConnectionAudit(framing).csv());
     final archive = "issue.zip";
     final command = [
       "run",
@@ -43,25 +48,40 @@ class FabricationIssue {
     ];
     if (framing.bearings.length > 0 || framing.anchors.length > 0
       || framing.floors.exists(f -> f.foundations.length > 0)) {
-      Files.writeText(dir.path.join("anchors.csv"),
-        framingkit.BaseAnchor.report(framing.anchors, framing.floors, framing.bearings)).unwrap();
+      save(dir, "anchors.csv",
+        framingkit.BaseAnchor.report(framing.anchors, framing.floors, framing.bearings));
       command.push("anchors.csv");
     }
     if (framing.dowels.length > 0) {
-      Files.writeText(dir.path.join("dowels.csv"), framingkit.ConcreteJoint.report(framing.dowels)).unwrap();
+      save(dir, "dowels.csv", framingkit.ConcreteJoint.report(framing.dowels));
       command.push("dowels.csv");
     }
     if (framing.cassettes.length > 0) {
-      Files.writeText(dir.path.join("cassettes.csv"), framingkit.RoofCassette.report(framing.cassettes)).unwrap();
+      save(dir, "cassettes.csv", framingkit.RoofCassette.report(framing.cassettes));
       command.push("cassettes.csv");
       if (framing.cassettes.exists(u -> u.cuts.length > 0)) {
-        Files.writeText(dir.path.join("roof-openings.csv"),
-          framingkit.CassetteOpening.report(framing.cassettes)).unwrap();
+        save(dir, "roof-openings.csv",
+          framingkit.CassetteOpening.report(framing.cassettes));
         command.push("roof-openings.csv");
       }
     }
-    final zip = new Command("uv").args(command).directory(dir.path).output(60).unwrap();
+    final zip = switch new Command("uv").args(command).directory(dir.path).output(60) {
+      case Ok(output): output;
+      case Err(error): throw new Exception('Could not run uv to assemble the fabrication ZIP: $error');
+    };
     if (!zip.succeeded()) throw new Exception("Could not assemble fabrication ZIP: " + zip.stderrText().trim());
-    Files.writeAtomic(destination, Files.read(dir.path.join(archive)).unwrap()).unwrap();
+    final content = switch Files.read(dir.path.join(archive)) {
+      case Ok(bytes): bytes;
+      case Err(error): throw new Exception('Could not read $archive: ${error.describe()}');
+    };
+    if (Files.writeAtomic(destination, content) is Err(error)) {
+      throw new Exception('Could not write $destination: ${error.describe()}');
+    }
   }
+
+  static function save(dir:TempDir, name:String, text:String):Void
+    switch Files.writeText(dir.path.join(name), text) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not write $name: ${error.describe()}');
+    }
 }

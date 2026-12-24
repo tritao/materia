@@ -63,36 +63,31 @@ import tests.UiQuery.PaintMark;
   }
   static function finishLibrarySelection():Void {
     var scene = new EditorScene([]);
-    try {
-      check(scene.createRectangle(), "finish test creates a rectangle");
-      var finish:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-      var metallic:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-      for (property in scene.properties()) {
-        if (property.id.endsWith("finish")) finish = property;
-        if (property.id.endsWith("metallic")) metallic = property;
-      }
-      check(finish != null && metallic != null, "finish properties are identified by id");
-      var finishProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(finish);
-      var metallicProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(metallic);
-      var bronzeChoice = false;
-      for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
-      check(bronzeChoice, "finish choices include the shared material library");
-      var binding = new PropertyBinding(finishProperty, scene.context());
-      check((binding.apply(PropertyValue.Enum("bronze"))).isApplied(),
-        "library finish can be selected");
-      var selected = scene.object(scene.selectedId);
-      check(selected != null && Appearances.same(selected.appearance, MaterialLibrary.appearance("bronze")),
-        "library finish supplies its visual values");
-      check((new PropertyBinding(metallicProperty,
-        scene.context()).apply(PropertyValue.Float(0.2))).isApplied(),
-        "metallic edit succeeds");
-      check(PropertyValue.same(binding.read(), PropertyValue.Enum("custom")),
-        "edited library finish is shown as Custom");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
+    defer scene.dispose();
+    check(scene.createRectangle(), "finish test creates a rectangle");
+    var finish:Null<haxeon.ui.properties.PropertyDescriptor> = null;
+    var metallic:Null<haxeon.ui.properties.PropertyDescriptor> = null;
+    for (property in scene.properties()) {
+      if (property.id.endsWith("finish")) finish = property;
+      if (property.id.endsWith("metallic")) metallic = property;
     }
-    scene.dispose();
+    check(finish != null && metallic != null, "finish properties are identified by id");
+    var finishProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(finish);
+    var metallicProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(metallic);
+    var bronzeChoice = false;
+    for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
+    check(bronzeChoice, "finish choices include the shared material library");
+    var binding = new PropertyBinding(finishProperty, scene.context());
+    check((binding.apply(PropertyValue.Enum("bronze"))).isApplied(),
+      "library finish can be selected");
+    var selected = scene.object(scene.selectedId);
+    check(selected != null && Appearances.same(selected.appearance, MaterialLibrary.appearance("bronze")),
+      "library finish supplies its visual values");
+    check((new PropertyBinding(metallicProperty,
+      scene.context()).apply(PropertyValue.Float(0.2))).isApplied(),
+      "metallic edit succeeds");
+    check(PropertyValue.same(binding.read(), PropertyValue.Enum("custom")),
+      "edited library finish is shown as Custom");
   }
 
   static function sensorDocumentChanges():Void {
@@ -126,29 +121,24 @@ import tests.UiQuery.PaintMark;
 
   static function revisionSeparation():Void {
     var scene = new EditorScene();
-    try {
-      var selectionSignals = 0;
-      scene.onSelectionChanged = () -> selectionSignals++;
-      var content = scene.revision, visual = scene.visualRevision;
-      var environment = scene.environmentRevision, selection = scene.selectionRevision;
-      check(scene.select("tower") && scene.revision == content && scene.visualRevision > visual
-        && scene.selectionRevision > selection && scene.environmentRevision == environment
-        && selectionSignals == 1,
-        "selection changes visual and selection revisions only");
-      environment = scene.environmentRevision;
-      scene.setName("tower", "Renamed tower");
-      scene.setVisible("tower", false);
-      scene.setColour("tower", 0.3, 0.4, 0.5);
-      check(scene.environmentRevision == environment,
-        "name, visibility and colour do not change the physics environment");
-      scene.setPositionXY("tower", 2.0, 0.0);
-      check(scene.environmentRevision > environment,
-        "a collision object's position changes the physics environment");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var selectionSignals = 0;
+    scene.onSelectionChanged = () -> selectionSignals++;
+    var content = scene.revision, visual = scene.visualRevision;
+    var environment = scene.environmentRevision, selection = scene.selectionRevision;
+    check(scene.select("tower") && scene.revision == content && scene.visualRevision > visual
+      && scene.selectionRevision > selection && scene.environmentRevision == environment
+      && selectionSignals == 1,
+      "selection changes visual and selection revisions only");
+    environment = scene.environmentRevision;
+    scene.setName("tower", "Renamed tower");
+    scene.setVisible("tower", false);
+    scene.setColour("tower", 0.3, 0.4, 0.5);
+    check(scene.environmentRevision == environment,
+      "name, visibility and colour do not change the physics environment");
+    scene.setPositionXY("tower", 2.0, 0.0);
+    check(scene.environmentRevision > environment,
+      "a collision object's position changes the physics environment");
   }
 
   static function appearanceArtifactRoundTrip():Void {
@@ -731,73 +721,68 @@ import tests.UiQuery.PaintMark;
 
   static function rectangleProperties():Void {
     var scene = new EditorScene();
-    try {
-      scene.select("box");
-      var width = new PropertyBinding(property(scene.properties(), "width"), scene.context());
-      var height = new PropertyBinding(property(scene.properties(), "height"), scene.context());
-      var colour = new PropertyBinding(property(scene.properties(), "colour"), scene.context());
-      check(switch (width.apply(PropertyValue.Float(0.0))) {
-        case PropertyEditResult.Rejected(_):
-          true;
-        default:
-          false;
-      }, "zero width is rejected");
-      var notFinite = 0.0;
-      notFinite = notFinite / notFinite;
-      check(switch (height.apply(PropertyValue.Float(notFinite))) {
-        case PropertyEditResult.Rejected(_):
-          true;
-        default:
-          false;
-      }, "non-finite height is rejected");
-      check(switch (colour.apply(PropertyValue.Text("#12GG00"))) {
-        case PropertyEditResult.Rejected(_):
-          true;
-        default:
-          false;
-      }, "invalid colour is rejected");
-      check((width.apply(PropertyValue.Float(4.0))).isApplied(), "width updates");
-      check((height.apply(PropertyValue.Float(0.5))).isApplied(), "height updates");
-      check((colour.apply(PropertyValue.Text("#33CC66"))).isApplied(), "colour updates");
-      check(scene.pick(0.3, 0.0) == "box", "expanded geometry updates picking bounds");
-      check(scene.pick(-1.5, 0.4) == "scene", "reduced geometry removes stale picking bounds");
-      var frameCamera = new PerspectiveCamera();
-      frameCamera.frame(-1.5, 0.0, 0.0, 4.0, 0.5, 0.2, 4.0 / 3.0);
-      near(frameCamera.targetX, -1.5, "framing uses edited object center");
-      var item = scene.items()[0];
-      check(nearValue(item.red, 0.2) && nearValue(item.green, 0.8) && nearValue(item.blue, 0.4),
-        "edited colour updates scene material state");
-      scene.document.undo();
-      item = scene.items()[0];
-      check(nearValue(item.red, 0.22) && nearValue(item.green, 0.52) && nearValue(item.blue, 0.85),
-        "colour undo restores exact source channels");
-      scene.document.undo();
-      item = scene.items()[0];
-      check(item.height == 1.2, "height undo restores geometry");
-      scene.document.undo();
-      item = scene.items()[0];
-      check(item.width == 1.6 && scene.pick(0.3, 0.0) == "scene", "width undo restores geometry and picking");
-      scene.document.redo();
-      scene.document.redo();
-      scene.document.redo();
-      item = scene.items()[0];
-      check(item.width == 4.0 && item.height == 0.5 && nearValue(item.green, 0.8),
-        "redo restores dimensions and colour");
-      var nudgeHistory = scene.document.history.undoCount;
-      check(scene.nudgeSelected(0.1, 0.0), "arrow-sized nudge applies");
-      check(scene.nudgeSelected(0.0, 1.0), "Shift-sized nudge applies");
-      near(scene.info("box").localTransform().element(12), -1.4, "small nudge uses 0.1 m step");
-      near(scene.info("box").localTransform().element(13), 1.0, "large nudge uses 1 m step");
-      check(scene.document.history.undoCount == nudgeHistory + 2, "each nudge is one undo operation");
-      scene.document.undo();
-      near(scene.info("box").localTransform().element(13), 0.0, "large nudge undo is independent");
-      scene.document.undo();
-      near(scene.info("box").localTransform().element(12), -1.5, "small nudge undo is independent");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    scene.select("box");
+    var width = new PropertyBinding(property(scene.properties(), "width"), scene.context());
+    var height = new PropertyBinding(property(scene.properties(), "height"), scene.context());
+    var colour = new PropertyBinding(property(scene.properties(), "colour"), scene.context());
+    check(switch (width.apply(PropertyValue.Float(0.0))) {
+      case PropertyEditResult.Rejected(_):
+        true;
+      default:
+        false;
+    }, "zero width is rejected");
+    var notFinite = 0.0;
+    notFinite = notFinite / notFinite;
+    check(switch (height.apply(PropertyValue.Float(notFinite))) {
+      case PropertyEditResult.Rejected(_):
+        true;
+      default:
+        false;
+    }, "non-finite height is rejected");
+    check(switch (colour.apply(PropertyValue.Text("#12GG00"))) {
+      case PropertyEditResult.Rejected(_):
+        true;
+      default:
+        false;
+    }, "invalid colour is rejected");
+    check((width.apply(PropertyValue.Float(4.0))).isApplied(), "width updates");
+    check((height.apply(PropertyValue.Float(0.5))).isApplied(), "height updates");
+    check((colour.apply(PropertyValue.Text("#33CC66"))).isApplied(), "colour updates");
+    check(scene.pick(0.3, 0.0) == "box", "expanded geometry updates picking bounds");
+    check(scene.pick(-1.5, 0.4) == "scene", "reduced geometry removes stale picking bounds");
+    var frameCamera = new PerspectiveCamera();
+    frameCamera.frame(-1.5, 0.0, 0.0, 4.0, 0.5, 0.2, 4.0 / 3.0);
+    near(frameCamera.targetX, -1.5, "framing uses edited object center");
+    var item = scene.items()[0];
+    check(nearValue(item.red, 0.2) && nearValue(item.green, 0.8) && nearValue(item.blue, 0.4),
+      "edited colour updates scene material state");
+    scene.document.undo();
+    item = scene.items()[0];
+    check(nearValue(item.red, 0.22) && nearValue(item.green, 0.52) && nearValue(item.blue, 0.85),
+      "colour undo restores exact source channels");
+    scene.document.undo();
+    item = scene.items()[0];
+    check(item.height == 1.2, "height undo restores geometry");
+    scene.document.undo();
+    item = scene.items()[0];
+    check(item.width == 1.6 && scene.pick(0.3, 0.0) == "scene", "width undo restores geometry and picking");
+    scene.document.redo();
+    scene.document.redo();
+    scene.document.redo();
+    item = scene.items()[0];
+    check(item.width == 4.0 && item.height == 0.5 && nearValue(item.green, 0.8),
+      "redo restores dimensions and colour");
+    var nudgeHistory = scene.document.history.undoCount;
+    check(scene.nudgeSelected(0.1, 0.0), "arrow-sized nudge applies");
+    check(scene.nudgeSelected(0.0, 1.0), "Shift-sized nudge applies");
+    near(scene.info("box").localTransform().element(12), -1.4, "small nudge uses 0.1 m step");
+    near(scene.info("box").localTransform().element(13), 1.0, "large nudge uses 1 m step");
+    check(scene.document.history.undoCount == nudgeHistory + 2, "each nudge is one undo operation");
+    scene.document.undo();
+    near(scene.info("box").localTransform().element(13), 0.0, "large nudge undo is independent");
+    scene.document.undo();
+    near(scene.info("box").localTransform().element(12), -1.5, "small nudge undo is independent");
   }
 
   static function sensorConfiguration():Void {
@@ -1298,26 +1283,21 @@ import tests.UiQuery.PaintMark;
 
   static function renderingParity():Void {
     var scene = new EditorScene();
-    try {
-      var view = scene.configureRenderView(new SceneView(), Transform.identity());
-      check(view.selectionOverrideCount() == 1, "perspective view highlights the shared scene selection");
-      view = scene.configureRenderView(new SceneView(), Transform.identity(), null, "tower");
-      check(view.hoverOverrideCount() == 1, "perspective view presents the hovered object");
-      scene.select("scene");
-      view = scene.configureRenderView(new SceneView(), Transform.identity());
-      check(view.selectionOverrideCount() == 0, "perspective view clears highlighting with the shared selection");
-      check(view.hoverOverrideCount() == 0, "perspective view clears the hover presentation");
-      scene.select("tower");
-      scene.setVisible("tower", false);
-      check(!scene.info("tower").visible(), "perspective snapshot observes shared visibility");
-      var tower = scene.items()[1];
-      check(nearValue(tower.red, 0.92) && nearValue(tower.green, 0.48) && nearValue(tower.blue, 0.22),
-        "perspective snapshot retains shared object colour");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var view = scene.configureRenderView(new SceneView(), Transform.identity());
+    check(view.selectionOverrideCount() == 1, "perspective view highlights the shared scene selection");
+    view = scene.configureRenderView(new SceneView(), Transform.identity(), null, "tower");
+    check(view.hoverOverrideCount() == 1, "perspective view presents the hovered object");
+    scene.select("scene");
+    view = scene.configureRenderView(new SceneView(), Transform.identity());
+    check(view.selectionOverrideCount() == 0, "perspective view clears highlighting with the shared selection");
+    check(view.hoverOverrideCount() == 0, "perspective view clears the hover presentation");
+    scene.select("tower");
+    scene.setVisible("tower", false);
+    check(!scene.info("tower").visible(), "perspective snapshot observes shared visibility");
+    var tower = scene.items()[1];
+    check(nearValue(tower.red, 0.92) && nearValue(tower.green, 0.48) && nearValue(tower.blue, 0.22),
+      "perspective snapshot retains shared object colour");
   }
 
   /** What the paint cache compares to decide a node draws again: the node and its paint revision. */
@@ -1426,107 +1406,102 @@ import tests.UiQuery.PaintMark;
     app.perspectiveViewport = viewport;
     app.workspace.activate("perspective");
     var frame = new LayoutFrame(1400, 900);
-    try {
-      var node = viewportPaintNode(app.submit(frame));
-      var bounds = node.globalBounds();
-      viewport.renderedWidth = bounds.width.toInt();
-      viewport.renderedHeight = bounds.height.toInt();
-      var x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
-      var before = paintState(node), distance = viewport.camera.distance;
-      // Warm both the editor submission cache and the dock pane cache.
-      app.submit(frame);
-      app.ui.scroll(x, y, 0, -120);
-      check(viewport.camera.distance < distance, "docked wheel input changes camera distance");
-      node = viewportPaintNode(app.submit(frame));
-      check(!paintState(node).same(before), "docked wheel zoom repaints the viewport");
-      before = paintState(node);
-      var yaw = viewport.camera.yaw;
-      app.ui.pointerDown(x, y, 2);
-      check(viewport.orbiting(), "orbit pivot is visible on press before movement");
-      var orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
-      check(!orbitPressKey.same(before), "orbit press invalidates docked paint for pivot ring");
-      app.ui.pointerMove(x + 30, y + 10);
-      app.ui.pointerUp(x + 30, y + 10, 2);
-      check(!viewport.orbiting(), "orbit pivot hides on release");
-      check(viewport.camera.yaw != yaw, "docked middle drag orbits");
-      check(!paintState(viewportPaintNode(app.submit(frame))).same(before), "docked orbit repaints the viewport");
-      app.ui.pointerMove(x, y);
-      viewportPaintNode(app.submit(frame));
-      before = paintState(viewportPaintNode(app.submit(frame)));
-      var drawnBefore = viewport.presentationKey();
-      app.ui.pointerDown(x, y, 2);
-      var pressed = paintState(viewportPaintNode(app.submit(frame)));
-      check(!pressed.same(before), "stationary orbit press shows pivot ring through dock cache");
-      app.ui.pointerUp(x, y, 2);
-      var released = paintState(viewportPaintNode(app.submit(frame)));
-      check(!released.same(pressed) && viewport.presentationKey() == drawnBefore,
-        'stationary orbit release removes pivot ring through dock cache; drawn before=$drawnBefore '
-        + 'after=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
-      var target = viewport.camera.targetX;
-      app.ui.pointerDown(x, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
-      check(!viewport.orbiting(), "panning does not show the orbit pivot");
-      app.ui.pointerMove(x + 25, y, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
-      app.ui.pointerUp(x + 25, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
-      check(viewport.camera.targetX != target, "docked Alt+Shift drag pans");
-      check(!paintState(viewportPaintNode(app.submit(frame))).same(released), "docked pan repaints the viewport");
-      // Hold RMB: look around the eye, then advance WASD through real app submissions.
-      var eye = viewport.camera.eyePosition();
-      app.ui.pointerDown(x, y, 1);
-      check(viewport.flying() && !viewport.orbiting(), "right mouse enters fly without orbit marker");
-      app.ui.pointerMove(x + 35, y + 20);
-      var lookedEye = viewport.camera.eyePosition();
-      for (axis in 0...3) near(lookedEye[axis], eye[axis], "RMB look preserves eye position");
-      app.ui.key(UiEventKind.KeyDown, UiKey.W);
-      var backward = viewport.camera.viewDirection();
-      var speed = Math.max(0.1, viewport.camera.distance * 0.5);
-      before = paintState(viewportPaintNode(app.submit(frame)));
-      frame.deltaSeconds = 0.02;
-      app.submit(frame);
-      var moved = viewport.camera.eyePosition();
-      for (axis in 0...3) near(moved[axis],
-        eye[axis] - backward[axis] * speed * 0.02,
-        "held W advances camera once per host frame");
-      check(!paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))).same(before),
-        "fly movement invalidates docked paint");
-      app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
-      app.submit(frame);
-      var fast = viewport.camera.eyePosition();
-      for (axis in 0...3) near(fast[axis],
-        moved[axis] - backward[axis] * speed * 0.02 * 4, "Shift boosts flight speed");
-      app.ui.key(UiEventKind.KeyUp, UiKey.W, UiModifier.Shift);
-      var stoppedRevision = viewport.camera.revision;
-      app.submit(frame);
-      check(viewport.camera.revision == stoppedRevision, "key release stops continuous flight");
-      app.ui.key(UiEventKind.KeyDown, UiKey.D);
-      app.ui.pointerUp(x + 35, y + 20, 1);
-      stoppedRevision = viewport.camera.revision;
-      app.submit(frame);
-      check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
-        "RMB release clears held movement keys");
-      app.ui.pointerDown(x, y, 1);
-      app.submit(frame);
-      check(viewport.camera.revision == stoppedRevision, "new flight starts without stale keys");
-      app.ui.key(UiEventKind.KeyDown, UiKey.W);
-      app.ui.key(UiEventKind.KeyDown, UiKey.Escape);
-      app.submit(frame);
-      check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
-        "Escape cancels flight and capture");
-      app.ui.pointerDown(x, y, 1);
-      app.ui.key(UiEventKind.KeyDown, UiKey.W);
-      app.ui.windowFocusLost();
-      app.submit(frame);
-      check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
-        "window focus loss cancels flight and held movement");
-
-      chromeRetention(app, frame);
-
-    } catch (error:Exception) {
+    defer {
       app.dispose();
       fonts.dispose();
-      throw error;
     }
-    app.dispose();
-    fonts.dispose();
+    var node = viewportPaintNode(app.submit(frame));
+    var bounds = node.globalBounds();
+    viewport.renderedWidth = bounds.width.toInt();
+    viewport.renderedHeight = bounds.height.toInt();
+    var x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
+    var before = paintState(node), distance = viewport.camera.distance;
+    // Warm both the editor submission cache and the dock pane cache.
+    app.submit(frame);
+    app.ui.scroll(x, y, 0, -120);
+    check(viewport.camera.distance < distance, "docked wheel input changes camera distance");
+    node = viewportPaintNode(app.submit(frame));
+    check(!paintState(node).same(before), "docked wheel zoom repaints the viewport");
+    before = paintState(node);
+    var yaw = viewport.camera.yaw;
+    app.ui.pointerDown(x, y, 2);
+    check(viewport.orbiting(), "orbit pivot is visible on press before movement");
+    var orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
+    check(!orbitPressKey.same(before), "orbit press invalidates docked paint for pivot ring");
+    app.ui.pointerMove(x + 30, y + 10);
+    app.ui.pointerUp(x + 30, y + 10, 2);
+    check(!viewport.orbiting(), "orbit pivot hides on release");
+    check(viewport.camera.yaw != yaw, "docked middle drag orbits");
+    check(!paintState(viewportPaintNode(app.submit(frame))).same(before), "docked orbit repaints the viewport");
+    app.ui.pointerMove(x, y);
+    viewportPaintNode(app.submit(frame));
+    before = paintState(viewportPaintNode(app.submit(frame)));
+    var drawnBefore = viewport.presentationKey();
+    app.ui.pointerDown(x, y, 2);
+    var pressed = paintState(viewportPaintNode(app.submit(frame)));
+    check(!pressed.same(before), "stationary orbit press shows pivot ring through dock cache");
+    app.ui.pointerUp(x, y, 2);
+    var released = paintState(viewportPaintNode(app.submit(frame)));
+    check(!released.same(pressed) && viewport.presentationKey() == drawnBefore,
+      'stationary orbit release removes pivot ring through dock cache; drawn before=$drawnBefore '
+      + 'after=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
+    var target = viewport.camera.targetX;
+    app.ui.pointerDown(x, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
+    check(!viewport.orbiting(), "panning does not show the orbit pivot");
+    app.ui.pointerMove(x + 25, y, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
+    app.ui.pointerUp(x + 25, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
+    check(viewport.camera.targetX != target, "docked Alt+Shift drag pans");
+    check(!paintState(viewportPaintNode(app.submit(frame))).same(released), "docked pan repaints the viewport");
+    // Hold RMB: look around the eye, then advance WASD through real app submissions.
+    var eye = viewport.camera.eyePosition();
+    app.ui.pointerDown(x, y, 1);
+    check(viewport.flying() && !viewport.orbiting(), "right mouse enters fly without orbit marker");
+    app.ui.pointerMove(x + 35, y + 20);
+    var lookedEye = viewport.camera.eyePosition();
+    for (axis in 0...3) near(lookedEye[axis], eye[axis], "RMB look preserves eye position");
+    app.ui.key(UiEventKind.KeyDown, UiKey.W);
+    var backward = viewport.camera.viewDirection();
+    var speed = Math.max(0.1, viewport.camera.distance * 0.5);
+    before = paintState(viewportPaintNode(app.submit(frame)));
+    frame.deltaSeconds = 0.02;
+    app.submit(frame);
+    var moved = viewport.camera.eyePosition();
+    for (axis in 0...3) near(moved[axis],
+      eye[axis] - backward[axis] * speed * 0.02,
+      "held W advances camera once per host frame");
+    check(!paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))).same(before),
+      "fly movement invalidates docked paint");
+    app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
+    app.submit(frame);
+    var fast = viewport.camera.eyePosition();
+    for (axis in 0...3) near(fast[axis],
+      moved[axis] - backward[axis] * speed * 0.02 * 4, "Shift boosts flight speed");
+    app.ui.key(UiEventKind.KeyUp, UiKey.W, UiModifier.Shift);
+    var stoppedRevision = viewport.camera.revision;
+    app.submit(frame);
+    check(viewport.camera.revision == stoppedRevision, "key release stops continuous flight");
+    app.ui.key(UiEventKind.KeyDown, UiKey.D);
+    app.ui.pointerUp(x + 35, y + 20, 1);
+    stoppedRevision = viewport.camera.revision;
+    app.submit(frame);
+    check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
+      "RMB release clears held movement keys");
+    app.ui.pointerDown(x, y, 1);
+    app.submit(frame);
+    check(viewport.camera.revision == stoppedRevision, "new flight starts without stale keys");
+    app.ui.key(UiEventKind.KeyDown, UiKey.W);
+    app.ui.key(UiEventKind.KeyDown, UiKey.Escape);
+    app.submit(frame);
+    check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
+      "Escape cancels flight and capture");
+    app.ui.pointerDown(x, y, 1);
+    app.ui.key(UiEventKind.KeyDown, UiKey.W);
+    app.ui.windowFocusLost();
+    app.submit(frame);
+    check(!viewport.flying() && viewport.camera.revision == stoppedRevision,
+      "window focus loss cancels flight and held movement");
+
+    chromeRetention(app, frame);
   }
 
   static function perspectiveHoverInput():Void {
@@ -1541,109 +1516,100 @@ import tests.UiQuery.PaintMark;
     });
     var viewport = new EditorPerspectiveViewport("hover-test", scene, host);
     var ui = new UiContext();
-    try {
-      var rotatedBox = nativekit.scene.Transform.identity().set(0,
-        0).set(1, 2).set(4, -3).set(5, 0).translated(1, 2, 3);
-      var rotatedBounds = EditorPerspectiveViewport.transformedBounds(rotatedBox, 4, 6, 8);
-      check(nearValue(rotatedBounds[0],
-        -8) && nearValue(rotatedBounds[3], 10) && nearValue(rotatedBounds[1], -2) && nearValue(rotatedBounds[4],
-        6) && nearValue(rotatedBounds[2],
-        -1) && nearValue(rotatedBounds[5],
-        7),
-        "clip bounds preserve rotated and scaled box extents");
-      var box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
-      if (box == null) throw "missing box fixture";
-      viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
-        1);
-      var firstTransform = viewport.displayTransform(box);
-      var firstBounds = EditorPerspectiveViewport.transformedBounds(firstTransform, 0, 0, 0);
-      check(nearValue(firstBounds[0], 1.0) && nearValue(firstBounds[1], 2.0),
-        "display transform resolves a simulation pose by object id");
-      check(viewport.displayTransform(box) == firstTransform,
-        "clipping and framing reuse a pose transform within one presentation");
-      viewport.setSimulationState(true, [{id: "box", position: [4.0, 5.0, 6.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
-        1);
-      check(viewport.displayTransform(box) == firstTransform,
-        "successive presentations reuse viewport scratch transforms");
-      var nextBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box),
-        0, 0, 0, firstBounds);
-      check(nextBounds == firstBounds, "clip bounds reuse caller storage");
-      check(nearValue(nextBounds[0], 4.0),
-        "new pose input invalidates transforms even when the supplied revision is unchanged");
-      viewport.setSimulationState(false, [], 2);
-      var authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
-      check(nearValue(authoredBounds[0], box.x), "stopping simulation restores the authored display transform");
-      viewport.renderedWidth = 800;
-      viewport.renderedHeight = 600;
-      viewport.frameSelected();
-      frameRequests = 0;
-      var beforeKey = viewport.presentationKey();
-      ui.submit(viewport, new LayoutFrame(800.0, 600.0));
-
-      ui.pointerMove(400.0, 300.0);
-      check(viewport.hoveredId() == "box", "perspective pointer hover resolves the object under the cursor");
-      check(frameRequests == 1, "perspective pointer hover requests a repaint");
-      check(viewport.presentationKey() != beforeKey,
-        "perspective pointer hover changes the presentation cache key");
-      var hoveredView = scene.configureRenderView(new SceneView(),
-        viewport.camera.viewProjection(800.0 / 600.0),
-        null,
-        viewport.hoveredId());
-      check(hoveredView.hoverOverrideCount() == 1,
-        "perspective pointer hover reaches the scene presentation layer");
-
-      ui.pointerMove(0.0, 0.0);
-      check(viewport.hoveredId() == null, "perspective pointer hover clears outside scene geometry");
-      check(frameRequests == 2, "clearing perspective pointer hover requests a repaint");
-      var clearedView = scene.configureRenderView(new SceneView(),
-        viewport.camera.viewProjection(800.0 / 600.0),
-        null,
-        viewport.hoveredId());
-      check(clearedView.hoverOverrideCount() == 0,
-        "cleared perspective pointer hover removes the scene presentation layer");
-
-      // Hiding the hovered part while the cursor stands still drops the hover when the scene next presents, with no pointer move.
-      ui.pointerMove(400.0, 300.0);
-      check(viewport.hoveredId() == "box", "the cursor is over the box again");
-      scene.setVisible("box", false);
-      viewport.advanceNavigation(0.0);
-      ui.submit(viewport, new LayoutFrame(800.0, 600.0));
-      check(viewport.hoveredId() == null, "hiding the hovered part clears the hover without a pointer move");
-      // Even if a stale hover id reaches the render view, a hidden object shows no hover highlight.
-      var hiddenHoverView = scene.configureRenderView(new SceneView(),
-        viewport.camera.viewProjection(800.0 / 600.0),
-        null,
-        "box");
-      check(hiddenHoverView.hoverOverrideCount() == 0,
-        "a hidden object shows no hover highlight in the render view");
-    } catch (error:Exception) {
+    defer {
       ui.dispose();
       scene.dispose();
-      throw error;
     }
-    ui.dispose();
-    scene.dispose();
+    var rotatedBox = nativekit.scene.Transform.identity().set(0,
+      0).set(1, 2).set(4, -3).set(5, 0).translated(1, 2, 3);
+    var rotatedBounds = EditorPerspectiveViewport.transformedBounds(rotatedBox, 4, 6, 8);
+    check(nearValue(rotatedBounds[0],
+      -8) && nearValue(rotatedBounds[3], 10) && nearValue(rotatedBounds[1], -2) && nearValue(rotatedBounds[4],
+      6) && nearValue(rotatedBounds[2],
+      -1) && nearValue(rotatedBounds[5],
+      7),
+      "clip bounds preserve rotated and scaled box extents");
+    var box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
+    if (box == null) throw "missing box fixture";
+    viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
+      1);
+    var firstTransform = viewport.displayTransform(box);
+    var firstBounds = EditorPerspectiveViewport.transformedBounds(firstTransform, 0, 0, 0);
+    check(nearValue(firstBounds[0], 1.0) && nearValue(firstBounds[1], 2.0),
+      "display transform resolves a simulation pose by object id");
+    check(viewport.displayTransform(box) == firstTransform,
+      "clipping and framing reuse a pose transform within one presentation");
+    viewport.setSimulationState(true, [{id: "box", position: [4.0, 5.0, 6.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
+      1);
+    check(viewport.displayTransform(box) == firstTransform,
+      "successive presentations reuse viewport scratch transforms");
+    var nextBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box),
+      0, 0, 0, firstBounds);
+    check(nextBounds == firstBounds, "clip bounds reuse caller storage");
+    check(nearValue(nextBounds[0], 4.0),
+      "new pose input invalidates transforms even when the supplied revision is unchanged");
+    viewport.setSimulationState(false, [], 2);
+    var authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
+    check(nearValue(authoredBounds[0], box.x), "stopping simulation restores the authored display transform");
+    viewport.renderedWidth = 800;
+    viewport.renderedHeight = 600;
+    viewport.frameSelected();
+    frameRequests = 0;
+    var beforeKey = viewport.presentationKey();
+    ui.submit(viewport, new LayoutFrame(800.0, 600.0));
+
+    ui.pointerMove(400.0, 300.0);
+    check(viewport.hoveredId() == "box", "perspective pointer hover resolves the object under the cursor");
+    check(frameRequests == 1, "perspective pointer hover requests a repaint");
+    check(viewport.presentationKey() != beforeKey,
+      "perspective pointer hover changes the presentation cache key");
+    var hoveredView = scene.configureRenderView(new SceneView(),
+      viewport.camera.viewProjection(800.0 / 600.0),
+      null,
+      viewport.hoveredId());
+    check(hoveredView.hoverOverrideCount() == 1,
+      "perspective pointer hover reaches the scene presentation layer");
+
+    ui.pointerMove(0.0, 0.0);
+    check(viewport.hoveredId() == null, "perspective pointer hover clears outside scene geometry");
+    check(frameRequests == 2, "clearing perspective pointer hover requests a repaint");
+    var clearedView = scene.configureRenderView(new SceneView(),
+      viewport.camera.viewProjection(800.0 / 600.0),
+      null,
+      viewport.hoveredId());
+    check(clearedView.hoverOverrideCount() == 0,
+      "cleared perspective pointer hover removes the scene presentation layer");
+
+    // Hiding the hovered part while the cursor stands still drops the hover when the scene next presents, with no pointer move.
+    ui.pointerMove(400.0, 300.0);
+    check(viewport.hoveredId() == "box", "the cursor is over the box again");
+    scene.setVisible("box", false);
+    viewport.advanceNavigation(0.0);
+    ui.submit(viewport, new LayoutFrame(800.0, 600.0));
+    check(viewport.hoveredId() == null, "hiding the hovered part clears the hover without a pointer move");
+    // Even if a stale hover id reaches the render view, a hidden object shows no hover highlight.
+    var hiddenHoverView = scene.configureRenderView(new SceneView(),
+      viewport.camera.viewProjection(800.0 / 600.0),
+      null,
+      "box");
+    check(hiddenHoverView.hoverOverrideCount() == 0,
+      "a hidden object shows no hover highlight in the render view");
   }
 
   static function cadFaceHoverPresentation():Void {
     var scene = new EditorScene();
-    try {
-      check(scene.createMountingPlate(), "CAD plate is available for face hover");
-      var hit = scene.hoverHit(0.03, 0.0);
-      check(hit.id != "scene", "CAD face hover resolves the object under the cursor (" + hit.id + ")");
-      check(hit.faceIndex >= 0, "CAD face hover preserves the picked face identity");
-      var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
-      check(view.visibilityOverrideCount() == 1, "CAD face hover presents a dedicated face overlay node");
-      var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
-      check(overlays.length == 1 && faceNode != null
-        && overlays[0].get_node().get_value() == faceNode.stableValue()
-        && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
-        "CAD face hover tints the dedicated face node, preserving the whole-object presentation");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    check(scene.createMountingPlate(), "CAD plate is available for face hover");
+    var hit = scene.hoverHit(0.03, 0.0);
+    check(hit.id != "scene", "CAD face hover resolves the object under the cursor (" + hit.id + ")");
+    check(hit.faceIndex >= 0, "CAD face hover preserves the picked face identity");
+    var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
+    check(view.visibilityOverrideCount() == 1, "CAD face hover presents a dedicated face overlay node");
+    var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
+    check(overlays.length == 1 && faceNode != null
+      && overlays[0].get_node().get_value() == faceNode.stableValue()
+      && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
+      "CAD face hover tints the dedicated face node, preserving the whole-object presentation");
   }
 
   /** A one-triangle preview object whose only face carries hover identity 7. */
@@ -1700,85 +1666,75 @@ import tests.UiQuery.PaintMark;
 
   static function cadPreviewFaceHoverPresentation():Void {
     var scene = trianglePreviewScene();
-    try {
-      var hit = scene.hoverHit(0.0, 0.0);
-      check(hit.id == "preview", "CAD preview face hover resolves the preview object");
-      check(hit.faceIndex == 7, "CAD preview face hover preserves the mesh face identity");
-      var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
-      check(view.visibilityOverrideCount() == 1, "CAD preview face hover presents a dedicated face overlay node");
-      var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
-      check(overlays.length == 1 && faceNode != null
-        && overlays[0].get_node().get_value() == faceNode.stableValue()
-        && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
-        "CAD preview face hover tints the dedicated face node, preserving the whole-object presentation");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var hit = scene.hoverHit(0.0, 0.0);
+    check(hit.id == "preview", "CAD preview face hover resolves the preview object");
+    check(hit.faceIndex == 7, "CAD preview face hover preserves the mesh face identity");
+    var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
+    check(view.visibilityOverrideCount() == 1, "CAD preview face hover presents a dedicated face overlay node");
+    var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
+    check(overlays.length == 1 && faceNode != null
+      && overlays[0].get_node().get_value() == faceNode.stableValue()
+      && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
+      "CAD preview face hover tints the dedicated face node, preserving the whole-object presentation");
   }
 
   static function simulatedHoverFollowsPose():Void {
     var scene = trianglePreviewScene();
-    try {
-      var half = Math.PI / 8;
-      var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
-        id: "preview",
-        position: [5.0, 0.0, 0.0],
-        rotation: [0.0, 0.0, Math.sin(half), Math.cos(half)]
-      };
-      var moved = new PerspectiveCamera();
-      moved.frame(5.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
-      var rest = new PerspectiveCamera();
-      rest.frame(0.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
-      var view = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose]);
-      var movedRay = moved.screenRay(400, 300, 800, 600);
-      var restRay = rest.screenRay(400, 300, 800, 600);
+    defer scene.dispose();
+    var half = Math.PI / 8;
+    var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
+      id: "preview",
+      position: [5.0, 0.0, 0.0],
+      rotation: [0.0, 0.0, Math.sin(half), Math.cos(half)]
+    };
+    var moved = new PerspectiveCamera();
+    moved.frame(5.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
+    var rest = new PerspectiveCamera();
+    rest.frame(0.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
+    var view = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose]);
+    var movedRay = moved.screenRay(400, 300, 800, 600);
+    var restRay = rest.screenRay(400, 300, 800, 600);
 
-      // Hover tests the posed geometry, not the authored placement.
-      var hit = scene.hoverHitRayWithView(view,
-        movedRay.originX,
-        movedRay.originY,
-        movedRay.originZ,
-        movedRay.directionX,
-        movedRay.directionY,
-        movedRay.directionZ);
-      check(hit.id == "preview" && hit.faceIndex == 7,
-        "simulated hover finds the face where the pose put it (" + hit.id + ")");
-      var vacated = scene.hoverHitRayWithView(view,
-        restRay.originX,
-        restRay.originY,
-        restRay.originZ,
-        restRay.directionX,
-        restRay.directionY,
-        restRay.directionZ);
-      check(vacated.id == "scene", "simulated hover ignores the authored placement the pose vacated");
-      var authored = scene.hoverHitRay(movedRay.originX,
-        movedRay.originY,
-        movedRay.originZ,
-        movedRay.directionX,
-        movedRay.directionY,
-        movedRay.directionZ);
-      check(authored.id == "scene", "unposed hover keeps testing the authored placement");
+    // Hover tests the posed geometry, not the authored placement.
+    var hit = scene.hoverHitRayWithView(view,
+      movedRay.originX,
+      movedRay.originY,
+      movedRay.originZ,
+      movedRay.directionX,
+      movedRay.directionY,
+      movedRay.directionZ);
+    check(hit.id == "preview" && hit.faceIndex == 7,
+      "simulated hover finds the face where the pose put it (" + hit.id + ")");
+    var vacated = scene.hoverHitRayWithView(view,
+      restRay.originX,
+      restRay.originY,
+      restRay.originZ,
+      restRay.directionX,
+      restRay.directionY,
+      restRay.directionZ);
+    check(vacated.id == "scene", "simulated hover ignores the authored placement the pose vacated");
+    var authored = scene.hoverHitRay(movedRay.originX,
+      movedRay.originY,
+      movedRay.originZ,
+      movedRay.directionX,
+      movedRay.directionY,
+      movedRay.directionZ);
+    check(authored.id == "scene", "unposed hover keeps testing the authored placement");
 
-      // The face overlay is a child node, so it needs the object's pose as well.
-      check(view.poseOverrideCount() == 1, "an unhovered simulated view poses only the object");
-      var hovered = scene.configureRenderView(new SceneView(),
-        moved.viewProjection(4.0 / 3.0),
-        [pose],
-        hit.id,
-        hit.faceIndex);
-      check(hovered.poseOverrideCount() == 2,
-        "the simulated face overlay is posed with its object (" + hovered.poseOverrideCount() + ")");
-      check(hovered.visibilityOverrideCount() == 1, "the simulated face overlay is shown");
-      var elsewhere = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose], "scene",
-        -1);
-      check(elsewhere.poseOverrideCount() == 1, "no overlay pose without a hovered face");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    // The face overlay is a child node, so it needs the object's pose as well.
+    check(view.poseOverrideCount() == 1, "an unhovered simulated view poses only the object");
+    var hovered = scene.configureRenderView(new SceneView(),
+      moved.viewProjection(4.0 / 3.0),
+      [pose],
+      hit.id,
+      hit.faceIndex);
+    check(hovered.poseOverrideCount() == 2,
+      "the simulated face overlay is posed with its object (" + hovered.poseOverrideCount() + ")");
+    check(hovered.visibilityOverrideCount() == 1, "the simulated face overlay is shown");
+    var elsewhere = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose], "scene",
+      -1);
+    check(elsewhere.poseOverrideCount() == 1, "no overlay pose without a hovered face");
   }
 
   static function packedPoseEditing():Void {

@@ -10,6 +10,7 @@ import processkit.session.SessionCapabilities.SessionStopSafety;
 import processkit.session.SessionCapabilities.SessionVirtualDevices;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.GroundedWork;
+import processkit.tool.WeldArcModel.WeldArcConfig;
 import robotkit.control.PneumaticGripperController;
 import robotkit.simulation.SimulatedGripperContacts;
 import robotkit.simulation.SimulatedSuctionTool;
@@ -70,11 +71,9 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       var part = robot.part("project:" + reference.occurrence), scale = physical.metresPerUnit;
       var pose = AssemblyFrames.compose(part.offset, new AssemblyFrame(connector.x * scale, connector.y * scale,
         connector.z * scale, connector.qx, connector.qy, connector.qz, connector.qw));
-      result.push({
-        linkIndex: part.linkIndex,
+      result.push(new SuctionContactFrame(linkIndex: part.linkIndex,
         linkFromContact: Transform3.from(new Vec3(pose.x, pose.y, pose.z),
-          new Quat(pose.qx, pose.qy, pose.qz, pose.qw))
-      });
+        new Quat(pose.qx, pose.qy, pose.qz, pose.qw))));
     }
     if (result.length == 0) throw "Suction tool has no declared contact faces";
     return result;
@@ -140,12 +139,10 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       welding.wireSpeedChannel,
       welding.voltageChannel,
       sensor,
-      {
-        maxCurrentA: welding.maxCurrentA,
-        efficiency: welding.efficiency,
-        wireDiameterMm: welding.wireDiameterMm,
-        stickoutMm: welding.stickoutMm
-      });
+      new WeldArcConfig(maxCurrentA: welding.maxCurrentA,
+      efficiency: welding.efficiency,
+      wireDiameterMm: welding.wireDiameterMm,
+      stickoutMm: welding.stickoutMm));
   }
 
   public function addScrewdriver(driver:processkit.simulation.SimulatedScrewdriver):processkit.simulation

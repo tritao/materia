@@ -21,12 +21,14 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.settings.SettingsStore;
+import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -37,8 +39,8 @@ import std.json.JsonValue;
  * collapsed to its header and dragged to a viewport corner. Corner and collapsed state live in the user's
  * settings file under the "sceneCard" state key.
  *
- * The state is a plain object, not Observable: it is written by pointer handlers and by `setPlaying` during
- * a build, and the build only reads it, so no tracked field is ever written inside a tracking scope.
+ * The state is a plain object, not Observable, because `setPlaying` writes it during a build. The input handlers
+ * announce what they change through `SceneCardRevision` instead, which the card's build reads.
  */
 class SceneCardModel {
   public static inline var TOP_LEFT:String = "top-left";
@@ -50,21 +52,21 @@ class SceneCardModel {
   public static inline var MARGIN:Float = 10.0;
   public static inline var STATE_KEY:String = "sceneCard";
 
-  public var corner(default, null):String = BOTTOM_LEFT;
+  public private(set) var corner:String = BOTTOM_LEFT;
   /** What the user chose; Play overrides it temporarily without changing it. */
-  public var userCollapsed(default, null):Bool = false;
+  public private(set) var userCollapsed:Bool = false;
   /** Corners that hold other controls; the view-angle button sits in the top-left. */
   public var blocked:Array<String> = [TOP_LEFT];
-  public var playing(default, null):Bool = false;
+  public private(set) var playing:Bool = false;
   // While Play is on, null follows the user's choice; otherwise the card's state during Play.
   var playCollapsed:Null<Bool> = null;
   public var onPersist:Null<Void->Void> = null;
   // Drag state, in viewport coordinates of the card's top-left corner.
-  public var dragging(default, null):Bool = false;
-  public var dragX(default, null):Float = 0.0;
-  public var dragY(default, null):Float = 0.0;
+  public private(set) var dragging:Bool = false;
+  public private(set) var dragX:Float = 0.0;
+  public private(set) var dragY:Float = 0.0;
   /** Corner the card will snap to if released now. */
-  public var snapCorner(default, null):String = BOTTOM_LEFT;
+  public private(set) var snapCorner:String = BOTTOM_LEFT;
 
   public function new() {}
 
@@ -174,6 +176,13 @@ class SceneCardModel {
   function persist():Void if (onPersist != null) onPersist();
 }
 
+/** Counts the changes input made to a card, so that the frame after one builds the card again. */
+private class SceneCardRevision implements Observable {
+  public var count = 0;
+
+  public function new() {}
+}
+
 /** Card view plus the glue to the settings store. */
 class SceneControlsCard {
   public final model:SceneCardModel = new SceneCardModel();
@@ -182,6 +191,8 @@ class SceneControlsCard {
   @:allow(app.editor.SceneCardLayer) var cardHeight:Float = 40.0;
   @:allow(app.editor.SceneCardLayer) var viewWidth:Float = 0.0;
   @:allow(app.editor.SceneCardLayer) var viewHeight:Float = 0.0;
+  /** The height layout last gave the card's layer, which bounds an expanded card; 0 before the first layout. */
+  @:allow(app.editor.SceneCardLayer) var layerHeight:Float = 0.0;
   // Nodes of the latest build, read by pointer handlers for bounds; not tracked state.
   @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var layerNode:Null<ViewRoot> = null;
   @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var cardNode:Null<ViewRoot> = null;
@@ -191,7 +202,8 @@ class SceneControlsCard {
   var downY:Float = 0.0;
   var pressed:Bool = false;
   var pressPointer:Int = -1;
-  var changed:Void->Void = () -> {};
+  @:allow(app.editor.SceneCardLayer) final revision = new SceneCardRevision();
+  var invalidate:Void->Void = () -> {};
 
   public function new() {}
 
@@ -222,7 +234,7 @@ class SceneControlsCard {
       invalidate:Void->Void,
       tokens:haxeon.ui.theme.ThemeTokens):View {
     model.setPlaying(playing);
-    changed = invalidate;
+    this.invalidate = invalidate;
     return new SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
   }
 
@@ -265,6 +277,11 @@ class SceneControlsCard {
     return wasDragging;
   }
 
+  function changed():Void {
+    revision.count++;
+    invalidate();
+  }
+
   @:allow(app.editor.SceneCardLayer)
   function toggle():Void {
     model.toggleCollapsed();
@@ -298,28 +315,38 @@ private class SceneCardLayer implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
+    _ = owner.revision.count;
     var model = owner.model;
     var collapsed = model.collapsed();
     var corner = model.corner;
-    var layerStyle = new LayoutStyle();
-    layerStyle.width = LayoutAxis.grow();
-    layerStyle.height = LayoutAxis.grow();
-    layerStyle.direction = LayoutDirection.TopToBottom;
+    var layerStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      direction = LayoutDirection.TopToBottom
+    };
     var margin = SceneCardModel.MARGIN;
     layerStyle.padding = new Insets(margin, margin, margin, margin);
     layerStyle.childAlignX = SceneCardModel.isLeft(corner) ? LayoutAlignmentX.Start : LayoutAlignmentX.End;
     layerStyle.childDistribution = SceneCardModel.isTop(corner) ? LayoutDistribution.Start : LayoutDistribution.End;
     var layer = new RenderNode(context.id("scene-card-layer"), LayoutVisualKind.Box, layerStyle);
     layer.hitTestSelf = false;
+    layer.onResolved(placed -> owner.layerHeight = placed.height);
 
-    var cardStyle = new LayoutStyle();
-    cardStyle.direction = LayoutDirection.TopToBottom;
-    cardStyle.childGap = 10;
-    cardStyle.padding = new Insets(8, 6, 8, collapsed ? 6 : 10);
-    cardStyle.background = tokens.surfaceRaised;
+    var cardStyle = new LayoutStyle {
+      direction = LayoutDirection.TopToBottom,
+      childGap = 6,
+      padding = new Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8),
+      background = tokens.surfaceRaised
+    };
     var radius = 8.0;
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
-    if (!collapsed) {
+    // A collapsed card keeps saying how the mission is going while it runs.
+    var headline:Null<View> = null;
+    if (collapsed && model.playing) for (control in controls) {
+      var found = MissionStatusView.headline(control.view.view);
+      if (found != null) headline = found;
+    }
+    if (!collapsed || headline != null) {
       cardStyle.width = LayoutAxis.fixed(Math.max(120.0,
         Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     } else {
@@ -328,11 +355,18 @@ private class SceneCardLayer implements View {
     }
     var rows:Array<Keyed> = [new Keyed("header", header(collapsed))];
     if (!collapsed) {
-      var body = new LayoutStyle();
-      body.width = LayoutAxis.grow();
-      body.childGap = 10;
-      rows.push(new Keyed("body", new Column(controls, body)));
-    }
+      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8};
+      // Keeps the controls clear of the scrollbar.
+      body.padding = new Insets(0, 0, 12, 0);
+      // In a short viewport the body scrolls, so the header and the last control both stay in reach.
+      var room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
+      var bodyViewport = new LayoutStyle {width = LayoutAxis.grow(),
+        height = LayoutAxis.fit(0.0, Math.max(80.0, room))};
+      // The scrollbar shows without hovering: it is all that tells of the controls below the card's edge.
+      rows.push(new Keyed("body",
+        new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls",
+        scrollbarVisibility: ScrollbarVisibility.Always)));
+    } else if (headline != null) rows.push(new Keyed("mission", headline));
     if (model.dragging) {
       cardStyle.positioning = LayoutPositioning.Absolute;
       cardStyle.positionX = model.dragX;
@@ -367,10 +401,11 @@ private class SceneCardLayer implements View {
   }
 
   function header(collapsed:Bool):View {
-    var textRow = new LayoutStyle();
-    textRow.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
-    textRow.childAlignY = LayoutAlignmentY.Center;
-    textRow.childGap = 8;
+    var textRow = new LayoutStyle {
+      width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 8
+    };
     var grip = gripDots();
     var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0)));
     var region = new DragRegion(owner, new Row([
@@ -381,11 +416,12 @@ private class SceneCardLayer implements View {
     var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
       collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, Length.px(14.0), hint);
     var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
-    var style = new LayoutStyle();
-    style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 4;
+    var style = new LayoutStyle {
+      width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 4
+    };
     return new Row([new Keyed("region", region), new Keyed("toggle", tip)], style);
   }
 

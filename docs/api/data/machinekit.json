@@ -677,40 +677,55 @@
     },
     {
      "name": "CollisionDiagnostic",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
-       "name": "errorRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "instanceId",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "warning",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "errorRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(instanceId:String, warning:Null<String>, errorRatio:Float)"
       }
      ]
     },
     {
      "name": "CollisionPiece",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
        "name": "memberIds",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":Array<String>",
+       "final": true
       },
       {
        "name": "vertices",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(memberIds:Array<String>, vertices:Array<Float>)"
       }
      ]
     },
@@ -1070,7 +1085,7 @@
     {
      "name": "ActuatorCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "additionalLengthMm",
@@ -1127,7 +1142,7 @@
     {
      "name": "AxialLayout",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "doc": "How the motor and reducer share axial space inside the actuator housing.",
      "fields": [
       {
@@ -1147,7 +1162,7 @@
     {
      "name": "Basis",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Basis.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Basis.hx",
      "doc": "Provenance of an engineering value, independent of the transmission package.\nOrdered by epistemic strength: Assumed < Stated < Derived < Measured.",
      "fields": [
       {
@@ -1175,7 +1190,7 @@
     {
      "name": "DutySample",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "implements": [
       "Hashable"
      ],
@@ -1209,7 +1224,7 @@
     {
      "name": "JointSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "brake",
@@ -1346,7 +1361,7 @@
     {
      "name": "MotorInput",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "ambientTempC",
@@ -1459,7 +1474,7 @@
     {
      "name": "MotorModel",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "COPPER_RESISTIVITY_20C_OHM_M",
@@ -1508,7 +1523,7 @@
     {
      "name": "MotorResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "hotResistanceOhm",
@@ -1595,7 +1610,7 @@
     {
      "name": "PlaceholderReducer",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/PlaceholderReducer.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/PlaceholderReducer.hx",
      "implements": [
       "ReducerGenerator"
      ],
@@ -1621,7 +1636,7 @@
     {
      "name": "ReducerCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "backlashArcmin",
@@ -1718,7 +1733,7 @@
     {
      "name": "ReducerEnvelope",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1740,7 +1755,7 @@
     {
      "name": "ReducerGenerator",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "kind",
@@ -1757,7 +1772,7 @@
     {
      "name": "ReducerLoad",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerLoad.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerLoad.hx",
      "fields": [
       {
        "name": "peakTorqueNm",
@@ -1779,7 +1794,7 @@
     {
      "name": "ReducerPreference",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "kind",
@@ -1796,7 +1811,7 @@
     {
      "name": "ReducerProposal",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "candidates",
@@ -1813,7 +1828,7 @@
     {
      "name": "ReducerSpace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerSpace.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerSpace.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1850,7 +1865,7 @@
     {
      "name": "Sizing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "MIN_PWM_TO_ELECTRICAL_RATIO",
@@ -1871,7 +1886,7 @@
     {
      "name": "SizingResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "dutyPeakCurrentRmsA",
@@ -1948,7 +1963,7 @@
     {
      "name": "Value",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "basis",
@@ -1965,7 +1980,7 @@
     {
      "name": "Values",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "make",
@@ -2319,7 +2334,7 @@
       {
        "name": "axisDirection",
        "kind": "method",
-       "signature": "(id:String):Array<Float>",
+       "signature": "(id:String):ReadonlyArray<Float>",
        "doc": "The world direction axis `id` moves its block as its coordinate grows (see `slide`)."
       },
       {
@@ -2331,7 +2346,7 @@
       {
        "name": "orient",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, up:Array<Float>, along:Array<Float>):AssemblyFrame",
+       "signature": "(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame",
        "static": true,
        "doc": "Frame whose local +Y points along `up` and local +Z along `along`: perpendicular unit vectors (a parallel pair is refused)."
       },
@@ -4456,10 +4471,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -4971,11 +4986,6 @@
      "underlying": "String",
      "doc": "A slash-separated occurrence path; each segment is a local instance name.",
      "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String)"
-      },
       {
        "name": "of",
        "kind": "method",
@@ -5964,7 +5974,7 @@
       {
        "name": "subassemblies",
        "kind": "method",
-       "signature": "():Array<MachineSubassembly>"
+       "signature": "():ReadonlyArray<MachineSubassembly>"
       },
       {
        "name": "addMate",
@@ -7926,7 +7936,7 @@
       {
        "name": "layout",
        "kind": "method",
-       "signature": "(axis:AxisSpec, direction:Array<Float>, pinion:MachineComponent, pose:AssemblyFrame, datum:AssemblyFrame, rack:MachineComponent, phaseOffsetMm:Float = 0):{pose:AssemblyFrame, sense:Sense}",
+       "signature": "(axis:AxisSpec, direction:ReadonlyArray<Float>, pinion:MachineComponent, pose:AssemblyFrame, datum:AssemblyFrame, rack:MachineComponent, phaseOffsetMm:Float = 0):{pose:AssemblyFrame, sense:Sense}",
        "static": true
       }
      ]
@@ -9426,7 +9436,7 @@
        "kind": "method",
        "signature": "(recipes:Map<String, ComponentType>, ?validation:AssemblyValidation):Result<RecipeContract, String>",
        "static": true,
-       "doc": "Aliases are host-defined HXD identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
+       "doc": "Aliases are host-defined HXON identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
       }
      ]
     },
@@ -9514,7 +9524,7 @@
        "name": "project",
        "kind": "method",
        "signature": "(?issues:Array<ComponentDiagnostic>):Result<Document, String>",
-       "doc": "Caller owns the export. No changes to it flow back into the HXD source."
+       "doc": "Caller owns the export. No changes to it flow back into the HXON source."
       }
      ]
     },
@@ -9669,7 +9679,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Null<Any>"
+       "signature": ":Null<JsonValue>"
       },
       {
        "name": "quantity",
@@ -10140,7 +10150,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     },
@@ -10153,7 +10163,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "metadata",
@@ -10280,7 +10290,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "metadata",
@@ -10298,7 +10308,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<MotedisProduct>",
+       "signature": "():ReadonlyArray<MotedisProduct>",
        "static": true
       },
       {
@@ -11472,7 +11482,7 @@
      "name": "ComponentEnvelopes",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentEnvelopes.hx",
-     "doc": "Simple envelope geometry only; engineering facts belong to optional facets.\nGeometry methods return a new owned Part for the caller to close.",
+     "doc": "Simple envelope geometry only; engineering facts belong to optional facets.\nEach is recorded into the caller's document.",
      "fields": [
       {
        "name": "validateBlock",
@@ -11487,30 +11497,18 @@
        "static": true
       },
       {
-       "name": "block",
-       "kind": "method",
-       "signature": "(v:ComponentValues):Part",
-       "static": true
-      },
-      {
-       "name": "annular",
-       "kind": "method",
-       "signature": "(v:ComponentValues):Part",
-       "static": true
-      },
-      {
        "name": "recordBlock",
        "kind": "method",
        "signature": "(b:DocumentBuilder, v:ComponentValues):Feature",
        "static": true,
-       "doc": "What `block` builds, recorded in `b`: a box centred in X/Y on its base."
+       "doc": "Records a block in `b`: a box centred in X/Y on its base."
       },
       {
        "name": "recordAnnular",
        "kind": "method",
        "signature": "(b:DocumentBuilder, v:ComponentValues):Feature",
        "static": true,
-       "doc": "What `annular` builds, recorded in `b`: a cylinder on its base, bored through when it has a bore."
+       "doc": "Records an annulus in `b`: a cylinder on its base, bored through when it has a bore."
       }
      ]
     },
@@ -11572,7 +11570,7 @@
       {
        "name": "variants",
        "kind": "method",
-       "signature": "():Array<ManufacturingVariant>"
+       "signature": "():ReadonlyArray<ManufacturingVariant>"
       },
       {
        "name": "variant",
@@ -11734,7 +11732,7 @@
       {
        "name": "Choice",
        "kind": "case",
-       "signature": "(options:Array<String>)"
+       "signature": "(options:ReadonlyArray<String>)"
       },
       {
        "name": "CatalogDesignation",
@@ -11795,7 +11793,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(parameters:Array<ComponentParameter>, ?overrides:ComponentValues, allowMaterial:Bool = true):ComponentValues",
+       "signature": "(parameters:ReadonlyArray<ComponentParameter>, ?overrides:ComponentValues, allowMaterial:Bool = true):ComponentValues",
        "static": true,
        "doc": "Resolve direct-constructor inputs using the same schema as recipe creation.\nMaterial is an optional reserved override for constructors; ComponentType already declares it."
       },
@@ -11927,7 +11925,7 @@
       {
        "name": "choice",
        "kind": "method",
-       "signature": "(name:String, options:Array<String>, value:String):ComponentParameter",
+       "signature": "(name:String, options:ReadonlyArray<String>, value:String):ComponentParameter",
        "static": true
       },
       {
@@ -12059,7 +12057,7 @@
       {
        "name": "categoryNames",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "():ReadonlyArray<String>",
        "doc": "Every category, in the order types were first filed under it (the display order)."
       },
       {
@@ -12076,7 +12074,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<ComponentType>",
+       "signature": "():ReadonlyArray<ComponentType>",
        "doc": "Registered types in registration order."
       }
      ]
@@ -12121,7 +12119,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, inputs:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, materialInDesignation:Bool = false, ?bomExcludedInputs:Array<String>, materialEditable:Bool = true, ?metadataInputs:ComponentValues)"
+       "signature": "(id:String, inputs:ReadonlyArray<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, materialInDesignation:Bool = false, ?bomExcludedInputs:Array<String>, materialEditable:Bool = true, ?metadataInputs:ComponentValues)"
       },
       {
        "name": "hasDefaultPart",
@@ -12132,12 +12130,12 @@
       {
        "name": "parameters",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>"
+       "signature": "():ReadonlyArray<ComponentParameter>"
       },
       {
        "name": "declaredInputs",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>",
+       "signature": "():ReadonlyArray<ComponentParameter>",
        "doc": "The inputs as declared, without the material input: what a part's own construction may read. They never build a part,\nso a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again."
       },
       {
@@ -12937,7 +12935,7 @@
       {
        "name": "facets",
        "kind": "method",
-       "signature": "():Array<ComponentFacet>",
+       "signature": "():ReadonlyArray<ComponentFacet>",
        "doc": "The typed facts this part states about itself; look one kind up with its class's `of`."
       },
       {
@@ -12989,13 +12987,13 @@
       {
        "name": "machine",
        "kind": "method",
-       "signature": "(cuts:Array<HoleSpec>):Void",
+       "signature": "(cuts:ReadonlyArray<HoleSpec>):Void",
        "doc": "Records the holes derived for this part, once; they are cut by `machined`."
       },
       {
        "name": "machinedCuts",
        "kind": "method",
-       "signature": "():Array<HoleSpec>"
+       "signature": "():ReadonlyArray<HoleSpec>"
       },
       {
        "name": "derivedRouteHoles",
@@ -13167,7 +13165,7 @@
       {
        "name": "recordedDatums",
        "kind": "method",
-       "signature": "():Map<String, AssemblyFrame>",
+       "signature": "():ReadonlyMap<String, AssemblyFrame>",
        "doc": "The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the\nframe's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry."
       },
       {
@@ -13258,7 +13256,7 @@
       {
        "name": "connectors",
        "kind": "method",
-       "signature": "():Array<Connector>"
+       "signature": "():ReadonlyArray<Connector>"
       },
       {
        "name": "connector",
@@ -13268,7 +13266,7 @@
       {
        "name": "ports",
        "kind": "method",
-       "signature": "():Array<ComponentPort>"
+       "signature": "():ReadonlyArray<ComponentPort>"
       },
       {
        "name": "hasPort",
@@ -13283,12 +13281,12 @@
       {
        "name": "bridges",
        "kind": "method",
-       "signature": "():Array<PortBridge>"
+       "signature": "():ReadonlyArray<PortBridge>"
       },
       {
        "name": "conversions",
        "kind": "method",
-       "signature": "():Array<PortBridge>"
+       "signature": "():ReadonlyArray<PortBridge>"
       },
       {
        "name": "addTo",
@@ -13570,7 +13568,7 @@
       {
        "name": "pendingChecks",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     },
@@ -14696,13 +14694,13 @@
       {
        "name": "connectors",
        "kind": "method",
-       "signature": "(a:Array<Connector>, b:Array<Connector>):Bool",
+       "signature": "(a:ReadonlyArray<Connector>, b:ReadonlyArray<Connector>):Bool",
        "static": true
       },
       {
        "name": "ports",
        "kind": "method",
-       "signature": "(a:Array<ComponentPort>, b:Array<ComponentPort>):Bool",
+       "signature": "(a:ReadonlyArray<ComponentPort>, b:ReadonlyArray<ComponentPort>):Bool",
        "static": true
       },
       {
@@ -14899,7 +14897,7 @@
       {
        "name": "parameters",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>"
+       "signature": "():ReadonlyArray<ComponentParameter>"
       },
       {
        "name": "defaults",
@@ -15680,7 +15678,7 @@
       {
        "name": "axisDirection",
        "kind": "method",
-       "signature": "(id:String):Array<Float>"
+       "signature": "(id:String):ReadonlyArray<Float>"
       },
       {
        "name": "attach",
@@ -15912,7 +15910,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "():Array<WayCoverRow>",
+       "signature": "():ReadonlyArray<WayCoverRow>",
        "static": true
       },
       {
@@ -16601,7 +16599,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "():Array<WayWiperRow>",
+       "signature": "():ReadonlyArray<WayWiperRow>",
        "static": true
       },
       {
@@ -18166,7 +18164,7 @@
       {
        "name": "facets",
        "kind": "method",
-       "signature": "():Array<ComponentFacet>",
+       "signature": "():ReadonlyArray<ComponentFacet>",
        "doc": "Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies."
       },
       {
@@ -18437,158 +18435,6 @@
      ]
     },
     {
-     "name": "EnclosureProcess",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetMachining",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "DryDust",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HeatedChamber",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Press",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRequirements",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "boundaryGuardProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "chamberControlProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "drainageProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "extractionProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "maximumTemperatureC",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "oilMist",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":EnclosureProcess"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRules",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
-     "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EnclosureViolation",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rule",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "zone",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureZone",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetChip",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Splash",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Chute",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Impact",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Window",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cladding",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Thermal",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
      "name": "GeneratedEnclosure",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/GeneratedEnclosure.hx",
@@ -18629,88 +18475,6 @@
      ]
     },
     {
-     "name": "LaminatedPanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>",
-       "final": true
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":PanelFabrication",
-       "final": true
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":PanelCoating",
-       "final": true
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications",
-       "final": true
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "arealMassKgM2",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "bomProperties",
-       "kind": "method",
-       "signature": "():PanelBomProperties",
-       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
-      }
-     ]
-    },
-    {
      "name": "OpposedSlidingDoor",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/OpposedSlidingDoor.hx",
@@ -18729,271 +18493,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(width:Float, height:Float, constructionId:String = \"polycarbonate-6\", gap:Float = 10)"
-      }
-     ]
-    },
-    {
-     "name": "PanelBomProperties",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "arealMassKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "constructionId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>"
-      },
-      {
-       "name": "massBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications"
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "thicknessBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelCatalogue",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/PanelCatalogue.hx",
-     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
-     "fields": [
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "():Array<LaminatedPanel>",
-       "static": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "(id:String):LaminatedPanel",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PanelCoating",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Epoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Polyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PolyureaWithPolyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "CeramicFilledEpoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PowderCoat",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelFabrication",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "RouterCut",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "VGrooveFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PressBrakeFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HotGasWeld",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "WetLayup",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BoughtFinished",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelLayer",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelProperty",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelQualifications",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "coolantRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireClass",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "heatLimitC",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "impactRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
-    },
-    {
-     "name": "PanelUse",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "construction",
-       "kind": "var",
-       "signature": ":LaminatedPanel"
-      },
-      {
-       "name": "edgesSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seamsSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "zones",
-       "kind": "var",
-       "signature": ":Array<EnclosureZone>"
       }
      ]
     },
@@ -21576,10 +21075,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -21681,10 +21180,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -23035,10 +22534,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -23414,10 +22913,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -24409,10 +23908,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     }
@@ -24593,13 +24092,7 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, z:Float):Feature",
        "static": true,
-       "doc": "What `taper(z)` builds, recorded in `b`: the taper's half-section turned about Z, its cone face `taper`."
-      },
-      {
-       "name": "taper",
-       "kind": "method",
-       "signature": "(z:Float):Part",
-       "static": true
+       "doc": "The shared male/female taper with its gauge plane at `z`, recorded in `b`: its half-section turned about Z, its cone face `taper`."
       }
      ]
     },
@@ -24663,10 +24156,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -24707,10 +24200,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -24751,10 +24244,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -24814,10 +24307,16 @@
        "signature": "():Bool"
       },
       {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The plain hob, its teeth filled to the outside diameter; the detailed solid is not recorded (`geometry`)."
+      },
+      {
        "name": "geometry",
        "kind": "method",
        "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "doc": "The recorded hob, or for a detailed one its toothed solid: thousands of unnamed faces from the generating cutter\n(`HobSolid`), which no recorded step describes."
       }
      ]
     },
@@ -25256,10 +24755,10 @@
        "doc": "Whether this part is held by form rather than by a flat face: threaded onto a screw or into a hole (a nut, a levelling foot's\nadjuster) or clamped round a shaft (a coupling). The face-area rule for a fixed mate does not apply to it."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -25448,10 +24947,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -25857,10 +25356,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -25990,10 +25489,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -30199,10 +29698,10 @@
        "doc": "Body, flange, pilot and (optionally) shaft swept along the motor axis: what withdrawal and the Z stroke clear."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The envelope is the box behind the mounting face, square to the flange; the preview the motor body\n(`MotorBody`), with bolt holes only where the mounting interface is declared. A family may record its own."
       }
      ]
     },
@@ -32964,6 +32463,12 @@
        "doc": "The supplier's solids as its STEP ships them; the stud links are nominal envelopes."
       },
       {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A stud link's nominal envelope; the supplier members are solids of a pinned STEP file (`geometry`)."
+      },
+      {
        "name": "geometry",
        "kind": "method",
        "signature": "(detail:ComponentDetail = Preview):Part",
@@ -33566,6 +33071,12 @@
        "doc": "The chain with its moving end at `position` along the travel."
       },
       {
+       "name": "recordAt",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature",
+       "doc": "The hollow link section run along the centreline (`path`): the lower run from the fixed end, the bend about the X axis\nand the upper run back to the moving end; links and pins are nominal. The envelope is the box the chain sweeps over\nits whole travel."
+      },
+      {
        "name": "sized",
        "kind": "method",
        "signature": "(innerWidth:Float = 25, innerHeight:Float = 15, bendRadius:Float = 75, wall:Float = 4, travel:Float = 2000):CableChain",
@@ -33669,10 +33180,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -33748,10 +33259,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -35272,41 +34783,53 @@
     },
     {
      "name": "GuideBlockLoad",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/GuideSupport.hx",
+     "doc": "Load transmitted to one block, in the support's local frame. Positions are metres.",
      "fields": [
-      {
-       "name": "fx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "magnitude",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "magnitude",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, z:Float, fx:Float, fy:Float, fz:Float, magnitude:Float)",
+       "doc": "Load transmitted to one block, in the support's local frame. Positions are metres."
       }
-     ],
-     "doc": "Load transmitted to one block, in the support's local frame. Positions are metres."
+     ]
     },
     {
      "name": "GuideSupport",
@@ -35363,41 +34886,53 @@
     },
     {
      "name": "GuideSupportWrench",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/GuideSupport.hx",
+     "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane.",
      "fields": [
       {
        "name": "fx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "fy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "fz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "mx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "my",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "mz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fx:Float, fy:Float, fz:Float, mx:Float, my:Float, mz:Float)",
+       "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane."
       }
-     ],
-     "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane."
+     ]
     },
     {
      "name": "HgReferenceData",
@@ -35456,26 +34991,35 @@
     },
     {
      "name": "HousingStep",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/RoundHousing.hx",
+     "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1.",
      "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "z0",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z1",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(z0:Float, z1:Float, diameter:Float)",
+       "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1."
       }
-     ],
-     "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1."
+     ]
     },
     {
      "name": "HzMotionDrawingScrew",
@@ -39568,7 +39112,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<PrecisionError>"
+       "signature": "():ReadonlyArray<PrecisionError>"
       },
       {
        "name": "check",
@@ -39976,7 +39520,7 @@
      "name": "RingParts",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/RingParts.hx",
-     "doc": "Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from 0 to\n`height` (`ComponentEnvelopes.annular`): bearings, ring encoders and frameless motors. Each is turned from its section, so\nchamfers, steps and recesses cost nothing; the bore and the outside, the faces a seat fits, are named `bore` and `outside`.",
+     "doc": "Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from 0 to\n`height` (`ComponentEnvelopes.recordAnnular`): bearings, ring encoders and frameless motors. Each is turned from its section, so\nchamfers, steps and recesses cost nothing; the bore and the outside, the faces a seat fits, are named `bore` and `outside`.",
      "fields": [
       {
        "name": "annulus",
@@ -42446,10 +41990,10 @@
        "signature": "(model:String = \"BSC-AAM-SFSR-032-32\", length:Float = 800)"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A plain threaded rod: one section, the race, threaded over its length."
       },
       {
        "name": "drawingRecipeType",
@@ -42522,10 +42066,10 @@
        "doc": "Mount bolt centres on the flange face, counter-clockwise from angle 0."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The barrel and its flange about the screw axis, with the threaded bore; the preview adds the flange's bolt holes."
       },
       {
        "name": "familyRecipeType",
@@ -45724,6 +45268,510 @@
    ]
   },
   {
+   "name": "machinekit.panels",
+   "types": [
+    {
+     "name": "EnclosureProcess",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetMachining",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DryDust",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HeatedChamber",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Press",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRequirements",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "boundaryGuardProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chamberControlProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drainageProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "extractionProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "maximumTemperatureC",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "oilMist",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":EnclosureProcess"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRules",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnclosureViolation",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "zone",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureZone",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetChip",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Splash",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Chute",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Impact",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Window",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cladding",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Thermal",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "LaminatedPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>",
+       "final": true
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":PanelFabrication",
+       "final": true
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":PanelCoating",
+       "final": true
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications",
+       "final": true
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "arealMassKgM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bomProperties",
+       "kind": "method",
+       "signature": "():PanelBomProperties",
+       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
+      }
+     ]
+    },
+    {
+     "name": "PanelBomProperties",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "arealMassKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "constructionId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>"
+      },
+      {
+       "name": "massBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications"
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "thicknessBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelCatalogue",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/PanelCatalogue.hx",
+     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<LaminatedPanel>",
+       "static": true
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(id:String):LaminatedPanel",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PanelCoating",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Epoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Polyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PolyureaWithPolyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "CeramicFilledEpoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PowderCoat",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelFabrication",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "RouterCut",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "VGrooveFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PressBrakeFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HotGasWeld",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WetLayup",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BoughtFinished",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelLayer",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelProperty",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelQualifications",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "coolantRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireClass",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "heatLimitC",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "impactRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
+    },
+    {
+     "name": "PanelUse",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "construction",
+       "kind": "var",
+       "signature": ":LaminatedPanel"
+      },
+      {
+       "name": "edgesSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seamsSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "zones",
+       "kind": "var",
+       "signature": ":Array<EnclosureZone>"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.pendant",
    "types": [
     {
@@ -47106,10 +47154,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -49174,10 +49222,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -49412,12 +49460,6 @@
        "signature": "(id:String, groove:DieGroove, width:Float, height:Float)"
       },
       {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(start:Float, end:Float):Part",
-       "doc": "A new owned extrusion; the caller closes it."
-      },
-      {
        "name": "collisionSection",
        "kind": "method",
        "signature": "(maximumError:Float):ToolProfilePolygon",
@@ -49588,12 +49630,6 @@
        "signature": "(face:Int):DieGroove"
       },
       {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(start:Float, end:Float, activeFace:Int = 0):Part",
-       "doc": "New owned physical block including every groove; selecting a face rotates the whole block."
-      },
-      {
        "name": "collisionSection",
        "kind": "method",
        "signature": "(maximumError:Float, activeFace:Int = 0):ToolProfilePolygon"
@@ -49758,12 +49794,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, kind:PunchKind, tipRadius:Float, includedAngle:Float, height:Float, upperSection:ToolProfilePolygon)"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(start:Float, end:Float):Part",
-       "doc": "A new owned extrusion with an exact circular contact nose; the caller closes it."
       },
       {
        "name": "collisionSection",
@@ -49988,7 +50018,7 @@
       {
        "name": "stations",
        "kind": "method",
-       "signature": "():Array<ToolStation>"
+       "signature": "():ReadonlyArray<ToolStation>"
       }
      ]
     },
@@ -50128,7 +50158,7 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<ToolProfilePoint>"
+       "signature": "():ReadonlyArray<ToolProfilePoint>"
       },
       {
        "name": "convexPieces",
@@ -50225,10 +50255,11 @@
        "static": true
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(profile:ToolProfile, start:Float, end:Float):Part",
-       "static": true
+       "signature": "(b:DocumentBuilder, profile:ToolProfile, length:Float):Feature",
+       "static": true,
+       "doc": "Records in `b` the profile's exact section extruded from x=0 to `length` along the bed, its faces named by section edge."
       },
       {
        "name": "collisionSection",
@@ -50282,17 +50313,17 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(segments:Array<ToolSegment>, gaps:Array<Float>)"
+       "signature": "(segments:ReadonlyArray<ToolSegment>, gaps:Array<Float>)"
       },
       {
        "name": "segments",
        "kind": "method",
-       "signature": "():Array<ToolSegment>"
+       "signature": "():ReadonlyArray<ToolSegment>"
       },
       {
        "name": "gaps",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
        "name": "placements",
@@ -50362,10 +50393,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "collisionPrisms",
@@ -50674,7 +50705,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "of",
@@ -50704,7 +50735,7 @@
       {
        "name": "steps",
        "kind": "method",
-       "signature": "():Array<BendProgramStep>"
+       "signature": "():ReadonlyArray<BendProgramStep>"
       },
       {
        "name": "finalState",
@@ -50783,7 +50814,7 @@
       {
        "name": "contacts",
        "kind": "method",
-       "signature": "():Array<Vector>"
+       "signature": "():ReadonlyArray<Vector>"
       },
       {
        "name": "plan",
@@ -51023,7 +51054,7 @@
       {
        "name": "completed",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "sameReason",
@@ -51143,7 +51174,7 @@
       {
        "name": "stroke",
        "kind": "method",
-       "signature": "():Array<PressSheetPose>"
+       "signature": "():ReadonlyArray<PressSheetPose>"
       }
      ]
     },
@@ -51320,7 +51351,7 @@
       {
        "name": "vertices",
        "kind": "method",
-       "signature": "():Array<Vector>"
+       "signature": "():ReadonlyArray<Vector>"
       },
       {
        "name": "inset",
@@ -51625,12 +51656,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(owner:PressCollisionOwner, pieces:Array<ConvexPrism>, error:Float)"
+       "signature": "(owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>, error:Float)"
       },
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "materialBounds",
@@ -51748,7 +51779,7 @@
       {
        "name": "exactPrisms",
        "kind": "method",
-       "signature": "(prisms:Array<ConvexPrism>, tool:PressToolContact):Bool",
+       "signature": "(prisms:ReadonlyArray<ConvexPrism>, tool:PressToolContact):Bool",
        "doc": "Any exact convex material, including a gripper box, against the authored tool sections."
       }
      ]
@@ -51962,22 +51993,22 @@
       {
        "name": "stations",
        "kind": "method",
-       "signature": "():Array<PressStationGeometry>"
+       "signature": "():ReadonlyArray<PressStationGeometry>"
       },
       {
        "name": "fingers",
        "kind": "method",
-       "signature": "():Array<PressEnvelope>"
+       "signature": "():ReadonlyArray<PressEnvelope>"
       },
       {
        "name": "fingerContacts",
        "kind": "method",
-       "signature": "():Array<PressFingerDatum>"
+       "signature": "():ReadonlyArray<PressFingerDatum>"
       },
       {
        "name": "machineMembers",
        "kind": "method",
-       "signature": "():Array<PressMachineMember>"
+       "signature": "():ReadonlyArray<PressMachineMember>"
       },
       {
        "name": "installedStation",
@@ -52109,7 +52140,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, pieces:Array<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location)"
+       "signature": "(id:String, pieces:ReadonlyArray<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location)"
       },
       {
        "name": "at",
@@ -52360,7 +52391,7 @@
       {
        "name": "prisms",
        "kind": "method",
-       "signature": "():Array<ToolContactPrism>"
+       "signature": "():ReadonlyArray<ToolContactPrism>"
       }
      ]
     },
@@ -52486,7 +52517,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "sharesBendInterface",
@@ -52612,7 +52643,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "of",
@@ -52689,10 +52720,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -52782,10 +52813,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "massGeometry",
@@ -52896,10 +52927,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53020,10 +53051,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53259,10 +53290,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "massGeometry",
@@ -53685,9 +53716,9 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The tip cone and its wrench hex. Envelope detail turns the hex's corners; the mass is the turned body across its flats."
       },
       {
@@ -53812,10 +53843,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53900,10 +53931,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -55224,36 +55255,50 @@
     },
     {
      "name": "GuardedProcessState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/guard/GuardedProcess.hx",
+     "doc": "Where a guarded process stands, as its enclosure guard reports it.",
      "fields": [
       {
-       "name": "completed",
+       "name": "idle",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The process runs no program."
       },
       {
        "name": "failed",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "idle",
-       "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The process stopped on a failure."
       },
       {
        "name": "interrupted",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Opening the guard interrupted the process."
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "started",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(idle:Bool, failed:Bool, interrupted:Bool, completed:Bool, started:Bool)",
+       "doc": "Where a guarded process stands, as its enclosure guard reports it."
       }
-     ],
-     "doc": "Where a guarded process stands, as its enclosure guard reports it."
+     ]
     }
    ]
   },
@@ -55498,18 +55543,25 @@
     },
     {
      "name": "PressAxisTarget",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMachine.hx",
      "fields": [
       {
        "name": "axis",
        "kind": "var",
-       "signature": ":PressAxis"
+       "signature": ":PressAxis",
+       "final": true
       },
       {
        "name": "mm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:PressAxis, mm:Float)"
       }
      ]
     },
@@ -55961,7 +56013,7 @@
       {
        "name": "joints",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "of",
@@ -56003,26 +56055,35 @@
     },
     {
      "name": "SheetRegistrationError",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheetStroke.hx",
+     "doc": "Measured displacement from the installed contact pose, in world metres and radians.",
      "fields": [
       {
-       "name": "angle",
+       "name": "wall",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "displacement",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
-       "name": "wall",
+       "name": "angle",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:Int, displacement:Vec3, angle:Float)",
+       "doc": "Measured displacement from the installed contact pose, in world metres and radians."
       }
-     ],
-     "doc": "Measured displacement from the installed contact pose, in world metres and radians."
+     ]
     },
     {
      "name": "SheetSuctionPayload",
@@ -57668,10 +57729,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -57782,10 +57843,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -58158,18 +58219,6 @@
        "signature": "(t:Float):Float"
       },
       {
-       "name": "atService",
-       "kind": "method",
-       "signature": "(part:Part):Part",
-       "doc": "Consume a solid in the service-cover frame."
-      },
-      {
-       "name": "roundedPlate",
-       "kind": "method",
-       "signature": "(length:Float, width:Float, height:Float, radius:Float, z:Float):Part",
-       "static": true
-      },
-      {
        "name": "revisionFingerprint",
        "kind": "method",
        "signature": "():Null<String>",
@@ -58191,7 +58240,7 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, length:Float, width:Float, height:Float, radius:Float, z:Float):Feature",
        "static": true,
-       "doc": "`roundedPlate`, recorded in `b`."
+       "doc": "A plate with rounded corners, centred on the Z axis, its underside at `z`."
       }
      ]
     },
@@ -58308,9 +58357,9 @@
        "signature": "(size:Int, speedDegrees:Float = 180, inputPilotDepth:Float = 0, wristStator:Bool = false, wristRotor:Bool = false)"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "Round the outside of the housing while retaining the drive pocket and both mating planes."
       },
       {
@@ -58832,39 +58881,25 @@
        "static": true
       },
       {
-       "name": "housingCuts",
-       "kind": "method",
-       "signature": "(module:CobotJoint, rotor:Bool, clocking:Float = 0):Array<Part>",
-       "static": true,
-       "doc": "In the joint's CAD frame; rotor is the +Z end, stator is z=0."
-      },
-      {
-       "name": "rotorPocket",
-       "kind": "method",
-       "signature": "(module:CobotJoint):Array<Part>",
-       "static": true,
-       "doc": "Axisymmetric bearing/output recess in the fixed housing. The rotating\nflange is a separate member; a bolt pattern must never be cut in a stator\nand then expected to follow the driven joint."
-      },
-      {
-       "name": "pilot",
-       "kind": "method",
-       "signature": "(module:CobotJoint):Part",
-       "static": true,
-       "doc": "The mating hub's annular locating lip, in a frame pointing into the module."
-      },
-      {
        "name": "recordPilot",
        "kind": "method",
        "signature": "(b:DocumentBuilder, module:CobotJoint, x:Float, y:Float, z:Float):Feature",
        "static": true,
-       "doc": "What `pilot` builds, recorded in `b` with its base at (`x`, `y`, `z`)."
+       "doc": "The mating hub's annular locating lip, recorded in `b` with its base at (`x`, `y`, `z`), rising towards the module it\nlocates in."
       },
       {
        "name": "recordHousingCuts",
        "kind": "method",
        "signature": "(b:DocumentBuilder, module:CobotJoint, rotor:Bool, clocking:Float = 0, dz:Float = 0):{labels:Array<String>, tools:Array<Feature>}",
        "static": true,
-       "doc": "What `housingCuts` cuts, moved `dz` along Z, as tools recorded in `b` and their labels."
+       "doc": "The pilot seat and the mounting holes cut in a module's housing, in the joint's CAD frame (the rotor is its +Z end, the\nstator z = 0) moved `dz` along Z: tools recorded in `b`, and their labels. The holes are nominal threaded-hole\nenvelopes; thread flanks are semantic, as on SocketHeadCapScrew, and leave 0.1 mm radial clearance to the major diameter."
+      },
+      {
+       "name": "recordRotorPocket",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, module:CobotJoint):Array<Feature>",
+       "static": true,
+       "doc": "Axisymmetric bearing/output recess in the fixed housing. The rotating\nflange is a separate member; a bolt pattern must never be cut in a stator\nand then expected to follow the driven joint."
       }
      ]
     },
@@ -59553,10 +59588,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -60214,10 +60249,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -60332,10 +60367,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -61150,10 +61185,17 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The body with its coupling boss on the tool side and an air port on its rim for each channel. Envelope detail is the cylinder, which also sets the mass."
+      },
+      {
+       "name": "airPorts",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, channels:Int, r:Float, z:Float):Array<Feature>",
+       "static": true,
+       "doc": "A blind radial port in the rim of a changer half of radius `r` for each air channel, `z` up."
       },
       {
        "name": "massGeometry",
@@ -61219,9 +61261,9 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The body with the recess its master's coupling boss locks into, and an air port on its rim for each channel. Envelope detail is the cylinder, which also sets the mass."
       },
       {
@@ -61355,10 +61397,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -61667,9 +61709,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The spindle: a nose collar, the main body with two coolant-jacket grooves, and the rear cap, revolved about its\naxis, with the ISO30 taper in the nose. Envelope detail is the body cylinder, which also sets the mass."
       },
       {
@@ -61723,9 +61765,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "An ER collet: the short front cone and the long rear cone either side of its widest ring, the tool bore, and\neight slots cut alternately from each end. Envelope detail is its cylinder, which also sets the mass."
       },
       {
@@ -61762,9 +61804,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The shoe's ring with its hose neck, and the brush skirt below it as a thin ring of bristles. Envelope detail is\nthe solid ring the brush sweeps, which also sets the mass."
       },
       {
@@ -61869,10 +61911,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -61902,9 +61944,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The turned holder with the two drive slots across its flange. Envelope detail is the turned body, which also sets the mass."
       },
       {
@@ -61941,9 +61983,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "A base, a body and the sprung plunger on top. Envelope detail is its cylinder, which also sets the mass."
       },
       {
@@ -61990,10 +62032,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "coverCylinder",
@@ -62136,9 +62178,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "A flanged valve body: end flanges and a waisted body with its bolt circle, on the flow bore. Envelope detail is the cylinder, which also sets the mass."
       },
       {
@@ -62748,10 +62790,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -62787,10 +62829,10 @@
        "doc": "Code-only components override this when their generator inputs are declared."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -62927,10 +62969,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -63079,10 +63121,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -63858,10 +63900,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "shieldGeometry",
@@ -64015,10 +64057,10 @@
        "doc": "How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six\nfaces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other\nis `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD\n`Supplier`."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -64165,10 +64207,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -64249,10 +64291,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -64453,10 +64495,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "clearanceDiameter",
@@ -64638,10 +64680,10 @@
        "doc": "How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six\nfaces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other\nis `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD\n`Supplier`."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "bearingFrame",
@@ -64845,10 +64887,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "pocket",
@@ -65077,10 +65119,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -65142,10 +65184,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -65321,10 +65363,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "grooveSpec",
@@ -65528,10 +65570,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -65892,10 +65934,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -65910,6 +65952,58 @@
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ThreadedRod",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ThreadedRod.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A length cut from DIN 976-1 threaded bar: a stud, where a grip is longer than the standard screws reach. Nominal\ndimensions, no helical collision solid. The frame is at one end and the threaded body runs to z = -length, like a\nscrew's shank. The cut length is not a catalogue size, so any positive length is accepted.",
+     "fields": [
+      {
+       "name": "thread",
+       "kind": "var",
+       "signature": ":ThreadSpec",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "metric",
+       "kind": "method",
+       "signature": "(diameter:Float, length:Float):ThreadedRod",
+       "static": true,
+       "doc": "A rod with the coarse thread of `diameter`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?input:ComponentValues)"
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -66401,7 +66495,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -66514,7 +66608,8 @@
        "name": "register",
        "kind": "method",
        "signature": "():Void",
-       "static": true
+       "static": true,
+       "doc": "Safe to call again, from any thread: it registers the same codecs each time, and they are there when it returns."
       }
      ]
     },
@@ -67261,14 +67356,14 @@
       {
        "name": "pointList",
        "kind": "method",
-       "signature": "():Map<String, Vector>",
-       "doc": "The frame's nodes by name (a copy)."
+       "signature": "():ReadonlyMap<String, Vector>",
+       "doc": "The frame's nodes by name."
       },
       {
        "name": "memberList",
        "kind": "method",
-       "signature": "():Array<FrameMember>",
-       "doc": "The frame's members (a copy)."
+       "signature": "():ReadonlyArray<FrameMember>",
+       "doc": "The frame's members."
       },
       {
        "name": "point",
@@ -67343,12 +67438,12 @@
       {
        "name": "translation",
        "kind": "method",
-       "signature": "(node:String):Array<Float>"
+       "signature": "(node:String):ReadonlyArray<Float>"
       },
       {
        "name": "rotation",
        "kind": "method",
-       "signature": "(node:String):Array<Float>"
+       "signature": "(node:String):ReadonlyArray<Float>"
       },
       {
        "name": "deflection",
@@ -67837,10 +67932,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -68655,7 +68750,7 @@
       {
        "name": "castingMemberIds",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "insertLocations",
@@ -69755,10 +69850,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -70099,7 +70194,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, length:Float):Feature",
-       "doc": "What `geometry(length)` builds, recorded in `b`: the nominal section, or its section variant when that records."
+       "doc": "The body of `geometry(length)`, recorded in `b`: the nominal section, or its section variant when that records."
       },
       {
        "name": "geometry",
@@ -70491,8 +70586,9 @@
       {
        "name": "threadBore",
        "kind": "method",
-       "signature": "(radius:Float, from:Float, to:Float, thread:ThreadSpec):Part",
-       "static": true
+       "signature": "(b:DocumentBuilder, radius:Float, from:Float, to:Float, thread:ThreadSpec):Feature",
+       "static": true,
+       "doc": "A bore on the Z axis with its thread on the wall, as a tool recorded in `b`."
       }
      ]
     },
@@ -70598,10 +70694,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -70735,10 +70831,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -71327,7 +71423,7 @@
       {
        "name": "criticalHeights",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "The complete height extrema of each conic/straight boundary edge, plus\nits vertices. Finite planes enclose the whole XY projection, so exact\nshape distance measures height rather than a distance to a plane edge.\nHigher-order boundary curves need a stationary-point solver; never use\ntheir bounds as a claimed critical level."
       },
       {
@@ -73206,6 +73302,13 @@
        "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
        "static": true,
        "doc": "A nominal study screw into a real source hole. Length excludes its washer.\nValidate the actual standard component before mutating the assembly."
+      },
+      {
+       "name": "fixtureStud",
+       "kind": "method",
+       "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
+       "static": true,
+       "doc": "A stud through a grip no standard screw reaches: threaded rod into the source hole, with a washer and nut where the\nscrew's head would bear. `length` is the planned grip plus insertion, so the tip stops exactly where it was planned\nand rounding the cut to whole millimetres only lengthens the end outside the nut."
       }
      ]
     },
@@ -73360,10 +73463,10 @@
        "static": true
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -73815,6 +73918,89 @@
      ]
     },
     {
+     "name": "BeltPartMesh",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "The mesh of one part, as packed float3 positions and normals and uint32 triangle indices, in display units.",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "BeltPlacement",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "Where a part of a belt is: turned about the belt frame's Z axis, then moved in its plane, in display units.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "cos",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "sin",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
      "name": "BeltPoint",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
@@ -74228,10 +74414,10 @@
        "doc": "Engineering relation fields (stiffness/backlash/efficiency) remain assumptions,\nseparate from the catalogue capacity and dimensional data above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -74317,10 +74503,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "nominalRack",
@@ -74467,10 +74653,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "handSign",
@@ -74563,10 +74749,16 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recordBar",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder):Feature",
+       "doc": "The whole rack recorded in `b`, for a part drawn over it."
       },
       {
        "name": "transverseModule",
@@ -74588,62 +74780,6 @@
        "kind": "method",
        "signature": "(pinion:HelicalPinion, alignment:Float = 1):TransmissionRelation",
        "doc": "rad/mm for pinion rotation driven by rack travel, matching Rack.relation."
-      }
-     ]
-    },
-    {
-     "name": "PackedTimingBeltMesh",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PackedTimingBeltMesh.hx",
-     "doc": "Reusable display mesh storage. SceneKit copies these streams when publishing geometry.",
-     "fields": [
-      {
-       "name": "positions",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "vertexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "minimum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "maximum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(belt:TimingBelt, phase:Float, toothSide:Int, thickness:Float, scale:Float, center:Array<Float>):Void",
-       "doc": "Same tooth profile and face winding as TimingBeltMesh, without per-tooth temporary arrays."
       }
      ]
     },
@@ -74950,10 +75086,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -75273,10 +75409,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "chainRecipeType",
@@ -75572,7 +75708,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(beltProfile:TimingBeltProfile, width:Float, loop:Array<BeltWrap>, ?pair:BeltPair, statedCordRigidity:Float = 0, statedDampingRatio:Float = 0)"
+       "signature": "(beltProfile:TimingBeltProfile, width:Float, loop:ReadonlyArray<BeltWrap>, ?pair:BeltPair, statedCordRigidity:Float = 0, statedDampingRatio:Float = 0)"
       },
       {
        "name": "twoPulley",
@@ -75584,7 +75720,7 @@
       {
        "name": "wraps",
        "kind": "method",
-       "signature": "():Array<BeltWrap>"
+       "signature": "():ReadonlyArray<BeltWrap>"
       },
       {
        "name": "relation",
@@ -75653,7 +75789,7 @@
       {
        "name": "strands",
        "kind": "method",
-       "signature": "():Array<BeltStrand>",
+       "signature": "():ReadonlyArray<BeltStrand>",
        "doc": "The straight strands, strand `i` running from wrap `i` to the next."
       },
       {
@@ -75728,10 +75864,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "pairRecipeType",
@@ -75764,6 +75900,39 @@
        "kind": "method",
        "signature": "(belt:TimingBelt, phase:Float = 0.0, toothSide:Int = 1, ?thickness:Float):{indices:Array<Int>, normals:Array<Float>, positions:Array<Float>}",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "TimingBeltParts",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "A belt on a fixed route as rigid parts, so that running it moves parts and rebuilds nothing: the band without its\nteeth, which stays, then for each strand and each wrap a strip of the teeth that are always on it and one more tooth.\nTeeth leave one stretch as they enter the next, so the strip moves by less than a pitch and starts over; the one more\ntooth fills the end of the stretch when a tooth is there and lies in the strip's last one otherwise.\n\nThe tooth profile, faces and phase are those of `TimingBeltMesh`.",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<BeltPartMesh>",
+       "final": true,
+       "doc": "The parts, in the belt's frame once placed."
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<BeltPlacement>",
+       "final": true,
+       "doc": "Where each part is, by its index in `meshes`; `moveTo` updates them in place."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(belt:TimingBelt, toothSide:Int, thickness:Float, scale:Float)"
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(phase:Float):Void",
+       "doc": "Places the parts for a belt that has travelled `phase` millimetres."
       }
      ]
     },
@@ -75935,55 +76104,6 @@
      ]
     },
     {
-     "name": "ToothOutline",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/ToothOutline.hx",
-     "doc": "A closed planar tooth outline (at z = 0) built from its true pieces: splines through sampled involutes,\narcs on tip and root circles, and straight lines. Unlike a polyline through samples, a flank is then one\nsmooth face, so shading and edge display show the tooth, not its sampling. Pieces must join end to start;\n`close` checks that the outline returns to its first point.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "line",
-       "kind": "method",
-       "signature": "(start:Vector, end:Vector):ToothOutline"
-      },
-      {
-       "name": "arc",
-       "kind": "method",
-       "signature": "(start:Vector, middle:Vector, end:Vector):ToothOutline",
-       "doc": "A circular arc from `start` through `middle` to `end`."
-      },
-      {
-       "name": "spline",
-       "kind": "method",
-       "signature": "(points:Array<Vector>):ToothOutline",
-       "doc": "An interpolating spline through `points`, in order."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Curve",
-       "doc": "The closed wire. The pieces are consumed."
-      },
-      {
-       "name": "extrude",
-       "kind": "method",
-       "signature": "(z0:Float, z1:Float):Part",
-       "doc": "The outline extruded along +Z from z0 to z1: a ruled loft between two copies, so every piece becomes one face."
-      },
-      {
-       "name": "at",
-       "kind": "method",
-       "signature": "(z:Float, angle:Float):Location",
-       "static": true,
-       "doc": "The placement of a section at height `z`, turned by `angle` radians about +Z."
-      }
-     ]
-    },
-    {
      "name": "TransmissionComponents",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TransmissionComponents.hx",
@@ -76112,39 +76232,6 @@
        "signature": "(source:Transmission, map:(String) -> String):Transmission",
        "static": true,
        "doc": "Keep member references with an included or extracted assembly's namespace."
-      }
-     ]
-    },
-    {
-     "name": "ValueBasis",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/ValueBasis.hx",
-     "doc": "Where an engineering value comes from; the IDs are part of the wire schema.",
-     "fields": [
-      {
-       "name": "Derived",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Catalog",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Stated",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Assumed",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Measured",
-       "kind": "case",
-       "signature": ""
       }
      ]
     }
@@ -76594,10 +76681,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -77054,10 +77141,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -77905,10 +77992,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78250,10 +78337,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78289,10 +78376,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78322,10 +78409,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78551,10 +78638,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78608,10 +78695,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },

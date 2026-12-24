@@ -41,7 +41,7 @@ class ContactProbeRequest {
   public final backoff:Float;
   public final contactOffset:Float;
   /** Calibrated sensor-threshold error bound in metres. */
-  public var calibratedError(default, null):Float = 0.0;
+  public private(set) var calibratedError:Float = 0.0;
   public final approachJoints:Null<Array<Float>>;
   /** Exact tool collision-body prefix and CAD member allowed to touch during sensing. */
   public final contactToolPrefix:Null<String>;
@@ -136,9 +136,9 @@ class ContactProbeRunner {
   public final sensor:String;
   public final sensorKind:String;
   public final coordinateFrame:String;
-  public var contact(default, null):Null<Vec3> = null;
-  public var contactMeasurement(default, null):Null<processkit.perception.ContactMeasurement> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var contact:Null<Vec3> = null;
+  public private(set) var contactMeasurement:Null<processkit.perception.ContactMeasurement> = null;
+  public private(set) var failure:Null<String> = null;
   final makeServo:Void->ServoSession;
   var phase:ProbePhase = Idle;
   var request:Null<ContactProbeRequest> = null;
@@ -186,7 +186,7 @@ class ContactProbeRunner {
     this.sensor = sensor;
     this.makeServo = makeServo;
     var clearance = planner.clearance;
-    clearanceScene = clearance != null && (clearance is ClearanceScene) ? cast(clearance, ClearanceScene) : null;
+    clearanceScene = clearance as? ClearanceScene;
     this.mappings = mappings;
     this.sensorKind = sensorKind;
     this.coordinateFrame = coordinateFrame;

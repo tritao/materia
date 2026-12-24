@@ -7,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
 
@@ -87,8 +88,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast ShaftEncoder:Class<ShaftEncoder>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ShaftEncoder) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("countsPerRevolution",
@@ -127,9 +127,9 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
     var d = bodyDiameter, l = bodyLength, flange = Math.min(2.5, l * 0.15), cover = Math.min(3, l * 0.15);
     if (detail == Envelope) return RingParts.annulus(b, d, 0, l);
     return RoundHousing.record(b, [
-      {z0: 0, z1: flange, diameter: d},
-      {z0: flange, z1: l - cover, diameter: d * 0.94},
-      {z0: l - cover, z1: l, diameter: d * 0.88}
+      new HousingStep(z0: 0, z1: flange, diameter: d),
+      new HousingStep(z0: flange, z1: l - cover, diameter: d * 0.94),
+      new HousingStep(z0: l - cover, z1: l, diameter: d * 0.88)
     ], boreDiameter, 0, 3, d * 0.82, Math.max(2, d * 0.07));
   }
 

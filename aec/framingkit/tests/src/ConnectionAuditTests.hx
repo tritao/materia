@@ -4,7 +4,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function foundationPaths():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 18);
@@ -19,7 +19,7 @@ import std.test.Expect;
   Expect.equal(disconnected.findings.filter(row -> row.code == "NO_FOUNDATION_PATH").length, 9);
 }
 @:test function eaves():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/eaves.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/eaves.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 227);
@@ -27,7 +27,7 @@ import std.test.Expect;
 }
 
 @:test function incompleteFloorSupport():Void {
-  final floor = Embed.text("../../examples/wall-floor.hxd");
+  final floor = Embed.text("../../examples/wall-floor.hxon");
   for (input in [
     floor,
     floor.replace("south", "west").replace("north", "east"),
@@ -43,7 +43,7 @@ import std.test.Expect;
 }
 
 @:test function missingAndMisalignedHoles():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
   final track = frame.walls[0].schedule.find(e -> e.member.role == "bottom-track") ?? throw new Exception("No track");
   final ops = track.operations;
   var i = 0;
@@ -62,7 +62,7 @@ import std.test.Expect;
 }
 
 @:test function unsupportedRoof():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/cassettes.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/cassettes.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   for (code in ["NO_BEARING", "NO_FOUNDATION_PATH"])
@@ -73,7 +73,7 @@ import std.test.Expect;
 }
 
 @:test function roofToFloorCoverage():Void {
-  final input = Embed.text("../../examples/eaves.hxd")
+  final input = Embed.text("../../examples/eaves.hxon")
     .replace("height = 3000mm", 'height = 3000mm floorProfile = "C90S41"')
     .replace('assembly = "e1"', 'assembly = "e1" steelBase = "floor"');
   final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
@@ -94,7 +94,7 @@ import std.test.Expect;
 
 @:test function braceEndPatterns():Void {
   for (pattern in ["PRATT", "HOWE", "WARREN"]) for (profile in ["C90S41", "C150S41"]) {
-    final input = Embed.text("../../examples/lattice.hxd").replace("WARREN", pattern)
+    final input = Embed.text("../../examples/lattice.hxon").replace("WARREN", pattern)
       .replace("C90S41", profile).replace("1290mm", "1500mm");
     final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
     final floor = frame.floors[0];
@@ -119,9 +119,12 @@ import std.test.Expect;
 }
 
 @:test function transverseStrapsReachEveryRow():Void {
-  final input = Embed.text("../../examples/eaves.hxd");
-  for (src in [input, input.replace("overhang = 200mm", "overhang = 900mm"),
-    Embed.text("../../examples/cassettes.hxd")]) {
+  final input = Embed.text("../../examples/eaves.hxon");
+  for (src in [
+    input,
+    input.replace("overhang = 200mm", "overhang = 900mm"),
+    Embed.text("../../examples/cassettes.hxon")
+  ]) {
     final frame = new ResolvedFraming(Plan.load(src).unwrap().building);
     for (unit in frame.cassettes) {
       final straps = unit.schedule.filter(e -> e.member.role == "transverse-strap");
@@ -140,7 +143,7 @@ import std.test.Expect;
 }
 
 @:test function flangeEvidenceAndStableIds():Void {
-  final plan = Plan.load(Embed.text("../../examples/foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final run = frame.walls[0];
   Expect.equal(run.rivets.length, 14);
@@ -167,15 +170,15 @@ import std.test.Expect;
 }
 
 @:test function openingAndSlopedConnections():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/authored-machining.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/authored-machining.hxon")).unwrap().building);
   for (part in ["b1/header", "b1/sill"])
     Expect.equal(frame.walls[0].rivets.exists(r -> r.first == part), true);
-  final src = Embed.text("../../examples/sloped-wall.hxd");
+  final src = Embed.text("../../examples/sloped-wall.hxon");
   for (input in [
     src,
     src.replace("pitch = 20", "pitch = -20"),
     src.replace("pitch = 20", "pitch = 30"),
-    Embed.text("../../examples/gable-wall.hxd")
+    Embed.text("../../examples/gable-wall.hxon")
   ]) {
     final sloped = new ResolvedFraming(Plan.load(input).unwrap().building);
     final audit = new ConnectionAudit(sloped);

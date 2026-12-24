@@ -1,5 +1,6 @@
 package materia.tooling.process;
 
+import materia.project.Patterns;
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingTextInput;
 
@@ -66,17 +67,15 @@ class ProcessSpecs {
   public static function copy(input:CastingProcessSpec):CastingProcessSpec {
     materia.tooling.ToolingIds.validate(input.id);
     if (input.revision < 1 || input.revision > 100000000
-      || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(input.recipeFingerprint))
+      || !Patterns.compile("^[a-f0-9]{64}$").isMatch(input.recipeFingerprint))
       throw "Invalid process recipe fingerprint/revision";
     var compound = input.compound;
     var reference = materia.casting
       .CastingInput.CastingInputs.text(materia.casting.CastingInput.CastingInputs.textRecord(compound.reference));
     var mass = materia.casting.CastingInput
       .CastingInputs.number(materia.casting.CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
-    switch mass {
-      case Known(value):
-        positive(value);
-      case Unresolved(_):
+    if (mass is Known(value)) {
+      positive(value);
     }
     var thickness:CompoundThicknessLimit = switch compound.thickness {
       case Unresolved(reason):

@@ -8,6 +8,7 @@ import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue;
+import materia.project.Patterns;
 import std.expression.Value;
 import std.json.Json;
 import std.schema.Schema;
@@ -20,7 +21,7 @@ struct RecipeFamily {
 /** One schema and evaluator for the host's allowlist. Each recipe owns
     a distinct pair of type and occurrence rules and its own parameter hints. */
 class RecipeContract {
-  static final validAlias = std.regex.Regex.compile("[a-zA-Z_][a-zA-Z0-9_]*").unwrap();
+  static final validAlias = Patterns.compile("[a-zA-Z_][a-zA-Z0-9_]*");
   public final schema:Schema;
   public final mixed:Bool;
   public final validation:AssemblyValidation;
@@ -41,10 +42,12 @@ class RecipeContract {
 
   /** Single-recipe accessors for existing callers. A mixed document must
       select its recipe by block kind or persistent member ID. */
-  public var recipe(get, never):ComponentType;
-  public var contract(get, never):ComponentContract;
-  function get_recipe():ComponentType return single().recipe;
-  function get_contract():ComponentContract return single().contract;
+  public var recipe:ComponentType {
+    get return single().recipe;
+  }
+  public var contract:ComponentContract {
+    get return single().contract;
+  }
 
   function single():RecipeFamily {
     if (mixed) throw new Exception("Select a recipe family for an assembly");
@@ -151,7 +154,7 @@ class RecipeContract {
   public static function compile(recipe:ComponentType, ?validation:AssemblyValidation):Result<RecipeContract, String>
     return build(["component" => recipe], false, validation);
 
-  /** Aliases are host-defined HXD identifiers. A document must pin each used
+  /** Aliases are host-defined HXON identifiers. A document must pin each used
       alias to its generator ID and version before any recipe runs. */
   public static function compileAssembly(recipes:Map<String, ComponentType>,
       ?validation:AssemblyValidation, ?parts:Map<String, String>):Result<RecipeContract, String>

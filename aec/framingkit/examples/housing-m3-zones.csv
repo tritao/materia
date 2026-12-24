@@ -1,0 +1,8 @@
+tag,name,x_min_mm,y_min_mm,z_min_mm,x_max_mm,y_max_mm,z_max_mm,runs
+M3-D1,Bath extract access box,3980,7530,2560,4220,8311,2800,ae19
+M3-D2,Laundry extract access box,6380,7600,2560,6620,8311,2800,ae20
+M3-D3,Cooker extract access box,89,3330,2560,1709,3570,2800,ae21
+M3-W1,Bath north service zone,3759,8161,230,5641,8311,1450,ae04 ae05 ae07 ae10 ae11
+M3-W2,Basin and shower west riser,3659,6505,230,3759,8311,2800,ae04 ae08 ae10 ae12
+M3-W3,Laundry rear service zone,5759,8150,230,7141,8311,1450,ae01 ae02 ae03 ae04 ae06 ae10
+M3-W4,Kitchen end riser,3089,3981,230,3249,4141,2800,ae08 ae12

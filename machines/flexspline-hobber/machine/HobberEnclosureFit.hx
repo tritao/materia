@@ -87,7 +87,7 @@ class HobberEnclosureFit {
       for (m in members) if (!external(m.id)) {
         var pose = state.worldPose(m.id);
         var box = (m.component is machinekit.structural.MineralCasting)
-          ? castingBox(cast(m.component, machinekit.structural.MineralCasting), pose)
+          ? castingBox(m.component, pose)
           : cache.box(m.component, pose);
         var r = rotor(m.id);
         if (r != null) {

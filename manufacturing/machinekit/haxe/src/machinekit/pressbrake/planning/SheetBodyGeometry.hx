@@ -6,13 +6,14 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.Wall;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Fixed material patches for rigid simulation bodies; geometry and mass come from the developed stock. */
 class SheetBodyGeometry {
@@ -60,7 +61,7 @@ class SheetBodyGeometry {
     solids = [];
     for (piece in profile.pieces()) solids.push(piece.placed(Location.translation(center.scale(-1))));
   }
-  public function pieces():Array<ConvexPrism> return solids.copy();
+  public function pieces():ReadonlyArray<ConvexPrism> return solids;
 
   /**
    * Neighboring tangent approximations of one continuous bend can overlap at their

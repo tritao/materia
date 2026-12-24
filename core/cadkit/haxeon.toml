@@ -9,6 +9,7 @@ haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
 kinematicskit = { workspace = true }
+materialkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
 
@@ -28,10 +29,10 @@ profile = "portable"
 sourceLabel = "core/include/cadkit.h"
 
 [[generate]]
-kind = "hxd-schema"
-input = "schemas/parametric.schema.hxd"
+kind = "hxon-schema"
+input = "schemas/parametric.schema.hxon"
 package = "cadkit.parametric"
-name = "DocumentHxdSchema"
+name = "DocumentHxonSchema"
 unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 
 [format]

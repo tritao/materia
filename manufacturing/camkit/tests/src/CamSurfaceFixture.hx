@@ -68,12 +68,10 @@ class CamSurfaceFixture {
     var ball = new Tool(5, 0.08, 0.006, CutterProfile.ball(0.006, 0.02));
     var program = new CamJob(0.05, 12000).projection(across, ball, 0.02).finish();
     var cutting = 0, lowest = Math.POSITIVE_INFINITY;
-    for (op in program.ops) switch op {
-      case Move(Cut, geometry, _, _, _):
-        cutting++;
-        lowest = Math.min(lowest, Math.min(GeometryTools.pointAt(geometry, 0).z,
-          GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z));
-      case _:
+    for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
+      cutting++;
+      lowest = Math.min(lowest, Math.min(GeometryTools.pointAt(geometry, 0).z,
+        GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z));
     }
     check(cutting > 0, "the surface pass cuts");
     near(lowest * 1000, 10, "the pass stays on the surface");

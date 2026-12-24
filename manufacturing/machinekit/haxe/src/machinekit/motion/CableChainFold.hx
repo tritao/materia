@@ -1,9 +1,9 @@
 package machinekit.motion;
 
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -11,7 +11,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -49,7 +48,7 @@ class CableChainFold extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast CableChainFold:Class<CableChainFold>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(CableChainFold) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setNumber("innerWidth", chain.innerWidth())
@@ -59,20 +58,17 @@ class CableChainFold extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var r = chain.bendRadius(), outer = r + chain.linkHeight(), w = chain.outerWidth();
-    // Cylinders across the chain with their seam (local +X of a cylinder) turned to -X, into the half cut away, so each
-    // curved face of the half ring stays one face.
-    function across(radius:Float, width:Float, name:String):Part
-      return Solids.named(Part.cylinder(radius, width).placed(Location.translation(new Vector(0, width / 2, 0))
-        .compose(Location.rotation(Axis.Y(), Math.PI))
-        .compose(Location.rotation(Axis.X(), Math.PI / 2))), name);
-    var ring = Solids.cut(across(outer, w, "links"), [across(r, w + 2, "inside")]);
-    // Only the half ring towards +X: the runs leave it at x = 0, the upper run's end and the lower's each named.
-    var span = 2 * outer + 2;
-    return Solids.cut(ring, [
-      Solids.named(Part.box(span, w + 2, outer + 1, Max, Center, Min), "upper-end"),
-      Solids.named(Part.box(span, w + 2, outer + 1, Max, Center, Max), "lower-end")
-    ]);
+    // The half ring towards +X, in the plane of the travel (x) and the bend (z): the runs leave it at x = 0.
+    var centre = new Vector(0, 0, 0), quarter = Math.PI / 2;
+    var ring = b.profile([
+      Named("links", Arc(centre, outer, -quarter, quarter, false)),
+      Named("upper-end", Straight(new Vector(0, outer, 0), new Vector(0, r, 0))),
+      Named("inside", Arc(centre, r, quarter, -quarter, true)),
+      Named("lower-end", Straight(new Vector(0, -r, 0), new Vector(0, -outer, 0)))
+    ],
+      new Plane(new Vector(0, w / 2, 0), Vector.X(), Vector.Y().scale(-1)));
+    return b.label(b.extrude(ring, w), "Fold");
   }
 }

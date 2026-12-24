@@ -52,7 +52,7 @@ class SceneCollisionPair {
  * Every other object is a movable box (CAD parts by their collision bounds), so laying two objects
  * into each other shows.
  */
-class SceneCollision {
+class SceneCollision implements std.Disposable {
   /** Objects laid flush (a box on a table) touch rather than collide: 0.1 mm while editing. */
   public static inline var EDITING_CONTACT:Float = 1e-4;
   /**
@@ -62,7 +62,7 @@ class SceneCollision {
   public static inline var SIMULATION_CONTACT:Float = 5e-3;
 
   /** How many times the world was built; a pose-only change must not add one. */
-  public var builds(default, null):Int = 0;
+  public private(set) var builds:Int = 0;
 
   final makeWorld:Void->CollisionWorld;
   var world:Null<CollisionWorld> = null;

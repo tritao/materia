@@ -44,8 +44,8 @@ class ScrewdrivingScene {
       frameId = prefix + fastening.threaded.member,
       clampedId = prefix + fastening.clamped.member;
     var members = [for (item in source.components()) if (item.id == fastening.screw.member) item.component];
-    if (members.length != 1 || !(members[0] is ScrewFastener)) throw '${fastening.name()}: driven component is missing';
-    var screw = cast(members[0], ScrewFastener);
+    final screw = members.length == 1 ? members[0] as? ScrewFastener : null;
+    if (screw == null) throw '${fastening.name()}: driven component is missing';
     var occurrences = [for (item in flat.occurrences) if (item.id == frameId) item];
     if (occurrences.length != 1) throw '${fastening.name()}: threaded occurrence "$frameId" is missing';
     var clampedOccurrences = [for (item in flat.occurrences) if (item.id == clampedId) item];

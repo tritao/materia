@@ -609,8 +609,12 @@ CompiledDevicePlan6 compile_once(
                     const double actual[]{c.c0,c.c1,c.c2,c.c3,c.c4,c.c5};
                     std::array<long double,3> derivatives{};
                     if(!motionkit::bound_polynomial_derivatives(actual,wire_degree,device_duration_seconds,derivatives) ||
-                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz)
+                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz) {
+                        // Like a jerk excess, this comes from fitting the phase to the tick grid: a source that itself
+                        // keeps the rate may still be refitted across a moved phase boundary.
+                        if(clock_refit)*clock_refit=true;
                         return reject(DeviceCompileFailure6::StepRate,"clock-grid C2 fit exceeds actuator step rate");
+                    }
                 }
             }
             wire.coefficients.push_back(c);
@@ -634,9 +638,8 @@ CompiledDevicePlan6 compile_once(
                 const auto joint = layout.empty() ? actuator : layout[actuator].joint;
                 const auto ratio = layout.empty() ? 1.0 : layout[actuator].ratio;
                 const auto offset = layout.empty() ? 0.0 : layout[actuator].offset;
-                const auto device_tau = static_cast<float>(device_elapsed_seconds);
-                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree, device_tau,
-                    layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
+                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree,
+                    device_elapsed_seconds, layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
                 const auto exact = evaluate_f64(reference.coefficients[joint], reference.degree, reference_tau);
                 const auto error = std::abs(actual / ratio + offset - exact);
                 result.worst_position_error = std::max(result.worst_position_error, error);
@@ -800,12 +803,12 @@ DeviceMergeWindow6 device_merge_window6(const DeviceLink6 &link) {
     return {static_cast<std::uint64_t>(below), 2 * static_cast<std::uint64_t>(below)};
 }
 
-double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, float tau,
+double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, double tau,
                      double steps_per_unit) {
     const float coefficients[] = {c.c0, c.c1, c.c2, c.c3, c.c4, c.c5};
-    float q = coefficients[degree];
-    for (int k = degree - 1; k >= 0; --k) q = q * tau + coefficients[k];
-    return static_cast<double>(c.base_steps) / steps_per_unit + static_cast<double>(q);
+    double q = coefficients[degree];
+    for (int k = degree - 1; k >= 0; --k) q = q * tau + static_cast<double>(coefficients[k]);
+    return static_cast<double>(c.base_steps) / steps_per_unit + q;
 }
 
 } // namespace robotkit

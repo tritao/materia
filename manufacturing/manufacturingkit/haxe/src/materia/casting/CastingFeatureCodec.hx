@@ -7,6 +7,7 @@ import materia.casting.CastingFeature.CastingDimensions;
 import materia.casting.CastingFeature.CastingFeatureKinds;
 import materia.casting.CastingFeature.CastingOpening;
 import materia.project.CanonicalJson;
+import materia.project.Patterns;
 import std.json.JsonValue;
 
 /** Strict source schema; no old box-list encoding is accepted. */
@@ -63,7 +64,7 @@ class CastingFeatureCodec {
         var o = CastingRecordCodec.requireObject(oValue, "casting feature opening");
         CastingRecordCodec.jsonFields(o, ["kind", "target"]);
         openings.push({
-          kind: (cast CastingRecordCodec.jsonString(o, "kind"): CastingOpeningKind),
+          kind: CastingFeature.CastingOpeningKinds.read(CastingRecordCodec.jsonString(o, "kind")),
           target: CastingRecordCodec.jsonString(o, "target")
         });
       }
@@ -71,12 +72,12 @@ class CastingFeatureCodec {
       for (value in CastingRecordCodec.jsonArray(row, "adjustable")) {
         var text = value.asText();
         if (text == null) throw "Invalid adjustable dimension";
-        adjustable.push((cast text:CastingDimension));
+        adjustable.push(CastingDimensions.read(text));
       }
       var solid = CastingRecordCodec.jsonField(g, "solid");
       copy.push({
         id: CastingRecordCodec.jsonString(row, "id"),
-        kind: (cast CastingRecordCodec.jsonString(row, "kind"): CastingFeatureKind),
+        kind: CastingFeatureKinds.read(CastingRecordCodec.jsonString(row, "kind")),
         geometry: {
           solid: CastingFeature.CastingGeometrySolids.snapshot(solid == null ? JsonValue.Null : solid),
           pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "pose"))
@@ -100,7 +101,6 @@ class CastingFeatureCodec {
       identifier(f.id);
       if (ids.exists(f.id)) throw "Duplicate casting feature: " + f.id;
       ids.set(f.id, true);
-      if (CastingFeatureKinds.values().indexOf(f.kind) < 0) throw "Unknown casting feature kind: " + f.id;
       var g = f.geometry;
       switch g.solid {
         case Cut(solid):
@@ -135,7 +135,6 @@ class CastingFeatureCodec {
       if (f.openings == null || f.adjustable == null) throw "Missing casting feature declarations: " + f.id;
       var openings = new Map<String, Bool>();
       for (o in f.openings) {
-        if (o.kind != BodyFace && o.kind != Feature) throw "Unknown casting opening kind: " + f.id;
         identifier(o.target);
         var key = o.kind + ":" + o.target;
         if (openings.exists(key)) throw "Duplicate casting opening: " + f.id;
@@ -143,8 +142,7 @@ class CastingFeatureCodec {
       }
       var dimensions = new Map<String, Bool>();
       for (d in f.adjustable) {
-        if (CastingDimensions.tokens().indexOf(d) < 0
-          || dimensions.exists(d)) throw "Invalid adjustable dimension: " + f.id;
+        if (dimensions.exists(d)) throw "Invalid adjustable dimension: " + f.id;
         dimensions.set(d, true);
       }
     }
@@ -167,7 +165,7 @@ class CastingFeatureCodec {
 
   public static function identifier(id:String):Void {
     if (id == null
-      || !std.regex.Regex.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").unwrap().isMatch(id)
+      || !Patterns.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").isMatch(id)
       || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
   }
 }

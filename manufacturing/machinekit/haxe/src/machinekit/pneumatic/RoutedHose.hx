@@ -204,7 +204,7 @@ class RoutedHose extends MachineComponent {
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.routed-hose", [
-      ComponentRecipeSupport.choice("stock", [CUSTOM].concat(catalog().designations()), CUSTOM),
+      ComponentRecipeSupport.choice("stock", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
       ComponentRecipeSupport.text("designation", "HOSE"),
       ComponentRecipeSupport.text("route", ComponentRecipeSupport.defaultRoute()),
       ComponentRecipeSupport.length("outerDiameterMm", 4),
@@ -244,8 +244,7 @@ class RoutedHose extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast RoutedHose:Class<RoutedHose>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(RoutedHose) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setToken("stock",

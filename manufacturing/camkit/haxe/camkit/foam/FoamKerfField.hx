@@ -6,14 +6,14 @@ import toolpathkit.foam.WireKerf;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 
-typedef FoamKerfSample = {
-  final kerfA:Float;
-  final kerfB:Float;
-  final normalSpeedA:Float;
-  final normalSpeedB:Float;
-  final tilt:Float;
-  final centerA:Vec3;
-  final centerB:Vec3;
+struct FoamKerfSample {
+  public final kerfA:Float;
+  public final kerfB:Float;
+  public final normalSpeedA:Float;
+  public final normalSpeedB:Float;
+  public final tilt:Float;
+  public final centerA:Vec3;
+  public final centerB:Vec3;
 }
 
 /** Local station-face compensation targets from the shared material law.
@@ -69,14 +69,12 @@ class FoamKerfField {
       return new Vec3(point.x + sign * kerf * rate.y / (2 * length), point.y - sign * kerf * rate.x / (2 * length),
         point.z);
     }
-    return {
-      kerfA: a,
+    return new FoamKerfSample(kerfA: a,
       kerfB: b,
       normalSpeedA: left.normalSpeed,
       normalSpeedB: right.normalSpeed,
       tilt: left.tilt,
       centerA: center(points.a, rates.a, a),
-      centerB: center(points.b, rates.b, b)
-    };
+      centerB: center(points.b, rates.b, b));
   }
 }

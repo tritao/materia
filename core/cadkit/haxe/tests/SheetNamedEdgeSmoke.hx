@@ -4,6 +4,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
@@ -50,10 +51,12 @@ class SheetNamedEdgeSmoke {
     // By name: up along e0, down along e2 with end gaps, then a return flange on the first flange's tip.
     var b = new DocumentBuilder();
     var base = b.sheetBase(b.polygonSketch(outline()), SheetDemoParts.materialA(), b.length("thickness", 2));
-    var up = b.sheetFlange(base, [{wall: 1, identity: "sketch:e0"}], b.length("up", 10),
+    var up = b.sheetFlange(base, [new SheetSelectedEdge(wall: 1, identity: "sketch:e0")], b.length("up", 10),
       b.angle("upAngle", Math.PI / 2), b.length("r", 2));
-    var down = b.sheetFlange(up, [{wall: 1, identity: "sketch:e2"}], 20, -Math.PI / 2, 2, Leg, BendOutside, 0, 30, 40);
-    var tip = b.sheetFlange(down, [{wall: up.wallIds()[0], identity: "flange:tip"}], 5, Math.PI / 2, 2);
+    var down = b.sheetFlange(up, [new SheetSelectedEdge(wall: 1, identity: "sketch:e2")], 20, -Math.PI / 2, 2, Leg,
+      BendOutside, 0, 30, 40);
+    var tip = b.sheetFlange(down, [new SheetSelectedEdge(wall: up.wallIds()[0], identity: "flange:tip")], 5,
+      Math.PI / 2, 2);
     b.output(tip);
     var named = b.finish();
     var shape = SheetMetalSmoke.shapeOf(tip);
@@ -65,9 +68,11 @@ class SheetNamedEdgeSmoke {
     var pickedBase = p.sheetBase(p.polygonSketch(outline()), SheetDemoParts.materialA(), p.length("thickness", 2));
     SheetMetalSmoke.docOf(pickedBase).recompute();
     var picked = p.sheetEdgeFlange(pickedBase, [pick(pickedBase, 1, "sketch:e0")], 10, Math.PI / 2, 2);
-    var pickedDown = p.sheetFlange(picked, [{wall: 1, identity: "sketch:e2"}], 20, -Math.PI / 2, 2, Leg, BendOutside, 0,
+    var pickedDown = p.sheetFlange(picked, [new SheetSelectedEdge(wall: 1, identity: "sketch:e2")], 20, -Math.PI / 2, 2,
+      Leg, BendOutside, 0,
       30, 40);
-    var pickedTip = p.sheetFlange(pickedDown, [{wall: picked.wallIds()[0], identity: "flange:tip"}], 5, Math.PI / 2, 2);
+    var pickedTip = p.sheetFlange(pickedDown,
+      [new SheetSelectedEdge(wall: picked.wallIds()[0], identity: "flange:tip")], 5, Math.PI / 2, 2);
     p.output(pickedTip);
     var byFace = p.finish();
     near(SheetMetalSmoke.shapeOf(pickedTip).volume(), shape.volume(), "named and picked edges make the same sheet");
@@ -79,7 +84,7 @@ class SheetNamedEdgeSmoke {
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     var again =
-      (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(restored.featureById(tip.id.toInt()));
+      restored.featureById(tip.id.toInt()) as? SheetEdgeFlangeFeature;
     if (again == null) throw "missing restored flange";
     check(again.edges()[0].identity == "flange:tip", "restored flange keeps its named edge");
     restored.parameter("up").set(15);
@@ -90,7 +95,8 @@ class SheetNamedEdgeSmoke {
 
     var missing = new DocumentBuilder();
     var missingBase = missing.sheetBase(missing.polygonSketch(outline()), SheetDemoParts.materialA());
-    missing.output(missing.sheetFlange(missingBase, [{wall: 1, identity: "sketch:e9"}], 10, Math.PI / 2, 2));
+    missing.output(missing.sheetFlange(missingBase, [new SheetSelectedEdge(wall: 1, identity: "sketch:e9")], 10,
+      Math.PI / 2, 2));
     var failed = false;
     try missing.finish().close() catch (_:Exception) failed = true;
     check(failed, "a name the wall does not have is an error");

@@ -8,16 +8,16 @@ import std.json.Json;
 class Authoring {
   public static function template(name:String):Result<Plan, String> {
     return switch name {
-      case "Empty": Plan.load(Embed.text("../examples/empty.hxd"));
-      case "Apartment": Plan.load(Embed.text("../examples/apartment.hxd"));
-      case "House": Plan.load(Embed.text("../examples/house.hxd"));
+      case "Empty": Plan.load(Embed.text("../examples/empty.hxon"));
+      case "Apartment": Plan.load(Embed.text("../examples/apartment.hxon"));
+      case "House": Plan.load(Embed.text("../examples/house.hxon"));
       default: Err("Unknown building template");
     };
   }
 
   static function quote(s:String):String return Json.print(Text(s));
 
-  // Reserve IDs for the whole batch before HXD binds any of its new blocks.
+  // Reserve IDs for the whole batch before HXON binds any of its new blocks.
   internal static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
 
   internal static function reserve(document:std.document.Document):Void->String {
@@ -102,6 +102,8 @@ class Authoring {
 
   public static function isOpeningDetail(name:String):Bool
     return [
+      "bracketPitch",
+      "installationGap",
       "steelReinforced",
       "shadeProjection",
       "panelThickness",
@@ -179,6 +181,7 @@ class Authoring {
       "soffit",
       "soffitThickness",
       "soffitMaterial",
+      "rimInset",
       "gutter",
       "scupperEdge",
       "gutterWidth",
@@ -187,6 +190,7 @@ class Authoring {
       "downpipe",
       "downpipeSize",
       "downpipeInset",
+      "downpipeGap",
       "downpipeMaterial"
     ].contains(name);
 
@@ -262,7 +266,7 @@ class Authoring {
       "stripEmbedment"].contains(name);
 
   public static function isRaftOption(name:String):Bool
-    return ["raftThickness", "raftProjection", "raftEdgeWidth", "raftEdgeDrop"].contains(name);
+    return ["raftThickness", "raftProjection", "raftEdgeWidth", "raftEdgeDrop", "raftExposure"].contains(name);
 
   public static function isPadOption(name:String):Bool
     return ["pad", "padWidth", "padDepth", "padThickness", "pedestalHeight"].contains(name);
@@ -522,7 +526,7 @@ class Authoring {
     final value = hinge ? (door.hinge == "start" ? "end" : "start") : (door.swing == "in" ? "out" : "in");
     final field = block.field(name);
     if (field != null) return plan.edited(try plan.binding.edit([{field: field, value: Text(value)}]));
-    // An omitted default has no editable field. Insert after the last value using HXD byte offsets.
+    // An omitted default has no editable field. Insert after the last value using HXON byte offsets.
     final at = block.fields[block.fields.length - 1].end;
     final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
     return Plan.load(bytes.getString(0, at) + ' $name = "$value"' + bytes.getString(at, bytes.length - at));
@@ -717,13 +721,19 @@ class Authoring {
       return id;
     }
     function copyOpenings(doors:Array<archkit.BuildingInput.DoorInput>,
-        windows:Array<archkit.BuildingInput.WindowInput>):String {
+        windows:Array<archkit.BuildingInput.WindowInput>):Result<String, String> {
       var copy = "";
-      for (d in doors) copy +=
-        '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm ${OpeningTypes.copyProperties(plan,d.header.id ?? "")} hinge = "${d.hinge}" swing = "${d.swing}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
-      for (o in windows) copy +=
-        '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm ${OpeningTypes.copyProperties(plan,o.header.id ?? "")} hinge = "${o.hinge}" openingMode = "${o.openingMode}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
-      return copy;
+      for (d in doors) {
+        final properties = try OpeningTypes.copyProperties(plan, d.header.id ?? "");
+        copy +=
+          '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm $properties hinge = "${d.hinge}" swing = "${d.swing}" bracketPitch = ${d.bracketPitch.amount}mm installationGap = ${d.installationGap.amount}mm fitted = "${d.fitted}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
+      }
+      for (o in windows) {
+        final properties = try OpeningTypes.copyProperties(plan, o.header.id ?? "");
+        copy +=
+          '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm $properties hinge = "${o.hinge}" openingMode = "${o.openingMode}" bracketPitch = ${o.bracketPitch.amount}mm installationGap = ${o.installationGap.amount}mm fitted = "${o.fitted}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
+      }
+      return Ok(copy);
     }
     if (duplicate) for (room in spec.polygonRoom) for (c in room.corner) _ = copiedId(try Plan.identity(c.header));
     function spanText(value:String):String {
@@ -737,15 +747,20 @@ class Authoring {
     if (duplicate) for (room in spec.polygonRoom) {
       text +=
         '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm${finishText(room.floorFinish,room.ceilingAssembly,room.ceilingHeight.amount,room.skirtingAssembly,room.skirtingHeight.amount)}';
-      for (c in room.corner) text +=
-        '\n    corner ${quote(c.header.labels[0])} #${ids.get(c.header.id ?? "")} { x = ${c.x.amount}mm y = ${c.y.amount}mm${c.lengthLock.amount == 0 ? "" : " lengthLock = "+c.lengthLock.amount+"mm"}${c.angleLock == 0 ? "" : " angleLock = "+c.angleLock}${c.bearing == "auto" ? "" : ' bearing = "${c.bearing}"'}${spanText(c.bearingSpans)}${copyOpenings(c.door,c.window)} }';
+      for (c in room.corner) {
+        final openings = try copyOpenings(c.door, c.window);
+        text +=
+          '\n    corner ${quote(c.header.labels[0])} #${ids.get(c.header.id ?? "")} { x = ${c.x.amount}mm y = ${c.y.amount}mm${c.lengthLock.amount == 0 ? "" : " lengthLock = "+c.lengthLock.amount+"mm"}${c.angleLock == 0 ? "" : " angleLock = "+c.angleLock}${c.bearing == "auto" ? "" : ' bearing = "${c.bearing}"'}${spanText(c.bearingSpans)}$openings }';
+      }
       text += "\n  }";
     }
     if (duplicate) for (p in spec.partition) {
-      final wall = wallText(copiedId(p.header.id ?? ""), p.header.labels[0], try Plan.mm(p.startX, key),
+      final wallId = copiedId(p.header.id ?? "");
+      final openings = try copyOpenings(p.door, p.window);
+      final wall = wallText(wallId, p.header.labels[0], try Plan.mm(p.startX, key),
         try Plan.mm(p.startY, key),
         try Plan.mm(p.endX, key), try Plan.mm(p.endY, key),
-        p.assembly) + (p.bearing == "auto" ? "" : ' bearing = "${p.bearing}"') + copyOpenings(p.door, p.window) + "\n}";
+        p.assembly) + (p.bearing == "auto" ? "" : ' bearing = "${p.bearing}"') + openings + "\n}";
       text += "\n  " + wall.replace("\n", "\n  ");
     }
     final changes:Array<StructureEdit> = [];
@@ -757,9 +772,10 @@ class Authoring {
       if (w.bearing != "auto") copy += ' bearing = "${w.bearing}"';
       if (w.open) copy += " open = true";
       if (w.assembly != "") copy += ' assembly = "${w.assembly}"';
-      copy += copyOpenings(w.door, w.window);
+      copy += try copyOpenings(w.door, w.window);
       for (d in w.deck) copy += '\n  deck ${quote(d.header.labels[0])} #${fresh()} { kind = ${quote(d.kind)}'
         + ' along = ${d.along.amount}mm width = ${d.width.amount}mm depth = ${d.depth.amount}mm'
+        + ' wallGap = ${d.wallGap.amount}mm outwardFall = ${d.outwardFall.amount}mm jointWidth = ${d.jointWidth.amount}mm'
         + ' thickness = ${d.thickness.amount}mm drop = ${d.drop.amount}mm surface = ${quote(d.surface)}'
         + ' guard = ${quote(d.guard)} guardHeight = ${d.guardHeight.amount}mm guardThickness = ${d.guardThickness.amount}mm postSpacing = ${d.postSpacing.amount}mm }';
       changes.push(Insert(root, copy + "\n}"));

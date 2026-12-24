@@ -110,7 +110,7 @@ class PatternInspector {
       };
       final driven = draft.locked.get(key);
       if (driven != null) {
-        message(prefix + key, '$title: $driven · Driven by HXD');
+        message(prefix + key, '$title: $driven · Driven by HXON');
         continue;
       }
       message(prefix + key + "-title", title);
@@ -150,7 +150,7 @@ class PatternInspector {
     }, current())));
 
     final suppressed = spec.suppressed;
-    if (suppressed == null) message(prefix + "suppressed", "Suppressed slots are driven by HXD");
+    if (suppressed == null) message(prefix + "suppressed", "Suppressed slots are driven by HXON");
     else {
       final countText = spec.fields.get("count") ?? draft.locked.get("count") ?? "";
       final count = Math.trunc(Math.min(OccurrencePattern.MAX_COUNT, Float.parse(countText).unwrapOr(0.0)));

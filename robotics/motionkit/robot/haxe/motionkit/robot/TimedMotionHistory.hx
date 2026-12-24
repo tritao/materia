@@ -75,10 +75,7 @@ class TimedMotionHistory implements std.Disposable {
   function live():Void {
     if (disposed) throw "Retained joint/filter history has been disposed";
   }
-  static function copySettings(value:MotionFilterSettings):MotionFilterSettings return {
-    pressureAdvance: value.pressureAdvance,
-    pressureAdvanceWindow: value.pressureAdvanceWindow,
-    shapingDelay: value.shapingDelay,
+  static function copySettings(value:MotionFilterSettings):MotionFilterSettings return value with {
     shaping: value.shaping == null ? null : [for (impulse in value.shaping) new ShaperImpulses(impulse.delays,
       impulse.amplitudes)]
   };

@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Check actual material through every sampled stroke pose against all installed tooling and machine volumes. */
 class PressStrokeCollision {
@@ -45,20 +45,16 @@ class PressStrokeCollision {
             overlap = material.overlap(sheet, pose, body, toolBodies[i]);
           }
           if (overlap == true) return Collision(body.owner, tool.owner, sample, angle);
-          if (overlap == null) switch unresolved {
-            case Clear:
-              unresolved = Unresolved(body.owner, tool.owner, sample, angle);
-            case _:
+          if (overlap == null) if (unresolved.match(Clear)) {
+            unresolved = Unresolved(body.owner, tool.owner, sample, angle);
           }
         }
         for (obstacle in machine) {
           if (PressCollisionBody.apart(body.materialBounds(), obstacle.materialBounds())) continue;
           var overlap = material.overlap(sheet, pose, body, obstacle);
           if (overlap == true) return Collision(body.owner, obstacle.owner, sample, angle);
-          if (overlap == null) switch unresolved {
-            case Clear:
-              unresolved = Unresolved(body.owner, obstacle.owner, sample, angle);
-            case _:
+          if (overlap == null) if (unresolved.match(Clear)) {
+            unresolved = Unresolved(body.owner, obstacle.owner, sample, angle);
           }
         }
       }

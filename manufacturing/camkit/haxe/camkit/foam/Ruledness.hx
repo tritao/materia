@@ -132,7 +132,7 @@ class Ruledness {
         }
       }
       measured = Math.max(measured, best);
-      return {distance: best, segment: segment};
+      return new NearestBoundary(distance: best, segment:);
     }
     function interval(a:Vec3, b:Vec3, da:NearestBoundary, db:NearestBoundary, depth:Int):Float {
       var lower = Math.max(da.distance, db.distance);
@@ -157,13 +157,13 @@ class Ruledness {
     return new Vec3(a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction, a.z + (b.z - a.z) * fraction);
 }
 
-private typedef NearestBoundary = {
-  var distance:Float;
-  var segment:Int;
+private struct NearestBoundary {
+  public final distance:Float;
+  public final segment:Int;
 }
 
 private class RulednessBudget {
-  public var used(default, null):Int = 0;
+  public private(set) var used:Int = 0;
   final limit:Int;
 
   public function new(limit:Int) this.limit = limit;

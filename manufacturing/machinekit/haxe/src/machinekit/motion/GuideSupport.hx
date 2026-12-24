@@ -2,23 +2,23 @@ package machinekit.motion;
 
 /** A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.
  * Local X spans the rails, Z follows travel, and Y is normal to the mounting plane. */
-typedef GuideSupportWrench = {
-  var fx:Float;
-  var fy:Float;
-  var fz:Float;
-  var mx:Float;
-  var my:Float;
-  var mz:Float;
+struct GuideSupportWrench {
+  public final fx:Float;
+  public final fy:Float;
+  public final fz:Float;
+  public final mx:Float;
+  public final my:Float;
+  public final mz:Float;
 }
 
 /** Load transmitted to one block, in the support's local frame. Positions are metres. */
-typedef GuideBlockLoad = {
-  var x:Float;
-  var z:Float;
-  var fx:Float;
-  var fy:Float;
-  var fz:Float;
-  var magnitude:Float;
+struct GuideBlockLoad {
+  public final x:Float;
+  public final z:Float;
+  public final fx:Float;
+  public final fy:Float;
+  public final fz:Float;
+  public final magnitude:Float;
 }
 
 /** Reference load sharing for four equal-stiffness blocks on a rigid carriage.
@@ -56,7 +56,8 @@ class GuideSupport {
       var fx = wrench.fx / 4 + my * z / along2;
       var fy = wrench.fy / 4 + wrench.mz * x / across2 - mx * z / along2;
       var fz = 0.0;
-      result.push({x: x, z: z, fx: fx, fy: fy, fz: fz, magnitude: Math.sqrt(fx * fx + fy * fy + fz * fz)});
+      result.push(new GuideBlockLoad(x:, z:, fx:, fy:, fz:,
+        magnitude: Math.sqrt(fx * fx + fy * fy + fz * fz)));
     }
     return result;
   }

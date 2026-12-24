@@ -10,13 +10,14 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.TopologyReferenceUpdate;
+import materia.project.Patterns;
 
 /** Recompute execution, staging/commit/rollback, hooks, dependency graph, and feature naming helpers for `Document`. */
 class DocumentRecompute {
   @:borrowed public static function featureByTag(doc:Document, tag:String):Null<Feature> {
     var named = doc.featuresByName.get(tag);
     if (named != null) return named;
-    if (!std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag)) return null;
+    if (!Patterns.compile("^f[0-9]+$").isMatch(tag)) return null;
     var id = (switch Int.parse(tag.substr(1).trim()) {
       case Ok(v): v;
       case Err(_): null;

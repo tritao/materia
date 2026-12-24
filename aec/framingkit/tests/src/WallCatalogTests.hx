@@ -10,7 +10,7 @@ function closeTo(a:Float, b:Float):Void {
 }
 
 @:test function catalogPreservesCavityAndOpeningDimensions():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-catalog.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap().building);
   Expect.equal(SteelAssembly.names().length, 7);
   final widths = [186.7, 114.5, 114.7, 115.0, 140.0];
   for (i in 0...5) {
@@ -55,7 +55,7 @@ function closeTo(a:Float, b:Float):Void {
 }
 
 @:test function gableCutsAtRidgeAndPreservesNetFaceArea():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/gable-wool.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/gable-wool.hxon")).unwrap().building);
   final run = frame.walls[0];
   final head = SteelRoofHead.resolve(frame.building, run.wall, run.storey) ?? throw new Exception("Missing roof head");
   final span = run.wall.span(), ridge = head.ridge ?? throw new Exception("Missing ridge");
@@ -75,7 +75,7 @@ function closeTo(a:Float, b:Float):Void {
 }
 
 @:test function cavityCutsFollowBlocking():Void {
-  final source = Embed.text("../../examples/wall-blocking.hxd")
+  final source = Embed.text("../../examples/wall-blocking.hxon")
     .replace('wallContribution = "lgs-90"', 'steelAssembly = "InteriorGypsumBothSidesWithRockWool80"')
     .replace('layer "Steel core" #e11 { thickness = 90mm }', '')
     .replace('steelBrace = "rising"', '');

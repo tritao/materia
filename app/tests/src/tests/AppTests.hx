@@ -68,7 +68,7 @@ class AppTests {
         name: "BimEditorProjectionTests",
         run: () -> checkExit("BimEditorProjectionTests", BimEditorProjectionTests.main)
       },
-      {name: "HxdDocumentSessionTests", run: app.HxdDocumentSessionTests.run},
+      {name: "HxonDocumentSessionTests", run: app.HxonDocumentSessionTests.run},
       {
         name: "MachineKitRecipeProjectTests",
         run: () -> checkExit("MachineKitRecipeProjectTests", MachineKitRecipeProjectTests.main)
@@ -114,6 +114,7 @@ class AppTests {
       {name: "PendantStepLinkTests", run: PendantStepLinkTests.run},
       {name: "PresentationRuntimeTests", run: PresentationRuntimeTests.runSuite},
       {name: "ProgramErrorMessageTests", run: ProgramErrorMessageTests.main},
+      {name: "SheetPanelsTests", run: () -> checkExit("SheetPanelsTests", SheetPanelsTests.main)},
       {name: "ProjectVariantsTests", run: () -> checkExit("ProjectVariantsTests", ProjectVariantsTests.main)},
       {
         name: "SupplierHardwareEditorTests",
@@ -136,6 +137,29 @@ class AppTests {
       {name: "SceneTreeReferenceTests", run: () -> checkExit("SceneTreeReferenceTests", SceneTreeReferenceTests.main)},
       {name: "SelectionReferenceTests", run: () -> checkExit("SelectionReferenceTests", SelectionReferenceTests.main)},
       {name: "SheetMachiningTests", run: SheetMachiningTests.main},
+      {
+        name: "WireCutConfigurationTests",
+        run: () -> TestPaths.fromRepository(() -> app.WireCutConfigurationTests.run(std.fs.Files.workingDirectory()
+          .toString()))
+      },
+      {
+        name: "WireVisualsTests",
+        run: () -> TestPaths.fromRepository(() -> app.WireVisualsTests.run(std.fs.Files.workingDirectory().toString()))
+      },
+      {
+        name: "WireCuttingStockTests",
+        run: () -> TestPaths.fromRepository(() -> app.WireCuttingStockTests.runDefault())
+      },
+      {
+        name: "WireCamJobTests",
+        run: () -> TestPaths.fromRepository(() -> app.WireCamJobTests.run(std.fs.Files.workingDirectory().toString()))
+      },
+      {
+        name: "WireCutPlayerTests",
+        run: () -> TestPaths.fromRepository(() -> app.WireCutPlayerTests
+          .run(std.fs.Files.workingDirectory().toString())),
+        weight: 2.0
+      },
       {
         name: "ViewportAnnotationsTests",
         run: () -> checkExit("ViewportAnnotationsTests", ViewportAnnotationsTests.main)

@@ -6,7 +6,9 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.process.BendProcessResult;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */
 class Sheet {
@@ -34,14 +36,14 @@ class Sheet {
     for (rip in ripData) result.ripData.push(rip);
     return result;
   }
-  public function walls():Array<Wall> {
-    return wallData.copy();
+  public function walls():ReadonlyArray<Wall> {
+    return wallData;
   }
-  public function bends():Array<Bend> {
-    return bendData.copy();
+  public function bends():ReadonlyArray<Bend> {
+    return bendData;
   }
-  public function rips():Array<Rip> {
-    return ripData.copy();
+  public function rips():ReadonlyArray<Rip> {
+    return ripData;
   }
   /** The graph never allocates: every identity comes from the authoring `SheetIdentityLedger`. */
   public function addWall(id:Int, outline:WallOutline):Wall {

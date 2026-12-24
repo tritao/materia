@@ -57,7 +57,7 @@ class CableChainVisuals {
   final simulation:robotkit.simulation.Simulation;
   final scale:Float;
   final displays:Array<ChainDisplay> = [];
-  public var updates(default, null) = 0;
+  public private(set) var updates = 0;
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot,
       simulation:robotkit.simulation.Simulation,

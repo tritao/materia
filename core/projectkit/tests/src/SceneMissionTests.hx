@@ -24,7 +24,6 @@ import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactSuction.SuctionModels;
-import materia.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 
 /** Missions of robots and mobile bases, and the controllers that run them. */

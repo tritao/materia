@@ -9,10 +9,12 @@ class MobileWeldStationChecks {
     var stations = 0;
     for (step in steps) {
       if (step.kind == "goTo") stations++;
-      var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
-      if (step.kind == "weld") for (segment in weld.path) {
-        if (names.exists(segment.seam)) throw 'Mobile mission duplicates seam ${segment.seam}';
-        names.set(segment.seam, true);
+      if (step.kind == "weld") {
+        var weld = step.weld ?? throw new Exception("Missing weld");
+        for (segment in weld.path) {
+          if (names.exists(segment.seam)) throw 'Mobile mission duplicates seam ${segment.seam}';
+          names.set(segment.seam, true);
+        }
       }
     }
     var expected = cell.weldment().findIn(cell, cell.solvedPoses()).require();

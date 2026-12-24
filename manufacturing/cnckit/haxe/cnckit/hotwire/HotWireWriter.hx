@@ -29,7 +29,17 @@ class HotWireWriter {
       settings.needsMotionFlush() ? "G21 G90 G93 G54" : "G21 G90 G61 G93 G54",
       "M5"
     ];
-    var current = initial.copy(), segments = 0, ended = false;
+    var current = initial.copy(), segments = 0, ended = false, blending = "G61";
+    // A tolerance permits rounding and does not demand it: a controller that cannot keep to it stops at the corner.
+    function pathControl(tolerance:Float):Void {
+      if (!Math.isFinite(tolerance) || tolerance < 0) throw "Hot-wire corner tolerance must be finite and nonnegative";
+      if (settings.needsMotionFlush()) return;
+      var cv = settings.cvTolerance, mode = "G61";
+      if (tolerance > 0 && settings.flavour == LinuxCnc) mode = 'G64 P${decimal(tolerance * 1000)}';
+      else if (cv != null && cv <= tolerance) mode = "G64";
+      if (mode != blending) lines.push(mode);
+      blending = mode;
+    }
     for (setup in program.setups) {
       var wire = setup.wireFrame;
       if (wire == null || Math.abs(wire.direction.x) > 1e-10 || Math.abs(wire.direction.z) > 1e-10)
@@ -58,7 +68,7 @@ class HotWireWriter {
       if (ended) throw "Hot-wire export has operations after program end";
       frame.advance(op);
       switch op {
-        case Move(kind, geometry, speed, _, _), MachineMove(kind, geometry, speed, _, _):
+        case Move(kind, geometry, speed, tolerance, _), MachineMove(kind, geometry, speed, tolerance, _):
           var machine = switch op {
             case MachineMove(_, _, _, _, _):
               true;
@@ -104,6 +114,7 @@ class HotWireWriter {
             case _:
               if (rapidSpeed == null) throw "Marlin rapid export needs explicit guide speed";
           }
+          pathControl(rapid ? 0 : tolerance);
           var previous = current.copy();
           for (i in 1...pieces + 1) {
             var distance = i == pieces ? length : length * (i / pieces);

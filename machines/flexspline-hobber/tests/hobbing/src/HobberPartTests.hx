@@ -110,8 +110,8 @@ class HobberPartTests {
       20 / (200000 * Math.PI * 12 * 12 / 4) + 20 / (200000 * Math.PI * 13 * 13 / 4),
       1e-15,
       "axial load crosses the actual machined journal/race boundary");
-    near((cast BallScrew.ballRecipeType().create(new ComponentValues().setNumber("length",
-      200)):BallScrew).inputJournalLength,
+    near(cast(BallScrew.ballRecipeType().create(new ComponentValues().setNumber("length",
+      200)), BallScrew).inputJournalLength,
       50,
       0,
       "old screw values retain the 50 mm journal");
@@ -219,12 +219,13 @@ class HobberPartTests {
     var edited = new RotaryTable(faster);
     check(edited.definition().joints.filter(j -> j.id == "C")[0].limits.effort == 42,
       "edited motor changes derived C limit");
+    final spindleServo = cast(spindle.motor, machinekit.motion.LeadshineServo);
     check(spindle.motor.rating.designation == HobSpindle.MOTOR && spindle.motor.ratingsBasis == Catalog
-      && (cast spindle.motor:machinekit.motion.LeadshineServo).assumedWinding,
+      && spindleServo.assumedWinding,
       "spindle is driven by the catalogue ELM2H-1000LA80F with an assumed winding");
     near(spindle.motor.rating.ratedTorque * spindle.motor.rating.ratedSpeed, 1000, 2, "spindle servo is 1 kW");
-    check((cast spindle.motor:machinekit.motion.LeadshineServo).clearanceBoxes().length == 3
-      && (cast spindle.motor:machinekit.motion.LeadshineServo).clearanceBoxes().filter(b -> b.name != "body"
+    check(spindleServo.clearanceBoxes().length == 3
+      && spindleServo.clearanceBoxes().filter(b -> b.name != "body"
       && b.y1 == 55).length == 2,
       "spindle servo clearance has its body and both connectors, reaching LH 55 from the axis");
     near(spindle.maxSpeed(), 4000 * 2 * Math.PI / 60, 1e-9,

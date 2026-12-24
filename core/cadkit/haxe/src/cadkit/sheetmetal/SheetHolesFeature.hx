@@ -7,7 +7,9 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.features.HolesFeature;
 import materia.assembly.AssemblyFrames;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /**
  * Holes described by `HoleSpec`, cut in the developed blank so the flat pattern carries them. Each hole is found on the walls
@@ -19,7 +21,7 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:SheetFeature;
   public final holes:Array<HoleSpec>;
 
-  public function new(source:SheetFeature, holes:Array<HoleSpec>) {
+  public function new(source:SheetFeature, holes:ReadonlyArray<HoleSpec>) {
     super(source.identityLedger());
     if (holes.length == 0) throw new SheetDiagnosis("sheet.no-holes", "A sheet holes feature needs at least one hole");
     for (hole in holes) HolesFeature.validate(hole);
@@ -32,7 +34,7 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);

@@ -6,6 +6,8 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.component.Solids;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 typedef SectionBounds = {
   var minX:Float;
@@ -94,11 +96,11 @@ class FrameAssembly {
 
   public function new() {}
 
-  /** The frame's nodes by name (a copy). */
-  public function pointList():Map<String, Vector> return [for (name => point in points) name => point];
+  /** The frame's nodes by name. */
+  public function pointList():ReadonlyMap<String, Vector> return points;
 
-  /** The frame's members (a copy). */
-  public function memberList():Array<FrameMember> return members.copy();
+  /** The frame's members. */
+  public function memberList():ReadonlyArray<FrameMember> return members;
 
   public function point(name:String, x:Float, y:Float, z:Float):Void {
     if (name == null || name.length == 0 || points.exists(name)) throw 'Duplicate frame point "$name"';
@@ -237,15 +239,12 @@ class FrameAssembly {
   /** What `geometry(name)` builds, recorded in `b`: the member's profile, its mitres, placed, then its copes. */
   public function recordMember(b:cadkit.parametric.recording.DocumentBuilder, name:String):cadkit.parametric.Feature {
     var m = find(name), at = placement(m);
-    if (!(m.profile is RecordedProfile)) throw 'Member "$name" has a profile a recording cannot extrude';
-    var profile = cast(m.profile, RecordedProfile);
+    var profile = m.profile as? RecordedProfile ?? throw 'Member "$name" has a profile a recording cannot extrude';
     var body = profile.record(b, at.length + at.startExtension + at.endExtension);
-    for (atStart in [true, false]) switch atStart ? m.startCut : m.endCut {
-      case Mitre(setback):
-        var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
-        body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
-          atStart ? "Start mitre" : "End mitre");
-      default:
+    for (atStart in [true, false]) if ((atStart ? m.startCut : m.endCut) is Mitre(setback)) {
+      var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
+      body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
+        atStart ? "Start mitre" : "End mitre");
     }
     body = b.placeIn(body, at.plane);
     for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {

@@ -20,7 +20,7 @@ class TransformSnap {
   final moving:Array<Anchor> = [];
   final fixed:Array<Anchor> = [];
   final slopes:Array<Slope> = [];
-  public var openingAxis(default, null) = "";
+  public private(set) var openingAxis = "";
 
   public function new(level:Storey, ids:Array<String>, copy:Bool, mirror:String, turns:Int = 0, alignment:String = "",
       ?arrayPlan:Plan) {

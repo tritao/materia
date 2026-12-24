@@ -185,10 +185,8 @@ class CamToolingPanelTests {
     check(ids.indexOf("access") < ids.indexOf("deep-drill"), "access pocket precedes deeper drilling");
     check(ids[ids.length - 1] == p.operations[0].id, "outside cut is last");
     var featureIds = new Map<String, Bool>();
-    for (setup in setups) for (op in setup.program.ops) switch op {
-      case Move(_, _, _, _, span):
-        if (span.featureRef != null) featureIds.set(span.featureRef, true);
-      case _:
+    for (setup in setups) for (op in setup.program.ops) if (op is Move(_, _, _, _, span)) {
+      if (span.featureRef != null) featureIds.set(span.featureRef, true);
     }
     for (op in p.operations) check(featureIds.exists(op.id), "CAM provenance includes " + op.id);
     var circle = p.operations.filter(o -> o.id == "access")[0], c = CamToolingPanels.contour(circle, s.chordTolerance);
@@ -331,10 +329,8 @@ class CamToolingPanelTests {
     ]);
     var measuredBlank = PanelJoints.blank("measured-diameter", 100, 80, p.stock, 2, 2);
     var measuredProgram = CamToolingPanels.build(measuredBlank, measured)[0].program, left = Math.POSITIVE_INFINITY;
-    for (op in measuredProgram.ops) switch (op) {
-      case Move(Cut, g, _, _, _):
-        left = Math.min(left, GeometryTools.pointAt(g, 0).x);
-      case _:
+    for (op in measuredProgram.ops) if (op is Move(Cut, g, _, _, _)) {
+      left = Math.min(left, GeometryTools.pointAt(g, 0).x);
     }
     check(Math.abs(left - (0.01 - 0.00196 / 2)) < 1e-8,
       "actual measured diameter supplies compensation while nominal diameter selects the tool");
@@ -361,24 +357,20 @@ class CamToolingPanelTests {
     var reliefProgram = CamToolingPanels.build(outsideRelief, s)[0].program;
     for (edge in outsideRelief.operations[0].contour) if (edge.center != null && edge.sweep < 0) {
       var center = edge.center, found = false;
-      for (op in reliefProgram.ops) switch (op) {
-        case Move(Plunge, g, _, _, _):
-          var q = GeometryTools.pointAt(g, GeometryTools.length(g));
-          if (Math.abs(q.x - center.x * 0.001 - 0.01) + Math.abs(q.y - center.y * 0.001 - 0.01) < 1e-10) found = true;
-        case _:
+      for (op in reliefProgram.ops) if (op is Move(Plunge, g, _, _, _)) {
+        var q = GeometryTools.pointAt(g, GeometryTools.length(g));
+        if (Math.abs(q.x - center.x * 0.001 - 0.01) + Math.abs(q.y - center.y * 0.001 - 0.01) < 1e-10) found = true;
       }
       check(found, "outside concave relief retains its verified cutter-centre entry");
     }
     var negative = setups[1].program.ops.copy();
-    for (index in 0...negative.length) switch (negative[index]) {
-      case Move(Cut, _, feed, tolerance, span):
-        negative[index] = Move(Cut,
-          Line(new Vec3(0.02, 0.02, -0.014), new Vec3(0.03, 0.02, -0.014)),
-          feed,
-          tolerance,
-          span);
-        break;
-      case _:
+    for (index in 0...negative.length) if (negative[index] is Move(Cut, _, feed, tolerance, span)) {
+      negative[index] = Move(Cut,
+        Line(new Vec3(0.02, 0.02, -0.014), new Vec3(0.03, 0.02, -0.014)),
+        feed,
+        tolerance,
+        span);
+      break;
     }
     rejects(() -> setups[1].setup.validate(negative, setups[1].program.tools),
       "below stock bottom/spoilboard allowance");
@@ -388,10 +380,8 @@ class CamToolingPanelTests {
       tools: [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(2, 0, 0.004, null, 0.025, 0.03)]);
     for (batch in CamToolingPanels.build(p, unknown)) {
       var toolIds = new Map<Int, Bool>();
-      for (op in batch.program.ops) switch (op) {
-        case ToolChange(number, _):
-          toolIds.set(number, true);
-        case _:
+      for (op in batch.program.ops) if (op is ToolChange(number, _)) {
+        toolIds.set(number, true);
       }
       check([for (id in toolIds.keys()) id].length == 1 && batch.readinessPending.length > 0,
         "unmeasured tools are only exported as pending single-tool programs");
@@ -452,15 +442,13 @@ class CamToolingPanelTests {
         0.01,
         0.0008).finish();
       var localLinks = 0, oriented = 0;
-      for (op in raster.ops) switch op {
-        case Move(Cut, Line(a, b), _, _, _):
-          if (Math.abs(a.z - 0.0005) < 1e-9 && Math.abs(b.z - 0.0005) < 1e-9) localLinks++;
-          if (Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9 && Math.abs(a.y - b.y) < 1e-9) {
-            if (oriented == 0) check(direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
-              "first raster clearing pass follows declared direction");
-            oriented++;
-          }
-        case _:
+      for (op in raster.ops) if (op is Move(Cut, Line(a, b), _, _, _)) {
+        if (Math.abs(a.z - 0.0005) < 1e-9 && Math.abs(b.z - 0.0005) < 1e-9) localLinks++;
+        if (Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9 && Math.abs(a.y - b.y) < 1e-9) {
+          if (oriented == 0) check(direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
+            "first raster clearing pass follows declared direction");
+          oriented++;
+        }
       }
       check(localLinks > 0 && oriented > 0,
         "adjacent raster passes link over the cleared layer without safe-Z retractions");
@@ -501,14 +489,12 @@ class CamToolingPanelTests {
         PositiveZ,
         kind != Pocket));
       var built = CamToolingPanels.build(point, s), found = false;
-      for (op in built[0].program.ops) switch op {
-        case Move(Plunge, geometry, _, _, span):
-          if (span.featureRef == "point-hole") {
-            var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-            if (Math.abs(end.x - 0.035) + Math.abs(end.y - 0.045) + Math.abs(end.z + (kind
-              == Pocket ? 0.003 : 0.013)) < 1e-10) found = true;
-          }
-        case _:
+      for (op in built[0].program.ops) if (op is Move(Plunge, geometry, _, _, span)) {
+        if (span.featureRef == "point-hole") {
+          var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+          if (Math.abs(end.x - 0.035) + Math.abs(end.y - 0.045) + Math.abs(end.z + (kind
+            == Pocket ? 0.003 : 0.013)) < 1e-10) found = true;
+        }
       }
       check(found, "cutter-sized circle uses its verified point centreline for " + kind);
     }

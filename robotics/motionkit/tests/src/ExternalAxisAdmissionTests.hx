@@ -28,9 +28,10 @@ class ExternalAxisAdmissionTests {
     track.limits.lower = 0;
     track.limits.upper = 1;
     var motor = new robotkit.model.Actuator("motor", 1, 10,
-      robotkit.model.Transmission.SimpleTransmission(track.id, 50, 0));
-    motor.fullStepsPerRevolution = 200;
-    motor.microsteps = 16;
+      robotkit.model.Transmission.SimpleTransmission(track.id, 50, 0)) {
+        fullStepsPerRevolution = 200,
+        microsteps = 16
+      };
     model.addActuator(motor);
     var flange = model.addFrame(new Frame("flange", carriage));
     var group = new robotkit.manipulation.KinematicGroup(model, root.id, flange.id,

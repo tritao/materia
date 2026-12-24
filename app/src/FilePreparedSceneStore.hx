@@ -1,6 +1,7 @@
 package app;
 
 import materia.project.AtomicWrite;
+import materia.project.FileAccess;
 import std.bytes.Bytes;
 
 /** Desktop filesystem or browser virtual filesystem mirrored to OPFS by BrowserFiles. */
@@ -23,10 +24,10 @@ class FilePreparedSceneStore implements PreparedSceneStore {
     };
     if (metadata == null) return null;
     if (metadata.size.toFloat() > 150000000) throw "Prepared cache is too large";
-    return std.fs.Files.read(file).unwrap();
+    return FileAccess.read(file);
   }
   public function write(key:String, bytes:Bytes):Void {
-    std.fs.Files.createDirectory(directory).unwrap();
+    FileAccess.createDirectory(directory);
     AtomicWrite.bytes(path(key), bytes);
   }
 }

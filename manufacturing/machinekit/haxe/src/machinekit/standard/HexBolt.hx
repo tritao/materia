@@ -1,5 +1,7 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,6 +14,7 @@ import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
 import machinekit.catalog.Catalog;
@@ -37,12 +40,20 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public final propertyClass:PropertyClass;
   public final drive:ScrewDrive;
   public final thread:ThreadSpec;
-  public var diameter(get, never):Float;
-  public var pitch(get, never):Float;
+  public var diameter:Float {
+    get return spec.diameter;
+  }
+  public var pitch:Float {
+    get return spec.pitch;
+  }
   /** Threaded length measured from the tip; ISO 4017 bolts are threaded over their full length. */
-  public var threadLength(get, never):Float;
+  public var threadLength:Float {
+    get return length;
+  }
   /** Distance across the head's corners, for clearance around the hex flats. */
-  public var acrossCorners(get, never):Float;
+  public var acrossCorners:Float {
+    get return spec.acrossFlats / Math.cos(Math.PI / 6);
+  }
 
   static function rows():Array<HexBoltSpec> return [
     {
@@ -185,7 +196,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([
       machinekit.component.CollisionHullFacet.cylinder(diameter / 2, -length, 0),
-      machinekit.component.CollisionHullFacet.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
+      machinekit.component.CollisionHullFacet.prism(Polygon.regular(6, spec.acrossFlats),
         0,
         spec.headHeight)
     ]));
@@ -216,15 +227,15 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var shank = Solids.named(Part.cylinderSpan(diameter / 2, -length, 0), "shank");
-    var head = detail == Envelope ? Part.cylinderSpan(acrossCorners / 2, 0,
-      spec.headHeight) : Part.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
-      0,
-      spec.headHeight);
-    var threaded = new Part(Threads.attach(shank.shape, "shank:cyl.side", thread, AxisMaximum, threadLength));
-    shank.close();
-    return Solids.union([head, threaded]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var shank = b.label(b.cylinderZ(diameter / 2, -length, 0), "Shank");
+    var head:Feature;
+    if (detail == Envelope) head = b.cylinderZ(acrossCorners / 2, 0, spec.headHeight);
+    else head = b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats)), spec.headHeight);
+    return b.label(b.unionAll([
+      b.label(head, "Head"),
+      b.label(b.thread(shank, "cyl.side", thread, AxisMaximum, threadLength), "Threaded shank")
+    ]), "Bolt");
   }
 
   public function clearanceDiameter(fit:ClearanceFit = Medium):Float {
@@ -258,11 +269,6 @@ class HexBolt extends MachineComponent implements ScrewFastener {
       Part.cylinderSpan((acrossCorners + 0.5) / 2, -seatDepth, 0),
     ]);
   }
-
-  function get_diameter():Float return spec.diameter;
-  function get_pitch():Float return spec.pitch;
-  function get_threadLength():Float return length;
-  function get_acrossCorners():Float return spec.acrossFlats / Math.cos(Math.PI / 6);
 
   override public function toolSpecs():Array<ToolSpec> return [
     new ToolSpec("clearanceHole",

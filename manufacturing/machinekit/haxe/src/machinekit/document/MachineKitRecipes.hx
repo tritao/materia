@@ -18,26 +18,45 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import machinekit.component.ToolSpec;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
-
+  /** Guards the four maps. Held only to look up or change them: components are built, and documents read, without it. */
+  @:processWide("guards the four maps")
+  static final lock = new std.thread.Mutex();
+  @:processWide("one evaluator per recipe type, under lock")
   static final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
-  static final components:Map<String, {key:String, component:MachineComponent}> = [];
+  @:processWide("components keyed by document and inputs, dropped when it closes, under lock")
+  static final components:Map<String, {
+    key:String,
+    component:MachineComponent
+  }> = [];
+  @:processWide("the open documents components has entries for, under lock")
   static final watchedDocuments:Map<String, Bool> = [];
+  @:processWide("one stand-in per project recipe, without state, under lock")
   static final projectRecipes:Map<String, ProjectHostedRecipe> = [];
 
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.
     machinekit.structural.CastingFeatureTypes.register();
     for (type in MachineKitComponents.defaultRegistry().all()) {
-      var evaluator = evaluators.get(type.id);
-      if (evaluator == null) {
-        evaluator = new MachineKitRecipeEvaluator(type);
-        evaluators.set(type.id, evaluator);
-      }
+      var evaluator = evaluatorFor(type);
       DefinitionEvaluatorRegistry.register(type.id, evaluator, evaluator);
     }
+  }
+
+  /** The one evaluator of `type`: registering it again is then a no-op. */
+  static function evaluatorFor(type:ComponentType):MachineKitRecipeEvaluator {
+    lock.acquire();
+    defer lock.release();
+    var evaluator = evaluators.get(type.id);
+    if (evaluator == null) {
+      evaluator = new MachineKitRecipeEvaluator(type);
+      evaluators.set(type.id, evaluator);
+    }
+    return evaluator;
   }
 
   /**
@@ -52,16 +71,29 @@ class MachineKitRecipes {
   }
 
   static function hostInProject(recipe:String):Void {
+    var hosted = projectRecipeFor(recipe);
+    DefinitionEvaluatorRegistry.register(recipe, hosted, hosted);
+  }
+
+  static function projectRecipeFor(recipe:String):ProjectHostedRecipe {
+    lock.acquire();
+    defer lock.release();
     var hosted = projectRecipes.get(recipe);
     if (hosted == null) {
       hosted = new ProjectHostedRecipe();
       projectRecipes.set(recipe, hosted);
     }
-    DefinitionEvaluatorRegistry.register(recipe, hosted, hosted);
+    return hosted;
+  }
+
+  static function isProjectHosted(id:String):Bool {
+    lock.acquire();
+    defer lock.release();
+    return projectRecipes.exists(id);
   }
 
   /** A MachineKit recipe: a component type of this process, or one hosted by the project that made the document. */
-  static function isRecipe(id:String):Bool return typeOrNull(id) != null || projectRecipes.exists(id);
+  static function isRecipe(id:String):Bool return typeOrNull(id) != null || isProjectHosted(id);
 
   public static function typeOrNull(id:String):Null<ComponentType> {
     for (type in MachineKitComponents.defaultRegistry().all()) if (type.id == id) return type;
@@ -69,7 +101,7 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded = std.json.Json.parse(text).unwrap();
+    var decoded = JsonText.parse(text, 'parameter $name');
     if (decoded == Null) {
       values.setUnset(name);
       return;
@@ -95,25 +127,41 @@ class MachineKitRecipes {
     watchDocument(instance.document, documentIdentity);
     var identity = documentIdentity + ":" + instance.id.value;
     var key = instance.document.resolvedInputKey(instance);
-    var cached = components.get(identity);
-    if (cached != null && cached.key == key) return cached.component;
+    var cached = cachedComponent(identity, key);
+    if (cached != null) return cached;
     var values = new ComponentValues();
     for (parameter in type.parameters()) {
       var raw = instance.resolvedValue(parameter.name);
       switch parameter.type {
         case Optional(inner):
-          setOptional(values, parameter.name, inner, (cast raw:String));
+          setOptional(values, parameter.name, inner, cast(raw, String));
         case Scalar | Length | Angle:
-          values.setNumber(parameter.name, (cast raw:Float));
+          values.setNumber(parameter.name, raw.toFloat());
         case Count:
-          values.setInteger(parameter.name, (cast raw:Int));
+          values.setInteger(parameter.name, cast(raw, Int));
         case Bool:
-          values.setBoolean(parameter.name, (cast raw:Bool));
+          values.setBoolean(parameter.name, cast(raw, Bool));
         case Text | Choice(_) | CatalogDesignation(_):
-          values.setToken(parameter.name, (cast raw:String));
+          values.setToken(parameter.name, cast(raw, String));
       }
     }
-    var built = type.create(values);
+    return keepComponent(identity, key, type.create(values));
+  }
+
+  /** The component kept for an instance, if it was built from the same inputs. */
+  static function cachedComponent(identity:String, key:String):Null<MachineComponent> {
+    lock.acquire();
+    defer lock.release();
+    var cached = components.get(identity);
+    return cached != null && cached.key == key ? cached.component : null;
+  }
+
+  /** Keeps `built` for an instance, unless another thread kept one from the same inputs first: the kept one. */
+  static function keepComponent(identity:String, key:String, built:MachineComponent):MachineComponent {
+    lock.acquire();
+    defer lock.release();
+    var cached = components.get(identity);
+    if (cached != null && cached.key == key) return cached.component;
     components.set(identity, {key: key, component: built});
     return built;
   }
@@ -121,9 +169,16 @@ class MachineKitRecipes {
   /** Release cached recipe objects owned by a document that is being closed. */
   public static function forget(document:cadkit.parametric.Document):Void {
     if (document == null) return;
-    var prefix = '${document.runtimeIdentity()}' + ":";
-    var forgotten = [for (identity in components.keys()) if (identity.startsWith(prefix)) identity];
-    for (identity in forgotten) components.remove(identity);
+    lock.acquire();
+    defer lock.release();
+    dropComponents('${document.runtimeIdentity()}');
+  }
+
+  /** Drops the cached components of one document; called with the lock held. */
+  static function dropComponents(documentIdentity:String):Void {
+    var prefix = documentIdentity + ":";
+    var stale = [for (identity in components.keys()) if (identity.startsWith(prefix)) identity];
+    for (identity in stale) components.remove(identity);
   }
 
   public static function toolValues(definition:Definition, instance:InstanceElement, tool:ToolSpec):ComponentValues {
@@ -136,15 +191,15 @@ class MachineKitRecipes {
       var raw = instance.resolvedValue(name);
       switch parameter.type {
         case Optional(inner):
-          setOptional(values, parameter.name, inner, (cast raw:String));
+          setOptional(values, parameter.name, inner, cast(raw, String));
         case Scalar | Length | Angle:
-          values.setNumber(parameter.name, (cast raw:Float));
+          values.setNumber(parameter.name, raw.toFloat());
         case Count:
-          values.setInteger(parameter.name, (cast raw:Int));
+          values.setInteger(parameter.name, cast(raw, Int));
         case Bool:
-          values.setBoolean(parameter.name, (cast raw:Bool));
+          values.setBoolean(parameter.name, cast(raw, Bool));
         case Text | Choice(_) | CatalogDesignation(_):
-          values.setToken(parameter.name, (cast raw:String));
+          values.setToken(parameter.name, cast(raw, String));
       }
     }
     return tool.resolve(values);
@@ -171,8 +226,8 @@ class MachineKitRecipes {
     var tracePath =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
     if (tracePath != null && tracePath.length > 0) {
-      var previous = std.fs.Files.metadata(tracePath).isOk() ? std.fs.Files.readText(tracePath).unwrap() : "";
-      std.fs.Files.writeText(tracePath, previous + "reconcile\n").unwrap();
+      var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
+      FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
     var saved:cadkit.parametric.Document;
     saved = decode(savedText);
@@ -313,11 +368,10 @@ class MachineKitRecipes {
 
   static function recipeInstances(document:cadkit.parametric.Document):Map<String, InstanceElement> {
     var result = new Map<String, InstanceElement>();
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    for (instance in document.allElements()) if (instance is InstanceElement) {
       if (!isRecipe(document.definition(instance.definitionId).recipe)) continue;
       var property = instance.property("machinekit.occurrence");
-      var id:String = property == null ? instance.name : (cast property.value:String);
+      var id:String = property == null ? instance.name : cast(property.value, String);
       if (id == null || id.length == 0 || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
       result.set(id, instance);
     }
@@ -334,15 +388,22 @@ class MachineKitRecipes {
 
 
   static function watchDocument(document:cadkit.parametric.Document, identity:String):Void {
-    if (watchedDocuments.exists(identity)) return;
-    watchedDocuments.set(identity, true);
+    if (!startWatching(identity)) return;
     document.onClose(() -> {
-      var prefix = identity + ":";
-      var stale:Array<String> = [];
-      for (key in components.keys()) if (key.startsWith(prefix)) stale.push(key);
-      for (key in stale) components.remove(key);
+      lock.acquire();
+      defer lock.release();
+      dropComponents(identity);
       watchedDocuments.remove(identity);
     });
+  }
+
+  /** Whether the document was not watched yet; it is from now on. */
+  static function startWatching(identity:String):Bool {
+    lock.acquire();
+    defer lock.release();
+    if (watchedDocuments.exists(identity)) return false;
+    watchedDocuments.set(identity, true);
+    return true;
   }
 
 }

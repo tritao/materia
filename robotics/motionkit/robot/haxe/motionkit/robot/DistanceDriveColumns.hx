@@ -18,8 +18,8 @@ class DistanceDriveColumns {
       projection:Null<CouplingProjection>):Null<DistanceDriveColumns> {
     var drive = path.drive;
     if (drive == null) return null;
-    if ((solver is AxisKinematics)) {
-      var axis = cast(solver, AxisKinematics);
+    final axis = solver as? AxisKinematics;
+    if (axis != null) {
       projection = axis.derivedProjection();
     }
     return new DistanceDriveColumns(drive, start, projection);

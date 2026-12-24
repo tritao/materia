@@ -4,7 +4,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function ceilingToFoundation():Void {
-  final source = Embed.text("../../examples/frame-bearings.hxd");
+  final source = Embed.text("../../examples/frame-bearings.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.bearings.length, 14);
   Expect.equal(frame.bearings.filter(a -> a.hanger() && a.drop == 320).length, 6);
@@ -34,7 +34,7 @@ import std.test.Expect;
 }
 
 @:test function drilledBeamIsNotAFoundation():Void {
-  final source = Embed.text("../../examples/beam-bearings.hxd");
+  final source = Embed.text("../../examples/beam-bearings.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.bearings.length, 8);
   final audit = new ConnectionAudit(frame);
@@ -45,7 +45,7 @@ import std.test.Expect;
 }
 
 @:test function verifyBothConcreteEnds():Void {
-  final source = Embed.text("../../examples/beam-to-pad.hxd");
+  final source = Embed.text("../../examples/beam-to-pad.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.dowels.length, 32);
   final sheets = framingkit.FabricationSheets.pages(frame.building, frame);
@@ -71,7 +71,7 @@ import std.test.Expect;
 }
 
 @:test function pedestalDepthAndDuplicateHardware():Void {
-  final source = Embed.text("../../examples/beam-to-pad.hxd").replace('base = "10"',
+  final source = Embed.text("../../examples/beam-to-pad.hxon").replace('base = "10"',
     'pedestalHeight = 250mm base = "10"');
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.building.pads[0].parts.length, 2);

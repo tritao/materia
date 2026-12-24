@@ -2,14 +2,14 @@ package processkit.foam;
 
 import toolpathkit.foam.HotWireMaterial;
 
-typedef WireKerfPiece = {
-  final from:Float;
-  final to:Float;
-  final start:Float;
-  final end:Float;
+struct WireKerfPiece {
+  public final from:Float;
+  public final to:Float;
+  public final start:Float;
+  public final end:Float;
   /** Conservative perpendicular sweep radius, metres. */
-  final radius:Float;
-  final minRadius:Float;
+  public final radius:Float;
+  public final minRadius:Float;
 }
 
 /** Kerf bounds for the bilinear surface between two observed straight wires.
@@ -60,8 +60,10 @@ class WireSweepKerf {
   /** All cells are resolved before returning. Excessive work refuses without
       giving a caller a partial set to cut. Radius overestimate is at most
       radiusTolerance; StockKit's slab approximation has its own tolerance. */
-  public function pieces(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24):Array<WireKerfPiece> {
-    if (!Math.isFinite(radiusTolerance) || radiusTolerance <= 0 || maxCells < 1 || maxDepth < 0 || maxDepth > 48)
+  public function pieces(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24,
+      sMin:Float = 0, sMax:Float = 1):Array<WireKerfPiece> {
+    if (!Math.isFinite(radiusTolerance) || radiusTolerance <= 0 || maxCells < 1 || maxDepth < 0 || maxDepth > 48
+      || !Math.isFinite(sMin) || !Math.isFinite(sMax) || sMin < 0 || sMax > 1 || sMin >= sMax)
       throw "Wire sweep kerf needs positive accuracy and finite subdivision budgets";
     var result:Array<WireKerfPiece> = [];
     var cells = 0;
@@ -69,11 +71,13 @@ class WireSweepKerf {
       if (++cells > maxCells) throw "Wire sweep kerf exhausted its cell budget";
       var bound = range(s0, s1, t0, t1);
       if (bound.max - bound.min <= radiusTolerance) {
-        result.push({from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min});
+        result.push(new WireKerfPiece(from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min));
         return;
       }
       if (depth >= maxDepth) throw "Wire sweep kerf exhausted its depth budget";
-      // Split where it reduces the worst uncertainty most. Pure translation
+      // Split where it reduces uncertainty most across both halves. Using the
+      // sum instead of max avoids starving axial splits when one half saturates
+      // at maxKerf while the other still spans the transition. Pure translation
       // needs axial pieces only; do not multiply those by needless time cells.
       var sm = (s0 + s1) / 2;
       var tm = (t0 + t1) / 2;
@@ -81,7 +85,18 @@ class WireSweepKerf {
       var sb = range(sm, s1, t0, t1);
       var ta = range(s0, s1, t0, tm);
       var tb = range(s0, s1, tm, t1);
-      if (Math.max(sa.max - sa.min, sb.max - sb.min) <= Math.max(ta.max - ta.min, tb.max - tb.min)) {
+      var sSum = (sa.max - sa.min) + (sb.max - sb.min);
+      var tSum = (ta.max - ta.min) + (tb.max - tb.min);
+      var width = bound.max - bound.min;
+      var sGain = 2 * width - sSum;
+      var tGain = 2 * width - tSum;
+      // Neither helps yet where the wire turns about a point in the foam: the kerf goes from its largest at the pivot
+      // to its smallest within a short stretch, and both halves still hold that stretch or none of it.
+      var splitS = if (Math.max(sGain, tGain) < 0.05 * width) variesAlongWire(s0, s1, t0, t1)
+        else if (sSum < tSum) true
+        else if (tSum < sSum) false
+        else variesAlongWire(s0, s1, t0, t1);
+      if (splitS) {
         visit(s0, sm, t0, t1, depth + 1);
         visit(sm, s1, t0, t1, depth + 1);
       } else {
@@ -89,8 +104,18 @@ class WireSweepKerf {
         visit(s0, s1, tm, t1, depth + 1);
       }
     }
-    visit(0, 1, 0, 1, 0);
+    visit(sMin, sMax, 0, 1, 0);
     return result;
+  }
+
+  /** Whether the cutting velocity changes more along this part of the wire than over this part of the time. */
+  function variesAlongWire(s0:Float, s1:Float, t0:Float, t1:Float):Bool {
+    var along = 0.0, over = 0.0;
+    for (t in [t0, t1])
+      along = Math.max(along, norm(cross(velocityChange, [for (i in 0...3) d[i] + t * change[i]])));
+    for (s in [s0, s1])
+      over = Math.max(over, norm(cross([for (i in 0...3) velocity[i] + s * velocityChange[i]], change)));
+    return along * (s1 - s0) >= over * (t1 - t0);
   }
 
   /** The point on the measured bilinear surface, in the observation frame. */

@@ -36,11 +36,10 @@ class ProgramPlanBuilder {
     for clearance on every restart under this same compiler accuracy policy.
   **/
   public static function retimingBudget(compiler:ProgramCompiler):Null<RetimingErrorBudget> {
-    if (compiler.publicationClock == null || compiler.solver.affineMap() == null
-      || !(compiler.timing is StreamingPathTimingBackend)
-      || !compiler.timing.boundsJerk()) return null;
-    return RetimingErrorBudget.reserve(cast(compiler.timing,
-      StreamingPathTimingBackend).loweringJointTolerances(compiler.maxVelocity.length));
+    final timing = compiler.timing as? StreamingPathTimingBackend;
+    if (compiler.publicationClock == null || compiler.solver.affineMap() == null || timing == null
+      || !timing.boundsJerk()) return null;
+    return RetimingErrorBudget.reserve(timing.loweringJointTolerances(compiler.maxVelocity.length));
   }
 
   /**
@@ -65,7 +64,7 @@ class ProgramPlanBuilder {
     var sourceCheck:Null<PlanCheck> = null;
     try {
       if (owned == null || !(owned is PathExecutionContext)) throw "Published restart lost its check history";
-      sourceCheck = cast(owned, PathExecutionContext).checkerAt(sources[0], sourceNs);
+      sourceCheck = owned.checkerAt(sources[0], sourceNs);
       if (compiler.planCheck != null
         && compiler.planCheck.checks() && sourceCheck == null)
         throw "Published restart source has no drive-check history";
@@ -128,8 +127,7 @@ class ProgramPlanBuilder {
       if (compiler.mergeSegmentsSeconds > 0 && pending.path != null) {
         if (compiler.mergeBudgetForMotion != null) budget = compiler.mergeBudgetForMotion(pending);
         else if (pending.geometryMergeBudget != null) budget = pending.geometryMergeBudget.budget;
-        else if ((compiler.solver is AxisKinematics)) budget = PathMergeBudget.derive(cast(compiler.solver,
-          AxisKinematics),
+        else if (PathMergeBudget.supports(compiler.solver)) budget = PathMergeBudget.derive(compiler.solver,
           compiler.timing,
           pending,
           compiler.mergeSegmentsSeconds,

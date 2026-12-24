@@ -37,7 +37,7 @@ import toolpathkit.tool.Tool;
   origin; the program's work origin is the block's top corner at minimum x
   and y.
 **/
-class StockSimulationSession {
+class StockSimulationSession implements std.Disposable {
   public static inline final KIND = "stock-simulation";
   /** Ray spacing of the simulation: 0.25 mm. */
   public static inline final SPACING = 0.00025;
@@ -57,8 +57,8 @@ class StockSimulationSession {
   public final moves:Array<CutMove>;
   public final timeline:StockTimeline;
   /** "operation" or "deviation". */
-  public var colorBy(default, null):String = "operation";
-  public var picked(default, null):Null<CutMove> = null;
+  public private(set) var colorBy:String = "operation";
+  public private(set) var picked:Null<CutMove> = null;
   final operations:Array<Int>;
   final target:Stock;
   var disposed = false;
@@ -323,7 +323,8 @@ class StockSimulationSession {
     holeDepth:Float
   }):Part {
     var parts:Array<Part> = [];
-    function place(part:Part, x:Float, y:Float, z:Float):Part {
+    // `parts` owns what this returns.
+    @:borrowed function place(part:Part, x:Float, y:Float, z:Float):Part {
       var placed = part.translated(new Vector(x, y, z));
       parts.push(part);
       parts.push(placed);

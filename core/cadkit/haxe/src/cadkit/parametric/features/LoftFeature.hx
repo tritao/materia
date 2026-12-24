@@ -9,6 +9,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 class LoftFeature extends Feature {
   private final sections:Array<Feature>;
@@ -32,8 +33,8 @@ class LoftFeature extends Feature {
     return ids;
   }
 
-  override public function dependencyFeatures():Array<Feature> {
-    return sections.copy();
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
+    return sections;
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {

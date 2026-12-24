@@ -164,7 +164,7 @@ class ComponentContractTests {
     var path = InstancePath.of("robot/tool/cup");
     check(path.segments().join(",") == "robot,tool,cup" && path.parent() == "robot/tool",
       "instance path exposes segments and parent");
-    throws(() -> new InstancePath("bad/name"), "cannot contain");
+    throws(() -> InstancePath.segment("bad/name"), "cannot contain");
     var pathAssembly = new MachineAssembly();
     pathAssembly.group("Test");
     throws(() -> pathAssembly.addComponent("bad/name", new MassTestBlock()), "cannot contain");

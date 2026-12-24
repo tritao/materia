@@ -1,12 +1,12 @@
 package machinekit.robotics;
 
-import CadKit;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.motion.Gearbox;
 import machinekit.motion.ServoMotor;
 
@@ -77,21 +77,17 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   }
 
   /** Round the outside of the housing while retaining the drive pocket and both mating planes. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.cylinderSpan(diameter / 2, 0, length);
-    var edges = body.edges().curve(CadKit.CurveKind.Circle);
-    var rounded:Part;
-    {
-      defer {
-        edges.close();
-        body.close();
-      }
-      rounded = body.fillet(edges, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var r = diameter / 2;
+    var body = b.label(new Outline(0, 0).line(r, 0).round("stator-round", 2).to("side", r, length)
+      .round("rotor-round", 2).line(0, length).close().turned(b), "Body");
+    var tools:Array<Feature> = [b.label(b.cylinderZ(pocketDiameter / 2, -1, pocketLength), "Pocket")];
+    if (wristStator) {
+      var stator = CobotWristMount.recordHousingCuts(b, this, false);
+      for (k => tool in stator.tools) tools.push(b.label(tool, stator.labels[k]));
     }
-    var cuts = [Solids.named(Part.cylinderSpan(pocketDiameter / 2, -1, pocketLength), "pocket")];
-    if (wristStator) cuts = cuts.concat(CobotWristMount.housingCuts(this, false));
-    if (wristRotor) cuts = cuts.concat(CobotWristMount.rotorPocket(this));
-    return Solids.cut(Solids.named(rounded, "body"), cuts);
+    if (wristRotor) tools = tools.concat(CobotWristMount.recordRotorPocket(b, this));
+    return b.label(b.cutAll(body, tools), "Housing");
   }
 
   /** Explicit physical drive gains select CSP interpolation, including on an

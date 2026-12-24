@@ -31,15 +31,24 @@ private typedef ThreadTextures = {
   var normalImage:SceneImage;
   var references:Int;
 }
+/** One face's overlay mesh, shared by every object that shows the same base mesh. */
+private typedef SharedOverlay = {
+  var geometry:Geometry;
+  var references:Int;
+}
 /** A display's picture: its source, and the image the source rewrites. */
 private typedef LiveDisplay = {
   var source:LiveDisplaySource;
   var image:SceneImage;
   var texture:Texture;
+  /** Names the display and its driver in a message. */
+  var label:String;
 }
 private typedef ThreadNode = {
   var node:NodeId;
   var geometry:Geometry;
+  /** The key of `geometry` among its base mesh's shared overlays, or null when this node owns it (a display). */
+  var overlayKey:Null<String>;
   var material:Material;
   /** The shared texture pair, or null for a display (which owns its picture). */
   var textureKey:Null<String>;
@@ -60,6 +69,11 @@ private typedef ThreadGroup = {
 @:access(app.EditorScene) class CosmeticThreadPresentation {
   final groups:Map<String, ThreadGroup> = [];
   final textures:Map<String, ThreadTextures> = [];
+  /**
+   * Overlay geometry by base mesh, then by the thread or detail on it. Occurrences of a part share its base mesh, and an
+   * overlay is in that mesh's coordinates, so one geometry serves them all and the renderer draws them as instances.
+   */
+  final overlays:Map<GeometryData, Map<String, SharedOverlay>> = new Map();
   var sampler:Null<Sampler>;
   var ensuredContentRevision:Int = -1;
 
@@ -68,6 +82,9 @@ private typedef ThreadGroup = {
   public function dispose(owner:EditorScene):Void {
     var ids = [for (id in groups.keys()) id];
     for (id in ids) remove(owner, id);
+    // Only an overlay whose node could not be created is still here.
+    for (shared in overlays) for (overlay in shared) overlay.geometry.dispose();
+    overlays.clear();
     if (sampler != null) {
       sampler.dispose();
       sampler = null;
@@ -86,8 +103,8 @@ private typedef ThreadGroup = {
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview"
         && item.meshSnapshot != null) source = owner.previewGeometry(item.meshSnapshot);
-      if (!(source is CadGeometryData)) continue;
-      var cad = cast(source, CadGeometryData);
+      final cad = source as? CadGeometryData;
+      if (cad == null) continue;
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
       seen.set(item.id, true);
       var parent = owner.runtimeFor(item.id).node;
@@ -103,9 +120,10 @@ private typedef ThreadGroup = {
       if (old != null) remove(owner, item.id);
       var nodes:Array<ThreadNode> = [];
       try {
-        for (thread in cad.threads) {
-          var data = CosmeticThreadMesh.build(cad, thread);
-          if (data.triangleCount() == 0) continue;
+        for (index => thread in cad.threads) {
+          var overlayKey = 'thread:$index';
+          var geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticThreadMesh.build(cad, thread));
+          if (geometry == null) continue;
           var key =
             '${thread.source.spec.profile}|${thread.source.spec.majorDiameter}|${thread.source.spec.pitch}|${thread.source.spec.starts}';
           var spec = thread.source.spec;
@@ -113,14 +131,13 @@ private typedef ThreadGroup = {
             key,
             () -> CosmeticThreadTexture.image(spec, false),
             () -> CosmeticThreadTexture.image(spec, true));
-          var geometry = owner.scene.createGeometry();
-          owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
           owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
             item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
             sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
+          defer transaction.dispose();
           var node = transaction.createNode();
           transaction.setName(node, "Thread " + thread.source.faceName);
           transaction.setParent(node, parent);
@@ -133,6 +150,7 @@ private typedef ThreadGroup = {
           nodes.push({
             node: node,
             geometry: geometry,
+            overlayKey: overlayKey,
             material: material,
             textureKey: key,
             faceIndex: thread.source.faceIndex,
@@ -140,27 +158,27 @@ private typedef ThreadGroup = {
           });
         }
         // Knurling and scales: the same overlay, with texture coordinates made from the face's own axis.
-        for (detail in cad.details) {
+        for (index => detail in cad.details) {
           if (detail.source.kind == SurfaceDetailKinds.DISPLAY) {
             var display = displayNode(owner, item.id, item.kind, parent, detail);
             if (display != null) nodes.push(display);
             continue;
           }
-          var data = CosmeticDetailMesh.build(cad, detail);
-          if (data.triangleCount() == 0) continue;
+          var overlayKey = 'detail:$index';
+          var geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticDetailMesh.build(cad, detail));
+          if (geometry == null) continue;
           var key = CosmeticDetailTexture.key(detail);
           var pair = acquire(owner,
             key,
             () -> CosmeticDetailTexture.image(detail, false),
             () -> CosmeticDetailTexture.image(detail, true));
-          var geometry = owner.scene.createGeometry();
-          owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
           owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
             item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
             sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
+          defer transaction.dispose();
           var node = transaction.createNode();
           transaction.setName(node, "Detail " + detail.source.faceName);
           transaction.setParent(node, parent);
@@ -173,6 +191,7 @@ private typedef ThreadGroup = {
           nodes.push({
             node: node,
             geometry: geometry,
+            overlayKey: overlayKey,
             material: material,
             textureKey: key,
             faceIndex: detail.source.faceIndex,
@@ -205,14 +224,20 @@ private typedef ThreadGroup = {
       id:String, kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
     var bindings:Map<String, String> = [];
     for (binding in detail.source.bindings) bindings.set(binding.signal, binding.joint);
-    var source = LiveDisplays.create(new LiveDisplayConfig(detail.source.source, detail.source.profile, bindings,
-      detail.source.channel));
-    if (source == null) return null;
-    if (sampler == null) {
-      sampler = owner.scene.createSampler();
-      owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
-        NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
+    var driver = detail.source.source, face = detail.source.faceName;
+    var source:Null<LiveDisplaySource> = null;
+    try source = LiveDisplays.create(new LiveDisplayConfig(driver, detail.source.profile, bindings,
+      detail.source.channel)) catch (error:Exception) {
+        notice('start:$driver:$id:$face',
+          'the live display "$face" on $id stays blank: its driver "$driver" could not start: ${error.message}');
+        return null;
+      }
+    if (source == null) {
+      notice('missing:$driver',
+        'no driver "$driver" for the live display "$face" on $id in this editor; it stays blank');
+      return null;
     }
+    ensureSampler(owner);
     var image = owner.scene.createImage();
     owner.scene.setImageData(image, black(source));
     var texture = owner.scene.createTexture();
@@ -222,6 +247,7 @@ private typedef ThreadGroup = {
     var material = owner.scene.createMaterial();
     owner.scene.setMaterialData(material, displayMaterial(texture));
     var transaction = owner.scene.beginTransaction();
+    defer transaction.dispose();
     var node = transaction.createNode();
     transaction.setName(node, "Display " + detail.source.faceName);
     transaction.setParent(node, parent);
@@ -234,10 +260,16 @@ private typedef ThreadGroup = {
     return {
       node: node,
       geometry: geometry,
+      overlayKey: null,
       material: material,
       textureKey: null,
       faceIndex: detail.source.faceIndex,
-      live: {source: source, image: image, texture: texture}
+      live: {
+        source: source,
+        image: image,
+        texture: texture,
+        label: '"$face" on $id (driver "$driver")'
+      }
     };
   }
 
@@ -260,6 +292,22 @@ private typedef ThreadGroup = {
   }
 
   final jogs:Array<LiveJog> = [];
+  /** Problems already told, by what they are about: displays are made anew on edits and drawn every frame. */
+  final noticed:Map<String, Bool> = [];
+  final notices:Array<String> = [];
+
+  /** Tells a problem with a live display once. */
+  function notice(key:String, text:String):Void {
+    if (noticed.exists(key)) return;
+    noticed.set(key, true);
+    notices.push(text);
+    println('materia: $text');
+  }
+
+  /** What went wrong with the live displays since it was last taken; each problem is told once. */
+  public function takeNotices():Array<String> {
+    return notices.splice(0, notices.length);
+  }
 
   public function hasLiveDisplays():Bool {
     for (group in groups) for (entry in group.nodes) if (entry.live != null) return true;
@@ -271,18 +319,29 @@ private typedef ThreadGroup = {
     return jogs.splice(0, jogs.length);
   }
 
-  /** Lets every display's source draw its next picture; true when any picture changed. */
+  /**
+   * Lets every display's source draw its next picture; true when any picture changed. A display whose source throws keeps
+   * its last picture, and the others go on.
+   */
   public function advance(owner:EditorScene, nowMs:Int, controls:LiveControls):Bool {
     var changed = false;
     for (group in groups) for (entry in group.nodes) {
       var live = entry.live;
       if (live == null) continue;
-      var rgba = live.source.advance(nowMs, controls);
-      for (jog in live.source.takeJogs()) jogs.push(jog);
-      if (rgba == null) continue;
+      var next:Null<ImageData> = null;
+      try {
+        var rgba = live.source.advance(nowMs, controls);
+        for (jog in live.source.takeJogs()) jogs.push(jog);
+        if (rgba != null) next = picture(live.source, rgba);
+      } catch (error:Exception) {
+        notice('advance:${live.label}',
+          'the live display ${live.label} failed and keeps its last picture: ${error.message}');
+        continue;
+      }
+      if (next == null) continue;
       // The picture is the image's new content. Publishing the node is how the editor tells the renderer a scene resource changed: it
       // refreshes the presentation snapshot the viewport draws from and marks the scene visually changed.
-      owner.scene.setImageData(live.image, picture(live.source, rgba));
+      owner.scene.setImageData(live.image, next);
       owner.publishRuntimeNodes([entry.node]);
       changed = true;
     }
@@ -317,21 +376,67 @@ private typedef ThreadGroup = {
     }
   }
 
+  /** The shared geometry of one overlay of `source`, built for its first user; null when the overlay has no triangles. */
+  function acquireOverlay(owner:EditorScene, source:GeometryData, key:String, build:() -> GeometryData):Null<Geometry> {
+    var shared = overlays.get(source);
+    var overlay = shared == null ? null : shared.get(key);
+    if (overlay == null) {
+      var data = build();
+      if (data.triangleCount() == 0) return null;
+      var geometry = owner.scene.createGeometry();
+      try owner.scene.setGeometryData(geometry, data) catch (error:Exception) {
+        geometry.dispose();
+        throw error;
+      }
+      overlay = {geometry: geometry, references: 0};
+      if (shared == null) {
+        shared = new Map();
+        overlays.set(source, shared);
+      }
+      shared.set(key, overlay);
+    }
+    overlay.references++;
+    return overlay.geometry;
+  }
+
+  /** Gives back one use of a shared overlay; the last user, whose node is already gone, disposes its geometry. */
+  function releaseOverlay(source:GeometryData, key:String):Void {
+    var shared = overlays.get(source);
+    var overlay = shared == null ? null : shared.get(key);
+    if (shared == null || overlay == null) return;
+    overlay.references--;
+    if (overlay.references > 0) return;
+    overlay.geometry.dispose();
+    shared.remove(key);
+    if (!shared.keys().hasNext()) overlays.remove(source);
+  }
+
+  /** Creates the repeating sampler every overlay's textures share, for the first one that needs it. */
+  function ensureSampler(owner:EditorScene):Void {
+    if (sampler != null) return;
+    final created = owner.scene.createSampler();
+    owner.scene.setSamplerData(created, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
+      NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
+    sampler = created;
+  }
+
   function acquire(owner:EditorScene, key:String, color:() -> ImageData, normal:() -> ImageData):ThreadTextures {
     var pair = textures.get(key);
     if (pair == null) {
-      if (sampler == null) {
-        sampler = owner.scene.createSampler();
-        owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
-          NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
-      }
+      ensureSampler(owner);
       var colorImage = owner.scene.createImage(), normalImage = owner.scene.createImage();
       owner.scene.setImageData(colorImage, color());
       owner.scene.setImageData(normalImage, normal());
-      var color = owner.scene.createTexture(), normal = owner.scene.createTexture();
-      owner.scene.setTextureData(color, new TextureData(colorImage));
-      owner.scene.setTextureData(normal, new TextureData(normalImage));
-      pair = {color: color, normal: normal, colorImage: colorImage, normalImage: normalImage, references: 0};
+      var colorTexture = owner.scene.createTexture(), normalTexture = owner.scene.createTexture();
+      owner.scene.setTextureData(colorTexture, new TextureData(colorImage));
+      owner.scene.setTextureData(normalTexture, new TextureData(normalImage));
+      pair = {
+        color: colorTexture,
+        normal: normalTexture,
+        colorImage: colorImage,
+        normalImage: normalImage,
+        references: 0
+      };
       textures.set(key, pair);
     }
     pair.references++;
@@ -343,6 +448,7 @@ private typedef ThreadGroup = {
     if (group == null) return;
     var snapshot = owner.scene.snapshot();
     var transaction = owner.scene.beginTransaction();
+    defer transaction.dispose();
     for (entry in group.nodes) {
       if (snapshot.findNode(entry.node) != null) transaction.destroyNode(entry.node);
       owner.bridge.unmapNode(entry.node);
@@ -350,7 +456,9 @@ private typedef ThreadGroup = {
     snapshot.dispose();
     transaction.commit();
     for (entry in group.nodes) {
-      entry.geometry.dispose();
+      var overlayKey = entry.overlayKey;
+      if (overlayKey == null) entry.geometry.dispose();
+      else releaseOverlay(group.source, overlayKey);
       entry.material.dispose();
       var live = entry.live;
       if (live != null) {

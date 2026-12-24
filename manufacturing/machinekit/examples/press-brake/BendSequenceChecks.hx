@@ -1,6 +1,5 @@
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessBendRule;
@@ -21,6 +20,7 @@ import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {
@@ -148,8 +148,6 @@ class BendSequenceChecks {
     for (bend in sheet.bends()) near(state.angle(bend.id), bend.angle,
       "Final program reaches the authored released angle");
     _ = sheet.evaluate(state);
-    _ = steps.pop();
-    if (program.steps().length != sheet.bends().length) throw "Returned steps must not mutate the program";
     if (sheet.bends().length > 0) {
       var first = sheet.bends()[0];
       _ = state.set(first.id, 0);
@@ -277,7 +275,7 @@ private class CheckedTransition implements machinekit.pressbrake.planning.GripCh
     grip:SheetGrip,
     gauge:machinekit.pressbrake.planning.BackgaugeStroke
   }> = [];
-  public var rejected(default, null):Int = 0;
+  public private(set) var rejected:Int = 0;
 
   public function new(delegate:GeometricGripCheck, forbidden:SheetGrip) {
     this.delegate = delegate;

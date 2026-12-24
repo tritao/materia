@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.HxdPartProject;
+import app.HxonPartProject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -22,12 +22,13 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 class PartTimeline {
-  public static function build(part:HxdPartProject, enabled:Bool, changed:Void->Void):View {
+  public static function build(part:HxonPartProject, enabled:Bool, changed:Void->Void):View {
     final steps = part.timeline;
     final at = part.shownIndex;
     final last = steps.length - 1;
@@ -39,17 +40,13 @@ class PartTimeline {
     }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);
-    final strip = new LayoutStyle();
-    strip.width = LayoutAxis.stretch();
-    strip.height = LayoutAxis.fixed(38);
+    final strip = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(38)};
     final children = [new Keyed("steps",
       new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
     if (last > 0 && !part.editingFeature) {
       final marker = new LayoutStyle();
       marker.width = LayoutAxis.grow();
-      final navigation = new LayoutStyle();
-      navigation.width = LayoutAxis.stretch();
-      navigation.childGap = 4;
+      final navigation = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 4};
       final controls = [
         new Keyed("first", new Button("First", null, () -> move(0), enabled && at > 0)),
         new Keyed("previous", new Button("", null, () -> move(at - 1), enabled && at > 0,
@@ -63,9 +60,7 @@ class PartTimeline {
       ];
       children.push(new Keyed("navigation", new Row(controls, navigation)));
     }
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(3, 10, 5, 10);
+    final style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(3, 10, 5, 10)};
     return new Column(children, style);
   }
 }
@@ -78,7 +73,7 @@ private class StripDrag implements Observable {
   @:unobservable public var startX:Float = 0;
   @:unobservable public var startY:Float = 0;
   @:unobservable public var revision:Int = -1;
-  @:unobservable public var project:Null<HxdPartProject>;
+  @:unobservable public var project:Null<HxonPartProject>;
   @:unobservable public var targets:Array<Null<String>> = [];
   public var hover:Int = -2; // -2 idle, -1 outside the strip
 
@@ -95,11 +90,11 @@ private class StripDrag implements Observable {
 /** Measure actual button bounds so dragging also works in a scrolled strip. */
 private class FeatureStrip implements Stateful<StripDrag> {
   public static final Kind = new StyleType("part-feature-strip");
-  final part:HxdPartProject;
+  final part:HxonPartProject;
   final enabled:Bool;
   final changed:Void->Void;
 
-  public function new(part:HxdPartProject, enabled:Bool, changed:Void->Void) {
+  public function new(part:HxonPartProject, enabled:Bool, changed:Void->Void) {
     this.part = part;
     this.enabled = enabled;
     this.changed = changed;
@@ -134,12 +129,18 @@ private class FeatureStrip implements Stateful<StripDrag> {
     function select(index:Int):Void {
       final now = std.time.Clock.unixTime();
       final step = steps[index];
-      final twice = state.lastId == step.id && part.focusedStep?.id == step.id
+      final twice = state.lastId == step.id && (part.rolledBack || part.focusedStep?.id == step.id)
         && now - state.lastClick <= SketchViewportInput.DOUBLE_CLICK_SECONDS;
       state.lastClick = twice ? -1 : now;
       state.lastId = step.id;
-      if (twice && !part.rolledBack) part.beginFeature(index);
-      else part.focusStep(part.focusedStep?.id == step.id ? -1 : index);
+      // A second click on a step that cannot be edited now says why, and keeps the step selected.
+      if (twice) {
+        part.focusStep(index);
+        part.beginFeature(index);
+      } else {
+        if (part.failedStep == null) part.report("");
+        part.focusStep(part.focusedStep?.id == step.id ? -1 : index);
+      }
       changed();
     }
     final dragging = state.hover != -2;
@@ -147,24 +148,33 @@ private class FeatureStrip implements Stateful<StripDrag> {
     for (index in 0...steps.length) {
       final step = steps[index];
       final selected = dragging ? index == state.hover : part.focusedStep?.id == step.id;
-      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
+      final failure = part.stepFailure(step.id);
+      final name = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
       var glyph = step.active ? icon(step.kind) : IconName.Pause;
       if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
       final style = new LayoutStyle();
-      if (part.failedStep == step.id || part.brokenPicks.find(pick -> pick.owner == step.id) != null) {
+      var status = "";
+      if (failure != null) {
+        status = "Failed: " + failure;
         style.background = context.theme.tokens.danger;
         glyph = IconName.ErrorCircle;
-      } else if (part.affected.contains(step.id)) glyph = IconName.AlertTriangle;
+      } else if (part.affected.contains(step.id)) {
+        status = "Depends on the failed feature";
+        glyph = IconName.AlertTriangle;
+      }
       final button = new Button("" + (index + 1), style, () -> select(index),
         enabled && index <= part.shownIndex, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
-        selected, null, glyph, accessibilityLabel: hint);
+        selected, null, glyph,
+        accessibilityLabel: status == "" ? name : name + " • " + status);
       final measure = new RootModifier().onResolved(box -> bounds.set(index, box));
-      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button, new Text(hint), 0, -32))));
+      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button,
+        new Text(status == "" ? name : name + "\n" + status), placement: TooltipPlacement.Above, delaySeconds: 0.0))));
     }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);
     final current = part.focusedStep ?? steps[part.shownIndex];
     var message = current.label + (current.active ? "" : " • Suppressed");
+    if (part.rolledBack) message = "Viewing " + message + " • read only";
     if (part.historyStep != null) message = "Editing " + current.label;
     if (part.failedStep != null && part.sketchMessage != "") message = part.sketchMessage;
     if (dragging) {

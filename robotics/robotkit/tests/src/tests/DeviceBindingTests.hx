@@ -108,10 +108,11 @@ class DeviceBindingTests {
       "out of order",
       "channels must be contiguous from zero");
     var second = axisModel();
-    var spare = new Actuator("spare", null, 10.0, Transmission.SimpleTransmission("turn", 1.0, 0.0));
-    spare.fullStepsPerRevolution = 200.0;
-    spare.microsteps = 16;
-    spare.maxStepRate = 200000;
+    var spare = new Actuator("spare", null, 10.0, Transmission.SimpleTransmission("turn", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     second.addActuator(spare);
     fails(() -> DeviceBinding.bind(second, layout, 20000),
       "has no channel",
@@ -168,10 +169,11 @@ class DeviceBindingTests {
     var right = dual.addJoint(new Joint("right turn", JointType.Revolute, dual.links[0], rightLink));
     right.limits = new JointLimits(-1e9, 1e9);
     dual.addCoupling(new JointCoupling("right lead", "axis", "right turn", Math.PI * 1000, 0));
-    var rightMotor = new Actuator("right motor", 0.6, 100, Transmission.SimpleTransmission("right turn", 1, 0));
-    rightMotor.fullStepsPerRevolution = 200;
-    rightMotor.microsteps = 16;
-    rightMotor.maxStepRate = 200000;
+    var rightMotor = new Actuator("right motor", 0.6, 100, Transmission.SimpleTransmission("right turn", 1, 0)) {
+      fullStepsPerRevolution = 200,
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     dual.addActuator(rightMotor);
     var dualLayout = DeviceLayout.forActuators(dual);
     near(dualLayout.channels[0].skewBound, 0.0005, "left drive inherits SI racking tolerance");
@@ -228,10 +230,11 @@ class DeviceBindingTests {
     axis.limits = new JointLimits(0, 0.3, 0.08, 400, 0.5);
     turn.limits = new JointLimits(-1e9, 1e9);
     model.addCoupling(new JointCoupling("lead", "axis", "turn", -Math.PI * 1000, 0.0));
-    var motor = new Actuator("motor", 0.6, rate, Transmission.SimpleTransmission("turn", 1.0, 0.0));
-    motor.fullStepsPerRevolution = 200.0;
-    motor.microsteps = 16;
-    motor.maxStepRate = 200000;
+    var motor = new Actuator("motor", 0.6, rate, Transmission.SimpleTransmission("turn", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     model.addActuator(motor);
     return model;
   }

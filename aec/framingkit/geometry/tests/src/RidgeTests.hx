@@ -8,7 +8,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function originalBottomChordsClashAndSetbackClearsThem():Void {
-  final plan = Plan.load(Embed.text("../../../examples/cassettes.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/cassettes.hxon")).unwrap();
   final units = RoofCassette.resolve(plan.building.roofs[0]);
   for (original in [true, false]) {
     final check = new SolidInterference();
@@ -36,7 +36,7 @@ import std.test.Expect;
 }
 
 @:test function foldedFootTouchesTrackAndRejectsPenetration():Void {
-  final plan = Plan.load(Embed.text("../../../examples/eaves.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/eaves.hxon")).unwrap();
   final result = new framingkit.ResolvedFraming(plan.building);
   final unit = result.cassettes[0];
   final seat = unit.schedule.find(e -> e.member.role == "eave-seat") ?? throw new Exception("Missing seat");
@@ -68,7 +68,7 @@ import std.test.Expect;
 }
 
 @:test function rivetFitsBothClosureBoresAndRejectsOffset():Void {
-  final plan = Plan.load(Embed.text("../../../examples/cassettes.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/cassettes.hxon")).unwrap();
   final result = new framingkit.ResolvedFraming(plan.building);
   final unit = result.cassettes[0];
   final r = unit.rivets.find(p -> p.id.contains("/seam/")) ?? throw new Exception("No seam rivet");
@@ -105,7 +105,7 @@ import std.test.Expect;
 }
 
 @:test function foldedRidgeAndTieCutsRemoveFullGauge():Void {
-  final plan = Plan.load(Embed.text("../../../examples/eaves.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/eaves.hxon")).unwrap();
   final result = new framingkit.ResolvedFraming(plan.building);
   for (face in result.cassettes) {
     for (role in ["ridge-track", "uplift-tie"]) {
@@ -124,7 +124,7 @@ import std.test.Expect;
 @:test function narrowEndBayKeepsRidgeReturnClearOfDiagonal():Void {
   // The T2's original last post at 11400 left a 67 mm clear bay.
   for (length in [11549, 11589]) {
-    final source = Embed.text("../../../examples/cassettes.hxd").replace("width = 2000mm", 'width = ${length}mm');
+    final source = Embed.text("../../../examples/cassettes.hxon").replace("width = 2000mm", 'width = ${length}mm');
     final frame = new framingkit.ResolvedFraming(Plan.load(source).unwrap().building);
     for (unit in frame.cassettes) {
       final last = unit.schedule.find(e -> e.member.component.id == "lattice/end/brace/20")

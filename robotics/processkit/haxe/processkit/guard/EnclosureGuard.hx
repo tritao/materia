@@ -73,8 +73,8 @@ class GuardOutput {
 class EnclosureGuard {
   public final setupSpeedLimit:Float;
   public final timeoutSeconds:Float;
-  public var phase(default, null):DoorPhase = Idle;
-  public var fault(default, null):GuardFault = None;
+  public private(set) var phase:DoorPhase = Idle;
+  public private(set) var fault:GuardFault = None;
   var elapsed = 0.0;
   var previousOpen = false;
   var previousClose = false;

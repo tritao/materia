@@ -5,7 +5,12 @@ import stockkit.ring.RingGrid;
 import stockkit.ring.RingInterval;
 import stockkit.ring.RingStock;
 
-typedef InspectionSlice = {first:Int, last:Int, low:Float, high:Float};
+struct InspectionSlice {
+  public final first:Int;
+  public final last:Int;
+  public final low:Float;
+  public final high:Float;
+}
 
 /** Physical rake stock only at the circles read by GearMeasurement: all radial
     samples at profile/pitch Z, all axial samples bracketing measurement radius.
@@ -53,7 +58,7 @@ class InspectionRingStock implements GearRings implements std.Disposable {
           same = false;
           break;
         }
-        if (same) return {first: lo, last: hi, low: a, high: b};
+        if (same) return new InspectionSlice(first: lo, last: hi, low: a, high: b);
       }
     }
     return null;

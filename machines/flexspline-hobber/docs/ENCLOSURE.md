@@ -1,6 +1,6 @@
 # Fitted hobber enclosure
 
-Open `hobber.scene.json` or `materia.project.hxd` in Materia. This is the one
+Open `hobber.scene.json` or `materia.project.hxon` in Materia. This is the one
 complete machine scene, with detailed hob, cup, fitted enclosure and guard.
 The old cutting, loading and enclosed scene variants have been retired.
 

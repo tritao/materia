@@ -13,6 +13,7 @@ import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakeRobotRequest;
 import processkit.tool.PressBrakeDevice;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
  * Hosts the press controller program on a machine's clock: step selection and axis positioning,
@@ -34,10 +35,10 @@ class PressBrakeHost {
   var releaseFromMm:Null<Float> = null;
   var readyAt:Float;
   var standstill:Null<PressRamStandstill> = null;
-  public var outputs(default, null):Null<PressBrakeOutputs> = null;
+  public private(set) var outputs:Null<PressBrakeOutputs> = null;
   /** Last complete measured image submitted to the controller logic. */
-  public var inputs(default, null):Null<PressBrakeInput> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var inputs:Null<PressBrakeInput> = null;
+  public private(set) var failure:Null<String> = null;
 
   public function new(authored:SceneArtifactPressBrake,
       machine:PressBrakeMachine,
@@ -46,7 +47,10 @@ class PressBrakeHost {
       throw "A hosted press controller needs its program, machine and wired request inputs";
     if (authored.fingerSwitches.length != 2) throw "A hosted press controller needs both finger switches";
     if ((authored.gaugeR != null) != machine.hasGaugeR()) throw "Press program and machine disagree on the R axis";
-    this.authored = JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)).unwrap();
+    this.authored = switch JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     this.machine = machine;
     this.requests = requests;
     var limits = this.authored.extraction;
@@ -95,8 +99,11 @@ class PressBrakeHost {
       ? PressGaugeRoute.registration(machine.axisMm(GaugeX), machine.axisMm(GaugeR), step, clearance)
       : [{x: step.gaugeXmm + (withdraw ? step.withdrawalMm : 0), r: step.gaugeRmm}];
     for (point in route) {
-      var targets:Array<PressAxisTarget> = [{axis: Depth, mm: step.depthTravelMm}, {axis: GaugeX, mm: point.x}];
-      if (authored.gaugeR != null) targets.push({axis: GaugeR, mm: point.r});
+      var targets:Array<PressAxisTarget> = [
+        new PressAxisTarget(axis: Depth, mm: step.depthTravelMm),
+        new PressAxisTarget(axis: GaugeX, mm: point.x)
+      ];
+      if (authored.gaugeR != null) targets.push(new PressAxisTarget(axis: GaugeR, mm: point.r));
       axisMoves.push(targets);
     }
     advanceMove();

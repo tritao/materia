@@ -1,5 +1,7 @@
 package app;
 
+import std.collections.ReadonlyArray;
+
 /**
  * One IK drag of a joint-driven assembly occurrence, created by the document
  * session for the viewport (see `EditorScene.beginAssemblyDrag`). Points are
@@ -13,7 +15,7 @@ interface SceneAssemblyDrag {
   /** Where the grabbed point is in the current preview. */
   function grabbedPoint():Array<Float>;
   /** The current target. */
-  function target():Array<Float>;
+  function target():ReadonlyArray<Float>;
   /** True while the grabbed point is on its target. */
   function following():Bool;
   /** Why the pose stopped short (or "Following"), for the user. */

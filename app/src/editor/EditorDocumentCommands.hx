@@ -8,9 +8,22 @@ import haxeon.ui.core.UiKey;
 
 /** Shared document history and file commands. */
 @:access(app.Main.ReferenceEditorApp) class EditorDocumentCommands {
+  /** While a sketch is open, undo and redo step through its own history; the document's would drop the draft. */
+  static function sketching(app:ReferenceEditorApp):Bool {
+    final part = app.scene.part;
+    return part == null ? app.scene.hasActiveSketchEdit() : part.editingSketch;
+  }
+
+  /** Why the document's undo and redo are off although it may have history: a feature draft is open. */
+  public static function historyBlock(app:ReferenceEditorApp):Null<String> {
+    final part = app.scene.part;
+    return part == null || part.featureDraft == null ? null
+      : "Apply or Cancel " + (part.draftLabel() ?? "the open feature") + " first";
+  }
+
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("editor.undo", "Undo", () -> {
-      if (app.scene.part?.editingSketch == true) {
+      if (sketching(app)) {
         app.scene.sketchUndo();
         app.invalidateView();
         return;
@@ -20,14 +33,13 @@ import haxeon.ui.core.UiKey;
         app.invalidateView();
         return;
       }
-      if (app.scene.hasActiveSketchEdit()) app.scene.cancelSelectedSketchEdit();
       app.runSceneEdit("Could not undo", () -> app.session.document.undo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
-    }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && app.scene.part?.featureDraft == null
-      && (app.scene.part?.editingSketch == true ? app.scene.sketchEditor()?.canUndo() == true
+    }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
+      && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
       : app.session.document.canUndo || app.machineControlPanel.dragging())));
     app.commands.register(new Command("editor.redo", "Redo", () -> {
-      if (app.scene.part?.editingSketch == true) {
+      if (sketching(app)) {
         app.scene.sketchRedo();
         app.invalidateView();
         return;
@@ -36,12 +48,14 @@ import haxeon.ui.core.UiKey;
       app.runSceneEdit("Could not redo", () -> app.session.document.redo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
-      () -> !app.documents.blocked() && app.scene.part?.featureDraft == null && (app.scene.part?.editingSketch == true
+      () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
       ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
     app.commands.register(new Command("editor.new",
       "New",
-      () -> app.documents.requestNew(),
+      () -> app.requestNewInTab(),
       new Shortcut(UiKey.N, UiModifier.Control),
+      () -> !app.documents.blocked()));
+    app.commands.register(new Command("editor.new-part", "New part", () -> app.requestNewPartInTab(), null,
       () -> !app.documents.blocked()));
     app.commands.register(new Command("editor.open",
       "Open",

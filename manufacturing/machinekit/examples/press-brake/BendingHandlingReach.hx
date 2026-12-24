@@ -2,15 +2,16 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
+import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Select a conditioned table branch with the full mounted tool, carried stock and cell fixtures. */
 class BendingHandlingReach {
@@ -42,7 +43,8 @@ class BendingHandlingReach {
     return result;
   }
 
-  public static function solve(arm:Manipulator, reference:Array<Float>, target:Transform3, rootFromPress:Transform3,
+  public static function solve(arm:Manipulator, reference:ReadonlyArray<Float>, target:Transform3,
+      rootFromPress:Transform3,
       fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3, ?evaluation:SheetEvaluation,
       preferUnwound:Bool = false):Array<Float> {
     var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
@@ -52,17 +54,18 @@ class BendingHandlingReach {
   }
 
   /** A fixture-held sheet stays fixed while the released tool approaches a different material face. */
-  public static function solveFixed(arm:Manipulator, reference:Array<Float>, target:Transform3,
+  public static function solveFixed(arm:Manipulator, reference:ReadonlyArray<Float>, target:Transform3,
       rootFromPress:Transform3, press:Array<PressCollisionBody>, stock:Array<PressCollisionBody>,
       fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String,
       stockCarried:Bool = false):Array<Float> {
     if (stockCarried && supportContact != null) throw "Carried stock needs its own checked material contact policy";
+    var entry = reference.copy();
     var clearance:Null<BendingReachClearance> = stockCarried ? null
-      : new BendingReachClearance(arm, reference, rootFromPress, press, stock, fixtures, supportContact);
-    var starts = [reference.copy()], reasons:Array<String> = [];
+      : new BendingReachClearance(arm, entry, rootFromPress, press, stock, fixtures, supportContact);
+    var starts = [entry], reasons:Array<String> = [];
     var lifts = BendingRobotGeometry.lifts(arm);
     var inverse = motionkit.robot.BranchIk.of(arm, new motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
-    for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, target, reference)) starts.push(seed);
+    for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, target, entry)) starts.push(seed);
     var options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
     var chosen:Null<Array<Float>> = null, distance = Math.POSITIVE_INFINITY;
     var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;

@@ -4,12 +4,12 @@ import cadkit.sheetmetal.CornerReliefGeometry;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Exact corner reliefs retain graph datums and material purpose through walls and bend strips. */
@@ -61,22 +61,18 @@ class SheetCornerReliefSmoke {
         var count = 0;
         for (region in bend.materialRegions(result.bendAllowance(bend))) for (loop in region.origins())
           for (origin in loop) {
-          switch (origin) {
-            case Relief(owner):
-              check(owner == "corner-test", "bend relief retains authored owner");
-              count++;
-            case _:
+          if (origin is Relief(owner)) {
+            check(owner == "corner-test", "bend relief retains authored owner");
+            count++;
           }
         }
         check(count > 0, "bend contour retains relief purpose");
       }
       var wallReliefs = 0;
       for (loop in result.wall(1).outline.origins()) for (origin in loop) {
-        switch (origin) {
-          case Relief(owner):
-            check(owner == "corner-test", "wall relief retains authored owner");
-            wallReliefs++;
-          case _:
+        if (origin is Relief(owner)) {
+          check(owner == "corner-test", "wall relief retains authored owner");
+          wallReliefs++;
         }
       }
       check(wallReliefs > 0, "parent contour names corner relief");

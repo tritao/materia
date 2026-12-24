@@ -110,7 +110,7 @@ class GeometricConnectorSmoke {
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null
-        && '${id.value}' == "spare")(cast element:cadkit.parametric.InstanceElement).setOverride("width",
+        && '${id.value}' == "spare") cast(element, cadkit.parametric.InstanceElement).setOverride("width",
         70);
     }
     check(diagnosticCode(() -> AssemblyDocuments.reframe(spareRoot)) == "assembly.instance-dependent",

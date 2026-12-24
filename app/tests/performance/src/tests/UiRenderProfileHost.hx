@@ -19,7 +19,7 @@ import nativekit.ffi.NativeKitTypes.WindowFlags;
 import std.json.Json;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
-class UiRenderProfileHost {
+class UiRenderProfileHost implements std.Disposable {
   final runtime:Runtime;
   final surface:Surface;
   final renderer:Renderer;
@@ -47,15 +47,17 @@ class UiRenderProfileHost {
     var runtime = Runtime.start();
     var renderer:Null<Renderer> = null;
     try {
-      var options = new WindowOptions(width, height);
-      options.title = "UI render profile (temporary)";
-      options.flags = WindowFlags.Borderless;
+      var options = new WindowOptions(width, height) {
+        title = "UI render profile (temporary)",
+        flags = WindowFlags.Borderless
+      };
       var window = runtime.createWindow(options);
-      var surfaceOptions = new SurfaceOptions(width, height);
-      surfaceOptions.api = GraphicsApi.Opengl;
-      surfaceOptions.flags = SurfaceFlags.ForwardCompatible | SurfaceFlags.Stencil;
-      surfaceOptions.majorVersion = 3;
-      surfaceOptions.minorVersion = 3;
+      var surfaceOptions = new SurfaceOptions(width, height) {
+        api = GraphicsApi.Opengl,
+        flags = SurfaceFlags.ForwardCompatible | SurfaceFlags.Stencil,
+        majorVersion = 3,
+        minorVersion = 3
+      };
       var surface = window.createSurface(surfaceOptions);
       if (NativeKit.nk_window_activate(window.nativeHandle()) != Result.Ok)
         throw "GPU profiling requires an activated window";

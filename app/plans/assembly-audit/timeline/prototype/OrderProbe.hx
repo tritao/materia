@@ -13,7 +13,7 @@ import std.document.Document;
 
 /** Audit probe: what block order and block IDs mean in a recipe assembly. Reads sources, writes nothing. */
 class OrderProbe {
-  static final lug = Embed.text("../../../../../core/cadkit/examples/lug.part.hxd");
+  static final lug = Embed.text("../../../../../core/cadkit/examples/lug.part.hxon");
   static final base =
     'assembly "Order" {
   version = 1

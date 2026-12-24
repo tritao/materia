@@ -2,6 +2,7 @@ package nativekit.scene;
 
 import NativeKitScene;
 import NativeKitSceneRender;
+import std.collections.ReadonlyArray;
 
 /** Immutable-at-render-boundary view configuration with typed overrides. */
 class SceneView {
@@ -283,7 +284,7 @@ class SceneView {
     return this;
   }
 
-  public function diagnosticTintValues():Array<nkscene_render_material_override> return diagnosticOverrides.copy();
+  public function diagnosticTintValues():ReadonlyArray<nkscene_render_material_override> return diagnosticOverrides;
 
   @:allow(nativekit.scene.SelectionSet) function setSelectionMaterial(node:NodeId, material:Material):SceneView {
     setMaterialOverride(selectionOverrides, node, material);
@@ -449,13 +450,13 @@ class SceneView {
     return this;
   }
 
-  public function visibilityOverrideValues():Array<nkscene_render_visibility_override> return visibilityOverrides.copy();
+  public function visibilityOverrideValues():ReadonlyArray<nkscene_render_visibility_override> return visibilityOverrides;
 
-  public function materialOverrideValues():Array<nkscene_render_material_override> return materialOverrides.copy();
+  public function materialOverrideValues():ReadonlyArray<nkscene_render_material_override> return materialOverrides;
 
-  public function selectionOverrideValues():Array<nkscene_render_material_override> return selectionOverrides.copy();
+  public function selectionOverrideValues():ReadonlyArray<nkscene_render_material_override> return selectionOverrides;
 
-  public function hoverOverrideValues():Array<nkscene_render_material_override> return hoverOverrides.copy();
+  public function hoverOverrideValues():ReadonlyArray<nkscene_render_material_override> return hoverOverrides;
 
   public function poseOverrideCount():Int {
     var packed = packedPoses;

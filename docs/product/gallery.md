@@ -40,8 +40,8 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [Simulation worlds](../concepts/execution/simulation-worlds.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.yaw.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.yaw.project.hxon
 ```
 
 ### Desktop CNC router
@@ -59,8 +59,8 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/belts/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/belts/materia.project.hxon
 ```
 
 ### Full-sheet CNC router
@@ -79,7 +79,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/sheet-router/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/sheet-router/materia.project.hxon
 ```
 
 ### Mill
@@ -94,12 +94,12 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.project.hxon
 ```
 
 Shortcut manifests open single configurations directly:
-`materia.y-servo.project.hxd` (Small), `materia.capacity.project.hxd`
-(Compact VMC) and `materia.motor-study.project.hxd` (spindle-drive study), all
+`materia.y-servo.project.hxon` (Small), `materia.capacity.project.hxon`
+(Compact VMC) and `materia.motor-study.project.hxon` (spindle-drive study), all
 in the same folder.
 
 ### Bench mill
@@ -111,8 +111,8 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon
 ```
 
 ### CoreXY pen plotter
@@ -125,7 +125,7 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [The controller boundary](../concepts/execution/controller-boundary.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/corexy/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/corexy/materia.project.hxon
 ```
 
 ### CoreXY 3D printer
@@ -143,9 +143,9 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube-short/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube-short/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube/materia.project.hxon
 ```
 
 ## Robot arms
@@ -163,7 +163,7 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [The robot runtime](../concepts/execution/robot-runtime.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-arm/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-arm/materia.project.hxon
 ```
 
 ### Cobot size classes
@@ -176,10 +176,10 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxon
 ```
 
 ### UR and FAIRINO reference arms
@@ -194,8 +194,8 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Conventions](../concepts/foundations/conventions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/comparison.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/comparison.project.hxon
 ```
 
 ### Robot arm on a linear track
@@ -206,7 +206,7 @@ the track is an external axis.
 Concepts: [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.project.hxon
 ```
 
 ### Overhead gantry arm
@@ -220,7 +220,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/overhead-arm/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/overhead-arm/materia.project.hxon
 ```
 
 ## Mobile robots
@@ -239,7 +239,7 @@ Concepts: [The robot runtime](../concepts/execution/robot-runtime.md),
 [Facilities and fleets](../concepts/execution/facilities-and-fleets.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/mobile-base/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/mobile-base/materia.project.hxon
 ```
 
 ### Mobile robot welder
@@ -251,8 +251,8 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon
 ```
 
 ## Process cells
@@ -268,7 +268,7 @@ Concepts: [The editor and projects](../concepts/platform/editor-and-projects.md)
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/picking-station/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/picking-station/materia.project.hxon
 ```
 
 ### Machine tending cell
@@ -283,10 +283,10 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.end-effector.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.electric-tool.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.end-effector.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.electric-tool.project.hxon
 ```
 
 ### Robot welder
@@ -305,12 +305,12 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.project.hxon
 ```
 
 Each job also has its own manifest in the same folder:
-`materia.seam.project.hxd`, `materia.post.project.hxd`,
-`materia.weave.project.hxd` and `materia.multipass.project.hxd`.
+`materia.seam.project.hxon`, `materia.post.project.hxon`,
+`materia.weave.project.hxon` and `materia.multipass.project.hxon`.
 
 ### Gantry welder
 
@@ -321,7 +321,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Process vs. robot](../concepts/process/process-and-robots.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-welder/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-welder/materia.project.hxon
 ```
 
 ### Coordinated track welding
@@ -333,7 +333,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.welder.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.welder.project.hxon
 ```
 
 ### Robot screwdriver
@@ -345,25 +345,25 @@ alone to complete cycles:
 
 | Manifest | What it shows |
 |---|---|
-| `materia.project.hxd` | The equipment and idle tool feedback |
-| `materia.drive.project.hxd` | One M6 fastening |
-| `materia.assembly.project.hxd` | All four flange fastenings, with a reject bin and replacement supplies |
-| `materia.registered.project.hxd` | Six touch measurements locate the flange before fastening |
-| `materia.force-search.project.hxd` | A force and spiral search for screw entry |
-| `materia.registered-force-search.project.hxd` | Touch registration followed by force search |
-| `materia.staged.project.hxd` | Snug, then final tightening |
-| `materia.feeder.project.hxd` | A bowl feeder replenishing one pickup nest |
-| `materia.blow-feed.project.hxd` | Screws blown through a tube to the tool |
-| `materia.pick-place.project.hxd` | Two arms pick, place and fasten a flange housing |
-| `materia.housing-handling.project.hxd` | Commissioning of the housing handling |
-| `materia.threads.project.hxd`, `materia.fastenings.project.hxd` | Cosmetic threads and fastening discovery in CAD |
+| `materia.project.hxon` | The equipment and idle tool feedback |
+| `materia.drive.project.hxon` | One M6 fastening |
+| `materia.assembly.project.hxon` | All four flange fastenings, with a reject bin and replacement supplies |
+| `materia.registered.project.hxon` | Six touch measurements locate the flange before fastening |
+| `materia.force-search.project.hxon` | A force and spiral search for screw entry |
+| `materia.registered-force-search.project.hxon` | Touch registration followed by force search |
+| `materia.staged.project.hxon` | Snug, then final tightening |
+| `materia.feeder.project.hxon` | A bowl feeder replenishing one pickup nest |
+| `materia.blow-feed.project.hxon` | Screws blown through a tube to the tool |
+| `materia.pick-place.project.hxon` | Two arms pick, place and fasten a flange housing |
+| `materia.housing-handling.project.hxon` | Commissioning of the housing handling |
+| `materia.threads.project.hxon`, `materia.fastenings.project.hxon` | Cosmetic threads and fastening discovery in CAD |
 
 Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Truth vs. observation](../concepts/foundations/truth-and-observation.md),
 [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon
 ```
 
 ## Manufacturing equipment
@@ -383,7 +383,7 @@ Concepts: [Stock and material removal](../concepts/process/stock.md),
 [Toolpaths](../concepts/process/toolpaths.md).
 
 ```sh
-./app/run-built.sh --project=./machines/flexspline-hobber/materia.project.hxd
+./app/run-built.sh --project=./machines/flexspline-hobber/materia.project.hxon
 ```
 
 ### Sheet metal press brake
@@ -400,8 +400,8 @@ Concepts: [Specialized models](../concepts/modelling/specialized-models.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.project.hxd
-./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon
 ```
 
 ## Components and references
@@ -415,7 +415,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxon
 ```
 
 ### CAD modelling
@@ -427,7 +427,7 @@ modelling examples (plates, flanges, enclosures) used by CadKit's tests.
 Concepts: [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./core/cadkit/examples/modeling/materia.project.hxd
+./app/run-built.sh --project=./core/cadkit/examples/modeling/materia.project.hxon
 ```
 
 ### Leadshine servo motors
@@ -439,7 +439,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/leadshine-servos/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/leadshine-servos/materia.project.hxon
 ```
 
 ### DH Robotics PGC-140-50 gripper
@@ -452,7 +452,7 @@ redistributed (see the [example README](../../manufacturing/machinekit/examples/
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/dh-gripper/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/dh-gripper/materia.project.hxon
 ```
 
 ### Enclosure kit
@@ -465,7 +465,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Diagnostics](../concepts/foundations/diagnostics.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/enclosure-kit/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/enclosure-kit/materia.project.hxon
 ```
 
 ### HZMotion mounts and a Y-drive study
@@ -476,7 +476,7 @@ axis stack with a Leadshine servo.
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.hxon
 ```
 
 ## Other
@@ -514,7 +514,7 @@ are planned; their folders hold only design plans so far.
 
 <!--
 Sources: app/src/editor/ExampleCatalog.hx (Start page entries), the
-materia.project.hxd manifests and READMEs under manufacturing/machinekit/examples/ and
+materia.project.hxon manifests and READMEs under manufacturing/machinekit/examples/ and
 core/cadkit/examples/modeling/, docs/tutorials/gantry-picker.md.
 Every manifest path above was checked to exist on 2026-10-21.
 -->

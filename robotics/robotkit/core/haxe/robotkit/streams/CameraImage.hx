@@ -50,7 +50,9 @@ class CameraImage {
       throw 'Unsupported camera image encoding "$encoding"';
   };
 
-  public var byteLength(get, never):Int;
+  public var byteLength:Int {
+    get return pixelBytes.length;
+  }
 
   /** Returns an independent copy of the pixel bytes. */
   public function bytes():Bytes return copyOf(pixelBytes);
@@ -62,7 +64,6 @@ class CameraImage {
     return pixelBytes.getFloat((y * width + x) * 4);
   }
 
-  function get_byteLength():Int return pixelBytes.length;
 
   static function copyOf(source:Bytes):Bytes {
     var result = Bytes.alloc(source.length);

@@ -210,6 +210,8 @@ struct LevelInput {
   public final raftProjection:Quantity;
   public final raftEdgeWidth:Quantity;
   public final raftEdgeDrop:Quantity;
+  public final raftEdgeAssembly:String;
+  public final raftExposure:Quantity;
   public final padFootings:Bool;
   public final stripWidth:Quantity;
   public final stripDepth:Quantity;
@@ -221,7 +223,7 @@ struct LevelInput {
   public final space:Array<SpaceInput>;
 }
 
-/** HXD input contract. Physical and topological invariants are checked by Plan. */
+/** HXON input contract. Physical and topological invariants are checked by Plan. */
 struct DoorTypeInput {
   public final operation:String;
   public final lintelHeight:Quantity;
@@ -386,9 +388,19 @@ struct ServicePointInput {
   public final header:BlockHeader;
   public final level:String;
   public final fixture:String;
+  public final wall:String;
+  public final space:String;
+  public final from:String;
   public final x:Quantity;
   public final y:Quantity;
-  public final z:Quantity;
+  public final z:Null<Quantity>;
+  public final along:Null<Quantity>;
+  public final offset:Null<Quantity>;
+  public final height:Null<Quantity>;
+  public final drop:Null<Quantity>;
+  public final dx:Null<Quantity>;
+  public final dy:Null<Quantity>;
+  public final dz:Null<Quantity>;
 }
 
 struct ServiceRunInput {
@@ -512,7 +524,26 @@ struct SkylightInput {
   public final glassMaterial:String;
 }
 
+struct GirderInput {
+  public final header:BlockHeader;
+  public final profile:String;
+  public final at:Quantity;
+  public final start:Quantity;
+  public final end:Quantity;
+}
+
+struct PurlinsInput {
+  public final header:BlockHeader;
+  public final profile:String;
+  public final lines:Int;
+  public final walls:Array<String>;
+  public final carrierSpacing:Quantity;
+  public final carrierRise:Quantity;
+  public final girder:Array<GirderInput>;
+}
+
 struct RoofInput {
+  public final purlins:Array<PurlinsInput>;
   public final penetration:Array<PenetrationInput>;
   public final dormer:Array<DormerInput>;
   public final skylight:Array<SkylightInput>;
@@ -535,6 +566,7 @@ struct RoofInput {
   public final downpipe:String;
   public final downpipeSize:Quantity;
   public final downpipeInset:Quantity;
+  public final downpipeGap:Quantity;
   public final downpipeMaterial:String;
   public final parapet:Bool;
   public final parapetHeight:Quantity;
@@ -548,6 +580,8 @@ struct RoofInput {
   public final soffit:String;
   public final soffitThickness:Quantity;
   public final soffitMaterial:String;
+  public final rimAssembly:String;
+  public final rimInset:Quantity;
   public final cassetteCover:String;
   public final ventGap:Quantity;
   public final cassettePattern:String;
@@ -575,6 +609,10 @@ struct SheetInput {
 }
 
 struct ViewportInput {
+  public final cropLeft:Quantity;
+  public final cropBottom:Quantity;
+  public final cropWidth:Quantity;
+  public final cropHeight:Quantity;
   public final services:String;
   public final dimensions:Bool;
   public final header:BlockHeader;
@@ -653,6 +691,10 @@ struct LayerInput {
   public final material:String;
   public final header:BlockHeader;
   public final thickness:Quantity;
+  public final fitted:String;
+  public final jointSetback:Quantity;
+  public final workshopBase:Quantity;
+  public final workshopTop:Quantity;
 }
 
 struct DeckInput {
@@ -662,6 +704,9 @@ struct DeckInput {
   public final width:Quantity;
   public final depth:Quantity;
   public final thickness:Quantity;
+  public final jointWidth:Quantity;
+  public final outwardFall:Quantity;
+  public final wallGap:Quantity;
   public final drop:Quantity;
   public final surface:String;
   public final guard:String;
@@ -785,6 +830,9 @@ struct DoorInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final frameFinish:String;
   public final handle:String;
@@ -815,6 +863,9 @@ struct WindowInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final sillThickness:Quantity;
   public final sillProjection:Quantity;

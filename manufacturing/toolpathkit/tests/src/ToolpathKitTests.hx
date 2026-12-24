@@ -36,6 +36,12 @@ class ToolpathKitTests {
     var line = PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";
     if (GeometryTools.pointAt(line, 2.5).x != 1.5) throw "line midpoint";
+    if (GeometryTools.extremeDistances(line).join(",") != "0,5") throw "a line is extreme at its ends";
+    // From 45 to 225 degrees, an arc of radius 2 reaches furthest in Y and then in -X on the way.
+    var half = PathGeometry.Arc(new Vec3(0, 0, 0), 2, Math.PI / 4, Math.PI);
+    var furthest = [for (distance in GeometryTools.extremeDistances(half)) GeometryTools.pointAt(half, distance)];
+    if (furthest.length != 4 || !furthest.any(point -> Math.abs(point.y - 2) < 1e-9)
+      || !furthest.any(point -> Math.abs(point.x + 2) < 1e-9)) throw "an arc is extreme where it crosses an axis";
     if (new Provenance(2, 3, 1).kind != ProvenanceKind.GCode) throw "G-code provenance";
     if (Provenance.cam(4).operationIndex != 4 || Provenance.cam(4).kind != ProvenanceKind.Cam) throw "CAM provenance";
     if (Provenance.cam(4, "face:2").operationId != "cam:4" || Provenance.cam(4,

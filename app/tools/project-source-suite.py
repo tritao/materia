@@ -69,11 +69,13 @@ def main() -> int:
     if args.launch_plan is not None:
         plan = haxeon_launch.read_launch_plan(args.launch_plan)
     else:
-        with (args.log_dir / "build.log").open("w") as log:
+        build_log = args.log_dir / "build.log"
+        with build_log.open("w") as log:
             try:
                 plan = haxeon_launch.launch_plan(SUITE, log=log, keep=args.log_dir / "launch-plan.json")
             except RuntimeError as error:
-                sys.stderr.write(f"{error}see {args.log_dir / 'build.log'}\n")
+                tail = build_log.read_text(errors="replace").splitlines()[-40:]
+                sys.stderr.write("\n".join(tail) + f"\n{error}see {build_log}\n")
                 return 2
     command, environment = plan.command_line(), plan.environment()
     listing = subprocess.run(command, env={**environment, "PROJECT_SOURCE_LIST": "1"}, cwd=plan.cwd,

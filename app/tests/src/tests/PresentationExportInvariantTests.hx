@@ -23,31 +23,18 @@ class PresentationExportInvariantTests {
       var definition = session.projectAssemblyDefinition, state = session.projectAssemblyState;
       if (definition == null || state == null) throw "Missing engineering export state";
       var runtime = new AssemblyState(definition, state), parts:Array<Part> = [];
-      try {
-        for (row in assembly.components()) {
-          var local = row.component.geometry();
-          try {
-            parts.push(PosedParts.moved(local, runtime.worldPose(row.id)));
-            local.close();
-          } catch (error:Exception) {
-            local.close();
-            throw error;
-          }
-        }
-        var shape = cadkit.Shape.compound([for (part in parts) part.shape]);
-        try {
-          shape.exportStep(stepPath);
-          shape.close();
-        } catch (error:Exception) {
-          shape.close();
-          throw error;
-        }
-        for (part in parts) part.close();
-        return std.fs.Files.read(stepPath).unwrap();
-      } catch (error:Exception) {
-        for (part in parts) part.close();
-        throw error;
+      defer for (part in parts) part.close();
+      for (row in assembly.components()) {
+        var local = row.component.geometry();
+        defer local.close();
+        parts.push(PosedParts.moved(local, runtime.worldPose(row.id)));
       }
+      var shape = cadkit.Shape.compound([for (part in parts) part.shape]);
+      {
+        defer shape.close();
+        shape.exportStep(stepPath);
+      }
+      return std.fs.Files.read(stepPath).unwrap();
     }
     function exportBom():String {
       std.fs.Files.writeText(bomPath, materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())).unwrap();

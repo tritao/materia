@@ -16,7 +16,10 @@ import spatialkit.Pose2;
 import spatialkit.Transform3;
 import std.Int64;
 
-private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};
+private struct StepObserverEntry {
+  public final id:Int;
+  public final observer:SimulationStepObserver;
+}
 
 /**
  * The robots taking part in one SimKit session.
@@ -243,7 +246,7 @@ class Simulation implements std.Disposable {
     ensureLive();
     if (observer == null) throw "Simulation step observer is required";
     var id = nextStepObserverId++;
-    stepObservers.push({id: id, observer: observer});
+    stepObservers.push(new StepObserverEntry(id:, observer:));
     return id;
   }
 

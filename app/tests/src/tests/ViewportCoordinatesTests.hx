@@ -36,9 +36,7 @@ import nativekit.scene.SceneView;
     return null;
   }
   static function fill():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
@@ -86,51 +84,46 @@ import nativekit.scene.SceneView;
       return [n.x, n.y, n.z, -n.x * p.x - n.y * p.y - n.z * p.z];
     }
 
-    try {
-      ui.submit(viewport, new LayoutFrame(800, 600));
-      var revision = scene.revision, key = viewport.presentationKey();
-      viewport.inspectObject("part");
-      viewport.preparePresentationFrame();
-      check(viewport.sectionActive(), "inspection opens a section plane");
-      check(viewport.presentationKey() != key, "inspection invalidates retained viewport");
-      var plane = section();
-      check(viewport.sectionView(new SceneView()).clipPlaneCount() == 1,
-        "section plane reaches rendering and picking views");
-      var ray = viewport.camera.screenRay(400, 300, 800, 600);
-      var view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
-      var hit = scene.pickHitRayWithView(view,
-        ray.originX,
-        ray.originY,
-        ray.originZ,
-        ray.directionX,
-        ray.directionY,
-        ray.directionZ);
-      check(hit.id == "part", "section picking reaches retained geometry");
-      check(plane[0] * hit.x + plane[1] * hit.y + plane[2] * hit.z + plane[3] >= -1e-6,
-        "section picking excludes clipped front faces");
-      viewport.updateHover(400, 300);
-      check(viewport.hoveredId() == "part", "section hover follows the clipped view");
-      key = viewport.presentationKey();
-      viewport.flipSection();
-      viewport.preparePresentationFrame();
-      var flipped = section();
-      for (i in 0...4) near(flipped[i], -plane[i], "flip reverses the section side");
-      check(viewport.presentationKey() != key, "flip invalidates retained viewport");
-      viewport.clearSection();
-      viewport.preparePresentationFrame();
-      check(!viewport.sectionActive(), "close section restores the complete view");
-      check(viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600)).clipPlaneCount() == 0,
-        "closed section leaves no clip planes in the retained rendering view");
-      check(scene.revision == revision, "section inspection does not edit scene geometry or visibility");
+    defer {
       ui.dispose();
       viewport.dispose();
       scene.dispose();
-    } catch (error:Exception) {
-      ui.dispose();
-      viewport.dispose();
-      scene.dispose();
-      throw error;
     }
+    ui.submit(viewport, new LayoutFrame(800, 600));
+    var revision = scene.revision, key = viewport.presentationKey();
+    viewport.inspectObject("part");
+    viewport.preparePresentationFrame();
+    check(viewport.sectionActive(), "inspection opens a section plane");
+    check(viewport.presentationKey() != key, "inspection invalidates retained viewport");
+    var plane = section();
+    check(viewport.sectionView(new SceneView()).clipPlaneCount() == 1,
+      "section plane reaches rendering and picking views");
+    var ray = viewport.camera.screenRay(400, 300, 800, 600);
+    var view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
+    var hit = scene.pickHitRayWithView(view,
+      ray.originX,
+      ray.originY,
+      ray.originZ,
+      ray.directionX,
+      ray.directionY,
+      ray.directionZ);
+    check(hit.id == "part", "section picking reaches retained geometry");
+    check(plane[0] * hit.x + plane[1] * hit.y + plane[2] * hit.z + plane[3] >= -1e-6,
+      "section picking excludes clipped front faces");
+    viewport.updateHover(400, 300);
+    check(viewport.hoveredId() == "part", "section hover follows the clipped view");
+    key = viewport.presentationKey();
+    viewport.flipSection();
+    viewport.preparePresentationFrame();
+    var flipped = section();
+    for (i in 0...4) near(flipped[i], -plane[i], "flip reverses the section side");
+    check(viewport.presentationKey() != key, "flip invalidates retained viewport");
+    viewport.clearSection();
+    viewport.preparePresentationFrame();
+    check(!viewport.sectionActive(), "close section restores the complete view");
+    check(viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600)).clipPlaneCount() == 0,
+      "closed section leaves no clip planes in the retained rendering view");
+    check(scene.revision == revision, "section inspection does not edit scene geometry or visibility");
   }
   /** The viewport-coordinates entry: owns the event runtime for `run`. */
   /** Two-finger touchpad scrolling orbits around the surface under the cursor, pans with Shift, zooms with Ctrl. */
@@ -215,7 +208,12 @@ import nativekit.scene.SceneView;
       new Keyed("body", row)
     ],
       fill());
-    try {
+    {
+      defer {
+        ui.dispose();
+        viewport.dispose();
+        scene.dispose();
+      }
       // Wide, tall, both capped, fractional layout, and resizing back below the cap.
       for (size in [[3840.0, 2160.0], [1700.0, 3000.0], [3600.0, 2800.0], [3100.5, 1700.25], [1400.0, 900.0]]) {
         var node = viewportNode(ui.submit(new KeyedRoot("coordinates", () -> layout),
@@ -327,15 +325,7 @@ import nativekit.scene.SceneView;
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 
       }
-    } catch (error:Exception) {
-      ui.dispose();
-      viewport.dispose();
-      scene.dispose();
-      throw error;
     }
-    ui.dispose();
-    viewport.dispose();
-    scene.dispose();
     sectionInspection(events);
     SceneEditingTests.perspectiveHoverInputWithEvents(events);
     SceneEditingTests.dockedNavigationInputWithEvents(events);

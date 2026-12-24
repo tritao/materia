@@ -45,6 +45,9 @@ import spatialkit.Quat;
 import spatialkit.Vec3;
 
 class EndEffectorComponentTests {
+  static function ratedArea(cup:SuctionCup):Float
+    return cup.effectiveAreaMm2 ?? throw "Suction cup has no rated area: " + cup.designation;
+
   public static function run():Void {
     var vendorCup = SuctionCup.model("10.01.01.11401");
     var vendorEjector = VacuumGenerator.model("10.02.01.00563");
@@ -52,9 +55,9 @@ class EndEffectorComponentTests {
     var cup30 = SuctionCup.model("10.01.01.11400");
     var cup50 = SuctionCup.model("10.01.01.11441");
     if (cup30.massProperties().mass >= vendorCup.massProperties().mass
-      || cup50.massProperties().mass <= vendorCup.massProperties().mass || (cast cup30.effectiveAreaMm2:Float)
-      >= (cast vendorCup.effectiveAreaMm2:Float) || (cast cup50.effectiveAreaMm2:Float)
-      <= (cast vendorCup.effectiveAreaMm2:Float)) throw "Catalog cup sizes must have distinct mass and rated area";
+      || cup50.massProperties().mass <= vendorCup.massProperties().mass || ratedArea(cup30)
+      >= ratedArea(vendorCup) || ratedArea(cup50)
+      <= ratedArea(vendorCup)) throw "Catalog cup sizes must have distinct mass and rated area";
     var sxtMaster = new BayonetChangerMaster("10.07.13.00013");
     var sxtTool = new BayonetChangerTool("10.07.13.00018");
     var masterHalf = sxtMaster.coupling(), toolHalf = sxtTool.coupling();
@@ -88,7 +91,7 @@ class EndEffectorComponentTests {
       || vendorFitting.bom.material != "brass" || vendorCup.bom.partNumber != "10.01.01.11401"
       || vendorEjector.bom.partNumber != "10.02.01.00563" || vendorFitting.bom.partNumber
       != "10.08.02.00203") throw "Schmalz parts must retain catalog identity in the BOM";
-    if (Math.abs((cast vendorCup.effectiveAreaMm2:Float) - 1150) > 1e-9
+    if (Math.abs(ratedArea(vendorCup) - 1150) > 1e-9
       || Math.abs(vendorCup.massProperties().mass - 0.0136) > 1e-9
       || Math.abs(vendorEjector.massProperties().mass - 0.0075) > 1e-9 || Math.abs(vendorFitting.massProperties().mass
       - 0.015) > 1e-9) throw "Schmalz force-derived area or declared masses are incorrect";
@@ -107,7 +110,7 @@ class EndEffectorComponentTests {
     if (fingerRecipe == null) throw "A replaceable finger must have a saved component recipe";
     var rebuiltFinger = fingerRecipe.create(gripperFinger.values());
     if (!(rebuiltFinger is ParallelGripperFinger)) throw "Saved gripper fingers must rebuild as physical finger parts";
-    var rebuiltFingerSpec = (cast rebuiltFinger:ParallelGripperFinger).spec;
+    var rebuiltFingerSpec = rebuiltFinger.spec;
     if (rebuiltFingerSpec.expectedPartWidth != 50
       || rebuiltFingerSpec.openingTravel != 12 || rebuiltFingerSpec.fingerDepth != gripper.spec.fingerDepth)
       throw "A saved finger recipe must retain its gripper width and opening-derived envelope";
@@ -142,9 +145,9 @@ class EndEffectorComponentTests {
     var tendingJawRecipe = tendingJaw.componentType();
     if (tendingSpec.fingerDepth != 40 || tendingSpec.fingerDepth >= tendingSpec.bodyDepth
       || tendingSpec.fingerWidth != 6 || tendingFingerRecipe == null || tendingJawRecipe == null
-      || (cast tendingFingerRecipe.create(tendingFinger.values()):ParallelGripperFinger).spec.fingerDepth != 40
-      || (cast tendingFingerRecipe.create(tendingFinger.values()):ParallelGripperFinger).spec.fingerWidth != 6
-      || Math.abs((cast tendingJawRecipe.create(tendingJaw.values()):ParallelGripperJaw).connector("fingerSeat").frame.x
+      || cast(tendingFingerRecipe.create(tendingFinger.values()), ParallelGripperFinger).spec.fingerDepth != 40
+      || cast(tendingFingerRecipe.create(tendingFinger.values()), ParallelGripperFinger).spec.fingerWidth != 6
+      || Math.abs(tendingJawRecipe.create(tendingJaw.values()).connector("fingerSeat").frame.x
       - tendingJaw.connector("fingerSeat").frame.x)
       > 1e-9) throw "Tending contact finger dimensions must survive saved part recipes";
     var supportedGripper = new ParallelGripper(new ParallelGripperSpec(32, 60, 60, 16, true));
@@ -207,12 +210,12 @@ class EndEffectorComponentTests {
     if (logicalDeclaration.id != "tool/gripper/body.close" || !safeOpen || !logicalDeclaration.keepOnStop)
       throw "Gripper command must default open on a fault and retain a grasp through an ordinary stop";
     var faces:Array<GraspPlane> = [
-      {origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)},
-      {origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)},
-      {origin: new Vec3(0, -25, 15), normal: new Vec3(0, -1, 0)},
-      {origin: new Vec3(0, 25, 15), normal: new Vec3(0, 1, 0)},
-      {origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)},
-      {origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1)}
+      new GraspPlane(origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)),
+      new GraspPlane(origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)),
+      new GraspPlane(origin: new Vec3(0, -25, 15), normal: new Vec3(0, -1, 0)),
+      new GraspPlane(origin: new Vec3(0, 25, 15), normal: new Vec3(0, 1, 0)),
+      new GraspPlane(origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)),
+      new GraspPlane(origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1))
     ];
     var hull:Array<Vec3> = [];
     for (x in [-30.0, 30.0]) for (y in [-25.0, 25.0]) for (z in [0.0, 30.0]) hull.push(new Vec3(x, y, z));
@@ -252,12 +255,12 @@ class EndEffectorComponentTests {
     try Grasp.find(faces, hull, new Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Exception) noFit = true;
     if (!noFit) throw "Grasp planner accepted a blank outside the jaw opening range";
     var squareFaces:Array<GraspPlane> = [
-      {origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)},
-      {origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)},
-      {origin: new Vec3(0, -30, 15), normal: new Vec3(0, -1, 0)},
-      {origin: new Vec3(0, 30, 15), normal: new Vec3(0, 1, 0)},
-      {origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)},
-      {origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1)}
+      new GraspPlane(origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)),
+      new GraspPlane(origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)),
+      new GraspPlane(origin: new Vec3(0, -30, 15), normal: new Vec3(0, -1, 0)),
+      new GraspPlane(origin: new Vec3(0, 30, 15), normal: new Vec3(0, 1, 0)),
+      new GraspPlane(origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)),
+      new GraspPlane(origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1))
     ];
     var squareHull:Array<Vec3> = [];
     for (x in [-30.0, 30.0]) for (y in [-30.0, 30.0]) for (z in [0.0, 30.0]) squareHull.push(new Vec3(x, y, z));
@@ -415,8 +418,8 @@ class EndEffectorComponentTests {
     ];
     var ratedCup = new SuctionCup(40, 18, 1000, 5);
     var ratedGenerator = new VacuumGenerator(60);
-    if ((cast ratedCup.effectiveAreaMm2:Float) != 1000 || (cast ratedCup.ratedMomentNm:Float) != 5
-      || (cast ratedGenerator.ratedVacuumKpa:Float) != 60 || ratedCup.designation == new SuctionCup(40,
+    if (ratedCup.effectiveAreaMm2 != 1000 || ratedCup.ratedMomentNm != 5
+      || ratedGenerator.ratedVacuumKpa != 60 || ratedCup.designation == new SuctionCup(40,
       18).designation || ratedGenerator.designation
       == new VacuumGenerator().designation) throw "Rated suction components must retain distinct design data";
     var rejected = false;

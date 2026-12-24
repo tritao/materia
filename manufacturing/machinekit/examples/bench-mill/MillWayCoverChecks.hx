@@ -171,11 +171,9 @@ class MillWayCoverChecks {
     mountMaterial(mill, mounts);
     // The drains: declared on the base's gutters and found by the integrity run (a missing bore would be a finding).
     var declared = 0;
-    for (requirement in mill.designRequirements()) switch requirement {
-      case GuardedChannel(_, channel, _, drain):
-        declared++;
-        check(channel == "base" && drain.length == 2, "the Y covers' gutters have a drain each side");
-      case _:
+    for (requirement in mill.designRequirements()) if (requirement is GuardedChannel(_, channel, _, drain)) {
+      declared++;
+      check(channel == "base" && drain.length == 2, "the Y covers' gutters have a drain each side");
     }
     check(declared == 1, "one guarded channel is declared");
     // The BOM: a cover is one line (the whole cover is one purchase) and the wipers another.

@@ -389,14 +389,12 @@ class CellCollisionSnapshot {
     // Initial held objects get the same collision policy as a live transfer;
     // subsequent process policy names the actual permitted contacts.
     var heldBodies:Array<Int> = [];
-    for (hull in hulls) switch hull.owner {
-      case Held(_, _):
-        var body = scene.description.objects[scene.object(hull.id)].body;
-        if (heldBodies.indexOf(body) < 0) {
-          scene.description.setHeldContacts(body, []);
-          heldBodies.push(body);
-        }
-      case _:
+    for (hull in hulls) if (hull.owner is Held(_, _)) {
+      var body = scene.description.objects[scene.object(hull.id)].body;
+      if (heldBodies.indexOf(body) < 0) {
+        scene.description.setHeldContacts(body, []);
+        heldBodies.push(body);
+      }
     }
     return scene;
   }

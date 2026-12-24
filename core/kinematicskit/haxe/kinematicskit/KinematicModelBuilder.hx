@@ -329,27 +329,28 @@ class KinematicModelBuilder {
       rootPoses.push(pose == null ? Transform3.identity() : pose);
     }
 
-    var parts = new KinematicModelParts();
-    parts.bodyIds = bodyIds.copy();
-    parts.bodyParentJoint = parentJoint;
-    parts.bodyRootPoses = rootPoses;
-    parts.bodyOrder = bodyOrder;
-    parts.bodyChain = bodyChain;
-    parts.bodyRoot = bodyRoot;
-    parts.jointIds = [for (joint in joints) joint.id];
-    parts.jointKind = [for (joint in joints) joint.kind];
-    parts.jointParent = [for (joint in joints) joint.parent];
-    parts.jointChild = [for (joint in joints) joint.child];
-    parts.jointParentTJoint = flatten([for (joint in joints) joint.parentTJoint]);
-    parts.jointJointTChild = flatten([for (joint in joints) joint.jointTChild]);
-    parts.jointAxis = axes();
-    parts.jointOrder = jointOrder;
-    parts.jointValueOrder = valueOrder;
-    parts.jointDof = jointDof;
-    parts.jointSource = jointSource;
-    parts.jointRatio = jointRatio;
-    parts.jointOffset = jointOffset;
-    parts.jointScale = jointScale;
+    var parts = new KinematicModelParts {
+      bodyIds = bodyIds.copy(),
+      bodyParentJoint = parentJoint,
+      bodyRootPoses = rootPoses,
+      bodyOrder,
+      bodyChain,
+      bodyRoot,
+      jointIds = [for (joint in joints) joint.id],
+      jointKind = [for (joint in joints) joint.kind],
+      jointParent = [for (joint in joints) joint.parent],
+      jointChild = [for (joint in joints) joint.child],
+      jointParentTJoint = flatten([for (joint in joints) joint.parentTJoint]),
+      jointJointTChild = flatten([for (joint in joints) joint.jointTChild]),
+      jointAxis = axes(),
+      jointOrder,
+      jointValueOrder = valueOrder,
+      jointDof,
+      jointSource,
+      jointRatio,
+      jointOffset,
+      jointScale
+    };
     var termStart = [0], termDof:Array<Int> = [], termScale:Array<Float> = [];
     for (index in 0...jointCount) {
       for (k in 0...termDofs[index].length) {

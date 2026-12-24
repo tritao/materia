@@ -16,7 +16,7 @@ class VacuumPressureSensor extends MachineComponent {
   public function new(tubeOdMm:Float = 4) {
     if (!Math.isFinite(tubeOdMm) || tubeOdMm <= 0) throw "Vacuum pressure sensor needs a positive tube diameter";
     super('VACUUM-PRESSURE-SENSOR-${tubeOdMm}', "Generic inline vacuum pressure sensor", "plastic", true);
-    if ((cast VacuumPressureSensor:Class<VacuumPressureSensor>).isExactInstance(this))
+    if (isExactly(VacuumPressureSensor))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "vacuumIn", kind: Vacuum, role: Consumer, iface: PushIn(tubeOdMm), required: true});
@@ -40,8 +40,8 @@ class VacuumPressureSensor extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast VacuumPressureSensor:Class<VacuumPressureSensor>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(VacuumPressureSensor)
+    ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("tubeOdMm", switch port("vacuumIn").iface {

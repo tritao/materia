@@ -142,7 +142,7 @@ class PlanPreview implements haxeon.ui.animation.Animation {
   }
 }
 
-/** Speculative HXD edits always start at the pressed snapshot. Only confirmation publishes. */
+/** Speculative HXON edits always start at the pressed snapshot. Only confirmation publishes. */
 class FloorPlanEdit implements Observable {
   public final base:Plan;
   public final feature:PlanFeature;
@@ -152,21 +152,21 @@ class FloorPlanEdit implements Observable {
   public final connected:Map<String, Face>;
   public final origin:Int;
   public final horizontal:Bool;
-  public var input(default, null):String = "";
-  public var measures(default, null):Array<WallMeasure> = [];
-  public var measureIndex(default, null):Int = -1;
+  public private(set) var input:String = "";
+  public private(set) var measures:Array<WallMeasure> = [];
+  public private(set) var measureIndex:Int = -1;
   final start:Float;
   final startY:Float;
-  public var targetY(default, null):Float = 0;
-  public var polygonTarget(default, null):Null<archkit.PolygonSnap>;
+  public private(set) var targetY:Float = 0;
+  public private(set) var polygonTarget:Null<archkit.PolygonSnap>;
   var pointerDelta:Float = 0;
   final step:Int;
   final snaps:Null<DrawingSnap>;
   var pointerSnap:Null<SnapTarget>;
-  public var snap(default, null):Null<SnapTarget>;
-  public var target(default, null):Int;
-  public var preview(default, null):Plan;
-  public var problem(default, null):String = "";
+  public private(set) var snap:Null<SnapTarget>;
+  public private(set) var target:Int;
+  public private(set) var preview:Plan;
+  public private(set) var problem:String = "";
 
   public static function corner(base:Plan, frame:PlanFrame, p:bimkit.core.PolygonRoom.Corner, x:Float, y:Float,
       step:Int):FloorPlanEdit {
@@ -227,9 +227,8 @@ class FloorPlanEdit implements Observable {
     start = horizontal ? x : -y;
     startY = y;
     target = origin;
-    switch feature {
-      case WallBaseline(wall, finish): measures = WallMeasure.find(frame.level, wall, finish, origin);
-      default:
+    if (feature is WallBaseline(wall, finish)) {
+      measures = WallMeasure.find(frame.level, wall, finish, origin);
     }
     snaps = step <= 1 ? null : switch feature {
       case PolygonCorner(_): null;
@@ -242,26 +241,24 @@ class FloorPlanEdit implements Observable {
   }
 
   public function move(x:Float, y:Float):Void {
-    switch feature {
-      case PolygonCorner(p):
-        final dx = x - start, dy = startY - y;
-        // A click without movement must never pull a point onto nearby geometry.
-        final pick = dx * dx + dy * dy < 1 ? null : archkit.PolygonSnap.pick(frame.level,
-          p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p, frame.guides);
-        polygonTarget = pick;
-        final px = pick == null ? p.x : pick.x;
-        final py = pick == null ? p.y : pick.y;
-        if (px == target && py == targetY) return;
-        target = Math.round(px);
-        targetY = py;
-        preview = base;
-        problem = "";
-        switch base.movePolygonCorner(p.id, px, py) {
-          case Ok(candidate): preview = candidate;
-          case Err(reason): problem = reason;
-        }
-        return;
-      default:
+    if (feature is PolygonCorner(p)) {
+      final dx = x - start, dy = startY - y;
+      // A click without movement must never pull a point onto nearby geometry.
+      final pick = dx * dx + dy * dy < 1 ? null : archkit.PolygonSnap.pick(frame.level,
+        p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p, frame.guides);
+      polygonTarget = pick;
+      final px = pick == null ? p.x : pick.x;
+      final py = pick == null ? p.y : pick.y;
+      if (px == target && py == targetY) return;
+      target = Math.round(px);
+      targetY = py;
+      preview = base;
+      problem = "";
+      switch base.movePolygonCorner(p.id, px, py) {
+        case Ok(candidate): preview = candidate;
+        case Err(reason): problem = reason;
+      }
+      return;
     }
     final pixels = (horizontal ? x : -y) - start;
     final raw = origin + pixels / frame.view.scale;
@@ -281,19 +278,16 @@ class FloorPlanEdit implements Observable {
   }
 
   function refreshMeasures():Void {
-    switch feature {
-      case WallBaseline(wall, null):
-        if (measureIndex >= 0 && measures[measureIndex].distance(target) <= 0) measureIndex = -1;
-        if (measureIndex < 0) measures = WallMeasure.find(frame.level, wall, null, target);
-      default:
+    if (feature is WallBaseline(wall, null)) {
+      if (measureIndex >= 0 && measures[measureIndex].distance(target) <= 0) measureIndex = -1;
+      if (measureIndex < 0) measures = WallMeasure.find(frame.level, wall, null, target);
     }
   }
 
   /** Signed displacement in millimetres. Positive is east or north from the pressed line. */
   public function typeDistance(key:UiKey):Bool {
-    switch feature {
-      case PolygonCorner(_): return false;
-      default:
+    if (feature is PolygonCorner(_)) {
+      return false;
     }
     if (key == UiKey.Tab && measures.length > 0) {
       input = "";

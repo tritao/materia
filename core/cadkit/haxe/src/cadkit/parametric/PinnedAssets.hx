@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 
 import cadkit.Shape;
+import materia.project.FileAccess;
 import std.text.StringBuilder;
 
 /**
@@ -11,8 +12,11 @@ import std.text.StringBuilder;
  * copy of the shape.
  */
 class PinnedAssets {
+  @:processWide("where the host keeps its libraries, one function replaced whole")
   static var resolver:Null<String->String->String> = null;
+  @:processWide("shapes of files named by their digest, under lock and handed out as copies")
   static final loaded:Map<String, Shape> = new Map();
+  @:processWide("guards loaded")
   static final lock = new std.thread.Mutex();
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
@@ -42,7 +46,7 @@ class PinnedAssets {
 
   static function read(file:String, sha256:String):Shape {
     if (!std.fs.Files.metadata(file).isOk()) throw new ParametricError('pinned asset $sha256 is missing: $file');
-    var digest = std.crypto.Sha256.digest(std.fs.Files.read(file).unwrap()), hex = new StringBuilder();
+    var digest = std.crypto.Sha256.digest(FileAccess.read(file)), hex = new StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != sha256) throw new ParametricError('pinned asset $file does not match its digest $sha256');
     var shape = Shape.importStep(file);

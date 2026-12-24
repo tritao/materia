@@ -1,0 +1,147 @@
+package app;
+
+import cnckit.CncController;
+import cnckit.hotwire.HotWireSettings;
+import materia.project.SceneWireCutting;
+import motionkit.kinematics.WireKinematics;
+import motionkit.kinematics.WireSetKinematics;
+import processkit.foam.WireFoamThermalModel;
+import processkit.foam.WireSupplyPlant;
+import processkit.foam.WireThermalSpec;
+import robotkit.simulation.VirtualHeaters.HeaterSetup;
+import robotkit.simulation.VirtualHeaters.HeaterTuning;
+import robotkit.tool.HeaterChannels;
+import spatialkit.Vec3;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.motion.HeaterBinding;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.motion.WireBinding;
+import toolpathkit.motion.WireProcessSettings;
+import toolpathkit.setup.WireFrame;
+
+/**
+ * Snapshot a validated portable job into the domain's existing physics and controller models.
+ * Each execution gets its own mutable controller, travel binding and cold thermal plant.
+ * Output readiness is sensorless; this adapter creates no wire-temperature feedback.
+ */
+class WireCutConfiguration {
+  public final geometry:WireSetKinematics;
+  public final material:HotWireMaterial;
+  public final heatTransfer:WireFoamThermalModel;
+  public final channels:ToolpathChannels;
+  public final heater:HeaterBinding;
+  public final heaterChannels:HeaterChannels;
+  public final frame:WireFrame;
+  public final heaterName:String;
+  final axes:Array<String>;
+  final post:HotWireSettings;
+  final plantTemplate:WireSupplyPlant;
+  final wireLengths:Array<Float>;
+  final slot:Int;
+  final reportId:String;
+  final diameter:Float;
+  final maxKerf:Float;
+  final settlingSeconds:Float;
+  final tolerance:Float;
+
+  public function new(job:SceneWireCutting) {
+    axes = job.axes.copy();
+    wireLengths = [for (wire in job.wires) wire.restLength];
+    heatTransfer = new WireFoamThermalModel(job.heatTransfer.conductancePerLength,
+      job.heatTransfer.cuttingOnsetCelsius, job.heatTransfer.assumed);
+    channels = new ToolpathChannels(job.channelScope);
+    maxKerf = job.maxKerf;
+    tolerance = job.tolerance;
+    var supply = job.supply;
+    heaterName = supply.heater;
+    slot = supply.slot;
+    reportId = supply.mount + "/wire-output";
+    settlingSeconds = supply.settlingSeconds;
+    var installed:Array<WireKinematics> = [];
+    var thermal:Array<WireThermalSpec> = [];
+    var largest = 0.0;
+    for (wire in job.wires) {
+      installed.push(new WireKinematics({plane: wire.left.plane, x0: wire.left.x0, z0: wire.left.z0},
+        {plane: wire.right.plane, x0: wire.right.x0, z0: wire.right.z0}, wire.left.plane, wire.right.plane,
+        wire.restLength, wire.springStroke, wire.spring));
+      var spec = wire.thermal;
+      thermal.push(new WireThermalSpec(wire.id, spec.resistance, spec.coefficient, spec.capacity, spec.loss,
+        spec.referenceCelsius));
+      largest = Math.max(largest, wire.diameter);
+    }
+    diameter = largest;
+    geometry = new WireSetKinematics(installed);
+    var law = job.material;
+    material = new HotWireMaterial(law.name, law.k0, law.k1, law.minKerf, law.maxKerf, law.assumed);
+    heater = new HeaterBinding(supply.nominalResistance, supply.maxVolts, supply.ratedCurrent, installed.length);
+    heaterChannels = new HeaterChannels(channels.heaterTarget(heaterName), null, supply.maxVolts);
+    plantTemplate = new WireSupplyPlant(thermal, supply.maxVolts, supply.ratedCurrent, supply.ambient,
+      supply.transformerCapacity, supply.transformerLoss, supply.ratedRise, supply.cutoutCelsius);
+    var base = installed[0], settings = job.mach3;
+    var left = new Vec3(base.left.x0, base.left.plane, base.left.z0);
+    var right = new Vec3(base.right.x0, base.right.plane, base.right.z0);
+    frame = new WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1), left.y, right.y);
+    var set = new WireBinding(geometry, axes).installedSet(frame);
+    post = new HotWireSettings(Mach3, left, right, settings.fullScaleS, settings.fullScaleWatts,
+      settings.dwellPSeconds, settings.axisLetters, set, settings.powerScale == "voltage" ? Voltage : Power,
+      cvTolerance: settings.cvTolerance > 0 ? settings.cvTolerance : null);
+    for (i in 0...6) post.setWorkOffset(54 + i, settings.workOffsets[i]);
+  }
+
+  public function newWireBinding():WireBinding {
+    var binding = new WireBinding(geometry, axes);
+    binding.setProcess(new WireProcessSettings(diameter, maxKerf, settlingSeconds));
+    return binding;
+  }
+
+  public function newMachine(rapidSpeed:Float):MachineBinding {
+    var machine = MachineBinding.forWire("machine", newWireBinding(), rapidSpeed, channels, tolerance);
+    machine.heaters.set(heaterName, heater);
+    return machine;
+  }
+
+  public function newController():CncController {
+    var settings = new HotWireSettings(Mach3, post.left, post.right, post.fullScaleS, post.fullScaleWatts,
+      post.dwellPSeconds, post.axisLetters().copy(), post.wires, post.powerScale, cvTolerance: post.cvTolerance);
+    for (i in 0...6) settings.setWorkOffset(54 + i, post.workOffset(54 + i).copy());
+    return new CncController(HotWire, null, null, settings);
+  }
+
+  public function newPlant():WireSupplyPlant {
+    var value = plantTemplate;
+    var plant = new WireSupplyPlant(value.wires, value.maxVolts, value.ratedCurrent, value.ambient,
+      value.transformerCapacity, value.transformerLoss, value.ratedRise, value.cutoutCelsius);
+    for (i in 0...wireLengths.length) plant.setFoamContact(i, heatTransfer, wireLengths[i], 0);
+    return plant;
+  }
+
+  public function newHeaterSetup():HeaterSetup {
+    var tuning:HeaterTuning = {
+      r0Ohm: 100000.0,
+      t0Celsius: 25.0,
+      beta: 3950.0,
+      pullupOhm: 4700.0,
+      vRef: 3.3,
+      kp: 0.08,
+      ki: 0.004,
+      kd: 0.5,
+      maxDuty: 1.0,
+      maxTemperature: plantTemplate.cutoutCelsius,
+      bandCelsius: 3.0,
+      pidRangeCelsius: 10.0,
+      gainWindowSeconds: 20.0,
+      gainMinCelsius: 2.0,
+      hysteresisCelsius: 15.0,
+      hysteresisWindowSeconds: 10.0,
+      heatCapacity: plantTemplate.transformerCapacity,
+      power: plantTemplate.maxVolts * plantTemplate.ratedCurrent,
+      loss: plantTemplate.transformerLoss,
+      fanLoss: 0.0,
+      ambient: plantTemplate.ambient
+    };
+    var setup = new HeaterSetup(heaterName, reportId, slot, channels.heaterTarget(heaterName), tuning);
+    setup.openLoopFullScale = plantTemplate.maxVolts;
+    return setup;
+  }
+}

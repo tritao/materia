@@ -5,6 +5,7 @@ import archkit.SheetExport;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -25,16 +26,18 @@ class SheetInspector {
       editor.reportSheetStatus("PDF export requires the desktop file chooser");
       return;
     }
-    final plan = editor.plan;
     final id = all ? null : editor.sheets.active;
     if (editor.draft != editor.accepted) {
-      editor.reportSheetStatus("Apply or revert the HXD draft before exporting");
+      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
     }
+    // The file must show what the form shows.
+    if (!editor.sheets.settle(editor)) return;
+    final plan = editor.plan;
     files.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
-        if (editor.plan != plan) {
+        if (editor.plan != plan || editor.sheets.edited(plan)) {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
@@ -48,10 +51,9 @@ class SheetInspector {
     });
   }
 
-  static function field(width:Int):LayoutStyle {
-    final s = new LayoutStyle();
-    s.width = LayoutAxis.fixed(width);
-    s.height = LayoutAxis.fixed(30);
+  /** Fills a narrow dock and stops growing at `widest`. Fields side by side start from nothing, so they share evenly. */
+  static function field(widest:Float):LayoutStyle {
+    final s = new LayoutStyle {width = LayoutAxis.grow(0, widest, 1, 0), height = LayoutAxis.fixed(30)};
     return s;
   }
 
@@ -59,33 +61,55 @@ class SheetInspector {
     final settings = editor.sheets;
     final plan = editor.plan;
     final sheet = settings.current(plan);
-    if (sheet == null) return new Button("New sheet", null, () -> settings.add(editor, false));
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 9;
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
-    final wide = field(260);
-    final half = field(125);
+    // The card on an empty sheet has a button with the same text, so this one names its place.
+    final set = new Button("Create drawing set", null, () -> settings.addSet(editor),
+      accessibilityLabel: "Create drawing set from the Inspector");
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
+    if (sheet == null) {
+      row("start", [
+        new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
+        new Keyed("set", set)
+      ]);
+      if (editor.message != "") rows.push(new Keyed("message",
+        new Text(editor.message, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+      return new Column(rows, stack);
+    }
+    // Two fields that stay on one line, however narrow the dock.
+    final pair = new LayoutStyle {width = LayoutAxis.grow(0, 260), childGap = 6};
+    final edited = settings.edited(plan);
+    final submit = (_:String) -> {
+      _ = settings.settle(editor);
+    };
+    final wide = field(260);
+    final half = field(127);
     rows.push(new Keyed("heading", new Text("Drawing sheet")));
     rows.push(new Keyed("title",
-      new TextField(settings.title, s -> settings.title = s, wide, "Sheet title", placeholder: "Title")));
-    row("paper", [
+      new TextField(settings.title, s -> settings.title = s, wide, "Sheet title", placeholder: "Title",
+      onSubmit: submit)));
+    rows.push(new Keyed("paper", new Row([
       new Keyed("number",
-        new TextField(settings.number, s -> settings.number = s, half, "Sheet number", placeholder: "Number")),
+        new TextField(settings.number, s -> settings.number = s, half, "Sheet number", placeholder: "Number",
+        onSubmit: submit)),
       new Keyed("size",
         new Select<String>([for (p in ["A0", "A1", "A2", "A3", "A4"]) new SelectOption<String>(p, p, p)],
         settings.paper, s -> settings.paper = s, half, accessibilityLabel: "Paper size"))
-    ]);
-    row("orientation", [
-      new Keyed("turn",
-        new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
-      new Keyed("apply", new Button("Apply", null, () -> settings.apply(editor)))
-    ]);
+    ], pair)));
+    row("orientation", [new Keyed("turn",
+      new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
+      new Keyed("apply", new Button("Apply", null, () -> {
+        _ = settings.settle(editor);
+      }, enabled: edited)),
+        new Keyed("revert", new Button("Revert", null, () -> settings.revert(editor), enabled: edited))]);
+    if (edited) rows.push(new Keyed("pending",
+      new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
+      TextStyleOverride.paragraph(TextWrap.Word))));
     row("manage", [
-      new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true))),
+      new Keyed("set", set),
+      new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true),
+        accessibilityLabel: "Duplicate sheet")),
       new Keyed("delete",
         new Button("Delete sheet", null, () -> editor.create(SheetEdit.remove(plan, settings.active))))
     ]);
@@ -143,11 +167,10 @@ class SheetInspector {
       new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true)))
     ]);
     final status = editor.message != "" ? editor.message : settings.exported;
+    // A saved file's path has no spaces to break at.
     if (status != "") rows.push(new Keyed("message",
-      new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+      new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

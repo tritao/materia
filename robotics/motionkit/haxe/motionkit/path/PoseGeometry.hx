@@ -13,7 +13,7 @@ class PoseGeometry implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
     var remainder = switch geometry.kind() {
       case Line:
-        return (cast geometry:motionkit.path.LineSegment).positionErrorBound(control, from, to);
+        return cast(geometry, motionkit.path.LineSegment).positionErrorBound(control, from, to);
       case Arc:
         var arc = cast(geometry, motionkit.path.ArcSegment);
         motionkit.path.HermitePositionBound.circle(arc.radius, (to - from) / arc.radius);
@@ -21,7 +21,7 @@ class PoseGeometry implements PosePrimitive implements PosePositionBound {
         var arc = cast(geometry, motionkit.path.CircularSegment);
         motionkit.path.HermitePositionBound.circle(arc.radius, arc.sweepAngle * (to - from) / arc.length());
       case Blend:
-        return (cast geometry:motionkit.path.QuinticBlend).positionErrorBound(control, from, to);
+        return cast(geometry, motionkit.path.QuinticBlend).positionErrorBound(control, from, to);
     };
     return motionkit.path.HermitePositionBound.of(this, control, from, to, remainder);
   }

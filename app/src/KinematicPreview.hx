@@ -11,15 +11,19 @@ import std.Observable;
 
 /** Bounded replay cursor. Backward seeks restart the same compiler; no history of
  * whole-program plans is retained. Pump work is capped to keep the editor live. */
-class KinematicPreview implements Observable {
+class KinematicPreview implements Observable implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
-  public var revision(default, null):Int = 0;
-  public var time(default, null):Float = 0.0;
-  public var furthest(default, null):Float = 0.0;
-  public var playing(default, null):Bool = true;
-  public var failure(default, null):Null<String> = null;
-  public var completed(get, never):Bool;
-  public var barrier(get, never):Null<motionkit.robot.ProgramBarrier>;
+  public private(set) var revision:Int = 0;
+  public private(set) var time:Float = 0.0;
+  public private(set) var furthest:Float = 0.0;
+  public private(set) var playing:Bool = true;
+  public private(set) var failure:Null<String> = null;
+  public var completed:Bool {
+    get return replay.completed;
+  }
+  public var barrier:Null<motionkit.robot.ProgramBarrier> {
+    get return replay.barrier;
+  }
   final compiler:ProgramCompiler;
   final program:MotionProgram;
   final initial:Array<Float>;
@@ -88,8 +92,6 @@ class KinematicPreview implements Observable {
   }
 
   public function timeNs():Int64 return replay.simulationTimeNs();
-  function get_completed():Bool return replay.completed;
-  function get_barrier():Null<motionkit.robot.ProgramBarrier> return replay.barrier;
 
   public function seek(seconds:Float):Void {
     ensureLive();

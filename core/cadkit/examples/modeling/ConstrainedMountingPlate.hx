@@ -14,9 +14,9 @@ import cadkit.sketch.SketchPoint;
 /** A single constrained profile drives the plate outline and its four holes. */
 class ConstrainedMountingPlate {
   public final document:Document;
-  public var profile(default, null):ConstrainedSketchFeature;
-  public var extrusion(default, null):ExtrudeFeature;
-  public var finish(default, null):FilletFeature;
+  public private(set) var profile:ConstrainedSketchFeature;
+  public private(set) var extrusion:ExtrudeFeature;
+  public private(set) var finish:FilletFeature;
 
   public function new() {
     var built = build();

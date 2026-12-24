@@ -11,14 +11,22 @@ class NamedParameter {
   public final name:String;
   public final kind:String;
   public final unit:String;
-  public var expression(default, null):Null<ParameterExpression>;
-  public var value(get, never):Float;
+  public private(set) var expression:Null<ParameterExpression>;
+  public var value:Float {
+    get {
+      if (document.isClosed()) throw new ParametricError("document is closed");
+      if (expression != null) return document.expressionValue(this);
+      return targets.length == 0 ? storedValue : targets[0].value;
+    }
+  }
   /** `ParameterRole`: editable, derived or fixed. An expression parameter reports derived. */
-  public var role(get, never):String;
+  public var role:String {
+    get return expression != null ? ParameterRole.Derived : declaredRole;
+  }
   /** Where the value comes from, as a token the owning package defines (MachineKit: a `ValueBasis` name); empty if unset. */
-  public var basis(default, null):String = "";
+  public private(set) var basis:String = "";
   /** The derivation rule of a derived value, or the source of a fixed one; empty if unset. */
-  public var note(default, null):String = "";
+  public private(set) var note:String = "";
   private var declaredRole:String = ParameterRole.Editable;
 
   private var storedValue:Float;
@@ -38,8 +46,6 @@ class NamedParameter {
     storedValue = canonicalValue;
     targets = [];
   }
-
-  function get_role():String return expression != null ? ParameterRole.Derived : declaredRole;
 
   /** Set role, basis and note together. An expression parameter can only be derived. Returns this parameter. */
   public function describe(role:String, basis:String = "", note:String = ""):NamedParameter {
@@ -65,18 +71,12 @@ class NamedParameter {
   public function fixedBy(source:String, basis:String = "Catalog"):NamedParameter return describe(ParameterRole.Fixed,
     basis, source);
 
-  function get_value():Float {
-    if (document.isClosed()) throw new ParametricError("document is closed");
-    if (expression != null) return document.expressionValue(this);
-    return targets.length == 0 ? storedValue : targets[0].value;
-  }
-
   public function valueIn(requestedUnit:String):Float {
     return UnitConversion.fromCanonical(value, kind, requestedUnit);
   }
 
-  public function bindings():Array<Parameter> {
-    return targets.copy();
+  public function bindings():ReadonlyArray<Parameter> {
+    return targets;
   }
 
   public function dependencies():ReadonlyArray<String> {

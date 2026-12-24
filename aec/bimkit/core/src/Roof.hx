@@ -24,6 +24,11 @@ struct RoofSpec {
   public final cassetteCover:Null<Assembly> = null;
   public final ventGap:Int = 0;
   public final seatClearance:Float = 0;
+  /** Replaces cassettes. The roof thickness is then the purlin depth. */
+  public final purlins:Null<PurlinSpec> = null;
+
+  /** Steel members resolved by the framing kit replace the solid roof body. */
+  public function framed():Bool return cassettePattern != "" || purlins != null;
 
   public function slopeFactor():Float return Math.sqrt(1 + (pitch / 100) * (pitch / 100));
   public function frameTop():Float return cassetteCover == null
@@ -133,16 +138,18 @@ struct Roof {
   }
 
   internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
-      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage):Result<Roof, String> {
+      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage, exposure:Int = 0):Result<Roof, String> {
     final level = levels.find(l -> l.id == s.level);
     if (level == null) return Err('Roof #${s.id} needs an existing level');
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
     if (s.thickness <= 0 || s.overhang < 0) return Err("Roof needs positive thickness and non-negative overhang");
     final cover = s.cassetteCover;
+    if (s.purlins != null && (cover == null || s.form != "gable" || s.cassettePattern != ""))
+      return Err('Purlins on roof #${s.id} need a gable form, a cassetteCover and no cassettePattern');
     if (s.ventGap < 0 || (s.ventGap != 0 && cover == null))
       return Err('Roof #${s.id} needs a cassette cover and a non-negative ventilation gap');
     if (cover != null) {
-      if (s.cassettePattern == "" || s.assembly != null || cover.wallContribution != "" || cover.layers.length == 0)
+      if (!s.framed() || s.assembly != null || cover.wallContribution != "" || cover.layers.length == 0)
         return Err('Roof #${s.id} needs a plain covering assembly and a separate cassette depth');
       if ((s.form != "gable" && s.form != "mono") || s.skylights.length > 0 || s.penetrations.length > 0
         || s.dormers.length > 0)
@@ -233,7 +240,7 @@ struct Roof {
     final trim = try RoofTrim.resolve(s, level, surface, low, west, south, east, north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {
-      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow);
+      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow, exposure);
       for (piece in pieces) trim.push(piece);
     }
     final openings:Array<RoofOpening> = [];

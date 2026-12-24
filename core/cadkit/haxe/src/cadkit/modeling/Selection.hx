@@ -6,6 +6,7 @@ import cadkit.Operation;
 import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
 import cadkit.Shape;
+import std.collections.ReadonlyArray;
 
 /** Owns its topology handles. Refinements mutate this selection and release rejects.
  * Terminal values are independent owners. Close selections even after unique()/all().
@@ -76,9 +77,9 @@ class Selection implements std.Disposable {
     return values.length;
   }
 
-  public function borrowShapes():Array<Shape> {
+  public function borrowShapes():ReadonlyArray<Shape> {
     check();
-    return values.copy();
+    return values;
   }
 
   public function all():Array<Shape> {

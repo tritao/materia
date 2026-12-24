@@ -1,3 +1,4 @@
+import motionkit.path.DistanceDrive.DriveInterval;
 import motionkit.testing.MotionKitTestSupport;
 import MotionKitNative;
 import RobotKitRuntime;
@@ -596,7 +597,11 @@ class PlannerTests extends MotionKitTestSupport {
   **/
   public function testDistanceDrive():Void {
     var drive = new motionkit.path.DistanceDrive(7,
-      [{start: 0.01, end: 0.05, rate: 2.0}, {start: 0.05, end: 0.08, rate: 3.0}, {start: 0.09, end: 0.095, rate: 1.0}],
+      [
+        new DriveInterval(start: 0.01, end: 0.05, rate: 2.0),
+        new DriveInterval(start: 0.05, end: 0.08, rate: 3.0),
+        new DriveInterval(start: 0.09, end: 0.095, rate: 1.0)
+      ],
       0.1,
       0.002);
     near(drive.total(),
@@ -626,18 +631,9 @@ class PlannerTests extends MotionKitTestSupport {
     var stations = drive.stations();
     check(stations.length > 10 && stations[0] == 0.0 && stations[stations.length - 1] == 0.1,
       "the path is sampled at the ramp corners");
-    // Callers may edit their snapshot without invalidating the indexed intervals.
-    var exported = drive.intervals;
-    exported[0] = {
-      start: exported[0].start,
-      end: 0.1,
-      rate: 999.0
-    };
-    exported.reverse();
-    near(drive.intervals[0].end, 0.05, "distance-drive interval snapshots own their records", 1e-15);
     var sliced = drive.slice(0.0, 0.03);
     if (sliced == null) throw "expected non-empty distance-drive slice";
-    near(sliced.total(), 0.04, "snapshot edits cannot change indexed slicing", 1e-12);
+    near(sliced.total(), 0.04, "a slice keeps its share of the drive", 1e-12);
     // A cut path: each piece starts and ends at rest and keeps its own share of the feed.
     var left = drive.slice(0.0, 0.03), right = drive.slice(0.03, 0.1);
     if (left == null || right == null) throw "a cut of the drive lost a piece";
@@ -646,7 +642,8 @@ class PlannerTests extends MotionKitTestSupport {
     near(right.rateAt(0.0), 0.0, "the second begins at rest", 1e-15);
     check(drive.slice(0.095, 0.1) == null, "a stretch that feeds nothing has no drive");
     // A run too short for its ramps gets shorter ramps and feeds the same.
-    var short = new motionkit.path.DistanceDrive(0, [{start: 0.0, end: 0.001, rate: 5.0}], 0.001, 0.002);
+    var short = new motionkit.path.DistanceDrive(0, [new DriveInterval(start: 0.0, end: 0.001, rate: 5.0)], 0.001,
+      0.002);
     near(short.total(), 0.005, "a short run feeds its nominal amount", 1e-12);
   }
 

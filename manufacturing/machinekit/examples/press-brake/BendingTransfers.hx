@@ -1,11 +1,12 @@
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.BendProgramStep;
 import machinekit.pressbrake.planning.BendTransitionCheck;
 import machinekit.pressbrake.planning.SheetGrip;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 typedef BendingClampTransfer = {
-  var entry:Array<Float>;
+  var entry:ReadonlyArray<Float>;
   var approach:Array<Float>;
 }
 

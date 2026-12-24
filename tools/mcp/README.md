@@ -4,21 +4,50 @@ Offers the commands of these services to an MCP client over standard input and o
 
 | Commands | Service | Reads its changes back with |
 | --- | --- | --- |
-| `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxd` |
-| `arch.*` | `archkit.ArchCommandService` | `arch.read_hxd` |
-| `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_document`, `cad.export_step` |
-| `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition` |
+| `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
+| `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
+| `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_document`, `cad.save_document`, `cad.export_step` |
+| `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
+| `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
+| `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
 | `simulation.*` | `nativekit.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
 
-The changes a client makes live in the server's memory; only `cad.export_step` writes a file. The `assembly.*` commands
-start from the assembly the server opened and edit their own copy of it, which the `project.*` commands do not see. The
-simulation is a simplified one without contacts, for diagnosis only.
+One session (`McpSession`) holds each document once: the project, the CAD part, the building plan, the CNC program with the
+stock it cuts, and the simulation. The project's assembly is the one the `assembly.*` commands edit, so `project.*` and `assembly.*` commands see each other's
+changes at once and share one undo history. `project.inspect_session` reports every open document as it is.
+
+Changes live in the server's memory until a save command writes them, and it replaces a file only with `overwrite`:
+
+- `project.save` writes a scene as `.mtrg`. Any other assembly becomes `.assembly.hxon`, where an edit changes only the
+  fields it is about and keeps the comments and formulas of the rest, or the bare definition as `.assembly.json`. New HXON
+  source holds components, occurrences and mates; an assembly opened from a definition that has more, such as joints, is
+  saved as `.assembly.json`. The result's `leftOut` says what the format cannot hold.
+- `cad.save_document` writes the part and `arch.save_plan` the plan. `--project`, `--part` and `--building` open these files.
+  `--building` also opens a [variant](../../core/projectkit/authoring/README.md#document-variants). `arch.save_plan` then
+  writes the changes to a variant file in the same folder, and never to a file it builds on.
+- `cnc.save_gcode` writes the open program as LinuxCNC G-code, with its canned cycles and cutter compensation worked out.
+
+An edit of an assembly opened from HXON needs a `#id` on the source block it changes. A scene takes new occurrences only of
+components it has geometry for. The simulation is a simplified one without contacts, for diagnosis only.
+
+The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
+
+1. `cnc.set_tool`, `cnc.set_work_offset`, `cnc.set_home` and `cnc.set_travel` describe the machine; a program's first move
+   comes from its home. `cnc.check_gcode` lists the problems of a program with their lines, and `cnc.open_gcode` opens a
+   valid one.
+2. `stock.create` starts a block with given corners, or one around the open CAD part.
+3. `stock.cut_program` cuts the open program from it, and reports the volume each tool removed and the lines where a rapid
+   move, a shank or a holder went into material.
+4. `stock.compare_part` gives the volume left on the CAD part and the volume cut into it, with the lines that did.
+
+These commands take millimetres. The stock, the machine and the CAD part share one coordinate system, so a work offset is
+where the program's zero is on the part. The volumes are as exact as the stock's `resolution` is fine.
 
 Arguments that do not fit a tool's schema are answered with the JSON-RPC error `-32602`. A command that refuses returns a
 result with `isError`, whose `structuredContent.error` has the stable `code` and the `message`.
 
 ```sh
-haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/archkit/examples/stack.hxd"
+haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/archkit/examples/stack.hxon"
 ```
 
 An MCP client can start the server with that command: the program reads the command's own input, and the build reports its
@@ -27,7 +56,7 @@ the server once and give the client the program instead:
 
 ```sh
 haxeon/scripts/haxeon build --project tools/mcp
-haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/examples/stack.hxd
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/examples/stack.hxon
 ```
 
 `haxeon run` starts the server in `tools/mcp`, so give it absolute paths. `--help`, after the `--` of `haxeon run`, lists

@@ -15,7 +15,7 @@ import std.Int64;
 /** A commissioned interface owns a concrete joint; feedback verifies that joint in the physics snapshot. */
 class AssemblyChangerFeedback implements SimulationStepObserver {
   public final program:SceneArtifactMission;
-  public var lock(default, null):ClockedChangerLock;
+  public private(set) var lock:ClockedChangerLock;
   final runtime:RobotRuntime;
   final simulation:Simulation;
   final tools:Array<AssemblyToolRuntime>;
@@ -69,11 +69,12 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
 
   public function input(name:String):Null<CellSignalInputOverride> {
     if (!ownsInput(name)) return null;
-    // A missing or stale acquisition remains unavailable rather than becoming a false input.
     try {
       lock.observation();
       for (frame in frames) if (frame.sensorId == name) return {value: EventValue.Digital(frame.values.get(0) == 1.0)};
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // A missing or stale acquisition remains unavailable rather than becoming a false input.
+    }
     return {value: null};
   }
 

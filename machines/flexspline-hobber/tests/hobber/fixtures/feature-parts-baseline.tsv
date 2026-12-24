@@ -1,11 +1,11 @@
-face	Xbridge#blockL1	role=Clamped(M6,6.6,10,$anon:{depth:Float,diameter:Float}) w=59 h=59 fx=220 fy=147.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
-face	Xbridge#blockL2	role=Clamped(M6,6.6,10,$anon:{depth:Float,diameter:Float}) w=59 h=59 fx=220 fy=345.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
-face	Xbridge#blockR1	role=Clamped(M6,6.6,10,$anon:{depth:Float,diameter:Float}) w=59 h=59 fx=-220 fy=147.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
-face	Xbridge#blockR2	role=Clamped(M6,6.6,10,$anon:{depth:Float,diameter:Float}) w=59 h=59 fx=-220 fy=345.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
-face	Xbridge#column-sole-soleFrontLeft	role=Clamped(M8,9,11,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=157.5 fy=281.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-7.5 hole=10,-7.5
-face	Xbridge#column-sole-soleFrontRight	role=Clamped(M8,9,11,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-160 fy=281.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-15 hole=10,-15
-face	Xbridge#column-sole-soleRearLeft	role=Clamped(M8,9,11,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=145 fy=381.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,5 hole=10,5
-face	Xbridge#column-sole-soleRearRight	role=Clamped(M8,9,11,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-145 fy=381.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-22.5 hole=10,-22.5
+face	Xbridge#blockL1	role=Clamped(M6,6.6,10,{depth_:_10,_diameter_:_12}) w=59 h=59 fx=220 fy=147.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
+face	Xbridge#blockL2	role=Clamped(M6,6.6,10,{depth_:_10,_diameter_:_12}) w=59 h=59 fx=220 fy=345.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
+face	Xbridge#blockR1	role=Clamped(M6,6.6,10,{depth_:_10,_diameter_:_12}) w=59 h=59 fx=-220 fy=147.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
+face	Xbridge#blockR2	role=Clamped(M6,6.6,10,{depth_:_10,_diameter_:_12}) w=59 h=59 fx=-220 fy=345.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
+face	Xbridge#column-sole-soleFrontLeft	role=Clamped(M8,9,11,{depth_:_9,_diameter_:_15}) w=0 h=0 fx=160 fy=281.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-10 hole=10,-10
+face	Xbridge#column-sole-soleFrontRight	role=Clamped(M8,9,11,{depth_:_9,_diameter_:_15}) w=0 h=0 fx=-160 fy=281.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-15 hole=10,-15
+face	Xbridge#column-sole-soleRearLeft	role=Clamped(M8,9,11,{depth_:_9,_diameter_:_15}) w=0 h=0 fx=145 fy=381.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,5 hole=10,5
+face	Xbridge#column-sole-soleRearRight	role=Clamped(M8,9,11,{depth_:_9,_diameter_:_15}) w=0 h=0 fx=-145 fy=381.625 fz=917 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-10,-22.5 hole=10,-22.5
 face	Xbridge#nut-block	role=Clamped(M6,6.6,20,null) w=0 h=0 fx=0 fy=286.125 fz=897 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=-20,0 hole=20,0
 face	Xbridge#rib-leftInner	role=Receiving(M6,15,20,false,Steel) w=246 h=20 fx=130 fy=308.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
 face	Xbridge#rib-leftOuter	role=Receiving(M6,15,20,false,Steel) w=246 h=20 fx=170 fy=308.625 fz=897 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
@@ -25,38 +25,38 @@ face	XcoverRearLeft#lid	role=Through(M3,4,2) w=0 h=0 fx=59.5 fy=532.5 fz=869 fr0
 face	XcoverRearLeft#pad	role=Clamped(M3,4,2,null) w=0 h=0 fx=42 fy=453 fz=777 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
 face	XcoverRearRight#lid	role=Through(M3,4,2) w=0 h=0 fx=-59.5 fy=532.5 fz=869 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-27.5,0 hole=27.5,0
 face	XcoverRearRight#pad	role=Clamped(M3,4,2,null) w=0 h=0 fx=-42 fy=453 fz=777 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
-face	XdriveFixedBar#insert	role=Clamped(M4,4.5,10.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=0 fy=433.5 fz=777 fr0=0 fr1=1 fr2=0 fr3=-1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-12.5,-12 hole=-12.5,12 hole=-0.5,-12 hole=-0.5,12
+face	XdriveFixedBar#insert	role=Clamped(M4,4.5,10.5,{depth_:_4.5,_diameter_:_9}) w=0 h=0 fx=0 fy=433.5 fz=777 fr0=0 fr1=1 fr2=0 fr3=-1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-12.5,-12 hole=-12.5,12 hole=-0.5,-12 hole=-0.5,12
 face	XdriveFixedBar#seat-fixed	role=Receiving(null,15,15,true,Steel) w=75 h=70 fx=0 fy=433.5 fz=792 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 holes=-
-face	XdriveFloatingBar#insert	role=Clamped(M3,3.4,11.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=0 fy=197 fz=777 fr0=0 fr1=1 fr2=0 fr3=-1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,-5 hole=0,5
+face	XdriveFloatingBar#insert	role=Clamped(M3,3.4,11.5,{depth_:_3.5,_diameter_:_7.5}) w=0 h=0 fx=0 fy=197 fz=777 fr0=0 fr1=1 fr2=0 fr3=-1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,-5 hole=0,5
 face	XdriveFloatingBar#seat-floating	role=Receiving(null,15,15,true,Steel) w=35 h=65 fx=0 fy=197 fz=792 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 holes=-
 face	XfrontCover#side-1	role=Through(M3,4,2) w=0 h=0 fx=59.5 fy=242 fz=859 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
 face	XfrontCover#side1	role=Through(M3,4,2) w=0 h=0 fx=-59.5 fy=242 fz=859 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
 face	XrearCover#side-1	role=Clamped(M3,4,2,null) w=0 h=0 fx=59.5 fy=532.5 fz=869 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-27.5,0 hole=27.5,0
 face	XrearCover#side1	role=Clamped(M3,4,2,null) w=0 h=0 fx=-59.5 fy=532.5 fz=869 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-27.5,0 hole=27.5,0
-face	Xrib-leftInner#plate	role=Clamped(M6,6.6,33.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=130 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
-face	Xrib-leftOuter#plate	role=Clamped(M6,6.6,33.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=170 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
-face	Xrib-rightInner#plate	role=Clamped(M6,6.6,33.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-130 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
-face	Xrib-scale#plate	role=Clamped(M5,5.5,11.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-150.2 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-43,0 hole=12,0 hole=62,0 hole=102,0
+face	Xrib-leftInner#plate	role=Clamped(M6,6.6,33.5,{depth_:_6.5,_diameter_:_12}) w=0 h=0 fx=130 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
+face	Xrib-leftOuter#plate	role=Clamped(M6,6.6,33.5,{depth_:_6.5,_diameter_:_12}) w=0 h=0 fx=170 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
+face	Xrib-rightInner#plate	role=Clamped(M6,6.6,33.5,{depth_:_6.5,_diameter_:_12}) w=0 h=0 fx=-130 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-28,0 hole=12,0 hole=52,0 hole=102,0
+face	Xrib-scale#plate	role=Clamped(M5,5.5,11.5,{depth_:_5.5,_diameter_:_10.5}) w=0 h=0 fx=-150.2 fy=308.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-108,0 hole=-68,0 hole=-43,0 hole=12,0 hole=62,0 hole=102,0
 face	Xrib-scale#scale-head	role=Receiving(null,8,17,false,Steel) w=72 h=16 fx=-151.3 fy=318.125 fz=880 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 holes=-
 face	XscaleSeat#scale-housing	role=Receiving(M8,15,15,true,Steel) w=0 h=0 fx=-177.4 fy=382 fz=862 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-117.5,-2.6 hole=117.5,-2.6
 face	Xskirt#tab170--1	role=Clamped(M4,5,2,null) w=0 h=0 fx=100 fy=215.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
 face	Xskirt#tab170-1	role=Clamped(M4,5,2,null) w=0 h=0 fx=-100 fy=215.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
 face	Xskirt#tab350--1	role=Clamped(M4,5,2,null) w=0 h=0 fx=100 fy=395.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
 face	Xskirt#tab350-1	role=Clamped(M4,5,2,null) w=0 h=0 fx=-100 fy=395.625 fz=897 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
-face	Ymodule/base#actuator-output	role=Clamped(M4,4.6,5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=0 fy=169.625 fz=1000 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=38.5,0 hole=33.341978,-19.25 hole=19.25,-33.341978 hole=0,-38.5 hole=-19.25,-33.341978 hole=-33.341978,-19.25 hole=-38.5,0 hole=-33.341978,19.25 hole=-19.25,33.341978 hole=0,38.5 hole=19.25,33.341978 hole=33.341978,19.25
+face	Ymodule/base#actuator-output	role=Clamped(M4,4.6,5,{depth_:_4,_diameter_:_8}) w=0 h=0 fx=0 fy=169.625 fz=1000 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=38.5,0 hole=33.341978,-19.25 hole=19.25,-33.341978 hole=0,-38.5 hole=-19.25,-33.341978 hole=-33.341978,-19.25 hole=-38.5,0 hole=-33.341978,19.25 hole=-19.25,33.341978 hole=0,38.5 hole=19.25,33.341978 hole=33.341978,19.25
 face	Ymodule/base#fixed	role=Receiving(M6,12,12,true,Steel) w=71 h=75 fx=19.5 fy=160.625 fz=1145 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Ymodule/base#floating	role=Receiving(M6,12,12,true,Steel) w=18 h=75 fx=-137 fy=160.625 fz=1145 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Ymodule/base#stopFront	role=Receiving(M6,12,12,true,Steel) w=40 h=20 fx=-141 fy=160.625 fz=1187 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Ymodule/base#stopRear	role=Receiving(M6,12,12,true,Steel) w=40 h=20 fx=-45 fy=160.625 fz=1187 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Ymodule/base#wall-1	role=Receiving(M6,12,12,true,Steel) w=230 h=25 fx=-60 fy=160.625 fz=1070 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Ymodule/base#wall1	role=Receiving(M6,12,12,true,Steel) w=230 h=25 fx=-60 fy=160.625 fz=1220 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 holes=-
-face	Ymodule/carriage#block-1-1	role=Clamped(M4,4.5,5.8,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-92 fy=100.625 fz=1075 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
-face	Ymodule/carriage#block-11	role=Clamped(M4,4.5,5.8,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-28 fy=100.625 fz=1075 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
-face	Ymodule/carriage#block1-1	role=Clamped(M4,4.5,5.8,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-92 fy=100.625 fz=1215 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
-face	Ymodule/carriage#block11	role=Clamped(M4,4.5,5.8,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-28 fy=100.625 fz=1215 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
-face	Ymodule/carriage#nut-carrier	role=Clamped(M6,6.6,3.5999999999999996,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-93 fy=100.625 fz=1145 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=0,-33 hole=0,33
+face	Ymodule/carriage#block-1-1	role=Clamped(M4,4.5,5.8,{depth_:_4.2,_diameter_:_8}) w=0 h=0 fx=-92 fy=100.625 fz=1075 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
+face	Ymodule/carriage#block-11	role=Clamped(M4,4.5,5.8,{depth_:_4.2,_diameter_:_8}) w=0 h=0 fx=-28 fy=100.625 fz=1075 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
+face	Ymodule/carriage#block1-1	role=Clamped(M4,4.5,5.8,{depth_:_4.2,_diameter_:_8}) w=0 h=0 fx=-92 fy=100.625 fz=1215 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
+face	Ymodule/carriage#block11	role=Clamped(M4,4.5,5.8,{depth_:_4.2,_diameter_:_8}) w=0 h=0 fx=-28 fy=100.625 fz=1215 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-13,-13 hole=-13,13 hole=13,-13 hole=13,13
+face	Ymodule/carriage#nut-carrier	role=Clamped(M6,6.6,3.5999999999999996,{depth_:_6.4,_diameter_:_11}) w=0 h=0 fx=-93 fy=100.625 fz=1145 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=0,-33 hole=0,33
 face	Ymodule/carriage#outboard-carrier	role=Clamped(M4,4.5,10,null) w=0 h=0 fx=-30 fy=90.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=1 fr8=0 hole=-8,-45 hole=-8,45 hole=8,-45 hole=8,45
-face	Ymodule/carriage#scale-head-carrier	role=Clamped(M4,4.5,5.6,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-78 fy=100.625 fz=1037 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=0,-10 hole=0,10
+face	Ymodule/carriage#scale-head-carrier	role=Clamped(M4,4.5,5.6,{depth_:_4.4,_diameter_:_8}) w=0 h=0 fx=-78 fy=100.625 fz=1037 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=0,-10 hole=0,10
 face	Ymodule/carriage#seat	role=Clamped(M8,9,10,null) w=0 h=0 fx=0 fy=90.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=1 fr8=0 hole=95,-38 hole=95,46 hole=115,-38 hole=115,46
 face	ZbellowsLeftLower-fixed#fixed	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=145 fy=221.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=-26.75,7.7 hole=-26.75,19.5 hole=26.75,7.7 hole=26.75,19.5
 face	ZbellowsLeftLower-moving#moving	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=145 fy=221.625 fz=962 fr0=1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-26.75,7.7 hole=-26.75,19.5 hole=26.75,7.7 hole=26.75,19.5
@@ -66,20 +66,20 @@ face	ZbellowsRightLower-fixed#fixed	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=-145 
 face	ZbellowsRightLower-moving#moving	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=-145 fy=221.625 fz=962 fr0=1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-26.75,7.7 hole=-26.75,19.5 hole=26.75,7.7 hole=26.75,19.5
 face	ZbellowsRightUpper-fixed#fixed	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=-145 fy=221.625 fz=1370.7 fr0=1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=-26.75,7.7 hole=-26.75,19.5 hole=26.75,7.7 hole=26.75,19.5
 face	ZbellowsRightUpper-moving#moving	role=Clamped(M3,3.4,3,null) w=0 h=0 fx=-145 fy=221.625 fz=1145.7 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=-26.75,7.7 hole=-26.75,19.5 hole=26.75,7.7 hole=26.75,19.5
-face	ZdriveFixedBar#insert	role=Clamped(M4,4.5,35.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-81 fy=286.625 fz=1350.5 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=-1 fr7=0 fr8=0 hole=-12.5,-12 hole=-12.5,12 hole=-0.5,-12 hole=-0.5,12
+face	ZdriveFixedBar#insert	role=Clamped(M4,4.5,35.5,{depth_:_4.5,_diameter_:_9}) w=0 h=0 fx=-81 fy=286.625 fz=1350.5 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=-1 fr7=0 fr8=0 hole=-12.5,-12 hole=-12.5,12 hole=-0.5,-12 hole=-0.5,12
 face	ZdriveFixedBar#seat-fixed	role=Receiving(null,20,40,false,Steel) w=75 h=70 fx=-81 fy=246.625 fz=1350.5 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=1 fr6=1 fr7=0 fr8=0 holes=-
-face	ZdriveFloatingBar#insert	role=Clamped(M3,3.4,36.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-81 fy=286.625 fz=954 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=-1 fr7=0 fr8=0 hole=0,-5 hole=0,5
+face	ZdriveFloatingBar#insert	role=Clamped(M3,3.4,36.5,{depth_:_3.5,_diameter_:_7.5}) w=0 h=0 fx=-81 fy=286.625 fz=954 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=-1 fr7=0 fr8=0 hole=0,-5 hole=0,5
 face	ZdriveFloatingBar#seat-floating	role=Receiving(null,20,40,false,Steel) w=35 h=65 fx=-81 fy=246.625 fz=954 fr0=0 fr1=1 fr2=0 fr3=0 fr4=0 fr5=1 fr6=1 fr7=0 fr8=0 holes=-
 face	Zplate#bellows--1-false	role=Receiving(M4,12,13,false,Steel) w=67.5 h=24 fx=145 fy=193.625 fz=976 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 holes=-
 face	Zplate#bellows--1-true	role=Receiving(M4,12,13,false,Steel) w=67.5 h=24 fx=145 fy=193.625 fz=1131.7 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Zplate#bellows-1-false	role=Receiving(M4,12,13,false,Steel) w=67.5 h=24 fx=-145 fy=193.625 fz=976 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 holes=-
 face	Zplate#bellows-1-true	role=Receiving(M4,12,13,false,Steel) w=67.5 h=24 fx=-145 fy=193.625 fz=1131.7 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
-face	Zplate#blockL1	role=Clamped(M4,4.5,6,$anon:{depth:Float,diameter:Float}) w=42 h=42 fx=145 fy=193.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
-face	Zplate#blockL2	role=Clamped(M4,4.5,6,$anon:{depth:Float,diameter:Float}) w=42 h=42 fx=145 fy=193.625 fz=1110 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
-face	Zplate#blockR1	role=Clamped(M4,4.5,6,$anon:{depth:Float,diameter:Float}) w=42 h=42 fx=-145 fy=193.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
-face	Zplate#blockR2	role=Clamped(M4,4.5,6,$anon:{depth:Float,diameter:Float}) w=42 h=42 fx=-145 fy=193.625 fz=1110 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
+face	Zplate#blockL1	role=Clamped(M4,4.5,6,{depth_:_7,_diameter_:_9}) w=42 h=42 fx=145 fy=193.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
+face	Zplate#blockL2	role=Clamped(M4,4.5,6,{depth_:_7,_diameter_:_9}) w=42 h=42 fx=145 fy=193.625 fz=1110 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
+face	Zplate#blockR1	role=Clamped(M4,4.5,6,{depth_:_7,_diameter_:_9}) w=42 h=42 fx=-145 fy=193.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
+face	Zplate#blockR2	role=Clamped(M4,4.5,6,{depth_:_7,_diameter_:_9}) w=42 h=42 fx=-145 fy=193.625 fz=1110 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
 face	Zplate#erob	role=Clamped(M4,4.5,5,null) w=0 h=0 fx=0 fy=185.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 hole=51,0 hole=47.117856,19.516855 hole=36.062446,36.062446 hole=19.516855,47.117856 hole=0,51 hole=-19.516855,47.117856 hole=-36.062446,36.062446 hole=-47.117856,19.516855 hole=-51,0 hole=-47.117856,-19.516855 hole=-36.062446,-36.062446 hole=-19.516855,-47.117856 hole=0,-51 hole=19.516855,-47.117856 hole=36.062446,-36.062446 hole=47.117856,-19.516855
-face	Zplate#nut-block	role=Clamped(M6,6.6,6.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-81 fy=193.625 fz=1045.5 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-20,0 hole=20,0
+face	Zplate#nut-block	role=Clamped(M6,6.6,6.5,{depth_:_6.5,_diameter_:_12}) w=0 h=0 fx=-81 fy=193.625 fz=1045.5 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=1 fr8=0 hole=-20,0 hole=20,0
 face	ZscaleArm#scale-head	role=Receiving(null,11,14.2,false,Steel) w=72 h=16 fx=87 fy=274.325 fz=1060.5 fr0=0 fr1=0 fr2=-1 fr3=0 fr4=1 fr5=0 fr6=1 fr7=0 fr8=0 holes=-
 face	ZscaleSeat#scale-housing	role=Receiving(M8,15,15,true,Steel) w=0 h=0 fx=105 fy=248.225 fz=1192.5 fr0=0 fr1=0 fr2=1 fr3=0 fr4=-1 fr5=0 fr6=1 fr7=0 fr8=0 hole=-167.5,2.6 hole=167.5,2.6
 face	bed/driveSeat#seat1	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-16.6 fy=203.8 fz=757 fr0=1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,131.7 hole=0,263.4 hole=16.6,263.4 hole=33.2,0 hole=33.2,131.7 hole=33.2,263.4
@@ -94,10 +94,10 @@ face	bed/enclosureSeat20#seat1	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 
 face	bed/enclosureSeat20#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=400 fy=530 fz=767 fr0=0 fr1=0 fr2=-1 fr3=1 fr4=0 fr5=0 fr6=0 fr7=-1 fr8=0 hole=0,0
 face	bed/enclosureSeat22#seat1	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-380 fy=513.4 fz=767 fr0=0 fr1=0 fr2=-1 fr3=1 fr4=0 fr5=0 fr6=0 fr7=-1 fr8=0 hole=0,0 hole=33.2,0
 face	bed/enclosureSeat22#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-400 fy=530 fz=767 fr0=0 fr1=0 fr2=1 fr3=1 fr4=0 fr5=0 fr6=0 fr7=1 fr8=0 hole=0,0
-face	bed/liftAdditional1#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=351 fy=335.689783 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
-face	bed/liftAdditional1#seat2	role=Receiving(M12,23.5,27,false,Steel) w=0 h=0 fx=310 fy=343.989783 fz=847 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
-face	bed/liftAdditional2#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=-269 fy=335.689783 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
-face	bed/liftAdditional2#seat2	role=Receiving(M12,23.5,27,false,Steel) w=0 h=0 fx=-310 fy=343.989783 fz=847 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
+face	bed/liftAdditional1#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=351 fy=335.683136 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
+face	bed/liftAdditional1#seat2	role=Receiving(M12,23.5,27,false,Steel) w=0 h=0 fx=310 fy=343.983136 fz=847 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
+face	bed/liftAdditional2#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=-269 fy=335.683136 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
+face	bed/liftAdditional2#seat2	role=Receiving(M12,23.5,27,false,Steel) w=0 h=0 fx=-310 fy=343.983136 fz=847 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
 face	bed/liftLeft#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=351 fy=-158.3 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
 face	bed/liftLeft#seat2	role=Receiving(M12,23.5,27,false,Steel) w=0 h=0 fx=310 fy=-150 fz=847 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0
 face	bed/liftRight#seat1	role=Receiving(M6,26.5,28.5,false,Steel) w=0 h=0 fx=-269 fy=-158.3 fz=817 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0 hole=0,20.5 hole=0,61.5 hole=0,82 hole=16.6,0 hole=16.6,20.5 hole=16.6,61.5 hole=16.6,82
@@ -134,10 +134,10 @@ face	column/railRight#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 f
 face	column/railRight#seat2	role=Receiving(M3,18.25,19.25,false,Steel) w=0 h=0 fx=-157 fy=221.625 fz=1384.7 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 hole=0,0 hole=0,-8 hole=24,0 hole=24,-8
 face	column/railRight#seat3	role=Receiving(M4,17.6,19,false,Steel) w=0 h=0 fx=-157 fy=221.625 fz=1384.7 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 hole=12,432.7 hole=12,372.7 hole=12,312.7 hole=12,252.7 hole=12,192.7 hole=12,132.7 hole=12,72.7 hole=12,12.7
 face	column/railRight#seat4	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-157 fy=221.625 fz=1384.7 fr0=1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=-1 fr8=0 hole=12,222.7
-face	column/soleFrontLeft#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 fx=182.5 fy=264.225 fz=937 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0 hole=0,13.9 hole=0,27.8 hole=0,41.7 hole=13.9,0 hole=13.9,13.9 hole=13.9,27.8 hole=13.9,41.7 hole=27.8,41.7 hole=41.7,41.7
-face	column/soleFrontLeft#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=157.5 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
-face	column/soleFrontLeft#seat3	role=Receiving(M8,15.5,18,false,Steel) w=0 h=0 fx=157.5 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=7.5,10 hole=7.5,-10
-face	column/soleFrontRight#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 fx=-140.8 fy=257.325 fz=937 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0 hole=0,16.2 hole=0,32.4 hole=0,48.6 hole=13.9,0 hole=13.9,48.6 hole=27.8,0 hole=27.8,48.6 hole=41.7,0 hole=41.7,48.6
+face	column/soleFrontLeft#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 fx=180.85 fy=257.325 fz=937 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0 hole=0,16.2 hole=0,32.4 hole=0,48.6 hole=13.9,0 hole=13.9,48.6 hole=27.8,0 hole=27.8,48.6 hole=41.7,0 hole=41.7,48.6
+face	column/soleFrontLeft#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=160 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
+face	column/soleFrontLeft#seat3	role=Receiving(M8,15.5,18,false,Steel) w=0 h=0 fx=160 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=10,10 hole=10,-10
+face	column/soleFrontRight#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 fx=-139.15 fy=257.325 fz=937 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0 hole=0,16.2 hole=0,32.4 hole=0,48.6 hole=13.9,0 hole=13.9,48.6 hole=27.8,0 hole=27.8,48.6 hole=41.7,0 hole=41.7,48.6
 face	column/soleFrontRight#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-160 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
 face	column/soleFrontRight#seat3	role=Receiving(M8,15.5,18,false,Steel) w=0 h=0 fx=-160 fy=281.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=15,10 hole=15,-10
 face	column/soleRearLeft#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h=0 fx=157.4 fy=357.325 fz=937 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=1 fr5=0 fr6=0 fr7=0 fr8=-1 hole=0,0 hole=0,48.6 hole=13.9,0 hole=13.9,48.6 hole=27.8,0 hole=27.8,24.3 hole=27.8,48.6 hole=41.7,0 hole=41.7,24.3 hole=41.7,48.6
@@ -147,9 +147,9 @@ face	column/soleRearRight#seat1	role=Receiving(M5,17.15,18.75,false,Steel) w=0 h
 face	column/soleRearRight#seat2	role=Receiving(M6,16.5,18.5,false,Steel) w=0 h=0 fx=-145 fy=381.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=0,0
 face	column/soleRearRight#seat3	role=Receiving(M8,15.5,18,false,Steel) w=0 h=0 fx=-145 fy=381.625 fz=917 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=-1 fr5=0 fr6=0 fr7=0 fr8=1 hole=22.5,10 hole=22.5,-10
 face	motorCradle#floorFront	role=Clamped(M8,9,8,null) w=0 h=0 fx=-135 fy=45.625 fz=1058 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-30,0 hole=30,0
-face	motorCradle#floorRear	role=Clamped(M8,9,9,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=-232 fy=45.625 fz=1058 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-30,0 hole=30,0
+face	motorCradle#floorRear	role=Clamped(M8,9,9,{depth_:_9,_diameter_:_14}) w=0 h=0 fx=-232 fy=45.625 fz=1058 fr0=0 fr1=-1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=1 hole=-30,0 hole=30,0
 face	motorCradle#motor	role=Through(M6,6.5,8) w=0 h=0 fx=-239 fy=37.625 fz=1124.743737 fr0=0 fr1=0 fr2=-1 fr3=1 fr4=0 fr5=0 fr6=0 fr7=-1 fr8=0 hole=31.819805,-31.819805 hole=-31.819805,-31.819805 hole=-31.819805,31.819805 hole=31.819805,31.819805
-face	outboardCarrier#housing	role=Clamped(M4,4.5,9.5,$anon:{depth:Float,diameter:Float}) w=0 h=0 fx=100 fy=75.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=1 fr8=0 hole=-8,-22 hole=-8,22 hole=8,-22 hole=8,22
+face	outboardCarrier#housing	role=Clamped(M4,4.5,9.5,{depth_:_5.5,_diameter_:_9.5}) w=0 h=0 fx=100 fy=75.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=1 fr6=0 fr7=1 fr8=0 hole=-8,-22 hole=-8,22 hole=8,-22 hole=8,22
 face	outboardCarrier#saddle	role=Receiving(null,10,15,false,Steel) w=30 h=110 fx=-30 fy=90.625 fz=1000 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
 face	spindleSeat#back	role=Receiving(null,16,93,false,Steel) w=150 h=108 fx=-147 fy=90.625 fz=1004 fr0=-1 fr1=0 fr2=0 fr3=0 fr4=0 fr5=-1 fr6=0 fr7=-1 fr8=0 holes=-
 face	spindleSeat#topFront	role=Receiving(null,16,108,false,Steel) w=93 h=125 fx=-132.5 fy=44.125 fz=1058 fr0=0 fr1=1 fr2=0 fr3=1 fr4=0 fr5=0 fr6=0 fr7=0 fr8=-1 holes=-
@@ -698,14 +698,14 @@ part	ZdriveFloatingBar	kind=made pn=HOBBER-GE-Z-FLOATING-DRIVE-BAR material=stee
 part	Zplate	kind=made pn=HOBBER-GE-Z-SADDLE material=steel mass=7.444205 source=Computed(Preview) volume=948306.317535 area=177610.976284 cx=0.202213 cy=187.078473 cz=1058.546866 ixx=4490924781.404454 ixy=169434.621425 ixz=2501869.762948 iyy=15104368619.97173 iyz=-3495417.721778 izz=10640289057.130764 lo=-175 lo=180.625 lo=935 hi=175 hi=193.625 hi=1170 faces=115
 part	ZscaleArm	kind=made pn=HOBBER-GE-Z-SCALE-ARM material=steel mass=0.967799 source=Computed(Preview) volume=123286.496697 area=25448.005822 cx=79.042679 cy=240.190774 cz=1052.738602 ixx=210318286.551917 ixy=-1054754.900208 ixz=3734.214524 iyy=124851877.481987 iyz=47967.311852 izz=88741534.503974 lo=72.8 lo=193.625 lo=998 hi=87 hi=284.325 hi=1107.5 faces=18
 part	ZscaleSeat	kind=made pn=HOBBER-GE-Z-SCALE-SEAT material=steel mass=1.340391 source=Computed(Preview) volume=170750.495668 area=35107.617657 cx=112.5 cy=247.134571 cz=1192.5 ixx=1819395989.716601 ixy=0 ixz=0 iyy=1807939497.204142 iyz=0 izz=17859636.1 lo=105 lo=231.125 lo=1013.5 hi=120 hi=263.125 hi=1371.5 faces=8
-part	bed/casting	kind=casting pn=MINERAL-930x800x800 material=mineral_cast mass=1171.168177 source=Computed(Preview) volume=487986740.603084 area=6954886.210713 cx=0.707202 cy=188.979265 cz=432.954444 ixx=59525256930107.91 ixy=6626445744.176283 ixz=-48587859330.481766 iyy=55309216527405.5 iyz=-1156153715531.1572 izz=64593237624984.52 lo=-400 lo=-300 lo=47 hi=400 hi=630 hi=847 faces=2258
+part	bed/casting	kind=casting pn=MINERAL-930x800x800 material=mineral_cast mass=1171.560337 source=Computed(Preview) volume=488150140.603085 area=6953678.210713 cx=0.706965 cy=188.96825 cz=433.06198 ixx=59542866052528.266 ixy=6622644378.220299 ixz=-48550748143.519714 iyy=55328104017297.03 iyz=-1154453415524.2988 izz=64594890704237.36 lo=-400 lo=-300 lo=47 hi=400 hi=630 hi=847 faces=2258
 part	bed/driveSeat	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-DRIVESEAT material=steel_C45 mass=4.630535 source=Computed(Preview) volume=589877.04056 area=79299.82488 cx=0 cy=335.352602 cz=767.00186 ixx=4337879054.016921 ixy=0 ixz=0 iyy=513307322.905084 iyz=-12885.136302 izz=4811830021.844142 lo=-50 lo=187 lo=757 hi=50 hi=484 hi=777 faces=42
 part	bed/enclosureSeat00	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-ENCLOSURESEAT00 material=steel_C45 mass=0.996246 source=Computed(Preview) volume=126910.260048 area=20071.791961 cx=390.002147 cy=-200 cz=767 ixx=136329735.401921 ixy=0 ixz=0 iyy=72499936.759567 iyz=0 izz=72299744.265504 lo=380 lo=-240 lo=727 hi=400 hi=-160 hi=807 faces=12
 part	bed/enclosureSeat02	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-ENCLOSURESEAT02 material=steel_C45 mass=0.996246 source=Computed(Preview) volume=126910.260048 area=20071.791961 cx=-390.002147 cy=-200 cz=767 ixx=136329735.401921 ixy=0 ixz=0 iyy=72499936.759567 iyz=0 izz=72299744.265504 lo=-400 lo=-240 lo=727 hi=-380 hi=-160 hi=807 faces=12
 part	bed/enclosureSeat20	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-ENCLOSURESEAT20 material=steel_C45 mass=0.996246 source=Computed(Preview) volume=126910.260048 area=20071.791961 cx=390.002147 cy=530 cz=767 ixx=136329735.401921 ixy=0 ixz=0 iyy=72499936.759567 iyz=0 izz=72299744.265504 lo=380 lo=490 lo=727 hi=400 hi=570 hi=807 faces=12
 part	bed/enclosureSeat22	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-ENCLOSURESEAT22 material=steel_C45 mass=0.996246 source=Computed(Preview) volume=126910.260048 area=20071.791961 cx=-390.002147 cy=530 cz=767 ixx=136329735.401921 ixy=0 ixz=0 iyy=72499936.759567 iyz=0 izz=72299744.265504 lo=-400 lo=490 lo=727 hi=-380 hi=570 hi=807 faces=12
-part	bed/liftAdditional1	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=310 cy=343.989783 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=260 lo=325.989783 lo=817 hi=360 hi=361.989783 hi=847 faces=24
-part	bed/liftAdditional2	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=-310 cy=343.989783 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=-360 lo=325.989783 lo=817 hi=-260 hi=361.989783 hi=847 faces=24
+part	bed/liftAdditional1	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=310 cy=343.983136 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=260 lo=325.983136 lo=817 hi=360 hi=361.983136 hi=847 faces=24
+part	bed/liftAdditional2	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=-310 cy=343.983136 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=-360 lo=325.983136 lo=817 hi=-260 hi=361.983136 hi=847 faces=24
 part	bed/liftLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=310 cy=-150 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=260 lo=-168 lo=817 hi=360 hi=-132 hi=847 faces=24
 part	bed/liftRight	kind=cast-insert pn=CAST-INSERT-HOBBER-LIFT-ONE material=steel_C45 mass=0.795338 source=Computed(Preview) volume=101316.984196 area=19806.610242 cx=-310 cy=-150 cz=832.000476 ixx=18989721.21956 ixy=0 ixz=0 iyy=92930719.883685 iyz=0 izz=96609507.22053 lo=-360 lo=-168 lo=817 hi=-260 hi=-132 hi=847 faces=24
 part	bed/railLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-BED-RAILLEFT material=steel_C45 mass=3.23997 source=Computed(Preview) volume=412735.066989 area=66611.946409 cx=220.086601 cy=269.464549 cz=847.00264 ixx=6103022349.995452 ixy=-1980263.941504 ixz=26901.975912 iyy=100981165.301435 iyz=-193576.44742 izz=6176426097.988173 lo=195 lo=60 lo=837 hi=245 hi=480 hi=857 faces=46
@@ -722,14 +722,14 @@ part	bed/trayClampSeat7	kind=cast-insert pn=CAST-INSERT-CATALOGUE-FIXING-SOCKET 
 part	bed/trayClampSeat8	kind=cast-insert pn=CAST-INSERT-CATALOGUE-FIXING-SOCKET material=Stainless_sheet mass=0.00749 source=Computed(Preview) volume=948.164499 area=1553.753377 cx=150.066553 cy=589.5 cz=827.663604 ixx=132206.934002 ixy=0 ixz=44.696999 iyy=130725.366484 iyz=0 izz=9900.139702 lo=146 lo=584 lo=807 hi=154 hi=595 hi=847 faces=128
 part	bed/trayClampSeat9	kind=cast-insert pn=CAST-INSERT-CATALOGUE-FIXING-SOCKET material=Stainless_sheet mass=0.00749 source=Computed(Preview) volume=948.164499 area=1553.753377 cx=-149.933447 cy=589.5 cz=827.663604 ixx=132206.934002 ixy=0 ixz=44.696999 iyy=130725.366484 iyz=0 izz=9900.139702 lo=-154 lo=584 lo=807 hi=-146 hi=595 hi=847 faces=128
 part	chipTray	kind=made pn=HOBBER-GE-CHIP-TRAY material=steel mass=5.04956 source=Computed(Preview) volume=643256.071273 area=517505.166585 cx=0 cy=-48.948751 cz=767.584564 ixx=9960064618.56374 ixy=0.000002 ixz=0 iyy=9983100066.407845 iyz=273080613.118297 izz=16962928393.786194 lo=-174 lo=-239 lo=655 hi=174 hi=147 hi=862 faces=29
-part	column/casting	kind=casting pn=MINERAL-400x200x500 material=mineral_cast mass=72.826816 source=Computed(Preview) volume=30344506.565642 area=940605.550155 cx=-0.765105 cy=350.169895 cz=1174.292548 ixx=682817277851.4634 ixy=-43465033.702474 ixz=-59512319.22452 iyy=1061299932292.8196 iyz=-1207739952.106964 izz=536951105895.0675 lo=-200 lo=231.625 lo=927 hi=200 hi=431.625 hi=1427 faces=1257
+part	column/casting	kind=casting pn=MINERAL-400x200x500 material=mineral_cast mass=73.100416 source=Computed(Preview) volume=30458506.565642 area=940945.550155 cx=-1.185596 cy=349.833003 cz=1174.270506 ixx=686297174291.4307 ixy=-1221519216.00566 ixz=104731004.890043 iyy=1065513293786.3877 iyz=-1240354094.261841 izz=539589735329.19604 lo=-200 lo=231.625 lo=927 hi=200 hi=431.625 hi=1427 faces=1258
 part	column/driveSeat	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-DRIVESEAT material=steel_C45 mass=5.609448 source=Computed(Preview) volume=714579.346883 area=96392.690001 cx=-80.971027 cy=296.624345 cz=1176.895238 ixx=12646715419.031202 ixy=-12953.3798 ixz=-2168.964722 iyy=12986127222.6522 iyz=-42649.386505 izz=387071547.069773 lo=-120 lo=286.625 lo=947 hi=-42 hi=306.625 hi=1407 faces=34
 part	column/liftLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-LIFT-TWO material=steel_C45 mass=2.308053 source=Computed(Preview) volume=294019.528562 area=43137.988179 cx=160 cy=336.924216 cz=1411.993576 ixx=737988057.507398 ixy=0 ixz=0 iyy=112833307.395766 iyz=-86228.843087 izz=806525843.639331 lo=130 lo=251.625 lo=1397 hi=190 hi=421.625 hi=1427 faces=48
 part	column/liftRight	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-LIFT-TWO material=steel_C45 mass=2.308053 source=Computed(Preview) volume=294019.528562 area=43137.988179 cx=-160 cy=336.924216 cz=1411.993576 ixx=737988057.507399 ixy=0 ixz=0 iyy=112833307.395766 iyz=-86228.843087 izz=806525843.639331 lo=-190 lo=251.625 lo=1397 hi=-130 hi=421.625 hi=1427 faces=48
 part	column/railLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-RAILLEFT material=steel_C45 mass=2.173206 source=Computed(Preview) volume=276841.481301 area=53639.981839 cx=145 cy=231.621807 cz=1171.738134 ixx=5134289710.422044 ixy=0 ixz=0 iyy=5146134515.966212 iyz=-16745.379883 izz=30336264.609058 lo=130 lo=221.625 lo=937 hi=160 hi=241.625 hi=1407 faces=56
 part	column/railRight	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-RAILRIGHT material=steel_C45 mass=2.173206 source=Computed(Preview) volume=276841.481301 area=53639.981839 cx=-145 cy=231.621807 cz=1171.738134 ixx=5134289710.422043 ixy=0 ixz=0 iyy=5146134515.966213 iyz=-16745.379883 izz=30336264.609058 lo=-160 lo=221.625 lo=937 hi=-130 hi=241.625 hi=1407 faces=56
-part	column/soleFrontLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEFRONTLEFT material=steel_C45 mass=0.782893 source=Computed(Preview) volume=99731.643725 area=19733.663417 cx=157.272993 cy=281.426522 cz=926.999562 ixx=57833741.452862 ixy=10813.708276 ixz=30093.795064 iyy=39021215.966852 iyz=12380.24578 izz=90170206.362952 lo=125 lo=241.625 lo=917 hi=190 hi=321.625 hi=937 faces=32
-part	column/soleFrontRight	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEFRONTRIGHT material=steel_C45 mass=0.720093 source=Computed(Preview) volume=91731.643725 area=18733.663417 cx=-159.857575 cy=281.625 cz=926.999523 ixx=52876536.530715 ixy=0 ixz=23696.234914 iyy=30873388.162396 iyz=0 izz=77598506.973025 lo=-190 lo=241.625 lo=917 hi=-130 hi=321.625 hi=937 faces=32
+part	column/soleFrontLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEFRONTLEFT material=steel_C45 mass=0.720093 source=Computed(Preview) volume=91731.643725 area=18733.663417 cx=160.024437 cy=281.625 cz=926.999523 ixx=52876536.530715 ixy=0 ixz=19843.250647 iyy=31009945.03462 iyz=0 izz=77735063.845249 lo=130 lo=241.625 lo=917 hi=190 hi=321.625 hi=937 faces=32
+part	column/soleFrontRight	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEFRONTRIGHT material=steel_C45 mass=0.720093 source=Computed(Preview) volume=91731.643725 area=18733.663417 cx=-159.904301 cy=281.625 cz=926.999523 ixx=52876536.530715 ixy=0 ixz=26377.160682 iyy=30845734.052461 iyz=0 izz=77570852.86309 lo=-190 lo=241.625 lo=917 hi=-130 hi=321.625 hi=937 faces=32
 part	column/soleRearLeft	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEREARLEFT material=steel_C45 mass=1.096893 source=Computed(Preview) volume=139731.643725 area=24733.663417 cx=145.16199 cy=381.625 cz=926.999687 ixx=80110623.615345 ixy=0 ixz=-24776.746976 iyy=100897241.078749 iyz=0 izz=171656446.959689 lo=100 lo=341.625 lo=917 hi=190 hi=421.625 hi=937 faces=32
 part	column/soleRearRight	kind=cast-insert pn=CAST-INSERT-HOBBER-COLUMN-SOLEREARRIGHT material=steel_C45 mass=1.096893 source=Computed(Preview) volume=139731.643725 area=24733.663417 cx=-144.70991 cy=381.625 cz=926.999687 ixx=80076536.537874 ixy=0 ixz=22455.073413 iyy=100464693.142377 iyz=0 izz=171189811.945846 lo=-190 lo=341.625 lo=917 hi=-100 hi=421.625 hi=937 faces=32
 part	coolantPort	kind=made pn=HOBBER-GE-COOLANT material=steel mass=0.022102 source=Computed(Preview) volume=2815.603553 area=1443.263706 cx=-64.35 cy=84.625 cz=1072 ixx=176023.646184 ixy=0 ixz=0 iyy=168311.055105 iyz=0 izz=59861.894184 lo=-69.5 lo=78.625 lo=1060 hi=-59.2 hi=90.625 hi=1084 faces=7
@@ -929,24 +929,24 @@ pose	bed/enclosureSeat20-bolt2	x=377.8 y=546.6 z=767 r0=0 r1=0 r2=-1 r3=1 r4=0 r
 pose	bed/enclosureSeat22	x=-380 y=530 z=767 r0=0 r1=0 r2=-1 r3=1 r4=0 r5=0 r6=0 r7=-1 r8=0
 pose	bed/enclosureSeat22-bolt1	x=-377.8 y=513.4 z=767 r0=0 r1=0 r2=1 r3=1 r4=0 r5=0 r6=0 r7=1 r8=0
 pose	bed/enclosureSeat22-bolt2	x=-377.8 y=546.6 z=767 r0=0 r1=0 r2=1 r3=1 r4=0 r5=0 r6=0 r7=1 r8=0
-pose	bed/liftAdditional1	x=310 y=343.989783 z=817 r0=0 r1=-1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=1
-pose	bed/liftAdditional1-bolt1	x=351 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt2	x=330.5 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt3	x=289.5 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt4	x=269 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt5	x=351 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt6	x=330.5 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt7	x=289.5 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional1-bolt8	x=269 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2	x=-310 y=343.989783 z=817 r0=0 r1=-1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=1
-pose	bed/liftAdditional2-bolt1	x=-269 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt2	x=-289.5 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt3	x=-330.5 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt4	x=-351 y=335.689783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt5	x=-269 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt6	x=-289.5 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt7	x=-330.5 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
-pose	bed/liftAdditional2-bolt8	x=-351 y=352.289783 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1	x=310 y=343.983136 z=817 r0=0 r1=-1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=1
+pose	bed/liftAdditional1-bolt1	x=351 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt2	x=330.5 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt3	x=289.5 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt4	x=269 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt5	x=351 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt6	x=330.5 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt7	x=289.5 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional1-bolt8	x=269 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2	x=-310 y=343.983136 z=817 r0=0 r1=-1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=1
+pose	bed/liftAdditional2-bolt1	x=-269 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt2	x=-289.5 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt3	x=-330.5 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt4	x=-351 y=335.683136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt5	x=-269 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt6	x=-289.5 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt7	x=-330.5 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
+pose	bed/liftAdditional2-bolt8	x=-351 y=352.283136 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
 pose	bed/liftLeft	x=310 y=-150 z=817 r0=0 r1=-1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=1
 pose	bed/liftLeft-bolt1	x=351 y=-158.3 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
 pose	bed/liftLeft-bolt2	x=330.5 y=-158.3 z=814.8 r0=0 r1=1 r2=0 r3=1 r4=0 r5=0 r6=0 r7=0 r8=-1
@@ -1090,28 +1090,28 @@ pose	column/railRight-bolt6	x=-145 y=245.125 z=1088.6 r0=-1 r1=0 r2=0 r3=0 r4=0 
 pose	column/railRight-bolt7	x=-145 y=245.125 z=1060.8 r0=-1 r1=0 r2=0 r3=0 r4=0 r5=1 r6=0 r7=1 r8=0
 pose	column/railRight-bolt8	x=-145 y=245.125 z=1046.9 r0=-1 r1=0 r2=0 r3=0 r4=0 r5=1 r6=0 r7=1 r8=0
 pose	column/railRight-bolt9	x=-145 y=245.125 z=1269.3 r0=-1 r1=0 r2=0 r3=0 r4=0 r5=1 r6=0 r7=1 r8=0
-pose	column/soleFrontLeft	x=157.5 y=281.625 z=937 r0=-1 r1=0 r2=0 r3=0 r4=1 r5=0 r6=0 r7=0 r8=-1
-pose	column/soleFrontLeft-bolt1	x=182.5 y=264.225 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt10	x=140.8 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt2	x=182.5 y=278.125 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt3	x=182.5 y=292.025 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt4	x=182.5 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt5	x=168.6 y=264.225 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt6	x=168.6 y=278.125 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt7	x=168.6 y=292.025 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt8	x=168.6 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontLeft-bolt9	x=154.7 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft	x=160 y=281.625 z=937 r0=-1 r1=0 r2=0 r3=0 r4=1 r5=0 r6=0 r7=0 r8=-1
+pose	column/soleFrontLeft-bolt1	x=180.85 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt10	x=139.15 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt2	x=180.85 y=273.525 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt3	x=180.85 y=289.725 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt4	x=180.85 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt5	x=166.95 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt6	x=166.95 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt7	x=153.05 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt8	x=153.05 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontLeft-bolt9	x=139.15 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
 pose	column/soleFrontRight	x=-160 y=281.625 z=937 r0=-1 r1=0 r2=0 r3=0 r4=1 r5=0 r6=0 r7=0 r8=-1
-pose	column/soleFrontRight-bolt1	x=-140.8 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt10	x=-182.5 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt2	x=-140.8 y=273.525 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt3	x=-140.8 y=289.725 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt4	x=-140.8 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt5	x=-154.7 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt6	x=-154.7 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt7	x=-168.6 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt8	x=-168.6 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
-pose	column/soleFrontRight-bolt9	x=-182.5 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt1	x=-139.15 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt10	x=-180.85 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt2	x=-139.15 y=273.525 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt3	x=-139.15 y=289.725 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt4	x=-139.15 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt5	x=-153.05 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt6	x=-153.05 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt7	x=-166.95 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt8	x=-166.95 y=305.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
+pose	column/soleFrontRight-bolt9	x=-180.85 y=257.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
 pose	column/soleRearLeft	x=145 y=381.625 z=937 r0=-1 r1=0 r2=0 r3=0 r4=1 r5=0 r6=0 r7=0 r8=-1
 pose	column/soleRearLeft-bolt1	x=157.4 y=357.325 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1
 pose	column/soleRearLeft-bolt10	x=115.7 y=405.925 z=940.5 r0=-1 r1=0 r2=0 r3=0 r4=-1 r5=0 r6=0 r7=0 r8=1

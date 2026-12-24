@@ -26,11 +26,9 @@ class CastingRegionBounds {
               width = diameter;
               depth = diameter;
           }
-          switch geometry.solid {
-            case Insert(CrimpedSocket(_, tail)):
-              width = Math.max(width, tail.width);
-              depth = Math.max(depth, tail.thickness + 2 * Math.abs(tail.wave));
-            default:
+          if (geometry.solid is Insert(CrimpedSocket(_, tail))) {
+            width = Math.max(width, tail.width);
+            depth = Math.max(depth, tail.thickness + 2 * Math.abs(tail.wave));
           }
           local = {x: -width / 2, y: -depth / 2, width: width, height: depth};
       }

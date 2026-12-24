@@ -5,7 +5,7 @@ import framingkit.SteelFraming;
 import std.test.Expect;
 
 @:test function floorOpeningKeepsFullTrimmersAndPairedWebHoles():Void {
-  final source = Embed.text("../../examples/floor-opening.hxd");
+  final source = Embed.text("../../examples/floor-opening.hxon");
   final building = Plan.load(source).unwrap().building;
   final frame = new ResolvedFraming(building);
   Expect.equal(frame.floors.length, 4);
@@ -40,7 +40,7 @@ import std.test.Expect;
 }
 
 @:test function ceilingSupportJoinsBothRimsAndTrimmers():Void {
-  final source = Embed.text("../../examples/ceiling-opening.hxd");
+  final source = Embed.text("../../examples/ceiling-opening.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   var rims = 0, sides = 0;
   for (run in frame.floors) if (run.panel.id != "c2") {
@@ -57,7 +57,7 @@ import std.test.Expect;
 }
 
 @:test function rotatedFoundationUsesPlanCoordinates():Void {
-  final source = Embed.text("../../examples/floor.hxd").replace("joistSpacing =",
+  final source = Embed.text("../../examples/floor.hxon").replace("joistSpacing =",
     'joistAxis = "x" floorFoundation = 180mm joistSpacing =');
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   final run = frame.floors[0];
@@ -67,7 +67,7 @@ import std.test.Expect;
 }
 
 @:test function stairRetainsUpperFloorProfile():Void {
-  final source = Embed.text("../../../archkit/examples/stair.hxd")
+  final source = Embed.text("../../../archkit/examples/stair.hxon")
     .replace("elevation = 3m height = 3m slab = 200mm",
     'elevation = 3m height = 3m floorProfile = "C90S41" joistAxis = "x"');
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
@@ -81,7 +81,7 @@ import std.test.Expect;
 }
 
 @:test function floorSupportBreaksSpanAndPairsRims():Void {
-  final source = Embed.text("../../examples/floor-support.hxd");
+  final source = Embed.text("../../examples/floor-support.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 2);
   for (run in frame.floors) Expect.equal(run.panel.span(), 900);

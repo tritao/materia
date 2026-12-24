@@ -1,13 +1,13 @@
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.BendProcessResult;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Manufacturing overbend preserves the authored blank; evaluation checks physical limits only. */
 class SheetStrokeSmoke {

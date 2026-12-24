@@ -7,6 +7,7 @@ import motionkit.path.PoseMath;
 import robotkit.manipulation.IkOptions;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 /** The hard tool task shared by pose IK, differential IK and path checks. */
 class ToolFreedom {
@@ -103,12 +104,10 @@ class ToolFreedom {
 
   /** Angular path rate that the hard task actually requires, in the path frame. */
   public static function requiredAngular(actual:Transform3,
-      angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float> {
+      angular:ReadonlyArray<Float>, policy:Null<OrientationPolicy>):ReadonlyArray<Float> {
     if (isFull(policy)) return angular;
-    switch policy {
-      case Cone(_, _):
-        return [0.0, 0.0, 0.0]; // Its axis is constant in the path frame.
-      default:
+    if (policy is Cone(_, _)) {
+      return [0.0, 0.0, 0.0]; // Its axis is constant in the path frame.
     }
     var required = [0.0, 0.0, 0.0];
     for (row in twistRows(actual, policy)) {

@@ -17,7 +17,7 @@ class CamIndexedFixture {
     var post = Part.cylinderSpan(10, 0, 10), cap = Part.cylinderSpan(14, 10, 12);
     var part = Part.fuseAll([post, cap]), stock = Part.box(40, 40, 14, Center, Center, Min);
     var levels = CamWaterline.clear(part.shape, null, stock.shape, 14, [11, 8, 4, 0],
-      {radius: 3, stickout: 20, holderRadius: 8}, 2.4, 0.0);
+      new CamWaterlineTool(radius: 3, stickout: 20, holderRadius: 8), 2.4, 0.0);
     check(levels.length == 4, "one waterline per level");
     var nearest = Math.POSITIVE_INFINITY, farthest = 0.0;
     for (level in levels) {
@@ -38,11 +38,9 @@ class CamIndexedFixture {
     check(Math.abs(farthest - 0.023) < 1e-6, 'outer ring reaches the stock edge: $farthest');
     // Finishing runs the cap's shadow at the cutter radius, clockwise round the outside (climb); a short cutter whose
     // holder would meet the cap gets no lap below it.
-    var laps = CamWaterline.finish(part.shape, null, stock.shape, 14, [11, 8, 4, 0], {
-      radius: 3,
+    var laps = CamWaterline.finish(part.shape, null, stock.shape, 14, [11, 8, 4, 0], new CamWaterlineTool(radius: 3,
       stickout: 20,
-      holderRadius: 8
-    }, 0.0);
+      holderRadius: 8), 0.0);
     for (level in laps) {
       check(level.loops.length == 1, 'one finishing lap at ${level.z}');
       var area = 0.0;
@@ -60,25 +58,19 @@ class CamIndexedFixture {
       check(entry != null && Math.abs(Math.sqrt(entry.x * entry.x + entry.y * entry.y) - 0.018) < 1e-9,
         "a lap is entered 1 mm off the wall, outside the part");
     }
-    var short = CamWaterline.finish(part.shape, null, stock.shape, 14, [11, 8, 4], {
-      radius: 3,
+    var short = CamWaterline.finish(part.shape, null, stock.shape, 14, [11, 8, 4], new CamWaterlineTool(radius: 3,
       stickout: 2,
-      holderRadius: 8
-    }, 0.0);
+      holderRadius: 8), 0.0);
     check(short[0].loops.length == 1 && short[1].loops.length == 0 && short[2].loops.length == 0,
       "the holder keeps a short cutter off the cap");
     // A clamp beside the post: rings keep the cutter and its holder off it, and no finishing lap follows it.
     var clamp = Part.box(6, 40, 30, Center, Center, Min).translated(new cadkit.modeling.Vector(-20, 0, 0));
-    var held = CamWaterline.clear(part.shape, clamp.shape, stock.shape, 14, [8, 4], {
-      radius: 3,
+    var held = CamWaterline.clear(part.shape, clamp.shape, stock.shape, 14, [8, 4], new CamWaterlineTool(radius: 3,
       stickout: 20,
-      holderRadius: 8
-    }, 2.4, 0.0);
-    var lapped = CamWaterline.finish(part.shape, clamp.shape, stock.shape, 14, [8, 4], {
-      radius: 3,
+      holderRadius: 8), 2.4, 0.0);
+    var lapped = CamWaterline.finish(part.shape, clamp.shape, stock.shape, 14, [8, 4], new CamWaterlineTool(radius: 3,
       stickout: 20,
-      holderRadius: 8
-    }, 0.0);
+      holderRadius: 8), 0.0);
     for (level in held.concat(lapped)) for (loop in level.loops) for (geometry in loop.path) {
       var length = GeometryTools.length(geometry);
       for (i in 0...9) {
@@ -103,9 +95,8 @@ class CamIndexedFixture {
       .index("A", Math.PI / 2).tap(holes, tap, -0.006, 0.002, 0.0005, 2000).bore(holes, boring, -0.008, 0.002, 0.003);
     var program = job.finish(new Setup("2", new Vec3(0.1, 0.2, -0.3)));
     var indexes = 0;
-    for (op in program.ops) switch op {
-      case PositionJoint(_, _, _): indexes++;
-      case _:
+    for (op in program.ops) if (op is PositionJoint(_, _, _)) {
+      indexes++;
     }
     check(indexes == 1, "an unchanged index is not repeated");
     var controller = new CncController();

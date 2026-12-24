@@ -7,7 +7,7 @@ import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
 
-function studio():String return Embed.text("../../examples/ceiling.hxd");
+function studio():String return Embed.text("../../examples/ceiling.hxon");
 
 @:test function ceilingMatchesTranslatedFreeCadJoists():Void {
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-joists.json")).unwrap().asList()
@@ -44,7 +44,7 @@ function studio():String return Embed.text("../../examples/ceiling.hxd");
 }
 
 @:test function ceilingZonesRespectSupportsOpeningsAndIndependentHeight():Void {
-  final source = Embed.text("../../examples/ceiling-zones.hxd");
+  final source = Embed.text("../../examples/ceiling-zones.hxon");
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 8);
   var area = 0.0;

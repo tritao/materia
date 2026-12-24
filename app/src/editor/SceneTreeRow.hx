@@ -43,6 +43,7 @@ struct SceneTreeRow implements Component implements Equatable {
   final mixed:Bool;
   final toggle:Null<Handler<Void->Void>>;
   final isolate:Null<Handler<Void->Void>>;
+  final actionLabel:Null<String>;
   public function new(key:String,
       label:String,
       icon:IconName,
@@ -51,7 +52,8 @@ struct SceneTreeRow implements Component implements Equatable {
       ownVisible:Bool,
       mixed:Bool,
       toggle:Null<Void->Void>,
-      ?isolate:Void->Void) {
+      ?isolate:Void->Void,
+      ?actionLabel:String) {
     this.key = key;
     this.label = label;
     this.icon = icon;
@@ -61,6 +63,7 @@ struct SceneTreeRow implements Component implements Equatable {
     this.mixed = mixed;
     this.toggle = toggle == null ? null : new Handler(toggle);
     this.isolate = isolate == null ? null : new Handler(isolate);
+    this.actionLabel = actionLabel;
   }
   public function kind():StyleType
     return Kind;
@@ -70,36 +73,38 @@ struct SceneTreeRow implements Component implements Equatable {
     return key == other.key && label == other.label && icon == other.icon && detail == other.detail
       && visible == other.visible
       && ownVisible == other.ownVisible && mixed == other.mixed && toggle == other.toggle
-      && isolate == other.isolate;
+      && isolate == other.isolate && actionLabel == other.actionLabel;
   }
 
   public function body(context:BuildContext):ViewRoot
     return buildRow(context, context.rootId("row"));
   function buildRow(context:BuildContext, rowId:NodeId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
-    var text = new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color));
+    var text = new MiddleEllipsisText(label, false, TextStyleOverride.foreground(color));
     var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
       fillAnchor: true, onlyWhenTruncated: detail == null);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6
+    };
     // Keep the 24px eye target clear of the overlay scrollbar's hit area (24px, which widens the 12px strip inward
     // for touch, + 2px inset).
     style.padding = new Insets(0, 0, 26, 0);
     var children = [new Keyed("icon", new Icon(icon, Length.px(15), color)), new Keyed("label", tooltip)];
     // An equal description keeps this body: its Handler fields adopt the newest callbacks.
+    var actionTarget = actionLabel == null ? label : actionLabel;
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
       final isolateHandler = isolate;
-      action = new IsolateAction("Isolate " + label, rowId, () -> isolateHandler.call());
-      var hint = new Tooltip(action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
+      action = new IsolateAction("Isolate " + actionTarget, rowId, () -> isolateHandler.call());
+      var hint = new Tooltip(action, new Text("Isolate " + actionTarget), placement: TooltipPlacement.Right);
       children.push(new Keyed("isolate", hint));
     }
     if (toggle != null) {
       final toggleHandler = toggle;
-      var hint = (ownVisible ? "Hide " : "Show ") + label + " (Space)";
+      var hint = (ownVisible ? "Hide " : "Show ") + actionTarget + " (Space)";
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
       var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> toggleHandler.call()),
@@ -149,9 +154,7 @@ private class IsolateAction implements View {
     var result = (() -> {
       var flags = context.interactionStates.get(id);
       var focused = flags.contains(StyleState.Focused);
-      var style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(24);
-      style.height = LayoutAxis.fixed(24);
+      var style = new LayoutStyle {width = LayoutAxis.fixed(24), height = LayoutAxis.fixed(24)};
       var node = context.createNode(id, LayoutVisualKind.Custom, style);
       node.states = flags;
       node.focusable = true;
@@ -202,9 +205,7 @@ private class VisibilityEye implements View {
     this.toggle = toggle;
   }
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(24);
-    style.height = LayoutAxis.fixed(24);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(24), height = LayoutAxis.fixed(24)};
     var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.states = context.interactionStates.get(node.id);

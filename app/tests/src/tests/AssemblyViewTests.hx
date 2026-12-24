@@ -184,12 +184,12 @@ class AssemblyViewTests {
   static function session(pair:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/pair.project.hxd";
-    std.fs.Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxd")
-      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
-    std.fs.Files.writeText(directory + "/pair.hxd", pair).unwrap();
-    std.fs.Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+    final manifest = directory + "/pair.project.hxon";
+    std.fs.Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+    std.fs.Files.writeText(directory + "/pair.hxon", pair).unwrap();
+    std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Linked assembly did not open");
@@ -231,11 +231,11 @@ class AssemblyViewTests {
   }
 
   public static function run():Void {
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     linkedOnly(pair, lug);
-    recipeOnly(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd"));
-    mixed(lug, Embed.text("../../../templates/motor.assembly.hxd"));
+    recipeOnly(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon"));
+    mixed(lug, Embed.text("../../../templates/motor.assembly.hxon"));
     session(pair, lug);
   }
 }

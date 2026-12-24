@@ -153,15 +153,24 @@ class PolicySpec {
 
   // ---- Loading & JSON ---------------------------------------------------
 
-  /** Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`. */
+  /** Load a policy specification from disk, dispatching `.hxon` (Haxeon Document) and `.json`. */
   public static function load(path:String):PolicySpec {
-    final text = std.fs.Files.readText(path).unwrap();
-    if (path.toLowerCase().endsWith(".hxd")) return PolicySpecHxd.parse(text).unwrap().spec;
+    final text = switch std.fs.Files.readText(path) {
+      case Ok(content): content;
+      case Err(error): throw new Exception('policy spec: could not read $path: ${error.describe()}');
+    };
+    if (path.toLowerCase().endsWith(".hxon")) return switch PolicySpecHxon.parse(text) {
+      case Ok(document): document.spec;
+      case Err(error): throw new Exception('policy spec $path: $error');
+    };
     return parse(text);
   }
 
   public static function parse(text:String):PolicySpec {
-    var root = Json.parse(text).unwrap().asObject();
+    var root = switch Json.parse(text) {
+      case Ok(value): value.asObject();
+      case Err(error): throw new Exception('policy spec: invalid JSON: $error');
+    };
     if (root == null) throw "policy spec: root must be an object";
     var version = optionalInt(root, "version", -1);
     if (version != VERSION) throw 'policy spec version $version is not supported (expected $VERSION)';

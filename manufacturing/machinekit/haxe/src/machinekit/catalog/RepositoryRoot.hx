@@ -22,7 +22,9 @@ class RepositoryRoot {
   static final program = absolute(Environment.programPath());
   #end
 
+  @:processWide("where the running program's checkout is, which every thread finds alike")
   static var found:Null<String>;
+  @:processWide("set once found is")
   static var searched = false;
 
   /** The root, or null when `MATERIA_ROOT` is unset and no directory above the program or the working directory holds the marker. */
@@ -34,10 +36,11 @@ class RepositoryRoot {
     var configured = Environment.variable("MATERIA_ROOT");
     if (configured != null && configured != "") return configured;
     if (!searched) {
-      searched = true;
       var directory = program.parent();
-      found = directory == null ? null : search(directory.toString());
-      if (found == null) found = search(Files.workingDirectory().toString());
+      var root = directory == null ? null : search(directory.toString());
+      // The flag goes last: another thread that sees it set must also see the root.
+      found = root == null ? search(Files.workingDirectory().toString()) : root;
+      searched = true;
     }
     return found;
     #end

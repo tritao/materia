@@ -55,20 +55,17 @@ class MachineKitDocuments {
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
     var type = MachineKitRecipes.typeOrNull(instance.document.definition(instance.definitionId).recipe);
     if (type == null) return null;
-    for (parameter in type.parameters()) switch parameter.type {
-      case CatalogDesignation(index):
-        var designation = cast(instance.resolvedValue(parameter.name), String);
-        var source = index.metadata(designation).source;
-        if (source != null) return source;
-      default:
+    for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
+      var designation = cast(instance.resolvedValue(parameter.name), String);
+      var source = index.metadata(designation).source;
+      if (source != null) return source;
     }
     return null;
   }
 
   public static function bom(document:Document):Bom {
     var result = new Bom();
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, cadkit.parametric.InstanceElement);
+    for (instance in document.allElements()) if (instance is cadkit.parametric.InstanceElement) {
       var definition = document.definition(instance.definitionId);
       if (MachineKitRecipes.typeOrNull(definition.recipe)
         != null) result.addComponent(MachineKitRecipes.component(instance));

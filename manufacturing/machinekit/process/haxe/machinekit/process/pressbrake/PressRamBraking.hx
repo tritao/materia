@@ -5,6 +5,7 @@ import robotkit.model.JointType;
 import robotkit.model.RobotModel;
 import spatialkit.Quat;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Nominal rigid ram-group facts. Contact/constraint uncertainty needs a separate bound before admission. */
 class PressRamBraking {
@@ -20,7 +21,7 @@ class PressRamBraking {
     this.members = members.copy();
   }
 
-  public function joints():Array<String> return members.copy();
+  public function joints():ReadonlyArray<String> return members;
 
   /** Only parallel root-mounted sliders, rigid unit couplings and a shared closed-centre valve are supported. */
   public static function of(model:RobotModel, ram:String):PressRamBraking {

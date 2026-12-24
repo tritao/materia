@@ -16,9 +16,9 @@ import cadkit.sketch.SketchPoint;
 /** Constrained rectangular bracket with a tangent capsule slot and two holes. */
 class ConstrainedSlottedBracket {
   public final document:Document;
-  public var profile(default, null):ConstrainedSketchFeature;
-  public var extrusion(default, null):ExtrudeFeature;
-  public var finish(default, null):FilletFeature;
+  public private(set) var profile:ConstrainedSketchFeature;
+  public private(set) var extrusion:ExtrudeFeature;
+  public private(set) var finish:FilletFeature;
 
   public function new() {
     var built = build();

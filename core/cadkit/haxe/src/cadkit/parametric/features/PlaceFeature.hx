@@ -12,6 +12,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferencePlaneElement;
+import std.collections.ReadonlyArray;
 
 /**
  * A solid moved rigidly from its own frame into a frame: the frame's origin is three length parameters (bindable to named
@@ -23,9 +24,15 @@ import cadkit.parametric.ReferencePlaneElement;
  */
 class PlaceFeature extends Feature {
   public final source:Feature;
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var z(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("place.x");
+  }
+  public var y:Parameter {
+    get return parameter("place.y");
+  }
+  public var z:Parameter {
+    get return parameter("place.z");
+  }
   public final xDirection:Vector;
   public final normal:Vector;
   public final datum:Null<ElementReference>;
@@ -42,10 +49,6 @@ class PlaceFeature extends Feature {
     new Parameter(this, "place.z", frame.origin.z, -1e300, false, 1e300, ParameterKind.Length);
   }
 
-  function get_x():Parameter return parameter("place.x");
-  function get_y():Parameter return parameter("place.y");
-  function get_z():Parameter return parameter("place.z");
-
   /** `source` moved by (`x`, `y`, `z`) without turning. */
   public static function offset(source:Feature, x:Float, y:Float, z:Float):PlaceFeature
     return new PlaceFeature(source, new Plane(new Vector(x, y, z), Vector.X(), Vector.Z()));
@@ -54,7 +57,7 @@ class PlaceFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   override public function datumDependencies():Array<String> return datum == null ? [] : [datum.elementId.value];
 
@@ -68,7 +71,7 @@ class PlaceFeature extends Feature {
     var local = new Location(frame());
     if (datum == null) return local.plane;
     var element = context.owner().resolveElement(datum, "reference-plane");
-    var reference = (cast ReferencePlaneElement:Class<ReferencePlaneElement>).downcast(element);
+    var reference = element as? ReferencePlaneElement;
     if (reference == null) throw new ParametricError("place datum must be a reference plane");
     return new Location(reference.plane).compose(local).plane;
   }

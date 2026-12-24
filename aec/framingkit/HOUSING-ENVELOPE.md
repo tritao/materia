@@ -1,6 +1,6 @@
 # Casa Pátio · W1 envelope purchasing study
 
-[Compare offers and inspect sheets](examples/housing-envelope.html) · [Cut schedule](examples/housing-envelope-cuts.csv) · [Editable W1](examples/housing-t2-w1.hxd)
+[Compare offers and inspect sheets](examples/housing-envelope.html) · [Cut schedule](examples/housing-envelope-cuts.csv) · [Editable W1](examples/housing-t2-w1.hxon)
 
 Keep the [W1 wall assembly](HOUSING-WALLS.md) for quotation. Ask the installer for a single cutting batch across walls, with separate stacks by material, thickness and grade. Confirm whether the installed rate already includes offcut reuse. A contractor quoting by net area may retain all the savings.
 
@@ -49,7 +49,7 @@ Open W1, use **Quantities → Compare costs · Pataias → Load rates** and load
 From the Materia root, regenerate the schedule and one price scenario with the following commands.
 
 ```sh
-house=framingkit/examples/housing-t2-w1.hxd
+house=framingkit/examples/housing-t2-w1.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- --wall-boards "$house" > boards.csv
 haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices framingkit/examples/housing-envelope-e1.tsv "$house" > e1.csv
 ```

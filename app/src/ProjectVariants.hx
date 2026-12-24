@@ -1,5 +1,6 @@
 package app;
 
+import materia.project.FileAccess;
 import projectkit.authoring.ProjectModel.ProjectEntry;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
 import projectkit.authoring.ProjectReader;
@@ -16,7 +17,7 @@ class ProjectVariants {
   }
 
   public static function read(path:String):Array<ProjectVariant>
-    return parse(std.fs.Files.readText(path).unwrap()).variants;
+    return parse(FileAccess.readText(path)).variants;
 
   public static function selected(root:ProjectGenerator, requested:Null<String>):Null<ProjectVariant> {
     final id = requested ?? root.defaultVariant;

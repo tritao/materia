@@ -12,11 +12,11 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 */
 class MatePickTool {
   public final kind:AssemblyMateKind;
-  public var message(default, null):String;
+  public private(set) var message:String;
   /** The mate is added: the tool has nothing left to do. */
-  public var finished(default, null):Bool = false;
+  public private(set) var finished:Bool = false;
   /** The id of the mate added, once `finished`. */
-  public var mateId(default, null):Null<String> = null;
+  public private(set) var mateId:Null<String> = null;
   final session:ProjectDocumentSession;
   var firstId:Null<String> = null;
   var firstFace:Int = -1;

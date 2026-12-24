@@ -95,7 +95,7 @@ class RecipeStructureCopy {
     return Ok(copy);
   }
 
-  /** The recipe HXD that the bindings describe. Loading it needs the original recipe contract. */
+  /** The recipe HXON that the bindings describe. Loading it needs the original recipe contract. */
   public function recipeSource():String {
     function fields(block:CopiedBlock):String return [for (field in block.fields)
       '${field.name} = ${field.expression}'].join(" ");

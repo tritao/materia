@@ -44,6 +44,22 @@ class GeometryTools {
     };
   }
 
+  /** Distances along the path that include where each coordinate is lowest and highest: its ends, and an arc's quadrants. */
+  public static function extremeDistances(geometry:PathGeometry):Array<Float> {
+    var total = length(geometry), distances = [0.0, total];
+    switch geometry {
+      case Arc(_, _, start, turn), Circular(_, _, start, turn, _, _):
+        var first = Math.ceil(Math.min(start, start + turn) / (Math.PI * 0.5));
+        var last = Math.floor(Math.max(start, start + turn) / (Math.PI * 0.5));
+        for (quadrant in first...(last + 1)) {
+          var fraction = ((quadrant * Math.PI * 0.5) - start) / turn;
+          if (fraction > 0.0 && fraction < 1.0) distances.push(total * fraction);
+        }
+      case _:
+    }
+    return distances;
+  }
+
   /** Unit tangent in the direction of travel at a distance along a path. */
   public static function tangentAt(geometry:PathGeometry, distance:Float):Vec3 {
     var total = length(geometry);

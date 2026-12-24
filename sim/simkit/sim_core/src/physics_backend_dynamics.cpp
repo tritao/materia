@@ -580,6 +580,9 @@ nksim_result TestPhysicsBackend::force_step(double h) {
                 continue;
             if (excluded_pairs.count({std::min(a.id, b.id), std::max(a.id, b.id)}))
                 continue;
+            // A held body follows its carrier: the two do not push on each other.
+            if (a.carrier.target.carrier == b.id || b.carrier.target.carrier == a.id)
+                continue;
             const bool layered = (a.desc.collision_mask & b.desc.collision_layer) ||
                                  (b.desc.collision_mask & a.desc.collision_layer);
             if (a.desc.motion_type == NKSIM_MOTION_STATIC && b.desc.motion_type == NKSIM_MOTION_STATIC)

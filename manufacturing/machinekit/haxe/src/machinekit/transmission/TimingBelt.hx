@@ -1,14 +1,17 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import materialkit.ValueBasis;
+import std.collections.ReadonlyArray;
 
 /**
  * A pulley or idler a belt runs around, in the belt's plane: its pitch-circle centre and radius,
@@ -69,10 +72,10 @@ class BeltStrand {
 
 /** A point on the belt's pitch line in its plane, and the direction the belt travels through it. */
 class BeltPoint {
-  public var x(default, null):Float;
-  public var y(default, null):Float;
-  public var dx(default, null):Float;
-  public var dy(default, null):Float;
+  public private(set) var x:Float;
+  public private(set) var y:Float;
+  public private(set) var dx:Float;
+  public private(set) var dy:Float;
 
   public function new(x:Float, y:Float, dx:Float, dy:Float) {
     this.x = x;
@@ -126,9 +129,9 @@ class TimingBelt extends MachineComponent {
   final loop:Array<BeltWrap>;
   final strandList:Array<BeltStrand>;
   /** How far the belt wraps each wrap, in radians, going its way round. */
-  final sweeps:Array<Float>;
+  @:allow(machinekit.transmission.TimingBeltParts) final sweeps:Array<Float>;
   /** Where the belt meets each wrap, as an angle round its centre. */
-  final arrivals:Array<Float>;
+  @:allow(machinekit.transmission.TimingBeltParts) final arrivals:Array<Float>;
   final pair:Null<BeltPair>;
   /** Explicit assumed cord EA per mm of belt width, N; zero selects recorded family data. */
   public final statedCordRigidity:Float;
@@ -140,7 +143,7 @@ class TimingBelt extends MachineComponent {
 
   public function new(beltProfile:TimingBeltProfile,
       width:Float,
-      loop:Array<BeltWrap>,
+      loop:ReadonlyArray<BeltWrap>,
       ?pair:BeltPair,
       statedCordRigidity:Float = 0,
       statedDampingRatio:Float = 0) {
@@ -223,7 +226,7 @@ class TimingBelt extends MachineComponent {
   };
 
   /** The oriented tangent from wrap `a` to wrap `b`, leaving `a` with it on the belt's inside. */
-  static function tangent(loop:Array<BeltWrap>, a:Int, b:Int):BeltStrand {
+  static function tangent(loop:ReadonlyArray<BeltWrap>, a:Int, b:Int):BeltStrand {
     var first = loop[a], second = loop[b];
     var cx = second.x - first.x, cy = second.y - first.y;
     var distance = Math.sqrt(cx * cx + cy * cy);
@@ -267,7 +270,7 @@ class TimingBelt extends MachineComponent {
     }, statedCordRigidity, statedDampingRatio);
   }
 
-  public function wraps():Array<BeltWrap> return loop.copy();
+  public function wraps():ReadonlyArray<BeltWrap> return loop;
 
   /** Assumed power efficiency of a timing belt drive. */
   public static inline var DEFAULT_EFFICIENCY:Float = 0.97;
@@ -396,7 +399,7 @@ class TimingBelt extends MachineComponent {
   }
 
   /** The straight strands, strand `i` running from wrap `i` to the next. */
-  public function strands():Array<BeltStrand> return strandList.copy();
+  public function strands():ReadonlyArray<BeltStrand> return strandList;
 
   /** Length of the belt as `teeth` whole teeth have it, in millimetres. */
   public function toothLength():Float return teeth * pitch;
@@ -529,12 +532,12 @@ class TimingBelt extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var left = outline(thickness / 2), right = outline(-thickness / 2);
     var outer = Math.abs(area(left)) >= Math.abs(area(right)) ? left : right;
     var inner = outer == left ? right : left;
-    return Solids.cut(Solids.named(Part.prism(outer, 0, width), "outer"),
-      [Solids.named(Part.prism(inner, -0.1, width + 0.1), "inner")]);
+    var core = b.extrude(b.polygon(inner, Plane.XY().offset(-0.1)), width + 0.2);
+    return b.label(b.cutAll(b.label(b.extrude(b.polygon(outer), width), "Outside"), [core], ["Inside"]), "Belt");
   }
 
   /** The pitch line offset `offset` to the left of the way the belt travels, as a polygon. */

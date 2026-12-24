@@ -79,7 +79,7 @@ class GripFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<GripFacet> {
-    for (facet in component.facets()) if ((facet is GripFacet)) return cast(facet, GripFacet);
+    for (facet in component.facets()) if (facet is GripFacet) return facet;
     return null;
   }
 }

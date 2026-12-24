@@ -105,7 +105,7 @@ class BendingMission {
             grip: {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation}
           }
         });
-        reference = timing.configuration();
+        reference = timing.configuration().copy();
       }
       var first = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], entryGrip, cell.baseFromPress,
         BendingVacuumTool.gripFromTcp());

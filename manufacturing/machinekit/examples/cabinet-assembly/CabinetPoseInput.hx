@@ -8,6 +8,7 @@ import robotkit.spatial.FrameTransform3;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import spatialkit.Quat;
+import std.collections.ReadonlyArray;
 
 typedef CabinetPlacementEstimates = {part:AssemblyPoseEstimate, backplate:AssemblyPoseEstimate};
 typedef CabinetPosePair = {part:AssemblyPoseEstimate, fixture:AssemblyPoseEstimate};
@@ -46,7 +47,7 @@ class CabinetPoseInput {
     for (value in accepted) history.push(value);
     return {part: part, fixture: reference};
   }
-  public function used():Array<AssemblyPoseEstimate> return history.copy();
+  public function used():ReadonlyArray<AssemblyPoseEstimate> return history;
 
   /** Explicit synthetic observation producer. Truth is used here only to
    * emulate upstream detection; the consuming adapter above only sees frames.

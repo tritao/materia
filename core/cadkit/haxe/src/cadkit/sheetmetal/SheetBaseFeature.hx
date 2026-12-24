@@ -6,11 +6,19 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
 class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:ConstrainedSketchFeature;
-  public var thickness(get, never):Parameter;
+  public var thickness:Parameter {
+    get {
+      var value = _thickness;
+      if (value == null) throw "uninitialized parameter: sheet.thickness";
+      return value;
+    }
+  }
   public final side:SheetSide;
   /** Authored stock; its thickness is the `sheet.thickness` parameter below. */
   final authoredStock:SheetMaterial;
@@ -37,12 +45,6 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
     setEvaluator(this);
   }
 
-  function get_thickness():Parameter {
-    var value = _thickness;
-    if (value == null) throw "uninitialized parameter: sheet.thickness";
-    return value;
-  }
-
   public function stock():SheetMaterial {
     return authoredStock.withThickness(thickness.value);
   }
@@ -65,7 +67,7 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

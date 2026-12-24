@@ -7,6 +7,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** A compound of individually identified Boolean tools. */
 class ToolCollectionFeature extends Feature {
@@ -31,7 +32,7 @@ class ToolCollectionFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [for (tool in tools) tool.id];
 
-  override public function dependencyFeatures():Array<Feature> return tools.copy();
+  override public function dependencyFeatures():ReadonlyArray<Feature> return tools;
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var copies:Array<Shape> = [];

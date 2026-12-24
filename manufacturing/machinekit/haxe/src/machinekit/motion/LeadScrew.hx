@@ -39,17 +39,17 @@ class LeadScrew extends MachineComponent {
       nut.backlash(),
       nut.drag());
     result.setBasis("stiffness",
-      machinekit.transmission.ValueBasis.Assumed,
+      materialkit.ValueBasis.Assumed,
       screw.thread.family == Ball ? "ball screw drive stiffness (shaft, nut and support bearings in series)" : "rigid");
     if (screw.thread.family == Ball) {
       result.dampingRatio = ASSUMED_DAMPING_RATIO;
-      result.setBasis("dampingRatio", machinekit.transmission.ValueBasis.Assumed, "steel screw damping");
+      result.setBasis("dampingRatio", materialkit.ValueBasis.Assumed, "steel screw damping");
     }
     result.setBasis("efficiency",
-      machinekit.transmission.ValueBasis.Assumed,
+      materialkit.ValueBasis.Assumed,
       screw.thread.family == Ball ? "ball screw efficiency" : "nut friction");
-    result.setBasis("backlash", machinekit.transmission.ValueBasis.Assumed, "nut backlash");
-    result.setBasis("drag", machinekit.transmission.ValueBasis.Assumed, "nut drag");
+    result.setBasis("backlash", materialkit.ValueBasis.Assumed, "nut backlash");
+    result.setBasis("drag", materialkit.ValueBasis.Assumed, "nut drag");
     return result;
   }
 
@@ -103,7 +103,7 @@ class LeadScrew extends MachineComponent {
     this.thread = thread;
     hasCustomDesignation = designation != null;
     totalLength = length;
-    if ((cast LeadScrew:Class<LeadScrew>).isExactInstance(this)) {
+    if (isExactly(LeadScrew)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (designation != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
         machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
@@ -203,8 +203,8 @@ class LeadScrew extends MachineComponent {
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast LeadScrew:Class<LeadScrew>)
-    .isExactInstance(this) && !hasCustomDesignation ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(LeadScrew)
+    && !hasCustomDesignation ? recipeType() : null;
 
   override public function values():ComponentValues {
     return ComponentRecipeSupport.threadValues(this.thread).setNumber("length", this.totalLength).setToken("material",

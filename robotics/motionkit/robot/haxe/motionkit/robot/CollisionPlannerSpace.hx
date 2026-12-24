@@ -7,12 +7,12 @@ import collisionkit.kinematics.ModelBodies;
 import kinematicskit.MotionReach;
 import motionkit.planner.BoxClearanceSpace;
 
-private typedef PendingCollisionEdge = {
-  edge:Int,
-  a:Array<Float>,
-  b:Array<Float>,
-  depth:Int
-};
+private struct PendingCollisionEdge {
+  public final edge:Int;
+  public final a:Array<Float>;
+  public final b:Array<Float>;
+  public final depth:Int;
+}
 
 /**
  * A `PlannerSpace` over a collisionkit world (COLLISION.md CL-D5, CL-D7):
@@ -64,7 +64,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   final stateScratch:kinematicskit.KinematicState;
   final modelPoses:Array<Float> = [];
   /** Halvings run for the edges checked so far (diagnostics). */
-  public var queries(default, null):Int = 0;
+  public private(set) var queries:Int = 0;
 
   public function new(description:CollisionDescription,
       build:CollisionBuild,
@@ -81,10 +81,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     bodyUpper = [for (dof in 0...model.dofCount()) model.dofUpper[dof]];
     for (d in 0...build.bodies.length) if (build.bodies[d]
       != d) throw "A collision planner space needs a world built from its description alone";
-    rigidWorld = (build.world is collisionkit.RigidMotionCollisionWorld)
-      ? cast(build.world, collisionkit.RigidMotionCollisionWorld) : null;
-    relativeWorld = (build.world is collisionkit.RelativeMotionCollisionWorld)
-      ? cast(build.world, collisionkit.RelativeMotionCollisionWorld) : null;
+    rigidWorld = build.world as? collisionkit.RigidMotionCollisionWorld;
+    relativeWorld = build.world as? collisionkit.RelativeMotionCollisionWorld;
     rigidGroups = [for (_ in 0...build.bodies.length) 0];
     var fixedGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
     var all = bodies.all();
@@ -153,8 +151,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   }
 
   /** Complete-model state at a rejected interval, for local geometry refinement. */
-  public var blockedState(default, null):Null<Array<Float>>;
-  public var lastViolation(default, null):Null<collisionkit.CollisionViolation>;
+  public private(set) var blockedState:Null<Array<Float>>;
+  public private(set) var lastViolation:Null<collisionkit.CollisionViolation>;
 
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     blockedState = null;
@@ -163,12 +161,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var result = [for (_ in 0...count) true];
     // Pending halves: edge index, start, end, depth.
     var pending:Array<PendingCollisionEdge> = [];
-    for (e in 0...count) pending.push({
-      edge: e,
+    for (e in 0...count) pending.push(new PendingCollisionEdge(edge: e,
       a: edges.slice(2 * e * n, (2 * e + 1) * n),
       b: edges.slice((2 * e + 1) * n, (2 * e + 2) * n),
-      depth: 0
-    });
+      depth: 0));
     var worldBodies = build.bodies.length;
     var all = bodies.all();
     // Respect the native per-array limit even for unusually large worlds.
@@ -216,8 +212,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
           result[p.edge] = false;
           continue;
         }
-        pending.push({edge: p.edge, a: p.a, b: middles[flagged[i]], depth: p.depth + 1});
-        pending.push({edge: p.edge, a: middles[flagged[i]], b: p.b, depth: p.depth + 1});
+        pending.push(p with {b: middles[flagged[i]], depth: p.depth + 1});
+        pending.push(p with {a: middles[flagged[i]], depth: p.depth + 1});
       }
     }
     return result;

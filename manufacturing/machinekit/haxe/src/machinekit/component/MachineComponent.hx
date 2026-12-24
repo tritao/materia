@@ -7,17 +7,19 @@ import cadkit.modeling.Vector;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyMap;
 
 /** Geometry generator, named connector frames, and a BOM line for one machine part.
  * `geometry()` returns a new owned Part in the component's CAD frame; the caller closes it.
  */
 import machinekit.component.PartRecordings.RecordedHistory;
+import std.collections.ReadonlyArray;
 
 class MachineComponent {
   final facetList:Array<ComponentFacet> = [];
 
   /** The typed facts this part states about itself; look one kind up with its class's `of`. */
-  public function facets():Array<ComponentFacet> return facetList.copy();
+  public function facets():ReadonlyArray<ComponentFacet> return facetList;
 
   public function coupling():Null<CouplingFacet> return CouplingFacet.of(this);
 
@@ -56,7 +58,7 @@ class MachineComponent {
   public function machinable():Bool return isRecorded();
 
   /** Records the holes derived for this part, once; they are cut by `machined`. */
-  public function machine(cuts:Array<cadkit.parametric.HoleSpec>):Void {
+  public function machine(cuts:ReadonlyArray<cadkit.parametric.HoleSpec>):Void {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
@@ -67,7 +69,7 @@ class MachineComponent {
     cachedMassDetail = null;
   }
 
-  public function machinedCuts():Array<cadkit.parametric.HoleSpec> return machining.copy();
+  public function machinedCuts():ReadonlyArray<cadkit.parametric.HoleSpec> return machining;
 
   /**
 	 * The derived holes as a hole table (this part's frame): tapped, clearance, counterbore and dowel, from the mating plane. A tool starts 1 mm
@@ -195,17 +197,58 @@ class MachineComponent {
 
   public final designation:String;
   /** Author-declared drawing identity, independent of the scene designation. */
-  public var drawingNumber(default, null):Null<String>;
+  public private(set) var drawingNumber:Null<String>;
   /** Physical material changes go through setMaterial, so mechanically typed parts can enforce their class. */
-  public var materialId(default, null):String;
+  public private(set) var materialId:String;
   /** True when this component was built from explicit, non-catalog specifications. */
   public final codeOnly:Bool;
-  public var bom(get, never):BomItem;
+  public var bom:BomItem {
+    get {
+      if (cachedBom != null) return cachedBom;
+      var recipe = type;
+      var valuesKey = recipe == null ? null : recipe.bomKey(values());
+      var intent = ProcurementIntent.of(this);
+      var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
+      var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
+      var basis = engineeringMaturity();
+      var maturity:Null<String> = basis == null ? null : '$basis';
+      var familyId:Null<String> = null;
+      var manufacturingVariant:Null<String> = null;
+      var manufacturingProcess:Null<String> = null;
+      if (recipe != null && recipe.manufacturingFamily != null) {
+        var family = recipe.manufacturingFamily;
+        var variant = family.variant(values().token(family.variantParameter));
+        familyId = family.id;
+        manufacturingVariant = variant.id;
+        manufacturingProcess = variant.process;
+      }
+      var bom:BomItem = {
+        partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
+        description: description,
+        quantity: 1,
+        material: MaterialLibrary.require(materialId).physical.spec,
+        familyId: familyId,
+        manufacturingVariant: manufacturingVariant,
+        manufacturingProcess: manufacturingProcess,
+        typeId: recipe == null ? null : recipe.id,
+        valuesKey: valuesKey,
+        fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
+          : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
+        procurement: procurement,
+        maturity: maturity,
+        requirements: requirements
+      };
+      cachedBom = bom;
+      return bom;
+    }
+  }
   public final description:String;
   var cachedBom:Null<BomItem>;
   final recipeInputs:Null<ComponentValues>;
+  @:processWide("ids unique in the process, under instanceIdLock")
   static var nextInstanceId = 0;
   /** Components are built on several threads (sizing runs in parallel): each takes its id under this lock. */
+  @:processWide("guards nextInstanceId")
   static final instanceIdLock = new std.thread.Mutex();
 
   /** Tells this component from every other, including ones built from the same recipe. */
@@ -218,7 +261,9 @@ class MachineComponent {
   var declaredMass:Null<MassProperties>;
   var statedMassOverGeometry:Null<Float>;
   /** Null for code-only parts and assemblies outside the v1 recipe registry. */
-  public var type(get, never):Null<ComponentType>;
+  public var type:Null<ComponentType> {
+    get return componentType();
+  }
   final connectorList:Array<Connector> = [];
   final portList:Array<ComponentPort> = [];
   final bridgeList:Array<PortBridge> = [];
@@ -276,47 +321,8 @@ class MachineComponent {
     cachedMassDetail = null;
   }
 
-  function get_bom():BomItem {
-    if (cachedBom != null) return cachedBom;
-    var recipe = type;
-    var valuesKey = recipe == null ? null : recipe.bomKey(values());
-    var intent = ProcurementIntent.of(this);
-    var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
-    var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
-    var basis = engineeringMaturity();
-    var maturity:Null<String> = basis == null ? null : '$basis';
-    var familyId:Null<String> = null;
-    var manufacturingVariant:Null<String> = null;
-    var manufacturingProcess:Null<String> = null;
-    if (recipe != null && recipe.manufacturingFamily != null) {
-      var family = recipe.manufacturingFamily;
-      var variant = family.variant(values().token(family.variantParameter));
-      familyId = family.id;
-      manufacturingVariant = variant.id;
-      manufacturingProcess = variant.process;
-    }
-    var bom:BomItem = {
-      partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
-      description: description,
-      quantity: 1,
-      material: MaterialLibrary.require(materialId).physical.spec,
-      familyId: familyId,
-      manufacturingVariant: manufacturingVariant,
-      manufacturingProcess: manufacturingProcess,
-      typeId: recipe == null ? null : recipe.id,
-      valuesKey: valuesKey,
-      fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
-        : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
-      procurement: procurement,
-      maturity: maturity,
-      requirements: requirements
-    };
-    cachedBom = bom;
-    return bom;
-  }
-
   /** Rating maturity is supplied by engineering metadata when available. */
-  public function engineeringMaturity():Null<machinekit.transmission.ValueBasis> {
+  public function engineeringMaturity():Null<materialkit.ValueBasis> {
     var metadata = EngineeringMetadata.of(this);
     return metadata == null ? null : metadata.ratingsBasis;
   }
@@ -414,7 +420,7 @@ class MachineComponent {
    * The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the
    * frame's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry.
    */
-  public function recordedDatums():Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
+  public function recordedDatums():ReadonlyMap<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     if (!isRecorded()) return [];
     return recordedContent(Preview).datums;
   }
@@ -608,7 +614,8 @@ class MachineComponent {
 
   public function componentType():Null<ComponentType> return null;
 
-  function get_type():Null<ComponentType> return componentType();
+  /** Whether this is a `type` itself, not of a class extending it: a subclass has no use for its base's recipe or metadata. */
+  function isExactly<T:MachineComponent>(type:Class<T>):Bool return type.isExactInstance(this);
 
   /** Snapshot of constructor inputs, with the current physical material. Existing components
 	 * may continue to compute their own values by overriding this method.
@@ -638,14 +645,14 @@ class MachineComponent {
     return recipeInputs.integer(name);
   }
 
-  public function connectors():Array<Connector> return connectorList.copy();
+  public function connectors():ReadonlyArray<Connector> return connectorList;
 
   public function connector(name:String):Connector {
     for (connector in connectorList) if (connector.name == name) return connector;
     throw 'Missing connector "$designation/$name"';
   }
 
-  public function ports():Array<ComponentPort> return portList.copy();
+  public function ports():ReadonlyArray<ComponentPort> return portList;
 
   public function hasPort(name:String):Bool {
     for (entry in portList) if (entry.name == name) return true;
@@ -657,8 +664,8 @@ class MachineComponent {
     throw 'Missing port "$designation/$name"';
   }
 
-  public function bridges():Array<PortBridge> return bridgeList.copy();
-  public function conversions():Array<PortBridge> return conversionList.copy();
+  public function bridges():ReadonlyArray<PortBridge> return bridgeList;
+  public function conversions():ReadonlyArray<PortBridge> return conversionList;
 
   /** Adds an instance with every connector frame so it can be mated by name. */
   public function addTo(model:AssemblyModel, id:String, ?pose:AssemblyFrame):Void {

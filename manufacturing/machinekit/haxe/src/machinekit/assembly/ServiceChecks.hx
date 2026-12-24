@@ -37,9 +37,8 @@ class ServiceChecks {
       ?procedures:Array<String>):Void {
     if (procedures != null) {
       var known = new Map<String, Bool>();
-      for (requirement in flat.designRequirements) switch requirement {
-        case ServiceRemoval(id, _, _, _, _): known.set(id, true);
-        case _:
+      for (requirement in flat.designRequirements) if (requirement is ServiceRemoval(id, _, _, _, _)) {
+        known.set(id, true);
       }
       for (id in procedures) if (!known.exists(id)) diagnostics.error("integrity.service.selection", id,
         'Unknown service removal "$id"');

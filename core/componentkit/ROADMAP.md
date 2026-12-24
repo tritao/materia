@@ -1,20 +1,20 @@
 # Shared component authoring
 
-For linked CAD parts, generated machines and the two HXD assembly contracts, see the [assembly audit and migration plan](../../app/plans/ASSEMBLY_CONSOLIDATION.md).
+For linked CAD parts, generated machines and the two HXON assembly contracts, see the [assembly audit and migration plan](../../app/plans/ASSEMBLY_CONSOLIDATION.md).
 
 **Status** — Phase 3 baseline complete. Phase 4 is in progress. Verified single and mixed mechanical recipes and a window type across three wall depths. [ADR 001](ADR-001-component-authoring.md) supersedes the earlier plan for two permanent authoring engines behind a common inspector.
 
 ## Decision
 
-Use one HXD-backed component authoring model for adopted project components. The domain owns the recipe and engineering rules. ComponentKit owns shared fields and overrides. The editor publishes accepted source changes. Geometry can be rebuilt from that source. Standalone CAD retains its own feature documents and history.
+Use one HXON-backed component authoring model for adopted project components. The domain owns the recipe and engineering rules. ComponentKit owns shared fields and overrides. The editor publishes accepted source changes. Geometry can be rebuilt from that source. Standalone CAD retains its own feature documents and history.
 
 ## Existing responsibilities
 
 | Owner | Source of truth and extension point |
 | --- | --- |
-| Haxeon | HXD documents, schema contracts, expressions and dependency evaluation. Preserve authored expressions when displaying resolved values. |
-| ComponentKit | [TypeFamily](src/TypeFamily.hx) implements shared HXD properties, assignment, overrides and detachment. [TypeIndex](src/TypeIndex.hx) finds definitions and their users. |
-| ArchKit and BIMKit | [OpeningTypes](../../aec/archkit/src/OpeningTypes.hx) binds door and window types to HXD. [Opening](../../aec/bimkit/core/src/Opening.hx) checks the specification and its fit in a wall. [OpeningDefinition](../../aec/bimkit/geometry/src/OpeningDefinition.hx) generates the CAD definition. |
+| Haxeon | HXON documents, schema contracts, expressions and dependency evaluation. Preserve authored expressions when displaying resolved values. |
+| ComponentKit | [TypeFamily](src/TypeFamily.hx) implements shared HXON properties, assignment, overrides and detachment. [TypeIndex](src/TypeIndex.hx) finds definitions and their users. |
+| ArchKit and BIMKit | [OpeningTypes](../../aec/archkit/src/OpeningTypes.hx) binds door and window types to HXON. [Opening](../../aec/bimkit/core/src/Opening.hx) checks the specification and its fit in a wall. [OpeningDefinition](../../aec/bimkit/geometry/src/OpeningDefinition.hx) generates the CAD definition. |
 | MachineKit | [ComponentType](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentType.hx) declares a recipe, resolves values and builds a part. [ComponentFamily](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentFamily.hx) groups manufacturing alternatives under an engineering interface. |
 | CadKit | [Definition](../cadkit/haxe/src/cadkit/parametric/Definition.hx) and [InstanceElement](../cadkit/haxe/src/cadkit/parametric/InstanceElement.hx) represent reusable geometry and its instances. [MachineKitRecipes](../../manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) already connects mechanical recipes to CadKit evaluation, connectors and document reconciliation. |
 | ProjectKit and MachineKit | [AssemblyDefinition](../projectkit/src/materia/assembly/AssemblyDefinition.hx) stores shared component data, occurrences, nested assemblies and relationships. [MachineAssemblyCodec](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) handles mechanical reconstruction. |
@@ -24,7 +24,7 @@ Use one HXD-backed component authoring model for adopted project components. The
 ## Identities to preserve
 
 - A **recipe** describes how to build a component. A **type** names a reusable configuration. An **occurrence** identifies a particular use with its own placement and permitted local settings.
-- A **manufacturing variant** specifies an engineering alternative. An HXD override changes an authored property. Changing one can have different consequences for validation, purchasing and the bill of materials.
+- A **manufacturing variant** specifies an engineering alternative. An HXON override changes an authored property. Changing one can have different consequences for validation, purchasing and the bill of materials.
 - A **CAD definition** can depend on host geometry. Two windows can share an authored type while requiring different geometry for different wall depths. Geometry reuse must never decide which instances receive a type edit.
 - A **BOM key** groups parts according to the recipe's purchasing or manufacturing rules. Keep this identity independent of user labels, occurrence IDs and geometry cache keys.
 
@@ -34,7 +34,7 @@ Use one HXD-backed component authoring model for adopted project components. The
 
 [Phase 1 findings and executable baselines](AUTHORING_AUDIT.md)
 
-Use the Studio window in [Frame studies](../../aec/archkit/examples/frame-types.hxd) and the existing [MotorPlate](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) recipe, `machinekit.assembly.motor-plate`. Choose a supported catalog motor so the plate has a rebuildable recipe.
+Use the Studio window in [Frame studies](../../aec/archkit/examples/frame-types.hxon) and the existing [MotorPlate](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) recipe, `machinekit.assembly.motor-plate`. Choose a supported catalog motor so the plate has a rebuildable recipe.
 
 - [x] Trace each input from its authoring source through validation, geometry, save and reopen. Record who owns the default, the authored value and the resolved value.
 - [x] Compare window width, mullion count and finish with plate thickness, motor choice and profile settings. Inventory units, bounds, choices, edit permissions, expressions and diagnostics.
@@ -56,13 +56,13 @@ Use the Studio window in [Frame studies](../../aec/archkit/examples/frame-types.
 
 ### 3. Prove the two domains in a project
 
-- [x] Rebuild the [fixed plate assembly](../../manufacturing/machinekit/tests/authoring/plate-stack.hxd) from HXD after deleting the CAD export. Verify occurrence identity, rotated placement, named connectors, mate relationships, make-unique behavior and project undo/redo.
-- [x] Exercise [one Studio type](../../aec/archkit/examples/window-hosts.hxd) in 150, 250 and 400 mm walls. [ArchKit tests](../../aec/archkit/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit.
+- [x] Rebuild the [fixed plate assembly](../../manufacturing/machinekit/tests/authoring/plate-stack.hxon) from HXON after deleting the CAD export. Verify occurrence identity, rotated placement, named connectors, mate relationships, make-unique behavior and project undo/redo.
+- [x] Exercise [one Studio type](../../aec/archkit/examples/window-hosts.hxon) in 150, 250 and 400 mm walls. [ArchKit tests](../../aec/archkit/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit.
 - [ ] Restore desktop checks of sills, wall cuts and window geometry through rollback, undo and reopening.
-- [x] Exercise [mixed recipes and catalog changes](../../manufacturing/machinekit/tests/authoring/motor-mount.hxd). Measure load, edit and regeneration on the six-part motor mount. Verify shared screw updates in one project history entry.
+- [x] Exercise [mixed recipes and catalog changes](../../manufacturing/machinekit/tests/authoring/motor-mount.hxon). Measure load, edit and regeneration on the six-part motor mount. Verify shared screw updates in one project history entry.
 - [x] [Benchmark generated motor mounts](../../manufacturing/machinekit/tests/authoring-scale/README.md) through 4,096 occurrences and 3,410 mates. Compare local and shared edits at 100 and 1,000 occurrences.
 - [x] Compare the motor mount against direct MachineKit construction for material, part number, BOM key, volume, connector positions and quantities.
-- [x] Compare [direct and HXD rejection](../../manufacturing/machinekit/tests/authoring/src/MotorMountValidation.hx) for direct motor mounts. Verify incompatible hardware leaves the accepted projection and redo history intact.
+- [x] Compare [direct and HXON rejection](../../manufacturing/machinekit/tests/authoring/src/MotorMountValidation.hx) for direct motor mounts. Verify incompatible hardware leaves the accepted projection and redo history intact.
 - [x] Run [composable MachineKit rules](../../manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyValidation.hx) before publication. Report structured authoring errors and nonblocking warnings through ComponentKit.
 
 **Scale follow-up** — The [profile](../../manufacturing/machinekit/tests/authoring-scale/README.md#default-pose-profiling) identified two JSON copies per default solve. Removing them let the 4,096-part fixture complete without changing transport limits. The first projection now [reuses the validated assembly](../../manufacturing/machinekit/tests/authoring-scale/README.md#reusing-the-validated-assembly). After [fastener](../../manufacturing/machinekit/tests/authoring-scale/README.md#fastener-construction-and-clearance-checks) and [CAD writer](../../manufacturing/machinekit/tests/authoring-scale/README.md#cad-document-generation) optimizations, a shared edit took a median 890 ms at 1,000 parts and 4.52 s in a 4,096-part run. Keep full regeneration off the keystroke path. The 10,000-part fixture exceeds ProjectKit occurrence and joint bounds.
@@ -77,20 +77,20 @@ Follow the [consolidation audit and inspector proposal](CONSOLIDATION.md). Mater
 
 - [ ] Present origin, fallback, unit, choices, constraints and expression restrictions from the shared contract.
 - [ ] Reuse draft controls, affected-instance previews and cancel/apply behavior. Keep the domain-specific visual previews.
-- [ ] Exercise authoring from Haxeon and HXD without maintaining an additional editable value store.
+- [ ] Exercise authoring from Haxeon and HXON without maintaining an additional editable value store.
 
 ### Project and CAD authoring
 
 See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persistent references.
 
-- [x] Migrate generator projects to the [shared HXD manifest](../projectkit/authoring/README.md) and check their typed metadata without executing project code.
-- [x] Bind a [constrained lug](../cadkit/examples/lug.part.hxd) through the existing [part schema](../cadkit/schemas/parametric.schema.hxd). Use CadKit’s sketch solver for the profile and extrusion.
-- [x] Exercise dimension input through [HxdDocumentSession](../../app/src/HxdDocumentSession.hx), including display units, stale edits, formula protection, undo and redo.
-- [x] Connect [desktop part editing](../../app/README.md#editing-a-part-in-hxd) to the session. Stage geometry before publication and share project undo across viewport dimensions and inspector edits.
-- [x] Select a solved constrained sketch and insert independent circles or rectangles with stable HXD IDs and driving dimensions.
+- [x] Migrate generator projects to the [shared HXON manifest](../projectkit/authoring/README.md) and check their typed metadata without executing project code.
+- [x] Bind a [constrained lug](../cadkit/examples/lug.part.hxon) through the existing [part schema](../cadkit/schemas/parametric.schema.hxon). Use CadKit’s sketch solver for the profile and extrusion.
+- [x] Exercise dimension input through [HxonDocumentSession](../../app/src/HxonDocumentSession.hx), including display units, stale edits, formula protection, undo and redo.
+- [x] Connect [desktop part editing](../../app/README.md#editing-a-part-in-hxon) to the session. Stage geometry before publication and share project undo across viewport dimensions and inspector edits.
+- [x] Select a solved constrained sketch and insert independent circles or rectangles with stable HXON IDs and driving dimensions.
 - [x] Support construction guides, shared endpoints, midpoint and curve references, and previewed contour deletion with dependency checks.
 - [x] Preview constrained point and guide moves, preserve formula fields and verify the saved solution before publishing.
-- [x] [Unify sketch editing](../../app/plans/SKETCH_UNIFICATION.md) around one CadKit draft, Materia controller and Apply workflow before expanding HXD constraint authoring.
+- [x] [Unify sketch editing](../../app/plans/SKETCH_UNIFICATION.md) around one CadKit draft, Materia controller and Apply workflow before expanding HXON constraint authoring.
 - [ ] Port the flange and selection repair cases to the shared schema. Test missing and ambiguous references after reopening.
 - [ ] Share a manifest snapshot across preflight, variant selection and generation. Verify approval and changed-source rejection for direct opens, saved scenes and variant changes.
 

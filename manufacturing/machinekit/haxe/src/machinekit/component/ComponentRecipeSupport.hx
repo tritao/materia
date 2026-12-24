@@ -1,4 +1,5 @@
 package machinekit.component;
+import materia.project.JsonText;
 import cadkit.modeling.Vector;
 import machinekit.catalog.CatalogIndex;
 import machinekit.component.ComponentParameterType.*;
@@ -9,13 +10,14 @@ import machinekit.motion.LeadScrewThread.LeadScrewHand;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.ClearanceFit;
 import machinekit.transmission.TimingBeltProfile;
+import std.collections.ReadonlyArray;
 
 /** Shared parameter constructors and parsed enum inputs for component recipes. */
 class ComponentRecipeSupport {
   /** Resolve direct-constructor inputs using the same schema as recipe creation.
 	 * Material is an optional reserved override for constructors; ComponentType already declares it.
 	 */
-  public static function resolve(parameters:Array<ComponentParameter>,
+  public static function resolve(parameters:ReadonlyArray<ComponentParameter>,
       ?overrides:ComponentValues,
       allowMaterial:Bool = true):ComponentValues {
     var result = new ComponentValues(), names:Map<String, Bool> = [];
@@ -199,7 +201,7 @@ class ComponentRecipeSupport {
     Unset);
 
   public static function choice(name:String,
-      options:Array<String>, value:String):ComponentParameter return new ComponentParameter(name,
+      options:ReadonlyArray<String>, value:String):ComponentParameter return new ComponentParameter(name,
     Choice(options),
     Token(value));
 
@@ -258,7 +260,7 @@ class ComponentRecipeSupport {
   }
 
   public static function route(text:String):Array<Vector> {
-    var points = std.json.Json.parse(text).unwrap().asList();
+    var points = JsonText.parse(text, "route points").asList();
     if (points == null) throw "Route points must be a JSON array";
     return [for (p in points) {
       var obj = p.asObject();

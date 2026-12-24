@@ -12,7 +12,7 @@ import std.bytes.Bytes;
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local
  * path, and in the browser a picked file or save target is kept in the editor's own storage (BrowserFiles).
  */
-class SceneFileDialogs {
+class SceneFileDialogs implements std.Disposable {
   final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
   var stopPending:Null<Void->Void> = null;
@@ -22,10 +22,11 @@ class SceneFileDialogs {
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:Null<String>->Void):Void {
-    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?");
-    options.title = "Unsaved changes";
-    options.kind = MessageKind.Warning;
-    options.buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel;
+    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?") {
+      title = "Unsaved changes",
+      kind = MessageKind.Warning,
+      buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel
+    };
     var future = host.events.requests.messageDialog(host.platformWindow, options);
     var mine = ++ticket;
     stopPending = () -> {
@@ -46,19 +47,19 @@ class SceneFileDialogs {
   }
 
   public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
-    if (save && current != null && current.endsWith(".hxd") && !current.endsWith(".part.hxd")) {
-      chooseResource(true, "Save building", "Untitled.hxd", current, complete);
+    if (save && current != null && current.endsWith(".hxon") && !current.endsWith(".part.hxon")) {
+      chooseResource(true, "Save building", "Untitled.hxon", current, complete);
       return;
     }
-    final part = current != null && current.endsWith(".part.hxd");
-    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene or HXD design",
-      save ? (part ? "Untitled.part.hxd" : "Untitled.materia.json") : null, current, complete);
+    final part = current != null && current.endsWith(".part.hxon");
+    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXON design",
+      save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete);
   }
 
   public function chooseProjectDestination(design:std.fs.Path, complete:Null<String>->Null<String>->Void):Void {
     final folder = design.parent();
     chooseResource(true, "Create project in the design folder or a parent folder",
-      DesignProject.designName(design) + ".project.hxd", folder == null ? null : folder.toString(), complete);
+      DesignProject.designName(design) + ".project.hxon", folder == null ? null : folder.toString(), complete);
   }
 
   public function chooseExport(title:String,

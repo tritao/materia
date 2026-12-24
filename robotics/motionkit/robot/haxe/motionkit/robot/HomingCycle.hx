@@ -40,7 +40,7 @@ class HomingCycle implements HomingProcedure {
   var sequences:Map<String, Int64> = new Map();
   var lastTimestamp:Null<Int64> = null;
   var observationClock:Null<String> = null;
-  public var fault(default, null):Null<String> = null;
+  public private(set) var fault:Null<String> = null;
 
   public function new(driver:HomingDriver, axes:Array<HomingAxis>, ?sides:robotkit.runtime.HomingSideControl) {
     if (driver == null || axes == null || axes.length == 0) throw "Homing requires a driver and physical axes";
@@ -247,9 +247,7 @@ class HomingCycle implements HomingProcedure {
   }
 
   function controlsReady():Bool {
-    if (sides == null || !(sides is robotkit.runtime.HomingControlReadiness)) return true;
-    var asynchronous = cast(sides, robotkit.runtime.HomingControlReadiness);
-    return asynchronous.controlsReady();
+    return (sides as? robotkit.runtime.HomingControlReadiness)?.controlsReady() ?? true;
   }
 
   function startSeeking(axis:HomingAxis, observation:HomingObservation):Void {
@@ -278,8 +276,8 @@ class HomingCycle implements HomingProcedure {
 
   function releaseSides():Void {
     if (sides == null) return;
-    if ((sides is robotkit.runtime.HomingCancellation)) {
-      var cancellation = cast(sides, robotkit.runtime.HomingCancellation);
+    final cancellation = sides as? robotkit.runtime.HomingCancellation;
+    if (cancellation != null) {
       cancellation.cancelSquaring();
     } else sides.endSquaring();
   }

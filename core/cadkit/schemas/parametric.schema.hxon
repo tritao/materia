@@ -1,0 +1,470 @@
+// Parametric CAD part schema for Haxeon Document (HXON).
+// Uses fixed 2-segment <kind>.<slug> block paths so StructureTransaction
+// Rename and Move rewrite cross-block formulas losslessly and Binding.editProjected
+// recomputes only dirty CAD features while keeping clean features cached.
+schema "part" {
+  block "part" {
+    labels = 1
+    children = [
+      "param",
+      "body",
+      "sketch",
+      "constrained",
+      "profile",
+      "block",
+      "cylinder",
+      "extrude",
+      "revolve",
+      "hole",
+      "fillet",
+      "chamfer",
+      "boolean",
+      "linearPattern",
+      "circularPattern",
+      "mirror",
+      "shell",
+      "draft",
+      "sweep",
+      "loft"
+    ]
+    field "length_unit" { type = "String" default = "mm" }
+    field "output" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "description" { type = "String" required = false }
+  }
+
+  block "param" {
+    labels = 1
+    // Dimensional quantity (length, angle, area, volume, etc.).
+    field "value" { type = "Any" required = false }
+    // Dimensionless scalar value (counts, ratios, scale factors).
+    field "number" { type = "Float" required = false }
+    field "description" { type = "String" required = false }
+  }
+
+  block "body" {
+    labels = 1
+    children = [
+      "sketch",
+      "constrained",
+      "profile",
+      "block",
+      "cylinder",
+      "extrude",
+      "revolve",
+      "hole",
+      "fillet",
+      "chamfer",
+      "boolean",
+      "linearPattern",
+      "circularPattern",
+      "mirror",
+      "shell",
+      "draft",
+      "sweep",
+      "loft"
+    ]
+    field "output" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sketch" {
+    labels = 1
+    field "profile" { type = "String" }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" default = 1mm }
+    field "radius" { type = "quantity:length" default = 0mm }
+    field "plane" { type = "String" default = "XY" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  // Endpoint IDs are shared with adjacent edges, matching the interactive sketcher.
+  block "constrained" {
+    labels = 1
+    children = [
+      "projectEdge", "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
+      "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
+      "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
+      "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
+    ]
+    field "open_path" { type = "Bool" default = false }
+    field "support" { type = "String" required = false }
+    field "face_axis" { type = "List<Float>" required = false }
+    field "face_position" { type = "String" default = "max" }
+    field "face_name" { type = "String" required = false }
+    field "plane" { type = "String" default = "XY" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "projectEdge" {
+    labels = 0
+    field "source" { type = "String" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
+  }
+
+  block "point" {
+    labels = 0
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+  }
+  block "line" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+  }
+  block "arc" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "center" { type = "String" }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "clockwise" { type = "Bool" default = false }
+  }
+  block "circle" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "center" { type = "String" }
+    field "radius" { type = "quantity:length" }
+  }
+  block "midpoint" {
+    labels = 0
+    field "point" { type = "String" }
+    field "line" { type = "String" }
+  }
+  block "pointOn" {
+    labels = 0
+    field "point" { type = "String" }
+    field "entity" { type = "String" }
+  }
+  block "fixed" {
+    labels = 0
+    field "point" { type = "String" }
+  }
+  block "horizontal" {
+    labels = 0
+    field "line" { type = "String" }
+  }
+  block "vertical" {
+    labels = 0
+    field "line" { type = "String" }
+  }
+  block "horizontalDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "verticalDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "lineDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "point" { type = "String" }
+    field "line" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "diameter" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "entity" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "arcLength" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "entity" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "distance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "radius" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "entity" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "angle" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "angle" { type = "quantity:angle" }
+  }
+  block "collinear" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "concentric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  // Entity IDs include the seed. Link IDs start with the first generated instance.
+  block "pattern" {
+    labels = 0
+    field "count" { type = "Int" }
+    field "members" { type = "List<String>" }
+    field "links" { type = "List<String>" }
+    field "helpers" { type = "List<String>" default = [] }
+  }
+  block "translated" {
+    labels = 0
+    field "point" { type = "String" }
+    field "source" { type = "String" }
+    field "vector" { type = "String" }
+  }
+  block "rotated" {
+    labels = 0
+    field "point" { type = "String" }
+    field "source" { type = "String" }
+    field "center" { type = "String" }
+    field "angle" { type = "quantity:angle" }
+  }
+  block "pointSymmetric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "center" { type = "String" }
+  }
+  block "symmetric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "axis" { type = "String" }
+  }
+  block "parallel" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "perpendicular" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "equal" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "tangent" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "coincident" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+
+  block "profile" {
+    labels = 1
+    children = ["vertex"]
+    field "plane" { type = "String" default = "XY" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "vertex" {
+    labels = 1
+    field "u" { type = "quantity:length" }
+    field "v" { type = "quantity:length" }
+  }
+
+  block "block" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "z" { type = "quantity:length" }
+    field "align" { type = "List<String>" default = ["centre", "centre", "min"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "cylinder" {
+    labels = 1
+    field "radius" { type = "quantity:length" }
+    field "from" { type = "quantity:length" default = 0mm }
+    field "to" { type = "quantity:length" }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "extrude" {
+    labels = 1
+    field "operation" { type = "String" default = "new" }
+    field "source" { type = "String" }
+    field "amount" { type = "quantity:length" }
+    field "direction" { type = "List<Float>" default = [0, 0, 1] }
+    field "reversed" { type = "Bool" default = false }
+    field "symmetric" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "revolve" {
+    labels = 1
+    field "source" { type = "String" }
+    field "angle" { type = "quantity:angle" default = 360deg }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "hole" {
+    labels = 1
+    field "target" { type = "String" }
+    field "style" { type = "String" default = "plain" }
+    field "mode" { type = "String" default = "through-all" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "diameter" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" default = 1mm }
+    field "recess_diameter" { type = "quantity:length" default = 1mm }
+    field "recess_depth" { type = "quantity:length" default = 1mm }
+    field "included_angle" { type = "quantity:angle" default = 90deg }
+    field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "face_position" { type = "String" default = "max" }
+    field "face_name" { type = "String" required = false }
+    field "cut" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "edge" {
+    labels = 0
+    field "edge_name" { type = "String" }
+    field "edge_geometry" { type = "String" }
+  }
+
+  block "fillet" {
+    labels = 1
+    children = ["edge"]
+    field "source" { type = "String" }
+    field "radius" { type = "quantity:length" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
+    field "expected_count" { type = "Int" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "chamfer" {
+    labels = 1
+    children = ["edge"]
+    field "source" { type = "String" }
+    field "distance" { type = "quantity:length" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
+    field "expected_count" { type = "Int" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "linearPattern" {
+    labels = 1
+    field "source" { type = "String" }
+    field "count" { type = "Int" }
+    field "spacing" { type = "quantity:length" }
+    field "direction" { type = "List<Float>" default = [1, 0, 0] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "circularPattern" {
+    labels = 1
+    field "source" { type = "String" }
+    field "count" { type = "Int" }
+    field "radius" { type = "quantity:length" }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "radial" { type = "List<Float>" required = false }
+    field "start" { type = "quantity:angle" default = 0deg }
+    field "span" { type = "quantity:angle" default = 360deg }
+    field "orient" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sweep" {
+    labels = 1
+    field "profile" { type = "String" }
+    field "path" { type = "String" }
+    field "edge_name" { type = "String" required = false }
+    field "edge_geometry" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "loft" {
+    labels = 1
+    field "sections" { type = "List<String>" }
+    field "ruled" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "shell" {
+    labels = 1
+    field "source" { type = "String" }
+    field "face_axis" { type = "List<Float>" }
+    field "face_name" { type = "String" }
+    field "thickness" { type = "quantity:length" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "draft" {
+    labels = 1
+    field "source" { type = "String" }
+    field "face_axis" { type = "List<Float>" }
+    field "face_name" { type = "String" }
+    field "pull" { type = "List<Float>" default = [0, 0, 1] }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "angle" { type = "quantity:angle" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "mirror" {
+    labels = 1
+    field "source" { type = "String" }
+    field "normal" { type = "List<Float>" default = [1, 0, 0] }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "mode" { type = "String" default = "both" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "boolean" {
+    labels = 1
+    field "operation" { type = "String" }
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "active" { type = "Bool" default = true }
+  }
+}

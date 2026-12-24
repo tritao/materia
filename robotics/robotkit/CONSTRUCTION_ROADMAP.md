@@ -848,7 +848,7 @@ further, per the handoff's own "fix only if M9 needs it."
 `RobotDriveConfiguration.Holonomic`/`RobotRuntimeDriveConfiguration.Holonomic`
 roles through `RobotRuntimeCompiler` and `MobileBase.fromBlueprint` (a
 three-wheel "kiwi" omnidirectional base, mirroring `DifferentialDrive`/
-`DifferentialDrivePlant`); `robotkit/tests/src/tests/WallFinishingScenarioTests.hx`
+`DifferentialDrivePlant`); `robotkit/tests/scenarios/WallFinishingScenarioTests.hx`
 (+ `WallFinishingMuJoCoRunner.hx`), called from `RobotWorldTests.main()`.
 The robot fixture is an omni base carrying a UR5-style 6R arm (the same
 published DH-equivalent offsets `KinematicsTests`/`PlacementTests` already

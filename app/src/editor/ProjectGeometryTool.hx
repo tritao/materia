@@ -10,10 +10,10 @@ import cadkit.sketch.edit.SketchTool;
 
 /** Pick on the solid in screen space, before projecting onto the sketch plane. */
 class ProjectGeometryTool implements SketchTool {
-  public var edges(default, null):Array<Array<Vector>>;
+  public private(set) var edges:Array<Array<Vector>>;
   final faces:Null<ProjectionFaces>;
-  public var hovered(default, null):Int = -1;
-  public var message(default, null):String;
+  public private(set) var hovered:Int = -1;
+  public private(set) var message:String;
   final accept:Int->SketchActionResult;
   final hint:String;
 

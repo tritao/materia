@@ -39,8 +39,8 @@ class MillZCarriage extends MachineComponent {
     16) : model.startsWith("BSC-AAM-SFSR") ? new machinekit.motion.SfsNut(model) : new BallNut();
   /** The `nutModel` input for an installed nut. */
   public static function nutModel(nut:machinekit.motion.LeadScrewNut):String {
-    if ((nut is machinekit.motion.SfuNut)) return cast(nut, machinekit.motion.SfuNut).spec.model;
-    if ((nut is machinekit.motion.SfsNut)) return cast(nut, machinekit.motion.SfsNut).spec.model;
+    if (nut is machinekit.motion.SfuNut) return nut.spec.model;
+    if (nut is machinekit.motion.SfsNut) return nut.spec.model;
     if ((nut is BallNut)) return "generic1605";
     throw "Z carriage has no nut shelf for " + nut.designation;
   }

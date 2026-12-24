@@ -21,12 +21,18 @@ enum abstract WithdrawalAxis(String) to String {
 
 class WithdrawalAxes {
   public static function values():Array<WithdrawalAxis> return [WithdrawalAxis.X, WithdrawalAxis.Y, WithdrawalAxis.Z];
-  public static function tokens():Array<String> return [for (axis in values())(axis:String)];
+  public static function read(token:String):WithdrawalAxis {
+    for (axis in values()) if ((axis:String) == token) return axis;
+    throw "Invalid casting strategy axis: " + token;
+  }
 }
 
 class StrategyOpenings {
   public static function values():Array<StrategyOpening> return [StrategyOpening.BodyOpening, StrategyOpening.Enclosed];
-  public static function tokens():Array<String> return [for (opening in values())(opening:String)];
+  public static function read(token:String):StrategyOpening {
+    for (opening in values()) if ((opening:String) == token) return opening;
+    throw "Invalid casting strategy opening condition: " + token;
+  }
 }
 
 typedef CastingStrategyRule = {
@@ -84,26 +90,22 @@ class CastingStrategies {
         ["kind", "opening", "strategy", "priority", "preferredAxis", "useEPSAboveBoardThickness"]);
       var limit = R.jsonOptionalBool(row, "useEPSAboveBoardThickness");
       if (limit == null) throw "Invalid casting strategy board limit";
-      var kind = R.jsonString(row, "kind"),
-        opening = R.jsonString(row, "opening"),
-        strategy = R.jsonString(row, "strategy");
-      var axis = R.jsonString(row, "preferredAxis"), priority = R.jsonNumber(row, "priority");
-      if ((CastingFeatureKinds.tokens().indexOf(kind) < 0
-        || kind == (CastingFeatureKind.InsertRecess:String))) throw "Unknown casting strategy feature kind: " + kind;
-      if (StrategyOpenings.tokens().indexOf(opening) < 0) throw "Invalid casting strategy opening condition";
-      if (materia.tooling.casting.CastingSetup.CoreStrategies.tokens().indexOf(strategy)
-        < 0) throw "Invalid casting rule strategy";
-      if (WithdrawalAxes.tokens().indexOf(axis) < 0 || priority != Math.floor(priority)
-        || Math.abs(priority) > 1000000) throw "Invalid casting strategy axis or priority";
+      var kind = CastingFeatureKinds.read(R.jsonString(row, "kind")),
+        opening = StrategyOpenings.read(R.jsonString(row, "opening")),
+        strategy = materia.tooling.casting.CastingSetup.CoreStrategies.read(R.jsonString(row, "strategy")),
+        axis = WithdrawalAxes.read(R.jsonString(row, "preferredAxis")),
+        priority = R.jsonNumber(row, "priority");
+      if (kind == InsertRecess) throw "Unknown casting strategy feature kind: " + kind;
+      if (priority != Math.floor(priority) || Math.abs(priority) > 1000000) throw "Invalid casting strategy priority";
       var id = kind + "/" + opening;
       if (ids.exists(id)) throw "Duplicate casting strategy rule: " + id;
       ids.set(id, true);
       result.push({
-        kind: (cast kind: CastingFeatureKind),
-        opening: (cast opening: StrategyOpening),
-        strategy: (cast strategy: materia.tooling.casting.CastingSetup.CoreStrategy),
+        kind: kind,
+        opening: opening,
+        strategy: strategy,
         priority: priority.toInt(),
-        preferredAxis: (cast axis: WithdrawalAxis),
+        preferredAxis: axis,
         useEPSAboveBoardThickness: limit
       });
     }

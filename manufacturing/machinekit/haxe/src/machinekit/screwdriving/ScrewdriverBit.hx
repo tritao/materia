@@ -1,9 +1,13 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Polygon;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.standard.ScrewDrive;
 import materia.assembly.AssemblyFrames;
 
@@ -28,8 +32,9 @@ class ScrewdriverBit extends MachineComponent {
   public final noseBoreRadius:Null<Float>;
   public final noseHeadRadius:Null<Float>;
   public final noseSocketDepth:Null<Float>;
-  public var sleeveEnd(get, never):Float;
-  function get_sleeveEnd():Float return noseSocketDepth == null ? length - TIP_LENGTH : length - noseSocketDepth;
+  public var sleeveEnd:Float {
+    get return noseSocketDepth == null ? length - TIP_LENGTH : length - noseSocketDepth;
+  }
 
   /**
    * Reference nose sized from the selected screw. The 0.25 mm sealing land is
@@ -112,7 +117,7 @@ class ScrewdriverBit extends MachineComponent {
       machinekit.component.CollisionHullFacet.cylinder(STEM_RADIUS, 0, length - TIP_LENGTH),
       machinekit.component.CollisionHullFacet.cylinder(sleeveRadius, 0, SLEEVE_FLOOR)
     ];
-    var sleeve = sleeveGeometry(), tip = tipGeometry();
+    var sleeve = PartRecordings.evaluate(recordSleeve), tip = PartRecordings.evaluate(recordTip);
     {
       defer {
         sleeve.close();
@@ -125,7 +130,7 @@ class ScrewdriverBit extends MachineComponent {
         length - TIP_LENGTH, length).hulls);
     }
     if (noseBoreRadius != null) {
-      var nose = noseGeometry();
+      var nose = PartRecordings.evaluate(recordNose);
       defer nose.close();
       pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(nose,
         length - TIP_LENGTH,
@@ -236,30 +241,31 @@ class ScrewdriverBit extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(fields.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Hex socket bits retain their actual across-flats tip. Symbolic drives use
     // an envelope until their manufacturing profiles are specified.
-    return Solids.building([], parts -> {
-      parts.push(Solids.named(Part.cylinderSpan(STEM_RADIUS, 0, length - TIP_LENGTH), "shank"));
-      parts.push(Solids.named(tipGeometry(), "bit"));
-      parts.push(Solids.named(sleeveGeometry(), "vacuum-sleeve"));
-      if (noseBoreRadius != null) parts.push(Solids.named(noseGeometry(), "vacuum-nose"));
-      return Solids.union(parts);
-    });
+    var parts:Array<Feature> = [
+      b.label(b.cylinderZ(STEM_RADIUS, 0, length - TIP_LENGTH), "Shank"),
+      b.label(recordTip(b), "Bit"),
+      b.label(recordSleeve(b), "Vacuum sleeve")
+    ];
+    if (noseBoreRadius != null) parts.push(b.label(recordNose(b), "Vacuum nose"));
+    return b.label(b.unionAll(parts), "Bit and sleeve");
   }
-  function tipGeometry():Part return switch drive {
+  function recordTip(b:DocumentBuilder):Feature return switch drive {
     case HexSocket(size):
       if (fitClearance >= size) throw "Bit fit clearance must leave a positive hex profile";
-      Part.prism(cadkit.modeling.Polygon.regular(6, size - fitClearance), length - TIP_LENGTH, length);
+      b.extrude(b.polygon(Polygon.regular(6, size - fitClearance),
+        new Plane(new Vector(0, 0, length - TIP_LENGTH), Vector.X(), Vector.Z())), TIP_LENGTH);
     case _:
-      Part.cylinderSpan(STEM_RADIUS, length - TIP_LENGTH, length);
+      b.cylinderZ(STEM_RADIUS, length - TIP_LENGTH, length);
   };
-  function sleeveGeometry():Part return Solids.cut(Part.cylinderSpan(sleeveRadius, 0, length - TIP_LENGTH),
-    [Part.cylinderSpan(SLEEVE_BORE, SLEEVE_FLOOR, length - TIP_LENGTH + 0.1)]);
-  function noseGeometry():Part {
+  function recordSleeve(b:DocumentBuilder):Feature return b.cutAll(b.cylinderZ(sleeveRadius, 0, length - TIP_LENGTH),
+    [b.cylinderZ(SLEEVE_BORE, SLEEVE_FLOOR, length - TIP_LENGTH + 0.1)], ["Sleeve bore"]);
+  function recordNose(b:DocumentBuilder):Feature {
     var bore = noseBoreRadius;
     if (bore == null) throw "Vacuum nose geometry needs a bore radius";
-    return Solids.cut(Part.cylinderSpan(sleeveRadius, length - TIP_LENGTH, sleeveEnd),
-      [Part.cylinderSpan(bore, length - TIP_LENGTH - 0.1, sleeveEnd + 0.1)]);
+    return b.cutAll(b.cylinderZ(sleeveRadius, length - TIP_LENGTH, sleeveEnd),
+      [b.cylinderZ(bore, length - TIP_LENGTH - 0.1, sleeveEnd + 0.1)], ["Nose bore"]);
   }
 }

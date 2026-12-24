@@ -13,6 +13,8 @@ enum abstract SupportHardwareKind(String) to String {
   var LocatingPin = "locating-pin";
   var ClampBolt = "clamp-bolt";
   var FixtureScrew = "fixture-screw";
+  /** A cut threaded rod, washer and nut, where the grip is longer than any standard screw. */
+  var FixtureStud = "fixture-stud";
   var FixturePin = "fixture-pin";
   var BoreMask = "bore-mask";
   var BorePlug = "bore-plug";

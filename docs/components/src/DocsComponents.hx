@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -50,7 +51,7 @@ class DocsComponents {
     var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
     var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
-    var types = registry.all();
+    var types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {
       try {
@@ -80,24 +81,24 @@ class DocsComponents {
       " ") + "\n";
     var stale = 0;
     if (write) {
-      if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();
-      std.fs.Files.writeText(DATA, text).unwrap();
+      if (!std.fs.Files.metadata("data").isOk()) FileAccess.createDirectory("data");
+      FileAccess.writeText(DATA, text);
       if (std.fs.Files.metadata(MODELS).isOk()) {
-        for (name in [for (_e in std.fs.Files.list(MODELS).unwrap()) _e.name]) if (name.endsWith(".glb")
-          && !models.exists(name)) std.fs.Files.delete('$MODELS/$name').unwrap();
+        for (name in [for (_e in FileAccess.list(MODELS)) _e.name]) if (name.endsWith(".glb")
+          && !models.exists(name)) FileAccess.delete('$MODELS/$name');
       } else {
-        std.fs.Files.createDirectory(MODELS).unwrap();
+        FileAccess.createDirectory(MODELS);
       }
       for (directory in [ENVIRONMENTS,
-        THREADS]) if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-      for (name => bytes in models) std.fs.Files.write('$MODELS/$name', bytes).unwrap();
+        THREADS]) if (!std.fs.Files.metadata(directory).isOk()) FileAccess.createDirectory(directory);
+      for (name => bytes in models) FileAccess.write('$MODELS/$name', bytes);
     } else {
-      if (!std.fs.Files.metadata(DATA).isOk() || std.fs.Files.readText(DATA).unwrap() != text) {
+      if (!std.fs.Files.metadata(DATA).isOk() || FileAccess.readText(DATA) != text) {
         println('$DATA is stale');
         stale++;
       }
       for (name => bytes in models) if (!std.fs.Files.metadata('$MODELS/$name').isOk()
-        || std.fs.Files.read('$MODELS/$name').unwrap().compare(bytes) != 0) {
+        || FileAccess.read('$MODELS/$name').compare(bytes) != 0) {
         println('$MODELS/$name is stale');
         stale++;
       }
@@ -213,20 +214,18 @@ class DocsComponents {
   /** Every catalogue row a recipe offers, with where its data comes from and how far it was checked. */
   static function catalogRows(type:ComponentType):Array<JsonValue> {
     var catalogs:Array<JsonValue> = [];
-    for (parameter in type.parameters()) switch unwrap(parameter.type) {
-      case CatalogDesignation(index):
-        var rows = [for (designation in index.designations()) {
-          var metadata:CatalogMetadata = index.metadata(designation);
-          var row = new JsonBuilder().text("designation", designation)
-            .text("source", metadata.source)
-            .text("dimensions", '${metadata.dimensionKind}')
-            .text("conformance", '${metadata.conformance}');
-          if (metadata.standard != null) row.text("standard", metadata.standard);
-          if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
-          row.build();
-        }];
-        catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
-      default:
+    for (parameter in type.parameters()) if (unwrap(parameter.type) is CatalogDesignation(index)) {
+      var rows = [for (designation in index.designations()) {
+        var metadata:CatalogMetadata = index.metadata(designation);
+        var row = new JsonBuilder().text("designation", designation)
+          .text("source", metadata.source)
+          .text("dimensions", '${metadata.dimensionKind}')
+          .text("conformance", '${metadata.conformance}');
+        if (metadata.standard != null) row.text("standard", metadata.standard);
+        if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
+        row.build();
+      }];
+      catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
     }
     return catalogs;
   }

@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** One bracketed inverse of the canonical contact construction for predicted or actual stock. */
 class PressDepthInversion {

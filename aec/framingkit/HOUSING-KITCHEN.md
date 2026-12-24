@@ -6,9 +6,9 @@
 
 | Editable model | Worktops | Water supply | Waste | Finished house | Change vs W1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [W1](examples/housing-t2-w1.hxd) | 2,650 + 2,100 mm | 45.72 m | 10.62 m | €125,555.43 | — |
-| [K1 shared services](examples/housing-t2-k1.hxd) | 2,650 + 2,600 mm | 30.12 m | 12.81 m | €125,184.70 | −€370.73 |
-| [K2 modular](examples/housing-t2-k2.hxd) | 2,400 + 2,400 mm | 30.36 m | 12.73 m | €125,179.95 | −€375.48 |
+| [W1](examples/housing-t2-w1.hxon) | 2,650 + 2,100 mm | 45.72 m | 10.62 m | €125,555.43 | — |
+| [K1 shared services](examples/housing-t2-k1.hxon) | 2,650 + 2,600 mm | 30.12 m | 12.81 m | €125,184.70 | −€370.73 |
+| [K2 modular](examples/housing-t2-k2.hxon) | 2,400 + 2,400 mm | 30.36 m | 12.73 m | €125,179.95 | −€375.48 |
 
 ## Choosing between K1 and K2
 
@@ -32,13 +32,13 @@ The counts only cover plain storage units. Sink, hob and corner construction, pa
 
 ## Review package
 
-The frame audits match W1 with 817 members and 1,874 matched fasteners. The coordinated IFCs use the W1 frame export and the revised service schedules. Each has 136 service segments, 34 electrical devices, 10 circuits, zero potential clashes in the screen and 54 crossings for review. Review waste falls, sleeves, pipe access and service penetrations. The IFCs cover framing and services. Use the HXD, A101, M101, E101 and CSVs for fixture footprints and cabinet blanks.
+The frame audits match W1 with 817 members and 1,874 matched fasteners. The coordinated IFCs use the W1 frame export and the revised service schedules. Each has 136 service segments, 34 electrical devices, 10 circuits, zero potential clashes in the screen and 54 crossings for review. Review waste falls, sleeves, pipe access and service penetrations. The IFCs cover framing and services. Use the HXON, A101, M101, E101 and CSVs for fixture footprints and cabinet blanks.
 
 Run from the Materia root to reproduce the K2 quantities.
 
 ```sh
-house=framingkit/examples/housing-t2-k2.hxd
+house=framingkit/examples/housing-t2-k2.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- --fitout "$house" > fitout.csv
 haxeon/scripts/haxeon run --project cabinetrykit/examples -- --housing-cuts "$house" > carcasses.csv
-haxeon/scripts/haxeon run --project framingkit/examples -- --costs framingkit/examples/housing-t2-w1.hxd "$house" > comparison.csv
+haxeon/scripts/haxeon run --project framingkit/examples -- --costs framingkit/examples/housing-t2-w1.hxon "$house" > comparison.csv
 ```

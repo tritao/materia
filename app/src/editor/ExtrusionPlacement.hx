@@ -20,21 +20,21 @@ typedef ExtrusionTarget = {
 /** Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel. */
 @:access(app.EditorScene) class ExtrusionPlacement {
   final scene:EditorScene;
-  public var diagnostics(default, null):Array<String> = [];
+  public private(set) var diagnostics:Array<String> = [];
 
   public function new(scene:EditorScene) this.scene = scene;
 
   public function model(id:String):Null<CadExtrusionModel> {
     var session = scene.cadSessions.get(id);
     if (session == null || !(session.model is CadExtrusionModel)) return null;
-    return cast(session.model, CadExtrusionModel);
+    return session.model;
   }
 
   public function target(id:String):ExtrusionTarget {
     var authored = model(id);
     if (authored != null) {
       var part = authored.component();
-      if ((part is ExtrusionMember)) return {member: cast(part, ExtrusionMember), pose: objectPose(id)};
+      if (part is ExtrusionMember) return {member: part, pose: objectPose(id)};
     }
     var provider = scene.extrusionTargetProvider;
     var external = provider == null ? null : provider(id);
@@ -138,8 +138,7 @@ typedef ExtrusionTarget = {
       var spec = mate(item.id), child = model(item.id);
       if (spec == null || child == null) continue;
       var part = child.component();
-      if (!(part is ExtrusionAccessory)) throw "Only accessories can own a slot mate";
-      var accessory = cast(part, ExtrusionAccessory);
+      var accessory = part as? ExtrusionAccessory ?? throw "Only accessories can own a slot mate";
       accessory.addTo(result, item.id, objectPose(item.id));
       ExtrusionMount.addMate(result, target(spec.parent).member, accessory, item.id, spec);
     }

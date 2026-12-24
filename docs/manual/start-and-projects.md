@@ -25,15 +25,16 @@ a demo or a preview goes straight to the model instead.
 ## Open a project from the command line
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
 ```
 
-`--project` takes a `materia.project.hxd` manifest or a prebuilt `.mtrg`
+`--project` takes a `materia.project.hxon` manifest or a prebuilt `.mtrg`
 artifact. The window appears first, then the project builds in the
 background. While it builds, the lower toolbar row shows a spinner, the
 project's name, the current phase and the elapsed seconds, with a **Cancel**
 button. The rest of the editor stays usable. If the build fails, the same row
-shows the error with **Dismiss**, and the message is also in the Console.
+shows the start of the error, with **Details** to open the Console at the full
+message, **Copy** to copy it, and a close icon to dismiss it.
 
 The first open of a project compiles its code, which can take a while. Later
 opens reuse the cached build and, for most examples, the cached geometry. What
@@ -56,7 +57,7 @@ line and exits with status 2. The parser is `Main.main` and
 |---|---|
 | `--project=PATH` | Open a project manifest or `.mtrg` artifact in the background. Cannot be combined with `--setup-script`. |
 | `--setup-script=REFERENCE` | Open a registered setup script, such as `materia.examples.two-robot`. |
-| `--demo` | Start with the demo scene: two starter boxes, the BIM example and sample telemetry. New restores the starter objects. |
+| `--demo` | Start with the demo scene: two starter boxes, the BIM example and sample telemetry. |
 | `--worker-demo=rack-to-table` | Open the saved worker document and start its simulation. |
 | `--worker-demo=gallery` | Open the six-worker gallery and start its simulation. |
 | `--project-action=ID` | Send an initial action to the project's UI extension (only projects that have one, such as the picking station). |
@@ -109,25 +110,39 @@ These are for automated checks and kit development rather than everyday use.
 
 The Start page is a tab beside the 3D view. It has four parts, top to bottom:
 
-1. **New file**: **Empty scene** (the New command) and **Open file...** (the
-   Open command).
+1. **New file**: **Empty scene** (the New command), **New part** (the New part
+   command) and **Open file...** (the Open command). Builds with building support
+   also have **New building**: Empty, House or Apartment.
 2. **Recent files**: the three most recent files that still exist. Click one
-   to open it. Files appear here once you open or save them.
+   to open it. Files appear here once you open or save them. A card shows a picture
+   of the 3D view from the last save, if there is one.
 3. **Examples**: a search field, category buttons, and one card per example.
    Categories are All, Robotics & handling, Welding, Machining, Gear cutting,
    3D printing, CAD & design, and People & simulation. Related examples (the
    welding cells, the cobots, the mills) appear together under a family
-   heading. Search matches titles, families, categories and descriptions;
+   heading. Cards show a picture of the model. Search matches titles, families, categories and descriptions;
    **Clear filters** resets both. Only examples whose files exist next to this
    build are listed.
 4. **Show this page at startup**: untick it to stop the page opening at
    launch.
 
-Click anywhere on an example card to open it. If the current document has
-unsaved changes you are asked first. A project example builds in the
+Click anywhere on an example card to open it. A project example builds in the
 background exactly like `--project`: the Start page shows a spinner, the phase
-and the elapsed time with **Cancel**. When it finishes the editor shows the 3D
-view, framed on the whole model.
+and the elapsed time with **Cancel**. When it finishes the example opens in its
+own tab and the editor shows the 3D view, framed on the whole model. Cancelling,
+or a build that fails, leaves your open documents as they were.
+
+**Empty scene**, **New part**, **Open file...** and recent files also bring the
+document to the front when they finish.
+
+**New part** starts an untitled CAD part with its first sketch already open on the
+XY plane. To make the first solid:
+
+1. Draw a closed profile and choose **Apply**.
+2. In the Hierarchy, set **Depth** and choose **Pad**.
+
+To start on another plane, choose **Cancel**, then **Sketch XZ** or **Sketch YZ**
+in the Hierarchy.
 
 The Start page is not part of any saved layout. To bring it back, run **Show
 Start page** from the **More** menu or the command palette.
@@ -140,35 +155,77 @@ Projects cannot add themselves to it; open any other project with `--project`.
 | Action | Command | Shortcut |
 |---|---|---|
 | Start an empty scene | New | Ctrl+N |
+| Start a CAD part | New part | |
 | Open a file | Open | Ctrl+O |
 | Save | Save | Ctrl+S |
 | Save under a new name | Save As | Ctrl+Shift+S |
 
-New, Open and Save are on the left of the top toolbar; Save As is in **More**.
-Open and Save use the system file chooser. Save suggests `Untitled.materia.json`
-for a document that has never been saved.
+New, Open and Save are on the left of the top toolbar; New part and Save As are in
+**More**. Open and Save use the system file chooser. Save suggests
+`Untitled.materia` for a scene that has never been saved, and `Untitled.part.hxon`
+for a part. A part must keep the `.part.hxon` extension.
 
 **Open** accepts:
 
 - a `.materia` scene document saved by the editor;
+- a project manifest (`materia.project.hxon`), after the prompt described under
+  **Running project code** below;
+- an HXON design (`.hxon`), such as a part or a building;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
-A project manifest (`materia.project.hxd`) is not a document: open it with
-`--project` or from the Start page. Opening it with Open reports
-"Unsupported scene document".
+Once you accept the prompt, a project manifest builds in the background like
+`--project`: the lower toolbar row shows the phase, the elapsed time and
+**Cancel**, and the window stays responsive. A saved `.materia` document that
+belongs to a project still rebuilds it without progress or **Cancel**, and the
+window does not respond until it is done.
 
-**Unsaved changes.** The toolbar shows the document's path, with `*` when it
-has unsaved changes. New, Open, opening an example and closing the window ask
-**Save**, **Discard** or **Cancel** first. Cancelling the chooser, or a save
-that fails, keeps the current document open.
+### Document tabs
 
-**Running project code.** Opening a saved document that belongs to a project
-or a setup script runs that code. The editor asks **Run project code?** and
+Each document has its own tab, so opening one never replaces another. New, New part,
+Open, recent files and examples use the current tab only if it is empty and untitled;
+otherwise they add one. Opening a file that is already open switches to its tab.
+Open adds the tab only when the document is ready: declining the **Run project
+code?** prompt, cancelling the build, or a file that fails to open leaves your
+tabs as they were.
+
+| Action | Shortcut |
+|---|---|
+| New tab | Ctrl+T, or **+** in the toolbar |
+| Close the tab | Ctrl+W, or the tab's close button |
+| Next or previous tab | Ctrl+Tab, Ctrl+Shift+Tab |
+
+Closing the last tab leaves an empty document behind the Start page. Switching tabs
+keeps an open sketch, but discards a simulation, so the editor asks first: **Stop and
+switch** or **Keep running**.
+
+A document that belongs to a design project also has a **Documents** panel, which
+opens the project's other buildings, assemblies and parts in tabs. During a simulation
+its entries are disabled until you press **Stop**. See
+[The workspace](workspace.md#documents).
+
+**Unsaved changes.** A tab with unsaved changes has a dot, and its tooltip shows the
+path with "(unsaved)". When two open files have the same name, their tabs add the
+folder.
+
+Closing such a tab or the window asks **Save**, **Discard** or **Cancel** first.
+Changes to an open sketch count. Cancelling the prompt or the chooser, or a save
+that fails, keeps the document and any open sketch as they were. Two cases have more
+to choose from:
+
+- A part with an unfinished edit offers **Apply and save**, **Discard edit and save**,
+  **Don't save** and **Cancel**.
+- A building whose Code has an error offers **Save last valid version**, **Don't
+  save** and **Cancel**.
+
+**Running project code.** Opening a project manifest, or a saved document that
+belongs to a project or a setup script, runs that code. The editor asks **Run project code?** and
 names the code; choose **Run code and open** or **Cancel**. A document that
 refers to a prebuilt `.mtrg` opens without asking.
 
 **Errors.** A file that cannot be read or saved shows a **Scene document
-error** dialog; **Close** dismisses it and the previous document stays open.
+error** dialog; **Close** dismisses it and the previous document stays open. A
+project that fails while building in the background shows its error in the lower
+toolbar row instead, with **Details** and **Copy**.
 
 ## What a saved document holds
 
@@ -188,12 +245,14 @@ Selection, camera, undo history and panel layout are not saved in documents.
 
 | File | What it is | Written by |
 |---|---|---|
-| `materia.project.hxd` | A project manifest | The project's author |
+| `materia.project.hxon` | A project manifest | The project's author |
 | `*.materia` | A saved scene or project document | Save |
+| `*.part.hxon` | A CAD part | Save, in a part document |
 | `*.mtrg` | A scene artifact produced by a project | The project build; the browser build's exports |
 | `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
 | `~/.config/Materia/settings.json` | Settings, shortcuts and recent files | The editor, automatically |
 | `app/build/recordings/*.jsonl` | Session recordings | `--record` |
+| `~/.cache/Materia/thumbnails/` | Pictures for the recent files on the Start page | Save; safe to delete |
 | `~/.cache/materia/` | Compiled generators, cached artifacts and prepared scenes | The editor; safe to delete |
 
 The two configuration paths are Linux's; macOS keeps them in
@@ -208,19 +267,3 @@ follows `XDG_CACHE_HOME` when it is set.
   project, an artifact and the caches are
 - [The workspace](workspace.md)
 - [Simulating](simulate.md)
-
-## Open questions
-
-- **Settings file name.** `app/README.md:292-293` and `app/README.md:671-672`
-  say the Start page choice, recent files and anti-aliasing are stored in
-  `preferences.json`. The code stores them in `settings.json` beside the
-  workspace file and only imports an existing `preferences.json` once
-  (`app/src/AppPreferences.hx:39-42`).
-- **Opening a project manifest with Open.** `app/README.md:154` says to "Open
-  the source `.project.hxd`" to choose variants. File > Open parses every
-  non-`.mtrg` file as a scene document and rejects a manifest
-  (`app/src/SceneDocumentController.hx:56-79`, `app/src/SceneCodec.hx:77-81`);
-  manifests open only through `--project` or the Start page.
-- **Document extension.** Example documents and the concept pages use
-  `.materia`, but Save suggests `Untitled.materia.json`
-  (`app/src/SceneFileDialogs.hx:24`).

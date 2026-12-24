@@ -17,8 +17,8 @@ class MachineKitCoreTests {
   public static function main():Void {
     var everything = Shards.run([
       {
-        name: "PackedTimingBeltMeshTests",
-        run: () -> checkExit("PackedTimingBeltMeshTests", PackedTimingBeltMeshTests.main)
+        name: "TimingBeltPartsTests",
+        run: () -> checkExit("TimingBeltPartsTests", TimingBeltPartsTests.main)
       },
       {name: "CastingTests", run: CastingTests.run},
       {name: "EnclosureGeometryChecks", run: EnclosureGeometryChecks.main},
@@ -28,6 +28,7 @@ class MachineKitCoreTests {
       {name: "BeltPoseTests", run: BeltPoseTests.main},
       {name: "BoardEnvelopeTests", run: BoardEnvelopeTests.run},
       {name: "BomDocumentTests", run: BomDocumentTests.run},
+      {name: "ComponentRegistryTests", run: ComponentRegistryTests.run},
       {name: "PartNumberKeyTests", run: PartNumberKeyTests.run},
       {name: "DesignInterfaceTests", run: DesignInterfaceTests.run},
       {name: "ErobActuatorTests", run: ErobActuatorTests.main},

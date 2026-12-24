@@ -1,13 +1,13 @@
 package robotkit.tool;
 
 /** The nearest point of a simplex to the origin, and which of the simplex's points it is made of. */
-private typedef Nearest = {
-  var x:Float;
-  var y:Float;
-  var z:Float;
-  var keep:Array<Int>;
+private struct Nearest {
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final keep:Array<Int>;
   /** The origin is inside the (tetrahedral) simplex. */
-  var inside:Bool;
+  public final inside:Bool;
 }
 
 /**
@@ -77,7 +77,7 @@ class ConvexDistance {
   static function nearest(p:Array<Array<Float>>):Nearest {
     return switch p.length {
       case 1:
-        {x: p[0][0], y: p[0][1], z: p[0][2], keep: [0], inside: false};
+        new Nearest(x: p[0][0], y: p[0][1], z: p[0][2], keep: [0], inside: false);
       case 2:
         segment(p[0], p[1], 0, 1);
       case 3:
@@ -91,9 +91,9 @@ class ConvexDistance {
     var abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
     var length2 = abx * abx + aby * aby + abz * abz;
     var t = length2 > 0.0 ? -(a[0] * abx + a[1] * aby + a[2] * abz) / length2 : 0.0;
-    if (t <= 0.0) return {x: a[0], y: a[1], z: a[2], keep: [ia], inside: false};
-    if (t >= 1.0) return {x: b[0], y: b[1], z: b[2], keep: [ib], inside: false};
-    return {x: a[0] + abx * t, y: a[1] + aby * t, z: a[2] + abz * t, keep: [ia, ib], inside: false};
+    if (t <= 0.0) return new Nearest(x: a[0], y: a[1], z: a[2], keep: [ia], inside: false);
+    if (t >= 1.0) return new Nearest(x: b[0], y: b[1], z: b[2], keep: [ib], inside: false);
+    return new Nearest(x: a[0] + abx * t, y: a[1] + aby * t, z: a[2] + abz * t, keep: [ia, ib], inside: false);
   }
 
   /** Ericson's closest point of a triangle to a point, here the origin. */
@@ -101,42 +101,38 @@ class ConvexDistance {
     var abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
     var acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
     var d1 = -(abx * a[0] + aby * a[1] + abz * a[2]), d2 = -(acx * a[0] + acy * a[1] + acz * a[2]);
-    if (d1 <= 0.0 && d2 <= 0.0) return {x: a[0], y: a[1], z: a[2], keep: [ia], inside: false};
+    if (d1 <= 0.0 && d2 <= 0.0) return new Nearest(x: a[0], y: a[1], z: a[2], keep: [ia], inside: false);
     var d3 = -(abx * b[0] + aby * b[1] + abz * b[2]), d4 = -(acx * b[0] + acy * b[1] + acz * b[2]);
-    if (d3 >= 0.0 && d4 <= d3) return {x: b[0], y: b[1], z: b[2], keep: [ib], inside: false};
+    if (d3 >= 0.0 && d4 <= d3) return new Nearest(x: b[0], y: b[1], z: b[2], keep: [ib], inside: false);
     var vc = d1 * d4 - d3 * d2;
     if (vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0) {
       var v = d1 / (d1 - d3);
-      return {x: a[0] + abx * v, y: a[1] + aby * v, z: a[2] + abz * v, keep: [ia, ib], inside: false};
+      return new Nearest(x: a[0] + abx * v, y: a[1] + aby * v, z: a[2] + abz * v, keep: [ia, ib], inside: false);
     }
     var d5 = -(abx * c[0] + aby * c[1] + abz * c[2]), d6 = -(acx * c[0] + acy * c[1] + acz * c[2]);
-    if (d6 >= 0.0 && d5 <= d6) return {x: c[0], y: c[1], z: c[2], keep: [ic], inside: false};
+    if (d6 >= 0.0 && d5 <= d6) return new Nearest(x: c[0], y: c[1], z: c[2], keep: [ic], inside: false);
     var vb = d5 * d2 - d1 * d6;
     if (vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0) {
       var w = d2 / (d2 - d6);
-      return {x: a[0] + acx * w, y: a[1] + acy * w, z: a[2] + acz * w, keep: [ia, ic], inside: false};
+      return new Nearest(x: a[0] + acx * w, y: a[1] + acy * w, z: a[2] + acz * w, keep: [ia, ic], inside: false);
     }
     var va = d3 * d6 - d5 * d4;
     if (va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0) {
       var w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-      return {
-        x: b[0] + (c[0] - b[0]) * w,
+      return new Nearest(x: b[0] + (c[0] - b[0]) * w,
         y: b[1] + (c[1] - b[1]) * w,
         z: b[2] + (c[2] - b[2]) * w,
         keep: [ib, ic],
-        inside: false
-      };
+        inside: false);
     }
     var denominator = va + vb + vc;
-    if (!(Math.abs(denominator) > 1e-30)) return {x: a[0], y: a[1], z: a[2], keep: [ia], inside: false};
+    if (!(Math.abs(denominator) > 1e-30)) return new Nearest(x: a[0], y: a[1], z: a[2], keep: [ia], inside: false);
     var v = vb / denominator, w = vc / denominator;
-    return {
-      x: a[0] + abx * v + acx * w,
+    return new Nearest(x: a[0] + abx * v + acx * w,
       y: a[1] + aby * v + acy * w,
       z: a[2] + abz * v + acz * w,
       keep: [ia, ib, ic],
-      inside: false
-    };
+      inside: false);
   }
 
   /** The nearest point of a tetrahedron to the origin: zero (inside) when no face has the origin outside it, else the nearest of those faces (of all four when it is flat). */
@@ -164,7 +160,6 @@ class ConvexDistance {
         }
       }
     }
-    if (best == null) return {x: 0.0, y: 0.0, z: 0.0, keep: [0, 1, 2, 3], inside: true};
-    return best;
+    return best ?? new Nearest(x: 0.0, y: 0.0, z: 0.0, keep: [0, 1, 2, 3], inside: true);
   }
 }

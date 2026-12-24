@@ -37,6 +37,13 @@ class EditorWorkspaceLayoutTests {
       }
     }
 
+    // Every document can bring the CNC panel, which also holds the real printer's controls, back after closing it.
+    if ([for (entry in EditorWorkspaceLayout.GENERAL_PANELS) if (entry.panel == "cnc") entry].length != 1) return 1;
+
+    // So can every document reach the cutting plan, which no default layout opens.
+    if ([for (entry in EditorWorkspaceLayout.GENERAL_PANELS) if (entry.panel == "cutting-plan") entry].length != 1)
+      return 1;
+
     return 0;
   }
 }

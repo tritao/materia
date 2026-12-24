@@ -12,6 +12,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Copies a source around an arbitrary axis without duplicating full-circle endpoints. */
 class PolarPatternFeature extends Feature {
@@ -20,10 +21,18 @@ class PolarPatternFeature extends Feature {
   public final axisDirection:Vector;
   public final radialDirection:Vector;
   public final orientInstances:Bool;
-  public var count(get, never):Parameter;
-  public var radius(get, never):Parameter;
-  public var startAngle(get, never):Parameter;
-  public var angularSpan(get, never):Parameter;
+  public var count:Parameter {
+    get return parameter("polar.count");
+  }
+  public var radius:Parameter {
+    get return parameter("polar.radius");
+  }
+  public var startAngle:Parameter {
+    get return parameter("polar.startAngle");
+  }
+  public var angularSpan:Parameter {
+    get return parameter("polar.angularSpan");
+  }
 
   public function new(source:Feature,
       countValue:Float,
@@ -47,11 +56,6 @@ class PolarPatternFeature extends Feature {
     new Parameter(this, "polar.angularSpan", angularSpanValue, -1e300, false, 1e300, ParameterKind.Angle);
   }
 
-  function get_count():Parameter return parameter("polar.count");
-  function get_radius():Parameter return parameter("polar.radius");
-  function get_startAngle():Parameter return parameter("polar.startAngle");
-  function get_angularSpan():Parameter return parameter("polar.angularSpan");
-
   override public function serializationType():String {
     return "polar-pattern";
   }
@@ -60,7 +64,7 @@ class PolarPatternFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

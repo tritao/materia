@@ -251,8 +251,10 @@ class Fastenings {
           diagnostics.error("fastening.torque-target", id, '$subject: $error');
           valid = false;
         }
-        if (tightening == null) throw "Missing tightening spec for fastening " + id;
-        if (valid) fastenings.push(new Fastening({member: id, faceName: external.attribute.faceName},
+        if (valid && tightening != null) fastenings.push(new Fastening({
+          member: id,
+          faceName: external.attribute.faceName
+        },
           {member: clamp, faceName: clearance.name},
           {member: target.member, faceName: target.thread.attribute.faceName},
           new Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),

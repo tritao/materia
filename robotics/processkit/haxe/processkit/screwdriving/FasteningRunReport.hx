@@ -30,10 +30,10 @@ class FasteningRunReport {
   public final fastening:String;
   public final pass:FasteningPass;
   public final attempts:Array<ScrewAttemptResult> = [];
-  public var finished(default, null) = false;
-  public var failed(default, null) = false;
-  public var fault(default, null):Null<String> = null;
-  public var skipped(default, null):Null<String> = null;
+  public private(set) var finished = false;
+  public private(set) var failed = false;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var skipped:Null<String> = null;
   public function new(fastening:String, pass:FasteningPass = SinglePass) {
     if (fastening == null || fastening.length == 0) throw "Fastening report needs its CAD identity";
     this.fastening = fastening;

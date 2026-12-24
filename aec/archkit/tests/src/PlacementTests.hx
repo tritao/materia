@@ -7,7 +7,7 @@ function near(a:Float, b:Float):Void {
 }
 
 @:test function placeOnSurvey():Void {
-  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxon")).unwrap();
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   final moved = Survey.place(plan, 1200, -400, 32.5, 101200).unwrap();
   final saved = Plan.load(moved.binding.document.source).unwrap();
@@ -40,7 +40,7 @@ function near(a:Float, b:Float):Void {
 }
 
 @:test function placementCut():Void {
-  final source = Embed.text("../../examples/raft-foundation.hxd");
+  final source = Embed.text("../../examples/raft-foundation.hxon");
   final flat = Survey.flat(Plan.load(source).unwrap()).unwrap();
   final site = flat.building.terrain ?? throw new Exception("Missing terrain");
   final plan = archkit.Authoring.foundationOption(flat, site.id, "excavate", Boolean(true)).unwrap();
@@ -54,7 +54,7 @@ function near(a:Float, b:Float):Void {
 }
 
 @:test function placeSteppedStrips():Void {
-  final plan = Plan.load(Embed.text("../../examples/stepped-strips.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/stepped-strips.hxon")).unwrap();
   final original = plan.building.foundation ?? throw new Exception("Missing original strips");
   final uphill = Survey.place(plan, x: 1500).unwrap();
   final revised = uphill.building.foundation ?? throw new Exception("Missing moved strips");
@@ -65,7 +65,7 @@ function near(a:Float, b:Float):Void {
 }
 
 @:test function placeSurveyControls():Void {
-  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final source = Embed.text("../../examples/control.csv");
   final data = archkit.SurveyImport.read(plan, source, "control.csv").unwrap();
   data.anchor = "Origin";

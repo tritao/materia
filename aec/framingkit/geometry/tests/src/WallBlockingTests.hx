@@ -8,7 +8,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function blockingFitsBetweenStudWebsAndClearsOtherClips():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-blocking.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-blocking.hxon")).unwrap().building);
   for (run in frame.walls) {
     final check = new SolidInterference();
     defer check.close();

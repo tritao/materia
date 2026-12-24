@@ -9,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -186,7 +187,7 @@ class WayCoverMount extends MachineComponent {
     };
   }
   static function readBores(text:String):Array<MountBore> {
-    var rows = requireList(Json.parse(text).unwrap(), "Cover mount bores must be an array");
+    var rows = requireList(JsonText.parse(text, "cover mount bores"), "Cover mount bores must be an array");
     return [for (item in rows) {
       var r = requireObject(item, "Cover mount bore must be an object");
       {
@@ -197,7 +198,7 @@ class WayCoverMount extends MachineComponent {
     }];
   }
   static function readCuts(text:String):Array<MountCut> {
-    var rows = requireList(Json.parse(text).unwrap(), "Cover mount cuts must be an array");
+    var rows = requireList(JsonText.parse(text, "cover mount cuts"), "Cover mount cuts must be an array");
     return [for (item in rows) {
       var r = requireObject(item, "Cover mount cut must be an object");
       {
@@ -228,7 +229,7 @@ class WayCoverMount extends MachineComponent {
       case _: throw "Bolt holes must be an array";
     };
   static function readAttachment(text:String):Null<MountAttachment> {
-    var parsed = Json.parse(text).unwrap();
+    var parsed = JsonText.parse(text, "cover mount attachment");
     if (parsed == Null) return null;
     var data = requireObject(parsed, "Cover mount attachment must be an object");
     if (data.int("version") != 1) throw "Unsupported cover mount attachment recipe";

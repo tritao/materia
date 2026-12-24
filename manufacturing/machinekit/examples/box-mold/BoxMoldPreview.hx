@@ -55,7 +55,7 @@ class BoxMoldPreview {
       }),
       "\t") + "\n").unwrap();
     for (m in p.panels.members.concat(p.supportPanels)) {
-      var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities();
+      var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities().copy();
       entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
       var drawing = new Drawing2D(entities);
       std.fs.Files.writeText(dir + "/" + panel.id + ".svg", Svg.write(drawing)).unwrap();

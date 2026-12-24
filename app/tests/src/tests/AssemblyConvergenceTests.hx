@@ -224,11 +224,11 @@ class AssemblyConvergenceTests {
   }
 
   public static function run():Void {
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
     cylinders(pair, lug);
     faces(pair, lug);
     diagnostics(pair, lug);
-    fixedJoints(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd"));
+    fixedJoints(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon"));
   }
 }

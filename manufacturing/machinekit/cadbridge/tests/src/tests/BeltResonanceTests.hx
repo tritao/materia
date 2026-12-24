@@ -16,7 +16,7 @@ class BeltResonanceTests {
     run();
   }
   public static function run():Void {
-    check(machinekit.motion.ServoMotor.basisFromToken("measured") == machinekit.transmission.ValueBasis.Measured,
+    check(machinekit.motion.ServoMotor.basisFromToken("measured") == materialkit.ValueBasis.Measured,
       "shared engineering basis retains measured token support");
     var assembly = new CoreXyPrinter();
     var scene = AssemblyPreview.scene(assembly, "printer");

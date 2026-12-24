@@ -20,6 +20,11 @@ typedef SceneRecordChange = {
 @:access(app.EditorScene) class SceneModel {
   public var objects:Array<EditorSceneObject> = [];
   public var nextObjectId:Int = 1;
+  /** Called with the ID of each object `createDefault` adds, so a host can bring it into view. */
+  public var onCreated:Null<String->Void> = null;
+
+  /** The least space left between a new object and the ones already there, in metres. */
+  static inline var PLACEMENT_GAP:Float = 0.05;
 
   public function new() {}
 
@@ -44,8 +49,44 @@ typedef SceneRecordChange = {
     if (!owner.canCreate()) return false;
     var data = records();
     var id = allocateId(owner, prefix);
-    data.push(ObjectKindRegistry.require(kind).createDefaultRecord(id));
-    return changeObjects(owner, label, data, id);
+    var record = ObjectKindRegistry.require(kind).createDefaultRecord(id);
+    record.x = clearX(data, record);
+    data.push(record);
+    if (!changeObjects(owner, label, data, id)) return false;
+    var created = onCreated;
+    if (created != null) created(id);
+    return true;
+  }
+
+  /** The first X at or right of the record's own, in whole centimetres past what is in the way, where its box is clear. */
+  static function clearX(existing:Array<SceneObjectData>, record:SceneObjectData):Float {
+    var half = halfExtents(record), x = record.x, moved = true;
+    var boxes = [for (item in existing) {item: item, half: halfExtents(item)}];
+    // Each move only goes right, past one more box, so this ends.
+    while (moved) {
+      moved = false;
+      for (box in boxes) {
+        var item = box.item;
+        if (Math.abs(item.x - x) >= half[0] + box.half[0] || Math.abs(item.y - record.y) >= half[1] + box.half[1]
+          || Math.abs(item.z - record.z) >= half[2] + box.half[2]) continue;
+        x = Math.ceil((item.x + box.half[0] + half[0] + PLACEMENT_GAP) * 100.0) / 100.0;
+        moved = true;
+      }
+    }
+    return x;
+  }
+
+  /** Half the size, along the world axes, of the box around a placed object. */
+  static function halfExtents(record:SceneObjectData):Array<Float> {
+    var hx = Math.abs(record.width) / 2, hy = Math.abs(record.height) / 2, hz = Math.abs(record.depth) / 2;
+    var rotation = record.rotation;
+    if (rotation == null) return [hx, hy, hz];
+    var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
+    return [
+      Math.abs(1 - 2 * (y * y + z * z)) * hx + Math.abs(2 * (x * y - z * w)) * hy + Math.abs(2 * (x * z + y * w)) * hz,
+      Math.abs(2 * (x * y + z * w)) * hx + Math.abs(1 - 2 * (x * x + z * z)) * hy + Math.abs(2 * (y * z - x * w)) * hz,
+      Math.abs(2 * (x * z - y * w)) * hx + Math.abs(2 * (y * z + x * w)) * hy + Math.abs(1 - 2 * (x * x + y * y)) * hz
+    ];
   }
 
   public function duplicateSelected(owner:EditorScene):Bool {

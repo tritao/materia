@@ -76,7 +76,7 @@ import robotkit.world.RobotWorld;
     for (housingOnly in stages) for (backend in backends) {
       var manifest =
         std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/robot-screwdriver/" + (housingOnly
-        ? "materia.housing-handling.project.hxd" : "materia.pick-place.project.hxd")).unwrap().toString();
+        ? "materia.housing-handling.project.hxon" : "materia.pick-place.project.hxon")).unwrap().toString();
       printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
@@ -274,7 +274,7 @@ import robotkit.world.RobotWorld;
   /** Diagnostic only: commission handling of the CAD-seated rigid assembly without claiming fastening acceptance. */
   static function checkUnload(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var programs = Present.of(generated.missions);
     var handler = [for (program in Present.of(programs)) if (program.controllerId == "handlingController") program][0];
@@ -292,138 +292,130 @@ import robotkit.world.RobotWorld;
     generated.missions = [handler];
     var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
-    try {
-      session.openGeneratedProject(generated, manifest);
-      if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
-      var mission = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
-        clock = simulation.activeSession();
-      if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
-      simulation.stop();
-      var seat = @:privateAccess mission.handling.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
-      var plate = mission.assemblyParts.get("project:work/plate"),
-        housing = mission.assemblyParts.get("project:work/flange/housing");
-      function stage(part:SimulationAssemblyPart,
-          origin:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
-        var body = AssemblyFrames.compose(origin,
-          AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]));
-        part.freeBody().teleport(new spatialkit.Transform3(body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw));
-      }
-      stage(plate, seat);
-      var housingSeat = mission.assemblyParts.connectorFrame(plate.id, "housingSeat");
-      stage(housing,
-        AssemblyFrames.compose(seat, AssemblyFrames.translation(housingSeat.x, housingSeat.y, housingSeat.z)));
-      plate.retainRigid(housing.freeBody());
-      for (job in jobs) {
-        if (job == null) throw "Unload diagnostic lost a screw identity";
-        var screw = mission.assemblyParts.get("project:" + job.screw);
-        stage(screw,
-          AssemblyFrames.compose(AssemblyFrames.compose(seat, job.seat), AssemblyFrames.inverse(job.socket)));
-        plate.retainRigid(screw.freeBody());
-      }
-      printProgress('Unload diagnostic begins backend $backend at ${materia.project.CanonicalJson.write(plate.pose())}');
-      var tracing = std.process.Environment.variable("PICK_PLACE_TRACE") == "1";
-      if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
-      var diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-      if (tracing && diagnosticTools != null) for (entry in diagnosticTools.objectsByScene())
-        printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
-      var nextTrace = 0.25;
-      while (!mission.finished && mission.failure == null && clock.simulationTime() < 60) {
-        simulation.step();
-        if (tracing && clock.simulationTime() >= nextTrace && mission.stepIndex <= 1) {
-          var snapshot = mission.robot.runtime.snapshot();
-          var jaw = [for (index in 0...mission.robot.model.joints.length)
-            if (mission.robot.model.joints[index].name.contains("gripperB/jaw")) {
-              name: mission.robot.model.joints[index].name, q: snapshot.q.get(index)
-            }];
-          var bits = [for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripperB")) {
-            name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
-          }];
-          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-          if (tools != null) for (gripper in tools.grippers) if (gripper.graspSensor.contains("gripperB")) {
-            var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
-              && gripper.contactLinks.indexOf(contact.linkIndex) >= 0) {
-                link: contact.linkIndex,
-                object: contact.otherObject, distance: contact.distance, force: contact.force.toArray()
-              }];
-            printProgress('Unload trace step=${mission.stepIndex} ${clock.simulationTime()} plate=${materia.project.CanonicalJson.write(plate.pose())} jaws=${materia.project.CanonicalJson.write(jaw)} sensors=${materia.project.CanonicalJson.write(bits)} contacts=${materia.project.CanonicalJson.write(contacts)}');
-          }
-          nextTrace += 0.25;
-        }
-      }
-      if (!mission.finished || mission.failure != null) {
-        var tcp = @:privateAccess mission.toolContact("handling/tool/gripperB/body.close");
-        printProgress('Unload diagnostic plate=${materia.project.CanonicalJson.write(plate.pose())}, TCP=${tcp.toArray()}');
-        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId.contains("gripperB"))
-          printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
-        throw 'Unload diagnostic failed at step ${mission.stepIndex}: ${mission.failure}';
-      }
-      if (!plate.carries(housing.freeBody())) throw "Unload diagnostic detached the housing";
-      for (job in jobs) if (job != null && !plate.carries(mission.assemblyParts.get("project:"
-        + job.screw).freeBody())) throw "Unload diagnostic detached an installed screw";
-      checkOutfeed(mission);
-      printProgress('Unload diagnostic passed backend $backend at ${clock.simulationTime()}');
+    defer {
       simulation.dispose();
       session.dispose();
-    } catch (error:Exception) {
-      simulation.dispose();
-      session.dispose();
-      throw error;
     }
+    session.openGeneratedProject(generated, manifest);
+    if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
+    var mission = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
+      clock = simulation.activeSession();
+    if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
+    simulation.stop();
+    var seat = @:privateAccess mission.handling.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
+    var plate = mission.assemblyParts.get("project:work/plate"),
+      housing = mission.assemblyParts.get("project:work/flange/housing");
+    function stage(part:SimulationAssemblyPart,
+        origin:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
+      var body = AssemblyFrames.compose(origin,
+        AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]));
+      part.freeBody().teleport(new spatialkit.Transform3(body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw));
+    }
+    stage(plate, seat);
+    var housingSeat = mission.assemblyParts.connectorFrame(plate.id, "housingSeat");
+    stage(housing,
+      AssemblyFrames.compose(seat, AssemblyFrames.translation(housingSeat.x, housingSeat.y, housingSeat.z)));
+    plate.retainRigid(housing.freeBody());
+    for (job in jobs) {
+      if (job == null) throw "Unload diagnostic lost a screw identity";
+      var screw = mission.assemblyParts.get("project:" + job.screw);
+      stage(screw,
+        AssemblyFrames.compose(AssemblyFrames.compose(seat, job.seat), AssemblyFrames.inverse(job.socket)));
+      plate.retainRigid(screw.freeBody());
+    }
+    printProgress('Unload diagnostic begins backend $backend at ${materia.project.CanonicalJson.write(plate.pose())}');
+    var tracing = std.process.Environment.variable("PICK_PLACE_TRACE") == "1";
+    if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
+    var diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+    if (tracing && diagnosticTools != null) for (entry in diagnosticTools.objectsByScene())
+      printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
+    var nextTrace = 0.25;
+    while (!mission.finished && mission.failure == null && clock.simulationTime() < 60) {
+      simulation.step();
+      if (tracing && clock.simulationTime() >= nextTrace && mission.stepIndex <= 1) {
+        var snapshot = mission.robot.runtime.snapshot();
+        var jaw = [for (index in 0...mission.robot.model.joints.length)
+          if (mission.robot.model.joints[index].name.contains("gripperB/jaw")) {
+            name: mission.robot.model.joints[index].name, q: snapshot.q.get(index)
+          }];
+        var bits = [for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripperB")) {
+          name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
+        }];
+        var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        if (tools != null) for (gripper in tools.grippers) if (gripper.graspSensor.contains("gripperB")) {
+          var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
+            && gripper.contactLinks.indexOf(contact.linkIndex) >= 0) {
+              link: contact.linkIndex,
+              object: contact.otherObject, distance: contact.distance, force: contact.force.toArray()
+            }];
+          printProgress('Unload trace step=${mission.stepIndex} ${clock.simulationTime()} plate=${materia.project.CanonicalJson.write(plate.pose())} jaws=${materia.project.CanonicalJson.write(jaw)} sensors=${materia.project.CanonicalJson.write(bits)} contacts=${materia.project.CanonicalJson.write(contacts)}');
+        }
+        nextTrace += 0.25;
+      }
+    }
+    if (!mission.finished || mission.failure != null) {
+      var tcp = @:privateAccess mission.toolContact("handling/tool/gripperB/body.close");
+      printProgress('Unload diagnostic plate=${materia.project.CanonicalJson.write(plate.pose())}, TCP=${tcp.toArray()}');
+      for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId.contains("gripperB"))
+        printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
+      throw 'Unload diagnostic failed at step ${mission.stepIndex}: ${mission.failure}';
+    }
+    if (!plate.carries(housing.freeBody())) throw "Unload diagnostic detached the housing";
+    for (job in jobs) if (job != null && !plate.carries(mission.assemblyParts.get("project:"
+      + job.screw).freeBody())) throw "Unload diagnostic detached an installed screw";
+    checkOutfeed(mission);
+    printProgress('Unload diagnostic passed backend $backend at ${clock.simulationTime()}');
   }
 
   /** Recover the actual controller and measured pocket wait, without a machine-reset output. */
   static function checkHousingRecovery(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxd").unwrap()
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
-    try {
-      session.openGeneratedProject(generated, manifest);
-      if (!simulation.rebuild(session.sensors,
-        session.scene, session)) throw 'Housing recovery rebuild: ${simulation.error}';
-      var handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
-        fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
-      var clock = simulation.activeSession(), housing = simulation.environmentObject("project:work/flange/housing");
-      if (handling == null || fastening == null
-        || clock == null || housing == null) throw "Housing recovery lost its controllers or identified housing";
-      var original = handling.simulation.objectPose(housing);
-      housing.setPoseForNextTick(new spatialkit.Transform3(3, 3, 0.3));
-      simulation.step();
-      if (!simulation.emergencyStopRobot(handling.robotId())) throw "Handling controller rejected targeted stop";
-      for (_ in 0...10) {
-        simulation.step();
-        if (handling.failure != null) break;
-      }
-      if (handling.failure == null || handling.alarmCode != RobotCellAlarm.EmergencyStop
-        || fastening.failure != null) throw "Targeted handling stop must fail only its own program";
-      var completed = handling.completed;
-      if (!simulation.retryFailedStep()) throw "Robot-only handling stop must accept local retry";
-      for (_ in 0...20) {
-        simulation.step();
-        if (handling.failure == null) break;
-      }
-      if (handling.failure != null
-        || handling.completed != completed) throw 'Local handling retry must preserve progress: ${handling.failure}';
-      var until = clock.simulationTime() + 15;
-      while (handling.failure == null && clock.simulationTime() < until) simulation.step();
-      if (handling.failure == null || handling.stepIndex != 1 || handling.completed != 1 || fastening.completed
-        != 0)
-        throw 'Missing housing must stop at its measured pocket wait: ${handling.failure}, step ${handling.stepIndex}';
-      housing.setPoseForNextTick(original);
-      if (!simulation.retryFailedStep()) throw "Restocked housing wait must accept retry";
-      until = clock.simulationTime() + 2;
-      while ((handling.failure != null || handling.stepIndex < 2) && clock.simulationTime() < until) simulation.step();
-      if (handling.failure != null || handling.stepIndex != 2 || fastening.failure != null || fastening.completed
-        != 0) throw 'Restocked pocket must resume handling before part-ready: ${handling.failure}';
-      printProgress('Housing missing-part and local-retry checks passed backend $backend');
+    defer {
       simulation.dispose();
       session.dispose();
-    } catch (error:Exception) {
-      simulation.dispose();
-      session.dispose();
-      throw error;
     }
+    session.openGeneratedProject(generated, manifest);
+    if (!simulation.rebuild(session.sensors,
+      session.scene, session)) throw 'Housing recovery rebuild: ${simulation.error}';
+    var handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
+      fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
+    var clock = simulation.activeSession(), housing = simulation.environmentObject("project:work/flange/housing");
+    if (handling == null || fastening == null
+      || clock == null || housing == null) throw "Housing recovery lost its controllers or identified housing";
+    var original = handling.simulation.objectPose(housing);
+    housing.setPoseForNextTick(new spatialkit.Transform3(3, 3, 0.3));
+    simulation.step();
+    if (!simulation.emergencyStopRobot(handling.robotId())) throw "Handling controller rejected targeted stop";
+    for (_ in 0...10) {
+      simulation.step();
+      if (handling.failure != null) break;
+    }
+    if (handling.failure == null || handling.alarmCode != RobotCellAlarm.EmergencyStop
+      || fastening.failure != null) throw "Targeted handling stop must fail only its own program";
+    var completed = handling.completed;
+    if (!simulation.retryFailedStep()) throw "Robot-only handling stop must accept local retry";
+    for (_ in 0...20) {
+      simulation.step();
+      if (handling.failure == null) break;
+    }
+    if (handling.failure != null
+      || handling.completed != completed) throw 'Local handling retry must preserve progress: ${handling.failure}';
+    var until = clock.simulationTime() + 15;
+    while (handling.failure == null && clock.simulationTime() < until) simulation.step();
+    if (handling.failure == null || handling.stepIndex != 1 || handling.completed != 1 || fastening.completed
+      != 0)
+      throw 'Missing housing must stop at its measured pocket wait: ${handling.failure}, step ${handling.stepIndex}';
+    housing.setPoseForNextTick(original);
+    if (!simulation.retryFailedStep()) throw "Restocked housing wait must accept retry";
+    until = clock.simulationTime() + 2;
+    while ((handling.failure != null || handling.stepIndex < 2) && clock.simulationTime() < until) simulation.step();
+    if (handling.failure != null || handling.stepIndex != 2 || fastening.failure != null || fastening.completed
+      != 0) throw 'Restocked pocket must resume handling before part-ready: ${handling.failure}';
+    printProgress('Housing missing-part and local-retry checks passed backend $backend');
   }
 }

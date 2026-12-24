@@ -3,7 +3,8 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /** Stationary envelope of the purchased RobotDigg D80 BT30 cartridge. The
  * purchase includes its rotor, bearings and drawbar. Only diameter, taper type,
@@ -49,15 +50,16 @@ class SpindleHousing extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   public function interfaceName():String return "BT30";
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // The annulus stands for the complete bought stationary assembly, not a
     // specified race/shaft design. The fixed/rotating partitions touch at the
     // included bearing interface: an air gap would sever the support graph.
-    return Solids.cut(Solids.union([
-      Solids.named(Part.cylinderSpan(Bt30SpindleData.OUTSIDE / 2, 0, Bt30SpindleData.GAUGE_Z), "body"),
-      Solids.named(Part.cylinderSpan(Bt30SpindleData.FLANGE_DIAMETER / 2, Bt30SpindleData.FLANGE_FROM,
-        Bt30SpindleData.GAUGE_Z), "flange")
-    ]), [Solids.named(Part.cylinderSpan(Bt30SpindleData.ROTOR_DIAMETER / 2, -1, Bt30SpindleData.GAUGE_Z + 1),
-      "rotor-bore")]);
+    var top = Bt30SpindleData.GAUGE_Z;
+    var body = b.unionAll([
+      b.label(b.cylinderZ(Bt30SpindleData.OUTSIDE / 2, 0, top), "Body"),
+      b.label(b.cylinderZ(Bt30SpindleData.FLANGE_DIAMETER / 2, Bt30SpindleData.FLANGE_FROM, top), "Flange")
+    ]);
+    return b.label(b.cutAll(b.label(body, "Housing"),
+      [b.cylinderZ(Bt30SpindleData.ROTOR_DIAMETER / 2, -1, top + 1)], ["Rotor bore"]), "Bored housing");
   }
 }

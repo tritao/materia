@@ -9,6 +9,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import std.collections.ReadonlyArray;
 
 /** Rigid rotation around an arbitrary axis and pivot. */
 class RotationFeature extends Feature {
@@ -33,7 +34,7 @@ class RotationFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

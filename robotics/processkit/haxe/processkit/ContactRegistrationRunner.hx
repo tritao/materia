@@ -10,8 +10,8 @@ import std.Int64;
 class ContactRegistrationRunner {
   public final probe:ContactProbeRunner;
   public final sequence:ContactRegistrationSequence;
-  public var workFrame(default, null):Null<Transform3> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var workFrame:Null<Transform3> = null;
+  public private(set) var failure:Null<String> = null;
   var active = false;
   var started = false;
   var sourceClock:String = "";
@@ -151,9 +151,10 @@ class ContactRegistrationRunner {
   }
   function beginStage(request:ContactProbeRequest):Void {
     var stage = sequence.activeStage();
-    if (stage == null || startJoints == null) throw "Contact registration stage has no checked entry";
+    final start = startJoints;
+    if (stage == null || start == null) throw "Contact registration stage has no checked entry";
     var entry = stage.entryJoints;
-    var target:Array<Float> = entry == null ? startJoints.copy() : entry;
+    var target:Array<Float> = entry == null ? start.copy() : entry;
     var snapshot = probe.motion.robot.snapshot();
     var current = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
     if (target.length != current.length) throw "Contact registration entry has the wrong joint count";

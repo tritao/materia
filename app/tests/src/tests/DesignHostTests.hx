@@ -3,6 +3,11 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityState;
 import std.fs.Files;
 
 class DesignHostTests {
@@ -11,9 +16,9 @@ class DesignHostTests {
   public static function run():Void {
     final directory = "build/design-host-tests";
     Files.createDirectory(directory).unwrap();
-    RecipeSceneSmoke.run(directory + "/assembly.hxd");
-    final path = directory + "/building.hxd";
-    final source = Embed.text("../../../../aec/archkit/examples/house.hxd");
+    RecipeSceneSmoke.run(directory + "/assembly.hxon");
+    final path = directory + "/building.hxon";
+    final source = Embed.text("../../../../aec/archkit/examples/house.hxon");
     Files.writeText(path, source).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
@@ -21,7 +26,7 @@ class DesignHostTests {
     final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final session = editor.session;
-    final manifest = directory + "/materia.project.hxd";
+    final manifest = directory + "/materia.project.hxon";
     final generatorSource =
       'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }';
     Files.writeText(manifest, generatorSource).unwrap();
@@ -35,11 +40,12 @@ class DesignHostTests {
     editor.documentChanged();
     final frame = new LayoutFrame(1320, 900);
     editor.submit(frame);
+    codeReferences();
     final editing = session.architecture ?? throw new Exception("Missing building session");
     check(editor.workspace.isOpen("floor-plan"), "Missing plan panel");
-    editor.workspace.activate("hxd-source");
+    editor.workspace.activate("hxon-source");
     editor.submit(frame);
-    final index = new app.HxdCodeIndex("// café\n" + source);
+    final index = new app.HxonCodeIndex("// café\n" + source);
     final root = index.definition("1") ?? throw new Exception("Missing indexed building");
     check(root.header.start == 8, "Navigation lost Unicode offsets");
     final before = editing.accepted;
@@ -52,6 +58,7 @@ class DesignHostTests {
     session.save();
     final saved = Files.readText(path).unwrap();
     check(saved.contains("Hillside") && !session.isDirty(), "Building save failed");
+    codePanel(editor, editing, frame);
     editing.input("Building {");
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
@@ -73,5 +80,88 @@ class DesignHostTests {
     editor.closeTab(0);
     editor.documents.resolve("discard");
     check(editor.openTabs.length == 1 && editor.session != session, "Discard closed wrong tab");
+  }
+
+  /** The code index tells the ID a block has from a value that refers to one, wherever the value stands. */
+  static function codeReferences():Void {
+    final source = 'defaults wall { height = 3m }\n'
+      + 'wall "North" #north-wall { assembly = #ext-153 color = "#41484D" }\n'
+      + 'layer #ext-153 { }\n' + 'space { bounds = [#north-wall, #East_2] }';
+    final index = new app.HxonCodeIndex(source);
+    function token(text:String, from:Int = 0) return index.tokenAt(source.indexOf(text, from) + 1);
+    final own = token("#north-wall");
+    check(own != null && own.kind == Id && own.target == null && own.text == "#north-wall",
+      "A block's own ID is a reference");
+    final assembly = token("#ext-153");
+    check(assembly?.kind == Reference && assembly?.target == "ext-153", "A field's #id is no reference");
+    check(index.definition("ext-153")?.header?.text == "layer", "The reference has no definition");
+    final listed = token("#north-wall", source.indexOf("bounds"));
+    check(listed?.kind == Reference && listed?.target == "north-wall", "An #id in a list is no reference");
+    check(index.definition("north-wall")?.label == "North", "A readable ID has no definition");
+    final missing = token("#East_2");
+    check(missing?.target == "East_2" && index.definition("East_2") == null, "An unknown #id has no target");
+    check(token("#41484D")?.kind == StringValue, "A color is a reference");
+    check(index.tokenAt(0)?.kind == Declaration, "defaults is not a keyword");
+  }
+
+  /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
+  static function codePanel(editor:ReferenceEditorApp, editing:app.ArchitectureSession, frame:LayoutFrame):Void {
+    final accepted = editing.accepted;
+    function settle():haxeon.ui.core.RenderNode {
+      std.time.Clock.sleep(0.45);
+      editing.tick();
+      editor.submit(frame);
+      return editor.submit(frame);
+    }
+    function shows(label:String):Bool return UiQuery.find(editor.submit(frame), label) != null;
+
+    editing.input(accepted.replace("Hillside", "Lakeside"));
+    check(shows("Checking changes…"), "Unchecked text has no status");
+    editor.session.document.undo();
+    editor.session.document.redo();
+    _ = settle();
+    check(editing.draft != editing.accepted && editing.restoredDraft && editing.draftError == "",
+      "Valid restored text is an error");
+    check(shows("Restored, not applied") && !shows("Draft has errors"), "Restored text has the wrong status");
+    final source = UiQuery.require(editor.submit(frame), "HXON source", AccessibilityRole.TextField);
+    UiQuery.click(editor.ui, source);
+    editor.submit(frame);
+    _ = editor.ui.key(UiEventKind.KeyDown, UiKey.Enter, UiModifier.Control);
+    check(editing.accepted.contains("Lakeside") && editing.draft == editing.accepted, "Ctrl+Enter did not apply");
+    check(shows("In sync"), "Applied text is not in sync");
+    editor.session.document.undo();
+    if (editing.draft != editing.accepted) editing.input(editing.accepted);
+
+    final broken = "// é\n" + editing.accepted.replace("Building ", "Building = ");
+    editing.input(broken);
+    final root = settle();
+    check(!editing.restoredDraft && shows("Draft has errors"), "Wrong text has no error status");
+    final line = editing.code.problemLine(broken, editing.draftError) ?? throw new Exception("Error has no line");
+    check(line.anchor == 5, 'The error is on the wrong line: ${line.anchor}, ${editing.draftError}');
+    UiQuery.click(editor.ui, UiQuery.require(root, editing.message, AccessibilityRole.Button));
+    editor.submit(frame);
+    final field = UiQuery.require(editor.submit(frame), "HXON source", AccessibilityRole.TextField);
+    check(field.semantics?.states?.contains(AccessibilityState.Focused) == true, "The error did not lead to the text");
+    check(editing.code.showProblem, "The error's line is not selected");
+    UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), "Format", AccessibilityRole.Button));
+    check(editing.draft == broken && editing.draftError.contains("(byte "), "Format changed text it cannot read");
+    editing.input(editing.accepted);
+    check(editing.draft == editing.accepted && editing.draftError == "", "Revert left the error");
+
+    final untidy = "// é\n\n\n" + editing.accepted.replace("Building ", "Building    ");
+    editing.input(untidy);
+    UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), "Format", AccessibilityRole.Button));
+    final formatted = editing.draft;
+    check(formatted != untidy && formatted.startsWith("// é\n\nBuilding \""), "Format did not lay out the text");
+    _ = settle();
+    check(editing.draftError == "", 'Formatted text has an error: ${editing.draftError}');
+    editing.submit();
+    check(editing.accepted == formatted, "Formatted text did not apply");
+    UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), "Format", AccessibilityRole.Button));
+    check(editing.draft == formatted && editing.status != "", "Format is not stable");
+    editor.session.document.undo();
+    if (editing.draft != editing.accepted) editing.input(editing.accepted);
+    check(editing.accepted == accepted && editing.draft == accepted, "Undo kept the formatted text");
+    editor.session.save();
   }
 }

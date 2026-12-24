@@ -12,9 +12,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PanelBoss;
 import machinekit.component.PanelMountFacet;
-import machinekit.transmission.ValueBasis;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
 /**
  * A bought operator control for a panel. Unlike an assumed catalogue part its numbers may be a maker's drawing or a

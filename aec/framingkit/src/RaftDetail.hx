@@ -11,12 +11,19 @@ class RaftDetail {
     final pins = frame.anchors.filter(a -> a.run.wall.id == wallId && a.supportId == raft.id);
     if (pins.length == 0) throw new Exception("Choose a raft-anchored wall");
     final wall = pins[0].run.wall, track = SteelFraming.track(wall);
-    // Keep the cut away from a corner return and any raised door sills.
-    final pin = pins.find(a -> {
-      final along = wall.vertical ? a.y - wall.y : a.x - wall.x;
-      return along >= raft.spec.edgeWidth && along <= wall.length - raft.spec.edgeWidth
-        && !wall.openings.exists(o -> along >= o.along && along <= o.along + o.width);
-    }) ?? throw new Exception("No clear anchor away from corners and openings");
+    final scale = Math.min(0.78, Math.min(395 / (raft.top - raft.bottom), 236 / Math.max(1, raft.spec.projection)));
+    // Prefer a solid wall. A high window is also valid if its entire cut is above the clipped view.
+    final viewTop = raft.top + (450 - 130) / scale;
+    function station(a:BaseAnchor):Float return wall.vertical ? a.y - wall.y : a.x - wall.x;
+    final candidates = pins.filter(a -> station(a) >= raft.spec.edgeWidth
+      && station(a) <= wall.length - raft.spec.edgeWidth);
+    function clear(a:BaseAnchor, allowWindow:Bool):Bool {
+      final along = station(a);
+      return !wall.openings.exists(o -> along >= o.along && along <= o.along + o.width
+        && !(allowWindow && o.kind == "window" && a.run.storey.elevation + o.cutBase() > viewTop));
+    }
+    final pin = candidates.find(a -> clear(a, false)) ?? candidates.find(a -> clear(a, true))
+      ?? throw new Exception("No clear anchor away from corners and low openings");
     if (wall.neighbor != "" || wall.independent() || track.lipped())
       throw new Exception("Choose an exterior wall with a U track");
     final cut = new Orthographic(frame.building, Cut(wall.vertical, wall.vertical ? pin.y : pin.x));
@@ -25,7 +32,6 @@ class RaftDetail {
     final base = raft.top;
     final floors = cut.faces.filter(f -> f.id.startsWith(wall.owner + ":derived:finish-"));
     if (floors.length == 0) throw new Exception("No room floor at the anchor");
-    final scale = Math.min(0.78, Math.min(395 / (base - raft.bottom), 236 / Math.max(1, raft.spec.projection)));
     function x(u:Float):Float return 286 + (u - origin) * scale * sign;
     function y(z:Float):Float return 450 - (z - base) * scale;
     final svg = new StringBuilder();
@@ -38,7 +44,8 @@ class RaftDetail {
     }
     rect(0, 0, 1280, 940, "white");
     label(38, 54, "Ground floor   /   Wall to raft", 32);
-    label(38, 91, 'Wall $wallId    ·    Anchor ${pin.id}    ·    Section in mm', 17);
+    final context = clear(pin, false) ? "" : "    ·    Below window";
+    label(38, 91, 'Wall $wallId    ·    Anchor ${pin.id}    ·    Section in mm$context', 17);
     svg.append('<clipPath id="cut"><rect x="36" y="130" width="777" height="730"/></clipPath><g clip-path="url(#cut)">');
     rect(36, 130, 777, 730, "#f4f7f7");
     function draw(f:SectionFace, color:String):Void {
@@ -60,6 +67,10 @@ class RaftDetail {
         case "exterior": f.layerIndex % 2 == 0 ? "#a5bbb9" : "#dfebe8";
         default: "#ffe6b6";
       });
+      if (f.id.startsWith(raft.spec.level + ":derived:plinth-")) draw(f, switch f.layer?.material {
+        case "XPS": "#c9dce8";
+        default: "#5d6467";
+      });
       if (f.id.startsWith(wall.owner + ":derived:skirting-")) draw(f, "#c68b56");
       if (f.id.startsWith(wall.owner + ":derived:finish-")) draw(f, colors[f.layerIndex % colors.length]);
     }
@@ -70,6 +81,18 @@ class RaftDetail {
     rect(axis - BaseAnchor.bit * scale / 2, 450, BaseAnchor.bit * scale, BaseAnchor.drillDepth * scale, "white");
     rect(axis - pin.diameter() * scale / 2, 450 - t, pin.diameter() * scale, (pin.lower + pin.upper) * scale, steel);
     svg.append('</g>');
+    final edge = frame.building.raftEdge;
+    if (raft.spec.exposure > 0) {
+      var reach = raft.spec.projection * 1.0;
+      final counted:Map<String, Bool> = [];
+      for (p in edge) for (c in p.layers()) if (!counted.exists(c.layer.id)) {
+        counted.set(c.layer.id, true);
+        reach += p.depth;
+      }
+      final level = 450 + raft.spec.exposure * scale, end = 286 - reach * scale;
+      svg.append('<path d="M36 $level H$end" stroke="#6b4f2c" stroke-width="3"/>');
+      label(46, level - 10, 'Ground   −${raft.spec.exposure}', 15);
+    }
     final finish = frame.building.floorFinishes.get(wall.owner) ?? throw new Exception("Missing floor");
     label(57, 171, "OUTSIDE", 15);
     label(606, 171, "ROOM", 15);
@@ -106,8 +129,19 @@ class RaftDetail {
     label(846, row + 269, "Raft profile", 23);
     label(846, row + 309, 'Slab ${raft.spec.thickness}    ·    Projection ${raft.spec.projection}');
     label(846, row + 345, 'Edge width ${raft.spec.edgeWidth}    ·    Drop ${raft.spec.edgeDrop}');
+    if (edge.length > 0) {
+      final names:Array<String> = [];
+      for (p in edge) {
+        final name = '${p.layers()[0].layer.material} ${p.depth}';
+        if (!names.contains(name)) names.push(name);
+      }
+      label(846, row + 415, "Raft edge   /   outwards", 23);
+      label(846, row + 451, names.join("    ·    "), 15);
+    }
     label(38, 905,
-      "Review only    /    Anchor shown schematically. Confirm perimeter insulation, damp proofing and fixings.", 17);
+      "Review only    /    Anchor shown schematically. "
+      + (edge.length == 0 ? "Confirm perimeter insulation, damp proofing and fixings."
+      : "Confirm laps under the track, products and anchor edge distance."), 17);
     svg.append('</svg>');
     return svg.toString();
   }

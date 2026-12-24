@@ -22,9 +22,8 @@ class SheetPdf {
     final script = dir.path.join("print_sheets.py");
     final output = dir.path.join("sheets.pdf");
     final args = ["run", "--no-project", "--script", script.toString(), output.toString()];
-    switch Files.writeText(script, Embed.text("../tools/print_sheets.py")) {
-      case Err(e): return Err('Cannot prepare PDF renderer: $e');
-      case Ok():
+    if (Files.writeText(script, Embed.text("../tools/print_sheets.py")) is Err(e)) {
+      return Err('Cannot prepare PDF renderer: $e');
     }
     for (i in 0...pages.length) {
       final page = pages[i];
@@ -33,9 +32,8 @@ class SheetPdf {
         case Err(reason): return Err('Sheet #${page.id}: $reason');
       }
       final path = dir.path.join('page-$i.svg');
-      switch Files.writeText(path, svg) {
-        case Err(e): return Err('Cannot prepare sheet: $e');
-        case Ok():
+      if (Files.writeText(path, svg) is Err(e)) {
+        return Err('Cannot prepare sheet: $e');
       }
       args.push(path.toString());
     }

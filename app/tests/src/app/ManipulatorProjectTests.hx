@@ -150,7 +150,7 @@ class ManipulatorProjectTests {
    */
   public static function checkCobotArms(root:String, ?sizes:Array<Int>):Void {
     for (size in sizes == null ? [500, 850, 900, 1300] : sizes) {
-      var filename = size == 850 ? "materia.project.hxd" : 'materia.reach$size.project.hxd';
+      var filename = size == 850 ? "materia.project.hxon" : 'materia.reach$size.project.hxon';
       var manifest =
         std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
@@ -229,7 +229,7 @@ class ManipulatorProjectTests {
   public static function checkGantryPicker(root:String,
       yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
     var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/gantry-picker/" + (yaw
-      ? "materia.yaw.project.hxd" : "materia.project.hxd")).unwrap().toString();
+      ? "materia.yaw.project.hxon" : "materia.project.hxon")).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     if (startup == "far") {
@@ -520,9 +520,9 @@ class ManipulatorProjectTests {
 
   public static function checkCartesianAnalyticExamples(root:String):Void {
     for (fixture in [
-      {example: "gantry-picker", file: "materia.project.hxd"},
-      {example: "gantry-picker", file: "materia.yaw.project.hxd"},
-      {example: "gantry-welder", file: "materia.project.hxd"}
+      {example: "gantry-picker", file: "materia.project.hxon"},
+      {example: "gantry-picker", file: "materia.yaw.project.hxon"},
+      {example: "gantry-welder", file: "materia.project.hxon"}
     ]) {
       var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + fixture.example + "/"
         + fixture.file).unwrap().toString();
@@ -575,7 +575,7 @@ class ManipulatorProjectTests {
   /** PP1: analytic round trips on the authored MachineKit arm, including its mounted tool. */
   public static function checkCobotAnalytic(root:String):Void {
     for (size in [500, 850, 900, 1300]) {
-      var filename = size == 850 ? "materia.project.hxd" : 'materia.reach$size.project.hxd';
+      var filename = size == 850 ? "materia.project.hxon" : 'materia.reach$size.project.hxon';
       var manifest =
         std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
@@ -639,7 +639,7 @@ class ManipulatorProjectTests {
   public static function checkRobotArmAnalytic(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var arm = analyticTool(generated);
     var numeric = new motionkit.robot.ManipulatorKinematics(arm);
@@ -684,7 +684,7 @@ class ManipulatorProjectTests {
   public static function checkJointSceneClearance(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -732,7 +732,7 @@ class ManipulatorProjectTests {
   public static function checkHeldJointSceneClearance(root:String, nested:Bool = false):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var initial = new AssemblyState(definition, generated.assemblyState);
@@ -868,7 +868,7 @@ class ManipulatorProjectTests {
   public static function checkRobotArm(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -1004,13 +1004,17 @@ class ManipulatorProjectTests {
   public static function checkTrackArm(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/track-arm/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/track-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    try {
+    {
+      defer {
+        simulation.clear();
+        session.dispose();
+      }
       check(simulation.rebuild(session.sensors, session.scene, session), "track arm builds: " + simulation.error);
       var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";
@@ -1040,13 +1044,7 @@ class ManipulatorProjectTests {
       var runner = make();
       check(Math.abs(runner.home[0] - 3.0) < 0.001, "handling retains its current external station");
       checkTrackArmPath(simulation, mission, runner.motion);
-    } catch (error:Exception) {
-      simulation.clear();
-      session.dispose();
-      throw error;
     }
-    simulation.clear();
-    session.dispose();
     checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm");
   }
 

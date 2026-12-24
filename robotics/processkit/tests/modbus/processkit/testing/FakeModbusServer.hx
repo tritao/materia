@@ -19,12 +19,12 @@ class FakeModbusServer {
   final transport:TransportHandle;
   final stream = new ModbusFrameStream();
   final registers:Array<Int> = [];
-  public var requests(default, null) = 0;
-  public var received(default, null) = 0;
+  public private(set) var requests = 0;
+  public private(set) var received = 0;
   public var modelEnabled = false;
   public var supplyFault = false;
-  public var arc(default, null) = false;
-  public var wire(default, null) = 0.0;
+  public private(set) var arc = false;
+  public private(set) var wire = 0.0;
   var expires = -1.0;
   var disconnected = false;
   public function new(map:ModbusWelderMap, transport:TransportHandle) {

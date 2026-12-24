@@ -47,9 +47,9 @@ class ThreadSurface {
 
   function new() {}
 
-  public var vertexCount(get, never):Int;
-
-  function get_vertexCount():Int return (positions.length / 3).toInt();
+  public var vertexCount:Int {
+    get return (positions.length / 3).toInt();
+  }
 
   /** A stable texture phase per face name, so neighbouring threads do not line up. */
   public static function phase(name:String):Float {

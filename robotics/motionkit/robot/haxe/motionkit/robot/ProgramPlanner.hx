@@ -33,15 +33,17 @@ private enum PlannedStep {
 **/
 class ProgramPlanner implements std.Disposable {
   /** Planners whose worker has not yet stopped, under `registry`. */
+  @:processWide("the planners shutdown must stop before the process exits, under registry")
   static final live:Array<ProgramPlanner> = [];
+  @:processWide("guards live")
   static final registry = new Mutex();
 
   /** What is planned so far; frame thread only. */
   public final blocks:ProgramBlocks = new ProgramBlocks();
   /** Why planning stopped, if it failed. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   /** The next unused plan id: one past the last plan delivered. */
-  public var nextPlanId(default, null):Int64;
+  public private(set) var nextPlanId:Int64;
   final lookaheadSeconds:Float;
   final condition = new Condition();
   // Shared with the worker, under `condition`.
@@ -285,8 +287,7 @@ class ProgramPlanner implements std.Disposable {
   /** Both schedulers advance the same compilation and account for the same planning work. */
   function advanceCompilation(compilation:ProgramPlanningWork):Bool {
     var compiler = compilation.workerCompiler();
-    var numeric:Null<ManipulatorKinematics> = (compiler.solver is ManipulatorKinematics)
-      ? cast(compiler.solver, ManipulatorKinematics) : null;
+    var numeric = compiler.solver as? ManipulatorKinematics;
     var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
     var began = std.time.Clock.unixTime();
     var more = compilation.step();
@@ -333,20 +334,17 @@ class ProgramPlanner implements std.Disposable {
       disposeSteps([step]);
       return;
     }
-    switch step {
-      case Planned(plan, _, _, _, _):
-        plannedSeconds.push(plan.durationSeconds);
-      case _:
+    if (step is Planned(plan, _, _, _, _)) {
+      plannedSeconds.push(plan.durationSeconds);
     }
     outbox.push(step);
     condition.broadcast();
     condition.release();
   }
 
-  static function disposeSteps(steps:Array<PlannedStep>):Void for (step in steps) switch step {
-    case Planned(plan, _, _, _, _):
-      plan.dispose();
-    case _:
+  static function disposeSteps(steps:Array<PlannedStep>):Void for (step in steps) if (step is Planned(plan, _, _, _, _))
+    {
+    plan.dispose();
   }
 }
 

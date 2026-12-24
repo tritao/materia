@@ -30,7 +30,11 @@ import haxeon.ui.widgets.text.Text;
 
 /** Start page dock panel: new document shortcuts, recent files, and bundled examples. */
 @:access(app.Main.ReferenceEditorApp) class StartPanel {
+  /** The width of a card with a picture: an example or a recent file. */
   static inline var CARD_WIDTH:Float = 250.0;
+
+  /** The width of a card that starts something new: four fit side by side in the pane of a 1600 px window. */
+  static inline var ACTION_CARD_WIDTH:Float = 210.0;
 
   /** Opening is allowed only while nothing loads and the document is not blocked. */
   public static function build(app:ReferenceEditorApp, context:BuildContext, width:Float = 1000.0):View {
@@ -46,14 +50,17 @@ import haxeon.ui.widgets.text.Text;
     rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
     final shortcuts = [
       commandCard("empty", "editor.new", "Empty scene", IconName.NewFile, ["Start with a blank scene"], app),
+      commandCard("part", "editor.new-part", "New part", IconName.Cube, ["Sketch and pad a solid"],
+        app),
       commandCard("open", "editor.open", "Open file...", IconName.FolderOpen, ["Open a saved scene or project"], app)
     ];
     #if !wasm
     shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
-      ["Start from an existing HXD design"], null, interactive && app.files != null && !app.simulation.isActive(),
+      ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
       app.requestNewProject)));
     #end
     rows.push(new Keyed("new", cardRow(shortcuts)));
+    rows.push(new Keyed("buildings", buildingRow(app, interactive)));
 
     #if !wasm
     final canCreate = interactive && app.files != null && !app.simulation.isActive();
@@ -68,32 +75,11 @@ import haxeon.ui.widgets.text.Text;
     ])));
     #end
 
-    #if archkit_editor
-    rows.push(new Keyed("building-heading", app.sectionHeading("NEW BUILDING")));
-    final templates:Array<Keyed> = [];
-    for (name in ["Empty", "House", "Apartment"]) {
-      final template = name;
-      templates.push(new Keyed(template, card(app, template, IconName.NewFile,
-        ["New HXD building"], null, interactive, () -> app.documents.requestRun(() -> {
-          app.session.newBuilding(template);
-          app.workspace.close("start");
-        }))));
-    }
-    rows.push(new Keyed("buildings", cardRow(templates)));
-    #end
-
     rows.push(new Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
     var recentCards:Array<Keyed> = [];
     var recent = recentFiles(app);
     for (path in recent) {
-      var target = path;
-      recentCards.push(new Keyed("recent:" + path,
-        card(app, std.fs.Path.of(path).name(), IconName.NewFile, [shorten(({var _p = std.fs.Path.of(path).parent();
-      _p == null ? "" : _p.toString();
-      }),
-        34)], null, interactive, () -> {
-        app.requestOpenPath(target);
-      })));
+      recentCards.push(new Keyed("recent:" + path, recentCard(app, path, interactive)));
     }
     rows.push(new Keyed("recent",
       recentCards.length == 0 ? new Text("Files you open or save appear here.",
@@ -101,9 +87,16 @@ import haxeon.ui.widgets.text.Text;
       tokens.textSecondary,
       TextStyleOverride.text(Length.px(12.0))) : cardRow(recentCards)));
 
-    rows.push(new Keyed("examples-heading", app.sectionHeading("EXAMPLES")));
     var browser = app.startExamples;
     var available = ExampleCatalog.available();
+    var families = browser.filtered(available);
+    var count = 0;
+    for (family in families) count += family.examples.length;
+    rows.push(new Keyed("examples-heading", inlineRow([
+      new Keyed("heading", app.sectionHeading("EXAMPLES")),
+      new Keyed("count", new Text(count + (count == 1 ? " example" : " examples"), null, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0))))
+    ])));
     rows.push(new Keyed("search", new SearchField(browser.query, value -> {
       browser.search(value);
       app.invalidateView();
@@ -119,14 +112,6 @@ import haxeon.ui.widgets.text.Text;
       filters.push(new Keyed(category, button));
     }
     rows.push(new Keyed("categories", cardRow(filters)));
-    var families = browser.filtered(available);
-    var count = 0;
-    for (family in families) count += family.examples.length;
-    rows.push(new Keyed("count",
-      new Text(count + (count == 1 ? " example" : " examples"),
-      null,
-      tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
     var columns = Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))).toInt();
@@ -184,6 +169,29 @@ import haxeon.ui.widgets.text.Text;
     return new ScrollView(content, scrollStyle);
   }
 
+  /** Untitled buildings, on one line to keep the first examples in view. Saving one asks where to put it. */
+  static function buildingRow(app:ReferenceEditorApp, enabled:Bool):View {
+    final items = [new Keyed("heading", app.sectionHeading("NEW BUILDING"))];
+    for (name in ["Empty", "House", "Apartment"]) {
+      final template = name;
+      items.push(new Keyed(template, new Button(template, null, () -> app.requestRunInTab(() -> {
+        app.session.newBuilding(template);
+        app.workspace.close("start");
+      }), enabled, ButtonVariant.Secondary, null, null, IconName.Building)));
+    }
+    return inlineRow(items);
+  }
+
+  /** A section heading with its content beside it. */
+  static function inlineRow(items:Array<Keyed>):View {
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 10.0
+    };
+    return new Row(items, style);
+  }
+
   /** The first few recent files that still exist. */
   static function recentFiles(app:ReferenceEditorApp):Array<String> {
     var result:Array<String> = [];
@@ -211,10 +219,6 @@ import haxeon.ui.widgets.text.Text;
       enabled:Bool):View {
     var tokens = app.appearance.theme.tokens;
     var title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
-    var detailsStyle = new LayoutStyle();
-    detailsStyle.childGap = 4.0;
-    detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    detailsStyle.width = LayoutAxis.grow();
     var details = [new Keyed("title",
       new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     details = details.concat(description(app, entry.description, exampleBadge(entry)));
@@ -224,28 +228,66 @@ import haxeon.ui.widgets.text.Text;
       case Script(_) | WorkerRackToTable | WorkerGallery:
         "Open example";
     };
-    var actionStyle = new LayoutStyle();
-    actionStyle.childAlignY = LayoutAlignmentY.Center;
-    actionStyle.childGap = 4.0;
+    var actionStyle = new LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 4.0};
     details.push(new Keyed("open-label",
       new Row([
         new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(Length.px(12.0)))),
         new Keyed("icon", new Icon(IconName.ArrowRight, Length.px(12.0), tokens.accent))
       ],
       actionStyle)));
-    var labelStyle = new LayoutStyle();
-    labelStyle.width = LayoutAxis.grow();
-    labelStyle.height = LayoutAxis.fit();
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fit();
-    style.padding = new Insets(0, 0, 0, 0);
-    var button = new Button(title, style, () -> app.requestExample(entry), enabled, ButtonVariant.Secondary, null,
+    return pictureCard(title,
+      StartExamplePreview.build(family, entry, tokens.accent, tokens.border, width, app.thumbnails),
+      details,
+      width,
+      enabled,
+      () -> app.requestExample(entry),
+      "Open " + entry.title);
+  }
+
+  /** A recent file: with its picture when saving it left one, otherwise a plain card. */
+  static function recentCard(app:ReferenceEditorApp, path:String, enabled:Bool):View {
+    var name = std.fs.Path.of(path).name(), parent = std.fs.Path.of(path).parent();
+    var lines = [shorten(parent == null ? "" : parent.toString(), 34)];
+    var open = () -> app.requestOpenPath(path);
+    var image = app.thumbnails.load(path);
+    if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open, CARD_WIDTH);
+    var tokens = app.appearance.theme.tokens, title = shorten(name, 28);
+    var details = [new Keyed("title",
+      new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
+    return pictureCard(title,
+      StartExamplePreview.framed(image, tokens.border, CARD_WIDTH),
+      details.concat(description(app, lines, null)),
+      CARD_WIDTH,
+      enabled,
+      open,
+      "Open " + name);
+  }
+
+  /** One button with `preview` above its padded `details`; `accessibleName` says what it opens. */
+  static function pictureCard(title:String,
+      preview:View,
+      details:Array<Keyed>,
+      width:Float,
+      enabled:Bool,
+      onClick:Void->Void,
+      accessibleName:String):View {
+    var detailsStyle = new LayoutStyle {
+      childGap = 4.0,
+      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      width = LayoutAxis.grow()
+    };
+    var labelStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    var style = new LayoutStyle {
+      width = LayoutAxis.fixed(width),
+      height = LayoutAxis.fit(),
+      padding = new Insets(0, 0, 0, 0)
+    };
+    var button = new Button(title, style, onClick, enabled, ButtonVariant.Secondary, null,
       null, null, null, null, null, new Column([
-        new Keyed("preview", StartExamplePreview.build(family, tokens.accent, Math.max(1.0, width - 24.0))),
+        new Keyed("preview", preview),
         new Keyed("details", new Column(details, detailsStyle))
       ],
-      labelStyle), null, null, "Open " + entry.title);
+      labelStyle), null, null, accessibleName);
     return button;
   }
 
@@ -254,16 +296,12 @@ import haxeon.ui.widgets.text.Text;
     var rows:Array<Keyed> = [];
     var index = 0;
     while (index < cards.length) {
-      var rowStyle = new LayoutStyle();
-      rowStyle.width = LayoutAxis.grow();
-      rowStyle.childGap = 10.0;
+      var rowStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 10.0};
       rows.push(new Keyed("row:" + index,
         new Row(cards.slice(index, index + columns), rowStyle)));
       index += columns;
     }
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 10.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 10.0};
     return new Column(rows, style);
   }
 
@@ -273,11 +311,12 @@ import haxeon.ui.widgets.text.Text;
     var status = app.projectLoadingStatus();
     var text = status
       == null ? "Opening " + entry.title : status.title + " · " + status.phase + " · " + status.elapsedSeconds + " s";
-    var rowStyle = new LayoutStyle();
-    rowStyle.width = LayoutAxis.grow();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 10.0;
+    var rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 10.0
+    };
     var items:Array<Keyed> = [
       new Keyed("spinner", new Spinner("Opening " + entry.title)),
       new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
@@ -291,33 +330,37 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fit();
-    style.direction = LayoutDirection.TopToBottom;
-    style.childGap = 12.0;
-    style.padding = new Insets(24.0, 20.0, 24.0, 20.0);
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(),
+      direction = LayoutDirection.TopToBottom
+    };
+    // Tight enough for the first examples to show without scrolling in a 1600 x 1000 window.
+    style.childGap = 8.0;
+    style.padding = new Insets(24.0, 12.0, 24.0, 20.0);
     style.background = app.appearance.theme.tokens.surface;
     return style;
   }
 
   static function cardRow(cards:Array<Keyed>):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.wrapMode = LayoutWrapMode.Wrap;
-    style.childGap = 10.0;
-    style.rowGap = 10.0;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 10.0,
+      rowGap = 10.0
+    };
     return new Row(cards, style);
   }
 
-  static function cardStyle(app:ReferenceEditorApp):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(CARD_WIDTH);
-    style.direction = LayoutDirection.TopToBottom;
-    style.childGap = 4.0;
-    style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    style.background = app.appearance.theme.tokens.surfaceRaised;
+  static function cardStyle(app:ReferenceEditorApp, width:Float):LayoutStyle {
+    var style = new LayoutStyle {
+      width = LayoutAxis.fixed(width),
+      direction = LayoutDirection.TopToBottom,
+      childGap = 4.0,
+      padding = new Insets(10.0, 8.0, 10.0, 8.0),
+      background = app.appearance.theme.tokens.surfaceRaised
+    };
     return style;
   }
 
@@ -337,10 +380,11 @@ import haxeon.ui.widgets.text.Text;
       lines:Array<String>,
       tag:Null<String>,
       enabled:Bool,
-      onClick:Void->Void):View {
+      onClick:Void->Void,
+      width:Float = ACTION_CARD_WIDTH):View {
     var button = new Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, tag));
-    return new Column(rows, cardStyle(app));
+    return new Column(rows, cardStyle(app, width));
   }
 
   static function commandCard(key:String,
@@ -352,7 +396,7 @@ import haxeon.ui.widgets.text.Text;
     var button = new CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title,
       leadingIcon: icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, null));
-    return new Keyed(key, new Column(rows, cardStyle(app)));
+    return new Keyed(key, new Column(rows, cardStyle(app, ACTION_CARD_WIDTH)));
   }
 
   static function exampleIcon(entry:ExampleEntry):IconName return switch (entry.kind) {

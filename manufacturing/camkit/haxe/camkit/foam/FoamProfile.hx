@@ -7,9 +7,9 @@ import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 
-typedef SampledFoamProfile = {
-  final contour:CamContour;
-  final knots:Array<Int>;
+struct SampledFoamProfile {
+  public final contour:CamContour;
+  public final knots:Array<Int>;
 }
 
 /** Closed section in local XY, at station Z. Exact lines/arcs, SI units.
@@ -96,12 +96,10 @@ class FoamProfile {
     ];
     // A full circle's seam carries no feature. Use the same radial origin at
     // both stations instead of inheriting arbitrary B-rep seam parameters.
-    if (segments.length == 1) switch segments[0] {
-      case Arc(center, radius, _, sweep):
-        if (Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-10) {
-          segments[0] = Arc(center, radius, 0, sweep > 0 ? 2 * Math.PI : -2 * Math.PI);
-        }
-      case _:
+    if (segments.length == 1) if (segments[0] is Arc(center, radius, _, sweep)) {
+      if (Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-10) {
+        segments[0] = Arc(center, radius, 0, sweep > 0 ? 2 * Math.PI : -2 * Math.PI);
+      }
     }
     return new FoamProfile(segments);
   }
@@ -154,6 +152,6 @@ class FoamProfile {
       var size = GeometryTools.length(geometry);
       for (i in 0...count) points.push(GeometryTools.pointAt(geometry, size * i / count));
     }
-    return {contour: new CamContour(points), knots: knots};
+    return new SampledFoamProfile(contour: new CamContour(points), knots:);
   }
 }

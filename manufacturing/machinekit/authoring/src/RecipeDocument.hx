@@ -250,7 +250,7 @@ class RecipeDocument {
     final block = document.byId(mate.id);
     if (block == null || !coaxial.contains(mate)) return Err("Stale concentric mate");
     if (!Insertion.options(key).contains(value)) return Err("Invalid insertion choice for " + key);
-    if (!editableInsertion(mate, key)) return Err('Edit the $key expression in HXD.');
+    if (!editableInsertion(mate, key)) return Err('Edit the $key expression in HXON.');
     if (mate.insertion.value(key) == value) return Ok(this);
     return switch document.setField(block, key, Json.print(Text(value))) {
       case Ok(doc): validate(binding, doc);
@@ -276,7 +276,7 @@ class RecipeDocument {
 
   function editCoaxial(mate:CoaxialMate, key:String, value:Null<Float>):Result<RecipeDocument, String> {
     if (!coaxial.contains(mate)) return Err("Stale concentric mate");
-    if (!literalCoaxial(mate, key)) return Err('Edit the $key expression in HXD.');
+    if (!literalCoaxial(mate, key)) return Err('Edit the $key expression in HXON.');
     if (value != null && !Math.isFinite(value)) return Err('Enter a finite $key.');
     if (value == (key == "offset" ? mate.offset : mate.twist)) return Ok(this);
     var next = document;
@@ -369,7 +369,7 @@ class RecipeDocument {
   public function editableJointPosition(joint:PrismaticJoint):Bool
     return joints.contains(joint) && literalQuantity(joint.id, "position");
 
-  /** A missing or literal field. Expressions are edited in HXD. */
+  /** A missing or literal field. Expressions are edited in HXON. */
   function literalQuantity(id:String, key:String):Bool {
     final field = document.byId(id)?.field(key);
     if (field == null) return true;
@@ -382,7 +382,7 @@ class RecipeDocument {
   public function setJointPosition(joint:PrismaticJoint, mm:Float):Result<RecipeDocument, String> {
     final block = document.byId(joint.id);
     if (block == null || !joints.contains(joint)) return Err("Stale prismatic joint");
-    if (!editableJointPosition(joint)) return Err("Edit the position expression in HXD.");
+    if (!editableJointPosition(joint)) return Err("Edit the position expression in HXON.");
     if (!Math.isFinite(mm)) return Err("Enter a finite position.");
     if (mm == joint.position) return Ok(this);
     return switch document.setField(block, "position", mm + "mm") {
@@ -414,7 +414,7 @@ class RecipeDocument {
   public function setJointAngle(joint:RevoluteJoint, degrees:Float):Result<RecipeDocument, String> {
     final block = document.byId(joint.id);
     if (block == null || !turns.contains(joint)) return Err("Stale revolute joint");
-    if (!editableJointAngle(joint)) return Err("Edit the angle expression in HXD.");
+    if (!editableJointAngle(joint)) return Err("Edit the angle expression in HXON.");
     if (!Math.isFinite(degrees)) return Err("Enter a finite angle.");
     if (degrees == joint.angle) return Ok(this);
     return switch document.setField(block, "angle", degrees + "deg") {
@@ -447,7 +447,7 @@ class RecipeDocument {
       case SetSide(_): "side";
       case SetAxis(_, _): "axis";
     };
-    if (!editableMateField(mate, key)) return Err('Mate #${mate.id} uses an expression for $key. Edit it in HXD.');
+    if (!editableMateField(mate, key)) return Err('Mate #${mate.id} uses an expression for $key. Edit it in HXON.');
     final text = switch change {
       case SetGap(value):
         if (!Math.isFinite(value) || value < 0) return Err("Enter a nonnegative gap in millimetres.");
@@ -766,7 +766,7 @@ class RecipeDocument {
     return prepared ?? RecipeAssembly.build(this, model);
   }
 
-  /** Caller owns the export. No changes to it flow back into the HXD source. */
+  /** Caller owns the export. No changes to it flow back into the HXON source. */
   public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document, String>
     return switch export(false, issues) {
       case Ok(result): Ok(result.cad);
@@ -810,7 +810,10 @@ class RecipeDocument {
     final definitions = new Map<String, cadkit.parametric.Definition>();
     for (block in document.roots[0].children) if (binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
-      final resolved = values(id).unwrap();
+      final resolved = switch values(id) {
+        case Ok(found): found;
+        case Err(error): throw new Exception('Values of #$id: $error');
+      };
       final key = type.key(resolved);
       var definition = definitions.get(key);
       if (definition == null) {

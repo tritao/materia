@@ -1,0 +1,73 @@
+version = 1
+entry = "MachineKitCoreTests"
+sources = [
+  "core/src/MachineKitCoreTests.hx",
+  "src/AssemblyIntegrityTests.hx",
+  "src/BeltPoseTests.hx",
+  "src/BoardEnvelopeTests.hx",
+  "src/BomDocumentTests.hx",
+  "src/ComponentRecipeFixtures.hx",
+  "src/ComponentRegistryTests.hx",
+  "src/DesignInterfaceTests.hx",
+  "src/ErobActuatorTests.hx",
+  "src/GantryChecks.hx",
+  "src/HmiPartsTests.hx",
+  "src/JointFastenerTests.hx",
+  "src/LeadshineServoTests.hx",
+  "src/LinearTrackCheck.hx",
+  "src/ManufacturingRouteTests.hx",
+  "src/MemoTests.hx",
+  "src/NutBlockTests.hx",
+  "src/OperatorProfileTests.hx",
+  "src/PanelLayoutTests.hx",
+  "src/PartNumberKeyTests.hx",
+  "src/PendantAttachTests.hx",
+  "src/PendantCompilerTests.hx",
+  "src/PendantDocumentTests.hx",
+  "src/PendantJogDriverTests.hx",
+  "src/PendantRecipeTests.hx",
+  "src/PendantTests.hx",
+  "src/PowerSupplyTests.hx",
+  "src/ProcurementTests.hx",
+  "src/RecipeContractTests.hx",
+  "src/RepositoryRootTests.hx",
+  "src/SceneGroupTests.hx",
+  "src/SealedScaleStepTests.hx",
+  "src/SealedScaleTests.hx",
+  "src/SheetRouterPartsTests.hx",
+  "src/SupplierCadAvailability.hx",
+  "src/SupplierEnvelopeTests.hx",
+  "src/TestSlab.hx",
+  "src/WayCoverTests.hx",
+]
+sourceRoots = ["core/src", "src", "belt-mesh", "casting/src", "enclosure/src", "extrusion/src", "feet/src", "linear-module/src", "mounting/src", "power/src", "tooling/src", "welding-recipe/src"]
+outputDir = "core/build"
+
+[package]
+name = "machinekit-core-tests"
+
+[dependencies]
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+casting-shop = { workspace = true }
+cnckit = { workspace = true }
+flexspline-hobber = { workspace = true }
+machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
+machinekit-box-mold-example = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-corexy-plotter-example = { workspace = true }
+machinekit-enclosure-kit-example = { workspace = true }
+machinekit-extrusion-frame-example = { workspace = true }
+machinekit-linear-stage-example = { workspace = true }
+machinekit-mobile-base-example = { workspace = true }
+machinekit-process = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-testing = { workspace = true }
+machinekit-xyz-stage-example = { workspace = true }
+manufacturingkit = { workspace = true }
+manufacturingkit-testing = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+toolpathkit = { workspace = true }

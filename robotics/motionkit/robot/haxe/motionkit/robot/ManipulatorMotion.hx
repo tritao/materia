@@ -9,6 +9,7 @@ import motionkit.trajectory.ExecutionPlan;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /**
   Runs manipulator programs and evaluates host-side barriers. A program is
@@ -20,13 +21,17 @@ import std.Int64;
 class ManipulatorMotion {
   public final robot:Robot;
   public final compiler:ProgramCompiler;
-  public var completed(get, never):Bool;
-  public var failure(default, null):Null<String> = null;
+  public var completed:Bool {
+    get return programCompleted;
+  }
+  public private(set) var failure:Null<String> = null;
   /** A missing continuous successor requested a certified on-path hold.
    * Resume explicitly after planning resources are available again.
    */
-  public var planningStarved(default, null):Bool = false;
-  public var running(get, never):Bool;
+  public private(set) var planningStarved:Bool = false;
+  public var running:Bool {
+    get return starting || session.isActive();
+  }
   public final session:MotionSession = new MotionSession();
   /** What the plan checks found in the plans this motion has started, if its compiler runs one. */
   public final checks:PlanCheckSummary = new PlanCheckSummary();
@@ -81,13 +86,13 @@ class ManipulatorMotion {
   var events:Array<FiredProcessEvent> = [];
   var lastCommandedQ:Null<Array<Float>> = null;
   /** Speed of every path, as a fraction of its programmed speed. */
-  public var speedOverride(default, null):Float = 1.0;
+  public private(set) var speedOverride:Float = 1.0;
 
   public function new(robot:Robot,
       compiler:ProgramCompiler,
       input:String->Null<EventValue>,
       eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
-      ?jointIndices:Array<Int>,
+      ?jointIndices:ReadonlyArray<Int>,
       ?completionPositionTolerance:Array<Float>,
       ?springFrequencies:Array<Float>,
       ?pathClock:PublishedPathClockSettings) {
@@ -129,8 +134,6 @@ class ManipulatorMotion {
   var waitForPlanning:Bool = true;
   /** Operator intent retained until asynchronous planning can start the session. */
   var startupHeld:Bool = false;
-  function get_running():Bool return starting || session.isActive();
-  function get_completed():Bool return programCompleted;
   public function sessionState():SessionState return session.state;
 
   /**
@@ -452,13 +455,12 @@ class ManipulatorMotion {
           candidate.dispose();
           throw "Held restart lost its progress metadata";
         }
-        var progress = cast(context, PathExecutionContext);
         var duration = candidate.durationSeconds;
         var steps = Math.max(1, Math.ceil(duration / 0.001)).toInt();
         var times = [for (i in 0...steps + 1) duration * i / steps];
-        var distances = [for (time in times) progress.distanceOffset
-          + progress.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(time))];
-        progress.dispose();
+        var distances = [for (time in times) context.distanceOffset
+          + context.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(time))];
+        context.dispose();
         work = {
           plan: candidate,
           count: sources.length,
@@ -541,17 +543,16 @@ class ManipulatorMotion {
       std.time.Clock.sleep(0.005);
     }
   }
-  public function firedEvents():Array<FiredProcessEvent> {
+  public function firedEvents():ReadonlyArray<FiredProcessEvent> {
     collectEvents();
-    return events.copy();
+    return events;
   }
   function sourceProgress(source:ExecutionPlan, elapsed:Float):Null<ManipulatorProgress> {
-    var owned = source.retainContext();
-    if (owned == null || !(owned is PathExecutionContext)) {
+    final owned = source.retainContext(), context = owned as? PathExecutionContext;
+    if (context == null) {
       if (owned != null) owned.dispose();
       return null;
     }
-    var context = cast(owned, PathExecutionContext);
     defer context.dispose();
     var distance = context.distanceOffset
       + context.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(Math.min(source.durationSeconds,

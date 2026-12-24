@@ -108,7 +108,9 @@ enum {
     NKSIM_INTEGRATOR_DEFAULT = 0,
     NKSIM_INTEGRATOR_EULER = 1,       /**< Semi-implicit Euler. */
     NKSIM_INTEGRATOR_IMPLICIT_FAST = 2, /**< Implicit in velocity-dependent forces. */
-    NKSIM_INTEGRATOR_RK4 = 3
+    NKSIM_INTEGRATOR_RK4 = 3,
+    /** Implicit in springs, drives and constraint rows, so a stiff drive on a light rotor does not limit the step. */
+    NKSIM_INTEGRATOR_DISCRETE = 4
 };
 
 /** Friction cone approximations. */
@@ -402,7 +404,8 @@ enum {
     NKSIM_CONTACT_PAIRS_ONLY = 1,
     /**
      * Collides through explicit pairs and with every environment body (one no
-     * joint connects to anything), using this surface for those contacts.
+     * joint connects to anything), using this surface for those contacts. The
+     * MuJoCo backend combines it with the fields the other body's surface sets.
      */
     NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT = 2
 };

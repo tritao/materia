@@ -1,7 +1,9 @@
 package app;
 
 import app.drawing.DrawingSurface;
+import app.editor.ViewportOverlayCard;
 import archkit.Plan;
+import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
@@ -9,19 +11,36 @@ import drawingkit.Sheet.Viewport;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
+import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentX;
+import haxeon.ui.LayoutStyle.LayoutDistribution;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.Stateful;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
+import haxeon.ui.theme.ThemeTokens;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.layout.Stack;
+import haxeon.ui.widgets.layout.Stack.StackChild;
+import haxeon.ui.widgets.text.Text;
 import std.Observable;
 
 class SheetState implements Observable implements Disposable {
@@ -52,15 +71,81 @@ class SheetCache {
   public function page(plan:Plan, id:String):Sheet {
     final current = cached;
     if (previous == plan && current != null && current.id == id) return current;
-    final result = Sheets.compose(plan, id).unwrap();
+    final result = switch Sheets.compose(plan, id) {
+      case Ok(sheet): sheet;
+      case Err(reason): throw new Exception('Could not compose sheet #$id: $reason');
+    };
     previous = plan;
     cached = result;
     return result;
   }
 }
 
+/** The active sheet. While it has no views, a card over the paper offers the active floor plan or a full drawing set. */
+class SheetView implements View {
+  /** Tried in order after the scale in the sheet's form, until the plan fits the paper. */
+  static final SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
+
+  final editor:ArchitectureSession;
+  final id:String;
+
+  public function new(editor:ArchitectureSession, id:String) {
+    this.editor = editor;
+    this.id = id;
+  }
+
+  public function build(context:BuildContext):ViewRoot {
+    final layers = [new StackChild("canvas", new SheetCanvas(editor, id), 0.0, 0.0, 0, LayoutAxis.grow(),
+      LayoutAxis.grow())];
+    final sheet = editor.plan.binding.value.sheet.find(s -> s.header.id == id);
+    if (sheet != null && sheet.viewport.length == 0) layers.push(new StackChild("empty",
+      ViewportOverlayCard.cornerLayer("empty-sheet", prompt(context.theme.tokens), LayoutAlignmentX.Center,
+      LayoutDistribution.Center), 0.0, 0.0, 1, LayoutAxis.grow(), LayoutAxis.grow()));
+    return new Stack(layers).build(context);
+  }
+
+  function prompt(tokens:ThemeTokens):View {
+    final level = editor.plan.levels[editor.floorIndex];
+    final actions = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8,
+      rowGap = 6,
+      wrapMode = LayoutWrapMode.Wrap
+    };
+    return ViewportOverlayCard.card([
+      new Keyed("title", new Text("This sheet is empty", null, tokens.textPrimary)),
+      new Keyed("help", new Text("Start with the plan of " + level.label
+        + ", or create sheets with every floor plan, the elevations and a section. Other views are under Place a view in the Inspector.",
+        null, tokens.textSecondary,
+        TextStyleOverride.paragraph(TextWrap.Word))),
+      new Keyed("actions", new Row([
+        new Keyed("place", new Button("Place active plan", null, () -> placePlan(), null, ButtonVariant.Primary)),
+        new Keyed("set", new Button("Create drawing set", null, () -> editor.sheets.addSet(editor)))
+      ], actions))
+    ], tokens, LayoutAxis.grow(0, 340, 1, 0), new Insets(16.0, 14.0, 16.0, 14.0), 10.0, 1.0, 1.0);
+  }
+
+  /** Places the active level at the form's scale, or at the next smaller standard one that fits the paper. */
+  function placePlan():Void {
+    // The view must fit the paper the form shows.
+    if (!editor.sheets.settle(editor)) return;
+    final plan = editor.plan;
+    final level = plan.levels[editor.floorIndex].id;
+    final typed = Int.parse(editor.sheets.scale.trim()).unwrapOr(0);
+    final first = typed > 0 ? typed : 100;
+    var placed = SheetEdit.place(plan, id, level, first);
+    for (scale in SCALES) {
+      if (placed.isOk()) break;
+      if (scale > first) placed = SheetEdit.place(plan, id, level, scale);
+    }
+    if (!editor.create(placed)) return;
+    final views = editor.plan.binding.value.sheet.find(s -> s.header.id == id)?.viewport ?? [];
+    if (views.length > 0) editor.sheets.select(editor.plan, views[views.length - 1].header.id ?? "");
+  }
+}
+
 /** Viewport placement uses paper coordinates, independently of screen zoom. */
-class SheetView implements Stateful<SheetState> {
+private class SheetCanvas implements Stateful<SheetState> {
   public static final Kind = new StyleType("architecture-sheet");
   final editor:ArchitectureSession;
   final id:String;
@@ -75,11 +160,10 @@ class SheetView implements Stateful<SheetState> {
   public function createState(context:BuildContext):SheetState return new SheetState();
 
   public function body(context:BuildContext, state:SheetState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("sheet"), LayoutVisualKind.Custom, style);
     node.focusable = true;
+    node.semantics = new Semantics(AccessibilityRole.Image, "Drawing sheet view");
     final t = context.theme.tokens;
     final fonts = context.fonts;
     final plan = editor.plan;
@@ -108,7 +192,8 @@ class SheetView implements Stateful<SheetState> {
       }
       canvas.restore();
       final issue = editor.message != "" ? editor.message : page.problem();
-      surface.label(canvas, fonts, issue == "" ? "Drag views   ·   Scroll to zoom   ·   Middle drag to pan" : issue,
+      final hint = (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
+      surface.label(canvas, fonts, issue == "" ? hint : issue,
         w / 2, h + 16, w - 12, issue == "" ? t.textSecondary : t.danger);
     });
     node.on(UiEventKind.Scroll, event -> {

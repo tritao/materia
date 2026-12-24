@@ -48,7 +48,7 @@ class MotorMountValidation {
       final candidate = initial.edit("c3", ["size" => Text(size), "length" => Number(length, "length")], issues);
       check(code == "" ? candidate.isOk() && issues.length == 0
         : candidate.isErr() && issues.length == 1 && issues[0].id == "c3" && issues[0].code == code,
-        'HXD assembly $size x $length disagreed with $code');
+        'HXON assembly $size x $length disagreed with $code');
     }
     compare("M3", 10, "");
     compare("M3", 9.9, "");

@@ -1,6 +1,7 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
@@ -68,5 +69,6 @@ class ScrewdriverHousing extends MachineComponent {
     powered ? "powered" : "slide"
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(radius, 0, length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(radius, 0, length), "Body");
 }

@@ -39,10 +39,7 @@ class BoardEnvelopeTests {
   }
 
   static function spec():BoardEnvelopeSpec {
-    var s = new BoardEnvelopeSpec();
-    s.board = "sample";
-    s.member = "board";
-    s.topUp = true;
+    var s = new BoardEnvelopeSpec {board = "sample", member = "board", topUp = true};
     var hw = new EnvelopeHardware("M2.5 screw", 5.0, 1.5, EnvelopeSource.assumed("test"));
     s.holes = [new EnvelopeHole("h1", 10, 10, 2.7, false, true, hw, hw, EnvelopeSource.assumed("test"))];
     return s;

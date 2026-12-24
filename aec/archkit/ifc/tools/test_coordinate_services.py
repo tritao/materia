@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from coordinate_services import screen
+from coordinate_services import screen, strips
 
 
 def run(label, start, end, a, b):
@@ -32,6 +32,19 @@ class ServiceScreenTest(unittest.TestCase):
             (run("double", "b","c", [10,0,0], [5,0,0]), 1),
         ]:
             self.assertEqual(len(screen([feed,branch], boxes)[1]), count)
+
+    def test_sloping_solid_leaves_the_space_below_clear(self):
+        # A 0.1 m panel rising 1 m over 5 m, as two long triangles on each face.
+        xyz = np.array([[x, y, y/5+z] for z in (0, .1) for y in (0, 5) for x in (0, 10)])
+        faces = np.array([[0,1,3], [0,3,2], [4,5,7], [4,7,6]])
+        boxes = [("panel", False, low*1000, high*1000) for low, high in strips(xyz, faces)]
+        self.assertEqual(len(boxes), 50)
+        self.assertEqual(min(low[2] for *_, low, _ in boxes), 0)
+        self.assertAlmostEqual(max(high[2] for *_, high in boxes), 1100)
+        below = run("below", "a", "b", [5000,2500,450], [5000,2600,450])
+        inside = run("inside", "a", "b", [5000,2500,550], [5000,2600,550])
+        self.assertEqual(screen([below], boxes)[1], [])
+        self.assertEqual(screen([inside], boxes)[1], [("inside/1", "panel")])
 
 
 if __name__ == "__main__":

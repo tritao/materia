@@ -1,8 +1,8 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef.MaterialMechanical;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Assumed air-bending formulas. Calibration and catalogue ratings remain separate inputs. */
 class AirBending implements BendProcess {

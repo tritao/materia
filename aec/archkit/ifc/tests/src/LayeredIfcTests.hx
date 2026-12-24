@@ -71,7 +71,7 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function layeredWallsUsePartsAndKeepHostedOpenings():Void {
-  final plan = Plan.load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
   final data = BuildingIfc.encode(live);
@@ -94,7 +94,7 @@ function rivetCount(plan:Plan):Int {
     2);
   Expect.equal(data.contains("IFCLENGTHMEASURE(0.0125)"), true);
 
-  final rotated = Plan.load(Embed.text("../../../../framingkit/examples/wall-returns.hxd")).unwrap();
+  final rotated = Plan.load(Embed.text("../../../../framingkit/examples/wall-returns.hxon")).unwrap();
   live.apply(rotated.building);
   final before = BuildingIfc.encode(live);
   final moved = WallEdit.move(rotated, "d2", 2400).unwrap();
@@ -111,14 +111,14 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function ordinaryWallKeepsLegacyIfcRepresentation():Void {
-  final plan = Plan.load(Embed.text("../../../examples/house.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
   Expect.equal(BuildingIfc.encode(live), live.model.exportIfc());
 }
 
 @:test function authoredMachiningExportsClosedBodiesAndKeepsMemberIds():Void {
-  final before = Plan.load(Embed.text("../../../../framingkit/examples/authored-machining.hxd")).unwrap();
+  final before = Plan.load(Embed.text("../../../../framingkit/examples/authored-machining.hxon")).unwrap();
   final live = new LiveModel(before.building);
   defer live.close();
   final original = BuildingIfc.encode(live);

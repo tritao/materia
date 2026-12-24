@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Wall-side selections by graph identity and authored output identities, shared by flange and hem features. */
@@ -66,13 +67,13 @@ class SheetEdgeFeature extends SheetFeature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 }
 
 /** Selection roles survive graph edits independently of a contour's current indices. */
-typedef SheetSelectedEdge = {
-  var wall:Int;
-  var identity:String;
+struct SheetSelectedEdge {
+  public final wall:Int;
+  public final identity:String;
 }

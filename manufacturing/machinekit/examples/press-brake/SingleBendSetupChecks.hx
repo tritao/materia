@@ -1,7 +1,6 @@
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
@@ -16,6 +15,7 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressStrokeCollision;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */
 class SingleBendSetupChecks {
@@ -76,9 +76,6 @@ class SingleBendSetupChecks {
     near(result.process.force, expected.force, "Setup uses process force in kN");
     near(result.ramTravel, 80 + expected.depth, "Ram travel includes physical open gap");
     if (result.stroke().length != 37) throw "Setup must sample both stroke endpoints";
-    var poses = result.stroke();
-    poses.pop();
-    if (result.stroke().length != 37) throw "Caller changed the setup's stroke array";
     near(state.angle(bend.id), 0, "Planning does not mutate caller state");
     near(result.stroke()[36].evaluation.bend(bend.id).angle,
       expected.loadedAngle,

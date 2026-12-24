@@ -1,6 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
+import std.collections.ReadonlyArray;
 
 /** A collision shape for session objects; actors currently use primitives. */
 class SimShape {
@@ -8,8 +9,8 @@ class SimShape {
   final a:Float;
   final b:Float;
   final c:Float;
-  final vertices:Array<Float>;
-  final pieceCounts:Array<Int>;
+  @:allow(nativekit.sim.SimSession) final vertices:Array<Float>;
+  @:allow(nativekit.sim.SimSession) final pieceCounts:Array<Int>;
 
   function new(type:ShapeType, a:Float, b:Float, c:Float, ?vertices:Array<Float>, ?pieceCounts:Array<Int>) {
     this.type = type;
@@ -53,7 +54,7 @@ class SimShape {
     return new SimShape(ShapeType.Convex, 0, 0, 0, vertices);
   }
 
-  public function convexVertices():Array<Float> return vertices.copy();
+  public function convexVertices():ReadonlyArray<Float> return vertices;
 
   /** One body made of separate hulls; holes and concave gaps remain empty. */
   public static function compoundConvex(pieces:Array<Array<Float>>):SimShape {
@@ -67,7 +68,7 @@ class SimShape {
     return new SimShape(ShapeType.Compound, 0, 0, 0, coordinates, counts);
   }
 
-  public function convexPieceCounts():Array<Int> return pieceCounts.copy();
+  public function convexPieceCounts():ReadonlyArray<Int> return pieceCounts;
 
   /** Radius of the smallest sphere about the shape's origin that encloses it (infinite for a plane). */
   public function boundingRadius():Float return switch type {

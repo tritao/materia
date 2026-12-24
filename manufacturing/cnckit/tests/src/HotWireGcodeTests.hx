@@ -6,6 +6,7 @@ import cnckit.hotwire.HotWireSettings;
 import spatialkit.Vec3;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 
 class HotWireGcodeTests {
   static var checks = 0;
@@ -70,11 +71,9 @@ class HotWireGcodeTests {
       "Mach3 four configured linear coordinates set G94 distance");
     near(duration(good("G20 G94 G1 X1 F60", linux)), 1, "inch feed units");
     var alias = good("G93 G1 A20 F60\nG1 U40 F60", mach), endpoints:Array<Float> = [];
-    for (op in alias.program.ops) switch op {
-      case Move(Cut, g, _, _, _):
-        var pair = mach.frame.pointsAt(g, RuledGeometry.length(g));
-        endpoints.push(pair.b.z);
-      case _:
+    for (op in alias.program.ops) if (op is Move(Cut, g, _, _, _)) {
+      var pair = mach.frame.pointsAt(g, RuledGeometry.length(g));
+      endpoints.push(pair.b.z);
     }
     near(endpoints[0], 0.48, "Mach3 A controls right vertical axis");
     near(endpoints[1], 0.5, "Mach3 U aliases A");
@@ -84,22 +83,18 @@ class HotWireGcodeTests {
     rejected("G93 F60\nG1 X10", linux, "every feed block", 2);
     rejected("G93 G1 X10 F60\nG94\nG1 X20", linux, "after a feed-mode change", 3);
     var recovery = rejected("G93\nG91 G1 X10\nG1 X20 F60", linux, "every feed block", 2);
-    for (op in recovery.program.ops) switch op {
-      case Move(Cut, g, _, _, source):
-        check(source.line == 3, "recovered move retains G-code line provenance");
-        near(linux.frame.pointsAt(g, RuledGeometry.length(g)).a.x, -0.98,
-          "refused incremental block restores absolute mode and position");
-      case _:
+    for (op in recovery.program.ops) if (op is Move(Cut, g, _, _, source)) {
+      check(source.line == 3, "recovered move retains G-code line provenance");
+      near(linux.frame.pointsAt(g, RuledGeometry.length(g)).a.x, -0.98,
+        "refused incremental block restores absolute mode and position");
     }
     linux.setWorkOffset(54, [0.1, 0.2, 0.3, 0.4]);
     linux.setWorkOffset(55, [0.2, 0.3, 0.4, 0.5]);
     var placed = good("G90 G0 X10 Y20 U30 V40\nG55 G0 X10\nG53 G0 X0 Y0 U0 V0", linux);
     var ends:Array<Array<Float>> = [];
-    for (op in placed.program.ops) switch op {
-      case Move(_, g, _, _, _):
-        var pair = linux.frame.pointsAt(g, RuledGeometry.length(g));
-        ends.push([pair.a.x, pair.a.z, pair.b.x, pair.b.z]);
-      case _:
+    for (op in placed.program.ops) if (op is Move(_, g, _, _, _)) {
+      var pair = linux.frame.pointsAt(g, RuledGeometry.length(g));
+      ends.push([pair.a.x, pair.a.z, pair.b.x, pair.b.z]);
     }
     near(ends[0][0], -0.89, "left X work offset");
     near(ends[0][3], 0.9, "right vertical work offset");
@@ -108,11 +103,9 @@ class HotWireGcodeTests {
     near(ends[2][0], -1, "G53 omits work offsets");
     near(ends[2][3], 0.46, "G53 retains installed guide datum");
     var heat = good("S500\nM3\nS1000\nM5\nG4 P2\nM2", mach), watts:Array<Float> = [];
-    for (op in heat.program.ops) switch op {
-      case Heat(_, Power(w), wait, _):
-        watts.push(w);
-        check(!wait, "imported S never invents a temperature sensor");
-      case _:
+    for (op in heat.program.ops) if (op is Heat(_, Power(w), wait, _)) {
+      watts.push(w);
+      check(!wait, "imported S never invents a temperature sensor");
     }
     check(watts.length == 4, "S updates a powered output and end switches it off");
     near(watts[0], 25, "voltage S maps quadratically at nominal hot resistance");
@@ -125,6 +118,27 @@ class HotWireGcodeTests {
     rejected("G4 P-1", mach, "duration", 1);
     rejected("G2 X10 I5 F600", mach, "G2", 1);
     rejected("G64", linux, "G64", 1);
+    rejected("G64 P0", linux, "positive", 1);
+    rejected("G64", mach, "CV distance tolerance", 1);
+    function blends(program:ToolpathProgram):Array<Float> {
+      var found:Array<Float> = [];
+      for (op in program.ops) if (op is Move(_, _, _, blend, _)) found.push(blend);
+      return found;
+    }
+    var rounded = blends(good("G21 G90 G64 P0.05 G93 G1 X10 U10 F60\nX20 U20 F60\nG0 X30 U30\nG61 G1 X40 U40 F60",
+      linux)
+      .program);
+    check(rounded.length == 4, "G64 keeps every move");
+    near(rounded[0], 0.00005, "LinuxCNC G64 P is a corner tolerance");
+    near(rounded[1], 0.00005, "G64 is modal");
+    near(rounded[2], 0, "rapids stop exactly");
+    near(rounded[3], 0, "G61 restores exact stops");
+    near(blends(good("G20 G90 G64 P0.002 G93 G1 X1 U1 F60", linux).program)[0], 0.0000508,
+      "G64 P uses the block's units");
+    var constant = new HotWireSettings(Mach3, mach.left, mach.right, 1000, 100, 1, cvTolerance: 0.0001);
+    near(blends(good("G21 G90 G64 G93 G1 X10 Z10 F60", constant).program)[0], 0.0001,
+      "Mach3 G64 has its configured CV distance tolerance");
+    rejected("G64 P0.05", constant, "Only LinuxCNC", 1);
     rejected("M30\nG0 X10", mach, "after M2/M30", 2);
     rejected("G94 G1 X1" + zeros(200) + " F600", mach, "geometry", 1);
     for (flavour in [GrblHal, FluidNc]) {
@@ -137,13 +151,11 @@ class HotWireGcodeTests {
         '$flavour inverse time and zero-duration planner flush');
       rejected("G93 G1 X10 F30\nU20", value, "every feed block", 2);
       var flushHeat = good("M3 S500\nG4 P0\nM5\nM2", value), on = 0;
-      for (op in flushHeat.program.ops) switch op {
-        case Heat(_, Power(power), _, _):
-          if (power > 0) {
-            on++;
-            near(power, 25, '$flavour output scale');
-          }
-        case _:
+      for (op in flushHeat.program.ops) if (op is Heat(_, Power(power), _, _)) {
+        if (power > 0) {
+          on++;
+          near(power, 25, '$flavour output scale');
+        }
       }
       check(on == 1, '$flavour explicit flush does not alter wire power');
       near(duration(good("G4 P0.0011", value)), flavour == GrblHal ? 0.05 : 0.001,

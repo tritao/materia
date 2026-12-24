@@ -13,6 +13,7 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from penetration_review import Review
+from service_zones import add_zones, read_zones
 from service_geometry import hits, separation
 
 
@@ -37,13 +38,38 @@ def bounds(model, parts=None):
                 for item in rep.Items:
                     if item.is_a("IfcTriangulatedFaceSet"):
                         xyz = np.asarray(item.Coordinates.CoordList) @ mat[:3, :3].T + mat[:3, 3]
+                        faces = np.asarray(item.CoordIndex)-1
                     else:
                         shape = ifc.geom.create_shape(settings, part)
                         xyz = ifc.util.shape.get_vertices(shape.geometry)
-                    if parts is not None:
-                        parts.append((kind, part.GlobalId, part.Tag or tag))
-                    boxes.append((tag, review, xyz.min(axis=0)*1000, xyz.max(axis=0)*1000))
+                        faces = ifc.util.shape.get_faces(shape.geometry)
+                    if not len(xyz):
+                        raise ValueError(f"Empty geometry on {tag}")
+                    spans = strips(xyz, faces) if kind == "IfcRoof" else [(xyz.min(axis=0), xyz.max(axis=0))]
+                    for low, high in spans:
+                        if parts is not None:
+                            parts.append((kind, part.GlobalId, part.Tag or tag))
+                        boxes.append((tag, review, low*1000, high*1000))
     return boxes
+
+
+def strips(xyz, faces, width=.1):
+    """Boxes that follow a sloping solid. One box over a pitched panel would fill the loft below it."""
+    tri = xyz[faces]
+    y0, y1 = xyz[:, 1].min(), xyz[:, 1].max()
+    edges = np.linspace(y0, y1, max(1, int(np.ceil((y1-y0)/width)))+1)
+    for south, north in zip(edges, edges[1:]):
+        points = []
+        for start, end in ((0, 1), (1, 2), (2, 0)):
+            a, b = tri[:, start], tri[:, end]
+            points.append(a[(a[:, 1] >= south) & (a[:, 1] <= north)])
+            for at in (south, north):
+                cut = (a[:, 1]-at)*(b[:, 1]-at) < 0
+                p, q = a[cut], b[cut]
+                points.append(p+(q-p)*((at-p[:, 1])/(q[:, 1]-p[:, 1]))[:, None])
+        found = np.concatenate(points)
+        if len(found):
+            yield found.min(axis=0), found.max(axis=0)
 
 
 def read_runs(path):
@@ -79,7 +105,7 @@ def screen(runs, boxes, report=None):
                 contacts.setdefault((tag, review), []).append((i,t0,t1))
             if review:
                 hosts.setdefault(tag, []).extend([t0,t1])
-            else:
+            elif (label, tag) not in clashes:
                 clashes.append((label, tag))
         if report is not None:
             report.record(n, contacts)
@@ -98,7 +124,7 @@ def screen(runs, boxes, report=None):
 def read_devices(path, runs):
     points, starts, ends = {}, set(), set()
     for row, a, b, _ in runs:
-        if row["system"] == "electrical":
+        if row["system"] in ("electrical", "telecom"):
             starts.add(row["start"])
             ends.add(row["end"])
             for key, xyz in [(row["start"], a), (row["end"], b)]:
@@ -135,8 +161,10 @@ def add_services(model, runs, devices=()):
     systems = {"cold": ("DOMESTICCOLDWATER", (.07,.40,.68)),
                "hot": ("DOMESTICHOTWATER", (.78,.24,.15)),
                "waste": ("WASTEWATER", (.47,.26,.15)),
+               "rain": ("STORMWATER", (.23,.44,.56)),
                "extract": ("VENTILATION", (.0,.52,.44)),
-               "electrical": ("ELECTRICAL", (.40,.20,.63))}
+               "electrical": ("ELECTRICAL", (.40,.20,.63)),
+               "telecom": ("DATA", (.54,.39,.0))}
     products = []
     for system, (kind, color) in systems.items():
         members = []
@@ -158,20 +186,25 @@ def add_services(model, runs, devices=()):
             tag = "/".join(row[k] for k in ("run","start","end"))
             segment, subtype = {
                 "extract": ("IfcDuctSegment", "RIGIDSEGMENT"),
-                "electrical": ("IfcCableCarrierSegment", "CONDUITSEGMENT")
+                "electrical": ("IfcCableCarrierSegment", "CONDUITSEGMENT"),
+                "telecom": ("IfcCableCarrierSegment", "CONDUITSEGMENT")
             }.get(system, ("IfcPipeSegment", "RIGIDSEGMENT"))
             member = create(segment,
                             guid(tag), history, row["name"], "Coordination envelope only",
                             None, placement, shape, tag, subtype)
             members.append(member)
-        if system == "electrical":
+        if system in ("electrical", "telecom"):
             types = {"board": ("IfcElectricDistributionBoard", "DISTRIBUTIONBOARD"),
                      "light": ("IfcLightFixture", "POINTSOURCE"),
                      "switch": ("IfcSwitchingDevice", "TOGGLESWITCH"),
                      "appliance": ("IfcJunctionBox", "POWER"),
-                     "socket": ("IfcOutlet", "POWEROUTLET")}
+                     "socket": ("IfcOutlet", "POWEROUTLET"),
+                     "cabinet": ("IfcJunctionBox", "DATA"),
+                     "outlet": ("IfcOutlet", "DATAOUTLET")}
             circuits = {}
             for device in devices:
+                if (device["device"] in ("cabinet", "outlet")) != (system == "telecom"):
+                    continue
                 key = device["point"]
                 entity, subtype = types[device["device"]]
                 centre = [float(device[k+"_mm"])/1000 for k in "xyz"]
@@ -206,6 +239,7 @@ def main():
     parser.add_argument("schedule", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--electrical", type=Path)
+    parser.add_argument("--zones", type=Path, help="Optional service space reservations in world mm")
     parser.add_argument("--supplier-rules", type=Path, help="Location-specific supplier CSV for this revision")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -241,6 +275,10 @@ def main():
     if clashes:
         raise SystemExit("Resolve potential clashes before exporting")
     add_services(model, runs, devices)
+    if args.zones:
+        zones = read_zones(args.zones, runs, boxes)
+        add_zones(model, zones)
+        print(f"{len(zones)} service space reservations")
     model.write(str(target))
 
 

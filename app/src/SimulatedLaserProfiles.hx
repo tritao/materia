@@ -26,7 +26,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-class LaserProfileSubscription implements MissionLaserSubscription {
+class LaserProfileSubscription implements MissionLaserSubscription implements std.Disposable {
   final source:SimulatedLaserProfiles;
   final id:String;
   var active:Bool = true;
@@ -46,7 +46,7 @@ class LaserProfileSubscription implements MissionLaserSubscription {
 
 /** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
 class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThread implements MissionLaserHost {
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   final robot:AssemblyRobot;
   final simulation:Simulation;
   final robotIndex:Int;
@@ -197,7 +197,21 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     } catch (error:Exception) {
       failure = '$error';
       beforeReset();
+      // Every laser stops here, but a mission only finds out when it next asks for a measurement.
+      println('materia: laser sensors stopped: $failure');
     }
+  }
+
+  /** What laser `id` is doing, for the Sensors panel. */
+  public function status(id:String):String {
+    if (failure != null) return "Stopped: " + failure;
+    if (!sources.exists(id)) return "Not simulated";
+    if (!subscribers.exists(id)) return "Idle · measures while a mission step uses it";
+    var packet = latest.get(id);
+    if (packet == null) return "Waiting for its first profile";
+    var profile = packet.profile;
+    return 'Profile ${profile.sequence} · ${profile.points.length} points · taken at '
+      + '${Math.fround(profile.captureTime * 100) / 100} s';
   }
 
   /** A configured source can have no delivered packet during initial acquisition. */

@@ -15,7 +15,7 @@ import humankit.HumanTargetBox;
  * forward over it to keep the shoulder where the reach is comfortable.
  */
 class ApproachFor extends HumanActionBase {
-  public var target(default, null):Array<Float>;
+  public private(set) var target:Array<Float>;
   public final limb:HumanLimb;
   public final speed:Float;
   public final bothHands:Bool;
@@ -25,15 +25,15 @@ class ApproachFor extends HumanActionBase {
 	 * lowers the shoulder, not carries it over the edge), or a body that cannot crouch at a low one, leaves this above
 	 * zero; the job still runs, with the belly over the edge by about this much.
 	 */
-  public var shortfall(default, null):Float = 0.0;
+  public private(set) var shortfall:Float = 0.0;
   /** How deep a crouch the worker takes at the stand (0 upright, 1 the clip's full crouch), once it has arrived. */
-  public var crouch(default, null):Float = 0.0;
+  public private(set) var crouch:Float = 0.0;
   /** How deep a kneel the worker takes instead of a crouch, for a point too low for one (0 when it does not kneel). */
-  public var kneel(default, null):Float = 0.0;
+  public private(set) var kneel:Float = 0.0;
   /** How far the upper body leans over the surface at the stand, in radians, once the worker has arrived. */
-  public var lean(default, null):Float = 0.0;
+  public private(set) var lean:Float = 0.0;
   /** How far it bends at the hips on top of that, for a surface too deep to reach across by leaning alone. */
-  public var hinge(default, null):Float = 0.0;
+  public private(set) var hinge:Float = 0.0;
   var postureIssued:Bool = false;
   /** The walk to the stand, held back while the body stands up from a crouch. */
   var waiting:Null<Array<Array<Float>>> = null;

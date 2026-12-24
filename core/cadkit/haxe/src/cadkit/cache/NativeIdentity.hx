@@ -1,6 +1,7 @@
 package cadkit.cache;
 
 import cadkit.Shape;
+import materia.project.FileAccess;
 import std.build.CodeIdentity;
 
 /**
@@ -13,13 +14,16 @@ class NativeIdentity {
   /** The file in an OCCT install that identifies its build. */
   public static inline var OCCT_STAMP = "occt.identity";
 
+  @:processWide("set once value is, which every thread computes alike")
   static var resolved = false;
+  @:processWide("the identity of the loaded native libraries, which cannot change")
   static var value:Null<String>;
 
   public static function get():Null<String> {
     if (!resolved) {
-      resolved = true;
+      // The flag goes last: another thread that sees it set must also see the value.
       value = compute();
+      resolved = true;
     }
     return value;
   }
@@ -44,7 +48,7 @@ class NativeIdentity {
     if (stamps.length == 0) return off("no OCCT library is loaded");
     std.Comparison.sort(stamps);
     return "cadkit:" + cadkit + "|occt:"
-      + [for (stamp in stamps) std.fs.Files.readText(stamp).unwrap().trim()].join("+")
+      + [for (stamp in stamps) FileAccess.readText(stamp).trim()].join("+")
       + "|naming:"
       + Shape.namingScheme();
   }

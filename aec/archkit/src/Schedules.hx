@@ -179,7 +179,7 @@ class Schedules {
       final field = block.field(change.name);
       if (field != null) switch field.expression {
         case Text(_):
-        default: return Err('Edit the ${change.name} expression in HXD');
+        default: return Err('Edit the ${change.name} expression in HXON');
       }
       doc = switch doc.setField(block, change.name, quote(change.value)) {
         case Ok(value): value;

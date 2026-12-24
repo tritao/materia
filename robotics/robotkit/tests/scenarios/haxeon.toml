@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "robotkit.scenarios"
+[package]
+name = "robotkit-scenarios"
+
+[dependencies]
+collisionkit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-recording = { workspace = true }
+robotkit-sim = { workspace = true }
+spatialkit = { workspace = true }
+trajectorykit = { workspace = true }

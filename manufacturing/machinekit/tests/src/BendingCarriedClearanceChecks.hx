@@ -90,7 +90,7 @@ class BendingCarriedClearanceChecks {
     try BendingHandlingReach.solveFixed(arm, start, arm.tcpPose(start), Transform3.identity(), [], stock, blocked,
       false,
       null, true)
-    catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
+    catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
       var detail = failure.toString();
       refused = detail.indexOf("SheetWall(2)") >= 0 && detail.indexOf("material-overlap") >= 0;
     }

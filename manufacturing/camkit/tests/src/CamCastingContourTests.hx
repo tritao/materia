@@ -98,12 +98,10 @@ class CamCastingContourTests {
       0.001,
       "neutral-prism").finish();
     var compensatedArcs = 0;
-    for (operation in program.ops) switch operation {
-      case Move(Cut, Arc(_, radius, _, _), _, _, span):
-        compensatedArcs++;
-        near(radius, 0.013, "CamJob applies the cutter radius to the unchanged source circle");
-        check(span.featureRef == "neutral-prism", "CAM motion retains its source feature identity");
-      default:
+    for (operation in program.ops) if (operation is Move(Cut, Arc(_, radius, _, _), _, _, span)) {
+      compensatedArcs++;
+      near(radius, 0.013, "CamJob applies the cutter radius to the unchanged source circle");
+      check(span.featureRef == "neutral-prism", "CAM motion retains its source feature identity");
     }
     check(compensatedArcs > 0, "neutral source curves produce real compensated arc motion");
     rejects(() -> CamCastingContours.fromProfile(circle, 0), "positive chord tolerance");

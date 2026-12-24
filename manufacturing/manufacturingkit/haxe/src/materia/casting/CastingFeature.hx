@@ -18,7 +18,10 @@ class CastingFeatureKinds {
     CastingFeatureKind.InsertRecess,
     CastingFeatureKind.Clearance
   ];
-  public static function tokens():Array<String> return [for (kind in values())(kind:String)];
+  public static function read(token:String):CastingFeatureKind {
+    for (kind in values()) if ((kind:String) == token) return kind;
+    throw "Unknown casting feature kind: " + token;
+  }
 }
 
 enum abstract CastingDimension(String) to String {
@@ -37,12 +40,23 @@ class CastingDimensions {
     CastingDimension.Draft,
     CastingDimension.CornerRadius
   ];
-  public static function tokens():Array<String> return [for (dimension in values())(dimension:String)];
+  public static function read(token:String):CastingDimension {
+    for (dimension in values()) if ((dimension:String) == token) return dimension;
+    throw "Invalid adjustable dimension: " + token;
+  }
 }
 
 enum abstract CastingOpeningKind(String) to String {
   var BodyFace = "body-face";
   var Feature = "feature";
+}
+
+class CastingOpeningKinds {
+  public static function read(token:String):CastingOpeningKind return switch token {
+    case "body-face": BodyFace;
+    case "feature": Feature;
+    default: throw "Unknown casting opening kind: " + token;
+  };
 }
 
 /** Body-face targets are <body ID>.<x-min|x-max|y-min|y-max|z-min|z-max>. */

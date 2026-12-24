@@ -1005,7 +1005,7 @@ class AssemblyIntegrity {
       nut:String):Void {
     var member = flat.member(screw);
     if (!(member is LeadScrew)) return;
-    var thread = (cast member:LeadScrew).thread;
+    var thread = member.thread;
     var poses = stepped(state, rest, leader, [screw, nut]);
     // The nut in the screw's frame before and after: it must turn about the screw's +Z and travel along it as the
     // thread says.

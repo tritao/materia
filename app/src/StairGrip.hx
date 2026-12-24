@@ -16,7 +16,7 @@ struct StairGrip {
   public final initial:Int;
 
   public static function list(plan:Plan, frame:PlanFrame, selected:String):Array<StairGrip> {
-    final s = plan.building.stairs.find(item -> selected.startsWith("hxd:")
+    final s = plan.building.stairs.find(item -> selected.startsWith("hxon:")
       && ArchitectureGeometry.sourceId(selected) == item.spec.id && item.spec.base == frame.level.id);
     return s == null ? [] : handles(s, frame);
   }

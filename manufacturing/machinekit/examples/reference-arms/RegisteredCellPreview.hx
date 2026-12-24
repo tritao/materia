@@ -199,7 +199,7 @@ class RegisteredCellPreview {
     var worldFlange = state.worldConnector(root.id, flangeConnector);
     var tool = frozen("tool-empty.mtrg", true);
     var inverseMount = AssemblyFrames.inverse(scaled(mountZ, 0.001));
-    var localPoses = [for (o in (cast tool.assemblyDefinition:AssemblyDefinition).occurrences) {
+    var localPoses = [for (o in SceneDefinitions.of(tool).occurrences) {
       id: "eoat/" + o.id, frame: AssemblyFrames.compose(inverseMount, scaled(o.initialPose, tool.metresPerUnit))
     }];
     ComparisonProject.append(output, tool, "eoat/", AssemblyFrames.compose(worldFlange, inverseMount));
@@ -237,7 +237,7 @@ class RegisteredCellPreview {
       std.fs.Files.write(meshDirectory + "/" + stem + ".vertices", part.vertices).unwrap();
       std.fs.Files.write(meshDirectory + "/" + stem + ".indices", part.indices).unwrap();
     }
-    for (o in (cast saved.assemblyDefinition:AssemblyDefinition).occurrences) {
+    for (o in SceneDefinitions.of(saved).occurrences) {
       var part = [for (p in saved.parts) if (p.id == o.definition) p][0];
       entries.push(StudyReport.row([
         "id" => o.id,

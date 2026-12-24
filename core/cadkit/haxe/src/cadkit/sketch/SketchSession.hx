@@ -10,14 +10,20 @@ import std.collections.ReadonlyArray;
 	 */
 class SketchSession {
   private var authored:ConstrainedSketch;
-  public var solution(default, null):Null<SolvedSketch>;
+  public private(set) var solution:Null<SolvedSketch>;
   /** After a solve that failed: the pose it stopped at, with the failing part named (see `SketchSolveError.partial`); else null. */
-  public var partialSolution(default, null):Null<SolvedSketch>;
-  public var lastValidSolution(default, null):Null<SolvedSketch>;
-  public var diagnostic(default, null):Null<SolveDiagnostic>;
-  public var degreesOfFreedom(get, never):Int;
-  public var conflictingConstraintIds(get, never):ReadonlyArray<String>;
-  public var isSolved(get, never):Bool;
+  public private(set) var partialSolution:Null<SolvedSketch>;
+  public private(set) var lastValidSolution:Null<SolvedSketch>;
+  public private(set) var diagnostic:Null<SolveDiagnostic>;
+  public var degreesOfFreedom:Int {
+    get return diagnostic == null ? 0 : diagnostic.degreesOfFreedom;
+  }
+  public var conflictingConstraintIds:ReadonlyArray<String> {
+    get return diagnostic == null ? [] : diagnostic.constraintIds;
+  }
+  public var isSolved:Bool {
+    get return solution != null && solution.diagnostic.converged;
+  }
 
   public function new(sketch:ConstrainedSketch) {
     if (sketch == null)
@@ -110,13 +116,4 @@ class SketchSession {
       return false;
     }
   }
-
-  function get_degreesOfFreedom():Int
-    return diagnostic == null ? 0 : diagnostic.degreesOfFreedom;
-
-  function get_conflictingConstraintIds():ReadonlyArray<String>
-    return diagnostic == null ? [] : diagnostic.constraintIds;
-
-  function get_isSolved():Bool
-    return solution != null && solution.diagnostic.converged;
 }

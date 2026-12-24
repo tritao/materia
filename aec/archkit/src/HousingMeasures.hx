@@ -8,7 +8,7 @@ import framingkit.SteelPreset;
 
 /** Snapshot of the Casa Pátio assembly specification. No live plan references. */
 class HousingMeasures {
-  public var panels(default, null):Null<RoofPanelLayout>;
+  public private(set) var panels:Null<RoofPanelLayout>;
   final values:Map<String, Float> = [];
   public final keys:Array<String> = [];
   public function get(key:String):Float return values.get(key) ?? 0.0;
@@ -24,7 +24,7 @@ class HousingMeasures {
     final m = new HousingMeasures(), b = plan.building;
     final raft = b.raft;
     if (raft == null || b.storeys.length != 1 || b.roofs.length != 1 || b.roofs[0].spec.cassetteCover == null)
-      return Err("Pataias prices require one storey, a raft and a cassette roof");
+      return Err("Pataias prices require one storey, a raft and a covered steel roof");
     m.add("grid_m2", plan.areaM2());
     m.add("usable_m2", plan.usableAreaM2());
     m.add("raft_m3", raft.volume() / 1e9);
@@ -123,7 +123,7 @@ class HousingMeasures {
       m.add("wall_" + key, m.get(key));
     m.add("anchors", frame.anchors.length);
     final roof = b.roofs[0], cover = roof.spec.cassetteCover;
-    if (cover == null || frame.cassettes.length == 0) return Err("Missing cassette roof");
+    if (cover == null || (frame.cassettes.length == 0 && frame.purlins.length == 0)) return Err("Missing roof steel");
     final product = RoofPanelLayout.catalog().find(p -> cover.layers.length == 1
       && cover.layers[0].material == p.material);
     final layout = product == null ? null : new RoofPanelLayout(product);
@@ -141,7 +141,22 @@ class HousingMeasures {
       m.add("rake_m", 2 * unit.width / 1000);
       if (unit.neighbor == 0) m.add("high_edge_m", unit.length / 1000);
       else if (unit.index < unit.neighbor) m.add("ridge_m", unit.length / 1000);
-      if (layout != null) _ = try layout.add(unit);
+      if (layout != null) _ = try layout.add(unit, RoofPanelLayout.supports(unit));
+    }
+    for (purlins in frame.purlins) {
+      m.add("purlin_bay_mm", purlins.bay);
+      for (part in purlins.parts) switch part.role {
+        case "purlin": m.add("purlin_kg", part.kg());
+          m.add("purlin_m", part.length / 1000);
+        case "carrier": m.add("ceiling_carrier_m", part.length / 1000);
+        default: m.add("roof_beam_kg", part.kg());
+      }
+      m.add("ridge_m", purlins.faces[0].length / 1000);
+      for (face in purlins.faces) {
+        m.add("roof_rows", purlins.rows.length);
+        m.add("rake_m", 2 * face.width / 1000);
+        if (layout != null) _ = try layout.add(face, purlins.rows);
+      }
     }
     for (part in roof.trim) {
       if (part.covering && part.layer.id == cover.layers[cover.layers.length - 1].id)
@@ -149,6 +164,7 @@ class HousingMeasures {
       if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit"))
         m.add(part.id.endsWith(":derived:fascia") ? "fascia_m2" : "soffit_m2",
           part.volume() / part.layer.thickness / 1e6);
+      if (part.layer.id == "de8") m.add("roof_rim_m2", part.volume() / part.layer.thickness / 1e6);
       for (run in part.runs) {
         m.add("gutter_m", (run.end - run.start) / 1000);
         if (run.outlet != null) m.add("downpipes", 1);
@@ -176,6 +192,9 @@ class HousingMeasures {
       case "aa8":
         m.add("skirting_m", item.length() / 1000);
         m.add("skirting_m2", item.area() / 1e6);
+      case "dd3":
+        m.add("raft_edge_insulation_m2", item.area() / 1e6);
+        m.add("raft_edge_insulation_m", item.length() / 1000);
       case "da6": m.add("ceiling_m2", item.area() / 1e6);
       default:
     }
@@ -210,7 +229,22 @@ class HousingMeasures {
       m.add("worktop_m2", top.width * 1.0 * top.depth / 1e6);
     }
     final services = try ServiceLayout.resolve(plan);
-    for (segment in services) m.add(segment.system + "_m", segment.length() / 1000);
+    final chambers:Array<String> = [];
+    for (segment in services) {
+      m.add(segment.system + "_m", segment.length() / 1000);
+      // Every terminal and the cabinet end or start exactly one segment.
+      switch segment.b.device {
+        case "socket", "light", "switch", "appliance": m.add("electrical_terminals", 1);
+        case "outlet": m.add("telecom_outlets", 1);
+        default:
+      }
+      if (segment.a.device == "cabinet") m.add("telecom_cabinets", 1);
+      if (segment.system != "rain") continue;
+      // A drop starts at an open gully. Each buried run ends at an access chamber.
+      if (segment.vertical()) m.add("rain_gullies", 1);
+      else if (!chambers.contains(segment.b.id)) chambers.push(segment.b.id);
+    }
+    m.add("rain_chambers", chambers.length);
     final review = new ServiceReview(services);
     m.add("shared_containment_m", review.shared);
     m.add("peak_circuit_groups", review.peak);
@@ -222,7 +256,6 @@ class HousingMeasures {
     for (key in [
       "grid_m2",
       "wall_kg",
-      "roof_kg",
       "board_m2",
       "eps_m2",
       "lining_m2",

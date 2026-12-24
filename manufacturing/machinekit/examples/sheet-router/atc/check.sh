@@ -18,20 +18,17 @@ run_heavy() {
 }
 router_sampler=${SHEET_ROUTER_PLANNER_SAMPLE:-"$router_output/planner-sample"}
 mkdir -p "$router_output"
-if [[ ! -x "$router_sampler" ]]; then
-  [[ ! -e "$router_sampler" && ! -L "$router_sampler" ]] || { echo "Refusing to overwrite planner sampler" >&2; exit 2; }
-  run_heavy --mem 3G --need 1G --label router-atc-sampler python3 - "${SHEET_ROUTER_ATC_ARCHIVE:?set SHEET_ROUTER_ATC_ARCHIVE to sr7-atc.tar.gz}" "$router_output" <<'PYTOOL'
-import os,sys,tarfile,pathlib
-root=pathlib.Path(sys.argv[2]);(root/'native').mkdir(exist_ok=True)
-with tarfile.open(sys.argv[1],'r:gz') as archive:
-    for name in ('planner-sample','native/libmotionkit_core.so.0','native/libtrajectory_core.so.0'):
-        entry=archive.getmember('sr7-atc/'+name)
-        if not entry.isfile():raise ValueError('Planner dependency is not a regular file')
-        target=root/name
-        if target.exists() or target.is_symlink():raise ValueError('Refusing to overwrite planner dependency')
-        with target.open('xb') as out:out.write(archive.extractfile(entry).read())
-        os.chmod(target,0o755)
-PYTOOL
+if [[ -z "${SHEET_ROUTER_PLANNER_SAMPLE:-}" ]]; then
+  # Built from the source beside it, so its arguments always match what the checks pass.
+  router_native="$router_repo/manufacturing/machinekit/tests/build/host/native"
+  router_includes=("-I$router_repo/robotics/motionkit/native/include")
+  while IFS= read -r router_header; do
+    router_includes+=("-I$router_repo/$(dirname "$router_header")")
+  done < <(git ls-files 'robotics/trajectorykit/*.h')
+  run_heavy --mem 3G --need 1G --label router-atc-sampler "${CXX:-g++}" -std=c++17 -O2 "${router_includes[@]}" \
+    manufacturing/machinekit/examples/sheet-router/fem/planner_sample.cpp -o "$router_sampler" \
+    -L"$router_native/motionkit" -L"$router_native/trajectorykit" -lmotionkit_core -ltrajectory_core \
+    -Wl,-rpath,"$router_native/motionkit:$router_native/trajectorykit"
 fi
 export HAXEON_COMPILER_SERVER=0
 export SHEET_ROUTER_PLANNER_SAMPLE="$router_sampler"

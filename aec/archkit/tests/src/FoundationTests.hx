@@ -5,7 +5,7 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 @:test function stripFoundations():Void {
-  final source = Embed.text("../../examples/strip-foundations.hxd");
+  final source = Embed.text("../../examples/strip-foundations.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing strip");
@@ -33,7 +33,7 @@ import std.test.Expect;
 }
 
 @:test function padFootings():Void {
-  final source = Embed.text("../../examples/pad-footings.hxd");
+  final source = Embed.text("../../examples/pad-footings.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   Expect.equal(b.pads.length, 3);
@@ -58,7 +58,7 @@ import std.test.Expect;
 }
 
 @:test function stripPadIntersection():Void {
-  final source = Embed.text("../../examples/strip-foundations.hxd");
+  final source = Embed.text("../../examples/strip-foundations.hxon");
   final b = Plan.load(source.replace('  section "A"',
     '  column "Edge" #e7 { base = "10" top = "10" x = 400mm y = 2500mm width = 300mm depth = 300mm pad = "yes" }\n  section "A"'))
     .unwrap().building;
@@ -72,7 +72,7 @@ import std.test.Expect;
 }
 
 @:test function raftFoundation():Void {
-  final source = Embed.text("../../examples/raft-foundation.hxd");
+  final source = Embed.text("../../examples/raft-foundation.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final raft = b.raft ?? throw new Exception("Missing raft");
@@ -128,7 +128,7 @@ import std.test.Expect;
 }
 
 @:test function steppedStrips():Void {
-  final text = Embed.text("../../examples/stepped-strips.hxd");
+  final text = Embed.text("../../examples/stepped-strips.hxon");
   final plan = Plan.load(text).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing stepped strip");
@@ -168,12 +168,12 @@ import std.test.Expect;
   Expect.that(plan.setLength("10", "stripEmbedment", -1).isErr());
   Expect.that(plan.setLength("e7", "originE", 4000).isErr());
   Expect.that(Plan.load(text.replace('stripStepAxis = "x"', 'stripStepAxis = "z"')).isErr());
-  Expect.that(Plan.load(Embed.text("../../examples/strip-foundations.hxd").replace('stripWidth =',
+  Expect.that(Plan.load(Embed.text("../../examples/strip-foundations.hxon").replace('stripWidth =',
     'stripStepAxis = "x" stripWidth =')).isErr());
 }
 
 @:test function steppedStripSurveyChanges():Void {
-  final source = Embed.text("../../examples/stepped-strips.hxd");
+  final source = Embed.text("../../examples/stepped-strips.hxon");
   final text = source.replace('stripStepAxis = "x"', 'stripStepAxis = "y"')
     .replace('easting = 10m northing = -2m elevation = 100mm', 'easting = 10m northing = -2m elevation = -1100mm')
     .replace('easting = -2m northing = 7m elevation = -1100mm', 'easting = -2m northing = 7m elevation = 100mm');
@@ -197,7 +197,7 @@ import std.test.Expect;
 }
 
 @:test function polygonStripFoundations():Void {
-  final source = Embed.text("../../examples/polygon-strips.hxd");
+  final source = Embed.text("../../examples/polygon-strips.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing polygon strips");
@@ -226,7 +226,7 @@ import std.test.Expect;
 }
 
 @:test function stripsUnderLayeredPolygon():Void {
-  final source = Embed.text("../../examples/polygon-floor.hxd");
+  final source = Embed.text("../../examples/polygon-floor.hxon");
   final plan = archkit.Authoring.foundationOption(Plan.load(source).unwrap(), "10", "stripWidth",
     Number(600, "length")).unwrap();
   final strip = plan.building.foundation ?? throw new Exception("Missing polygon strips");
@@ -259,7 +259,7 @@ import std.test.Expect;
 }
 
 @:test function steppedPolygonStrips():Void {
-  final source = Embed.text("../../examples/stepped-polygon.hxd");
+  final source = Embed.text("../../examples/stepped-polygon.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing stepped polygon strip");
@@ -302,7 +302,7 @@ import std.test.Expect;
 }
 
 @:test function steppedPolygonGradeAndClearance():Void {
-  final source = Embed.text("../../examples/stepped-polygon.hxd");
+  final source = Embed.text("../../examples/stepped-polygon.hxon");
   final plan = Plan.load(source).unwrap();
   final work = plan.building.earthworks ?? throw new Exception("Missing stepped trench");
   // The concrete changes base at 1850. With 300 mm of working space
@@ -330,7 +330,7 @@ import std.test.Expect;
 }
 
 @:test function polygonPadAtStep():Void {
-  final source = Embed.text("../../examples/polygon-pad.hxd");
+  final source = Embed.text("../../examples/polygon-pad.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing strip");
@@ -364,7 +364,7 @@ import std.test.Expect;
 }
 
 @:test function overlappingPolygonPads():Void {
-  final source = Embed.text("../../examples/polygon-pad.hxd");
+  final source = Embed.text("../../examples/polygon-pad.hxon");
   final pair = source.replace('x = 4m y = 2500mm', 'x = 3700mm y = 2500mm').replace('  terrain "Site"',
     '  column "Second" #e8 { base = "10" top = "10" x = 4300mm y = 2500mm width = 300mm depth = 300mm pad = "yes" padThickness = 1400mm }\n  terrain "Site"');
   final wide = source.replace('padThickness =', 'padWidth = 1800mm padThickness =');
@@ -382,7 +382,7 @@ import std.test.Expect;
 }
 
 @:test function polygonBearingOverrides():Void {
-  final source = Embed.text("../../examples/polygon-bearing.hxd");
+  final source = Embed.text("../../examples/polygon-bearing.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final strip = b.foundation ?? throw new Exception("Missing perimeter");
@@ -411,7 +411,7 @@ import std.test.Expect;
 }
 
 @:test function polygonFreeStripEnds():Void {
-  final source = Embed.text("../../examples/polygon-room.hxd").replace("slab = 200mm",
+  final source = Embed.text("../../examples/polygon-room.hxon").replace("slab = 200mm",
     "slab = 200mm stripWidth = 600mm");
   var plan = Plan.load(source).unwrap();
   for (id in ["b2", "b3", "b4", "b5"]) plan = archkit.Authoring.foundationOption(plan, id, "bearing",
@@ -424,7 +424,7 @@ import std.test.Expect;
 }
 
 @:test function polygonPartialBearing():Void {
-  final source = Embed.text("../../examples/polygon-network.hxd").replace("slab = 200mm",
+  final source = Embed.text("../../examples/polygon-network.hxon").replace("slab = 200mm",
     "slab = 200mm stripWidth = 600mm");
   final plan = Plan.load(source).unwrap();
   // c4 coincides with the lower half of b2, ending at the angled divider.
@@ -439,7 +439,7 @@ import std.test.Expect;
 }
 
 @:test function polygonBearingAtPad():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-pad.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-pad.hxon")).unwrap();
   final perimeter = archkit.Authoring.foundationOption(plan, "b2", "bearing", Text("no")).unwrap();
   final b = perimeter.setLength("e7", "clearance", 0).unwrap().building;
   // Removing the diagonal gives the entire 1.2 x 1.2 x 1.4 m pad back
@@ -455,7 +455,7 @@ import std.test.Expect;
 }
 
 @:test function sharedBearingTool():Void {
-  final source = Embed.text("../../examples/polygon-network.hxd").replace("slab = 200mm",
+  final source = Embed.text("../../examples/polygon-network.hxon").replace("slab = 200mm",
     "slab = 200mm stripWidth = 600mm");
   final plan = Plan.load(source).unwrap();
   function line(p:Plan, y:Int):archkit.BearingPlan
@@ -475,7 +475,7 @@ import std.test.Expect;
 }
 
 @:test function polygonRaft():Void {
-  final source = Embed.text("../../examples/polygon-raft.hxd");
+  final source = Embed.text("../../examples/polygon-raft.hxon");
   final plan = Plan.load(source).unwrap();
   final b = plan.building;
   final raft = b.raft ?? throw new Exception("Missing polygon raft");
@@ -508,7 +508,7 @@ import std.test.Expect;
 }
 
 @:test function generatedBearingTool():Void {
-  final plan = Plan.load(Embed.text("../../examples/strip-foundations.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/strip-foundations.hxon")).unwrap();
   function west(p:Plan):archkit.BearingPlan
     return archkit.BearingPlan.pick(p.levels[0], 0, 2000, 50) ?? throw new Exception("Missing west");
   final no = archkit.Authoring.setBearing(plan, west(plan), "no").unwrap();

@@ -5,6 +5,7 @@ import processkit.screwdriving.ScrewPlan;
 import processkit.screwdriving.ScrewScenePlan;
 import processkit.screwdriving.ScrewdrivingMotion;
 import processkit.screwdriving.ScrewdrivingRunner;
+import processkit.screwdriving.TighteningModel.TighteningInput;
 import processkit.simulation.KinematicScrewdrivingMotion;
 import processkit.simulation.PlanningScrewdriver;
 import spatialkit.Transform3;
@@ -74,8 +75,8 @@ class CabinetControllerSequence implements std.Disposable {
   public final planner:CabinetPathPlanner;
   public static inline final DT = 0.05;
   public final results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult> = [];
-  public var job(default, null):SceneScrew;
-  public var modeledSeconds(default, null) = 0.0;
+  public private(set) var job:SceneScrew;
+  public private(set) var modeledSeconds = 0.0;
   public final scene:SceneArtifact.SceneArtifactData;
   public final flangeTtcp:Transform3;
   final exchange:CabinetToolExchange;
@@ -197,18 +198,16 @@ class CabinetControllerSequence implements std.Disposable {
         geometry: () -> {
           var actual = exchange.worldPose(job.screw).compose(ScrewScenePlan.frame(job.socket));
           var error = plan.entry.inverse().compose(actual);
-          return {
-            screwPresent: exchange.cell.parent(job.screw) == rated.bitMember,
+          return new TighteningInput(screwPresent: exchange.cell.parent(job.screw) == rated.bitMember,
             vacuum: true,
             start: false,
             angle: 0,
             strokeMm: plan.strokeMm,
             radialErrorMm: Math.sqrt(error.translation().x * error.translation().x + error.translation().y
-              * error.translation().y) * 1000,
+            * error.translation().y) * 1000,
             axialErrorMm: Math.abs(error.translation().z) * 1000,
             axisAngle: error.rotation().angularDistance(spatialkit.Quat.identity()),
-            damagedLeadIn: false
-          };
+            damagedLeadIn: false);
         }, engage: () -> exchange.requireEngagedScrew(job),
           advance: (advance, dt) -> {
         if (!Math.isFinite(advance) || advance < 0

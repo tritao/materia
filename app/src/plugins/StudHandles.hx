@@ -25,7 +25,7 @@ private typedef StudDrag = {
 
 /** Project the pointer onto the baseline through the stud centre. All positions
     are measured from the untrimmed wall start, as in the layout inspector. */
-class StudHandles implements ViewportParameters {
+class StudHandles implements ViewportParameters implements std.Disposable {
   final state:ArchitectureSession;
   final scene:EditorScene;
   final bench:LgsWorkbench;
@@ -55,7 +55,7 @@ class StudHandles implements ViewportParameters {
     final host = app.ArchitectureGeometry.sourceId(id);
     final run = frame.walls.find(r -> r.wall.id == host);
     if (run == null) return null;
-    final entry = run.schedule.find(e -> id == "hxd:" + host + ":derived:" + e.member.component.id);
+    final entry = run.schedule.find(e -> id == "hxon:" + host + ":derived:" + e.member.component.id);
     if (entry == null || entry.member.role != "stud" || entry.member.bayEnd == "") return null;
     final at = camera.project(item.x, item.y, item.z, width, height);
     if (at == null || at.x < 0 || at.x > width || at.y < 0 || at.y > height) return null;

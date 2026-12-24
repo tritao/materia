@@ -15,6 +15,7 @@ import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 private typedef FlatEndpoint = {
   var occurrence:String;
@@ -144,7 +145,10 @@ class AssemblyDefinitionFlattener {
     if (source == null) throw "Assembly definition is null";
     var sourceAssemblies = source.assemblies;
     if (sourceAssemblies == null
-      || sourceAssemblies.length == 0) return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(source)).unwrap();
+      || sourceAssemblies.length == 0) return switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(source)) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      };
     var library = new Map<String, AssemblySubdefinition>();
     for (assembly in sourceAssemblies) {
       if (assembly == null || !validName(assembly.id)
@@ -203,7 +207,10 @@ class AssemblyDefinitionFlattener {
       exposed(entry.exposedConnectors ?? [], members, entry.id);
       AssemblyDefinitionCodec.validate(unused.toDefinition());
     }
-    return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat.toDefinition())).unwrap();
+    return switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat.toDefinition())) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
   }
 
   /** A copy of `actuator` under a new id, on a new joint, with every drive field. */

@@ -1,6 +1,6 @@
 # Materia project formats
 
-For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXD example](../../examples.project.hxd).
+For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXON example](../../examples.project.hxon).
 
 ProjectKit contains portable data types and codecs shared by Materia's kits. It
 has no native code and depends on MaterialKit and SpatialKit. The public namespaces are
@@ -32,8 +32,8 @@ separately from the source assembly definition.
 
 ## Assembly authoring contracts
 
-Structural and recipe assemblies both use an `assembly` root and `.assembly.hxd`.
-[`AssemblyContract`](src/materia/hxd/AssemblyContract.hx) picks the compiler from
+Structural and recipe assemblies both use an `assembly` root and `.assembly.hxon`.
+[`AssemblyContract`](src/materia/hxon/AssemblyContract.hx) picks the compiler from
 the content, never from the file name, before anything compiles or generates.
 
 | Contract | Recognized blocks | Version |
@@ -50,7 +50,7 @@ source line. A failure in the chosen compiler is final.
 
 The desktop project view builds recipe assemblies only. A valid structural
 assembly has no solids there, so opening, reopening or refreshing it reports that
-and leaves the file and the open document alone. `HxdDocumentSession` edits
+and leaves the file and the open document alone. `HxonDocumentSession` edits
 structural assemblies and refuses recipes.
 
 ## Kinematic definitions

@@ -14,29 +14,26 @@ class ScrewRetighteningTests {
     try run() catch (_:Exception) failed = true;
     check(failed, "Invalid retained engagement must be refused");
   }
-  static function input(angle:Float):TighteningInput return {
-    screwPresent: true,
+  static function input(angle:Float):TighteningInput return new TighteningInput(screwPresent: true,
     vacuum: true,
     start: true,
-    angle: angle,
+    angle:,
     strokeMm: 5,
     radialErrorMm: 0,
     axialErrorMm: 0,
     axisAngle: 0,
-    damagedLeadIn: false
-  };
+    damagedLeadIn: false);
   static function withInput(s:TighteningInput, ?vacuum:Bool, ?start:Bool, ?strokeMm:Float,
-      ?radialErrorMm:Float, ?axialErrorMm:Float, ?damagedLeadIn:Bool):TighteningInput return {
-        screwPresent: s.screwPresent,
-        vacuum: vacuum != null ? vacuum : s.vacuum,
-        start: start != null ? start : s.start,
-        angle: s.angle,
-        strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
-        radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
-        axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
-        axisAngle: s.axisAngle,
-        damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn
-      };
+      ?radialErrorMm:Float, ?axialErrorMm:Float,
+      ?damagedLeadIn:Bool):TighteningInput return new TighteningInput(screwPresent: s.screwPresent,
+    vacuum: vacuum != null ? vacuum : s.vacuum,
+    start: start != null ? start : s.start,
+    angle: s.angle,
+    strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
+    radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
+    axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
+    axisAngle: s.axisAngle,
+    damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn);
   static function withSettings(s:materia.project.SceneScrewDefinition.TighteningSettings,
       ?targetTorque:Float, ?minimumAngle:Float, ?maximumAngle:Float,
       ?maximumRunDownAngle:Float):materia.project.SceneScrewDefinition.TighteningSettings return {

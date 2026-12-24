@@ -24,10 +24,8 @@ class DriveFluids {
     switch cylinder.controlSpec() {
       case CylinderControlSpec.PressureEffort(_):
         if (record.phases != null) throw "Pneumatic binding does not accept hydraulic phase speeds";
-        switch valve.controlSpec() {
-          case ValveControlSpec.ClosedCentre:
-            throw "Pneumatic cylinder needs a pneumatic directional valve";
-          case ValveControlSpec.PressureEffort(_, _) | ValveControlSpec.PressureHeld(_, _):
+        if (valve.controlSpec().match(ValveControlSpec.ClosedCentre)) {
+          throw "Pneumatic cylinder needs a pneumatic directional valve";
         }
       case CylinderControlSpec.FlowLimited:
         if (phases == null

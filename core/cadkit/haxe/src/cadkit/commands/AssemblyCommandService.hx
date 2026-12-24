@@ -162,7 +162,7 @@ import std.rpc.ServiceDispatch;
 
 /**
  * What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid
- * definition or is refused; `assembly.undo` takes it back.
+ * definition or is refused; `assembly.undo` takes it back. In a program with a project open, the assembly is the project's.
  */
 interface AssemblyCommandService {
   /** Opens an empty assembly in millimetres in place of the current one. */

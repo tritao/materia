@@ -8,11 +8,15 @@ typedef ProjectVariantState = {
   var variants:Array<ProjectVariant>;
   var selected:Null<String>;
   var summary:String;
+  /** The installed variant's label, or null when none of `variants` is installed. */
+  var activeLabel:Null<String>;
   var switchAllowed:Bool;
   var simulationActive:Bool;
   var loading:Bool;
   var status:String;
   var error:Null<String>;
+  /** Counts requested switches, so a list can go back to `selected` when one is refused, cancelled or fails. */
+  var attempt:Int;
 }
 
 /** Prepares a replacement without disturbing the installed scene or its selection. */
@@ -34,6 +38,12 @@ class ProjectVariantController implements Observable {
   var loadGeneration = -1;
   var loadingLabel = "";
   var targetSelection:Null<String>;
+  /** Whether the view lists what the other variants are, so they can be compared without loading them. */
+  public var comparing = false;
+  var attempt = 0;
+  var requested = "";
+  /** The load behind `failure`, or null when the list of variants itself could not be read. */
+  var failedLoad:Null<{id:String, target:Null<String>}> = null;
 
   public function new(session:ProjectDocumentSession,
       simulation:ApplicationSimulation,
@@ -70,6 +80,19 @@ class ProjectVariantController implements Observable {
   }
   public function dismissFailure():Void {
     failure = null;
+    failedLoad = null;
+    changed();
+  }
+
+  /** Repeats what failed: the load, or reading the project's variants. */
+  public function retry():Void {
+    final again = failedLoad;
+    if (again != null) {
+      select(again.id, again.target);
+      return;
+    }
+    generation = -1;
+    sync();
     changed();
   }
   function sync():Void {
@@ -77,23 +100,29 @@ class ProjectVariantController implements Observable {
     generation = session.generation;
     variants = [];
     failure = null;
+    failedLoad = null;
     var path = session.projectReference;
     if (path != null && !ProjectSourceLoader.isPrebuilt(path)) try variants =
       ProjectVariants.read(path) catch (error:Exception) failure = '$error';
   }
   public function snapshot():ProjectVariantState {
-    var selected = session.projectVariant, summary = "";
-    for (variant in variants) if (variant.id == selected) summary = variant.summary;
+    var selected = session.projectVariant, summary = "", activeLabel:Null<String> = null;
+    for (variant in variants) if (variant.id == selected) {
+      summary = variant.summary;
+      activeLabel = variant.label;
+    }
     return {
       variants: variants.copy(),
       selected: selected,
       summary: summary,
+      activeLabel: activeLabel,
       switchAllowed: !simulation.isActive() && loading == null && !blocked(),
       simulationActive: simulation.isActive(),
       loading: loading != null,
       status: loading == null ? "" : "Opening "
         + loadingLabel + " · " + loadingPhase + " · " + loadingElapsedSeconds + " s",
-      error: failure
+      error: failure,
+      attempt: attempt
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
@@ -110,6 +139,7 @@ class ProjectVariantController implements Observable {
     select(link.variant, link.target);
   }
   public function select(id:String, ?target:String):Void {
+    attempt++;
     var state = snapshot();
     if (!state.switchAllowed || id == state.selected) return;
     if (state.variants.filter(v -> v.id == id).length != 1) throw 'Unknown project variant "$id"';
@@ -121,6 +151,8 @@ class ProjectVariantController implements Observable {
       reference = selectedPath;
       loadGeneration = session.generation;
       failure = null;
+      failedLoad = null;
+      requested = id;
       targetSelection = target;
       for (variant in variants) if (variant.id == id) loadingLabel = variant.label;
       loading = new ProjectLoadJob(selectedPath, id);
@@ -153,7 +185,10 @@ class ProjectVariantController implements Observable {
       targetSelection = null;
       sync();
       installed();
-    } catch (error:Exception) failure = "Could not load project variant: " + '$error';
+    } catch (error:Exception) {
+      failure = "Could not load project variant: " + '$error';
+      failedLoad = {id: requested, target: targetSelection};
+    }
     changed();
   }
   public function cancel():Void {

@@ -39,12 +39,10 @@ class ReplicationPlacement {
       + jig.id + ".master." + master.id + ".placement."
       + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
     var ids = [jig.id, master.id];
-    switch source {
-      case Precision(owner, requirement, _):
-        for (binding in context.inserts) if (binding.member == owner
-          && ids.indexOf(binding.id) < 0) ids.push(binding.id);
-        if (ids.indexOf(requirement.id) < 0) ids.push(requirement.id);
-      case Axis(_, _, _):
+    if (source is Precision(owner, requirement, _)) {
+      for (binding in context.inserts) if (binding.member == owner
+        && ids.indexOf(binding.id) < 0) ids.push(binding.id);
+      if (ids.indexOf(requirement.id) < 0) ids.push(requirement.id);
     }
     var frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
     var radius = stockRadius(master.body, master.reference), worst = 0.0;

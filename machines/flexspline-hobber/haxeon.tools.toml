@@ -1,0 +1,21 @@
+version = 1
+entry = "HobberTools"
+sourceRoots = ["tools/src", "fem", "supplier-packages", "supplier-packages/casting", "supplier-packages/machined", "supplier-packages/spindle", "tests/hobber/src"]
+outputDir = "tools/build"
+
+[package]
+name = "flexspline-hobber-tools"
+
+[dependencies]
+cadkit = { workspace = true }
+camkit = { workspace = true }
+casting-shop = { workspace = true }
+cnckit = { workspace = true }
+flexspline-hobber = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+materia-sourcing = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }

@@ -56,16 +56,21 @@ class SketchViewportInput {
       new Vector(ray.directionX, ray.directionY, ray.directionZ));
   }
 
-  /** The sketch scope's name for a key ("l", "Escape", "ctrl+z", ...), or null for one it does not use. */
+  /**
+   * The sketch scope's name for a key ("l", "Escape", "ctrl+z", ...), or null for one it does not use. Keypad keys have the names of their
+   * main-row counterparts, and a comma is a decimal point.
+   */
   public static function keyName(key:UiKey, modifiers:UiModifier):Null<String> {
     var code = key.rawValue;
+    final keypad = UiKey.Kp0.rawValue;
     var name:Null<String> = null;
     if (code >= 65 && code <= 90) name = String.fromCharCode(code + 32);
     else if (code >= 48 && code <= 57) name = String.fromCharCode(code);
-    else if (code == 46) name = ".";
-    else if (code == 45) name = "-";
+    else if (code >= keypad && code <= keypad + 9) name = String.fromCharCode(48 + code - keypad);
+    else if (key == UiKey.Period || key == UiKey.Comma || key == UiKey.KpDecimal) name = ".";
+    else if (key == UiKey.Minus || key == UiKey.KpSubtract) name = "-";
     else if (key == UiKey.Escape) name = "Escape";
-    else if (key == UiKey.Enter) name = "Enter";
+    else if (key == UiKey.Enter || key == UiKey.KpEnter) name = "Enter";
     else if (key == UiKey.Delete) name = "Delete";
     else if (key == UiKey.Backspace) name = "Backspace";
     else if (key == UiKey.Tab) name = "Tab";

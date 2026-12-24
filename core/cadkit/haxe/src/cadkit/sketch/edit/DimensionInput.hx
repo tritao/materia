@@ -5,6 +5,7 @@ import cadkit.parametric.ParameterExpression;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.UnitConversion;
 import cadkit.sketch.SketchNumbers;
+import materia.project.Patterns;
 
 /**
 	What a user types into a dimension field, understood without any
@@ -37,10 +38,9 @@ class DimensionInput {
     this.error = error;
   }
 
-  public var ok(get, never):Bool;
-
-  private function get_ok():Bool
-    return error == null;
+  public var ok:Bool {
+    get return error == null;
+  }
 
   /**
 		`kind` is `ParameterKind.Length` or `ParameterKind.Angle`; `units` is the sketch's length unit;
@@ -56,7 +56,7 @@ class DimensionInput {
     if (source == "")
       return failure("type a value");
     var name:Null<String> = null;
-    var assignment = std.regex.Regex.compile("^([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*(.*)$").unwrap().find(source);
+    var assignment = Patterns.compile("^([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*(.*)$").find(source);
     if (assignment != null) {
       name = assignment.group(1);
       var rhs = assignment.group(2);

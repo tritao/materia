@@ -5,13 +5,13 @@ import cadkit.parametric.Document;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Wall-side picks keep their authored identity through contour reordering, renames and deletion. */
 class SheetEdgeSmoke {

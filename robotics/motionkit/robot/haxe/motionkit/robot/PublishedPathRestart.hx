@@ -55,12 +55,11 @@ class PublishedPathRestart {
         var plan = sources[index];
         if (plan == null
           || index > 0 && sources[index - 1].endsAtRest) throw "Held restart cannot cross an authored rest boundary";
-        var owned = plan.retainContext();
-        if (owned == null || !(owned is PathExecutionContext)) {
+        final owned = plan.retainContext(), context = owned as? PathExecutionContext;
+        if (context == null) {
           if (owned != null) owned.dispose();
           throw "Held restart needs materialized path progress";
         }
-        var context = cast(owned, PathExecutionContext);
         contexts.push(context);
         var first = contexts[0];
         if (context.path != first.path
@@ -173,14 +172,15 @@ class PublishedPathRestart {
         first.blendTolerance,
         [positions[0], positions[positions.length - 1]],
         positions,
-        times);
-      pending.startVelocity = start.velocities;
-      pending.startAcceleration = start.accelerations;
-      pending.continues = !endsAtRest;
-      pending.filtered = true;
-      pending.filteredShaped = first.shaped;
-      pending.feed = first.feed;
-      pending.distanceOffset = first.distanceOffset;
+        times) {
+          startVelocity = start.velocities,
+          startAcceleration = start.accelerations,
+          continues = !endsAtRest,
+          filtered = true,
+          filteredShaped = first.shaped,
+          feed = first.feed,
+          distanceOffset = first.distanceOffset
+        };
       // Recheck actual materialized geometry rather than inheriting a producer's
       // clearance certificate or the history of an unexecuted nominal clock.
       pending.geometryCurve = first.curve;

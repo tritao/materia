@@ -5,11 +5,27 @@ import materia.project.CanonicalJson;
 import materia.sheet.SheetCutExecution.SheetBlankOutput;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
+import std.Observable;
 
-/** Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. */
-class SheetInventory {
-  public var record(default, null):SheetProjectRecord;
-  public var path(default, null):Null<String>;
+/** A record to go back to, and the change that left it. Edits with one `key` in a row share a step. */
+private typedef SheetInventoryStep = {
+  var label:String;
+  var record:SheetProjectRecord;
+  var key:Null<String>;
+}
+
+/**
+ * Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. Every change is saved at
+ * once and replaces `record`, so a view that reads `record` follows every change, undo and redo.
+ */
+class SheetInventory implements Observable {
+  static inline final MAX_UNDO_STEPS = 100;
+
+  public private(set) var record:SheetProjectRecord;
+  public private(set) var path:Null<String>;
+
+  final undoSteps:Array<SheetInventoryStep> = [];
+  final redoSteps:Array<SheetInventoryStep> = [];
 
   public function new(record:SheetProjectRecord, path:Null<String>) {
     this.record = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
@@ -72,7 +88,7 @@ class SheetInventory {
     };
     var next = cloneRecord(record);
     next.stockPieces.push(created);
-    commit(next);
+    commit(next, 'Register $id');
     return piece(id);
   }
 
@@ -83,7 +99,7 @@ class SheetInventory {
     if (source.state != "available") throw 'Stock piece "$pieceId" is not available';
     var next = cloneRecord(record), index = findPieceIndex(next, pieceId), candidate = next.stockPieces[index];
     next.stockPieces[index] = withPieceState(candidate, "allocated", targetPlan.id, sourceFingerprint(source));
-    commit(next);
+    commit(next, 'Allocate $pieceId');
   }
 
   public function cancelAllocation(pieceId:String, planId:String):Void {
@@ -92,11 +108,11 @@ class SheetInventory {
       || source.allocationPlanId != planId) throw 'Stock piece "$pieceId" is not allocated to plan "$planId"';
     var next = cloneRecord(record), index = findPieceIndex(next, pieceId), candidate = next.stockPieces[index];
     next.stockPieces[index] = withPieceState(candidate, "available", null, null);
-    commit(next);
+    commit(next, 'Release $pieceId');
   }
 
-  /** Persist a manual layout edit and advance its plan revision. */
-  public function editPlan(planId:String, edit:SheetCutPlan->Void):Void {
+  /** Persist a manual layout edit and advance its plan revision. Edits in a row with one `coalesceKey` undo together. */
+  public function editPlan(planId:String, edit:SheetCutPlan->Void, ?coalesceKey:String):Void {
     var next = cloneRecord(record), index = -1;
     for (i in 0...next.plans.length) if (next.plans[i].id == planId) index = i;
     if (index < 0) throw 'Unknown sheet cut plan "$planId"';
@@ -107,18 +123,18 @@ class SheetInventory {
       selected.stockSpecRevision,
       selected.stockSpecFingerprint,
       selected.requirements);
-    commit(next);
+    commit(next, 'Edit $planId', coalesceKey);
   }
 
   /** Persist changed part requirements. Existing plan fingerprints then report as stale. */
-  public function editRequirement(requirementId:String, edit:SheetPartRequirement->Void):Void {
+  public function editRequirement(requirementId:String, edit:SheetPartRequirement->Void, ?coalesceKey:String):Void {
     var next = cloneRecord(record), index = -1;
     for (i in 0...next.requirements.length) if (next.requirements[i].id == requirementId) index = i;
     if (index < 0) throw 'Unknown sheet part requirement "$requirementId"';
     var selected:SheetPartRequirement = next.requirements[index];
     edit(selected);
     next.requirements[index] = withRequirementRevision(selected, selected.revision + 1);
-    commit(next);
+    commit(next, 'Edit $requirementId', coalesceKey);
   }
 
   /** Accept current stock and part revisions as the new basis for a cut plan. */
@@ -135,7 +151,7 @@ class SheetInventory {
       stock.revision,
       SheetPlanValidator.stockFingerprint(stock),
       SheetPlanValidator.captureRequirements(current));
-    commit(next);
+    commit(next, 'Refresh $planId');
   }
 
   /** Preview is side-effect free and recomputes every material, dimension, and cut check. */
@@ -240,11 +256,58 @@ class SheetInventory {
       completedAtUnixMilliseconds: std.time.DateTime.now().unixSeconds() * 1000.0
     };
     next.executions.push(execution);
-    commit(next);
+    commit(next, 'Record $executionId');
     return execution;
   }
 
-  function commit(next:SheetProjectRecord):Void {
+  /** Takes back the newest recorded cut: its source is allocated to the plan again and its remnants are removed. */
+  public function revertLastExecution():SheetCutExecution {
+    if (record.executions.length == 0) throw "No cut has been recorded";
+    var last = record.executions[record.executions.length - 1];
+    for (id in last.remnantPieceIds) if (piece(id).state != "available")
+      throw 'Remnant "$id" is already ${piece(id).state}. Release it before reverting the cut';
+    var next = cloneRecord(record);
+    _ = next.executions.pop();
+    for (id in last.remnantPieceIds) next.stockPieces.splice(findPieceIndex(next, id), 1);
+    var index = findPieceIndex(next, last.consumedPieceId), source = next.stockPieces[index];
+    next.stockPieces[index] = withPieceState(source, "allocated", last.planId, sourceFingerprint(source));
+    commit(next, 'Revert ${last.id}');
+    return last;
+  }
+
+  /** What `undo` would take back, or null. */
+  public function undoLabel():Null<String>
+    return undoSteps.length == 0 ? null : undoSteps[undoSteps.length - 1].label;
+
+  /** What `redo` would repeat, or null. */
+  public function redoLabel():Null<String>
+    return redoSteps.length == 0 ? null : redoSteps[redoSteps.length - 1].label;
+
+  /** Restores and saves the record from before the newest change. */
+  public function undo():Void travel(undoSteps, redoSteps);
+
+  /** Restores and saves the record the last `undo` left. */
+  public function redo():Void travel(redoSteps, undoSteps);
+
+  function travel(from:Array<SheetInventoryStep>, to:Array<SheetInventoryStep>):Void {
+    if (from.length == 0) return;
+    var step = from[from.length - 1], left = record;
+    install(step.record);
+    _ = from.pop();
+    // Without a key, a later edit of the same field starts a step of its own.
+    to.push({label: step.label, record: left, key: null});
+  }
+
+  function commit(next:SheetProjectRecord, label:String, ?key:String):Void {
+    var before = record;
+    install(next);
+    redoSteps.truncate(0);
+    if (key != null && undoSteps.length > 0 && undoSteps[undoSteps.length - 1].key == key) return;
+    undoSteps.push({label: label, record: before, key: key});
+    if (undoSteps.length > MAX_UNDO_STEPS) _ = undoSteps.shift();
+  }
+
+  function install(next:SheetProjectRecord):Void {
     SheetProjectCodec.validate(next);
     if (path != null) AtomicWrite.text(path, SheetProjectCodec.encode(next));
     record = next;

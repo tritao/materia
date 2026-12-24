@@ -39,9 +39,7 @@ class SceneTreeHoverTests {
     fonts.addDefaultFonts();
     var ui = new UiContext(null, fonts);
     ui.buildContext.environment.reducedMotion = true;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(420);
-    style.height = LayoutAxis.fixed(420);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(420), height = LayoutAxis.fixed(420)};
     var tree = new TreeView(new SceneRows(), style);
     var frame = new LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);
@@ -131,13 +129,17 @@ class SceneTreeHoverTests {
     var root = submit();
     if (expansionOnly && host != null) {
       var key = host.treeModel.assemblyKey();
+      var rowLabel = host.treeModel.accessibleLabel(key);
+      if (rowLabel == null) rowLabel = key;
       for (cycle in 0...12) {
         var target:Null<RenderNode> = null;
         root.walk(row -> {
-          if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem && row.semantics.label == key)
+          if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem
+            && row.semantics.label == rowLabel)
             row.walk(node -> {
               if (node.semantics != null && node.semantics.role == AccessibilityRole.Button
-                && (node.semantics.label == "Expand" || node.semantics.label == "Collapse")) target = node;
+                && (node.semantics.label == "Expand " + rowLabel || node.semantics.label == "Collapse " + rowLabel))
+                target = node;
             });
         });
         var arrow = target;

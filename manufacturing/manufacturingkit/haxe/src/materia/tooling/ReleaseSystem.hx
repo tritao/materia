@@ -63,7 +63,7 @@ class ReleaseSystems {
     var pva:Null<ReleaseFilm> = null;
     if (pvaCoats != null) pva = {
       reference: CastingTextInput.Unresolved(film),
-      coats: (cast pvaCoats: Int),
+      coats: pvaCoats,
       drySeconds: CastingInput.Unresolved(film)
     };
     return copy({
@@ -144,10 +144,8 @@ class ReleaseSystems {
   static function seconds(obj:std.json.JsonObject, key:String):CastingInput {
     var raw = CastingRecordCodec.jsonField(obj, key);
     var value = CastingInputs.number(raw == null ? std.json.JsonValue.Null : raw);
-    switch value {
-      case Known(number):
-        if (number < 0) throw "Negative release process time: " + key;
-      case Unresolved(_):
+    if (value is Known(number)) {
+      if (number < 0) throw "Negative release process time: " + key;
     }
     return value;
   }

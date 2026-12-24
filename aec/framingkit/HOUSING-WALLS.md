@@ -6,10 +6,10 @@
 
 | Editable model | Exterior framing | Wall steel | Wall package | Finished house | Funding estimate |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [R2](examples/housing-t2-r2.hxd) | C150/U153 at 400 mm | 1,820.96 kg | €31,788.22 | €126,721.15 | €171,095.56 |
-| [W1](examples/housing-t2-w1.hxd) | C150/U153 at 600 mm | 1,527.04 kg | €30,682.75 | €125,555.43 | €169,754.98 |
-| [W2](examples/housing-t2-w2.hxd) | W1 with four reinforced windows | 1,592.25 kg | €30,927.01 | €125,813.06 | €170,051.26 |
-| [W3](examples/housing-t2-w3.hxd) | C90/U93 at 600 mm | 1,252.44 kg | €31,062.79 | €126,103.19 | €170,384.91 |
+| [R2](examples/housing-t2-r2.hxon) | C150/U153 at 400 mm | 1,820.96 kg | €31,788.22 | €126,721.15 | €171,095.56 |
+| [W1](examples/housing-t2-w1.hxon) | C150/U153 at 600 mm | 1,527.04 kg | €30,682.75 | €125,555.43 | €169,754.98 |
+| [W2](examples/housing-t2-w2.hxon) | W1 with four reinforced windows | 1,592.25 kg | €30,927.01 | €125,813.06 | €170,051.26 |
+| [W3](examples/housing-t2-w3.hxon) | C90/U93 at 600 mm | 1,252.44 kg | €31,062.79 | €126,103.19 | €170,384.91 |
 
 The [cost model](HOUSING-COSTS.md) assumes team assembly of machined profiles. The wall subtotal includes PT02, PT16–18, PT31–32 and PT64–65. Stock waste, kit fixings and joinery are counted elsewhere in the house. Fixings remain a lot allowance. The funding figure adds project and site allowances and reserve. Unpaid assembly time is tracked separately.
 
@@ -48,7 +48,7 @@ Use **Quantities → Compare costs · Pataias** with R2 as the loaded baseline, 
 ```sh
 for variant in w1 w2 w3; do
   haxeon/scripts/haxeon run --project framingkit/examples -- --costs \
-    --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2-r2.hxd \
-    "framingkit/examples/housing-t2-$variant.hxd" > "$variant.csv"
+    --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2-r2.hxon \
+    "framingkit/examples/housing-t2-$variant.hxon" > "$variant.csv"
 done
 ```

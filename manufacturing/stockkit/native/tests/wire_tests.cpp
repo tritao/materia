@@ -502,6 +502,117 @@ std::vector<uint32_t> witnessed_groups(sk_stock_handle stock, uint32_t *used = n
     return groups;
 }
 
+/** A stock large enough to share its graph among threads builds what one thread does, to the bit. */
+void shared_graph() {
+    auto tool = flat(1, 10);
+    auto analyse = [&](uint32_t threads) {
+        auto stock = box_stock(lattice(-.5, -.5, -.5, 1, 162, 162, 162), 0, 0, 0, 160, 160, 160);
+        sk_stock_set_threads(stock, threads);
+        std::vector<double> facts;
+        const std::vector<sk_move> moves = {
+            wire_move({-1, -1, 80}, {-1, 161, 80}, {159.6, -1, 80}, {159.6, 161, 80}, .6),
+            wire_move({41.2, -1, -1}, {41.2, 161, -1}, {47.9, -1, 161}, {47.9, 161, 161}, .7),
+            wire_move({-1, 23.4, 161}, {161, 23.4, 161}, {-1, 61.7, 40.6}, {161, 61.7, 40.6}, .6),
+        };
+        for (const auto &move : moves) {
+            cut(stock, tool, {move}, "shared graph cut");
+            for (const auto &piece : components_of(stock)) {
+                facts.insert(facts.end(), {double(piece.id), piece.volume});
+                facts.insert(facts.end(), piece.min, piece.min + 3);
+                facts.insert(facts.end(), piece.max, piece.max + 3);
+            }
+            uint32_t used = 0;
+            for (uint32_t group : witnessed_groups(stock, &used)) facts.push_back(group);
+            facts.push_back(used);
+            sk_mass_properties mass{};
+            check(sk_stock_mass_properties(stock, 20, &mass) == SK_OK, "shared graph mass");
+            facts.insert(facts.end(), {mass.volume, mass.mass});
+            facts.insert(facts.end(), mass.center, mass.center + 3);
+            facts.insert(facts.end(), mass.inertia, mass.inertia + 9);
+            facts.push_back(info_of(stock).volume);
+        }
+        sk_stock_destroy(stock);
+        return facts;
+    };
+    const auto one = analyse(1);
+    check(one.size() > 1000, "shared graph has fragments to agree on");
+    for (uint32_t threads : {2u, 3u, 8u}) check(analyse(threads) == one, "graph on " + std::to_string(threads) + " threads matches one");
+    sk_tool_destroy(tool);
+}
+
+/** A stock grouped after every edit reuses earlier proofs; a copy grouped once has none to reuse. */
+void remembered_witnesses() {
+    auto grid = lattice(-.5, -.5, -.5, 1, 12, 12, 12);
+    auto tool = flat(1, 10);
+    auto stock = box_stock(grid, 0, 0, 0, 10, 10, 10);
+    auto distinct = [](std::vector<uint32_t> groups) {
+        std::sort(groups.begin(), groups.end());
+        return std::unique(groups.begin(), groups.end()) - groups.begin();
+    };
+    auto agree = [&](const std::string &when) {
+        uint32_t used = 0, again = 0, unaided = 0;
+        auto groups = witnessed_groups(stock, &used);
+        sk_snapshot_handle state{};
+        sk_stock_handle fresh{};
+        check(sk_stock_snapshot(stock, &state) == SK_OK && sk_stock_create_empty(&grid, &fresh) == SK_OK &&
+            sk_stock_restore(fresh, state) == SK_OK, "unremembering copy " + when);
+        check(witnessed_groups(fresh, &unaided) == groups, "remembered proofs group as fresh ones do " + when);
+        check(used <= unaided, "remembered proofs never take more work than fresh ones " + when);
+        check(witnessed_groups(stock, &again) == groups && again == used, "a repeated grouping charges the same work " + when);
+        std::vector<uint32_t> output(groups.size());
+        uint32_t n = uint32_t(output.size()), work = 0;
+        check(used < 3 || (sk_stock_component_groups(stock, used - 1, &work, output.data(), &n) == SK_ERROR_LIMIT && work == used - 1),
+            "remembered proofs still refuse at their work boundary " + when);
+        check(witnessed_groups(stock, &again) == groups && again == used, "an exhausted grouping forgets nothing " + when);
+        sk_stock_destroy(fresh);
+        sk_snapshot_destroy(state);
+        return groups;
+    };
+    auto front = [](double z, double x, double radius) {
+        return wire_move({-1, -1, z}, {-1, 11, z}, {x, -1, z}, {x, 11, z}, radius);
+    };
+    // Rounded fronts leave fringes that only proofs attach to their bodies.
+    cut(stock, tool, {front(5, 9.6, .6)}, "first remembered front");
+    auto once = agree("after the first front");
+    check(distinct(once) == 2 && once.size() > 2, "the first front leaves two bodies and their fringes");
+    sk_snapshot_handle first{};
+    check(sk_stock_snapshot(stock, &first) == SK_OK, "first front snapshot");
+    cut(stock, tool, {front(2, 4.6, .6)}, "distant remembered front");
+    agree("after a front elsewhere");
+    // This one removes the material the first front's upper fringes were proved through.
+    cut(stock, tool, {wire_move({8.75, -1, 6}, {8.75, 11, 6}, {11, -1, 6}, {11, 11, 6}, .3)}, "front through proved links");
+    agree("after a cut through proved links");
+    cut(stock, tool, {wire_move({4.5, -1, -1}, {4.5, 11, -1}, {4.5, -1, 11}, {4.5, 11, 11}, .2)}, "remembered upright cut");
+    agree("after an upright cut");
+    auto split = witnessed_groups(stock);
+    std::vector<uint32_t> kept;
+    for (uint32_t id = 0; id < split.size(); ++id)
+        if (split[id] == split[0]) kept.push_back(id);
+    double removed = 0;
+    check(kept.size() < split.size() && sk_stock_retain_components(stock, kept.data(), uint32_t(kept.size()), &removed) == SK_OK,
+        "retain one remembered body");
+    agree("after discarding the other bodies");
+    cut(stock, tool, {front(8, 3.6, .6)}, "front in the retained body");
+    agree("after cutting the retained body");
+    check(sk_stock_restore(stock, first) == SK_OK && agree("after restoring the first front") == once,
+        "a restore forgets proofs of the history it left");
+    cut(stock, tool, {front(3, 9.6, .6)}, "front in another history");
+    agree("in another history");
+    // A program groups after every advance of its wire. The work of proofs
+    // carried through all of them must not add up, least of all what it takes
+    // to build the many strips of a twisted cut.
+    for (uint32_t step = 0; step < 24; ++step) {
+        double x = 1 + step * .25, z = 6.5;
+        auto advance = wire_move({x, -1, z}, {x, 11, z + 1}, {x + .25, -1, z + .2}, {x + .25, 11, z + .8}, .3);
+        advance.wire_tolerance = 1e-4;
+        cut(stock, tool, {advance}, "advancing twisted front");
+        agree("after advance " + std::to_string(step));
+    }
+    sk_snapshot_destroy(first);
+    sk_stock_destroy(stock);
+    sk_tool_destroy(tool);
+}
+
 void material_witnesses() {
     {
         auto stock = box_stock(lattice(0, 0, 0, 1, 128, 128, 128), 1, 1, 1, 126, 126, 126);
@@ -1218,6 +1329,104 @@ void remaining_mass_properties() {
     check(sk_stock_mass_properties(stock, 1, &props) == SK_ERROR_INVALID_HANDLE, "destroyed mass handle refuses");
 }
 
+void remaining_material_prisms_and_compare_packed() {
+    // Tilted planar cut: material_prisms should coalesce a gentle planar slope
+    // into far fewer prisms than axis-aligned material_boxes while strictly
+    // enclosing every column corner and respecting axial expansion and gaps.
+    auto g = lattice(.5, .5, .5, 1, 20, 10, 20);
+    auto stock = box_stock(g, 0, 0, 0, 20, 10, 20);
+    auto tool = flat(1, 20);
+    // Cut across Z = 10 + 0.2 * x with radius 0.4, leaving two separated tilted halves.
+    cut_results(stock, tool, {wire_move({-1, -1, 9.8}, {-1, 11, 9.8}, {21, -1, 14.2}, {21, 11, 14.2}, .4)},
+        "tilted planar wire cut for prism enclosure");
+    uint32_t pcount = 256, work = 0;
+    double axial = 0, grid_margin = 0;
+    sk_material_prism prisms[256]{};
+    check(sk_stock_material_prisms(stock, .35, 256, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_OK,
+        "material_prisms succeeds on tilted planar cut");
+    check(pcount == 2, "tilted planar cut coalesces into two single prisms");
+    check(axial >= 0 && axial <= .35, "prism axial margin respects requested expansion");
+    near(grid_margin, g.spacing / std::sqrt(2.), 1e-15, "prism grid uncertainty matches spacing / sqrt(2)");
+    // Verify strict ray-center enclosure and gap preservation on every Z column.
+    const auto rays = read_all(stock);
+    for (uint32_t j = 0; j < g.count[1]; ++j) for (uint32_t i = 0; i < g.count[0]; ++i) {
+        const double cx = g.origin[0] + i * g.spacing, cy = g.origin[1] + j * g.spacing;
+        uint32_t n = 0;
+        const auto *material = rays.at(i, j, n);
+        std::vector<std::pair<double, double>> cover;
+        for (uint32_t k = 0; k < pcount; ++k) {
+            const auto &p = prisms[k];
+            if (cx > p.min_x && cx < p.max_x && cy > p.min_y && cy < p.max_y) {
+                auto eval = [&](const double z[4], double x, double y) {
+                    if (z[0] == z[1] && z[0] == z[2] && z[0] == z[3]) return z[0];
+                    const double u = (x - p.min_x) / (p.max_x - p.min_x);
+                    const double v = (y - p.min_y) / (p.max_y - p.min_y);
+                    return (1 - u) * (1 - v) * z[0] + u * (1 - v) * z[1] + (1 - u) * v * z[2] + u * v * z[3];
+                };
+                cover.push_back({eval(p.lo_z, cx, cy), eval(p.hi_z, cx, cy)});
+            }
+        }
+        std::sort(cover.begin(), cover.end());
+        check(cover.size() == n, "prism partition preserves every interval without filling holes");
+        for (uint32_t k = 0; k < n; ++k) {
+            check(cover[k].first <= material[k].lo && cover[k].second >= material[k].hi, "prism encloses interval");
+            check(material[k].lo - cover[k].first <= .35 + 1e-12 && cover[k].second - material[k].hi <= .35 + 1e-12,
+                "prism outward growth stays within expansion");
+            if (k + 1 < n) {
+                check(cover[k + 1].first - cover[k].second >= (material[k + 1].lo - material[k].hi) / 2 - 1e-12,
+                    "prism retains at least half of every axial gap");
+            }
+        }
+    }
+    // Steep planar cut (~72 degrees, slope = 3.0): must also coalesce cleanly into
+    // compact tilted prisms even when expansion is much smaller than slope * spacing.
+    auto steep = box_stock(g, 0, 0, 0, 20, 10, 20);
+    cut_results(steep, tool, {wire_move({3, -1, -1}, {3, 11, -1}, {10, -1, 20}, {10, 11, 20}, .4)},
+        "steep 72-degree planar wire cut for prism enclosure");
+    uint32_t scount = 256;
+    check(sk_stock_material_prisms(steep, .25, 256, 1000000, &work, &axial, &grid_margin, prisms, &scount) == SK_OK,
+        "material_prisms succeeds on steep planar cut");
+    check(scount <= 6, "steep 72-degree planar cut coalesces into compact prisms");
+    check(axial >= 0 && axial <= .25, "steep prism axial margin respects requested expansion");
+    sk_stock_destroy(steep);
+    check(sk_stock_material_prisms(stock, -1, 8, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_ERROR_INVALID_ARGUMENT,
+        "negative prism expansion refuses");
+    pcount = 256;
+    check(sk_stock_material_prisms(stock, .35, 1, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_ERROR_LIMIT && pcount == 0,
+        "prism count limit refuses cleanly");
+
+    // Verify sk_stock_compare_packed matches sk_stock_compare bit-for-bit on all axes.
+    auto target = box_stock(g, 0, 0, 0, 20, 10, 12);
+    for (uint32_t axis = 0; axis < 3; ++axis) {
+        const auto info = info_of(stock);
+        const uint32_t nu = info.grids[axis].count[0], nv = info.grids[axis].count[1];
+        std::vector<sk_ray_comparison> unpacked(size_t(nu) * nv);
+        check(sk_stock_compare(stock, target, axis, 0, 0, nu, nv, unpacked.data(), uint32_t(unpacked.size())) == SK_OK,
+            "unpacked compare succeeds");
+        uint32_t cap = 0;
+        check(sk_stock_compare_packed(stock, target, axis, 0, 0, nu, nv, nullptr, &cap) == SK_ERROR_LIMIT && cap == nu * nv * 36,
+            "packed compare reports required byte size");
+        std::vector<uint8_t> packed(cap);
+        check(sk_stock_compare_packed(stock, target, axis, 0, 0, nu, nv, packed.data(), &cap) == SK_OK && cap == packed.size(),
+            "packed compare fills buffer");
+        for (size_t idx = 0; idx < unpacked.size(); ++idx) {
+            double lo = 0, go = 0, llo = 0, lgo = 0;
+            uint32_t src = 0;
+            std::memcpy(&lo, packed.data() + idx * 36, 8);
+            std::memcpy(&go, packed.data() + idx * 36 + 8, 8);
+            std::memcpy(&llo, packed.data() + idx * 36 + 16, 8);
+            std::memcpy(&lgo, packed.data() + idx * 36 + 24, 8);
+            std::memcpy(&src, packed.data() + idx * 36 + 32, 4);
+            check(lo == unpacked[idx].leftover && go == unpacked[idx].gouge &&
+                llo == unpacked[idx].largest_leftover && lgo == unpacked[idx].largest_gouge &&
+                src == unpacked[idx].gouge_source, "packed compare matches unpacked compare exactly");
+        }
+    }
+    sk_stock_destroy(target);
+    sk_stock_destroy(stock);
+    sk_tool_destroy(tool);
+}
+
 void growing_wire_batches() {
     auto g = lattice(.5, .5, .5, 1, 10, 10, 10, 4);
     auto serial = box_stock(g, 0, 0, 0, 10, 10, 10), parallel = box_stock(g, 0, 0, 0, 10, 10, 10);
@@ -1250,9 +1459,62 @@ void growing_wire_batches() {
 
 } // namespace
 
+/** A strip left between four cuts, thinner than the rays are apart and on a slant to them, shows only where it crosses a
+ * line of rays. It is still one piece with the block it grows from, until a cut or a discarded part interrupts it. */
+void slanted_strip() {
+    auto tool = flat(1, 10);
+    for (const bool mesh : {false, true}) {
+        auto grid = lattice(-.5, -.5, -.5, 1, 24, 64, 12);
+        sk_stock_handle stock{};
+        if (mesh) {
+            std::vector<double> positions = {0, 0, 10, 0, 60, 0, 0, 0, 0, 0, 60, 10, 20, 0, 10, 20, 0, 0, 20, 60, 0, 20, 60, 10};
+            std::vector<uint32_t> indices = {0, 1, 2, 0, 3, 1, 4, 5, 6, 4, 6, 7, 4, 2, 5, 4, 0, 2, 7, 6, 1, 7, 1, 3, 6, 2, 1, 6, 5, 2, 7, 3, 0, 7, 0, 4};
+            check(sk_stock_create_mesh(&grid, positions.data(), uint32_t(positions.size()), indices.data(), uint32_t(indices.size()), &stock) == SK_OK, "strip mesh source");
+        } else stock = box_stock(grid, 0, 0, 0, 20, 60, 10);
+        // The strip's middle, 0.3 wide and 0.05 thick at z 5.
+        const auto middle = [](double y) { return 5 + y / 7; };
+        const double y0 = 10, y1 = 62, radius = .6, above = 5 + .025 + radius, below = 5 - .025 - radius;
+        const auto beside = [&](double side, double z0, double z1) {
+            const double x = side * (.15 + radius);
+            return wire_move({middle(y0) + x, y0, z0}, {middle(y1) + x, y1, z0}, {middle(y0) + x, y0, z1}, {middle(y1) + x, y1, z1}, radius);
+        };
+        cut(stock, tool, {wire_move({-2, y0, above}, {-2, y1, above}, {22, y0, above}, {22, y1, above}, radius),
+                          wire_move({-2, y0, below}, {-2, y1, below}, {22, y0, below}, {22, y1, below}, radius),
+                          beside(-1, 4, 6), beside(1, 4, 6)}, "slanted strip between four cuts");
+        // Both faces of the slab beside the strip go too, so only the block and the strip are left.
+        cut(stock, tool, {wire_move({-2, y0, 5}, {-2, y1, 5}, {middle(y0) - .75, y0, 5}, {middle(y1) - .75, y1, 5}, radius),
+                          wire_move({22, y0, 5}, {22, y1, 5}, {middle(y0) + .75, y0, 5}, {middle(y1) + .75, y1, 5}, radius)}, "clear the slab beside the strip");
+        const auto distinct = [&] {
+            auto groups = witnessed_groups(stock);
+            std::sort(groups.begin(), groups.end());
+            groups.erase(std::unique(groups.begin(), groups.end()), groups.end());
+            return groups.size();
+        };
+        const auto pieces = components_of(stock);
+        check(pieces.size() > 5, "the rays see the strip as separate fragments");
+        check(distinct() == 1, "chords along the strip join its fragments to the block");
+        sk_snapshot_handle whole{};
+        check(sk_stock_snapshot(stock, &whole) == SK_OK, "strip snapshot");
+        cut(stock, tool, {wire_move({middle(38) - 1, 38, 4}, {middle(38) + 1, 38, 4}, {middle(38) - 1, 38, 6}, {middle(38) + 1, 38, 6}, .01)}, "sever the strip");
+        check(distinct() == 2, "no chord crosses the thinnest cut");
+        check(sk_stock_restore(stock, whole) == SK_OK, "restore the strip");
+        // Discard the fragments a third of the way along: what lies beyond is within a chord's reach but no longer joined.
+        std::vector<uint32_t> kept;
+        for (const auto &piece : pieces) if (piece.max[1] - piece.min[1] > 20 || piece.min[1] < 28 || piece.max[1] > 38) kept.push_back(piece.id);
+        check(kept.size() < pieces.size(), "part of the strip is discarded");
+        double removed = 0;
+        check(sk_stock_retain_components(stock, kept.data(), uint32_t(kept.size()), &removed) == SK_OK, "discard part of the strip");
+        check(distinct() == 2, "no chord passes through discarded material");
+        sk_snapshot_destroy(whole);
+        sk_stock_destroy(stock);
+    }
+    sk_tool_destroy(tool);
+}
+
 int main() {
     check(sk_api_version() == SK_API_VERSION, "native API contract version matches its header");
     remaining_material_boxes();
+    remaining_material_prisms_and_compare_packed();
     remaining_mass_properties();
     growing_wire_batches();
     remaining_segment_exposure();
@@ -1263,6 +1525,9 @@ int main() {
     component_grid_brackets();
     component_union_retention();
     material_witnesses();
+    remembered_witnesses();
+    slanted_strip();
+    shared_graph();
     wire_frustum();
     return finish();
 }

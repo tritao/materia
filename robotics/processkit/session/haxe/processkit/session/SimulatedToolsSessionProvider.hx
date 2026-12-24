@@ -130,7 +130,8 @@ class SimulatedToolsSessionProvider implements SessionProvider {
         payloads,
         sealedKpa,
         tool.sensor,
-        SimulatedTools.suctionContactFrames(toolRobot, tool, context))));
+        SimulatedTools.suctionContactFrames(toolRobot, tool, context),
+        suction == null ? null : suction.holdGapMetres)));
     }
     build.put(DRIVERS, driverByChannel);
     build.put(WELDERS, welderByChannel);

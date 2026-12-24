@@ -17,13 +17,13 @@ import nativekit.scene.GeometryData;
 class CadDocumentSession {
   public final model:CadSessionModel;
   public final document:Document;
-  public var revision(default, null):Int = 0;
-  public var diagnostics(default, null):Array<String> = [];
+  public private(set) var revision:Int = 0;
+  public private(set) var diagnostics:Array<String> = [];
   public var selectedTopology:Null<TopologyFingerprint> = null;
-  public var previewResult(default, null):Null<Shape> = null;
+  public private(set) var previewResult:Null<Shape> = null;
   /** Box proxy of the published body; null while the part has no solid (empty, or only a sketch profile). */
-  public var collisionBounds(default, null):Null<CadCollisionBounds> = null;
-  public var lastPublicationSeconds(default, null):Float = 0;
+  public private(set) var collisionBounds:Null<CadCollisionBounds> = null;
+  public private(set) var lastPublicationSeconds:Float = 0;
 
   var flatPatternOwner:Null<SheetFeature> = null;
   var flatPatternSnapshot:Null<FlatPattern> = null;
@@ -39,14 +39,13 @@ class CadDocumentSession {
     return next;
   }
 
-  public var sheetFlatView(default, null):Bool = false;
+  public private(set) var sheetFlatView:Bool = false;
 
   /** View state only; rebuilding derives the current flat solid from the authored sheet. */
   public function setSheetFlatView(flat:Bool):Void {
     ensureOpen();
     if (sheetFlatView == flat) return;
-    var rawOutput = document.outputFeatureOrNull();
-    var output:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
+    var output = document.outputFeatureOrNull() as? SheetFeature;
     if (output == null) throw "The document output is not a sheet";
     var previous = sheetFlatView;
     sheetFlatView = flat;
@@ -85,18 +84,13 @@ class CadDocumentSession {
     var bounds = collisionBounds;
     if (bounds == null) throw "CAD collision bounds are unavailable";
     var source = copyPublishedShape();
-    try {
-      var mesh = source.tessellate(0.5, 0.75);
-      var hull = cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
-      var scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
-      var centre = [bounds.center.x, bounds.center.y, bounds.center.z];
-      var vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];
-      source.close();
-      return {vertices: vertices, warning: hull.warning, errorRatio: hull.errorRatio};
-    } catch (error:Exception) {
-      source.close();
-      throw error;
-    }
+    defer source.close();
+    var mesh = source.tessellate(0.5, 0.75);
+    var hull = cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
+    var scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    var centre = [bounds.center.x, bounds.center.y, bounds.center.z];
+    var vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];
+    return {vertices: vertices, warning: hull.warning, errorRatio: hull.errorRatio};
   }
 
   /** Return an owning snapshot that remains valid across the next recompute. */
@@ -116,7 +110,7 @@ class CadDocumentSession {
     ensureOpen();
     var candidate = document.featureAt(featureIndex);
     if (!(candidate is ConstrainedSketchFeature)) throw "selected CAD feature is not a constrained sketch";
-    return new CadSketchEditSession(this, cast(candidate, ConstrainedSketchFeature), draft);
+    return new CadSketchEditSession(this, candidate, draft);
   }
 
   /** Start an unattached sketch draft; no feature exists until a valid profile is applied. */
@@ -172,7 +166,9 @@ class CadDocumentSession {
         try {
           document.recompute();
           document.clearHistory();
-        } catch (_:Exception) {}
+        } catch (_:Exception) {
+          // `error` is what is reported; the document stays as the undo left it.
+        }
       }
       throw error;
     }
@@ -197,7 +193,9 @@ class CadDocumentSession {
     } catch (error:Exception) {
       diagnostics = ['$error'];
       document.rollTo(previous);
-      try document.recompute() catch (_:Exception) {}
+      try document.recompute() catch (_:Exception) {
+        // `error` is what is reported; the timeline is back where it was.
+      }
       throw error;
     }
   }
@@ -264,8 +262,7 @@ class CadDocumentSession {
     try {
       ensureEvaluationCurrent(ticket);
       var source = document.displayedShape();
-      var rawOutput = document.outputFeatureOrNull();
-      var sheetOutput:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
+      var sheetOutput = document.outputFeatureOrNull() as? SheetFeature;
       var candidate:Shape;
       if (sheetFlatView && sheetOutput != null) {
         var graph = sheetOutput.sheet();

@@ -281,8 +281,8 @@ class SceneArtifactMissionValidator {
         var mc = missionController;
         if (mc == null || mc.joints.indexOf(target.joint)
           < 0) fail('step $index targets joint "${target.joint}" outside its controller');
-        var mechanism:AssemblyDefinition = (cast flat:AssemblyDefinition);
-        var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
+        var flatDef = flat;
+        var found = flatDef == null ? [] : [for (joint in flatDef.joints) if (joint.id == target.joint) joint];
         if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
           && '${found[0].type}' != "continuous" && '${found[0].type}'
           != "prismatic")) fail('step $index names no movable joint "${target.joint}"');
@@ -434,8 +434,7 @@ class SceneArtifactMissionValidator {
             if (target == null || !SceneArtifactValidator.finite(target.position)
               || seen.exists(target.joint)) fail('step $index has an invalid or repeated joint target');
             seen.set(target.joint, true);
-            var mechanism:AssemblyDefinition = (cast flat:AssemblyDefinition);
-            var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
+            var found = flat == null ? [] : [for (joint in flat.joints) if (joint.id == target.joint) joint];
             if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
               && '${found[0].type}' != "continuous" && '${found[0].type}'
               != "prismatic")) fail('step $index names no movable joint "${target.joint}"');

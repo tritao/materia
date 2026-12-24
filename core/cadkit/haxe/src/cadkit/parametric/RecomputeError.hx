@@ -12,8 +12,8 @@ class RecomputeError extends Exception {
     this.feature = feature;
     this.cause = cause;
     var state:Null<ReferenceState> = null;
-    if ((cause is ParametricError)) {
-      var parametric = cast(cause, ParametricError);
+    final parametric = cause as? ParametricError;
+    if (parametric != null) {
       state = parametric.referenceState;
     }
     referenceState = state;

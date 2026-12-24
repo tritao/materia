@@ -4,6 +4,8 @@ import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Sheet cuts consume the staged exact sketch profile on an authored wall and sheet side. */
 class SheetCutFeature extends SheetFeature implements SheetGraphEvaluator {
@@ -23,7 +25,7 @@ class SheetCutFeature extends SheetFeature implements SheetGraphEvaluator {
   override public function dependencies():Array<FeatureId> {
     return [source.id, profile.id];
   }
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source, profile];
   }
   override public function serializationType():String {

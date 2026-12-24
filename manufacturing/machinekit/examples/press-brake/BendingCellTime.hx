@@ -4,21 +4,22 @@ import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.robot.HandlingPlanRunner;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.PlanningLimits;
 import motionkit.robot.ProgramCompiler;
 import robotkit.manipulation.Manipulator;
-import robotkit.simulation.SimulatedSuctionTool;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Nominal cell seconds from timed robot motion, authored hydraulic rates and commanded registration travel. */
 class BendingCellTime {
   final compiler:ProgramCompiler;
   final jointTiming:motionkit.robot.JointPathTiming;
   var position:Array<Float>;
-  public var seconds(default, null):Float = 0;
+  public private(set) var seconds:Float = 0;
 
   public function new(arm:Manipulator, ready:Array<Float>) {
     var limits = PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION);
@@ -26,16 +27,15 @@ class BendingCellTime {
       limits.velocity, limits.acceleration, limits.jerk, limits.jerkProvenance, limits.startTolerances(0.005), null,
       HandlingPlanRunner.CARTESIAN_RESOLUTION, HandlingPlanRunner.MAX_JOINT_JUMP, 0.002, 0.02,
       HandlingPlanRunner.gripperTolerance());
-    jointTiming = new motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length) {
-      velocity: limits.velocity[i],
+    jointTiming = new motionkit.robot
+      .JointPathTiming([for (i in 0...limits.velocity.length) new JointMotionRates(velocity: limits.velocity[i],
       acceleration: limits.acceleration[i],
-      jerk: limits.jerk[i]
-    }]);
+      jerk: limits.jerk[i])]);
     position = ready.copy();
   }
 
   /** Predicted mechanical coordinates after the last complete handling or bend motion. */
-  public function configuration():Array<Float> return position.copy();
+  public function configuration():ReadonlyArray<Float> return position;
 
   public function via(points:Array<Array<Float>>):Void {
     var path = [position.copy()];
@@ -59,7 +59,7 @@ class BendingCellTime {
     var retreat = hold && pickupLift != null ? Transform3.from(t.add(pickupLift.scale(BendingMission.APPROACH_METRES)),
       r) : above;
     var contact = Transform3.from(t.sub(axis.scale(hold
-      ? SimulatedSuctionTool.CLEARANCE + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES : 0)), r);
+      ? BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES : 0)), r);
     compile([
       MotionOp.MoveL(pose(above), HandlingPlanRunner.FRAME, HandlingPlanRunner.DEFAULT_TRAVEL_SPEED, Blend.ExactStop,
         OrientationPolicy.Interpolated),
@@ -72,7 +72,7 @@ class BendingCellTime {
   }
 
   /** Clamp handoff uses the same contact dwell, retraction, pickup compression and relief as execution. */
-  public function clampRegrip(held:Transform3, next:Transform3, contactQ:Array<Float>, axis:Vec3,
+  public function clampRegrip(held:Transform3, next:Transform3, contactQ:ReadonlyArray<Float>, axis:Vec3,
       ?approachQ:Array<Float>, ?nextAxis:Vec3):Void {
     if (nextAxis == null) nextAxis = axis;
     position = contactQ.copy();
@@ -80,7 +80,7 @@ class BendingCellTime {
     var aboveHeld = Transform3.from(held.translation().add(axis.scale(distance)), held.rotation());
     var aboveNext = Transform3.from(next.translation().add(nextAxis.scale(distance)), next.rotation());
     var pressed = Transform3.from(next.translation()
-      .sub(nextAxis.scale(SimulatedSuctionTool.CLEARANCE + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES)),
+      .sub(nextAxis.scale(BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES)),
       next.rotation());
     compile([
       MotionOp.Dwell(HandlingPlanRunner.DEFAULT_DWELL),

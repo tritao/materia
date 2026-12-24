@@ -50,14 +50,12 @@ class AssemblyDesignChecks {
       if (interfaces == null) continue;
       for (source in interfaces.precisionRequirements()) for (definitionId in source.relationshipIds) {
         var found = false;
-        for (requirement in requirements) switch requirement {
-          case InterfaceAlignment(_, relationship):
-            if (relationship.id == definitionId) for (reference in relationship.members) switch reference {
-              case ComponentInterface(part, face):
-                if (part == member.id && face == source.id) found = true;
-              case MachineAxis(_):
+        for (requirement in requirements) if (requirement is InterfaceAlignment(_, relationship)) {
+          if (relationship.id == definitionId) for (reference in relationship.members) {
+            if (reference is ComponentInterface(part, face)) {
+              if (part == member.id && face == source.id) found = true;
             }
-          default:
+          }
         }
         if (!found) out.error("design.interface.relationship-reference",
           member.id + "/" + source.id,
@@ -248,8 +246,9 @@ class AssemblyDesignChecks {
       state:AssemblyState,
       cache:PosedParts):Void {
     var component = members.get(screwId);
-    if (!(component is ScrewFastener)) throw 'Unsupported screw "$screwId"';
-    var screw = cast(component, ScrewFastener), h = facet(target, members).hole(target.feature), t = h.thread;
+    var screw = component as? ScrewFastener ?? throw 'Unsupported screw "$screwId"',
+      h = facet(target, members).hole(target.feature),
+      t = h.thread;
     if (t == null) throw "Fastener target is not a tapped hole";
     if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) out.error("design.fastener-size",
       id,

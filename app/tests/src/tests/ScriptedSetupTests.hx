@@ -260,9 +260,8 @@ class ScriptedSetupTests {
     session.dispose();
     inspectorInteraction(directory);
     if (!keepRecording && std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1")
-      switch std.fs.Files.removeTree(std.fs.Path.of(directory)) {
-        case Ok(_):
-        case Err(error): throw 'Could not remove $directory: $error';
+      if (std.fs.Files.removeTree(std.fs.Path.of(directory)) is Err(error)) {
+        throw 'Could not remove $directory: $error';
       }
   }
 

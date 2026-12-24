@@ -2,6 +2,7 @@ package cadkit.sketch;
 
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.solve.ConstraintDiagnosis;
+import cadkit.solve.SparseRow;
 import std.collections.HashMap;
 
 /** Typed outcomes for non-throwing `SketchSolver.trySolve`. */
@@ -194,7 +195,7 @@ class SketchSolver {
         && known.rows != null ? known.rows : diagnosis.structuralRows(part, solved.set.values.length);
       var local = diagnosis.localRows(x, part, solved.set.values.length);
       var report = diagnosis.diagnose(x, part, solved.set, rows, local), partDegenerate = false, diagnosedAt = x;
-      var freeLocal:Null<Array<SketchSparseRow>> = local;
+      var freeLocal:Null<Array<SparseRow>> = local;
       if (solved.norm > tolerance) {
         failed = true;
         failedParts.push(part.id);
@@ -208,7 +209,8 @@ class SketchSolver {
       } else if (report.rank < solved.set.values.length) {
         // A dependency here may belong to this pose only: compare with the rank at a nearby pose of the same shape.
         // Snapshot `solved.set` before `witnessPose` invokes `solver.solve` and reuses its residual buffers.
-        var savedSet:SketchResidualSet = {values: solved.set.values.copy(), owners: solved.set.owners.copy()};
+        var savedSet:SketchResidualSet = new SketchResidualSet(values: solved.set.values.copy(),
+          owners: solved.set.owners.copy());
         var witness = diagnosis.witnessPose(x, part);
         if (witness != null) {
           var witnessLocal = diagnosis.localRows(witness, part, savedSet.values.length);

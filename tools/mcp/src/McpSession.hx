@@ -1,0 +1,179 @@
+import archkit.ArchCommandHandler;
+import archkit.ArchCommandService.archCommands;
+import archkit.Plan;
+import cadkit.commands.AssemblyCommandHandler;
+import cadkit.commands.AssemblyCommandService.assemblyCommands;
+import cadkit.commands.CadCommandHandler;
+import cadkit.commands.CadCommandService.CadCommandError;
+import cadkit.commands.CadCommandService.cadCommands;
+import cadkit.parametric.Document;
+import cnckit.commands.CncCommandHandler;
+import cnckit.commands.CncCommandService.cncCommands;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyDefinition;
+import materia.commands.CommandError;
+import materia.commands.CommandRegistry;
+import materia.commands.McpProtocol;
+import materia.commands.ProjectCommandHandler;
+import materia.commands.ProjectCommandService.projectCommands;
+import materia.commands.ProjectCommandService;
+import nativekit.sim.commands.SimulationCommandHandler;
+import nativekit.sim.commands.SimulationCommandService.simulationCommands;
+import projectkit.authoring.DocumentVariant;
+import spatialkit.Vec3;
+import std.fs.Files;
+import std.fs.Path;
+import stockkit.commands.StockCommandHandler;
+import stockkit.commands.StockCommandService.stockCommands;
+import toolpathkit.path.ToolpathProgram;
+
+/**
+ * The documents one client works on, each held once: the project, whose assembly the `project` and `assembly` commands both
+ * edit in one undo history, the CAD part, the building plan, the CNC program with the stock it cuts, and the simulation.
+ */
+class McpSession implements std.Disposable {
+  public final project:ProjectCommandHandler;
+  public final arch:ArchCommandHandler;
+  /** Owns the open part. */
+  public final cad:CadCommandHandler;
+  public final assembly:AssemblyCommandHandler;
+  public final cnc = new CncCommandHandler();
+  /** Cuts the open CNC program, and compares with the open part. */
+  public final stock:StockCommandHandler;
+  public final simulation = new SimulationCommandHandler();
+
+  /**
+   * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
+   * files that `plan` was composed from, if any.
+   */
+  public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant) {
+    cad = new CadCommandHandler(part);
+    final files = new PlanFiles(variant);
+    arch = new ArchCommandHandler(plan, files.text);
+    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc));
+    stock = new StockCommandHandler(new StockDocuments(cad, cnc));
+    assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
+  }
+
+  /** A protocol over the commands of every kit. */
+  public function protocol():McpProtocol {
+    final registry = new CommandRegistry();
+    registry.register(projectCommands(project));
+    registry.register(archCommands(arch));
+    registry.register(cadCommands(cad));
+    registry.register(assemblyCommands(assembly));
+    registry.register(cncCommands(cnc));
+    registry.register(stockCommands(stock));
+    registry.register(simulationCommands(simulation));
+    return new McpProtocol(registry, "0.1.0");
+  }
+
+  public function dispose():Void {
+    simulation.dispose();
+    stock.dispose();
+    cad.dispose();
+  }
+}
+
+/** The files the open plan was composed from, if it is a variant. */
+private class PlanFiles {
+  var variant:Null<DocumentVariant>;
+
+  public function new(variant:Null<DocumentVariant>) this.variant = variant;
+
+  /** What the file `path` holds for the plan `source`. An edited variant keeps only its own changes. */
+  public function text(path:String, source:String):Result<String, String> {
+    final layers = variant;
+    if (layers == null) return Ok(source);
+    final file = Path.of(path);
+    final absolute = file.isAbsolute() ? file : Files.workingDirectory().join(file);
+    final next = try (try layers.at(absolute.toString())).revise(source);
+    variant = next;
+    return Ok(next.active.document.source);
+  }
+}
+
+/** The project's assembly as the one the assembly commands edit. */
+private class ProjectAssembly implements AssemblyDocument {
+  final project:ProjectCommandHandler;
+
+  public function new(project:ProjectCommandHandler) this.project = project;
+
+  public function current():Null<AssemblyDefinition> return project.document?.definition;
+
+  public function open(next:AssemblyDefinition):Result<Void, CadCommandError>
+    return show(ProjectDocument.ofDefinition(next));
+
+  public function change(next:AssemblyDefinition):Result<Void, CadCommandError> {
+    final open = project.document;
+    return show(open == null ? ProjectDocument.ofDefinition(next) : open.withDefinition(next));
+  }
+
+  public function undo():Bool return project.undo().isOk();
+
+  public function redo():Bool return project.redo().isOk();
+
+  function show(next:Result<ProjectDocument, CommandError>):Result<Void, CadCommandError> {
+    project.open(try next.mapErr(error -> CadCommandError(error.code, error.message, error.details)));
+    return Ok();
+  }
+}
+
+/** The part, the plan and the CNC program as they are now, for the project commands to report. */
+private class OpenDocuments implements SessionDocuments {
+  final cad:CadCommandHandler;
+  final arch:ArchCommandHandler;
+  final cnc:CncCommandHandler;
+
+  public function new(cad:CadCommandHandler, arch:ArchCommandHandler, cnc:CncCommandHandler) {
+    this.cad = cad;
+    this.arch = arch;
+    this.cnc = cnc;
+  }
+
+  public function part():Null<OpenPartSummary> {
+    final open = cad.document;
+    if (open == null) return null;
+    final box = open.outputFeatureOrNull()?.currentShape()?.bounds();
+    final low = box?.get_min(), high = box?.get_max();
+    return OpenPartSummary(open.lengthUnit,
+      features: (0...open.featureCount()).count(index -> open.featureAt(index).active),
+      size: low == null || high == null ? null : new AssemblyVector(high.get_x() - low.get_x(),
+      high.get_y() - low.get_y(), high.get_z() - low.get_z()));
+  }
+
+  public function plan():Null<OpenPlanSummary> {
+    final open = arch.plan;
+    return open == null ? null : OpenPlanSummary(open.id, open.label, open.levels.length,
+      open.levels.fold(0, (total, level) -> total + level.spaces.length + level.polygons.length));
+  }
+
+  public function program():Null<OpenProgramSummary> return switch cnc.inspectProgram() {
+    case Ok(open): OpenProgramSummary(open.operations, open.tools);
+    case Err(_): null;
+  }
+}
+
+/** The program and the part the stock commands work with, each as it is when a command asks. */
+private class StockDocuments implements StockSurroundings {
+  final cad:CadCommandHandler;
+  final cnc:CncCommandHandler;
+
+  public function new(cad:CadCommandHandler, cnc:CncCommandHandler) {
+    this.cad = cad;
+    this.cnc = cnc;
+  }
+
+  public function program():Null<ToolpathProgram> return cnc.program;
+
+  public function part(deflection:Float):Null<PartSolid> {
+    final open = cad.document, shape = open?.outputFeatureOrNull()?.currentShape();
+    if (open == null || shape == null) return null;
+    final metres = open.metresPerUnit, box = shape.bounds(), low = box.get_min(), high = box.get_max();
+    final mesh = shape.tessellate(deflection / metres);
+    return PartSolid(new Vec3(low.get_x() * metres, low.get_y() * metres, low.get_z() * metres),
+      new Vec3(high.get_x() * metres, high.get_y() * metres, high.get_z() * metres),
+      [for (index in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * index) * metres],
+      [for (index in 0...mesh.indexCount) mesh.indices.getInt32(4 * index)]);
+  }
+}

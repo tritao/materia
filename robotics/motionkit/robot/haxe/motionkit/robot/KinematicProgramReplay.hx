@@ -18,8 +18,8 @@ import std.collections.ReadonlyArray;
 class KinematicProgramReplay implements std.Disposable {
   public final fidelity:SimulationFidelity;
   public final modelLayers:SimulationModelLayers;
-  public var completed(default, null):Bool = false;
-  public var barrier(default, null):Null<ProgramBarrier> = null;
+  public private(set) var completed:Bool = false;
+  public private(set) var barrier:Null<ProgramBarrier> = null;
   final planner:ProgramPlanner;
   final clock:KinematicSession<TrajectoryState>;
   var active:Null<ExecutionPlan> = null;
@@ -187,12 +187,12 @@ class KinematicProgramReplay implements std.Disposable {
 
   function admit(plan:ExecutionPlan):Void {
     if (plan.jointCount != last.positions.length) throw "Kinematic plan joint count changed";
-    var p = plan.copyStartPositions(),
-      v = plan.copyStartVelocities(),
-      a = plan.copyStartAccelerations();
-    var pt = plan.copyPositionTolerances(),
-      vt = plan.copyVelocityTolerances(),
-      at = plan.copyAccelerationTolerances();
+    var p = plan.startPositions(),
+      v = plan.startVelocities(),
+      a = plan.startAccelerations();
+    var pt = plan.positionTolerances(),
+      vt = plan.velocityTolerances(),
+      at = plan.accelerationTolerances();
     for (joint in 0...plan.jointCount) if (Math.abs(last.positions[joint] - p[joint]) > pt[joint]
       || Math.abs(last.velocities[joint] - v[joint]) > vt[joint]
       || Math.abs(last.accelerations[joint] - a[joint]) > at[joint])

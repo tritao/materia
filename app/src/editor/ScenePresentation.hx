@@ -138,6 +138,7 @@ import nativekit.scene.ChangeSet;
       geometry = owner.scene.createGeometry();
       owner.scene.setGeometryData(geometry, geometryData);
       var transaction = owner.scene.beginTransaction();
+      defer transaction.dispose();
       var node = transaction.createNode();
       transaction.setName(node, "Hover face " + (faceIndex + 1));
       transaction.setVisibility(node, false);
@@ -164,14 +165,8 @@ import nativekit.scene.ChangeSet;
       var currentShape = output == null ? null : output.currentShape();
       if (currentShape == null) return null;
       var face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
-      try {
-        var result = session.model.geometryFor(face, true);
-        face.close();
-        return result;
-      } catch (error:Exception) {
-        face.close();
-        throw error;
-      }
+      defer face.close();
+      return session.model.geometryFor(face, true);
     }
     if (item.kind == "cad-preview"
       && item.meshSnapshot != null) return owner.previewGeometry(item.meshSnapshot).subelementGeometry(faceIndex);
@@ -212,6 +207,7 @@ import nativekit.scene.ChangeSet;
         if (runtime != null) {
           var highlight = colliding.get(id) == true ? collidingMaterial : nearMaterial;
           view.setDiagnosticTint(runtime.node, highlight);
+          for (node in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(node, highlight);
         }
       }
     }
@@ -227,8 +223,10 @@ import nativekit.scene.ChangeSet;
       if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
       var workerVisual = owner.workerVisuals.get(selected.id);
       var selectedMaterial = selectionMaterial;
-      if (workerVisual == null) selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);
-      else for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
+      if (workerVisual == null) {
+        selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);
+        for (node in owner.runtimeNodesForSource(selected.id)) selection.add(node, selectedMaterial);
+      } else for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
     }
     for (node in sourceFaces.texturedNodes(owner, cosmeticThreads)) selection.add(node, selectionMaterial);
     view.applySelection(selection, selectionMaterial);
@@ -260,7 +258,9 @@ import nativekit.scene.ChangeSet;
       // A worker's own node is an invisible pick proxy; highlight the character it stands for.
       var hoveredWorker = hovered == null ? null : owner.workerVisuals.get(hovered.id);
       if (hoveredWorker != null) view.applyHoverNodes(hoveredWorker.character.model.primitiveNodes, highlightMaterial);
-      else view.applyHover(hovered == null ? null : owner.runtimeFor(hovered.id).node, highlightMaterial);
+      else if (hovered == null) view.applyHover(null, highlightMaterial);
+      else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),
+        highlightMaterial);
     }
     threads.show(owner, view, cosmeticThreads);
     if (poses != null) {

@@ -1,0 +1,190 @@
+package framingkit;
+
+import bimkit.core.Building;
+import bimkit.core.PurlinSpec;
+import bimkit.core.Roof;
+import bimkit.core.RoofSurface.RoofVertex;
+import bimkit.core.Storey;
+import std.text.StringBuilder;
+
+/** One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis. */
+struct RoofSteelPart {
+  public final id:String;
+  public final label:String;
+  public final role:String;
+  public final section:RoofSection;
+  public final origin:RoofVertex;
+  public final across:RoofVertex;
+  public final along:RoofVertex;
+  public final length:Float;
+
+  public function kg():Float return section.kgM * length / 1000;
+}
+
+/** Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.
+    This places and measures the steel. Connections, bracing and sizes stay with the engineer. */
+class PurlinRoof {
+  static inline final PACKER = 5.0;
+  // Room to fix the last line without touching the folded ridge flashing.
+  static inline final RIDGE_EDGE = 75.0;
+
+  public final roof:Roof;
+  public final spec:PurlinSpec;
+  public final faces:Array<RoofFace>;
+  /** Upslope position of each line, shared by both slopes. */
+  public final rows:Array<Float> = [];
+  public final parts:Array<RoofSteelPart> = [];
+  /** Longest purlin bay between supports. */
+  public private(set) var bay = 0.0;
+
+  final storey:Storey;
+  final section:RoofSection;
+  final alongX:Bool;
+
+  public static function resolve(building:Building):Array<PurlinRoof> return [for (roof in building.roofs) {
+    final spec = roof.spec.purlins, storey = building.storeys.find(l -> l.id == roof.spec.level);
+    if (spec != null && storey != null) new PurlinRoof(roof, spec, storey);
+  }];
+
+  function fail(message:String):Void throw new Exception('Purlins #${spec.id}: $message');
+
+  function vertex(run:Float, across:Float, z:Float):RoofVertex
+    return alongX ? {x: run, y: across, z: z} : {x: across, y: run, z: z};
+
+  /** Section axis that keeps a member swept across the ridge upright. */
+  function sideways():RoofVertex return vertex(alongX ? -1 : 1, 0, 0);
+
+  static function find(sections:Array<RoofSection>, profile:String):RoofSection
+    return sections.find(s -> s.profile == profile) ?? throw new Exception('Unknown roof section $profile');
+
+  function new(roof:Roof, spec:PurlinSpec, storey:Storey) {
+    this.roof = roof;
+    this.spec = spec;
+    this.storey = storey;
+    alongX = roof.alongX();
+    faces = [for (i in 0...roof.surface.faces.length) new RoofFace(roof, i + 1, '${roof.spec.id}/purlins/${i + 1}')];
+    section = find(RoofSection.purlins, spec.profile);
+    if (roof.spec.thickness != section.depth) fail('roof thickness must be the ${section.depth} mm purlin depth');
+    if (spec.lines < 2) fail("each slope needs an eave and a ridge line");
+    final outside = storey.walls.filter(w -> w.neighbor == "" && !w.independent());
+    final eaves = [for (w in outside) if (w.vertical != alongX) w.vertical ? w.x : w.y];
+    final gables = [for (w in outside) if (w.vertical == alongX) w.vertical ? w.x : w.y];
+    if (eaves.length == 0 || gables.length == 0) fail("walls must close the storey under the roof");
+    eaves.sort((a, b) -> a - b);
+    gables.sort((a, b) -> a - b);
+    final south = eaves[0], north = eaves[eaves.length - 1];
+    final west = gables[0], east = gables[gables.length - 1];
+    final first = (south - roof.start()) / faces[0].normal.z;
+    final last = faces[0].width - RIDGE_EDGE;
+    for (i in 0...spec.lines) rows.push(first + (last - first) * i / (spec.lines - 1));
+    final plate = storey.elevation * 1.0 + storey.clearHeight;
+    for (g in spec.girders) girder(g, plate);
+    for (face in faces) for (i in 0...rows.length) line(face, i, west, east, plate);
+    carriers(south, north, west, east, plate);
+  }
+
+  function girder(g:RoofGirder, plate:Float):Void {
+    final steel = find(RoofSection.girders, g.profile);
+    if (g.end <= g.start || g.end - g.start > steel.reach) fail('beam #${g.id} is outside the ${steel.profile} span');
+    for (end in [g.start + 50, g.end - 50]) {
+      final p = vertex(g.at, end, 0);
+      if (!storey.walls.exists(w -> w.assembly.wallContribution == SteelFraming.ID && p.x >= w.left()
+        && p.x <= w.right() && p.y >= w.bottom() && p.y <= w.top())) fail('beam #${g.id} must end on two steel walls');
+    }
+    parts.push(new RoofSteelPart(g.id, g.label, "girder", steel, vertex(g.at, g.start, plate), sideways(),
+      vertex(0, 1, 0), g.end - g.start));
+  }
+
+  function line(face:RoofFace, row:Int, west:Float, east:Float, plate:Float):Void {
+    final v = rows[row], base = face.point(0, v, 0);
+    final across = alongX ? base.y : base.x;
+    final origin = alongX ? base.x : base.y, sign = alongX ? face.x.x : face.x.y;
+    final key = '${face.id}/$row';
+    final cuts:Array<Float> = [];
+    final supports = [west, east];
+    for (g in spec.girders) if (across > g.start && across < g.end) {
+      if (row == 0) cuts.push(g.at);
+      else {
+        supports.push(g.at);
+        post(face, row, g.id, g.at, across, g.start, g.end, plate + find(RoofSection.girders, g.profile).depth, base.z);
+      }
+    }
+    if (row > 0) for (id in spec.walls) {
+      final w = storey.walls.find(w -> w.id == id);
+      if (w == null || w.vertical != alongX || w.assembly.wallContribution != SteelFraming.ID)
+        throw new Exception('Purlins #${spec.id}: #$id is not a steel wall across the ridge');
+      final low = alongX ? w.bottom() : w.left(), high = alongX ? w.top() : w.right();
+      if (across < low || across > high) continue;
+      final at = alongX ? w.x : w.y;
+      supports.push(at);
+      post(face, row, id, at, across, low, high, plate, base.z);
+    }
+    supports.sort((a, b) -> std.Comparison.compare(a, b));
+    // The eave line lies on its wall. Other lines span between supports.
+    if (row > 0) for (i in 1...supports.length) bay = Math.max(bay, supports[i] - supports[i - 1]);
+    if (bay > section.reach) fail('a ${Math.round(bay)} mm bay exceeds ${section.profile}. Add a wall or beam');
+    // An eave line stops either side of a beam end, which fills the depth under the panel.
+    final gaps = [for (at in cuts)(at - origin) * sign];
+    gaps.sort((a, b) -> std.Comparison.compare(a, b));
+    final clear = RoofSection.girders[0].width / 2 + PACKER;
+    var start = 0.0, piece = 1;
+    function add(end:Float):Void {
+      parts.push(new RoofSteelPart('$key/${piece++}', "Purlin", "purlin", section, face.point(start, v, 0), face.y,
+        face.x, end - start));
+    }
+    for (at in gaps) {
+      add(at - clear);
+      start = at + clear;
+    }
+    add(face.length);
+  }
+
+  /** Beam offcut standing on its support, short enough to take a packer under the sloping purlin. */
+  function post(face:RoofFace, row:Int, host:String, run:Float, line:Float, low:Float, high:Float, from:Float,
+      to:Float):Void {
+    final steel = RoofSection.girders[0];
+    final id = '${face.id}/$row/$host';
+    // The two ridge lines are closer together than a post is deep, so they share one.
+    final ridge = (roof.start() + roof.end()) / 2;
+    final shared = row == rows.length - 1 && low < ridge - steel.depth / 2 && high > ridge + steel.depth / 2;
+    if (shared && face.index > 1) return;
+    final across = shared ? ridge : line;
+    final slope = roof.spec.pitch / 100;
+    final top = to - slope * steel.width / 2 - PACKER;
+    if (top - from < 20) fail('no room for the post under $id');
+    // Web along the beam, so the post stands over the flanges.
+    final start = vertex(run, across + (alongX ? -1 : 1) * steel.depth / 2, from);
+    parts.push(new RoofSteelPart(id, "Post", "post", steel, start, vertex(1, 0, 0), {x: 0.0, y: 0.0, z: 1.0},
+      top - from));
+  }
+
+  function carriers(south:Float, north:Float, west:Float, east:Float, plate:Float):Void {
+    final steel = RoofSection.carrier;
+    if (spec.carrierRise < 0) fail("carriers cannot hang below the wall head");
+    // Stop clear of the eave line, and lower down the slope only where the panel leaves the full depth.
+    final slope = roof.spec.pitch / 100, factor = faces[0].normal.z;
+    final needed = plate + spec.carrierRise + steel.depth + PACKER - roof.low - roof.spec.thickness / factor;
+    final end = Math.max(70, needed / slope - (south - roof.start()));
+    final count = Math.ceil((east - west) / spec.carrierSpacing), middle = (south + north) / 2;
+    for (i in 1...count) {
+      final at = west + (east - west) * i / count;
+      // Beams and the walls beneath them already hold this strip.
+      if (spec.girders.exists(g -> Math.abs(g.at - at) < 150)) continue;
+      for (half in 0...2) {
+        final a = half == 0 ? south + end : middle + 5, b = half == 0 ? middle - 5 : north - end;
+        parts.push(new RoofSteelPart('${spec.id}/carrier/$i/${half + 1}', "Ceiling carrier", "carrier", steel,
+          vertex(at, a, plate + spec.carrierRise), sideways(), vertex(0, 1, 0), b - a));
+      }
+    }
+  }
+
+  public function report():String {
+    final out = new StringBuilder();
+    out.append("roof,part,role,profile,length_mm,kg,x_mm,y_mm,z_mm\n");
+    function n(v:Float):String return '${Math.fround(v * 100) / 100}';
+    for (p in parts)
+      out.append('${roof.spec.id},${SteelFraming.quote(p.id)},${p.role},${p.section.profile},${n(p.length)},'
+        + '${n(p.kg())},${n(p.origin.x)},${n(p.origin.y)},${n(p.origin.z)}\n');
+    return out.toString();
+  }
+}

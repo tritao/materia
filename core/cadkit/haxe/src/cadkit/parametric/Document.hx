@@ -30,11 +30,13 @@ import cadkit.parametric.Relationship;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.Transaction;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** Haxeon-owned parametric feature document. */
 @:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
-  private static var nextToken:Int = 1;
+  /** Documents are made on several threads, and caches key their entries by this token. */
+  static final nextToken = new std.thread.AtomicInt(1);
 
   private var nextId:Int;
 
@@ -54,14 +56,14 @@ import std.json.JsonValue;
   private final relationships:DocumentIndex<Relationship>;
   private var issuedRelationshipIds:Map<String, Bool>;
 
-  public var definitionEvaluationCount(default, null):Int;
-  public var implicitOutputEnabled(default, null):Bool;
-  public var recomputeAttemptCount(default, null):Int;
-  public var lastRecomputeSeconds(default, null):Float;
-  public var lastRecomputeFeatureCount(default, null):Int;
-  public var lastSketchSolveSeconds(default, null):Float;
-  public var lastSketchSolveCount(default, null):Int;
-  public var lastSketchProfileSeconds(default, null):Float;
+  public private(set) var definitionEvaluationCount:Int;
+  public private(set) var implicitOutputEnabled:Bool;
+  public private(set) var recomputeAttemptCount:Int;
+  public private(set) var lastRecomputeSeconds:Float;
+  public private(set) var lastRecomputeFeatureCount:Int;
+  public private(set) var lastSketchSolveSeconds:Float;
+  public private(set) var lastSketchSolveCount:Int;
+  public private(set) var lastSketchProfileSeconds:Float;
 
   private var updatingNamedParameter:Bool;
   private var selectedOutput:Null<Feature>;
@@ -77,7 +79,7 @@ import std.json.JsonValue;
   private final closeHooks:Array<Void->Void>;
   private var nextHookId:Int;
 
-  public var lastRemapReport(default, null):TopologyRemapReport;
+  public private(set) var lastRemapReport:TopologyRemapReport;
 
   /** Legacy single callback, retained as a compatibility adapter. Prefer hook registration. */
   public var beforeRecompute:Null<Void->Void>;
@@ -98,15 +100,14 @@ import std.json.JsonValue;
    * Session view state, never saved or undone: while it is not -1, features after this index are left out of
    * recompute and the document shows the last active feature at or before it. See `rollTo`.
    */
-  public var rollbackIndex(default, null):Int = -1;
+  public private(set) var rollbackIndex:Int = -1;
 
   public function new(?id:DocumentId, implicitOutputEnabled:Bool = true, lengthUnit:String = "mm") {
     this.id = id == null ? new DocumentId() : id;
     this.lengthUnit = lengthUnit;
     this.metresPerUnit = LengthUnit.metresPerUnit(lengthUnit);
     this.implicitOutputEnabled = implicitOutputEnabled;
-    token = nextToken;
-    nextToken++;
+    token = nextToken.fetchAdd(1);
     nextId = 1;
     dimensions = [];
     definitions = new DocumentIndex<Definition>();
@@ -180,8 +181,7 @@ import std.json.JsonValue;
   /** Retire an unused definition and preserve its order on undo. */
   public function removeUnusedDefinition(target:Definition):Bool {
     DocumentElements.validateOwnedDefinition(this, target);
-    for (element in elements) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
+    for (instance in elements) if (instance is InstanceElement) {
       if (instance.definitionId.value == target.id.value) return false;
     }
     final index = definitions.indexOf(target);
@@ -547,9 +547,9 @@ import std.json.JsonValue;
     throw new ParametricError("unknown named parameter: " + name);
   }
 
-  public function namedParameters():Array<NamedParameter> {
+  public function namedParameters():ReadonlyArray<NamedParameter> {
     ensureOpen();
-    return dimensions.copy();
+    return dimensions;
   }
 
   public function setOutput(feature:Feature):Void {
@@ -784,12 +784,6 @@ import std.json.JsonValue;
     close();
   }
 
-  private static function copyStringMap<V>(source:Map<String, V>):Map<String, V> {
-    var result = new Map<String, V>();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
-  }
-
   public function recordParameterChange(parameter:Parameter, oldValue:Float):Void {
     if (activeTransaction != null) {
       activeTransaction.record(parameter, oldValue);
@@ -811,8 +805,7 @@ import std.json.JsonValue;
   }
 
   public function commitTransaction(transaction:Transaction):Void {
-    if (activeTransaction == null || activeTransaction.identity
-      != transaction.identity) throw new ParametricError("transaction does not belong to this document");
+    if (activeTransaction != transaction) throw new ParametricError("transaction does not belong to this document");
     activeTransaction = null;
     if (transaction.changes.length == 0 && transaction.documentChanges.length == 0) return;
     undoStack.push(new ChangeSet(transaction.changes.copy(), transaction.documentChanges.copy()));
@@ -820,8 +813,7 @@ import std.json.JsonValue;
   }
 
   public function cancelTransaction(transaction:Transaction):Void {
-    if (activeTransaction == null || activeTransaction.identity
-      != transaction.identity) throw new ParametricError("transaction does not belong to this document");
+    if (activeTransaction != transaction) throw new ParametricError("transaction does not belong to this document");
     activeTransaction = null;
     for (index in 0...transaction.documentChanges.length) {
       var reverse = transaction.documentChanges.length - index - 1;
@@ -867,7 +859,7 @@ import std.json.JsonValue;
 private class DocumentIndex<T> implements Observable {
   final ordered:Array<T> = [];
   final byId:Map<String, T> = [];
-  public var length(default, null):Int = 0;
+  public private(set) var length:Int = 0;
 
   public function new() {}
 

@@ -20,11 +20,11 @@ class ModbusTcpClient implements std.Disposable {
   final transport:OwnedTransportHandle;
   public final unit:Int;
   public final timeout:Float;
-  public var fault(default, null):Null<String> = null;
-  public var faultError(default, null):Null<ModbusError> = null;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var faultError:Null<ModbusError> = null;
   final stream = new ModbusFrameStream();
   final queue:Array<Request> = [];
-  public var sentBytes(default, null) = 0;
+  public private(set) var sentBytes = 0;
   var pending:Null<Request> = null;
   var transaction = 0;
   var deadline = 0.0;

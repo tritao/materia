@@ -511,6 +511,38 @@ void object_inertia_and_local_center_drive_measured_dynamics() {
     nksim_session_destroy(session); nksim_world_destroy(world); nkscene_scene_destroy(scene);
 }
 
+// A cup sealed on a part overlaps it. The part follows the cup, so a contact between them would shove the cup away.
+void held_part_does_not_push_its_carrier() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.001; desc.physics_substeps = 5;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    nksim_session_desc session_desc{}; session_desc.struct_size = sizeof(session_desc);
+    session_desc.scene = scene; session_desc.world = world;
+    nksim_session session = 0;
+    assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+    const auto carrier = make_box(session, NKSIM_MOTION_DYNAMIC, 1.0, pose_at(0, 0, 0), 0.05, 0.05, 0.05);
+    const auto part = make_box(session, NKSIM_MOTION_DYNAMIC, 1.0, pose_at(0.099, 0, 0), 0.05, 0.05, 0.05);
+    nksim_body carrier_body = 0;
+    assert(nksim_session_get_object_body(session, carrier, &carrier_body) == NKSIM_OK);
+    const auto offset = pose_at(0.099, 0, 0);
+    assert(nksim_session_hold_object(session, part, carrier_body, &offset) == NKSIM_OK);
+    const auto carrier_x = [&] {
+        nksim_body_state state{}; state.struct_size = sizeof(state);
+        assert(nksim_session_get_body_state(session, carrier_body, &state) == NKSIM_OK);
+        return state.position[0];
+    };
+    for (int tick = 0; tick < 100; ++tick) assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+    assert(std::abs(carrier_x()) < 1e-9);
+    // Once let go they are two bodies that overlap, and push apart.
+    assert(nksim_session_release_object(session, part) == NKSIM_OK);
+    for (int tick = 0; tick < 100; ++tick) assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+    assert(carrier_x() < -1e-5);
+    nksim_session_destroy(session); nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
 void held_rigid_tree_rebuilds_and_releases_as_one_free_part() {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
@@ -656,6 +688,7 @@ int main() {
     held_object_tracks_pushes_and_releases();
     fixed_object_tree_survives_free_motion_and_child_rebuild();
     object_inertia_and_local_center_drive_measured_dynamics();
+    held_part_does_not_push_its_carrier();
     held_rigid_tree_rebuilds_and_releases_as_one_free_part();
     measured_fastening_transfers_force_through_combined_mass();
     return 0;

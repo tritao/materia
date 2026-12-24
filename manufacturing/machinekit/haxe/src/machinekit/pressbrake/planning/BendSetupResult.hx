@@ -1,6 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.process.BendProcessResult;
+import std.collections.ReadonlyArray;
 
 /** Rebuilt single-bend data. Stroke poses are sampled geometry, not a collision clearance certificate. */
 class BendSetupResult {
@@ -32,5 +33,5 @@ class BendSetupResult {
     this.sampledSwing = sampledSwing;
     strokePoses = stroke.copy();
   }
-  public function stroke():Array<PressSheetPose> return strokePoses.copy();
+  public function stroke():ReadonlyArray<PressSheetPose> return strokePoses;
 }

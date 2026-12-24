@@ -5,6 +5,7 @@ import archkit.Plan;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -17,6 +18,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.Patterns;
 import std.Observable;
 
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
@@ -38,7 +40,7 @@ class AssemblyPanel implements Observable {
     library.open = false;
     open = true;
     base = null;
-    active = AssemblyEdit.current(plan, selected.startsWith("hxd:") ? selected.substr(4) : "");
+    active = AssemblyEdit.current(plan, selected.startsWith("hxon:") ? selected.substr("hxon:".length) : "");
   }
 
   function start(plan:Plan, action:String, id:String, label:String, mm:String, role:String = ""):Void {
@@ -56,7 +58,7 @@ class AssemblyPanel implements Observable {
     if (base != plan) return;
     final input = thickness.trim().replace(",", ".");
     final mm:Float = face == "" ? PlanCreation.dimension(input)
-      : std.regex.Regex.compile("[0-9]+([.][0-9]+)?").unwrap().matchesWhole(input)
+      : Patterns.compile("[0-9]+([.][0-9]+)?").matchesWhole(input)
       ? Float.parse(input).unwrapOr(Math.NaN) : -1;
     final result = switch mode {
       case "new": AssemblyEdit.create(plan, name, material, (mm).toInt());
@@ -73,10 +75,16 @@ class AssemblyPanel implements Observable {
     }
   }
 
+  /** What a layer's buttons call it: its name, with its number when it has none or shares it with another layer. */
+  static function layerName(labels:Array<String>, index:Int):String {
+    final label = labels[index].trim();
+    if (label == "") return "layer " + (index + 1);
+    return labels.filter(other -> other.trim() == label).length > 1 ? label + " (layer " + (index + 1) + ")" : label;
+  }
+
+  /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(30);
+    final style = new LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
@@ -84,15 +92,12 @@ class AssemblyPanel implements Observable {
     if (library.open) return library.build(editor);
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 8;
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
+    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
+    final bar = new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    final target = scene.selectedId.startsWith("hxd:") ? scene.selectedId.substr(4) : "";
+    final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.substr("hxon:".length) : "";
     final assigned = AssemblyEdit.current(plan, target);
     final floor = AssemblyEdit.slabLevel(plan, target) != "";
     final eligible = floor || assigned != "" || plan.building.roofs.exists(r -> r.spec.id == target);
@@ -106,7 +111,7 @@ class AssemblyPanel implements Observable {
     })),
       new Keyed("new", new Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
     if (!editing) rows.push(new Keyed("materials", new Button("Material library", null, () -> library.show("", ""))));
-    if (editor.draft != editor.accepted) text("pending", "Apply or revert the HXD draft first.");
+    if (editor.draft != editor.accepted) text("pending", "Apply or revert the HXON draft first.");
     else if (editing) {
       text("heading", switch mode {
         case "new": "New assembly and first layer";
@@ -175,10 +180,12 @@ class AssemblyPanel implements Observable {
           : "Wall · toward the owning room";
         text("order",
           custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
+        final names = [for (part in current.layer) part.header.labels[0] ?? ""];
         for (i in 0...current.layer.length) {
           final part = current.layer[i];
           final key = part.header.id ?? "";
-          final label = part.header.labels[0];
+          final label = names[i];
+          final spoken = layerName(names, i);
           final mm = '${part.thickness.amount}';
           final linked = part.material;
           final ref = archkit.MaterialLibrary.reference(plan, linked);
@@ -188,19 +195,20 @@ class AssemblyPanel implements Observable {
           final title = finish == "" ? label : label + " · " + finish;
           text("title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
           row("layer-" + key, [
-            new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face))),
-            new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog))),
-            new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0)),
+            new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
+              accessibilityLabel: "Edit " + spoken)),
+            new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
+              accessibilityLabel: "Material for " + spoken)),
+            new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
+              accessibilityLabel: "Move " + spoken + " up")),
             new Keyed("down", new Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
-              i + 1 < current.layer.length))
+              i + 1 < current.layer.length, accessibilityLabel: "Move " + spoken + " down"))
           ]);
         }
       }
     }
     if (editor.message != "") text("status", editor.message);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

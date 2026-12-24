@@ -1,5 +1,6 @@
 package app;
 
+import materia.project.FileAccess;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
 import std.fs.Files;
 
@@ -10,13 +11,13 @@ class ProjectManifestSnapshot {
   final source:String;
 
   public function new(file:String) {
-    path = Files.canonical(file).unwrap().toString();
-    source = Files.readText(path).unwrap();
+    path = FileAccess.canonical(file).toString();
+    source = FileAccess.readText(path);
     generator = ProjectVariants.parse(source);
   }
 
   public function verify(file:String):Void {
-    if (Files.canonical(file).unwrap().toString() != path || Files.readText(path).unwrap() != source)
+    if (FileAccess.canonical(file).toString() != path || FileAccess.readText(path) != source)
       throw new Exception("Project manifest changed. Open the project again to review it.");
   }
 

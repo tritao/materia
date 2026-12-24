@@ -9,7 +9,6 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetMaterial;
@@ -22,6 +21,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Production Process-rule feature rebuilding, calibrated development and current-format persistence. */
 class SheetProcessRuleSmoke {
@@ -104,7 +104,7 @@ class SheetProcessRuleSmoke {
       {
         defer loaded.close();
         var restored =
-          (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(flange.id.toInt()));
+          loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
         if (restored == null) throw "Wrong restored process feature type";
         check(restored.useMaterialRadius, "saved radius remains derived");
         near(restored.sheet().bends()[0].radius, 2, "process calibration survives document round trip");

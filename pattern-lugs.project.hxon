@@ -1,0 +1,13 @@
+project "Patterned lugs" {
+  version = 1
+  root = "a1"
+
+  document "Patterns" #a1 {
+    kind = "assembly"
+    source = "app/examples/pattern-lugs.assembly.hxon"
+  }
+  document "Pivot lug" #b1 {
+    kind = "part"
+    source = "core/cadkit/examples/lug.part.hxon"
+  }
+}

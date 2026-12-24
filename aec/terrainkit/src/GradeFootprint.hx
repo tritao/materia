@@ -14,9 +14,9 @@ class GradeFootprint {
   public final edges:Array<Segment> = [];
   public final treatments:Array<String>;
   public final owners:Array<Int> = [];
-  public var west(default, null) = Math.POSITIVE_INFINITY;
-  public var south(default, null) = Math.POSITIVE_INFINITY;
-  public var areaM2(default, null) = 0.0;
+  public private(set) var west = Math.POSITIVE_INFINITY;
+  public private(set) var south = Math.POSITIVE_INFINITY;
+  public private(set) var areaM2 = 0.0;
 
   public function new(rings:Array<Array<Vertex>>, ?modes:Array<String>, disjoint:Bool = false) {
     this.disjoint = disjoint;

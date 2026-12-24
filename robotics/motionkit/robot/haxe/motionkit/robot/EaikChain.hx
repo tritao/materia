@@ -18,8 +18,9 @@ class EaikChain implements std.Disposable {
   public final chain:Manipulator;
   public final descriptor:mk_eaik_model;
   final owner:Ownedmk_eaik_handle;
-  public var solver(get, never):mk_eaik_handle;
-  function get_solver():mk_eaik_handle return owner.borrow();
+  public var solver:mk_eaik_handle {
+    get return owner.borrow();
+  }
   public function dispose():Void owner.close();
   public function new(group:KinematicGroup) {
     if (group == null) throw "EAIK requires a compiled kinematic group";

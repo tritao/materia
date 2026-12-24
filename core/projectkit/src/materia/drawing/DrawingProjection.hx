@@ -15,10 +15,10 @@ typedef DrawingViewSpec = {
 }
 
 /** A section keeps the selected half-space of the source part. */
-typedef DrawingSectionSpec = {
-  var origin:Array<Float>;
-  var normal:Array<Float>;
-  var keepPositive:Bool;
+struct DrawingSectionSpec {
+  public final origin:Array<Float>;
+  public final normal:Array<Float>;
+  public final keepPositive:Bool;
 }
 
 /** Projected drawing primitives are in millimetres, with +Y upward. */
@@ -31,20 +31,20 @@ typedef DrawingLine = {
   @:optional var faceName:String;
 }
 
-typedef DrawingCallout = {
-  var x:Float;
-  var y:Float;
-  var leaderX:Float;
-  var leaderY:Float;
-  var text:String;
-  var faceName:String;
+struct DrawingCallout {
+  public final x:Float;
+  public final y:Float;
+  public final leaderX:Float;
+  public final leaderY:Float;
+  public final text:String;
+  public final faceName:String;
 }
 
-typedef DrawingBounds = {
-  var minX:Float;
-  var minY:Float;
-  var maxX:Float;
-  var maxY:Float;
+struct DrawingBounds {
+  public final minX:Float;
+  public final minY:Float;
+  public final maxX:Float;
+  public final maxY:Float;
 }
 
 typedef ProjectedDrawingView = {
@@ -335,7 +335,7 @@ class DrawingProjection {
       lengthUnit: "mm",
       lines: lines,
       callouts: callouts,
-      bounds: {minX: minX, minY: minY, maxX: maxX, maxY: maxY}
+      bounds: new DrawingBounds(minX:, minY:, maxX:, maxY:)
     };
   }
 
@@ -393,7 +393,7 @@ class DrawingProjection {
           end = interval.end;
         } else if (interval.start <= end + 1e-7) end = Math.max(end, interval.end);
         else {
-          appendHatch(output, (cast start:Float), end, offset, axis, normalX, normalY);
+          appendHatch(output, start, end, offset, axis, normalX, normalY);
           start = interval.start;
           end = interval.end;
         }
@@ -498,8 +498,8 @@ class DrawingProjection {
           lastTriangleDepth = triangle.depthAt(last.x,
             last.y);
         if (firstTriangleDepth == null || lastTriangleDepth == null) continue;
-        var firstDifference = cast(firstTriangleDepth, Float) - first.depth - epsilon;
-        var lastDifference = cast(lastTriangleDepth, Float) - last.depth - epsilon;
+        var firstDifference = firstTriangleDepth - first.depth - epsilon;
+        var lastDifference = lastTriangleDepth - last.depth - epsilon;
         if (firstDifference > 0 && lastDifference > 0) hidden.push(interval);
         else if (firstDifference > 0) {
           var crossing = interval.start
@@ -521,7 +521,7 @@ class DrawingProjection {
         activeEnd = interval.end;
       } else if (interval.start <= activeEnd + 1e-12) activeEnd = Math.max(activeEnd, interval.end);
       else {
-        var spanStart:Float = (cast activeStart:Float);
+        var spanStart:Float = activeStart;
         appendEdgeRange(output, a, b, cursor, spanStart, visibleStyle, faceName);
         if (showHidden) appendEdgeRange(output, a, b, spanStart, activeEnd, "hidden", faceName);
         cursor = activeEnd;
@@ -670,14 +670,12 @@ class DrawingProjection {
           showHidden,
           epsilon);
       }
-      var callout:DrawingCallout = {
-        x: 0,
+      var callout:DrawingCallout = new DrawingCallout(x: 0,
         y: 0,
         leaderX: projectedCentre.x,
         leaderY: projectedCentre.y,
         text: threadCallout(thread, unitScale),
-        faceName: face
-      };
+        faceName: face);
       callouts.push(callout);
       return;
     }
@@ -715,14 +713,12 @@ class DrawingProjection {
       majorStyle,
       face);
     var midpoint = project(scale(add(start, end), 0.5));
-    callouts.push({
-      x: 0,
+    callouts.push(new DrawingCallout(x: 0,
       y: 0,
       leaderX: midpoint.x,
       leaderY: midpoint.y,
       text: threadCallout(thread, unitScale),
-      faceName: face
-    });
+      faceName: face));
   }
 
   static function layoutCallouts(callouts:Array<DrawingCallout>, right:Float, bottom:Float, top:Float):Void {
@@ -732,14 +728,12 @@ class DrawingProjection {
     var spacing = Math.max(4.0, (top - bottom) / (callouts.length + 1));
     for (index in 0...callouts.length) {
       var callout = callouts[index];
-      callouts[index] = {
-        x: right + 7.0,
+      callouts[index] = new DrawingCallout(x: right + 7.0,
         y: centre + (index - (callouts.length - 1) / 2) * spacing,
         leaderX: callout.leaderX,
         leaderY: callout.leaderY,
         text: callout.text,
-        faceName: callout.faceName
-      };
+        faceName: callout.faceName);
     }
   }
 

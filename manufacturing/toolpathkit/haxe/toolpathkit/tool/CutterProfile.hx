@@ -23,13 +23,11 @@ class CutterProfile {
       if (!Math.isFinite(end.r)
         || !Math.isFinite(end.z) || end.r < 0.0) throw "cutter profile points need finite, non-negative radii";
       if (end.z < start.z - 1e-12) throw "cutter profile heights must not decrease";
-      switch segment {
-        case Arc(cr, cz, r0, z0, r1, z1, _):
-          var a = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-          var b = Math.sqrt((r1 - cr) * (r1 - cr) + (z1 - cz) * (z1 - cz));
-          if (!(a > 0.0) || Math.abs(a - b) > 1e-9 * Math.max(1.0,
-            a)) throw "cutter profile arc endpoints must be equidistant from its centre";
-        case Line(_, _, _, _, _):
+      if (segment is Arc(cr, cz, r0, z0, r1, z1, _)) {
+        var a = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+        var b = Math.sqrt((r1 - cr) * (r1 - cr) + (z1 - cz) * (z1 - cz));
+        if (!(a > 0.0) || Math.abs(a - b) > 1e-9 * Math.max(1.0,
+          a)) throw "cutter profile arc endpoints must be equidistant from its centre";
       }
       r = end.r;
       z = end.z;
@@ -111,13 +109,11 @@ class CutterProfile {
     for (segment in segments) {
       if (zoneOf(segment) != Cutting) continue;
       widest = Math.max(widest, Math.max(startOf(segment).r, endOf(segment).r));
-      switch segment {
-        case Arc(cr, cz, r0, z0, r1, z1, _):
-          // An arc bulges outwards past its ends when it crosses angle 0.
-          var arc = arcAngles(cr, cz, r0, z0, r1, z1);
-          if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) widest = Math.max(widest,
-            cr + arc.radius);
-        case Line(_, _, _, _, _):
+      if (segment is Arc(cr, cz, r0, z0, r1, z1, _)) {
+        // An arc bulges outwards past its ends when it crosses angle 0.
+        var arc = arcAngles(cr, cz, r0, z0, r1, z1);
+        if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) widest = Math.max(widest,
+          cr + arc.radius);
       }
     }
     return 2 * widest;

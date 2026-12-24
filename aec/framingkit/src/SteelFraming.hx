@@ -248,7 +248,7 @@ class SteelFraming implements WallContribution {
       } else panelMember(id, label, x, z, length, role, flipped);
     }
 
-    final openings = wall.openings.copy();
+    final openings = [for (o in wall.openings) o.framingCut()];
     openings.sort((a, b) -> a.along - b.along);
     final anchors = [new StudAnchor(0, "end-start", "End stud", false)];
     final liner = wall.assembly.openingLiner?.thickness ?? 0;

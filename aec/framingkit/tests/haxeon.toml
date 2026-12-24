@@ -1,7 +1,9 @@
 version = 1
+rootPackage = "framingkit.tests"
 [package]
 name = "framingkit-tests"
 
 [dependencies]
+"projectkit.authoring" = { workspace = true }
 "archkit" = { workspace = true }
 "framingkit" = { workspace = true }

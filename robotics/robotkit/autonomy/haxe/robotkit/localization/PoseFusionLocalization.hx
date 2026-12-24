@@ -77,7 +77,7 @@ class PoseFusionLocalization implements Localization {
 
     var poseForCorrection = absoluteBodyPose;
     if (hasAbsoluteObservation && referenceFromOdometry != null) {
-      var predictedPose = cast(referenceFromOdometry, Pose2).compose(odom.pose);
+      var predictedPose = referenceFromOdometry.compose(odom.pose);
       var innovation = absoluteBodyPose.relativeTo(predictedPose);
       var positionInnovation = Math.sqrt(innovation.x * innovation.x + innovation.y * innovation.y);
       if (positionInnovation > options.maxPositionInnovationMeters
@@ -161,7 +161,7 @@ class PoseFusionLocalization implements Localization {
   function publish(odom:LocalizationState):LocalizationState {
     ageCorrectionCovariance(odom);
     var correction:Null<Pose2> = referenceFromOdometry;
-    var pose = correction == null ? new Pose2() : cast(correction, Pose2).compose(odom.pose);
+    var pose = correction == null ? new Pose2() : correction.compose(odom.pose);
     var quality = switch odom.quality {
       case Invalid:
         Invalid;

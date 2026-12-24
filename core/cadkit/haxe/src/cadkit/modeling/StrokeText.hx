@@ -1,5 +1,7 @@
 package cadkit.modeling;
 
+import std.collections.ReadonlyMap;
+
 /**
  * Raised or engraved lettering as a solid, from a plain stroke font: capital letters, digits and a few signs, each drawn
  * as polylines on a 4 x 6 grid and swept to a stroke width with round joins. Meant for labels on printed and moulded parts
@@ -9,10 +11,11 @@ class StrokeText {
   public static inline var CELL_WIDTH:Float = 4.0;
   public static inline var CELL_HEIGHT:Float = 6.0;
   public static inline var GAP:Float = 1.5;
+  @:processWide("the parsed constant font, published whole and never changed")
   static var font:Null<Map<String, Array<Array<Float>>>>;
 
   /** Each glyph as strokes of `x,y` points separated by spaces, strokes separated by a slash. */
-  static var source:Map<String, String> = [
+  static final source:Map<String, String> = [
     "A" => "0,0 2,6 4,0 / 0.8,2.4 3.2,2.4",
     "B" => "0,0 0,6 / 0,6 2.6,6 3.6,5.2 3.6,3.9 2.6,3.1 0,3.1 / 2.6,3.1 3.8,2.3 3.8,0.9 2.8,0 0,0",
     "C" => "4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1",
@@ -55,7 +58,7 @@ class StrokeText {
     "/" => "0,0 4,6"
   ];
 
-  static function glyphs():Map<String, Array<Array<Float>>> {
+  static function glyphs():ReadonlyMap<String, Array<Array<Float>>> {
     if (font != null) return font;
     var parsed:Map<String, Array<Array<Float>>> = [];
     for (name => text in source) {

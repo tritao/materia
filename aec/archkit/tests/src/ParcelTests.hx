@@ -11,7 +11,7 @@ function rectangle():Array<Vertex> return [
 ];
 
 @:test function propertySetbacks():Void {
-  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxon")).unwrap();
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   final initial = site.parcel ?? throw new Exception("Missing example parcel");
   Expect.equal(initial.boundary.areaM2, 135.0);

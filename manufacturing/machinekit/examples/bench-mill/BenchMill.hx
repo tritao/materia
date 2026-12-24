@@ -48,6 +48,7 @@ import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 import toolpathkit.tool.Tool;
 import toolpathkit.setup.Fixture;
 import CncRouter.EndMill;
@@ -430,7 +431,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     }];
   }
 
-  function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function dot(a:ReadonlyArray<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
   /**
    * One way cover and its mounting plates: an end wall for the fixed flange (and a carrier for the moving one where the moving member
@@ -1083,10 +1084,10 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   }
 
   /** The world direction axis `id` moves its carriage as its coordinate grows, a unit vector. */
-  public function axisDirection(id:String):Array<Float> {
+  public function axisDirection(id:String):ReadonlyArray<Float> {
     var direction = axisDirections.get(id);
     if (direction == null) throw 'Bench mill has no axis "$id"';
-    return direction.copy();
+    return direction;
   }
 
   function component(id:String):MachineComponent {

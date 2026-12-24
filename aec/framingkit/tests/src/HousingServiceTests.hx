@@ -3,7 +3,7 @@ import archkit.ServiceLayout;
 import std.test.Expect;
 
 @:test function housingServiceRoutesFollowFixtures():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final routes = ServiceLayout.resolve(plan).unwrap();
   Expect.equal(routes.filter(r -> r.system != "electrical").length, 49);
   Expect.equal(routes.filter(r -> r.visible("waste-extract")).length, 15);
@@ -19,7 +19,7 @@ import std.test.Expect;
 }
 
 @:test function housingServiceValidation():Void {
-  final source = Embed.text("../../examples/housing-t2.hxd");
+  final source = Embed.text("../../examples/housing-t2.hxon");
   for (key in ["ad100", "ad103", "unknown"])
     Expect.that(Plan.load(source.replace('["ad100", "ad101"]', '["ad100", "' + key + '"]')).isErr());
   Expect.that(Plan.load(source.replace('fixture = "f103"', 'fixture = "gone"')).isErr());
@@ -27,7 +27,7 @@ import std.test.Expect;
 }
 
 @:test function housingElectricalTreeAndFixtureChanges():Void {
-  final source = Embed.text("../../examples/housing-t2.hxd");
+  final source = Embed.text("../../examples/housing-t2.hxon");
   final plan = Plan.load(source).unwrap();
   final routes = ServiceLayout.resolve(plan).unwrap().filter(r -> r.visible("electrical"));
   Expect.equal(routes.length, 92);

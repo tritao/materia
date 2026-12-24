@@ -35,6 +35,8 @@ class PlanTransform {
   var top = Math.NEGATIVE_INFINITY;
   final changes:Map<String, Map<String, String>> = [];
   final copies:Map<String, String> = [];
+  /** The names of the copied rooms, by the ID of the original. */
+  final names:Map<String, String> = [];
 
   public function new(level:Storey, ids:Array<String>, dx:Int, dy:Int, copy:Bool, mirror:String, turns:Int = 0,
       alignment:String = "", total:Int = 0, ?plan:Plan) {
@@ -226,6 +228,32 @@ class PlanTransform {
     return Ok();
   }
 
+  /** The names in use on the storey, in lower case, as the editor shows them. */
+  function takenNames(rooms:RoomNames):Map<String, Bool> {
+    final taken:Map<String, Bool> = [];
+    for (room in level.spaces) {
+      taken.set(room.label.trim().toLowerCase(), true);
+      taken.set(rooms.label(room).trim().toLowerCase(), true);
+    }
+    for (room in level.polygons) taken.set(room.label.trim().toLowerCase(), true);
+    return taken;
+  }
+
+  /** Names the copy of each selected room after its original. `taken` spans the copies of an array. */
+  function nameCopies(rooms:RoomNames, taken:Map<String, Bool>):Void {
+    function name(id:String, original:String):Void {
+      final base = original.trim() + " copy";
+      var next = base;
+      var n = 2;
+      while (taken.exists(next.toLowerCase()))
+        next = base + " " + n++;
+      taken.set(next.toLowerCase(), true);
+      names.set(id, next);
+    }
+    for (room in level.spaces) if (ids.contains(room.id)) name(room.id, rooms.label(room));
+    for (room in level.polygons) if (ids.contains(room.id)) name(room.id, room.label);
+  }
+
   function reserve(block:Block, fresh:Void->String):Void {
     if (block.id != null) copies.set(block.id, fresh());
     for (child in block.children) reserve(child, fresh);
@@ -237,7 +265,8 @@ class PlanTransform {
     final id = block.id ?? "";
     final replacement = copies.get(id);
     var text = block.kind;
-    for (label in block.labels) text += " " + quote(label);
+    final name = names.get(id);
+    for (label in block.labels) text += " " + quote(name ?? label);
     if (replacement != null) text += " #" + replacement;
     text += " {";
     final edits = changes.get(id);
@@ -279,11 +308,13 @@ class PlanTransform {
     if (total != 0 && dx == 0 && dy == 0) return Err("Enter a nonzero step for the array");
     final count = total == 0 ? 2 : total;
     final bytes = Bytes.ofString(plan.binding.document.source);
+    final rooms = new RoomNames(level), taken = takenNames(rooms);
     for (i in 1...count) {
       if (Math.abs(dx * 1.0 * i) > 2147483647 || Math.abs(dy * 1.0 * i) > 2147483647)
         return Err("Array exceeds the coordinate range");
       final edit = i == 1 ? this : new PlanTransform(level, ids, dx * i, dy * i, true, mirror, turns, alignment, total,
         plan);
+      edit.nameCopies(rooms, taken);
       try edit.write(plan, fresh, inserts, bytes);
     }
     return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(inserts)));

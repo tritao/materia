@@ -319,6 +319,11 @@ class RobotHost {
     return value;
   }
 
+  static function isDecimal(text:String):Bool {
+    for (i in 0...text.length) if (!"0123456789".contains(text.charAt(i))) return false;
+    return text != "";
+  }
+
   function parseListenAddress():String {
     var value = optionValue("--listen=");
     if (value == null) return "127.0.0.1";
@@ -326,7 +331,7 @@ class RobotHost {
     if (parts.length != 4) throw "robotd: --listen requires an IPv4 address";
     for (part in parts) {
       if (part.length == 0
-        || part.length > 3 || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(part))
+        || part.length > 3 || !isDecimal(part))
         throw "robotd: --listen requires an IPv4 address";
       var octet = (switch Int.parse(part.trim()) {
         case Ok(v): v;

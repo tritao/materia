@@ -15,7 +15,7 @@ class TimedMotion implements std.Disposable {
 	 */
   public final executed:Trajectory;
   /** `executed` merged into longer pieces, or null when merging is off or was refused. */
-  public var merged(default, null):Null<Trajectory>;
+  public private(set) var merged:Null<Trajectory>;
   /** Whether the executed motion is shaped, and so ends the shaper's tail later. */
   public final shaped:Bool;
   final owned:Array<Trajectory>;
@@ -41,13 +41,13 @@ class TimedMotion implements std.Disposable {
 }
 
 /** The settings of the transforms, from the compiler. */
-typedef MotionFilterSettings = {
+struct MotionFilterSettings {
   /** The extruder's lead on its velocity averaged over the window, seconds; zero for none. */
-  var pressureAdvance:Float;
-  var pressureAdvanceWindow:Float;
+  public final pressureAdvance:Float;
+  public final pressureAdvanceWindow:Float;
   /** Each shaped joint's impulses, or null for no shaping, and the mean delay the shaped motion lags the lowered one by, seconds. */
-  var shaping:Null<Array<ShaperImpulses>>;
-  var shapingDelay:Float;
+  public final shaping:Null<Array<ShaperImpulses>>;
+  public final shapingDelay:Float;
 }
 
 typedef TimedMotionSettings = {

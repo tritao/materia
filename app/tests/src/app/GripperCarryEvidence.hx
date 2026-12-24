@@ -18,16 +18,16 @@ import std.Int64;
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline var SLIP_LIMIT_METRES:Float = 0.0005;
   public final channel:String;
-  public var carries(default, null) = 0;
-  public var transportTicks(default, null) = 0;
+  public private(set) var carries = 0;
+  public private(set) var transportTicks = 0;
   /** Transport ticks on which some pad pressed the part with no force. */
-  public var padGapTicks(default, null) = 0;
+  public private(set) var padGapTicks = 0;
   /** The smallest summed normal force of one pad on the part over all transport ticks, N. */
-  public var minPadForce(default, null) = Math.POSITIVE_INFINITY;
+  public private(set) var minPadForce = Math.POSITIVE_INFINITY;
   /** The largest drift of a part corner relative to the tool centre point during transport, m. */
-  public var worstSlip(default, null) = 0.0;
+  public private(set) var worstSlip = 0.0;
   /** Whether a carried part was ever attached to the gripper instead of held by contacts. */
-  public var attached(default, null) = false;
+  public private(set) var attached = false;
   /**
    * Each carry's part, its largest slip (m) and the mission step where it peaked, with a trace every 50 ticks of
    * the part's turn and offset in the tool since the pick and both pads' forces, for a failure report.

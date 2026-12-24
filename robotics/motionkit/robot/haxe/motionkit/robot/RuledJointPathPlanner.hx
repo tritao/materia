@@ -32,7 +32,7 @@ class RuledJointPathPlanner implements JointPathPlanner {
 
   public function withSolver(worker:KinematicsSolver):JointPathPlanner {
     if (!(worker is RuledKinematics)) throw "Ruled planner worker requires station kinematics";
-    return new RuledJointPathPlanner(cast(worker, RuledKinematics));
+    return new RuledJointPathPlanner(worker);
   }
 
   public function allowsFreeStart():Bool return false;

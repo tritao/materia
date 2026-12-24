@@ -39,7 +39,8 @@ import nativekit.scene.GeometryData;
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var map = scene.sourceMap;
     if (map == null) throw "The pendant scene has no source map";
-    try {
+    {
+      defer session.dispose();
       var plate = "project:case/plate";
       check(scene.histories.has(plate) && scene.histories.has("project:case/shell"),
         "Parts carry their recorded histories");
@@ -86,11 +87,7 @@ import nativekit.scene.GeometryData;
       var forward = zRange(scene.histories.session(plate).geometry());
       check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6,
         "The full plate is shown again");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
     println("Pendant rollback: " + checks + " checks passed");
   }
 }

@@ -1,6 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["../src", "${workspace}/robotics/processkit/tests/moonraker"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -8,6 +8,7 @@ name = "project-source-tests"
 
 [dependencies]
 app = { workspace = true }
+app-tests = { path = ".." }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
@@ -15,14 +16,17 @@ machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-corexy-printer-example = { workspace = true }
+machinekit-foam-cutter-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
+machinekit-motion = { workspace = true }
 machinekit-overhead-arm-example = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 processkit = { workspace = true }
+processkit-testing = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }

@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -42,10 +42,9 @@ class WeldingTorchNeck extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.union([
-      Solids.named(Part.sphere(WeldingTorch.NECK_R), "elbow"),
-      Solids.named(Part.cylinderSpan(WeldingTorch.NECK_R, 0, WeldingTorch.NECK_LENGTH), "neck")
-    ]);
-  }
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.unionAll([
+      b.label(b.sphere(new Vector(), WeldingTorch.NECK_R), "Elbow"),
+      b.label(b.cylinderZ(WeldingTorch.NECK_R, 0, WeldingTorch.NECK_LENGTH), "Neck")
+    ]), "Swan neck");
 }

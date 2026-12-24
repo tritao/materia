@@ -4,6 +4,7 @@ package machinekit.motion;
 import machinekit.cache.Once;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -27,7 +28,8 @@ class HgReferenceData {
   static final CACHE = new Once<HgReferenceTables>();
 
   static function tables():HgReferenceTables return CACHE.get(() -> {
-    var root = requireObject(Json.parse(Embed.text("hg-reference-data.json")).unwrap(), "hg-reference-data.json");
+    var root = requireObject(JsonText.parse(Embed.text("hg-reference-data.json"), "hg-reference-data.json"),
+      "hg-reference-data.json");
     var entriesObj = requireObject(root.field("entries"), "entries");
     var entries = new Map<String, HgReferenceEntry>();
     for (field in entriesObj) {

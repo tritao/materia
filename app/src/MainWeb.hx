@@ -16,10 +16,15 @@ import std.StackTrace;
  * and `tick`. The editor itself is the one `Main.open` hosts on the desktop.
  */
 class MainWeb {
+  @:processWide("set by configure before the page's one editor starts; a page runs on one thread")
   static var width = 1280;
+  @:processWide("set by configure before the page's one editor starts")
   static var height = 800;
+  @:processWide("set by configure before the page's one editor starts")
   static var darkTheme = false;
+  @:processWide("whether the page's one editor has started")
   static var started = false;
+  @:processWide("the one editor of the page, which runs on one thread")
   static var editor:Null<ReferenceEditorApp>;
 
   /** Sets the initial canvas size in CSS pixels and the theme (0 = light, 1 = dark) before `main`. */
@@ -41,13 +46,9 @@ class MainWeb {
       if (identity.status != 0) throw "Browser build identity is unavailable";
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
-      var options = new UiHostOptions();
-      options.title = "Materia";
-      options.onFrameRendered = () -> {
+      var options = new UiHostOptions {title = "Materia", onFrameRendered = () -> {
         if (editor != null) editor.projectFrameRendered();
-      };
-      options.width = width;
-      options.height = height;
+      }, width, height};
       // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
         new UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),
@@ -127,9 +128,25 @@ class MainWeb {
   ];
 
   /**
+   * Turns the open document's workbench at `index` of the report's `workbenches` on or off: 1 when it is on afterwards,
+   * 0 when it is off, and -1 when there is none.
+   */
+  @:expose public static function toggleWorkbench(index:Int):Int {
+    final app = editor;
+    if (app == null) return -1;
+    final benches = app.session.workbenches().all();
+    if (index < 0 || index >= benches.length) return -1;
+    final bench = benches[index];
+    bench.setActive(!bench.active());
+    app.invalidateView();
+    return bench.active() ? 1 : 0;
+  }
+
+  /**
    * Prints one `materia-report` line of JSON to the page's console: the editor's mode, scene objects, command
-   * availability and diagnostic state, and every visible widget with a style key or accessibility label, with its
-   * accessibility role (haxeon.ui.semantics.Semantics.AccessibilityRole) and value and its bounds in CSS pixels. Browser tests (`web/tools/tour.py`) find controls through it and check each step.
+   * availability, the document's workbenches and diagnostic state, and every visible widget with a style key or
+   * accessibility label, with its accessibility role (haxeon.ui.semantics.Semantics.AccessibilityRole) and value and its
+   * bounds in CSS pixels. Browser tests (`web/tools/tour.py`) find controls through it and check each step.
    */
   @:expose public static function report():Int {
     var app = editor;
@@ -149,8 +166,7 @@ class MainWeb {
       stored = storedFiles("/");
       #end
       var missionPlayer = processkit.session.MissionSessionProvider.player(app.simulation);
-      println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-        mode: app.mode.id,
+      println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: @: privateAccess app.startFailure,
         projectVariant: app.session.projectVariant,
@@ -168,11 +184,20 @@ class MainWeb {
         commands: [for (id in REPORTED_COMMANDS) {
           id: id, enabled: commandEnabled(app, id)
         }],
-        state: state,
-        stateError: stateError,
-        files: stored,
-        widgets: widgets
-      })));
+        workbenches: [for (bench in app.session.workbenches().all()) {
+          final about = bench.descriptor();
+          {
+            id: about.id,
+            title: about.title,
+            active: bench.active(),
+            commands: about.commandIds.length,
+            unregistered: about.commandIds.filter(id -> app.commands.get(id) == null)
+          };
+        }],
+          state: state,
+          stateError: stateError,
+          files: stored,
+          widgets: widgets})));
       return 0;
     } catch (error:Exception) {
       record(error);

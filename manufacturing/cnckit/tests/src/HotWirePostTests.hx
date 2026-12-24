@@ -141,12 +141,10 @@ class HotWirePostTests {
       var machineCode = HotWireWriter.write(machineProgram, controller, from);
       var importedMachine = CncCompiler.compileHotWire(machineCode, controller, from);
       check(importedMachine.diagnostics.length == 0, "posted machine move imports cleanly");
-      for (op in importedMachine.program.ops) switch op {
-        case Move(Cut, g, _, _, _):
-          var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
-          near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
-          near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
-        case _:
+      for (op in importedMachine.program.ops) if (op is Move(Cut, g, _, _, _)) {
+        var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
+        near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
+        near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
       }
       var slow = new ToolpathProgram([Move(Cut, geometry, 1e-12, 0, source)],
         new ToolLibrary(),
@@ -163,7 +161,39 @@ class HotWirePostTests {
         }, "time precision");
       }
     }
+    cornerModes();
     println('Hot-wire G-code post tests passed ($checks assertions)');
     return checks;
+  }
+
+  /** A move's corner tolerance reaches the controllers that can keep to it, and comes back on import. */
+  static function cornerModes():Void {
+    var source = Provenance.cam(0, "facets");
+    function post(flavour:HotWireFlavour, ?cvTolerance:Float):Array<Float> {
+      var settings = new HotWireSettings(flavour, p(-1, -0.75, 0.46), p(-1, 0.75, 0.46), 1000, 100, 1,
+        cvTolerance:);
+      var at = [[0.0, 0, 0, 0], [0.1, 0, 0.1, 0], [0.2, 0.01, 0.2, 0.01], [0.3, 0.03, 0.3, 0.03]];
+      function line(i:Int, tolerance:Float):ToolpathOp
+        return MachineMove(Cut, settings.geometry(at[i], at[i + 1]), 0.01, tolerance, source);
+      var program = new ToolpathProgram([line(0, 0.00005), line(1, 0.00005), line(2, 0), End(source)],
+        new ToolLibrary(), [new Setup("machine", p(0, 0, 0), null, settings.frame)]);
+      var controller = new CncController(HotWire, null, null, settings);
+      var imported = CncCompiler.compileHotWire(HotWireWriter.write(program, controller, at[0]), controller, at[0]);
+      check(imported.diagnostics.length == 0, '$flavour corner modes import cleanly');
+      var found:Array<Float> = [];
+      for (op in imported.program.ops) if (op is Move(Cut, _, _, tolerance, _)) found.push(tolerance);
+      return found;
+    }
+    function expect(actual:Array<Float>, wanted:Array<Float>, message:String):Void {
+      check(actual.length == wanted.length, message);
+      for (i in 0...wanted.length) near(actual[i], wanted[i], 1e-12, message);
+    }
+    expect(post(LinuxCnc), [0.00005, 0.00005, 0], "LinuxCNC is told each tolerance");
+    expect(post(Mach3, 0.00004), [0.00004, 0.00004, 0], "Mach3 rounds by its configured distance");
+    expect(post(Mach3, 0.0001), [0.0, 0, 0], "a Mach3 set up too coarse stops instead");
+    expect(post(Mach3), [0.0, 0, 0], "a Mach3 without constant velocity stops");
+    expect(post(GrblHal), [0.0, 0, 0], "a controller without a bounded corner error stops");
+    refuses(() -> new HotWireSettings(LinuxCnc, p(-1, -0.75, 0.46), p(-1, 0.75, 0.46), 1000, 100, 1,
+      cvTolerance: 0.0001), "Only Mach3");
   }
 }

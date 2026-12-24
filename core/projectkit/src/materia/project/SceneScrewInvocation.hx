@@ -40,8 +40,8 @@ class SceneScrewInvocation {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var raw = Json.parse(preserved).unwrap().field("value");
-    var canonical = Json.parse(std.wire.JsonWire.encode(value)).unwrap().field("value");
+    var raw = JsonText.parse(preserved, "screw invocation").field("value");
+    var canonical = JsonText.parse(std.wire.JsonWire.encode(value), "encoded screw invocation").field("value");
     var arguments = SceneWireJson.enumArguments(raw, canonical);
     switch value {
       case Single(job), Required(job), Snug(job, _):

@@ -124,10 +124,8 @@ class InsertManufacturingPlan {
         });
     add("cut", CutStock, InsertOperationStage.BeforeCasting, [insert.id]);
     add("blank", MachineBlank, InsertOperationStage.BeforeCasting, [insert.id]);
-    switch spec.processReference {
-      case Unresolved(reason):
-        missing.push(reason);
-      case Known(_):
+    if (spec.processReference is Unresolved(reason)) {
+      missing.push(reason);
     }
     var holes = insert.holes.copy();
     holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -169,14 +167,12 @@ class InsertManufacturingPlan {
     add("deburr", Deburr, InsertOperationStage.BeforeCasting, [insert.id]);
     add("clean", Clean, InsertOperationStage.BeforeCasting, [insert.id]);
     add("bond", PrepareBondSurface, InsertOperationStage.BeforeCasting, [insert.id]);
-    switch insert.anchorage {
-      case Bolted(_, anchors):
-        for (anchor in anchors)
-          add("anchor-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex().substr(0, 12),
-            FitAnchors,
-            InsertOperationStage.BeforeCasting,
-            [anchor.id, anchor.holeId]);
-      case Undeclared, CatalogueRetention:
+    if (insert.anchorage is Bolted(_, anchors)) {
+      for (anchor in anchors)
+        add("anchor-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex().substr(0, 12),
+          FitAnchors,
+          InsertOperationStage.BeforeCasting,
+          [anchor.id, anchor.holeId]);
     }
     add("inspect", Inspect, InsertOperationStage.BeforeCasting, [insert.id]);
     var finishing = operations.filter(operation -> operation.kind == MachineInterface
@@ -290,12 +286,10 @@ class InsertManufacturingPlan {
           status = ToolingCheckStatus.Fail;
           message = reason + " for " + requirement.holeId + ".";
       }
-      switch requirement.clearanceReference {
-        case Unresolved(reason):
-          missing.push(reason);
-          if (status == ToolingCheckStatus.Pass) status = ToolingCheckStatus.Pending;
-          message += " Record the mating part's clearance source.";
-        case Known(_):
+      if (requirement.clearanceReference is Unresolved(reason)) {
+        missing.push(reason);
+        if (status == ToolingCheckStatus.Pass) status = ToolingCheckStatus.Pending;
+        message += " Record the mating part's clearance source.";
       }
       reports.push({
         holeId: requirement.holeId,
@@ -404,10 +398,8 @@ class InsertManufacturingPlan {
     }
     var interfaces = insert.interfaces.copy();
     interfaces.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    for (requirement in interfaces) switch requirement.geometry {
-      case Plane(_):
-        add(InsertInspectionKind.FaceFlatness, [requirement.id], InsertInspectionStage.BeforeCasting);
-      case Line(_):
+    for (requirement in interfaces) if (requirement.geometry is Plane(_)) {
+      add(InsertInspectionKind.FaceFlatness, [requirement.id], InsertInspectionStage.BeforeCasting);
     }
     return result;
   }

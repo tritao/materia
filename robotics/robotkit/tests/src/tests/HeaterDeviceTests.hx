@@ -78,10 +78,11 @@ class HeaterDeviceTests {
         loss: 0.06,
         fanLoss: 0.05,
         ambient: 22.0
-      });
-    hotend.fanChannel = FAN;
-    hotend.extruder = new HeaterExtruder(0, feed);
-    hotend.minExtrusionTemperature = 170.0;
+      }) {
+        fanChannel = FAN,
+        extruder = new HeaterExtruder(0, feed),
+        minExtrusionTemperature = 170.0
+      };
     var bed = new HeaterSetup("bed",
       "bed",
       1,

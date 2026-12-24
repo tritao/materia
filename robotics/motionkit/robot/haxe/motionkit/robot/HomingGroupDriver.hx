@@ -1,6 +1,9 @@
 package motionkit.robot;
 
-typedef HomingGroupTarget = {joint:Int, position:Float};
+struct HomingGroupTarget {
+  public final joint:Int;
+  public final position:Float;
+}
 
 /**
  * Finite coordinated homing plans and an owner-wide controlled stop.

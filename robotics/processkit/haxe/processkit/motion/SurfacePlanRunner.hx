@@ -54,9 +54,10 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
       0.005,
       0.02,
       new IkTolerance(2e-3, 5e-3, 300, 0.03),
-      new StructuredJointPathPlanner(manipulator));
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.planCheck = planning.check();
+      new StructuredJointPathPlanner(manipulator)) {
+        planningAssumptions = planning.assumptions.copy(),
+        planCheck = planning.check()
+      };
     var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
     var motion = new ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     return new SurfacePlanRunner(motion, manipulator, "surface.process", feed);
@@ -139,6 +140,6 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public function running():Bool return motion.running;
   public function completed():Bool return motion.completed;
   public function failure():Null<String> return motion.failure;
-  public function firedEvents():Array<FiredProcessEvent> return motion.firedEvents();
+  public function firedEvents():ReadonlyArray<FiredProcessEvent> return motion.firedEvents();
   public function jointIndices():ReadonlyArray<Int> return motion.jointIndices;
 }

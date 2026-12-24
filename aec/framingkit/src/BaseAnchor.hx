@@ -97,9 +97,8 @@ struct BaseAnchor {
       if (foundation && result.building.storeys.exists(s -> s.elevation < level.elevation))
         throw new Exception('Foundation anchors require the lowest storey on #${wall.id}');
       final run = result.walls.find(r -> r.wall.id == wall.id) ?? throw new Exception("Missing base track");
-      switch layout(result, run, wall.steelBase, result.anchors, true) {
-        case Err(problem): throw new Exception(problem);
-        case Ok(_):
+      if (layout(result, run, wall.steelBase, result.anchors, true) is Err(problem)) {
+        throw new Exception(problem);
       }
     }
   }

@@ -37,7 +37,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(ops:Array<CncInterpOp>):CncCompensationResult",
+       "signature": "(ops:ReadonlyArray<CncInterpOp>):CncCompensationResult",
        "static": true
       }
      ]
@@ -398,6 +398,1051 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Cross-section of the filament, in m^2."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cnckit.commands",
+   "types": [
+    {
+     "name": "BullNoseCutter",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fluteLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cornerRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Less than half the diameter."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, fluteLength:Float, cornerRadius:Float)"
+      }
+     ]
+    },
+    {
+     "name": "CncAction",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "Move",
+       "kind": "case",
+       "signature": "(move:CncMove)"
+      },
+      {
+       "name": "ToolChange",
+       "kind": "case",
+       "signature": "(tool:Int)"
+      },
+      {
+       "name": "ToolLength",
+       "kind": "case",
+       "signature": "(length:Float)",
+       "doc": "The length `G43` applies in millimetres; zero for `G49`."
+      },
+      {
+       "name": "SelectWorkOffset",
+       "kind": "case",
+       "signature": "(offset:WorkOffset)"
+      },
+      {
+       "name": "Spindle",
+       "kind": "case",
+       "signature": "(rpm:Float)",
+       "doc": "Revolutions per minute: positive clockwise (`M3`), negative counterclockwise (`M4`), zero stopped."
+      },
+      {
+       "name": "Coolant",
+       "kind": "case",
+       "signature": "(mist:Bool, flood:Bool)"
+      },
+      {
+       "name": "Dwell",
+       "kind": "case",
+       "signature": "(seconds:Float)"
+      },
+      {
+       "name": "Stop",
+       "kind": "case",
+       "signature": "(optional:Bool)",
+       "doc": "Waits for the operator, at an optional stop only when the machine is set to."
+      },
+      {
+       "name": "End",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "CncBounds",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "Two opposite corners in millimetres.",
+     "fields": [
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:CncPoint, maximum:CncPoint)",
+       "doc": "Two opposite corners in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CncCommandError",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "Why a CNC command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `no_program: Open a program first`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String)",
+       "doc": "Why a CNC command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "CncCommandHandler",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandHandler.hx",
+     "implements": [
+      "CncCommandService"
+     ],
+     "doc": "Holds the open program and the machine it is read with, and carries out the CNC commands on them.",
+     "fields": [
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": "(get, never):Null<ToolpathProgram>",
+       "doc": "The program that is open, for a caller to simulate or show."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "inspectMachine",
+       "kind": "method",
+       "signature": "():CncMachine",
+       "doc": "Lists the tools, the work offsets, the home and the travel programs are read with."
+      },
+      {
+       "name": "setTool",
+       "kind": "method",
+       "signature": "(tool:CncTool):Result<CncMachine, CncCommandError>",
+       "doc": "Adds a tool, or replaces the one with its number."
+      },
+      {
+       "name": "setWorkOffset",
+       "kind": "method",
+       "signature": "(origin:WorkOrigin):Result<CncMachine, CncCommandError>",
+       "doc": "Places the zero of a work offset in the machine."
+      },
+      {
+       "name": "setHome",
+       "kind": "method",
+       "signature": "(home:CncPoint):Result<CncMachine, CncCommandError>",
+       "doc": "Moves the machine's home, which is 500 above its zero to begin with. The first move of a program comes from there."
+      },
+      {
+       "name": "setTravel",
+       "kind": "method",
+       "signature": "(request:SetTravelRequest):Result<CncMachine, CncCommandError>",
+       "doc": "Limits how far the machine can go, or lifts the limit."
+      },
+      {
+       "name": "checkGcode",
+       "kind": "method",
+       "signature": "(request:GcodeSource):GcodeCheck",
+       "doc": "Checks a program on the machine without opening it."
+      },
+      {
+       "name": "openGcode",
+       "kind": "method",
+       "signature": "(request:GcodeSource):Result<CncProgramSummary, CncCommandError>",
+       "doc": "Opens a program in place of the current one. One with errors is refused."
+      },
+      {
+       "name": "inspectProgram",
+       "kind": "method",
+       "signature": "():Result<CncProgramSummary, CncCommandError>",
+       "doc": "Measures the open program and names the tools and work offsets it uses."
+      },
+      {
+       "name": "listOperations",
+       "kind": "method",
+       "signature": "(request:ListOperationsRequest):Result<CncOperations, CncCommandError>",
+       "doc": "Lists what the open program does, one operation after another."
+      },
+      {
+       "name": "readGcode",
+       "kind": "method",
+       "signature": "():Result<GcodeSource, CncCommandError>",
+       "doc": "Writes the open program out as LinuxCNC G-code in absolute millimetres, with its canned cycles and cutter compensation\nworked out."
+      },
+      {
+       "name": "saveGcode",
+       "kind": "method",
+       "signature": "(request:SaveGcodeRequest):Result<SavedGcode, CncCommandError>",
+       "doc": "Writes what `cnc.read_gcode` returns to a file."
+      }
+     ]
+    },
+    {
+     "name": "CncCommandService",
+     "kind": "interface",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "What can be asked of a milling program and of the machine it is read with, without a machine. Every length is in\nmillimetres. The machine's tools and work offsets apply to the open program at once: a change it could not run with is\nrefused.",
+     "fields": [
+      {
+       "name": "inspectMachine",
+       "kind": "method",
+       "signature": "():CncMachine",
+       "doc": "Lists the tools, the work offsets, the home and the travel programs are read with."
+      },
+      {
+       "name": "setTool",
+       "kind": "method",
+       "signature": "(tool:CncTool):Result<CncMachine, CncCommandError>",
+       "doc": "Adds a tool, or replaces the one with its number."
+      },
+      {
+       "name": "setWorkOffset",
+       "kind": "method",
+       "signature": "(origin:WorkOrigin):Result<CncMachine, CncCommandError>",
+       "doc": "Places the zero of a work offset in the machine."
+      },
+      {
+       "name": "setHome",
+       "kind": "method",
+       "signature": "(home:CncPoint):Result<CncMachine, CncCommandError>",
+       "doc": "Moves the machine's home, which is 500 above its zero to begin with. The first move of a program comes from there."
+      },
+      {
+       "name": "setTravel",
+       "kind": "method",
+       "signature": "(request:SetTravelRequest):Result<CncMachine, CncCommandError>",
+       "doc": "Limits how far the machine can go, or lifts the limit."
+      },
+      {
+       "name": "checkGcode",
+       "kind": "method",
+       "signature": "(request:GcodeSource):GcodeCheck",
+       "doc": "Checks a program on the machine without opening it."
+      },
+      {
+       "name": "openGcode",
+       "kind": "method",
+       "signature": "(request:GcodeSource):Result<CncProgramSummary, CncCommandError>",
+       "doc": "Opens a program in place of the current one. One with errors is refused."
+      },
+      {
+       "name": "inspectProgram",
+       "kind": "method",
+       "signature": "():Result<CncProgramSummary, CncCommandError>",
+       "doc": "Measures the open program and names the tools and work offsets it uses."
+      },
+      {
+       "name": "listOperations",
+       "kind": "method",
+       "signature": "(request:ListOperationsRequest):Result<CncOperations, CncCommandError>",
+       "doc": "Lists what the open program does, one operation after another."
+      },
+      {
+       "name": "readGcode",
+       "kind": "method",
+       "signature": "():Result<GcodeSource, CncCommandError>",
+       "doc": "Writes the open program out as LinuxCNC G-code in absolute millimetres, with its canned cycles and cutter compensation\nworked out."
+      },
+      {
+       "name": "saveGcode",
+       "kind": "method",
+       "signature": "(request:SaveGcodeRequest):Result<SavedGcode, CncCommandError>",
+       "doc": "Writes what `cnc.read_gcode` returns to a file."
+      }
+     ]
+    },
+    {
+     "name": "CncCommandService",
+     "kind": "module",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "cncCommands",
+       "kind": "method",
+       "signature": "(service:CncCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The CNC commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "CncMachine",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "What programs are read with: the tools, the work offsets, the home and the limits of a LinuxCNC machine.",
+     "fields": [
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":ReadonlyArray<CncTool>",
+       "final": true,
+       "doc": "By number."
+      },
+      {
+       "name": "workOffsets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<WorkOrigin>",
+       "final": true
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true,
+       "doc": "Where the controlled point is when a program starts, and where `G28` and `G30` send it, in machine coordinates."
+      },
+      {
+       "name": "travel",
+       "kind": "var",
+       "signature": ":Null<CncBounds>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tools:ReadonlyArray<CncTool>, workOffsets:ReadonlyArray<WorkOrigin>, home:CncPoint, travel:Null<CncBounds>)",
+       "doc": "What programs are read with: the tools, the work offsets, the home and the limits of a LinuxCNC machine."
+      }
+     ]
+    },
+    {
+     "name": "CncMove",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "A move between programmed points, in the coordinates of the work offset in effect, or the machine's for `G53`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":CncMoveKind",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":CncPath",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres along the path."
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Millimetres per minute; null for a rapid move."
+      },
+      {
+       "name": "machineCoordinates",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:CncMoveKind, path:CncPath, start:CncPoint, end:CncPoint, length:Float, feed:Null<Float>, machineCoordinates:Bool)",
+       "doc": "A move between programmed points, in the coordinates of the work offset in effect, or the machine's for `G53`."
+      }
+     ]
+    },
+    {
+     "name": "CncMoveKind",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "Rapid",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Feed",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "CncOperation",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its place in the program, from 0."
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The line of the source it comes from."
+      },
+      {
+       "name": "action",
+       "kind": "var",
+       "signature": ":CncAction",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, line:Int, action:CncAction)"
+      }
+     ]
+    },
+    {
+     "name": "CncOperations",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many the program has, returned or not."
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":ReadonlyArray<CncOperation>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Int, operations:ReadonlyArray<CncOperation>)"
+      }
+     ]
+    },
+    {
+     "name": "CncPath",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "",
+       "doc": "A circle in one plane, or a helix out of it."
+      }
+     ]
+    },
+    {
+     "name": "CncPoint",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "A point in millimetres.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)",
+       "doc": "A point in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CncProgramSummary",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Moves and everything else the program does, canned cycles and cutter compensation worked out."
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true,
+       "doc": "The tools it changes to, by number."
+      },
+      {
+       "name": "undefinedTools",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true,
+       "doc": "Those of them the machine does not have: `cnc.set_tool` gives it one."
+      },
+      {
+       "name": "workOffsets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<WorkOffset>",
+       "final": true,
+       "doc": "The work offsets its moves are in."
+      },
+      {
+       "name": "feedLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres moved at a feed rate."
+      },
+      {
+       "name": "rapidLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres moved at the machine's rapid rate."
+      },
+      {
+       "name": "feedSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds the feed moves and dwells take at the programmed rates; acceleration and rapid moves come on top."
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Null<CncBounds>",
+       "final": true,
+       "doc": "Where its moves go in machine coordinates, `G53` moves aside and as programmed; null when there are none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(operations:Int, moves:Int, tools:ReadonlyArray<Int>, undefinedTools:ReadonlyArray<Int>, workOffsets:ReadonlyArray<WorkOffset>, feedLength:Float, rapidLength:Float, feedSeconds:Float, bounds:Null<CncBounds>)"
+      }
+     ]
+    },
+    {
+     "name": "CncTool",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "What the program calls it: `T`, and `H` and `D` too."
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":CutterShape",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its length in the controller's tool table, which `G43` applies, in millimetres. Zero for a tool touched off on the work."
+      },
+      {
+       "name": "shank",
+       "kind": "var",
+       "signature": ":Null<ToolSection>",
+       "final": true,
+       "doc": "Above the flutes. Without it, contact with the shank goes unseen."
+      },
+      {
+       "name": "holder",
+       "kind": "var",
+       "signature": ":Null<ToolSection>",
+       "final": true,
+       "doc": "Above the shank."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(number:Int, shape:CutterShape, length:Float = 0, shank:Null<ToolSection> = null, holder:Null<ToolSection> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CutterShape",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "Flat",
+       "kind": "case",
+       "signature": "(size:PlainCutter)"
+      },
+      {
+       "name": "Ball",
+       "kind": "case",
+       "signature": "(size:PlainCutter)",
+       "doc": "A hemispherical tip of the cutter's radius."
+      },
+      {
+       "name": "BullNose",
+       "kind": "case",
+       "signature": "(size:BullNoseCutter)"
+      },
+      {
+       "name": "Vee",
+       "kind": "case",
+       "signature": "(size:VeeCutter)",
+       "doc": "A cone with a sharp tip."
+      }
+     ]
+    },
+    {
+     "name": "GcodeCheck",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether `cnc.open_gcode` takes it: it has no problem that is an error."
+      },
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":ReadonlyArray<GcodeProblem>",
+       "final": true,
+       "doc": "In the order of the source."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<CncProgramSummary>",
+       "final": true,
+       "doc": "What a valid program does."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(valid:Bool, problems:ReadonlyArray<GcodeProblem>, summary:Null<CncProgramSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "GcodeProblem",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":ProblemSeverity",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What kind it is, such as `CNC_TRAVEL`."
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "From 1."
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:ProblemSeverity, code:String, line:Int, column:Int, message:String)"
+      }
+     ]
+    },
+    {
+     "name": "GcodeSource",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The text of a LinuxCNC program."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "ListOperationsRequest",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many operations to skip."
+      },
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The most to return."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Int = 0, limit:Int = 200)"
+      }
+     ]
+    },
+    {
+     "name": "PlainCutter",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "A cutter by its diameter alone, in millimetres.",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fluteLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far the cutting edges reach up from the tip."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, fluteLength:Float)",
+       "doc": "A cutter by its diameter alone, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "ProblemSeverity",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SaveGcodeRequest",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "SavedGcode",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String)"
+      }
+     ]
+    },
+    {
+     "name": "SetTravelRequest",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "travel",
+       "kind": "var",
+       "signature": ":Null<CncBounds>",
+       "final": true,
+       "doc": "How far the machine's controlled point can go, in machine coordinates; null for no limit."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(travel:Null<CncBounds>)"
+      }
+     ]
+    },
+    {
+     "name": "ToolSection",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "A cylinder of a tool that does not cut, in millimetres.",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, length:Float)",
+       "doc": "A cylinder of a tool that does not cut, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "VeeCutter",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fluteLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The full angle of the cone in degrees."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, fluteLength:Float, angle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "WorkOffset",
+     "kind": "enum",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "fields": [
+      {
+       "name": "G54",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "G55",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "G56",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "G57",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "G58",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "G59",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "WorkOrigin",
+     "kind": "class",
+     "file": "manufacturing/cnckit/haxe/cnckit/commands/CncCommandService.hx",
+     "doc": "Where the zero of a work offset is in the machine.",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":WorkOffset",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":CncPoint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:WorkOffset, origin:CncPoint)",
+       "doc": "Where the zero of a work offset is in the machine."
       }
      ]
     }
@@ -1311,7 +2356,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       }
      ]
     },
@@ -1451,9 +2496,16 @@
        "final": true
       },
       {
+       "name": "cvTolerance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its\nG64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings)"
+       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings, ?cvTolerance:Float)"
       },
       {
        "name": "axisLetters",
@@ -1566,7 +2618,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       }
      ]
     },
@@ -1693,13 +2745,13 @@
       {
        "name": "tryInterpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Result<Array<CncInterpOp>, Array<CncDiagnostic>>",
+       "signature": "(blocks:Array<CncBlock>):Result<ReadonlyArray<CncInterpOp>, Array<CncDiagnostic>>",
        "doc": "Interprets blocks and returns `Err` when any error-severity diagnostic was recorded."
       },
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<CncInterpOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<CncInterpOp>"
       },
       {
        "name": "radiusCenter",
@@ -2126,7 +3178,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       },
       {
        "name": "feature",

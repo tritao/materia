@@ -12857,7 +12857,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "The label column's width, in logical pixels."
+       "doc": "The label column's width, in logical pixels. A control with too little room beside it goes below its label."
       },
       {
        "name": "stackedRows",
@@ -21444,6 +21444,12 @@
        "kind": "method",
        "signature": "(key:String):View",
        "doc": "The view of the item `key`."
+      },
+      {
+       "name": "accessibleLabel",
+       "kind": "method",
+       "signature": "(key:String):Null<String>",
+       "doc": "The name assistive technology announces for the item `key`, or null to announce the key itself."
       }
      ]
     },
@@ -21810,7 +21816,7 @@
       "View",
       "Equatable"
      ],
-     "doc": "Popup menu projection of registered commands, including live enablement.",
+     "doc": "Popup menu projection of registered commands, including live enablement, checked state and shortcuts.",
      "fields": [
       {
        "name": "commandIds",
@@ -26187,9 +26193,16 @@
        "doc": "Whether it is a heading that labels the items after it rather than one to choose."
       },
       {
+       "name": "checked",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether it shows a check mark, as a toggle that is on or the current choice does."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(key:String, label:String, ?onSelect:() -> Void, enabled:Bool = true, ?shortcut:String, separatorBefore:Bool = false, isHeading:Bool = false)",
+       "signature": "(key:String, label:String, ?onSelect:() -> Void, enabled:Bool = true, ?shortcut:String, separatorBefore:Bool = false, isHeading:Bool = false, checked:Bool = false)",
        "doc": "A menu item labelled `label`."
       },
       {

@@ -18,7 +18,7 @@ class CncController {
     The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never
     interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
   **/
-  public var rotaryJoint(default, null):Null<String> = null;
+  public private(set) var rotaryJoint:Null<String> = null;
   final hTools:Map<Int, Int> = new Map();
   final dTools:Map<Int, Int> = new Map();
 

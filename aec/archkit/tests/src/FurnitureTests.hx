@@ -3,7 +3,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function furnitureStaysRelativeAndOutOfRoomAreas():Void {
-  final base = Embed.text("../../examples/rooms.hxd");
+  final base = Embed.text("../../examples/rooms.hxon");
   final source = base.replace('x = 4m width = 6m depth = 4m }',
     'x = 4m width = 6m depth = 4m furniture "Desk" #f10 { x = 1m y = 500mm width = 2m depth = 800mm } }');
   final plan = Plan.load(source).unwrap();

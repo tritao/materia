@@ -30,9 +30,10 @@ class MotorHoldTests {
     load.inertiaTensor = [0.2, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.2];
     var joint = robot.addJoint(new Joint("joint", JointType.Revolute, base, load));
     joint.armature = 0.05;
-    var actuator = new Actuator("servo", 2.0, 200.0, SimpleTransmission("joint", -100.0, 0.0));
-    actuator.drive = new ServoDrive(1.0, 2.0, 100.0, 200.0, 5e-6, 4096.0);
-    actuator.positionLoopRate = 4000.0;
+    var actuator = new Actuator("servo", 2.0, 200.0, SimpleTransmission("joint", -100.0, 0.0)) {
+      drive = new ServoDrive(1.0, 2.0, 100.0, 200.0, 5e-6, 4096.0),
+      positionLoopRate = 4000.0
+    };
     robot.addActuator(actuator);
     if (MotorHold.of(robot, actuator) != null) throw "A sampling rate alone cannot invent physical gains";
 
@@ -92,9 +93,10 @@ class MotorHoldTests {
 
   static function planningStartCell():Void {
     var load = new robotkit.model.DriveLoads.AxisLoad("axis", true, 1.0, 0.0, false, 0.0);
-    var actuator = new Actuator("stepper", 1.0, 1.0, SimpleTransmission("axis", 1.0, 0.0));
-    actuator.fullStepsPerRevolution = 200.0;
-    actuator.microsteps = 16;
+    var actuator = new Actuator("stepper", 1.0, 1.0, SimpleTransmission("axis", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16
+    };
     load.motors.push(new robotkit.model.DriveLoads.MotorLoad(actuator, "axis", 2.0 * Math.PI / 0.005, 1.0, 0.0, 0.0));
     var step = 0.005 / 3200.0;
     close(load.stepResolution(), step, "five millimetre screw emitted step");
@@ -152,14 +154,16 @@ class MotorHoldTests {
     // Assembly import reflects the motor rotor into the shaft armature exactly once.
     shaft.armature = 0.0001;
     var axis = robot.addJoint(new Joint("axis", JointType.Prismatic, base, table));
-    var screw = new robotkit.model.JointCoupling("screw", "axis", "shaft", 1000.0, 0.0);
-    screw.stiffness = 1e8;
-    screw.dampingRatio = 0.03;
+    var screw = new robotkit.model.JointCoupling("screw", "axis", "shaft", 1000.0, 0.0) {
+      stiffness = 1e8,
+      dampingRatio = 0.03
+    };
     robot.addCoupling(screw);
-    var actuator = new Actuator("servo", 20.0, 200.0, SimpleTransmission("shaft", 1.0, 0.0));
-    actuator.drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 0.0001, 4096.0);
-    actuator.servoBandwidthHz = 30.0;
-    actuator.servoDampingRatio = 1.0;
+    var actuator = new Actuator("servo", 20.0, 200.0, SimpleTransmission("shaft", 1.0, 0.0)) {
+      drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 0.0001, 4096.0),
+      servoBandwidthHz = 30.0,
+      servoDampingRatio = 1.0
+    };
     robot.addActuator(actuator);
     var hold = MotorHold.of(robot, actuator);
     if (hold == null || !hold.compliantLoad) throw "The screw load must retain its physical spring";

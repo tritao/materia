@@ -7,7 +7,7 @@ recipe; the project reconciles the saved recipe document when rebuilding.
 
 ```sh
 ./haxeon/scripts/haxeon build --project app/haxeon.toml
-./app/run-built.sh --project=./manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon
 ```
 
 The Start page also lists **Aluminium extrusion frame** under **CAD & design**.
@@ -213,7 +213,7 @@ it is outside the default checkout-relative location:
 ```sh
 python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download
 ./haxeon/scripts/haxeon run --project manufacturing/machinekit/tests/extrusion/hardware-verification.json
-./haxeon/scripts/haxeon run --project app/tests/supplier-hardware.json
+./haxeon/scripts/haxeon run --project app/tests/haxeon.toml -- --only SupplierHardwareEditorTests
 ```
 
 The focused source-dependent editor gate verifies checksum rejection, immutable

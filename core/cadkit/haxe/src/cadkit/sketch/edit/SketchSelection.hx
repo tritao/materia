@@ -1,6 +1,7 @@
 package cadkit.sketch.edit;
 
 import cadkit.sketch.ConstrainedSketch;
+import std.collections.ReadonlyArray;
 
 /** What is selected in a sketch: points, entities and constraints, each by id, in the order they were picked. */
 class SketchSelection {
@@ -10,9 +11,9 @@ class SketchSelection {
 
   public function new() {}
 
-  public function points():Array<String> return pointList.copy();
-  public function entities():Array<String> return entityList.copy();
-  public function constraints():Array<String> return constraintList.copy();
+  public function points():ReadonlyArray<String> return pointList;
+  public function entities():ReadonlyArray<String> return entityList;
+  public function constraints():ReadonlyArray<String> return constraintList;
 
   public function isEmpty():Bool
     return pointList.length == 0 && entityList.length == 0 && constraintList.length == 0;

@@ -7,9 +7,15 @@ import cadkit.parametric.*;
 class DatumSketchFeature extends Feature {
   public final profile:String;
   public final datum:ElementReference;
-  public var offset(get, never):Parameter;
-  public var width(get, never):Parameter;
-  public var height(get, never):Parameter;
+  public var offset:Parameter {
+    get return parameter("datum-sketch.offset");
+  }
+  public var width:Parameter {
+    get return parameter("datum-sketch.width");
+  }
+  public var height:Parameter {
+    get return parameter("datum-sketch.height");
+  }
   public function new(profile:String, width:Float, height:Float, datum:ElementReference, offset:Float = 0) {
     super();
     this.profile = profile;
@@ -18,9 +24,6 @@ class DatumSketchFeature extends Feature {
     new Parameter(this, "datum-sketch.width", width, 0, false, 1e300, ParameterKind.Length);
     new Parameter(this, "datum-sketch.height", height, 0, false, 1e300, ParameterKind.Length);
   }
-  function get_offset():Parameter return parameter("datum-sketch.offset");
-  function get_width():Parameter return parameter("datum-sketch.width");
-  function get_height():Parameter return parameter("datum-sketch.height");
   override public function serializationType():String return "datum-sketch";
   override public function datumDependencies():Array<String> return [datum.elementId.value];
   override public function elementReferences():Array<ElementReference> return [datum];
@@ -31,11 +34,10 @@ class DatumSketchFeature extends Feature {
       context.owner().levelElevation(datum) + offset.value),
       Vector.X(),
       Vector.Z());
-    else if (element.kind == "reference-plane") {
-      var source = cast(element, ReferencePlaneElement);
-      plane = new Plane(source.plane.origin.add(source.plane.normal.scale(offset.value)),
-        source.plane.xDirection,
-        source.plane.normal);
+    else if (element is ReferencePlaneElement) {
+      plane = new Plane(element.plane.origin.add(element.plane.normal.scale(offset.value)),
+        element.plane.xDirection,
+        element.plane.normal);
     } else throw new ParametricError("datum sketch requires a level or reference-plane");
     var sketch = profile == "rectangle" ? Sketch.rectangle(width.value,
       height.value, plane) : profile == "circle" ? Sketch.circle(width.value,

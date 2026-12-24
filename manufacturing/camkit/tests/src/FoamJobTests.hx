@@ -116,10 +116,8 @@ class FoamJobTests {
 
   static function compile(program:MotionProgram, geometry:WireKinematics):Void {
     var start:Null<Transform3> = null;
-    for (op in program.ops) switch op {
-      case FollowPath(path, _, _, _):
-        if (start == null) start = path.primitives[0].startWaypoint().pose;
-      case _:
+    for (op in program.ops) if (op is FollowPath(path, _, _, _)) {
+      if (start == null) start = path.primitives[0].startWaypoint().pose;
     }
     if (start == null) throw "CAM program has no motion start";
     var q = geometry.solvePose(start, [0.0, 0, 0, 0], new IkTolerance(1e-6, 0.001), OrientationPolicy.FreeAboutTool);

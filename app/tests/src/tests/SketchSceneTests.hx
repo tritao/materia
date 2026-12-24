@@ -411,67 +411,62 @@ class SketchSceneTests {
     repairDraft(false);
     repairDraft(true);
     var scene = new EditorScene([]);
-    try {
-      check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,
-        "no tools outside sketch edit");
-      check(scene.createCadPart() && scene.createSketch(), "start a sketch");
-      check(scene.sketchToolName() == "select", "the select tool is active first: " + scene.sketchToolName());
-      var revision = scene.sketchRevision();
+    defer scene.dispose();
+    check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,
+      "no tools outside sketch edit");
+    check(scene.createCadPart() && scene.createSketch(), "start a sketch");
+    check(scene.sketchToolName() == "select", "the select tool is active first: " + scene.sketchToolName());
+    var revision = scene.sketchRevision();
 
-      // A line: pick the tool by its key, click twice, finish with Escape.
-      check(scene.sketchKey("l") && scene.sketchToolName() == "line", "L picks the line tool");
-      click(scene, 0, 0);
-      click(scene, 10, 0);
-      check(scene.sketchKey("Escape"), "Escape ends the chain");
-      check(kinds(scene) == "line", "a line was drawn: " + kinds(scene));
-      check(scene.sketchRevision() > revision, "drawing bumps the draft revision, so the viewport repaints");
-      check(scene.sketchPreview() != null, "tools have a preview");
+    // A line: pick the tool by its key, click twice, finish with Escape.
+    check(scene.sketchKey("l") && scene.sketchToolName() == "line", "L picks the line tool");
+    click(scene, 0, 0);
+    click(scene, 10, 0);
+    check(scene.sketchKey("Escape"), "Escape ends the chain");
+    check(kinds(scene) == "line", "a line was drawn: " + kinds(scene));
+    check(scene.sketchRevision() > revision, "drawing bumps the draft revision, so the viewport repaints");
+    check(scene.sketchPreview() != null, "tools have a preview");
 
-      // A circle and a rectangle.
-      check(scene.sketchSetTool("tool:circle") && scene.sketchToolName() == "circle", "the circle tool by action");
-      click(scene, 20, 20);
-      click(scene, 25, 20);
-      check(kinds(scene) == "line,circle", "a circle was added: " + kinds(scene));
-      check(scene.sketchKey("r") && scene.sketchToolName() == "rectangle", "R picks the rectangle tool");
-      click(scene, 30, 0);
-      click(scene, 40, 8);
-      check(kinds(scene).split("line").length == 6, "a rectangle adds four lines: " + kinds(scene));
+    // A circle and a rectangle.
+    check(scene.sketchSetTool("tool:circle") && scene.sketchToolName() == "circle", "the circle tool by action");
+    click(scene, 20, 20);
+    click(scene, 25, 20);
+    check(kinds(scene) == "line,circle", "a circle was added: " + kinds(scene));
+    check(scene.sketchKey("r") && scene.sketchToolName() == "rectangle", "R picks the rectangle tool");
+    click(scene, 30, 0);
+    click(scene, 40, 8);
+    check(kinds(scene).split("line").length == 6, "a rectangle adds four lines: " + kinds(scene));
 
-      // The new curve kinds draw too.
-      check(scene.sketchKey("n") && scene.sketchToolName() == "ellipse", "N picks the ellipse tool");
-      click(scene, -20, 0);
-      click(scene, -14, 0);
-      click(scene, -17, 2);
-      check(kinds(scene).indexOf("ellipse") >= 0, "an ellipse was drawn: " + kinds(scene));
-      check(scene.sketchKey("u") && scene.sketchToolName() == "spline", "U picks the spline tool");
-      click(scene, -20, 10);
-      click(scene, -16, 14);
-      click(scene, -12, 14);
-      click(scene, -8, 10);
-      check(scene.sketchKey("Enter"), "Enter finishes the spline");
-      check(kinds(scene).indexOf("spline") >= 0, "a spline was drawn: " + kinds(scene));
+    // The new curve kinds draw too.
+    check(scene.sketchKey("n") && scene.sketchToolName() == "ellipse", "N picks the ellipse tool");
+    click(scene, -20, 0);
+    click(scene, -14, 0);
+    click(scene, -17, 2);
+    check(kinds(scene).indexOf("ellipse") >= 0, "an ellipse was drawn: " + kinds(scene));
+    check(scene.sketchKey("u") && scene.sketchToolName() == "spline", "U picks the spline tool");
+    click(scene, -20, 10);
+    click(scene, -16, 14);
+    click(scene, -12, 14);
+    click(scene, -8, 10);
+    check(scene.sketchKey("Enter"), "Enter finishes the spline");
+    check(kinds(scene).indexOf("spline") >= 0, "a spline was drawn: " + kinds(scene));
 
-      // History is the draft's own: undo walks the drawing back, redo returns it.
-      var count = Present.of(scene.sketchDraftSnapshot()).entities().length;
-      check(scene.sketchUndo() && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
-        "undo removes the spline");
-      check(scene.sketchRedo() && Present.of(scene.sketchDraftSnapshot()).entities().length == count,
-        "redo brings it back");
-      check(scene.sketchKey("ctrl+z") && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
-        "ctrl+z through the keymap");
+    // History is the draft's own: undo walks the drawing back, redo returns it.
+    var count = Present.of(scene.sketchDraftSnapshot()).entities().length;
+    check(scene.sketchUndo() && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
+      "undo removes the spline");
+    check(scene.sketchRedo() && Present.of(scene.sketchDraftSnapshot()).entities().length == count,
+      "redo brings it back");
+    check(scene.sketchKey("ctrl+z") && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
+      "ctrl+z through the keymap");
 
-      // The draft is still one document edit: apply needs a closed profile.
-      check(scene.sketchDraftSolution() != null, "the draft solves");
-      annotations(scene);
-      orthographic();
-      transition();
-      space(scene);
-      overlay(scene);
-      hoverAndGrid(scene);
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    // The draft is still one document edit: apply needs a closed profile.
+    check(scene.sketchDraftSolution() != null, "the draft solves");
+    annotations(scene);
+    orthographic();
+    transition();
+    space(scene);
+    overlay(scene);
+    hoverAndGrid(scene);
   }
 }

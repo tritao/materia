@@ -1,8 +1,10 @@
 package machinekit.transmission;
 
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
 import materia.assembly.AssemblyFrames as F;
 
 /** Whole sourced sections, never a nominal extrusion with invented drilling.
@@ -90,46 +92,21 @@ class GearRackRun extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts:Array<Part> = [];
-    // A source section is identical along the run. Build its detailed CAD
-    // once and retain each independently positioned instance in the compound.
-    var raw = section.geometry(detail);
-    if (finishPinDiameter > 0) {
-      var tools:Array<Part> = [];
-      for (pin in 1...3) {
-        var connector = section.connector('pinPilot$pin').frame;
-        var axis = F.transformVector(connector, 0, -1, 0);
-        var tool = Part.cylinder(finishPinDiameter / 2, section.spec.faceWidthMm + 0.2);
-        tools.push(Solids.named(machinekit.assembly.PosedParts.moved(tool,
-          machinekit.assembly.AxisBuilder.orient(connector.x - axis.x * 0.1,
-          connector.y - axis.y * 0.1,
-          connector.z - axis.z * 0.1,
-          [0.0, 0, 1],
-          [axis.x, axis.y, axis.z])), "finish-pin" + pin));
-        tool.close();
-      }
-      raw = Solids.cut(raw, tools);
-    }
-    try {
-      for (i in 0...count) parts.push(Solids.named(raw.translated(new cadkit.modeling.Vector(0, 0,
-        i * section.spec.lengthMm)), "section" + (i + 1)));
-      raw.close();
-    } catch (e:Exception) {
-      raw.close();
-      for (p in parts) p.close();
-      throw e;
-    }
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    // A source section is identical along the run: it is recorded once, and placed for each section.
+    var drawn = section.record(b, detail);
+    if (drawn == null) return null;
+    var body:Feature = drawn;
+    if (finishPinDiameter > 0) body = b.label(b.cutAll(body, [for (pin in 1...3) {
+      var at = section.connector('pinPilot$pin').frame, axis = F.transformVector(at, 0, -1, 0);
+      b.label(b.cylinderAlong(new Vector(at.x, at.y, at.z), new Vector(axis.x, axis.y, axis.z), finishPinDiameter / 2,
+        -0.1, section.spec.faceWidthMm + 0.1), 'Finish pin $pin');
+    }]), "Reamed section");
+    if (count == 1) return body;
     // Separate catalogue sections meet at adjustable joints; do not fuse
     // them into an unearned continuous structural bar.
-    try {
-      var result = new Part(cadkit.Shape.compound([for (p in parts) p.shape]));
-      for (p in parts) p.close();
-      return result;
-    } catch (e:Exception) {
-      for (p in parts) if (!p.shape.isClosed()) p.close();
-      throw e;
-    }
+    var pitch = section.spec.lengthMm;
+    return b.label(b.translate(b.linearPattern(body, count, pitch, Vector.Z()), 0, 0, (count - 1) / 2 * pitch), "Run");
   }
   public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber("normalModule",
     section.spec.normalModule).setInteger("teeth",

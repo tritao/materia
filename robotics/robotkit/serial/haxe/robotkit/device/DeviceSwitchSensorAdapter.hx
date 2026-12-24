@@ -28,8 +28,7 @@ class DeviceSwitchSensorAdapter {
     inputs = binding.inputs.copy();
     if (read != null) this.read = read;
     else {
-      if (!(runtime.endpoint is NativeRuntimeEndpoint)) throw "Device switches require a native endpoint";
-      var endpoint = cast(runtime.endpoint, NativeRuntimeEndpoint);
+      var endpoint = runtime.endpoint as? NativeRuntimeEndpoint ?? throw "Device switches require a native endpoint";
       this.read = id -> endpoint.deviceInput(id);
     }
     for (input in inputs) {

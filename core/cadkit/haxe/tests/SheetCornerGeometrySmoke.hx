@@ -2,10 +2,10 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.CornerGeometry;
 import cadkit.sheetmetal.CornerJoin;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Independent slab-distance checks cover orthogonal and oblique corner edge offsets. */
 class SheetCornerGeometrySmoke {

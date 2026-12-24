@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.pressbrake.planning.BendSetupResult;
@@ -9,10 +8,12 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
+import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** A supported grip is admitted only when one conditioned IK branch clears its whole sampled stroke. */
 class BendingRobotGripCheck implements GripCheck {
@@ -68,37 +69,35 @@ class BendingRobotGripCheck implements GripCheck {
     var flatPickup = initialFaceAUp != null;
     for (bend in sheet.bends()) if (Math.abs(stroke[0].evaluation.bend(bend.id).angle) > 1e-8) flatPickup = false;
     var trials:Array<GripReachTrial> = [];
-    for (i in 0...result.length) switch result[i] {
-      case GripRejected(_, _):
-      case GripAccepted(grip):
-        if (flatPickup && grip.faceA != initialFaceAUp) {
-          result[i] = GripRejected(grip,
-            new SheetDiagnosis("press.pickup-face", "The initial suction grip must face away from the source support",
-            ["wall:" + grip.wall]));
+    for (i in 0...result.length) if (result[i] is GripAccepted(grip)) {
+      if (flatPickup && grip.faceA != initialFaceAUp) {
+        result[i] = GripRejected(grip,
+          new SheetDiagnosis("press.pickup-face", "The initial suction grip must face away from the source support",
+          ["wall:" + grip.wall]));
+        continue;
+      }
+      var starts = [ready.copy()], failures:Array<String> = [], branches:Array<GripReachBranch> = [];
+      var first = PressBendFollowTarget.atPose(sheet, stroke[0], grip, baseFromPress, gripFromTcp);
+      for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, first, ready)) starts.push(seed);
+      for (seed in starts) {
+        var solution = arm.solve(first, seed, options);
+        if (!solution.converged) {
+          addFailure(failures, 'First-pose IK residual ${solution.positionError} m/${solution.orientationError} rad');
           continue;
         }
-        var starts = [ready.copy()], failures:Array<String> = [], branches:Array<GripReachBranch> = [];
-        var first = PressBendFollowTarget.atPose(sheet, stroke[0], grip, baseFromPress, gripFromTcp);
-        for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, first, ready)) starts.push(seed);
-        for (seed in starts) {
-          var solution = arm.solve(first, seed, options);
-          if (!solution.converged) {
-            addFailure(failures, 'First-pose IK residual ${solution.positionError} m/${solution.orientationError} rad');
-            continue;
-          }
-          var limit = marginFailure(arm, solution.q),
-            equivalent = BendingRobotGeometry.leastWound(arm, lifts, solution.q);
-          if (limit != null) addFailure(failures, limit);
-          var alternatives:Array<Array<Float>> = [];
-          if (limit == null) alternatives.push(solution.q);
-          if (equivalent != null) alternatives.push(equivalent);
-          for (candidate in alternatives) {
-            var duplicate = false;
-            for (branch in branches) if (sameBranch(branch.q, candidate)) duplicate = true;
-            if (!duplicate) branches.push(new GripReachBranch(candidate.copy(), null, true, [], 1.0, 1.0));
-          }
+        var limit = marginFailure(arm, solution.q),
+          equivalent = BendingRobotGeometry.leastWound(arm, lifts, solution.q);
+        if (limit != null) addFailure(failures, limit);
+        var alternatives:Array<Array<Float>> = [];
+        if (limit == null) alternatives.push(solution.q);
+        if (equivalent != null) alternatives.push(equivalent);
+        for (candidate in alternatives) {
+          var duplicate = false;
+          for (branch in branches) if (sameBranch(branch.q, candidate)) duplicate = true;
+          if (!duplicate) branches.push(new GripReachBranch(candidate.copy(), null, true, [], 1.0, 1.0));
         }
-        trials.push({index: i, grip: grip, failures: failures, branches: branches});
+      }
+      trials.push({index: i, grip: grip, failures: failures, branches: branches});
     }
     // All grips see the same press/stock pose. Keep one full collision world,
     // advance every surviving IK branch, then release it before the next sample.
@@ -233,7 +232,7 @@ class BendingRobotGripCheck implements GripCheck {
 
   /** Both retracted poses clear the stationary sheet and the actual clamped press. */
   public function clampApproach(sheet:Sheet, step:machinekit.pressbrake.planning.BendProgramStep, previous:SheetGrip,
-      entry:Array<Float>):Array<Float> {
+      entry:ReadonlyArray<Float>):Array<Float> {
     var witness = strokeFor(step.setup, step.grip, step.gauge);
     if (witness == null) throw "Clamp pickup has no checked following branch";
     var pose = step.setup.stroke()[0],
@@ -257,9 +256,9 @@ class BendingRobotGripCheck implements GripCheck {
   }
 
   /** A first-contact witness never serves as a complete-stroke certificate. */
-  public function clampFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<Array<Float>> {
+  public function clampFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<ReadonlyArray<Float>> {
     for (sample in clamped) if (sample.setup == setup && sample.grip == grip && sample.gauge == gauge)
-      return sample.q.copy();
+      return sample.q;
     return null;
   }
 
@@ -270,7 +269,7 @@ class BendingRobotGripCheck implements GripCheck {
   }
 
   /** Keep bounded deepest reach witnesses even when the sequencer fails later on press geometry. */
-  public function reachFailures():Array<BendSequenceFailure> return witnesses.copy();
+  public function reachFailures():ReadonlyArray<BendSequenceFailure> return witnesses;
 
   function recordFailure(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, diagnosis:SheetDiagnosis):Void {
     var initial = setup.stroke()[0].evaluation;

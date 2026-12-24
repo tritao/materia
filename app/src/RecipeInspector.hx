@@ -22,7 +22,10 @@ class RecipeInspector {
     this.id = id;
     base = project.current.source;
     revision = project.document.revision;
-    contract = base.family(id).unwrap().contract;
+    contract = (switch base.family(id) {
+      case Ok(family): family;
+      case Err(reason): throw new Exception('Could not find the recipe of #$id: $reason');
+    }).contract;
   }
 
   function stale():Bool return closed || project.current.isClosed() || project.current.source != base
@@ -40,7 +43,10 @@ class RecipeInspector {
     final prefix = ComponentContract.path(block) + ".";
     for (spec in contract.parameters) {
       final key = spec.key;
-      final original = base.inspect(id, key).unwrap();
+      final original = switch base.inspect(id, key) {
+        case Ok(found): found;
+        case Err(reason): throw new Exception('Could not read $key of #$id: $reason');
+      };
       final value = pending.get(key);
       final reset = pending.exists(key) && value == null;
       final inherited = switch original.source {

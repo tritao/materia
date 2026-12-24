@@ -42,26 +42,26 @@ class ConstrainedSketchFeature extends Feature {
   private final dimensionKinds:Map<String, String>;
   private final retiredDimensionSlots:Map<String, Parameter>;
   private final retiredDimensionKinds:Map<String, String>;
-  public var lastDiagnostic(default, null):Null<SolveDiagnostic>;
-  public var lastAttemptDiagnostic(default, null):Null<SolveDiagnostic>;
-  public var lastSolveSeconds(default, null):Float;
-  public var lastProfileBuildSeconds(default, null):Float;
+  public private(set) var lastDiagnostic:Null<SolveDiagnostic>;
+  public private(set) var lastAttemptDiagnostic:Null<SolveDiagnostic>;
+  public private(set) var lastSolveSeconds:Float;
+  public private(set) var lastProfileBuildSeconds:Float;
   private var committedSolution:Null<SolvedSketch>;
   private var pendingSolution:Null<SolvedSketch>;
   private var committedProfile:Null<ProfileGeometry>;
   private var pendingProfile:Null<ProfileGeometry>;
   private var pendingProfileContext:Null<EvaluationContext>;
-  public var support(default, null):Null<Feature>;
-  public var supportSelection(default, null):Null<SelectionRecipe>;
-  public var supportXDirection(default, null):Null<Vector>;
-  public var supportOffset(default, null):Float;
-  public var supportFlipped(default, null):Bool;
+  public private(set) var support:Null<Feature>;
+  public private(set) var supportSelection:Null<SelectionRecipe>;
+  public private(set) var supportXDirection:Null<Vector>;
+  public private(set) var supportOffset:Float;
+  public private(set) var supportFlipped:Bool;
   /** The regions this feature takes from the sketch, by name; null means the default (see `selectedRegions`). */
   private var regionNames:Null<Array<String>> = null;
   /** Model geometry linked into the sketch (see `ExternalGeometry`). */
   private var externalList:Array<ExternalGeometry> = [];
   private var pendingExternals:Array<ExternalRefresh> = [];
-  public var supportFaceReference(default, null):Null<TopologyReference>;
+  public private(set) var supportFaceReference:Null<TopologyReference>;
   private var pendingSupportFace:Null<Shape>;
   private var pendingSupportFaceFingerprint:Null<TopologyFingerprint>;
 
@@ -595,7 +595,7 @@ class ConstrainedSketchFeature extends Feature {
   override public function dependencies():Array<FeatureId>
     return [for (feature in dependencyFeatures()) feature.id];
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     var result:Array<Feature> = support == null ? [] : [support];
     for (external in externalList) {
       var source = external.source;
@@ -643,8 +643,8 @@ class ConstrainedSketchFeature extends Feature {
     } catch (error:Exception) {
       lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
-      if ((error is SketchSolveError)) {
-        var solveError = cast(error, SketchSolveError);
+      final solveError = error as? SketchSolveError;
+      if (solveError != null) {
         lastAttemptDiagnostic = solveError.diagnostic;
       }
       throw error;

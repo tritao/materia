@@ -37,7 +37,7 @@ import spatialkit.Radians;
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final architecture = app.session.architecture;
     if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, app.files);
-    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxd-source"),
+    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxon-source"),
       app.files, context.theme.tokens);
     var appearance = app.appearance;
     var scene = app.scene;
@@ -170,13 +170,11 @@ import spatialkit.Radians;
     var selected = scene.object(scene.selectedId);
     if (selected == null) {
       var emptyRows:Array<Keyed> = [
-        new Keyed("heading", sectionHeading("INSPECTOR")),
-        new Keyed("hint", new Text("Select an object to edit its properties."))
+        new Keyed("heading", sectionHeading("INSPECTOR"))
       ];
-      var sheetWorkflow = SheetWorkflowPanel.build(app);
-      var projectPanel = app.projectUiPanel();
-      if (projectPanel != null) emptyRows.push(new Keyed("project-ui", projectPanel));
-      if (sheetWorkflow != null) emptyRows.push(new Keyed("sheet-workflow", sheetWorkflow));
+      // The hint is for an Inspector with nothing else to show.
+      if (!addProjectSections(app, emptyRows))
+        emptyRows.push(new Keyed("hint", new Text("Select an object to edit its properties.")));
       return scrollingRows(emptyRows, style);
     }
     var feature = scene.selectedFeatureKey;
@@ -210,10 +208,7 @@ import spatialkit.Radians;
     app.sceneInspector = inspector;
     var rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
     if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      new Text(HierarchyPanel.SIMULATION_LOCK_HINT,
-      null,
-      appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
+      HierarchyPanel.simulationLockHint(app, context)));
     var assembly = session.projectAssemblyDefinition;
     if (assembly != null && selected.id.startsWith("project:")) {
       var instanceId = selected.id.substr(8);
@@ -383,6 +378,7 @@ import spatialkit.Radians;
     if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) rows.push(new Keyed("edge-selection",
       new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
     var kindProvider = ObjectKindRegistry.find(selected.kind);
+    var jobSteps:Array<Keyed> = [];
     if (kindProvider != null) for (commandId in kindProvider.commands(scene, selected.id)) {
       switch (commandId) {
         case "scene.create-sketch":
@@ -416,19 +412,21 @@ import spatialkit.Radians;
           rows.push(new Keyed("create-vertical-fillet",
             sceneAction(commandId, "Fillet vertical edges", IconName.Plus)));
         case "scene.worker-add-step":
-          rows.push(new Keyed("worker-add-step",
-            sceneAction(commandId, "Add step", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-add-step", sceneAction(commandId, "Add step", IconName.Plus)));
         case "scene.worker-remove-step":
-          rows.push(new Keyed("worker-remove-step",
-            sceneAction(commandId, "Remove step", IconName.Close)));
+          jobSteps.push(new Keyed("worker-remove-step", sceneAction(commandId, "Remove step", IconName.Close)));
         case "scene.worker-step-up":
-          rows.push(new Keyed("worker-step-up",
-            sceneAction(commandId, "Move step up", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-step-up", sceneAction(commandId, "Move step up", IconName.ArrowUp)));
         case "scene.worker-step-down":
-          rows.push(new Keyed("worker-step-down",
-            sceneAction(commandId, "Move step down", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-step-down", sceneAction(commandId, "Move step down", IconName.ArrowDown)));
         default:
       }
+    }
+    if (jobSteps.length > 0) {
+      var stepStyle = actionRowStyle();
+      stepStyle.childGap = 6.0;
+      stepStyle.rowGap = 6.0;
+      rows.push(new Keyed("worker-steps", new Row(jobSteps, stepStyle)));
     }
     if (ownership != null) {
       rows.push(new Keyed("origin",
@@ -440,11 +438,32 @@ import spatialkit.Radians;
     }
     // Each selected object has its own mount and keeps its state (`inspectorState`) when the selection moves away and back.
     rows.push(new Keyed("properties:" + modelKey, inspector));
-    var sheetWorkflow = SheetWorkflowPanel.build(app);
-    var projectPanel = app.projectUiPanel();
-    if (projectPanel != null) rows.push(new Keyed("project-ui", projectPanel));
-    if (sheetWorkflow != null) rows.push(new Keyed("sheet-workflow", sheetWorkflow));
+    _ = addProjectSections(app, rows);
     return scrollingRows(rows, style, inspectorState.scroll);
+  }
+
+  /** Adds the project's own panel and its cutting plan, each below a divider. Returns whether there was either. */
+  static function addProjectSections(app:ReferenceEditorApp, rows:Array<Keyed>):Bool {
+    var projectPanel = app.projectUiPanel();
+    if (projectPanel != null) {
+      rows.push(new Keyed("project-ui-divider", sectionDivider(app)));
+      rows.push(new Keyed("project-ui", projectPanel));
+    }
+    var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
+    if (sheetWorkflow != null) {
+      rows.push(new Keyed("sheet-workflow-divider", sectionDivider(app)));
+      rows.push(new Keyed("sheet-workflow", sheetWorkflow));
+    }
+    return projectPanel != null || sheetWorkflow != null;
+  }
+
+  /** A line with room above and below it, between two sections of the Inspector. */
+  static function sectionDivider(app:ReferenceEditorApp):View {
+    var style = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(0.0, 12.0, 0.0, 12.0)};
+    return new Column([
+      new Keyed("line",
+        new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
+    ], style);
   }
 
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */

@@ -7,15 +7,15 @@ import motionkit.path.PathTimeLaw;
 import motionkit.path.PathTimeLaw.PathTimeStage;
 import motionkit.trajectory.ShaperImpulses;
 
-typedef PathSourceBlock = {
-  var beginDistance:Float;
-  var endDistance:Float;
-  var maxVelocity:Float;
-  var maxAcceleration:Float;
-  var maxJerk:Float;
-  var generatingVelocity:Float;
-  var generatingAcceleration:Float;
-  var generatingJerk:Float;
+struct PathSourceBlock {
+  public final beginDistance:Float;
+  public final endDistance:Float;
+  public final maxVelocity:Float;
+  public final maxAcceleration:Float;
+  public final maxJerk:Float;
+  public final generatingVelocity:Float;
+  public final generatingAcceleration:Float;
+  public final generatingJerk:Float;
 }
 
 /** Independently owned affine preparation and delayed raw distance history.
@@ -75,16 +75,14 @@ typedef PathSourceBlock = {
     var result = MotionKitNative.mk_time_law_source_block(law.borrow(), index);
     check(result.status, "block");
     var b = result.out_block;
-    return {
-      beginDistance: b.get_begin_s(),
+    return new PathSourceBlock(beginDistance: b.get_begin_s(),
       endDistance: b.get_end_s(),
       maxVelocity: b.get_max_velocity(),
       maxAcceleration: b.get_max_acceleration(),
       maxJerk: b.get_max_jerk(),
       generatingVelocity: b.get_generating_velocity(),
       generatingAcceleration: b.get_generating_acceleration(),
-      generatingJerk: b.get_generating_jerk()
-    };
+      generatingJerk: b.get_generating_jerk());
   }
 
   /** Right-hand block owns a shared distance boundary; final endpoint is closed. */

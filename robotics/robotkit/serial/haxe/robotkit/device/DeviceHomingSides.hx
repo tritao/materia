@@ -57,8 +57,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
       blueprint:RobotRuntimeBlueprint,
       binding:DeviceBinding,
       skewBound:Float):DeviceHomingSides {
-    if (!(runtime.endpoint is NativeRuntimeEndpoint)) throw "Device homing requires a native device runtime";
-    var endpoint = cast(runtime.endpoint, NativeRuntimeEndpoint);
+    var endpoint = runtime.endpoint as? NativeRuntimeEndpoint ?? throw "Device homing requires a native device runtime";
     var sides = new DeviceHomingSides(runtime, endpoint, blueprint, binding, skewBound);
     var switches = new DeviceSwitchSensorAdapter(blueprint, runtime, binding);
     runtime.installSensorPoller(snapshot -> switches.poll(snapshot));

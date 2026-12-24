@@ -2,9 +2,10 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Wall material decomposed into convex extrusions. Holes remain empty; arcs have an explicit chord error. */
 class SheetPrismProfile {
@@ -18,7 +19,7 @@ class SheetPrismProfile {
     this.curveError = curveError;
     this.solids = solids.copy();
   }
-  public function pieces():Array<ConvexPrism> return solids.copy();
+  public function pieces():ReadonlyArray<ConvexPrism> return solids;
 
   /** Vertical material slabs preserve all loops without bridging a hole or taking a filled hull. */
   public static function of(id:String,

@@ -11,17 +11,16 @@ import machinekit.milling.MillDirectSpindle as D;
  * cylinder and piston on the motor's rear, and the reserved rotary-union envelope above them.
  */
 class MillDirectSpindlePart extends MachineComponent {
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function roles():Array<String> return ["adapter", "coupling", "drawbar", "cylinder", "piston", "union"];
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.direct-spindle-part",
+    return recipe.get(() -> new ComponentType("machinekit.milling.direct-spindle-part",
       [P.choice("role", roles(), "adapter")],
       v -> new MillDirectSpindlePart(v))
-      .numbered(v -> "DIRECT-BT30-" + v.token("role").toUpperCase());
-    return recipe;
+      .numbered(v -> "DIRECT-BT30-" + v.token("role").toUpperCase()));
   }
 
   public function new(?overrides:ComponentValues) {

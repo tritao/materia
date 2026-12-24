@@ -8,13 +8,10 @@ class TestEventRuntime {
   public static function withEvents<T>(run:EventPump->T):T {
     var runtime = Runtime.start();
     var result:T;
-    try {
+    {
+      defer runtime.dispose();
       result = run(runtime.events);
-    } catch (error:Exception) {
-      runtime.dispose();
-      throw error;
     }
-    runtime.dispose();
     return result;
   }
 }

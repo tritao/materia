@@ -57,7 +57,7 @@ class LinkedAssemblyEdit {
       document:String):Result<LinkedAssemblyProposal, String> {
     final block = source.document.byId(id);
     if (block == null || block.kind != NestedAssembly.KIND) return Err("Unknown linked assembly #" + id);
-    if (target(source, id) == null) return Err("Edit the document expression in HXD.");
+    if (target(source, id) == null) return Err("Edit the document expression in HXON.");
     return switch source.document.setField(block, "document", Json.print(Text(document))) {
       case Ok(next): Ok({id: id, document: next});
       case Err(problem): Err(problem.describe(source.document.source));
@@ -71,7 +71,7 @@ class LinkedAssemblyEdit {
     return RecipeDocument.validate(binding, proposal.document);
   }
 
-  /** A literal or omitted placement value of a linked assembly, or null when HXD drives it. */
+  /** A literal or omitted placement value of a linked assembly, or null when HXON drives it. */
   public static function placementValue(source:RecipeDocument, id:String, axis:String):Null<Float>
     return isContainer(source, id) && AXES.contains(axis) ? source.literalPlacement(id, axis) : null;
 

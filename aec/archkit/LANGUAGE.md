@@ -1,6 +1,6 @@
 # ArchKit language · prototype 0.2
 
-The [building schema](schemas/building.schema.hxd) is the authoritative vocabulary for this HXD 0.1 profile. A document contains one Building with one or more levels. Each level contains spaces with orthogonal footprints. All three kinds require one nonblank display label and a persistent HXD ID. Names can repeat. IDs are unique across the document.
+The [building schema](schemas/building.schema.hxon) is the authoritative vocabulary for this HXON 0.1 profile. A document contains one Building with one or more levels. Each level contains spaces with orthogonal footprints. All three kinds require one nonblank display label and a persistent HXON ID. Names can repeat. IDs are unique across the document.
 
 ```hcl
 Building "Studio" #1 {
@@ -18,21 +18,21 @@ Building "Studio" #1 {
 }
 ```
 
-The example puts Study along the east side of Living. Increasing the living room width moves the study. Paths use the block kind followed by `id_` and the literal ID, so a label edit leaves references stable. The prefix also makes IDs starting with digits addressable. Attribute references are HXD expressions. Cycles, unknown paths and inconsistent units fail validation.
+The example puts Study along the east side of Living. Increasing the living room width moves the study. Paths use the block kind followed by `id_` and the literal ID, so a label edit leaves references stable. The prefix also makes IDs starting with digits addressable. Attribute references are HXON expressions. Cycles, unknown paths and inconsistent units fail validation.
 
 ## Coordinates and quantities
 
 * A building uses one Cartesian frame. Positive X is east, positive Y north, positive Z up. A space starts at its southwest corner. Width extends east and depth north. Omitted x and y default to zero.
 * Write lengths in mm, cm or m. Positions and elevations may be negative. Widths, depths and level heights must be positive. Evaluation converts to millimetres. Coordinates and extents must land on the whole-millimetre grid within 0.000001 mm of rounding error. Endpoints must fit signed 32-bit millimetres.
 * Elevation is absolute. Height is the vertical extent of the level. Levels may meet and may have gaps. Their vertical interiors must be disjoint. They may be declared out of order.
-* A level may start empty, as in the [empty building](examples/empty.hxd). Space interiors cannot overlap on a level. A corner contact has zero length and creates no adjacency. Gaps are allowed. The use string is an open, nonblank classification.
+* A level may start empty, as in the [empty building](examples/empty.hxon). Space interiors cannot overlap on a level. A corner contact has zero length and creates no adjacency. Gaps are allowed. The use string is an open, nonblank classification.
 
 ## Furniture in plan
 
 Add rectangular footprints inside a `space`. Coordinates are relative to the
 southwest corner of its primary rectangle and follow the room when it moves.
 
-```hxd
+```hxon
 space "Bedroom" #a2 {
   use = "bedroom" x = 4m width = 3600mm depth = 4200mm
   furniture "Bed" #f101 { x = 250mm y = 1600mm width = 2000mm depth = 1600mm }
@@ -52,19 +52,44 @@ the level elevation. With a fixture ID, x and y become offsets from the centre
 of that furniture footprint. Z remains relative to the level. Moving the fixture
 updates attached points and leaves independent waypoints fixed.
 
-```hxd
+```hxon
 servicePoint "Sink" #ad1 { level = "10" fixture = "f103" z = 480mm }
 servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
 serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
 ```
 
-Use cold, hot, waste, extract or electrical. Diameter defines a circular coordination
+A point can also follow the building. Give it one anchor instead of a fixture:
+
+| Anchor | Position | Height |
+| --- | --- | --- |
+| `wall = #b1` | `along` from the start of the wall, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
+| `space = #a1` | `x` and `y` from the south-west corner of the room | `height` or `drop` |
+| `from = #ad1` | `dx` and `dy` from another point | `dz` from that point |
+
+`drop` measures down from the lowest thing overhead: the storey height, the room or framed ceiling, or a beam over the
+point. A negative `drop` is above the ceiling. A point with only a `level` also takes `drop` instead of `z`. The wall face
+is the one of the room that owns the wall. Name the other room with `space` to use its face. The level comes from the anchor.
+
+```hxon
+servicePoint "Kitchen riser" #ad3 { wall = #b1 along = 900mm offset = 30mm height = 300mm }
+servicePoint "Under ceiling" #ad4 { wall = #b1 along = 900mm offset = 30mm drop = 60mm }
+servicePoint "Over the sink" #ad5 { from = #ad4 dx = 1200mm }
+serviceRun "Kitchen cold" #ae2 { system = "cold" diameter = 20mm path = [#ad3, #ad4, #ad5] }
+```
+
+Moving the wall, resizing the room or changing the ceiling height moves these points and the runs through them. Polygon
+walls work by their corner ID. Polygon rooms cannot anchor points.
+
+Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
-level, each edge must be unique and waste descends in path order.
+level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
+vertical drop at a downpipe foot. The FramingKit example checks gutters,
+downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
-`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"` or `"all"`. Omit the field for a
+`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
-exports world coordinates and centreline lengths in mm with `--services`.
+exports world coordinates and centreline lengths in mm with `--services`, and
+lists runs that hit a beam, a column or another system with `--service-clashes`.
 These runs never generate steel operations.
 
 ### Electrical routes
@@ -76,7 +101,7 @@ code. The validator rejects disconnected points, cycles and multiple feeds.
 Device labels identify locations. Drawing tags combine the type and circuit.
 Use the point ID to distinguish devices with the same tag.
 
-```hxd
+```hxon
 servicePoint "Entry" #ec1 { level = "10" device = "board" x = 2700mm y = 230mm z = 1550mm }
 servicePoint "Desk" #ec2 { level = "10" device = "socket" circuit = "03" x = 3300mm y = 230mm z = 450mm }
 serviceRun "Desk feed" #ed1 { system = "electrical" diameter = 20mm path = ["ec1", "ec2"] }
@@ -86,11 +111,15 @@ Export device positions with `--electrical`. Supply this file alongside the
 matching `--services` export to coordinate_services.py. The IFC groups devices
 by circuit and represents the shared routes as conduit envelopes.
 
+Telecom uses a separate tree with `system = "telecom"`. Start it at one
+`device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
+takes a circuit. `--electrical` lists both trees.
+
 ## Extending a room
 
 A space starts with a primary rectangle. Each nested `part` adds a rectangle with a unique ID, a label, absolute coordinates and positive dimensions. Parts can appear in any order. They must connect through shared edges and their interiors must be disjoint. A corner touch alone leaves the room disconnected. The room has one use, area and spatial identity.
 
-The [garden studio](examples/studio.hxd) combines a 6 m × 3 m studio with a 2 m × 2 m reading nook. An expression places the nook against the north edge of the primary rectangle. Changing the primary depth moves it. Paths such as `space.id_a1.depth` refer to the authored rectangle. The plan reports a total area of 22 m² and an overall extent of 6 m × 5 m.
+The [garden studio](examples/studio.hxon) combines a 6 m × 3 m studio with a 2 m × 2 m reading nook. An expression places the nook against the north edge of the primary rectangle. Changing the primary depth moves it. Paths such as `space.id_a1.depth` refer to the authored rectangle. The plan reports a total area of 22 m² and an overall extent of 6 m × 5 m.
 
 Adjacent parts of the same room share no wall. Contiguous outer edges combine into one wall when the faces and neighbours agree. Where a face occurs more than once, the editor can target a specific run with a selector like `span = "part-a2-start-end"`. Duplicating the storey remaps the part IDs.
 
@@ -98,7 +127,7 @@ Adjacent parts of the same room share no wall. Contiguous outer edges combine in
 
 A boundary belongs to a level. A shared segment has two adjacent spaces. An exposed segment has one. Exposure can face a courtyard or an unmodelled area. It does not assert an exterior wall. Each shared length is counted once. Areas are the geometric footprints of the declared spaces before any construction thickness. No doors, accessibility, protection or code compliance are inferred.
 
-The [house](examples/house.hxd) exercises relative placement, repeated labels and aligned circulation spaces. The stair spaces reserve floor area. They do not model treads, openings or vertical connections.
+The [house](examples/house.hxon) exercises relative placement, repeated labels and aligned circulation spaces. The stair spaces reserve floor area. They do not model treads, openings or vertical connections.
 
 ## Independent walls
 
@@ -120,27 +149,27 @@ partition "East wall" #a2 {
 
 All four endpoint fields are lengths. Horizontal and vertical runs can be drawn in either direction. Offsets and hinges always use the physical baseline from west to east or south to north. For standalone walls an inward door swings north on a horizontal run and west on a vertical run. Wall endpoints meeting a continuous run form a T. An opening on that run must clear the full width of the branch. Zero-length walls, diagonal walls and unresolved overlaps fail validation.
 
-The [six-wall example](examples/enclosure.hxd) encloses an L shape. The enclosing walls do not create a space or slab automatically. A standalone wall through an explicit `space` leaves its area and identity intact. For a rectangular `space` split, use the Partition drawing tool.
+The [six-wall example](examples/enclosure.hxon) encloses an L shape. The enclosing walls do not create a space or slab automatically. A standalone wall through an explicit `space` leaves its area and identity intact. For a rectangular `space` split, use the Partition drawing tool.
 
 ### Rooms defined by walls
 
-Inside the [example](examples/enclosure.hxd) level, add a named room using an interior point in storey coordinates.
+Inside the [example](examples/enclosure.hxon) level, add a named room using an interior point in storey coordinates.
 
-```hxd
+```hxon
 room "Workshop" #a10 { use = "studio" x = 1m y = 4m }
 ```
 
-The room claims the closed face of independent wall centrelines containing the point. Coordinates must resolve to whole millimetres. The point must stay off wall baselines, inside a closed face and outside any other room. Each face can have only one room. The optional `use` defaults to `"room"`. A positive level slab thickness generates floor panels. The room has no authored dimensions or wall overrides. Moving the point in HXD can reassign it to another available face.
+The room claims the closed face of independent wall centrelines containing the point. Coordinates must resolve to whole millimetres. The point must stay off wall baselines, inside a closed face and outside any other room. Each face can have only one room. The optional `use` defaults to `"room"`. A positive level slab thickness generates floor panels. The room has no authored dimensions or wall overrides. Moving the point in HXON can reassign it to another available face.
 
-Plan editing commands maintain room blocks when walls divide or reunite a room. Automatic siblings inherit the original use. Removing a divider retains the first room in source order. When editing raw HXD, supply the final points and room blocks explicitly.
+Plan editing commands maintain room blocks when walls divide or reunite a room. Automatic siblings inherit the original use. Removing a divider retains the first room in source order. When editing raw HXON, supply the final points and room blocks explicitly.
 
 ### Driving dimensions
 
-[Driving dimensions](examples/driving-dimensions.hxd) contains two rules on
+[Driving dimensions](examples/driving-dimensions.hxon) contains two rules on
 Ground. The first keeps the window 1600 mm beyond the door's far jamb. The
 second keeps 1700 mm clear between two parallel walls.
 
-```hxd
+```hxon
 openingAlign "start" #b1 { target = "a8" driver = "a7" driverSide = "end" offset = 1600mm }
 wallDistance "low" #b2 { target = "a4" driver = "a6" offset = 1700mm }
 ```
@@ -158,13 +187,13 @@ selects another jamb or the centre. The final baseline or jamb must land
 on a whole millimetre.
 
 Object IDs identify references across edits. A position has one driver.
-A chain resolves from driver to follower. Loading HXD checks the recorded
+A chain resolves from driver to follower. Loading HXON checks the recorded
 geometry without moving it. Editing through the plan updates literal
 positions in one transaction. Releasing a rule keeps the last positions.
 
 ### One window type in different walls
 
-In [Studio window host studies](examples/window-hosts.hxd), three windows reference
+In [Studio window host studies](examples/window-hosts.hxon), three windows reference
 `windowType "Studio" #e3`. The walls are 150, 250 and 400 mm thick. The
 window schedule groups all three under Studio. Each opening cuts through its
 own wall, and the 50 mm sill projection produces boards 200, 300 and 450 mm deep.
@@ -192,42 +221,42 @@ face and reserves 40 mm vertically. Set zero to remove it. Exterior casing
 and the hood compete for the same space. The hood is a study envelope.
 Design its supports, falls and flashing separately.
 
-See [Casa Pátio](../framingkit/examples/housing-t2.hxd). Its living window
+See [Casa Pátio](../framingkit/examples/housing-t2.hxon). Its living window
 overrides the standard type with a hood. The remaining standard windows
 inherit zero projection. [Sheet A501](../framingkit/examples/housing-t2.pdf)
 shows both opening lists and sections through the two glazed shade hoods.
 
 ### Opening alignment
 
-Declare a link inside the follower’s level. In [Studio types](examples/opening-types.hxd), add this block to Upper and set the east window’s `along` to `5.75m`.
+Declare a link inside the follower’s level. In [Studio types](examples/opening-types.hxon), add this block to Upper and set the east window’s `along` to `5.75m`.
 
-```hxd
+```hxon
 openingAlign "centre" #a3 { target = "d6" driver = "d4" }
 ```
 
 For cross-storey alignment, choose parallel walls on different storeys. The label selects the same feature on both openings. `start` is the west or south jamb, `end` is the east or north jamb, and `centre` is the midpoint. The comparison uses the building’s X or Y coordinate, including each wall’s origin. Heights and sills are independent.
 
-Each follower accepts one driver. Links can form a chain in either storey direction. Cycles, incompatible position locks, missing members, collisions and fractional jamb offsets reject the transaction. Raw HXD must already satisfy the relationship. Editing a driver in the app updates literal follower offsets without replacing expressions. Removing the link keeps the current offset.
+Each follower accepts one driver. Links can form a chain in either storey direction. Cycles, incompatible position locks, missing members, collisions and fractional jamb offsets reject the transaction. Raw HXON must already satisfy the relationship. Editing a driver in the app updates literal follower offsets without replacing expressions. Removing the link keeps the current offset.
 
 ### Opening arrays
 
 A level can group two or more openings on the same wall. List their IDs in order from west to east or south to north.
 
-```hxd
+```hxon
 openingArray "Equal gaps" #a6 { members = ["a3", "a4", "a5"] }
 ```
 
 For a wall of length *L* with *n* members, the gap is (*L* minus the sum of opening widths) divided by (*n* + 1). The two end gaps use the same rule as the interior gaps. ArchKit rounds cumulative distances to whole millimetres, so gaps differ by at most 1 mm. The array stores membership. Dimensions, type references and offsets stay on the individual openings.
 
-Authored offsets must match the layout when loading HXD. Model edits update literal offsets together. Each opening may belong to one array and cannot have a separate position lock while grouped. Remove the array block to retain the openings and release equal spacing.
+Authored offsets must match the layout when loading HXON. Model edits update literal offsets together. Each opening may belong to one array and cannot have a separate position lock while grouped. Remove the array block to retain the openings and release equal spacing.
 
 ### Wall and opening locks
 
 Select a wall to show its length and a chain of opening widths and gaps. Select an opening to measure from both wall ends. Click a value, enter millimetres and press Enter. Space changes the moving end of a length or width. Escape cancels. Use L before Enter to lock or unlock a length, opening width or offset. To change a locked offset, edit the driving distance. Unlock a fixed width or wall length before changing it. For a gap between openings, editing moves the later opening. To lock its position, select that opening and lock its offset.
 
-In a level, use the wall or opening ID as the target. For example, these locks apply to Ground in the [enclosure example](examples/enclosure.hxd).
+In a level, use the wall or opening ID as the target. For example, these locks apply to Ground in the [enclosure example](examples/enclosure.hxon).
 
-```hxd
+```hxon
 lock "length" #b1 { target = "a1" length = 6000mm }
 lock "offset" #b2 { target = "a7" length = 1100mm }
 lock "centreEnd" #b3 { target = "a8" length = 1800mm }
@@ -238,13 +267,13 @@ Wall length follows the baseline. Opening offsets run from west or south (`offse
 
 `centreOffset` and `centreEnd` measure to the centreline from the same two ends. A `centred` lock specifies zero deviation from the wall midpoint, so its length must be `0mm`. A fixed centre distance can end in half a millimetre when the opening width is odd. The resulting `along` must always be a whole millimetre.
 
-When an editor operation changes the wall length or opening width, ArchKit updates literal `along` fields in the same transaction. The proposal must satisfy all locks, expressions, junction clearances and other openings. Raw HXD is validated as written. Include the corrected offsets when changing dimensions in source.
+When an editor operation changes the wall length or opening width, ArchKit updates literal `along` fields in the same transaction. The proposal must satisfy all locks, expressions, junction clearances and other openings. Raw HXON is validated as written. Include the corrected offsets when changing dimensions in source.
 
 ### Clear dimension locks
 
-A level can contain one lock per room and axis. The label is `"width"` or `"depth"`. The room ID can refer to an explicit `space` or a wall-defined `room` on that level. In the [enclosure example](examples/enclosure.hxd), add both blocks to Ground to lock the main clear width.
+A level can contain one lock per room and axis. The label is `"width"` or `"depth"`. The room ID can refer to an explicit `space` or a wall-defined `room` on that level. In the [enclosure example](examples/enclosure.hxon), add both blocks to Ground to lock the main clear width.
 
-```hxd
+```hxon
 room "Workshop" #a10 { use = "studio" x = 1m y = 4m }
 lock "width" #a11 { room = "a10" length = 5700mm }
 ```
@@ -253,21 +282,21 @@ The positive literal length must match the measured clear span exactly, includin
 
 ### Cross-storey edge alignment
 
-In [Stack](examples/stack.hxd), add this block inside Upper to keep Study’s east edge aligned with Living’s east edge.
+In [Stack](examples/stack.hxon), add this block inside Upper to keep Study’s east edge aligned with Living’s east edge.
 
-```hxd
+```hxon
 align "east" #d1 { room = "a1" driver = "a0" side = "east" }
 ```
 
 The label names the follower edge. The driver is a space on a different level. The two sides must be parallel and have the same building coordinate. Supported sides are `west`, `east`, `south` and `north`. Both spaces must be explicit rectangles. Links identify edges by space ID independently of generated wall segments.
 
-Move the driver through a plan edit to propagate the coordinate. Both sides of a shared divider count as one edge. The follower's shared divider preserves its floor outline. An exposed follower edge can change the outline. Chains run in driver order. Competing drivers, cycles, incompatible formulas or violated dimension locks reject the transaction. Raw HXD is validated as written, so update both sides together when editing source. Delete the alignment block to release the constraint without changing dimensions.
+Move the driver through a plan edit to propagate the coordinate. Both sides of a shared divider count as one edge. The follower's shared divider preserves its floor outline. An exposed follower edge can change the outline. Chains run in driver order. Competing drivers, cycles, incompatible formulas or violated dimension locks reject the transaction. Raw HXON is validated as written, so update both sides together when editing source. Delete the alignment block to release the constraint without changing dimensions.
 
 ## Rectangular columns
 
-A building-level `column` represents one vertical member across one or more storeys. The [Gallery frame](examples/frame.hxd) has six columns and three floor plates.
+A building-level `column` represents one vertical member across one or more storeys. The [Gallery frame](examples/frame.hxon) has six columns and three floor plates.
 
-```hxd
+```hxon
 column "A1" #c1 {
   base = "10"
   top = "20"
@@ -280,13 +309,13 @@ column "A1" #c1 {
 
 `base` and `top` are persistent storey IDs. Both are inclusive. The column begins at the base elevation and ends at the top storey’s elevation plus its clear height. As with walls, this stops at the underside of an adjacent slab above. Set both IDs to the same level for one storey. The top cannot be below the base. Reassign or remove a column before deleting either anchor.
 
-The centre is at `x`, `y`. Width runs east–west and depth north–south. All four fields accept whole-millimetre lengths and HXD expressions. Section dimensions must be positive. Odd dimensions place faces on half millimetres. Columns remain continuous through intermediate slabs. Their footprints do not change room area, wall layout or slab geometry. No structural capacity or clash checks are performed.
+The centre is at `x`, `y`. Width runs east–west and depth north–south. All four fields accept whole-millimetre lengths and HXON expressions. Section dimensions must be positive. Odd dimensions place faces on half millimetres. Columns remain continuous through intermediate slabs. Their footprints do not change room area, wall layout or slab geometry. No structural capacity or clash checks are performed.
 
 ## Beams between columns
 
-A building-level `beam` references the occupied storey and two column IDs. The [Pavilion example](examples/framing.hxd) uses seven beams and six columns. This member joins A1 and A2 above Ground.
+A building-level `beam` references the occupied storey and two column IDs. The [Pavilion example](examples/framing.hxon) uses seven beams and six columns. This member joins A1 and A2 above Ground.
 
-```hxd
+```hxon
 beam "South west" #b1 {
   level = "10"
   start = "c1"
@@ -302,9 +331,9 @@ Moving a column, changing its section or adjusting a floor elevation recomputes 
 
 ## Straight and turning stairs
 
-The [two-storey studio](examples/stair.hxd) connects adjacent storeys with one building-level flight. In the lower plan choose **Stair**, select a layout and drag from the centre of the first riser towards the first landing. The drag sets the horizontal run of the first flight along the dominant axis. The three fields set width, riser count (blank for automatic), and required headroom.
+The [two-storey studio](examples/stair.hxon) connects adjacent storeys with one building-level flight. In the lower plan choose **Stair**, select a layout and drag from the centre of the first riser towards the first landing. The drag sets the horizontal run of the first flight along the dominant axis. The three fields set width, riser count (blank for automatic), and required headroom.
 
-```hxd
+```hxon
 stair "Main stair" #c1 {
   base = "10" top = "20"
   x = 1800mm y = 3800mm direction = "east"
@@ -318,8 +347,8 @@ Omit `layout` for a straight stair. For a turn, choose the direction as seen whi
 
 | Layout | Intermediate landing | Second flight |
 | --- | --- | --- |
-| [`l-right`](examples/stair-l.hxd) or `l-left` | One stair width square | Turns 90° |
-| [`u-right`](examples/stair-u.hxd) or `u-left` | Two stair widths across, one deep | Returns alongside the first flight |
+| [`l-right`](examples/stair-l.hxon) or `l-left` | One stair width square | Turns 90° |
+| [`u-right`](examples/stair-u.hxon) or `u-left` | Two stair widths across, one deep | Returns alongside the first flight |
 
 A turning stair needs at least four risers. The first flight gets the extra riser when the count is odd. The intermediate landing replaces one tread. The second run matches the first flight’s going, rounded to the nearest millimetre over the full run. For example, 17 risers and a 2240 mm first run give eight 280 mm treads, a landing at the ninth rise, then seven 280 mm treads and the upper floor.
 
@@ -329,7 +358,7 @@ The model checks walls, columns, beams, adjacent stairs and landing clearance. T
 
 ### Winders, stringers and railings
 
-Compare the [balanced example](examples/stair-balanced.hxd) with the [radial example](examples/stair-winder.hxd). Both have open treads and rails. The fields below belong in the building-level `stair` block. Existing stairs keep their solid flights and flat landings when these fields are omitted.
+Compare the [balanced example](examples/stair-balanced.hxon) with the [radial example](examples/stair-winder.hxon). Both have open treads and rails. The fields below belong in the building-level `stair` block. Existing stairs keep their solid flights and flat landings when these fields are omitted.
 
 | Field | Default | Effect |
 | --- | --- | --- |
@@ -347,7 +376,7 @@ Winders share the total riser count with the flights. A 17-riser stair with thre
 
 ### Railing sides, infill and opening guards
 
-The [guarded stair example](examples/stair-guard.hxd) combines steel rails, glass infill and a guard on the upper floor. These fields are optional on the same `stair` block.
+The [guarded stair example](examples/stair-guard.hxon) combines steel rails, glass infill and a guard on the upper floor. These fields are optional on the same `stair` block.
 
 | Field | Default | Effect |
 | --- | --- | --- |
@@ -366,7 +395,7 @@ A change to headroom, floor elevation, turn or run can change the opening perime
 
 Each building can contain named, axis-aligned cutting planes. The section label is a unique, non-empty name and the ID is stable across renames. The plane and offset determine the section line on every storey. The editor and SVG floor plans derive the line and name marker from this definition.
 
-```hxd
+```hxon
 section "South row" #d1 { plane = "xz" offset = column.id_c1.y }
 section "Cross cut" #d2 { plane = "yz" offset = 5m }
 ```
@@ -377,7 +406,7 @@ section "Cross cut" #d2 { plane = "yz" offset = 5m }
 
 A building can store exterior views alongside sections. Each elevation has a stable ID, a unique non-empty name within the elevations, and a required observer side.
 
-```hxd
+```hxon
 elevation "Street" #f10 { from = "south" }
 elevation "Garden" #f11 { from = "north" }
 ```
@@ -388,7 +417,7 @@ The observer looks inward. From `south` the screen runs west to east, from `nort
 
 A sheet references existing building views by stable ID. A level yields a floor plan. A section or elevation yields its current orthographic drawing.
 
-```hxd
+```hxon
 sheet "Floor plans" #f10 {
   number = "A101"
   paper = "A3"
@@ -400,11 +429,17 @@ sheet "Floor plans" #f10 {
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
 
-For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+
+A viewport of a named section can show one enlarged detail. Set `cropWidth` and `cropHeight` to the size of the window and `cropLeft` and `cropBottom` to its lower left corner, in section coordinates. The detail names each visible material once with its built thickness. Allow 66 mm of paper to the right of the window for these notes.
+
+```hxon
+viewport "Eave" #f6d { view = "f1" scale = 10 x = 14mm y = 14mm cropLeft = -650mm cropBottom = 2600mm cropWidth = 1100mm cropHeight = 850mm }
+```
 
 A viewport may also reference a named material schedule. Use `scale = 1` for paper content. The schedule supplies the current title, ordered columns, live values and totals. Positions and viewport IDs belong to the sheet. For example, with schedule `#f2a` in the same building, a sheet can include
 
-```hxd
+```hxon
 viewport "Roof materials" #f6c { view = "f2a" scale = 1 x = 220mm y = 24mm }
 ```
 
@@ -414,7 +449,7 @@ Referenced views must exist. Remove or redirect the viewport before deleting its
 
 ## Construction
 
-Construction is optional. Every added block requires a nonblank label and a unique ID. The complete [Riverside example](examples/house.hxd) shows the following building-level declarations in context.
+Construction is optional. Every added block requires a nonblank label and a unique ID. The complete [Riverside example](examples/house.hxon) shows the following building-level declarations in context.
 
 ```hcl
 exterior = "e0"
@@ -444,9 +479,9 @@ Wall faces can land on half millimetres. Measure opening offsets from the origin
 
 ## Roofs
 
-A building can have one roof per level. See [Garden studio](examples/roof.hxd).
+A building can have one roof per level. See [Garden studio](examples/roof.hxon).
 
-```hxd
+```hxon
 roof "Studio roof" #c1 {
   level = "10"
   form = "gable"
@@ -461,17 +496,29 @@ The overhang extends equally in both plan axes. The underside meets the wall-top
 
 Pitch is an integer percentage. A rise of 40 mm per 100 mm of run is 40. Use zero for `flat`, a positive pitch for `gable` or a signed nonzero pitch for `mono`. The ridge runs parallel to `x` or `y`. A positive mono pitch rises toward north or east respectively. Negative pitch reverses it. A gable peaks halfway across the span.
 
-For a rectangular gable or mono roof without openings, `cassettePattern = "WARREN" cassetteSpacing = 600mm` uses the explicit roof thickness for steel framing. Set `cassetteCover` to a separate assembly ID to replace the default tapered insulation with layers above the steel. Only a covered cassette accepts `ventGap`, an optional clearance measured perpendicular to the face. See [Casa Pátio](../framingkit/examples/housing-t2.hxd).
+For a rectangular gable or mono roof without openings, `cassettePattern = "WARREN" cassetteSpacing = 600mm` uses the explicit roof thickness for steel framing. Set `cassetteCover` to a separate assembly ID to replace the default tapered insulation with layers above the steel. Only a covered cassette accepts `ventGap`, an optional clearance measured perpendicular to the face. See [Casa Pátio](../framingkit/examples/housing-t2.hxon).
+
+A covered gable roof can use purlins along the ridge instead of cassettes. Leave `cassettePattern` empty, set `thickness` to the purlin depth and add one `purlins` block to the roof.
+
+```hcl
+purlins "Z purlins" #ff1 {
+  profile = "Z150-2.0" lines = 3 walls = ["b14", "b16"]
+  carrierSpacing = 1200mm carrierRise = 115mm
+  girder "West beam" #ff2 { profile = "IPE160" at = 3600mm start = -50mm end = 4300mm }
+}
+```
+
+`lines` counts the lines on each slope, including the eave and ridge. The gable walls, the listed cross walls and any `girder` carry them, with posts filling the height in between. `at` is the position along the ridge. `start` and `end` run across it. Each beam must end on two steel walls. A bay or beam longer than its section allows is rejected. Ceiling carriers hang `carrierRise` above the wall head so that services can pass below. The model does not design connections, bracing or member strength. See the [Z purlin roof](../framingkit/HOUSING-M3-Z-ROOF.md).
 
 On a rectangle, set `form = "hip"` with a positive pitch for four equally pitched faces. The ridge follows the longer dimension automatically. A square produces a pyramid with a single apex. The required `ridge` field is retained for switching back to a mono or gable roof and has no effect on a hip roof.
 
 The exposed boundaries of a level form perimeter loops. Outer loops run counterclockwise, courtyard loops clockwise. Each loop retains the original room spans even where a straight side crosses a room seam. For stepped levels and multiple loops the roof follows the union of room parts and boundary wall footprints. Standalone walls and columns do not create extra wings. Overhang can bridge gaps or close a courtyard when opposing eaves meet.
 
-[Garden wings](examples/valley.hxd) uses `form = "hip"`. Equal-pitch slopes rise inward from all edges, including courtyard edges. Inside corners generate valleys automatically. A mono roof uses one plane across the footprint, and a gable uses two planes meeting halfway across the overall span. Changing the form keeps the same plan outline. These rules apply to axis-aligned footprints.
+[Garden wings](examples/valley.hxon) uses `form = "hip"`. Equal-pitch slopes rise inward from all edges, including courtyard edges. Inside corners generate valleys automatically. A mono roof uses one plane across the footprint, and a gable uses two planes meeting halfway across the overall span. Changing the form keeps the same plan outline. These rules apply to axis-aligned footprints.
 
-A hip roof can have individual gable ends. For example, put this child inside the roof in [Garden wings](examples/valley.hxd) to make the north end of Library a gable.
+A hip roof can have individual gable ends. For example, put this child inside the roof in [Garden wings](examples/valley.hxon) to make the north end of Library a gable.
 
-```hxd
+```hxon
 gable "Gable" #a3 { owner = "a2" face = "north" }
 ```
 
@@ -479,7 +526,7 @@ The room ID and compass face identify the entire straight eave between two conve
 
 Use a `slope` child on the same eligible outer ends to override the hip pitch in percent. For example, on Garden wings this steepens the east end of Studio while the rest keep the roof pitch.
 
-```hxd
+```hxon
 slope "Slope" #a5 { owner = "a1" face = "east" pitch = 65 }
 ```
 
@@ -487,7 +534,7 @@ Pitch must be a positive integer. Delete the child to inherit the parent value. 
 
 For any roof form, use an `eave` child on a straight outer end between convex corners to override its overhang. This example extends the east end of Studio in Garden wings.
 
-```hxd
+```hxon
 eave "Eave" #a6 { owner = "a1" face = "east" overhang = 900mm }
 ```
 
@@ -495,11 +542,11 @@ The length must resolve to non-negative whole millimetres. Zero places the edge 
 
 ### Flat roof parapets
 
-The [studio example](examples/parapet.hxd) places a parapet just inside the
+The [studio example](examples/parapet.hxon) places a parapet just inside the
 finished roof perimeter. In the Inspector, enable **Parapet** on a flat roof
 and uncheck any runs you want to leave open under **Parapet edges**.
 
-```hxd
+```hxon
 roof "Studio roof" #c1 {
   level = "10" form = "flat" ridge = "x" pitch = 0
   thickness = 200mm overhang = 0mm
@@ -525,9 +572,9 @@ geometry only and do not determine guard compliance or roof drainage.
 
 A scupper is an opening at roof level through a parapet. Select a flat roof,
 enable **Parapet**, then choose **scupper** in the roof drainage settings.
-The [studio with a scupper](examples/scuppers.hxd) uses these roof fields.
+The [studio with a scupper](examples/scuppers.hxon) uses these roof fields.
 
-```hxd
+```hxon
 gutter = "scupper" scupperEdge = "south"
 gutterWidth = 140mm gutterDepth = 90mm
 downpipe = "auto" downpipeSize = 80mm downpipeInset = 400mm
@@ -545,10 +592,18 @@ for `start` and the higher one for `end`. Automatic placement tries the
 inset and alternatives clear of doors, windows and corners. A fixed
 position that clashes is rejected.
 
+`rimAssembly` closes the roof frame above the walls of a cassette roof with a
+layered assembly, listed from the wall core outwards. `rimInset` is the distance
+from the finished wall face to its outer layer. It needs a rectangular outline.
+The FramingKit example checks the loft for condensation with `--roof-moisture`.
+
+`downpipeGap` is the clear distance from the finished wall to the lower leg of
+any downpipe. It defaults to 25 mm. Increase it to clear a raft or footing.
+
 ### Downpipes and finished ground
 
 Each downpipe ends 100mm above the finished surface at the centre of its
-lower leg. The [roof-to-site example](examples/roof-to-site.hxd) uses a
+lower leg. The [roof-to-site example](examples/roof-to-site.hxon) uses a
 sloping survey, a channel and a named outlet. Grading updates the pipe length
 and material volume. Switching the excavation display does not move it.
 Where no survey covers the pipe, the lowest storey supplies the reference
@@ -584,7 +639,7 @@ shows the channel length, outlets and trapped catchment for the whole site.
 **Apply** or Enter saves the draft as one undoable change to `drainChannels`
 or `drainOutlets`. **Cancel** or Escape discards it.
 
-Try **Pick outlets** in [the drainage survey](examples/site-drainage.hxd).
+Try **Pick outlets** in [the drainage survey](examples/site-drainage.hxon).
 Click the centre point C and check that the trapped catchment drops to zero.
 Cancel to restore the low point.
 
@@ -595,10 +650,10 @@ paths. The dimensions apply to all channels on the site. Existing projects
 start with cuts disabled. **Show runoff** controls the arrows and editing
 tools independently, so hiding the overlay keeps the physical cut.
 
-The [channel section example](examples/channel-section.hxd) uses these
+The [channel section example](examples/channel-section.hxon) uses these
 terrain fields.
 
-```hxd
+```hxon
 showRunoff = true
 drainChannels = "a75 a74 a73"
 drainOutlets = "a73"
@@ -652,23 +707,23 @@ warnings** to return to the site overview.
 - A downpipe warning identifies a pipe outside the survey, one without
   a clear route or one draining to a trapped low point.
 
-To try a bank conflict, open the [channel section example](examples/channel-section.hxd).
+To try a bank conflict, open the [channel section example](examples/channel-section.hxon).
 Set **Building datum** to 100400 mm and **Bed width** to 2400 mm. The path
 stays outside the building, but its bank intersects the raft. Reduce the
 bed width to 400 mm to clear the conflict.
 
-For an example, change **Channel paths** in the [drainage survey](examples/site-drainage.hxd)
+For an example, change **Channel paths** in the [drainage survey](examples/site-drainage.hxon)
 to `a77 a74`. The path crosses the north wall. Restore
 `a72 a71 a70` to move it back along the southern site boundary.
 Warnings update with the model and never block saving.
 
 ### Retaining wall bases
 
-Open [Retaining base](examples/retaining-base.hxd) and choose section A.
+Open [Retaining base](examples/retaining-base.hxon) and choose section A.
 Select **Terrain** and enable **Wall base** on a platform with retained edges.
 The same settings work on the primary terrain block and on a named platform.
 
-```hxd
+```hxon
 platformEdge = "retained"
 wallThickness = 250mm
 wallBase = true
@@ -693,9 +748,9 @@ cuts through a base in both plan and depth.
 
 ### Project materials
 
-A building can define materials by ID. Each linked layer keeps its own role, thickness and ID. Labels alone never link a layer. See [the materials studio](examples/materials.hxd).
+A building can define materials by ID. Each linked layer keeps its own role, thickness and ID. Labels alone never link a layer. See [the materials studio](examples/materials.hxon).
 
-```hxd
+```hxon
 material "Softwood" #f7 { color = "#D2A977" density = 475 }
 assembly "Lining" #e0 {
   layer "Boards" #e1 { thickness = 20mm material = "f7" }
@@ -704,11 +759,11 @@ assembly "Lining" #e0 {
 
 `color` is a six-digit sRGB hex string. `density` is a finite positive number in kg/m³. The example values are illustrative. Layer mass in kg equals its net volume in m³ times the material density. Unlinked layers have no assumed density. Omit `material` or use `material = ""` to keep the layer label and default appearance. An unknown material ID is an error.
 
-A layer can also reference a built-in [MaterialKit](../materialkit) ID directly, for example `layer "Deck" #e3 { thickness = 18mm material = "plywood-birch" }`. This resolves the same record used by manufacturing and project tools. The HXD document stores the ID alone, so future catalog changes apply when the document is reopened. Local definitions retain their authored color and density. Editing a local layer label never changes the catalog.
+A layer can also reference a built-in [MaterialKit](../materialkit) ID directly, for example `layer "Deck" #e3 { thickness = 18mm material = "plywood-birch" }`. This resolves the same record used by manufacturing and project tools. The HXON document stores the ID alone, so future catalog changes apply when the document is reopened. Local definitions retain their authored color and density. Editing a local layer label never changes the catalog.
 
 ### Wall layers
 
-A wall assembly lists layers from the opposite side toward the owning space. On an exterior boundary the first layer faces outdoors. For a standalone horizontal wall, layers run south to north. For a standalone vertical wall, they run east to west. See [Riverside](examples/house.hxd).
+A wall assembly lists layers from the opposite side toward the owning space. On an exterior boundary the first layer faces outdoors. For a standalone horizontal wall, layers run south to north. For a standalone vertical wall, they run east to west. See [Riverside](examples/house.hxon).
 
 Each wall remains one selectable host. Layers share its trimmed ends at butt joints, including corners and T-junctions. They follow the roof underside and stop at hosted openings. No finish returns or mitres are generated. Net volumes use the joined wall span and the actual roof profile over each layer.
 
@@ -718,18 +773,18 @@ On a level, use `slabAssembly = "e2"` to reference a building assembly in place 
 
 Layers run from the underside up to the finished floor at the level elevation. Increasing the total thickness lowers the underside and can reduce clear height below. Sections show individual layers. Each footprint panel remains one selectable slab. Its assembly layers are separate 3D solids with individual volumes based on the panel footprint.
 
-For [polygon rooms](examples/polygon-floor.hxd), each course follows the resolved slab outline. Exterior edges extend to the outer wall face and shared edges meet at the wall centreline. The slab keeps the polygon room ID. Floor framing is unavailable on polygon levels.
+For [polygon rooms](examples/polygon-floor.hxon), each course follows the resolved slab outline. Exterior edges extend to the outer wall face and shared edges meet at the wall centreline. The slab keeps the polygon room ID. Floor framing is unavailable on polygon levels.
 
 ### Polygon strip foundations
 
 On the lowest polygon level, set `stripWidth` to a positive length at least
 as wide as the walls. Set `stripDepth` to the required model depth (default
-300 mm). Zero width disables strips. The [angled partition example](examples/polygon-strips.hxd)
+300 mm). Zero width disables strips. The [angled partition example](examples/polygon-strips.hxon)
 includes a section, a sheet and a concrete schedule.
 
 By default strips follow all polygon centrelines, including partitions.
 Set `bearing` on the corner that starts the outgoing wall. In the
-[perimeter example](examples/polygon-bearing.hxd), `bearing = "no"` on
+[perimeter example](examples/polygon-bearing.hxon), `bearing = "no"` on
 `#b2` removes the strip under the shared diagonal without changing its door.
 
 - `"auto"` keeps the default unless the adjoining room specifies an override.
@@ -745,12 +800,12 @@ Remove the entry to reset it. Unknown or repeated keys are rejected.
 
 The model resolves the mitres at strip width and counts each shared run once. Door openings leave the strips
 continuous. The top elevation equals the underside of the slab. Choose a level
-or stepped base. At a [column pad](examples/polygon-pad.hxd), the strip owns
+or stepped base. At a [column pad](examples/polygon-pad.hxon), the strip owns
 the intersection down to the local strip base. The pad retains the concrete
 beside and below each run. Overlapping pad pits and strip trenches use the
 deeper excavation at each point.
 
-The [stepped example](examples/stepped-polygon.hxd) uses `stripStepAxis = "x"`,
+The [stepped example](examples/stepped-polygon.hxon) uses `stripStepAxis = "x"`,
 `stripStepRun = 2m`, `stripStepRise = 200mm` and `stripEmbedment = 300mm`.
 Set the axis to `"y"` for bands along Y or `"off"` for constant depth.
 The survey must cover the entire concrete footprint. The lowest finished
@@ -759,14 +814,20 @@ increments of the rise. Adjacent runs differ by at most one rise.
 At a step the deeper excavation extends across the transition by the
 working clearance. Overlapping cuts use the lower elevation once.
 
-The [polygon raft](examples/polygon-raft.hxd) uses `raftThickness`,
+The [polygon raft](examples/polygon-raft.hxon) uses `raftThickness`,
 `raftProjection`, `raftEdgeWidth` and `raftEdgeDrop` on the lowest level.
 The projection is measured outwards from exposed wall centrelines. The
 edge band runs inwards from the projected perimeter, including courtyard
 edges. Shared partitions never create internal downstands. A zero drop
 gives a flat underside. Rafts replace strips and pads.
 
-The [excavation example](examples/polygon-excavation.hxd) sets `excavate = true`
+`raftEdgeAssembly` names a layered assembly applied to the outer raft face,
+listed from the concrete outwards. Its courses run the full height of the edge
+and appear in sections, quantities and IFC. `raftExposure` sets how far the raft
+top stands above finished ground when no survey is present. Downpipes then end
+100 mm above that ground.
+
+The [excavation example](examples/polygon-excavation.hxon) sets `excavate = true`
 and `clearance = 300mm` on the terrain. Each side of the strip gains the
 specified clearance. In the terrain Inspector, enable `Excavate foundations`
 and edit `Working clearance`. The Inspector and Quantities panel report
@@ -787,9 +848,9 @@ Click a straight exterior room wall or its door. The click centres the deck
 where possible. Select its footprint to edit the dimensions in the Inspector.
 
 A `deck` belongs to a generated room boundary with an exterior `wall` definition.
-For example, the upper wall in [Garden house](examples/balcony.hxd) contains
+For example, the upper wall in [Garden house](examples/balcony.hxon) contains
 
-```hxd
+```hxon
 deck "Balcony" #c2 {
   along = 1200mm width = 3600mm depth = 1600mm
   thickness = 180mm surface = "e1" drop = 0mm
@@ -806,7 +867,7 @@ Omit `surface` for a bare slab.
 With `guard = "auto"`, a balcony has a solid parapet along the three exposed
 edges and a terrace is open. Both support explicit `solid`, `open`, `glass` and
 `metal` guards. For example, set `guard = "glass" postSpacing = 900mm` on
-the [sample balcony](examples/balcony.hxd).
+the [sample balcony](examples/balcony.hxon).
 
 Glass and metal railings divide each edge into equal bays. `postSpacing`
 defaults to 1000mm and limits the centre distance between posts. The two
@@ -846,14 +907,14 @@ On polygon floors, the pocket must fit entirely above the slab.
 Window sills remain relative to the storey datum.
 
 Use `type = "materials" category = "finish"` to schedule the layers separately.
-See [Garden studio](examples/room-finishes.hxd) for oak and porcelain floors
+See [Garden studio](examples/room-finishes.hxon) for oak and porcelain floors
 that reach the same height with different screed thicknesses.
 
 ### Room skirting
 
 Choose a single-layer assembly under **Skirting → Assembly** in the room
 Inspector. The layer sets the board thickness and material. Height defaults
-to 100 mm. In [Garden studio](examples/room-finishes.hxd), the studio uses
+to 100 mm. In [Garden studio](examples/room-finishes.hxon), the studio uses
 `skirtingAssembly = "e4" skirtingHeight = 120mm` for 16 mm oak boards.
 
 Boards start at the finished floor, follow the inside wall faces and meet at
@@ -872,7 +933,7 @@ measures from the finished floor to the underside of the ceiling. The cavity
 is the remaining space above the last layer, up to the underside of the next
 slab or the top of the storey.
 
-In [Reading room](examples/suspended-ceiling.hxd), the room has
+In [Reading room](examples/suspended-ceiling.hxon), the room has
 `ceilingAssembly = "e2" ceilingHeight = 2500mm`. Its 90 mm floor and 75 mm
 ceiling leave 335 mm of cavity in a 3 m storey. Layers stack upwards, starting
 with the visible lining. A zero or omitted height chooses 2400 mm or the
@@ -887,7 +948,7 @@ For explicit steel members, supports or custom voids, use a storey-level
 
 ### Property lines and setbacks
 
-Open [Ridge plot](examples/ridge-plot.hxd) and select **Terrain**. Under
+Open [Ridge plot](examples/ridge-plot.hxon) and select **Terrain**. Under
 **Survey lines**, choose **Draw property** or **Edit property**. Trace the
 corners in order or select **Use survey outline** to copy an existing survey
 limit. Click the first point to close the loop or choose **Apply**.
@@ -901,7 +962,7 @@ On the terrain block, each entry in `parcel` gives local X, Y and an optional
 setback for the edge to the next corner, all in whole millimetres. The last
 edge returns to the first point. An omitted setback defaults to zero.
 
-```hxd
+```hxon
 parcel = "-2500,-3000,2000 10000,-3000,1000 10000,7800,1500 -2500,7800,1000"
 ```
 
@@ -911,12 +972,12 @@ planning rules or whether the building fits.
 
 ### DXF survey layers and benchmarks
 
-Open [Mapped survey](examples/mapped-survey.hxd) and choose **Terrain → Reimport survey**.
+Open [Mapped survey](examples/mapped-survey.hxon) and choose **Terrain → Reimport survey**.
 Select [mapped-survey.dxf](examples/mapped-survey.dxf). The preview should show seven
 points and no changes. The example uses centimetres. Its two spot heights on
 different layers share a position, so only MARKS is used.
 
-```hxd
+```hxon
 importDXF "mapped-survey.dxf" #d1 {
   units = "cm"
   dxfLayer "MARKS" { role = "points" }
@@ -956,21 +1017,21 @@ entities are reordered.
 
 ### LandXML surface selection
 
-Open [Surface selection](examples/land-surfaces.hxd), choose **Terrain → Reimport survey**
+Open [Surface selection](examples/land-surfaces.hxon), choose **Terrain → Reimport survey**
 and select [surfaces.landxml](examples/surfaces.landxml). The preview restores
 **Existing**, a 10 m square with two hidden triangles forming a 2 m square
 gap. The surveyed area is 96 m². Switch to **Proposed** to preview a sloped
 100 m² surface. Review the point changes and any benchmark warnings before
 applying. Undo restores the previous survey and its source selection together.
 
-```hxd
+```hxon
 importLandXML "surfaces.landxml" #d1 {
   surface = "Existing"
   units = "m"
 }
 ```
 
-The block lives inside terrain. HXD stores one active survey source and the
+The block lives inside terrain. HXON stores one active survey source and the
 resolved points, visible triangles and linework. Opening a project works
 offline. Select a replacement file explicitly. On first import, choose from
 the named surfaces using their source point counts and elevation ranges.
@@ -981,7 +1042,7 @@ with saved units as a fallback. The preview allows a manual override.
 Only the selected surface contributes points and linework. Faces marked
 `i="1"` or `i="true"` are hidden. Points used only by hidden faces are
 omitted, and an entirely hidden mesh is rejected. A `hide` boundary uses a
-closed `PntList3D` ring. HXD stores these rings in `surveyExclusions` as
+closed `PntList3D` ring. HXON stores these rings in `surveyExclusions` as
 space-separated point IDs with semicolons between rings. Boundaries and
 breaklines must follow edges of a supplied mesh. Where the source provides
 only points, Materia triangulates them and recovers the ring edges.
@@ -1009,7 +1070,7 @@ The terrain block stores the placement independently of the survey grid.
 For example, to move the origin 1.2 m along X and 400 mm down Y and rotate
 by 15 degrees, use the following fields.
 
-```hxd
+```hxon
 buildingX = 1200mm
 buildingY = -400mm
 buildingAngle = 15
@@ -1024,9 +1085,9 @@ survey coverage beneath all its runs.
 
 ### Roof assemblies
 
-A roof can reference a building assembly in place of its `thickness` field. See [Layered studio](examples/layered-roof.hxd).
+A roof can reference a building assembly in place of its `thickness` field. See [Layered studio](examples/layered-roof.hxon).
 
-```hxd
+```hxon
 assembly "Warm roof" #e2 {
   layer "Timber deck" #e3 { thickness = 50mm }
   layer "Insulation" #e4 { thickness = 140mm }
@@ -1056,7 +1117,7 @@ A `corner` in a `polygonRoom` may specify `angleLock` in degrees. Omit the
 field or use zero to leave the angle free. For example, a right angle can be
 written as follows.
 
-```hxd
+```hxon
 corner "East" #b2 { x = 7m y = 0m angleLock = 90 }
 ```
 
@@ -1065,7 +1126,7 @@ corner and the ray to the next corner. Either winding works. Values above
 180° describe reentrant corners. A lock must agree with the coordinates
 within 0.05°. Straight, degenerate and invalid wall joins remain disallowed.
 Use the Inspector to propagate a coordinate edit through connected corners.
-Loading HXD validates the coordinates without moving them.
+Loading HXON validates the coordinates without moving them.
 
 ### Polygon wall length locks
 
@@ -1074,10 +1135,10 @@ the next corner. Use a whole-millimetre length. Omit the field or use
 `0mm` to leave the length free. For example, the following corner starts a
 3 m wall at a fixed right angle to the preceding wall.
 
-```hxd
+```hxon
 corner "East" #b2 { x = 7m y = 0m lengthLock = 3m angleLock = 90 }
 ```
 
-HXD validates the complete authored span, including any shared stretches.
+HXON validates the complete authored span, including any shared stretches.
 The distance between the coordinates must round to the locked length in
 millimetres. A length lock alone leaves the angle free.

@@ -213,10 +213,8 @@ class StreamTests extends MotionKitTestSupport {
     machine.queueTrajectory(trajectory);
     function submittedSegments():Int {
       var total = 0;
-      for (command in recording.commands) switch command {
-        case RobotCommand.ExecutionPlan(plan):
-          total += plan.segments.length;
-        case _:
+      for (command in recording.commands) if (command is RobotCommand.ExecutionPlan(plan)) {
+        total += plan.segments.length;
       }
       return total;
     }

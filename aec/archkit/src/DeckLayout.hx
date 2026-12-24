@@ -10,7 +10,7 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 
 /** Along increases east or north, matching wall openings. Depth always
-    projects away from the owner, starting at the outside wall face. */
+    projects away from the owner, measured from the outside wall face plus wallGap. */
 internal class DeckLayout {
   public static function add(level:Storey, input:BuildingInput, spec:LevelInput,
       assemblies:Map<String, Assembly>):Result<Bool, String> {
@@ -46,15 +46,33 @@ internal class DeckLayout {
       return Err('Choose a layered surface for deck #$id');
     final top = finished - drop, base = top - (surface?.thickness ?? 0.0);
     final v = w.vertical, positive = w.face == "east" || w.face == "north";
+    final gap = try Plan.mm(d.wallGap, id);
+    final fall = try Plan.mm(d.outwardFall, id);
+    final joint = try Plan.mm(d.jointWidth, id);
+    if (fall < 0 || fall >= depth || (fall > 0 && (guarded || d.kind != "terrace")))
+      return Err('Outward fall on #$id needs an open terrace and a positive run greater than the fall');
+    final grade = fall / depth;
+    if (joint != 0) {
+      // The trial cover bears only on the outside floor. Keep the seal below the product top.
+      if (joint < 1 || joint > 15 || gap < 66 || gap > 96 || fall == 0 || drop < grade * gap
+        || drop > 8 || (surface?.thickness ?? 0) > 65 || thick < 110)
+        return Err('Deck #$id does not fit the supported movement joint');
+      final doors = w.openings.filter(o -> o.kind == "door" && o.along < along + width && o.along + o.width > along);
+      if (doors.length == 0 || doors.exists(o -> o.along < along || o.along + o.width > along + width
+        || o.bracketPitch <= 0 || o.trim?.threshold != "flush" || o.sill + level.elevation != top + drop
+        || o.cutBelow() < 15 || o.cutBelow() > 25))
+        return Err('Deck #$id needs a complete supported flush door within its span');
+    }
+    if (gap < 0) return Err('Negative deck wall gap on #$id');
     final edge = v ? (positive ? w.right() : w.left()) : (positive ? w.top() : w.bottom());
     final origin = (v ? w.y : w.x) * 1.0 + along;
     function point(u:Float, r:Float):Corner {
-      final a = origin + u, b = edge + (positive ? r : -r);
+      final a = origin + u, b = edge + (positive ? gap + r : -gap - r);
       return new Corner("", "", v ? b : a, v ? a : b);
     }
     final parts:Array<PolygonPart> = [];
     function box(suffix:String, title:String, u:Float, r:Float, end:Float, far:Float, z:Float, height:Float,
-        ?assembly:Assembly):Void {
+        ?assembly:Assembly, ?role:String):Void {
       final a = point(u, r), b = point(end, far);
       final x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), right = Math.max(a.x, b.x), back = Math.max(a.y, b.y);
       final path = [
@@ -63,10 +81,20 @@ internal class DeckLayout {
         new Corner("", "", right, back),
         new Corner("", "", x, back)
       ];
-      parts.push(new PolygonPart(id + suffix, label + title, true, path, z, height, path[0], path[1], 0, assembly:));
+      final slope = positive ? -grade : grade;
+      final bottom = z - grade * (positive ? r : far);
+      parts.push(new PolygonPart(id + suffix, label + title, true, path, bottom, height, path[0], path[1], 0,
+        assembly:, slopeX: v ? slope : 0, slopeY: v ? 0 : slope, role: role ?? ""));
     }
     box("", "", 0, 0, width, depth, base - thick, thick);
     if (surface != null) box(":derived:surface", " / Surface", 0, 0, width, depth, base, surface.thickness, surface);
+    if (joint > 0) {
+      // Distances are relative to the inner paving edge. The door drip projects 25 mm.
+      box(":derived:seal", " / Flexible seal", 0, -gap, width, joint - gap, top - 4, 4, null, "movement-seal");
+      box(":derived:cover", " / Non-slip cover", 0, joint - gap, width, 0, top - 6, 6, null, "joint-cover");
+      box(":derived:web", " / Deck edge support", 0, -4, width, 0, top - 100, 94, null, "edge-web");
+      box(":derived:seat", " / Bearing ledge", 0, -34, width, -4, top - 12, 6, null, "edge-seat");
+    }
     if (guarded) {
       for (o in w.openings) if (o.kind == "door" && o.along < along + width && o.along + o.width > along
         && (o.along < along + t || o.along + o.width > along + width - t))
@@ -122,7 +150,7 @@ internal class DeckLayout {
     if (a.x < -2147483647 || a.y < -2147483647 || b.x > 2147483647 || b.y > 2147483647)
       return Err('Deck #$id exceeds plan coordinate range');
     final deck = new ExteriorDeck(id, label, d.kind, w.id, a.x, a.y, b.x, b.y, top,
-      guarded ? width + 2.0 * (depth - t) : 0, parts);
+      guarded ? width + 2.0 * (depth - t) : 0, parts, fall, joint, gap);
     for (other in level.decks) if (deck.overlaps(other.west, other.south, other.east, other.north))
       return Err('Deck #$id overlaps deck #${other.id}');
     for (room in level.spaces) for (p in room.parts) if (deck.overlaps(p.x, p.y, p.east(), p.north()))

@@ -6,10 +6,12 @@ import app.ViewportParameters;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
 import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
 import processkit.session.SessionProvider;
+import std.collections.ReadonlyArray;
 
 /** An architecture workbench as a general one. It contributes only to the session it belongs to. */
 class ArchitectureWorkbenchAdapter implements Workbench {
@@ -32,8 +34,9 @@ class ArchitectureWorkbenchAdapter implements Workbench {
     if (enabled != workbench.active()) workbench.toggle(state, state.currentScene());
   }
 
-  public function registerCommands(commands:CommandRegistry):Void commands.registerAll(workbench.commands(state));
-  public function sessionProviders():Array<SessionProvider> return workbench.sessionProviders();
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void
+    commands.registerAll(workbench.commands(state));
+  public function sessionProviders():ReadonlyArray<SessionProvider> return workbench.sessionProviders();
   public function objectKindProviders():Array<ObjectKindProvider> return workbench.objectKindProviders();
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> {

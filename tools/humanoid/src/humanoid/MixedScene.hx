@@ -4,6 +4,7 @@ import RobotKitRuntime;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.project.FileAccess;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
@@ -36,6 +37,7 @@ class MixedScene {
   static inline var TIMESTEP = 0.01;
   static inline var SUBSTEPS = 5;
   static inline var TICKS = 300;
+  @:processWide("counts the failed checks of this program, which runs once on one thread")
   static var failures = 0;
 
   static function arm():RobotRuntimeBlueprint {
@@ -132,6 +134,7 @@ class MixedScene {
     record:Int
   } {
     var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
+    defer harness.dispose();
     var simulation = harness.simulation;
     var armBlueprint = arm(), gantryBlueprint = gantry();
     var armRuntime = simulation.addRobotAtPose(armBlueprint, [0.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]);
@@ -163,7 +166,7 @@ class MixedScene {
       try harness.step(Int64.ofInt(tick)) catch (_:Exception) failed++;
       trace = trace.concat(robotsTrace(simulation, present, counts));
     }
-    var result = {
+    return {
       trace: trace,
       failedSteps: failed,
       safeties: [for (runtime in present) runtime.snapshot().safety],
@@ -171,13 +174,12 @@ class MixedScene {
       record: armBlueprint.jointCount
         * 3 + armBlueprint.linkCount * 7 + gantryBlueprint.jointCount * 3 + gantryBlueprint.linkCount * 7
     };
-    harness.dispose();
-    return result;
   }
 
   /** Drops the G1 onto a robot link; returns the G1's base height after `seconds`. */
   static function dropOnto(humanoid:RobotModel, name:String, surfaceTop:Float, seconds:Float):Float {
     var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
+    defer harness.dispose();
     var simulation = harness.simulation;
     var blueprint:RobotRuntimeBlueprint;
     if (name == "gantry bed") {
@@ -197,9 +199,7 @@ class MixedScene {
     g1.submitPositions([for (_ in humanoid.joints) 0.0], 1);
     var ticks = Math.round(seconds / TIMESTEP);
     for (tick in 0...ticks) harness.step(Int64.ofInt(tick));
-    var height = simulation.robotPose(1).position[2];
-    harness.dispose();
-    return height;
+    return simulation.robotPose(1).position[2];
   }
 
   public static function run(args:Array<String>):Void {
@@ -207,7 +207,7 @@ class MixedScene {
       println("usage: mixed <g1 robot.json>");
       std.process.Environment.exit(2);
     }
-    var g1 = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
+    var g1 = RobotModelCodec.decode(FileAccess.read(args[0]));
     if (!g1.floatingBase) throw "mixed needs a floating-base robot";
 
     var alone = job(null);

@@ -90,30 +90,24 @@ class PrinterGcodeTests {
 
   static function layersOf(ops:Array<ToolpathOp>):Array<{index:Int, z:Float}> {
     var result = [];
-    for (op in ops) switch op {
-      case Layer(index, z, _):
-        result.push({index: index, z: z});
-      case _:
+    for (op in ops) if (op is Layer(index, z, _)) {
+      result.push({index: index, z: z});
     }
     return result;
   }
 
   static function featuresOf(ops:Array<ToolpathOp>):Array<String> {
     var result = [];
-    for (op in ops) switch op {
-      case Feature(kind, _):
-        result.push(PrinterWriter.featureLabel(kind));
-      case _:
+    for (op in ops) if (op is Feature(kind, _)) {
+      result.push(PrinterWriter.featureLabel(kind));
     }
     return result;
   }
 
   static function filamentOf(ops:Array<ToolpathOp>):Array<{length:Float, speed:Float}> {
     var result = [];
-    for (op in ops) switch op {
-      case FilamentMove(length, speed, _):
-        result.push({length: length, speed: speed});
-      case _:
+    for (op in ops) if (op is FilamentMove(length, speed, _)) {
+      result.push({length: length, speed: speed});
     }
     return result;
   }
@@ -121,10 +115,8 @@ class PrinterGcodeTests {
   /** The bead areas of the deposits, in mm^2. */
   static function beadAreas(ops:Array<ToolpathOp>):Array<Float> {
     var result:Array<Float> = [];
-    for (op in ops) switch op {
-      case Deposit(area, _, _, _):
-        result.push(area * 1e6);
-      case _:
+    for (op in ops) if (op is Deposit(area, _, _, _)) {
+      result.push(area * 1e6);
     }
     return result;
   }
@@ -184,11 +176,9 @@ class PrinterGcodeTests {
     near(filament[0].speed, 0.035, "at 2100 mm/min", 1e-12);
     near(filament[1].length, 0.0008, "unretract by .8 mm", 1e-12);
     // The bead is as tall as the layer and as wide as its area allows.
-    for (op in ops) switch op {
-      case Deposit(bead, width, height, _):
-        near(height, 0.0002, "the bead is a layer tall", 1e-12);
-        check(width * height >= bead && width > height, "and wider than tall");
-      case _:
+    for (op in ops) if (op is Deposit(bead, width, height, _)) {
+      near(height, 0.0002, "the bead is a layer tall", 1e-12);
+      check(width * height >= bead && width > height, "and wider than tall");
     }
     check(warnings(result, "CNC_PRINTER_IGNORED") == 0, "M84 is not worth a warning");
   }
@@ -206,10 +196,8 @@ class PrinterGcodeTests {
     check(features.join(",") == "External perimeter,Solid infill,Internal infill",
       "Cura feature names map: " + features);
     var objects = [];
-    for (op in result.program.ops) switch op {
-      case PrintObject(name, true, _):
-        objects.push(name);
-      case _:
+    for (op in result.program.ops) if (op is PrintObject(name, true, _)) {
+      objects.push(name);
     }
     check(objects.join(",") == "cube.stl", ";MESH: starts an object");
     // Absolute E: the 0.37 steps are deltas, the retract and the re-prime a filament move each.
@@ -233,10 +221,8 @@ class PrinterGcodeTests {
     check(order.indexOf("layer 1") >= 0 && order.indexOf("layer 1") < order.indexOf("fan part 255"),
       "the layer marker precedes its fan command: " + order.join("|"));
     var heights:Array<Int> = [];
-    for (op in fan.program.ops) switch op {
-      case Deposit(_, _, height, _):
-        heights.push(Math.round(height * 1e7));
-      case _:
+    for (op in fan.program.ops) if (op is Deposit(_, _, height, _)) {
+      heights.push(Math.round(height * 1e7));
     }
     check(heights.join(",") == "3000,3000", "both layers' beads are 0.3 mm tall: " + heights);
   }
@@ -260,11 +246,9 @@ class PrinterGcodeTests {
     check(warnings(result, "CNC_PRINTER_IGNORED") == 2,
       "the macro and the pressure advance are reported once each: " + warnings(result, "CNC_PRINTER_IGNORED"));
     var radii:Array<Float> = [], sweeps:Array<Float> = [];
-    for (op in result.program.ops) switch op {
-      case Move(Cut, Arc(_, radius, _, sweep), _, _, _):
-        radii.push(radius);
-        sweeps.push(sweep);
-      case _:
+    for (op in result.program.ops) if (op is Move(Cut, Arc(_, radius, _, sweep), _, _, _)) {
+      radii.push(radius);
+      sweeps.push(sweep);
     }
     check(radii.length == 1, "G3 is an arc");
     near(radii[0], 0.005, "of radius 5 mm", 1e-12);
@@ -280,10 +264,8 @@ class PrinterGcodeTests {
     var result =
       compile("M83\nG1 X10 F6000\nM220 S50\nG1 X20 E.5\nM221 S200\nG1 X30 E.5\nM220 S100\nM221 S100\nG1 X40 E.5\n");
     var speeds:Array<Float> = [], areas = beadAreas(result.program.ops);
-    for (op in result.program.ops) switch op {
-      case Move(_, _, speed, _, _):
-        speeds.push(speed);
-      case _:
+    for (op in result.program.ops) if (op is Move(_, _, speed, _, _)) {
+      speeds.push(speed);
     }
     near(speeds[0], 0.1, "F6000 is 100 mm/s");
     near(speeds[1], 0.05, "M220 S50 halves it", 1e-12);

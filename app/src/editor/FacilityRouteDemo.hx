@@ -20,6 +20,7 @@ import spatialkit.Pose2;
  * lanes carry a dogleg from "dock" through "shelf" to "bench".
  */
 class FacilityRouteDemo {
+  @:processWide("the demo facility, the same for every caller, made while the editor starts")
   static var facility:Null<Facility> = null;
 
   /** Floor points along the FacilityRouter route from fromStationId to toStationId. */

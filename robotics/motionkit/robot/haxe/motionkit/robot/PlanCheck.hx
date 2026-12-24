@@ -13,6 +13,8 @@ import robotkit.model.DriveLoads;
 import robotkit.model.DriveLoads.AxisLoad;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 /**
  * What a plan check assumes about the machine and how much it asks of the drives. The friction
@@ -132,10 +134,9 @@ class PlanCheckOptions {
     }
   }
 
-  static final EMPTY_GEAR_MAP:Map<Int, Float> = new Map();
-  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:Map<Int, Float>, acceleration:Map<Int, Float>} = {
-    velocity: EMPTY_GEAR_MAP,
-    acceleration: EMPTY_GEAR_MAP
+  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:ReadonlyMap<Int, Float>, acceleration:ReadonlyMap<Int, Float>} = {
+    velocity: new Map<Int, Float>(),
+    acceleration: new Map<Int, Float>()
   };
 
   function resolveMasterMotion(segments:StreamSegments,
@@ -178,8 +179,8 @@ class PlanCheckOptions {
   }
 
   function gearContributions(segments:StreamSegments, segment:Int, tau:Float):{
-    velocity:Map<Int, Float>,
-    acceleration:Map<Int, Float>
+    velocity:ReadonlyMap<Int, Float>,
+    acceleration:ReadonlyMap<Int, Float>
   } {
     var hasActive = false;
     for (_ in gears.active.keys()) {
@@ -263,7 +264,7 @@ class PlanCheckOptions {
   public function checks():Bool return loads.length > 0;
 
   /** The checked axes' loads, for reports. */
-  public function axisLoads():Array<AxisLoad> return loads.copy();
+  public function axisLoads():ReadonlyArray<AxisLoad> return loads;
 
   /** Checks `plan`, made from op `opIndex` at programmed speed `feed` (m/s, 0 when not a path move). */
   public function check(plan:ExecutionPlan, opIndex:Int, feed:Float):PlanCheckResult {
@@ -478,8 +479,8 @@ class PlanCheckOptions {
           worstAvailable[slot],
           over[slot]));
       }
-      if ((actuator.drive is ServoDrive) && duration > 0.0) {
-        var drive = cast(actuator.drive, ServoDrive);
+      final drive = actuator.drive as? ServoDrive;
+      if (drive != null && duration > 0.0) {
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;
         if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,

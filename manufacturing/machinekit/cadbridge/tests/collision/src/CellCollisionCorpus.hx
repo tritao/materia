@@ -250,10 +250,8 @@ class CellCollisionCorpus {
     for (id in scene.ownership.keys()) {
       var metadata = scene.ownership.get(id);
       if (metadata == null) throw "Missing collision ownership";
-      switch metadata.owner {
-        case Mechanism(controller, link):
-          if (id == "mill/door") foreign = controller == "mill" && link == "moving";
-        case _:
+      if (metadata.owner is Mechanism(controller, link)) {
+        if (id == "mill/door") foreign = controller == "mill" && link == "moving";
       }
     }
     check(foreign, "controller ownership survives the collision snapshot");

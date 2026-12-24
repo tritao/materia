@@ -1,5 +1,10 @@
 package archkit;
 
+import archkit.BuildingInput.ServicePointInput;
+import bimkit.core.PolygonRoom;
+import bimkit.core.Storey;
+import std.schema.Quantity;
+
 struct ServicePoint {
   public final device:String;
   public final circuit:String;
@@ -27,47 +32,212 @@ struct ServiceSegment {
     return Math.sqrt(x * x + y * y + z * z);
   }
 
+  public function vertical():Bool return a.x == b.x && a.y == b.y;
+
   public function visible(group:String):Bool
     return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
       || group == "water" && (system == "hot" || system == "cold");
 
   public function ink():String return switch system {
     case "electrical": "#6534a0";
+    case "telecom": "#8a6400";
     case "cold": "#1167ae";
     case "hot": "#c73d26";
     case "waste": "#784327";
+    case "rain": "#3b6f8f";
     default: "#008471";
+  }
+}
+
+/**
+ * Finds where the service points are. A point stands on the plan grid, at a fixture, on a wall, in a space, or at a distance
+ * from another point. All but the first follow what they refer to.
+ */
+private class ServicePoints {
+  final plan:Plan;
+  final inputs:Map<String, ServicePointInput> = [];
+  final found:Map<String, ServicePoint> = [];
+  final open:Array<String> = [];
+
+  public function new(plan:Plan) this.plan = plan;
+
+  public function resolve():Result<Map<String, ServicePoint>, String> {
+    final points = plan.binding.value.servicePoint;
+    for (p in points) inputs.set(try Plan.identity(p.header), p);
+    for (p in points) _ = try point(try Plan.identity(p.header));
+    return Ok(found);
+  }
+
+  function point(id:String):Result<ServicePoint, String> {
+    final known = found.get(id);
+    if (known != null) return Ok(known);
+    final p = inputs.get(id);
+    if (p == null) return Err('Unknown service point #$id');
+    if (open.contains(id)) return Err('Service point #$id follows itself');
+    open.push(id);
+    try check(p, id);
+    final result = try (p.from != "" ? offset(p, id) : p.wall != "" ? onWall(p, id) : p.space != ""
+      ? inSpace(p, id) : onGrid(p, id));
+    if (p.level != "" && p.level != result.level)
+      return Err('Service point #$id is on level #${result.level}, not #${p.level}');
+    _ = open.pop();
+    found.set(id, result);
+    return Ok(result);
+  }
+
+  /** Each way to place a point has its own fields. One that would have no effect is an error. */
+  static function check(p:ServicePointInput, id:String):Result<Void, String> {
+    // With a wall, the space only names the side.
+    final anchors = [p.fixture, p.from, p.wall != "" ? p.wall : p.space].filter(key -> key != "");
+    if (anchors.length > 1) return Err('Service point #$id has more than one anchor');
+    function only(names:Array<String>, fields:Array<Null<Quantity>>, allowed:Bool, needs:String):Result<Void, String> {
+      if (!allowed) for (i in 0...fields.length) if (fields[i] != null)
+        return Err('${names[i]} on service point #$id needs $needs');
+      return Ok();
+    }
+    final grid = p.from == "" && p.wall == "" && p.space == "";
+    try only(["along", "offset"], [p.along, p.offset], p.wall != "", "a wall");
+    try only(["dx", "dy", "dz"], [p.dx, p.dy, p.dz], p.from != "", "from");
+    try only(["z"], [p.z], grid, "the level. Use height, drop or dz");
+    try only(["height"], [p.height], p.wall != "" || p.space != "", "a wall or space");
+    try only(["drop"], [p.drop], p.from == "", "a level, wall or space");
+    if ((p.wall != "" || p.from != "") && (p.x.amount != 0 || p.y.amount != 0))
+      return Err('x and y on service point #$id need a level, fixture or space');
+    final heights = [p.z, p.height, p.drop].count(value -> value != null);
+    if (p.from == "" && heights != 1)
+      return Err('Service point #$id needs one of ${grid ? "z" : "height"} and drop');
+    return Ok();
+  }
+
+  static function length(value:Null<Quantity>, id:String):Result<Int, String>
+    return value == null ? Ok(0) : Plan.mm(value, id);
+
+  function placed(p:ServicePointInput, id:String, level:String, x:Float, y:Float, z:Float):ServicePoint
+    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture, x, y, z);
+
+  /** The height of a point: up from its storey, or down from what is above `x` and `y`. */
+  function elevation(p:ServicePointInput, id:String, level:Storey, x:Float, y:Float):Result<Float, String> {
+    final drop = p.drop;
+    if (drop != null) return Ok(soffit(level, x, y) - (try Plan.mm(drop, id)));
+    return Ok(level.elevation * 1.0 + (try length(p.z ?? p.height, id)));
+  }
+
+  function onGrid(p:ServicePointInput, id:String):Result<ServicePoint, String> {
+    final level = plan.levels.find(l -> l.id == p.level);
+    if (level == null) return Err('Unknown level for service point #$id');
+    var x:Float = try Plan.mm(p.x, id), y:Float = try Plan.mm(p.y, id);
+    if (p.fixture != "") {
+      final items =
+        [for (room in level.spaces) for (item in room.furniture) if (item.bounds.id == p.fixture) item.bounds];
+      if (items.length != 1) return Err('Unknown fixture #${p.fixture} for service point #$id');
+      final b = items[0];
+      x += b.x + b.width / 2;
+      y += b.y + b.depth / 2;
+    }
+    return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+  }
+
+  function offset(p:ServicePointInput, id:String):Result<ServicePoint, String> {
+    final origin = try point(p.from).mapErr(e -> inputs.exists(p.from) ? e
+      : 'Unknown service point #${p.from} for service point #$id');
+    return Ok(placed(p, id, origin.level, origin.x + (try length(p.dx, id)), origin.y + (try length(p.dy, id)),
+      origin.z + (try length(p.dz, id))));
+  }
+
+  function inSpace(p:ServicePointInput, id:String):Result<ServicePoint, String> {
+    for (level in plan.levels) for (room in level.spaces) if (room.id == p.space) {
+      // Like furniture, a point is measured from the corner of the primary rectangle.
+      final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
+      return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+    }
+    final polygon = plan.levels.exists(l -> l.polygons.exists(r -> r.id == p.space));
+    return Err(polygon ? 'Service point #$id needs a rectangular space. Use a wall of #${p.space}'
+      : 'Unknown space #${p.space} for service point #$id');
+  }
+
+  function onWall(p:ServicePointInput, id:String):Result<ServicePoint, String> {
+    final along = try length(p.along, id), offset = try length(p.offset, id);
+    for (level in plan.levels) {
+      final face = face(level, p.wall);
+      if (face == null) continue;
+      if (along < 0 || along > face.length) return Err('Service point #$id is beyond the end of wall #${p.wall}');
+      var side = face.side;
+      if (p.space != "") {
+        final sides = [1, -1].filter(s -> {
+          final q = face.at(along, s, 1);
+          return PlanDrawing.room(level, q.x, q.y)?.id == p.space;
+        });
+        if (sides.length != 1) return Err('Wall #${p.wall} has no face to space #${p.space} at service point #$id');
+        side = sides[0];
+      }
+      final q = face.at(along, side, offset);
+      // On the face itself, the ceiling is the one of the room in front.
+      final probe = offset == 0 ? face.at(along, side, 1) : q;
+      return Ok(placed(p, id, level.id, q.x, q.y, try elevation(p, id, level, probe.x, probe.y)));
+    }
+    return Err('Unknown wall #${p.wall} for service point #$id');
+  }
+
+  function face(level:Storey, id:String):Null<WallFace> {
+    final wall = level.walls.find(w -> w.id == id || plan.wallBlock(w.id)?.id == id);
+    if (wall != null) {
+      // Without a room to choose, the face is the one to the owner, or the interior one of an independent wall.
+      final positive = wall.owner == "" ? !wall.exteriorPositive : wall.face == "east" || wall.face == "south";
+      return new WallFace(wall.x, wall.y, wall.vertical ? 0 : 1, wall.vertical ? 1 : 0, wall.length,
+        wall.faceDepth(true), wall.faceDepth(false), positive ? 1 : -1);
+    }
+    for (room in level.polygons) for (part in room.parts) if (!part.floor && part.start.id == id)
+      return new WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
+      part.depth / 2, PolygonRoom.area(room.corners) > 0 ? 1 : -1);
+    return null;
+  }
+
+  /** The lowest flat ceiling or beam above a point of a storey. */
+  function soffit(level:Storey, x:Float, y:Float):Float {
+    var z = level.elevation * 1.0 + level.clearHeight;
+    for (panel in level.ceilings) {
+      final p = panel.part;
+      if (x >= p.x && x <= p.east() && y >= p.y && y <= p.north())
+        z = Math.min(z, panel.base(level.elevation) - (panel.ceiling?.board() ?? 0));
+    }
+    final rooms = [for (s in level.spaces) s.id].concat([for (r in level.polygons) r.id]);
+    for (room in rooms) for (part in plan.building.roomCeilings.get(room) ?? [])
+      if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
+    for (beam in plan.building.beams) if (beam.spec.level == level.id && x >= beam.left && x <= beam.left + beam.sizeX()
+      && y >= beam.south && y <= beam.south + beam.sizeY()) z = Math.min(z, beam.bottom);
+    return z;
+  }
+}
+
+/** A straight wall from its start, with its two faces. The positive one is on the left. */
+private struct WallFace {
+  public final x:Float;
+  public final y:Float;
+  public final ux:Float;
+  public final uy:Float;
+  public final length:Float;
+  public final positive:Float;
+  public final negative:Float;
+  /** The face that offsets are measured from by default, 1 or -1. */
+  public final side:Int;
+
+  public function at(along:Float, side:Int, offset:Float):{x:Float, y:Float} {
+    final v = side > 0 ? positive + offset : -negative - offset;
+    return {x: x + ux * along - uy * v, y: y + uy * along + ux * v};
   }
 }
 
 class ServiceLayout {
   public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String> {
     final input = plan.binding.value;
-    final points:Map<String, ServicePoint> = [];
-    for (p in input.servicePoint) {
-      final id = try Plan.identity(p.header);
-      final level = plan.levels.find(l -> l.id == p.level);
-      if (level == null) return Err('Unknown level for service point #$id');
-      var x:Float = try Plan.mm(p.x, id), y:Float = try Plan.mm(p.y, id);
-      if (p.fixture != "") {
-        final items =
-          [for (room in level.spaces) for (item in room.furniture) if (item.bounds.id == p.fixture) item.bounds];
-        if (items.length != 1) return Err('Unknown fixture #${p.fixture} for service point #$id');
-        final b = items[0];
-        x += b.x + b.width / 2;
-        y += b.y + b.depth / 2;
-      }
-      final z = try Plan.mm(p.z, id);
-      points.set(id, new ServicePoint(p.device, p.circuit, p.header.labels[0], id, p.level, p.fixture, x, y,
-        level.elevation * 1.0 + z));
-    }
+    final points = try new ServicePoints(plan).resolve();
     final result:Array<ServiceSegment> = [];
     final systems:Map<String, String> = [];
     final edges:Map<String, Bool> = [];
     for (run in input.serviceRun) {
       final id = try Plan.identity(run.header);
       final diameter = try Plan.mm(run.diameter, id, true);
-      if (!["hot", "cold", "waste", "extract", "electrical"].contains(run.system))
+      if (!["hot", "cold", "waste", "extract", "electrical", "telecom", "rain"].contains(run.system))
         return Err('Unknown system for #$id');
       if (run.path.length < 2) return Err('Service run #$id needs two or more points');
       var prior:Null<ServicePoint> = null;
@@ -83,7 +253,8 @@ class ServiceLayout {
           edges.set(edge, true);
           final segment = new ServiceSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
           if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$id');
-          if (run.system == "waste" && p.z >= prior.z) return Err('Waste run #$id must descend towards its outlet');
+          if ((run.system == "waste" || run.system == "rain") && p.z >= prior.z)
+            return Err('${run.system == "waste" ? "Waste" : "Rain"} run #$id must descend towards its outlet');
           result.push(segment);
         }
         prior = p;
@@ -93,11 +264,17 @@ class ServiceLayout {
     return Ok(result);
   }
 
+  /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */
+  internal static function segments(plan:Plan):Array<ServiceSegment> return switch resolve(plan) {
+    case Ok(found): found;
+    case Err(error): throw new Exception('Invalid services in a resolved plan: $error');
+  };
+
   public static function csv(plan:Plan):String {
     final rows =
       ["run,segment,name,system,diameter_mm,level,start,end,start_fixture,end_fixture,x1_mm,y1_mm,z1_mm,x2_mm,y2_mm,z2_mm,length_mm"];
     final text = QuantityExport.field;
-    for (r in resolve(plan).unwrap()) {
+    for (r in segments(plan)) {
       final a = r.a, b = r.b;
       final fields = [
         text(r.id),

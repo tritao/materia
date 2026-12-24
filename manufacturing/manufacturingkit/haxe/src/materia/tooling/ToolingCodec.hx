@@ -275,17 +275,15 @@ class ToolingCodec {
       if (!sameFrame(source.pose, input.pose) || canonical(source.spec)
         != canonical(expected)) throw "Joint context differs from source insert or pose: " + source.member;
     }
-    for (fact in context.sources) switch fact {
-      case Precision(member, requirement, pose):
-        var body = sources.bodies.filter(body -> body.member == member),
-          insert = sources.inserts.filter(insert -> insert.member == member);
-        if (body.length + insert.length == 0) continue;
-        var available = body.length == 1 ? body[0].interfaces : insert[0].spec.interfaces;
-        var expected = available.filter(r -> r.id == requirement.id),
-          actualPose = body.length == 1 ? body[0].pose : insert[0].pose;
-        if (expected.length != 1 || canonical(expected[0]) != canonical(requirement) || !sameFrame(actualPose,
-          pose)) throw "Joint context differs from shared precision source: " + member + "/" + requirement.id;
-      case Axis(_, _, _):
+    for (fact in context.sources) if (fact is Precision(member, requirement, pose)) {
+      var body = sources.bodies.filter(body -> body.member == member),
+        insert = sources.inserts.filter(insert -> insert.member == member);
+      if (body.length + insert.length == 0) continue;
+      var available = body.length == 1 ? body[0].interfaces : insert[0].spec.interfaces;
+      var expected = available.filter(r -> r.id == requirement.id),
+        actualPose = body.length == 1 ? body[0].pose : insert[0].pose;
+      if (expected.length != 1 || canonical(expected[0]) != canonical(requirement) || !sameFrame(actualPose,
+        pose)) throw "Joint context differs from shared precision source: " + member + "/" + requirement.id;
     }
   }
 
@@ -306,18 +304,16 @@ class ToolingCodec {
       pose:AssemblyFrame,
       requirements:Array<materia.casting.InterfaceRequirement>):Void {
     var count = 0;
-    for (source in context.sources) switch source {
-      case Precision(owner, requirement, sourcePose):
-        if (owner != member) continue;
-        count++;
-        var expected = requirements.filter(expected -> expected.id == requirement.id);
-        if (expected.length != 1
-          || canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records(expected))
-          != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))
-          || !sameFrame(pose,
-          sourcePose)) throw "Interface context differs from source requirement or pose: " + member + "/"
-          + requirement.id;
-      case Axis(_, _, _):
+    for (source in context.sources) if (source is Precision(owner, requirement, sourcePose)) {
+      if (owner != member) continue;
+      count++;
+      var expected = requirements.filter(expected -> expected.id == requirement.id);
+      if (expected.length != 1
+        || canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records(expected))
+        != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))
+        || !sameFrame(pose,
+        sourcePose)) throw "Interface context differs from source requirement or pose: " + member + "/"
+        + requirement.id;
     }
     if (count != requirements.length) throw "Interface context omits source requirements: " + member;
   }
@@ -373,11 +369,9 @@ class ToolingCodec {
     var body = source.body;
     var matRaw = CastingRecordCodec.jsonField(raw, "material");
     var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(matRaw == null ? JsonValue.Null : matRaw);
-    switch source.origin {
-      case Fabricated(manufacturing):
-        if (manufacturing.material.grade
-          != material.grade) throw "Insert manufacturing grade differs from source stock";
-      case Catalogue(_):
+    if (source.origin is Fabricated(manufacturing)) {
+      if (manufacturing.material.grade
+        != material.grade) throw "Insert manufacturing grade differs from source stock";
     }
     var boreWidth = switch InsertBodies.mouth(body) {
       case Box(w, d, _):
@@ -687,15 +681,11 @@ class ToolingCodec {
       throw "Invalid panel direction constraint";
   };
 
-  public static function insertRole(value:String):InsertRole {
-    for (role in materia.casting.InsertSpec.InsertRoles.values()) if ((role:String) == value) return role;
-    throw "Invalid insert role";
-  }
+  public static function insertRole(value:String):InsertRole
+    return materia.casting.InsertSpec.InsertRoles.read(value);
 
-  public static function insertFinish(value:String):InsertFinish {
-    for (finish in materia.casting.InsertSpec.InsertFinishes.values()) if ((finish:String) == value) return finish;
-    throw "Invalid insert finish";
-  }
+  public static function insertFinish(value:String):InsertFinish
+    return materia.casting.InsertSpec.InsertFinishes.read(value);
 
   static function requireObj(raw:JsonObject, key:String, label:String):JsonObject {
     var value = CastingRecordCodec.jsonField(raw, key);
@@ -837,69 +827,50 @@ class ToolingCodec {
   /** `value` as plain JSON data: each tooling type as its record, arrays and objects through their items. */
   public static function record(value:Null<Any>):Null<Any> {
     if ((value is materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
-      return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast(value,
-        materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit)));
+      return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(value));
     if ((value is materia.casting.CastingInput))
-      return record(materia.casting.CastingInput.CastingInputs.record(cast(value, materia.casting.CastingInput)));
+      return record(materia.casting.CastingInput.CastingInputs.record(value));
     if ((value is materia.casting.CastingInput.CastingTextInput))
-      return record(materia.casting.CastingInput.CastingInputs.textRecord(cast(value,
-        materia.casting.CastingInput.CastingTextInput)));
+      return record(materia.casting.CastingInput.CastingInputs.textRecord(value));
     if ((value is materia.tooling.casting.FormerConstruction.FormerBuild))
-      return record(materia.tooling.casting.FormerConstruction.buildRecord(cast(value,
-        materia.tooling.casting.FormerConstruction.FormerBuild)));
+      return record(materia.tooling.casting.FormerConstruction.buildRecord(value));
     if ((value is materia.casting.CastingRegion))
-      return record(materia.casting.CastingRegion.CastingRegionCodec.record(cast(value,
-        materia.casting.CastingRegion)));
+      return record(materia.casting.CastingRegion.CastingRegionCodec.record(value));
     if ((value is materia.tooling.process.FillAnalysis.FillPocketGeometry))
-      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast(value,
-        materia.tooling.process.FillAnalysis.FillPocketGeometry)));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(value));
     if ((value is materia.tooling.process.FillAnalysis.FillOpeningGeometry))
-      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast(value,
-        materia.tooling.process.FillAnalysis.FillOpeningGeometry)));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(value));
     if ((value is materia.casting.InsertManufacturing.InsertBlank))
-      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast(value,
-        materia.casting.InsertManufacturing.InsertBlank)));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(value));
     if ((value is materia.casting.InsertManufacturing.InsertInspection))
-      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast(value,
-        materia.casting.InsertManufacturing.InsertInspection)));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(value));
     if ((value is materia.casting.CastingInterfaceContext.InterfaceContextSource))
-      return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast(value,
-        materia.casting.CastingInterfaceContext.InterfaceContextSource)));
+      return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(value));
     if ((value is materia.casting.InterfaceRelationship.InterfaceMember))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast(value,
-        materia.casting.InterfaceRelationship.InterfaceMember)));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(value));
     if ((value is materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast(value,
-        materia.casting.InterfaceRelationship.InterfaceRelationshipKind)));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(value));
     if ((value is materia.casting.InterfaceRelationship.RelationshipTolerance))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast(value,
-        materia.casting.InterfaceRelationship.RelationshipTolerance)));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(value));
     if ((value is materia.casting.FoundationDatumScheme.DatumReference))
-      return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast(value,
-        materia.casting.FoundationDatumScheme.DatumReference)));
+      return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(value));
     if ((value is materia.casting.InterfaceRequirement.PrecisionGeometry))
-      return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast(value,
-        materia.casting.InterfaceRequirement.PrecisionGeometry)));
+      return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(value));
     if ((value is materia.casting.InsertSpec.InsertBody))
-      return record(materia.casting.InsertSpec.InsertBodyCodec.record(cast(value,
-        materia.casting.InsertSpec.InsertBody)));
+      return record(materia.casting.InsertSpec.InsertBodyCodec.record(value));
     if ((value is materia.casting.CastingFeature.CastingGeometrySolid))
-      return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast(value,
-        materia.casting.CastingFeature.CastingGeometrySolid)));
+      return record(materia.casting.CastingFeature.CastingGeometrySolids.record(value));
     if ((value is materia.casting.InsertAnchorage.InsertAnchorLock))
-      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast(value,
-        materia.casting.InsertAnchorage.InsertAnchorLock)));
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(value));
     if ((value is materia.casting.InsertAnchorage))
-      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast(value,
-        materia.casting.InsertAnchorage)));
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(value));
     if ((value is materia.casting.InsertOrigin))
-      return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast(value, materia.casting.InsertOrigin)));
-    if ((value is CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast(value,
-      CastingSolid)));
+      return record(materia.casting.InsertOrigin.InsertOriginCodec.record(value));
+    if (value is CastingSolid) return record(materia.casting.CastingSolid.CastingSolidCodec.record(value));
     if (value == null || (value is String) || (value is Bool) || (value is Float)
       || (value is std.json.JsonValue)) return value;
-    if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast(value, std.json.JsonObject));
-    if ((value is Array)) return [for (item in (cast value:Array<Any>)) record(item)];
+    if (value is std.json.JsonObject) return std.json.JsonValue.Object(value);
+    if ((value is Array)) return [for (item in cast(value, Array<Any>)) record(item)];
     return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))
         new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))

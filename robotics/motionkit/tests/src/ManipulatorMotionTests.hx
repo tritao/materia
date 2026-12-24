@@ -630,11 +630,9 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       var records = motion.firedEvents();
       for (i in applied...records.length) {
         var record = records[i];
-        if (record.channel == "paint.flow") switch record.value {
-          case ProcessEventValue.Analog(value):
-            if (value > 0.0) flowRestored = true;
-            else if (flowRestored) finalOffEvent = true;
-          case _:
+        if (record.channel == "paint.flow") if (record.value is ProcessEventValue.Analog(value)) {
+          if (value > 0.0) flowRestored = true;
+          else if (flowRestored) finalOffEvent = true;
         }
         run.applyRecords([record]);
       }

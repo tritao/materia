@@ -2,7 +2,8 @@ package machinekit.hobbing;
 
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /** Rotating envelope included in the bought BT30 cartridge. No internal bearing
  * design or separately made shaft is implied. The taper is MAS BT30; rotor,
@@ -38,27 +39,30 @@ class HobSpindlePart extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function fastensByForm():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (values().token("role") == "pullStud") return Solids.union([
-      Solids.named(Part.cylinderSpan(6, -60, -33.4), "stud"), Solids.named(Part.cylinderSpan(7, -64, -60), "head")
-    ]);
-    var g = Bt30SpindleData.GAUGE_Z;
-    var body = Solids.union([
-      Solids.named(Part.cylinderSpan(Bt30SpindleData.STUB_DIAMETER / 2, Bt30SpindleData.STUB_REAR, 0), "stub"),
-      Solids.named(Part.cylinderSpan(Bt30SpindleData.ROTOR_DIAMETER / 2, 0, g), "rotor"),
-      // Bought spindle drive dogs: width/radial envelope fit MAS holder slots;
-      // axial projection is assumed until the cartridge drawing is received.
-      Solids.named(Part.box(6.6, 16.0,
-        Bt30SpindleData.DRIVE_DOG_LENGTH).translated(new cadkit.modeling.Vector(19.65, 0, g)), "drive-dog1"),
-      Solids.named(Part.box(6.6, 16.0,
-        Bt30SpindleData.DRIVE_DOG_LENGTH).translated(new cadkit.modeling.Vector(-19.65, 0, g)), "drive-dog2")
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (values().token("role") == "pullStud") return b.label(b.unionAll([
+      b.label(b.cylinderZ(6, -60, -33.4), "Stud"),
+      b.label(b.cylinderZ(7, -64, -60), "Head")
+    ]), "Pull stud");
+    var g = Bt30SpindleData.GAUGE_Z, rear = Bt30SpindleData.STUB_REAR;
+    // Bought spindle drive dogs: width/radial envelope fit MAS holder slots;
+    // axial projection is assumed until the cartridge drawing is received.
+    function dog(x:Float, name:String):Feature
+      return b.label(b.boxBetween(x - 3.3, x + 3.3, -8, 8, g, g + Bt30SpindleData.DRIVE_DOG_LENGTH), name);
+    var body = b.label(b.unionAll([
+      b.label(b.cylinderZ(Bt30SpindleData.STUB_DIAMETER / 2, rear, 0), "Stub"),
+      b.label(b.cylinderZ(Bt30SpindleData.ROTOR_DIAMETER / 2, 0, g), "Rotor"),
+      dog(19.65, "Drive dog +X"),
+      dog(-19.65, "Drive dog -X")
+    ]), "Rotor body");
     // The bought drawbar is inside this envelope. A rear axial access bore is
     // reserved; its actuation/retention forces remain supplier assumptions.
-    return Solids.cut(body, [
-      Solids.named(Bt30SpindleData.taper(g), "taper"),
-      Solids.named(Part.cylinderSpan(8, Bt30SpindleData.STUB_REAR - 1, g - Bt30SpindleData.TAPER_LENGTH),
-        "drawbar-bore")
-    ]);
+    return b.label(b.cutAll(body, [
+      Bt30SpindleData.recordTaper(b, g),
+      b.cylinderZ(8, rear - 1, g - Bt30SpindleData.TAPER_LENGTH)
+    ], [
+      "Taper",
+      "Drawbar bore"
+    ]), "Bored rotor");
   }
 }

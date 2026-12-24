@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "archkit.ifc.tests"
 
 [package]
 name = "archkit-ifc-tests"

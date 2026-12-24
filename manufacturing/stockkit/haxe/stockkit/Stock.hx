@@ -4,6 +4,7 @@ import StockKitNative;
 import spatialkit.Vec3;
 import stockkit.StockExposure.StockExposureInterval;
 import stockkit.StockExposure.StockExposureLimit;
+import stockkit.StockMaterialBoxes.StockMaterialBox;
 import stockkit.internal.NativeTool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.Tool;
@@ -159,9 +160,35 @@ class Stock implements std.Disposable {
     var read = StockKitNative.sk_stock_material_boxes(owner.borrow(), axialExpansion, maxBoxes, maxWork);
     check(read.status, "stock.materialBoxes");
     return {
-      boxes: [for (box in read.out_boxes) {
-        min: new Vec3(box.get_min(0), box.get_min(1), box.get_min(2)),
-        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2))
+      boxes: [for (box in read.out_boxes) new StockMaterialBox(min: new Vec3(box.get_min(0), box.get_min(1),
+        box.get_min(2)),
+        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2)))],
+      axialMargin: read.out_axial_margin,
+      gridMargin: read.out_grid_margin,
+      work: read.out_work
+    };
+  }
+
+  /**
+    Bounded 8-vertex vertical convex prism enclosure of remaining Z-column
+    material. Flat patches produce exact axis-aligned boxes; sloped surfaces
+    coalesce into tilted planar prisms while preserving all holes and gaps.
+  **/
+  public function materialPrisms(axialExpansion:Float = 0,
+      maxPrisms:Int = 1024, maxWork:Int = 10000000):StockMaterialPrisms {
+    alive();
+    if (!Math.isFinite(axialExpansion) || axialExpansion < 0 || maxPrisms < 1 || maxWork < 1)
+      throw "Stock material prisms need finite nonnegative expansion and positive limits";
+    var read = StockKitNative.sk_stock_material_prisms(owner.borrow(), axialExpansion, maxPrisms, maxWork);
+    check(read.status, "stock.materialPrisms");
+    return {
+      prisms: [for (prism in read.out_prisms) {
+        minX: prism.get_min_x(),
+        maxX: prism.get_max_x(),
+        minY: prism.get_min_y(),
+        maxY: prism.get_max_y(),
+        loZ: [prism.get_lo_z(0), prism.get_lo_z(1), prism.get_lo_z(2), prism.get_lo_z(3)],
+        hiZ: [prism.get_hi_z(0), prism.get_hi_z(1), prism.get_hi_z(2), prism.get_hi_z(3)]
       }],
       axialMargin: read.out_axial_margin,
       gridMargin: read.out_grid_margin,
@@ -179,12 +206,10 @@ class Stock implements std.Disposable {
     var read = StockKitNative.sk_stock_mass_properties(owner.borrow(), density);
     check(read.status, "stock.massProperties");
     var value = read.out_properties;
-    return {
-      volume: value.get_volume(),
+    return new StockMassProperties(volume: value.get_volume(),
       mass: value.get_mass(),
       center: new Vec3(value.get_center(0), value.get_center(1), value.get_center(2)),
-      inertia: [for (i in 0...9) value.get_inertia(i)]
-    };
+      inertia: [for (i in 0...9) value.get_inertia(i)]);
   }
 
   /**
@@ -202,8 +227,9 @@ class Stock implements std.Disposable {
   }
 
   /**
-    Raw component IDs grouped by proved short material paths through the
-    original source, outside all wire cuts and discarded interval columns.
+    Raw component IDs grouped by proved short material paths, along the axes
+    or straight from a small fragment, through the original source, outside
+    all wire cuts and discarded interval columns.
     Unproved links stay separate; a zero-volume group still has no certified
     physical mass. Read-only, snapshot-aware, bounded; unsupported after
     milling/additive edits. IDs expire whenever stock changes.
@@ -294,22 +320,41 @@ class Stock implements std.Disposable {
     alive();
     target.alive();
     var along = gridAlong(axis);
-    var result = StockKitNative.sk_stock_compare(owner.borrow(),
-      target.owner.borrow(),
-      nativeAxis(along.axis),
-      0,
-      0,
-      along.countU,
-      along.countV,
-      along.rayCount());
-    check(result.status, "stock.compare");
-    var rays = result.out_comparisons;
-    return new StockComparison(along, [for (ray in rays) ray.get_leftover()], [for (ray in rays) ray.get_gouge()],
-      [for (ray in rays) ray.get_largest_leftover()], [for (ray in rays) ray.get_largest_gouge()], [for (ray in rays) {
-        var source = ray.get_gouge_source();
-        source == StockKitNativeConstants.SK_SOURCE_NONE
-          || source == StockKitNativeConstants.SK_SOURCE_STOCK ? -1 : source;
-      }]);
+    var leftover:Array<Float> = [];
+    var gouge:Array<Float> = [];
+    var largestLeftover:Array<Float> = [];
+    var largestGouge:Array<Float> = [];
+    var gougeSource:Array<Int> = [];
+    var native = nativeAxis(along.axis);
+    var rows = along.countU > 0 ? Math.floor(65536 / along.countU) : along.countV;
+    if (rows < 1) rows = 1;
+    var j0 = 0;
+    while (j0 < along.countV) {
+      var nj = along.countV - j0;
+      if (nj > rows) nj = rows;
+      var result = StockKitNative.sk_stock_compare_packed(owner.borrow(),
+        target.owner.borrow(),
+        native,
+        0,
+        j0,
+        along.countU,
+        nj);
+      check(result.status, "stock.compare");
+      var bytes = result.output;
+      var count = along.countU * nj;
+      for (index in 0...count) {
+        var offset = index * 36;
+        leftover.push(bytes.getDouble(offset));
+        gouge.push(bytes.getDouble(offset + 8));
+        largestLeftover.push(bytes.getDouble(offset + 16));
+        largestGouge.push(bytes.getDouble(offset + 24));
+        var source = bytes.getInt32(offset + 32);
+        gougeSource.push(source == StockKitNativeConstants.SK_SOURCE_NONE
+          || source == StockKitNativeConstants.SK_SOURCE_STOCK ? -1 : source);
+      }
+      j0 += nj;
+    }
+    return new StockComparison(along, leftover, gouge, largestLeftover, largestGouge, gougeSource);
   }
 
   /**
@@ -455,16 +500,14 @@ class Stock implements std.Disposable {
     var native = created.out_mesh;
     defer native.close();
     var handle = native.borrow();
-    switch deviation {
-      case ByDeviation(target, tolerance, onTarget, leftover, gouge):
-        check(StockKitNative.sk_mesh_color_by_deviation(handle,
-          target.owner.borrow(),
-          tolerance,
-          onTarget,
-          leftover,
-          gouge),
-          "mesh.colorByDeviation");
-      case _:
+    if (deviation is ByDeviation(target, tolerance, onTarget, leftover, gouge)) {
+      check(StockKitNative.sk_mesh_color_by_deviation(handle,
+        target.owner.borrow(),
+        tolerance,
+        onTarget,
+        leftover,
+        gouge),
+        "mesh.colorByDeviation");
     }
     if (rayColors != null) check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
       rayColors),

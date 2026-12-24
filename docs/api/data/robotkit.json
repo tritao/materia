@@ -2752,6 +2752,28 @@
      ]
     },
     {
+     "name": "HexDigits",
+     "kind": "class",
+     "file": "robotics/robotkit/core/haxe/robotkit/core/HexDigits.hx",
+     "doc": "Fixed-length hexadecimal identities: SHA-256 digests (64 digits) and controller ids (32).",
+     "fields": [
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(text:String, length:Int):Bool",
+       "static": true,
+       "doc": "Whether `text` is exactly `length` hexadecimal digits, of either case."
+      },
+      {
+       "name": "isLower",
+       "kind": "method",
+       "signature": "(text:String, length:Int):Bool",
+       "static": true,
+       "doc": "Whether `text` is exactly `length` hexadecimal digits, with no capital letters."
+      }
+     ]
+    },
+    {
      "name": "ImmutableFloatArray",
      "kind": "class",
      "file": "robotics/robotkit/core/haxe/robotkit/core/ImmutableFloatArray.hx",
@@ -2766,6 +2788,13 @@
        "name": "new",
        "kind": "method",
        "signature": "(source:Null<Array<Float>>, copy:Bool = true)"
+      },
+      {
+       "name": "copyOf",
+       "kind": "method",
+       "signature": "(source:Null<ReadonlyArray<Float>>):ImmutableFloatArray",
+       "static": true,
+       "doc": "An independent copy of `source`; empty for null."
       },
       {
        "name": "get",
@@ -3619,7 +3648,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount, ?valuesOwned:ImmutableFloatArray, ?mountPositionOwned:ImmutableFloatArray, ?mountRotationOwned:ImmutableFloatArray)"
+       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:ReadonlyArray<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount, ?valuesOwned:ImmutableFloatArray, ?mountPositionOwned:ImmutableFloatArray, ?mountRotationOwned:ImmutableFloatArray)"
       },
       {
        "name": "copy",
@@ -4120,7 +4149,7 @@
     {
      "name": "DeviceBoardSpec",
      "kind": "typedef",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
      "fields": [
       {
        "name": "channelCount",
@@ -4158,7 +4187,7 @@
        "signature": ":Null<String>"
       }
      ],
-     "doc": "Board-level controller metadata compiled from a device layout HXD document."
+     "doc": "Board-level controller metadata compiled from a device layout HXON document."
     },
     {
      "name": "DeviceChannel",
@@ -4208,7 +4237,7 @@
     {
      "name": "DeviceEncoderSpec",
      "kind": "typedef",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
      "fields": [
       {
        "name": "actuator",
@@ -4246,7 +4275,7 @@
        "signature": ":Null<Float>"
       }
      ],
-     "doc": "Encoder wiring metadata compiled from a device layout HXD document."
+     "doc": "Encoder wiring metadata compiled from a device layout HXON document."
     },
     {
      "name": "DeviceHomingSides",
@@ -4427,7 +4456,7 @@
        "kind": "method",
        "signature": "(path:String):DeviceLayout",
        "static": true,
-       "doc": "Load a device layout from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
+       "doc": "Load a device layout from disk, dispatching `.hxon` (Haxeon Document) and `.json`."
       },
       {
        "name": "decode",
@@ -4438,15 +4467,15 @@
      ]
     },
     {
-     "name": "DeviceLayoutHxd",
+     "name": "DeviceLayoutHxon",
      "kind": "class",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
-     "doc": "Bound HXD device layout compiled to a validated DeviceLayout with lossless editing support.",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
+     "doc": "Bound HXON device layout compiled to a validated DeviceLayout with lossless editing support.",
      "fields": [
       {
        "name": "document",
        "kind": "var",
-       "signature": ":HxdDocument<HxdDeviceLayout>",
+       "signature": ":HxonDocument<HxonDeviceLayout>",
        "final": true
       },
       {
@@ -4482,7 +4511,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdDeviceLayout>"
+       "signature": "(get, never):Binding<HxonDeviceLayout>"
       },
       {
        "name": "source",
@@ -4492,87 +4521,87 @@
       {
        "name": "data",
        "kind": "var",
-       "signature": "(get, never):HxdDeviceLayout"
+       "signature": "(get, never):HxonDeviceLayout"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Parse an HXD device layout source string and compile it to a validated DeviceLayout."
+       "doc": "Parse an HXON device layout source string and compile it to a validated DeviceLayout."
       },
       {
        "name": "fromDocument",
        "kind": "method",
-       "signature": "(document:HxdDocument<HxdDeviceLayout>):Result<DeviceLayoutHxd, String>",
+       "signature": "(document:HxonDocument<HxonDeviceLayout>):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdDeviceLayout>` into a validated DeviceLayout."
+       "doc": "Compile an already-bound `HxonDocument<HxonDeviceLayout>` into a validated DeviceLayout."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Load an HXD device layout file from disk and compile it to a validated DeviceLayout."
+       "doc": "Load an HXON device layout file from disk and compile it to a validated DeviceLayout."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the DeviceLayout."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the DeviceLayout."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DeviceLayoutHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DeviceLayoutHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<DeviceLayoutHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<DeviceLayoutHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<DeviceLayoutHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<DeviceLayoutHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the DeviceLayout."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<DeviceLayoutHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<DeviceLayoutHxon, String>",
        "doc": "Move a block (e.g. an axis or input) to a new parent board losslessly, preserving comments and formatting."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<DeviceLayoutHxon, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String):Result<DeviceLayoutHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       }
      ]
@@ -5237,13 +5266,13 @@
       {
        "name": "robotValues",
        "kind": "method",
-       "signature": "(values:Array<Float>, rest:Array<Float>, positions:Bool):Array<Float>",
+       "signature": "(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>, positions:Bool):Array<Float>",
        "doc": "Source joints' `values` over every robot joint: each at its robot joint, a\ncoupled joint's from its leader (with the coupling's offset when the values\nare `positions`, not their derivatives), and `rest` for every other joint."
       },
       {
        "name": "robotTolerances",
        "kind": "method",
-       "signature": "(values:Array<Float>, rest:Array<Float>):Array<Float>",
+       "signature": "(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>):Array<Float>",
        "doc": "Source joints' tolerances over every robot joint: as `robotValues`, but a\ncoupled joint's is its leaders' scaled by the sizes of the ratios and summed, so it\nallows the same error, and `rest` for every other joint."
       },
       {
@@ -7095,21 +7124,29 @@
     },
     {
      "name": "GraspPlane",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
+     "doc": "A planar face from the part's local CAD frame.",
      "fields": [
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
       {
        "name": "origin",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vec3, normal:Vec3)",
+       "doc": "A planar face from the part's local CAD frame."
       }
-     ],
-     "doc": "A planar face from the part's local CAD frame."
+     ]
     },
     {
      "name": "IKResult",
@@ -7564,7 +7601,7 @@
       {
        "name": "jointIndices",
        "kind": "method",
-       "signature": "():Array<Int>",
+       "signature": "():ReadonlyArray<Int>",
        "doc": "The runtime (compiled `RobotModel.joints`) index of each group DOF's driving joint, in `q` order."
       },
       {
@@ -14948,21 +14985,29 @@
     },
     {
      "name": "DebugTruth",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicyController.hx",
+     "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth.",
      "fields": [
-      {
-       "name": "angularVelocity",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
       {
        "name": "down",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "angularVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(down:ReadonlyArray<Float>, angularVelocity:Array<Float>)",
+       "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth."
       }
-     ],
-     "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth."
+     ]
     },
     {
      "name": "GravityEstimator",
@@ -14984,7 +15029,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):Array<Float>",
+       "signature": "(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):ReadonlyArray<Float>",
        "doc": "Feeds one sample, in the base frame: angular velocity (rad/s), specific\nforce (m/s^2) and the time since the previous sample. Returns the unit\ndown vector."
       }
      ]
@@ -15122,46 +15167,62 @@
     },
     {
      "name": "Observed",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/ObservationBuilder.hx",
+     "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth.",
      "fields": [
       {
-       "name": "angularVelocity",
+       "name": "q",
        "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "command",
-       "kind": "var",
-       "signature": ":VelocityCommand"
-      },
-      {
-       "name": "down",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "dq",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
-       "name": "gaitTime",
+       "name": "angularVelocity",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Base angular velocity, rad/s, base frame (gyroscope)."
+      },
+      {
+       "name": "down",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true,
+       "doc": "Unit down vector, base frame (estimated from the IMU)."
+      },
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":VelocityCommand",
+       "final": true
       },
       {
        "name": "lastAction",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
-       "name": "q",
+       "name": "gaitTime",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds on the gait clock."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(q:Array<Float>, dq:Array<Float>, angularVelocity:Array<Float>, down:ReadonlyArray<Float>, command:VelocityCommand, lastAction:Array<Float>, gaitTime:Float)",
+       "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth."
       }
-     ],
-     "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth."
+     ]
     },
     {
      "name": "OnnxPolicy",
@@ -15495,7 +15556,7 @@
        "kind": "method",
        "signature": "(path:String):PolicySpec",
        "static": true,
-       "doc": "Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
+       "doc": "Load a policy specification from disk, dispatching `.hxon` (Haxeon Document) and `.json`."
       },
       {
        "name": "parse",
@@ -15506,15 +15567,15 @@
      ]
     },
     {
-     "name": "PolicySpecHxd",
+     "name": "PolicySpecHxon",
      "kind": "class",
-     "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicySpecHxd.hx",
-     "doc": "Bound HXD policy document compiled to a validated PolicySpec with lossless editing support.",
+     "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicySpecHxon.hx",
+     "doc": "Bound HXON policy document compiled to a validated PolicySpec with lossless editing support.",
      "fields": [
       {
        "name": "document",
        "kind": "var",
-       "signature": ":HxdDocument<HxdPolicy>",
+       "signature": ":HxonDocument<HxonPolicy>",
        "final": true
       },
       {
@@ -15526,7 +15587,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdPolicy>"
+       "signature": "(get, never):Binding<HxonPolicy>"
       },
       {
        "name": "source",
@@ -15536,113 +15597,122 @@
       {
        "name": "policy",
        "kind": "var",
-       "signature": "(get, never):HxdPolicy"
+       "signature": "(get, never):HxonPolicy"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Parse an HXD policy source string and compile it to a validated PolicySpec."
+       "doc": "Parse an HXON policy source string and compile it to a validated PolicySpec."
       },
       {
        "name": "fromDocument",
        "kind": "method",
-       "signature": "(document:HxdDocument<HxdPolicy>):Result<PolicySpecHxd, String>",
+       "signature": "(document:HxonDocument<HxonPolicy>):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdPolicy>` into a validated PolicySpec."
+       "doc": "Compile an already-bound `HxonDocument<HxonPolicy>` into a validated PolicySpec."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Load an HXD policy file from disk and compile it to a validated PolicySpec."
+       "doc": "Load an HXON policy file from disk and compile it to a validated PolicySpec."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the PolicySpec."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the PolicySpec."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<PolicySpecHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<PolicySpecHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<PolicySpecHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<PolicySpecHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<PolicySpecHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<PolicySpecHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the PolicySpec."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<PolicySpecHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<PolicySpecHxon, String>",
        "doc": "Move a block to a new parent block losslessly and recompile."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<PolicySpecHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<PolicySpecHxon, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String):Result<PolicySpecHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       }
      ]
     },
     {
      "name": "PolicyTensor",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/OnnxPolicy.hx",
+     "doc": "One named tensor of a loaded model.",
      "fields": [
-      {
-       "name": "elements",
-       "kind": "var",
-       "signature": ":Int"
-      },
       {
        "name": "name",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "offset",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, elements:Int, offset:Int)",
+       "doc": "One named tensor of a loaded model."
       }
-     ],
-     "doc": "One named tensor of a loaded model."
+     ]
     },
     {
      "name": "RecurrentState",
@@ -15664,26 +15734,35 @@
     },
     {
      "name": "VelocityCommand",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/VelocityReference.hx",
+     "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame.",
      "fields": [
       {
        "name": "vx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "vy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "wz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vx:Float, vy:Float, wz:Float)",
+       "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame."
       }
-     ],
-     "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame."
+     ]
     },
     {
      "name": "VelocityReference",
@@ -21829,8 +21908,8 @@
       {
        "name": "servoStabilityInterval",
        "kind": "method",
-       "signature": "(onCompliantLoads:Bool = false):Float",
-       "doc": "Conservative integration interval from servo gain and reflected inertia, seconds."
+       "signature": "(onCompliantLoads:Bool):Float",
+       "doc": "Conservative integration interval from servo gain and reflected inertia, seconds: of the servos that hold a load\nthrough a spring, whose own inertia is only the rotor's and the pulley's, or of those that hold it rigidly."
       },
       {
        "name": "pneumaticStabilityInterval",
@@ -23171,7 +23250,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray, ?sensorsOwned:ImmutableSensorArray)"
+       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:ReadonlyArray<Float>, dq:ReadonlyArray<Float>, effort:ReadonlyArray<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray, ?sensorsOwned:ImmutableSensorArray)"
       },
       {
        "name": "withRobotId",
@@ -25062,13 +25141,6 @@
        "doc": "How far from the link an object may be for the vacuum to seal on it, in metres."
       },
       {
-       "name": "CLEARANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "The gap left between the cup and what it holds. A held object follows its carrier and cannot\nyield, so a contact between them would push back on the robot; a gap far above the contact's own\ntolerance keeps that force at zero and is invisible at this scale."
-      },
-      {
        "name": "SEAL_TILT",
        "kind": "var",
        "signature": ":Float",
@@ -25126,7 +25198,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>, ?holdGap:Float)"
       },
       {
        "name": "carriedObject",
@@ -25925,36 +25997,47 @@
     },
     {
      "name": "SimulationPresentationPose",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/SimulationPresentationPose.hx",
+     "doc": "One immutable body pose copied from a shared simulation presentation.",
      "fields": [
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "linkIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "robotIndex",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "linkIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "rotation",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:Int, robotIndex:Int, linkIndex:Int, position:Array<Float>, rotation:Array<Float>)",
+       "doc": "One immutable body pose copied from a shared simulation presentation."
       }
-     ],
-     "doc": "One immutable body pose copied from a shared simulation presentation."
+     ]
     },
     {
      "name": "SimulationPresentationSnapshot",
@@ -26217,21 +26300,29 @@
     },
     {
      "name": "SuctionContactFrame",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionTool.hx",
+     "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup.",
      "fields": [
-      {
-       "name": "linkFromContact",
-       "kind": "var",
-       "signature": ":Transform3"
-      },
       {
        "name": "linkIndex",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "linkFromContact",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(linkIndex:Int, linkFromContact:Transform3)",
+       "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup."
       }
-     ],
-     "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup."
+     ]
     },
     {
      "name": "VirtualHeaters",
