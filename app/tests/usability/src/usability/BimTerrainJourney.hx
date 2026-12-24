@@ -33,7 +33,7 @@ class BimTerrainJourney {
   static inline var LIMIT = "Limit to platform";
   static inline var EDGE = "Edge treatment";
   static inline var STAGE = "Terrain stage";
-  static inline var WARNINGS = "Locate";
+  static inline var WARNINGS = "Locate warning";
 
   /** The corners of a second platform south of the studio, in millimetres. */
   static final LAWN = [
@@ -59,6 +59,7 @@ class BimTerrainJourney {
     garden.openTerrain();
     garden.placeBuilding();
     garden.inspectPoint();
+    garden.limitFirst();
     garden.gradeSite();
     garden.addPlatform();
     garden.compareStages();
@@ -80,8 +81,13 @@ class BimTerrainJourney {
     editor.waitFor("the building to open", _ -> editor.visible(PLAN, AccessibilityRole.Image));
     final journey = new BimTerrainJourney(suite, editor);
     journey.checkAccepted("the example " + name);
-    UsabilitySuite.check(!editor.labels(AccessibilityRole.Button)
-      .exists(label -> label.startsWith(UsabilitySuite.CHECKS)), name + " has no building checks to resolve");
+    if (name == DRAINAGE) {
+      UsabilitySuite.check(editor.visible(UsabilitySuite.CHECKS + "3 warnings", AccessibilityRole.Button),
+        name + " surfaces its 3 drainage warnings in Building checks");
+    } else {
+      UsabilitySuite.check(!editor.labels(AccessibilityRole.Button)
+        .exists(label -> label.startsWith(UsabilitySuite.CHECKS)), name + " has no building checks to resolve");
+    }
     UsabilitySuite.check(editor.row("Existing terrain") != null, name + " lists its terrain");
     suite.stepAtEverySize(name);
     return journey;
@@ -95,7 +101,7 @@ class BimTerrainJourney {
     UsabilitySuite.check(editor.find(COMPARE) == null, "ground without earthworks has nothing to compare");
     eachSize("terrain tool", at -> {
       checkSiteTools(at);
-      for (name in [RUNOFF, "Cut channels", GRADE, "Excavate foundations"])
+      for (name in [RUNOFF, "Cut channels", GRADE, LIMIT, "Excavate foundations"])
         checkReached(name, AccessibilityRole.Checkbox, at);
       for (name in [
         "Building datum (mm)",
@@ -140,6 +146,31 @@ class BimTerrainJourney {
     UsabilitySuite.checkField(editor, "Point ID", "a71", " for the channel's head");
     pick(TARGET, "Site");
     UsabilitySuite.check(editor.find("Easting (mm)") == null, "the site has no coordinates of one point");
+  }
+
+  /** A platform set up before grading can stay clear of the channel, so the runoff stays on. Undo takes it all back. */
+  function limitFirst():Void {
+    checkOn(GRADE, false, " before the platform");
+    toggle(LIMIT);
+    checkAccepted("a platform on ungraded ground");
+    eachSize("platform before grading", at -> {
+      for (name in ["Southwest Z (mm)", "South Y (mm)", "Depth (mm)"])
+        checkReached(name, AccessibilityRole.TextField, at);
+    });
+    UsabilitySuite.commit(editor, "South Y (mm)", "0");
+    checkAccepted("a platform north of the channel");
+    UsabilitySuite.commit(editor, "Depth (mm)", "6000");
+    checkAccepted("a shorter platform");
+    toggle(GRADE);
+    checkAccepted("grading beside the channel");
+    checkOn(GRADE, true, " beside the channel");
+    checkOn(RUNOFF, true, " on the graded platform");
+    checkReading("Total graded footprint", "60 m²");
+    suite.stepAtEverySize("graded beside the channel");
+
+    for (_ in 0...4) editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkOn(GRADE, false, " after Undo");
+    checkOn(LIMIT, false, " after Undo");
   }
 
   /** Level ground would stop the channel, which is said and changes nothing. Without runoff the site can be graded. */
@@ -232,7 +263,7 @@ class BimTerrainJourney {
     checkAccepted("the wall's base");
     checkReading("Base width", "950 mm");
     eachSize("wall base", at -> {
-      for (name in ["Base thickness (mm)", "Toe (low side) (mm)", "Heel (high side) (mm)", "Base excavation"])
+      for (name in ["Base thickness (mm)", "Toe, low side (mm)", "Heel, high side (mm)", "Base excavation"])
         checkReached(name, AccessibilityRole.TextField, at);
     });
     checkStages("wall stages");

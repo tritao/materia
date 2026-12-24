@@ -56,6 +56,11 @@ class ArchitectureInspector {
       state.create(archkit.Authoring.skylightOption(state.plan, id, name, scalar));
     else if (block != null && block.kind == "roof" && name == "form") {
       if (value is Enum(form)) state.create(archkit.RoofEdit.setForm(state.plan, id, form));
+    } else if (block != null && block.kind == "door" && (name == "hinge" || name == "swing")) {
+      // A door with the default side has no field to edit. Turning it over adds one.
+      final door = state.plan.door(id);
+      if (door != null) if (value is Enum(side)) if (side != (name == "hinge" ? door.hinge : door.swing))
+        state.create(archkit.Authoring.flipDoor(state.plan, id, name == "hinge"));
     } else if (archkit.Authoring.isRoofTrim(name))
       state.create(archkit.Authoring.roofTrim(state.plan, id, name, scalar));
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
@@ -78,7 +83,20 @@ class ArchitectureInspector {
 
   /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
   static final NAMED = [
-    "level", "room", "space", "polygonRoom", "wall", "door", "window", "deck", "column", "beam", "stair", "roof"
+    "level",
+    "room",
+    "space",
+    "polygonRoom",
+    "wall",
+    "partition",
+    "baseRun",
+    "door",
+    "window",
+    "deck",
+    "column",
+    "beam",
+    "stair",
+    "roof"
   ];
 
   static function rename(plan:Plan, id:String, name:String):Result<Plan, String> {
@@ -101,10 +119,17 @@ class ArchitectureInspector {
       final panel = level.slabs.find(p -> p.id == id);
       if (panel != null) id = panel.space.id;
     }
+    return renameField(state, id, label, "Identity");
+  }
+
+  /** The first label of the authored block `id` as a field, or null when that label is not a name. */
+  static function renameField(state:ArchitectureSession, id:String, label:String,
+      ?category:String):Null<PropertyDescriptor> {
+    final plan = state.plan;
     final block = plan.binding.document.byId(id);
     if (block == null || block.labels.length == 0 || !NAMED.contains(block.kind)) return null;
     final name = block.labels[0];
-    final options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false,
+    final options = new PropertyDescriptorOptions {category = category ?? name, recordHistory = false,
       readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the object again");
         return switch value {
@@ -196,10 +221,11 @@ class ArchitectureInspector {
           final settings = plan.binding.value.terrain[0];
           if (name.startsWith("channel") && !settings.cutChannels) continue;
           if ((name == "drainOutlets" || name == "drainChannels") && !settings.showRunoff) continue;
-          if ((name == "gradeLevel" || name == "boundedGrade") && !settings.gradeSite) continue;
+          // The platform can be set up first: grading the whole site may cross a channel that a platform avoids.
+          if (name == "gradeLevel" && !settings.gradeSite && !settings.boundedGrade) continue;
           if (name == "earthworkStage" && plan.building.earthworks?.stages == null) continue;
           if ((name == "clearance" || name == "pitBatter") && !settings.excavate) continue;
-          if (platform && (!settings.gradeSite || !settings.boundedGrade)) continue;
+          if (platform && !settings.boundedGrade) continue;
           if (settings.platformRings != ""
             && ["platformX", "platformY", "platformWidth", "platformDepth"].contains(name)) continue;
           final padSpec = block.kind == "platform" ? state.activePlatform() : null;
@@ -249,6 +275,7 @@ class ArchitectureInspector {
           default: continue;
         }
         final windowHinge = block.kind == "window" && name == "hinge";
+        final doorSide = block.kind == "door" && (name == "hinge" || name == "swing");
         if (name == "openPercent" || windowHinge || name == "openingMode") {
           final mode = switch resolved(block.kind + ".id_" + id + ".operation") {
             case Text(s): s;
@@ -276,7 +303,8 @@ class ArchitectureInspector {
           else if (block.kind == "dormer" && name == "junction")["auto", "intersect", "box"]
           else if (block.kind == "dormer" && name == "form")["gable", "shed", "flat"]
           else if (shared) OpeningFields.choices(block.kind, name)
-          else if (windowHinge)["start", "end"]
+          else if (windowHinge || (doorSide && name == "hinge"))["start", "end"]
+          else if (doorSide)["in", "out"]
           else switch name {
             case "form" if (block.kind == "roof"): ["flat", "mono", "gable", "hip"];
             case "ridge" if (block.kind == "roof"): ["x", "y"];
@@ -506,8 +534,8 @@ class ArchitectureInspector {
           case "wallThickness": "Stem thickness";
           case "wallBase": "Wall base";
           case "wallBaseThickness": "Base thickness";
-          case "wallToe": "Toe (low side)";
-          case "wallHeel": "Heel (high side)";
+          case "wallToe": "Toe, low side";
+          case "wallHeel": "Heel, high side";
           case "gradeLevel": plan.binding.value.terrain[0].boundedGrade ? "Southwest Z" : "Local grade Z";
           case "originE": "Origin east";
           case "originN": "Origin north";
@@ -819,7 +847,7 @@ class ArchitectureInspector {
               default: Rejected("Choose a drainage warning");
             };
           };
-          result.push(new PropertyDescriptor("site.drainageIssue", "Locate", PropertyType.Enum,
+          result.push(new PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
             () -> PropertyValue.Enum("" + state.drainageIssue), (_, _) -> {}, options));
         }
         reading("site.outlets", "Outlets", '${flow.outlets.length}', "Site drainage");
@@ -1206,7 +1234,12 @@ class ArchitectureInspector {
           inspect(l.id);
           inspect(w.assembly.id);
           final run = w.cabinetRun;
-          if (run != null) inspect(run.id);
+          if (run != null) {
+            // Its cabinets select the wall they stand on, so the run is named among its own properties.
+            final runName = renameField(state, run.id, "Cabinet run name");
+            if (runName != null) result.push(runName);
+            inspect(run.id);
+          }
           for (stud in w.backingStuds) inspect(stud.id);
           for (change in w.studOverrides) inspect(change.id);
           final machining = w.machining;
@@ -1238,13 +1271,14 @@ class ArchitectureInspector {
     final faces = plan.enclosures(state.floorIndex);
     for (i in 0...faces.length) {
       final face = faces[i];
+      final measure = plan.enclosureMeasure(level, face);
       final options = new PropertyDescriptorOptions {
         category = "Detected enclosures",
+        description = area(face.areaM2) + " axis",
         readOnly = true,
         recordHistory = false
       };
-      final measure = plan.enclosureMeasure(level, face);
-      final text = area(measure.areaM2) + " usable · " + area(face.areaM2) + " axis";
+      final text = area(measure.areaM2) + " usable";
       result.push(new PropertyDescriptor("enclosure." + state.floorIndex + "." + i, "Enclosure " + (i + 1),
         PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, options));
     }

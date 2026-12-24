@@ -22,7 +22,18 @@ class DrawingFrame {
 
 /** Camera state is independent of drawing units, the document and its undo history. */
 class DrawingCamera implements Observable {
-  var target:Null<{x:Float, y:Float}>;
+  /** How much closer than the whole drawing a located element is shown. */
+  static inline final CLOSE_UP = 2.0;
+  /** The surroundings a located region keeps in view, as a share of its size on each side. */
+  static inline final SURROUNDINGS = 0.25;
+
+  /** The centre of the view, and the size of what must stay in it. */
+  var target:Null<{
+    x:Float,
+    y:Float,
+    width:Float,
+    height:Float
+  }>;
   var zoom:Float = 1;
   var dx:Float = 0;
   var dy:Float = 0;
@@ -31,10 +42,18 @@ class DrawingCamera implements Observable {
 
   public function new() {}
 
-  public function locate(x:Float, y:Float):Void {
+  /** Centres on a point, up close. */
+  public function locate(x:Float, y:Float):Void locateRegion(x, y, x, y);
+
+  /** Centres on a region, as close as keeps all of it and some of its surroundings in view. */
+  public function locateRegion(left:Float, bottom:Float, right:Float, top:Float):Void {
     fit();
-    target = {x: x, y: y};
-    zoom = 2;
+    target = {
+      x: (left + right) / 2,
+      y: (bottom + top) / 2,
+      width: right - left,
+      height: top - bottom
+    };
   }
 
   public function fit():Void {
@@ -49,8 +68,16 @@ class DrawingCamera implements Observable {
 
   public function frame(left:Float, bottom:Float, right:Float, top:Float, width:Float, height:Float,
       margin:Float):DrawingFrame {
-    final scale = zoom * fitScale(right - left, top - bottom, width, height, margin);
-    final x = target?.x ?? (left + right) / 2, y = target?.y ?? (bottom + top) / 2;
+    final whole = fitScale(right - left, top - bottom, width, height, margin);
+    final region = target;
+    var scale = zoom * whole;
+    if (region != null) {
+      final share = 1 + 2 * SURROUNDINGS;
+      final near = fitScale(region.width * share, region.height * share, width, height, margin);
+      // Never farther out than the whole drawing, which already shows every wall of a building of one room.
+      scale *= Math.max(1, Math.min(CLOSE_UP, near / whole));
+    }
+    final x = region?.x ?? (left + right) / 2, y = region?.y ?? (bottom + top) / 2;
     return new DrawingFrame(scale, width / 2 + dx - x * scale, height / 2 + dy + y * scale);
   }
 

@@ -62,24 +62,35 @@ class BimOpeningsJourney {
     suite.stepAtEverySize("room with a window");
   }
 
-  /** The placed door shows its properties, and turns either way from the plan's toolbar. */
+  /** The placed door shows its properties, and turns either way from their lists and from the plan's toolbar. */
   static function turnDoor(suite:UsabilitySuite, editor:UiDriver):Void {
     editor.click(UsabilitySuite.startingWith(editor, "Select and edit elements"), AccessibilityRole.Button);
     clickWall(editor, "south", NEAR_CORNER);
     checkRevealed(editor, "Height (mm)", "2100", " for the placed door");
-    checkRevealed(editor, "Hinge (default)", "start", " for the placed door");
-    checkRevealed(editor, "Swing (default)", "in", " for the placed door");
+    checkChosen(editor, "Hinge (default)", "start", " for the placed door");
+    checkChosen(editor, "Swing (default)", "in", " for the placed door");
     checkRevealed(editor, DOOR_WIDTH, "900", " for the placed door");
     suite.stepAtEverySize("selected door");
 
+    // The first choice of each writes a side the door did not have.
+    pick(editor, "Hinge (default)", "end");
+    checkChosen(editor, "Hinge", "end", " once chosen");
+    pick(editor, "Swing (default)", "out");
+    checkChosen(editor, "Swing", "out", " once chosen");
+    pick(editor, "Hinge", "start");
+    checkChosen(editor, "Hinge", "start", " once chosen back");
+    pick(editor, "Swing", "in");
+    checkChosen(editor, "Swing", "in", " once chosen back");
+    suite.stepAtEverySize("door turned from its properties");
+
     editor.click("Flip hinge", AccessibilityRole.Button);
-    checkRevealed(editor, "Hinge", "end", " after Flip hinge");
+    checkChosen(editor, "Hinge", "end", " after Flip hinge");
     editor.click("Flip swing", AccessibilityRole.Button);
-    checkRevealed(editor, "Swing", "out", " after Flip swing");
+    checkChosen(editor, "Swing", "out", " after Flip swing");
     checkNoWarnings(editor, "the turned door is in nobody's way");
     suite.stepAtEverySize("turned door");
     editor.click("Flip swing", AccessibilityRole.Button);
-    checkRevealed(editor, "Swing", "in", " after flipping it back");
+    checkChosen(editor, "Swing", "in", " after flipping it back");
   }
 
   /** Two doors at one corner swing into each other. Each says so, and turning one from the list settles both. */
@@ -98,7 +109,7 @@ class BimOpeningsJourney {
     UsabilitySuite.check(!editor.visible("BUILDING CHECKS"), "Flip swing closes the list");
     checkNoWarnings(editor, "turning one door settles both");
     UsabilitySuite.check(editor.visible("Flip hinge", AccessibilityRole.Button), "the turned door is selected");
-    checkRevealed(editor, "Swing", "out", " after the quick fix");
+    checkChosen(editor, "Swing", "out", " after the quick fix");
     suite.stepAtEverySize("settled swings");
   }
 
@@ -159,6 +170,18 @@ class BimOpeningsJourney {
   static function checkRevealed(editor:UiDriver, label:String, expected:String, at:String):Void {
     _ = editor.reveal(label, AccessibilityRole.TextField);
     UsabilitySuite.checkField(editor, label, expected, at);
+  }
+
+  /** Chooses from a list by its option alone: the same words may be on screen elsewhere. */
+  static function pick(editor:UiDriver, list:String, option:String):Void {
+    editor.clickNode(editor.reveal(list, AccessibilityRole.ComboBox));
+    editor.clickNode(editor.reveal(option, AccessibilityRole.ListItem));
+  }
+
+  static function checkChosen(editor:UiDriver, list:String, expected:String, at:String):Void {
+    _ = editor.reveal(list, AccessibilityRole.ComboBox);
+    var shown = UsabilitySuite.comboValue(editor, list);
+    UsabilitySuite.check(shown == expected, '"$list" is "$expected"$at, got "$shown"');
   }
 
   /** Without a warning the toolbar has no button for them. */

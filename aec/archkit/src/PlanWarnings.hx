@@ -98,6 +98,15 @@ class PlanWarnings {
     }
   }
 
+  /** An opening as the plan names it, such as "Door D02". Only a label that others share needs the source ID. */
+  static function openingName(plan:Plan, level:Storey, cut:Opening):String {
+    final tag = plan.openingTag(cut.id);
+    if (tag != "") return cut.label + " " + tag;
+    final shared = level.openingHosts().exists(host -> host.openings.exists(o -> o.id != cut.id
+      && o.label == cut.label));
+    return shared ? cut.label + " #" + cut.id : cut.label;
+  }
+
   function collect(plan:Plan, level:Storey, active:String, connect:(String, String) -> Void):Void {
     final messages = level.id == active ? this.messages : new Map<String, String>();
     function report(id:String, reason:String):Void {
@@ -143,8 +152,8 @@ class PlanWarnings {
         connect(PlanDrawing.room(level, x - dx, y - dy)?.id ?? "", PlanDrawing.room(level, x + dx, y + dy)?.id ?? "");
       }
       for (other in swings) if (leaves.exists(s -> s.conflicts(other))) {
-        report(cut.id, "Swing conflicts with " + other.cut.label + " #" + other.cut.id);
-        report(other.cut.id, "Swing conflicts with " + cut.label + " #" + cut.id);
+        report(cut.id, "Swing conflicts with " + openingName(plan, level, other.cut));
+        report(other.cut.id, "Swing conflicts with " + openingName(plan, level, cut));
       }
       // An uneven threshold is advisory and does not disconnect the rooms.
       if (cut.floorStep > 0) report(cut.id, "Floor step of " + cut.floorStep + " mm");

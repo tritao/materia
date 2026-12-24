@@ -2109,11 +2109,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     visualRevision = nextVisualRevision;
   }
 
-  // Reconcile document records into the runtime scene while preserving stable nodes.
+  /**
+   * Replaces a building's records and meshes, preserving stable nodes. A selected element that is gone leaves nothing
+   * selected: the plan follows the selection, so any other element could bring another level to it.
+   */
   public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
     final previous = generatedGeometry.copy();
     generatedGeometry.clear();
-    try refreshGenerated(data, geometry) catch (error:Exception) {
+    try refreshGenerated(data, geometry, null, false) catch (error:Exception) {
       generatedGeometry.clear();
       for (key => mesh in previous) generatedGeometry.set(key, mesh);
       throw error;
@@ -2134,16 +2137,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function refreshGenerated(data:Array<SceneObjectData>,
       geometry:Map<String, GeometryData>,
-      ?textures:Map<String, PrintedPatternTextures.PatternTexture>):Void {
+      ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
+      selectFirst:Bool = true):Void {
     for (key in geometry.keys()) generatedGeometry.set(key, geometry.get(key));
     if (textures != null) for (key in textures.keys()) {
       generatedTextures.set(key, textures.get(key));
       sceneTextures.remove(key);
     }
-    reconcileRecords(data);
+    reconcileRecords(data, selectFirst);
   }
 
-  public function reconcileRecords(data:Array<SceneObjectData>):Void {
+  /** Replaces the records. If the selected one is gone, `selectFirst` selects the first record, otherwise the scene. */
+  public function reconcileRecords(data:Array<SceneObjectData>, selectFirst:Bool = true):Void {
     var nextSelection = selectedId;
     if (nextSelection != "scene") {
       var exists = false;
@@ -2151,7 +2156,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         exists = true;
         break;
       }
-      if (!exists) nextSelection = data.length == 0 ? "scene" : data[0].id;
+      if (!exists) nextSelection = selectFirst && data.length > 0 ? data[0].id : "scene";
     }
     replaceObjects(data, nextSelection);
   }

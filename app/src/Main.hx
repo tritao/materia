@@ -75,6 +75,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.layout.Align;
 import haxeon.ui.widgets.layout.AppShell;
 import robotkit.core.RobotStatus;
@@ -2001,9 +2002,49 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
   }
 
+  /** The scope of the Escape that leaves a plan tool, apart from the global one so that both can have the key. */
+  static inline var PLAN_SCOPE = "plan";
+  var planScopeActive:Bool = false;
+
+  /** The plan's command scope is active exactly while a building is open. */
+  function syncPlanScope():Void {
+    final open = session.architecture != null;
+    if (open == planScopeActive) return;
+    planScopeActive = open;
+    if (open) commands.pushScope(PLAN_SCOPE);
+    else _ = commands.popScope(PLAN_SCOPE);
+  }
+
+  /** Whether a menu, dialog or the palette is open over the workspace. Escape is theirs then. */
+  function overlayOpen():Bool return documents.blocked() || paletteVisible || settingsPanel != null || renameId != null
+    || toolbarMenuVisible || contextMenuVisible || hierarchyAddVisible || hierarchyMenuVisible
+    || visibilityPopupVisible || viewportOptionsVisible || viewAngleMenuVisible;
+
+  /**
+   * Whether Escape has a plan popover to close or a drawing tool to leave when the plan does not have the focus, as after
+   * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
+   */
+  @:access(app.ArchKitPanel) function canLeavePlanTool():Bool {
+    final building = session.architecture;
+    if (building == null || overlayOpen() || perspectiveViewport?.dragging() == true) return false;
+    if (ui.focus.focusedNode()?.semantics?.role == AccessibilityRole.TextField) return false;
+    return building.displayMenuOpen || building.checksOpen
+      || building.tool != "Select" && !ArchKitPanel.isDocumentView(building.tool);
+  }
+
+  /** What Escape does in the plan: closes its open popover, or else leaves the tool. */
+  @:access(app.ArchKitPanel) function leavePlanTool():Void {
+    final building = session.architecture;
+    if (building == null) return;
+    if (building.displayMenuOpen || building.checksOpen) building.closePopovers();
+    else ArchKitPanel.leaveTool(building);
+    invalidateView();
+  }
+
   /** Convenience entry point for a NativeKit host's layout phase. */
   public function submit(frame:LayoutFrame):RenderNode {
     syncSketchScope();
+    syncPlanScope();
     if (perspectiveViewport != null) perspectiveViewport.advanceCamera();
     updatePresentation(frame.deltaSeconds);
     var selectionKey = scene.treeSelectionKey();
@@ -2701,7 +2742,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       toolbarRowStyle(CONTEXT_BAR_HEIGHT, simulation.isActive() ? appearance.toolbarSimulating : appearance.toolbar));
   }
 
-  /** Segmented mode buttons; the active mode reads as selected through its command's checked state. */
+  /**
+   * Segmented mode buttons; the active mode reads as selected through its command's checked state. A building cannot be
+   * simulated, so it has only Design, which also leads back from Simulate.
+   */
   function modeSwitcher(compact:Bool):View {
     var style = new LayoutStyle {
       direction = LayoutDirection.LeftToRight,
@@ -2709,7 +2753,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       childGap = 2.0
     };
     var buttons:Array<Keyed> = [];
-    for (candidate in EditorMode.all()) buttons.push(new Keyed(candidate.id,
+    final building = session.architecture != null;
+    for (candidate in EditorMode.all()) if (!building || candidate == EditorMode.Design)
+      buttons.push(new Keyed(candidate.id,
       toolbarTool("editor.mode." + candidate.id,
       candidate.label,
       candidate.icon,
@@ -2717,7 +2763,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return new Row(buttons, style);
   }
 
-  /** Play/Pause, Step, Reset, and return-to-design controls for the shared simulation. */
+  /**
+   * Play/Pause, Step, Reset, and return-to-design controls for the shared simulation. A building has none, but still
+   * shows a simulation that is being built or stopped.
+   */
   function transportGroup(context:haxeon.ui.core.BuildContext, compact:Bool):View {
     var style = new LayoutStyle {
       direction = LayoutDirection.LeftToRight,
@@ -2747,6 +2796,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ],
         style);
     }
+    if (session.architecture != null) return new Row([], style);
     var running = simulation.isRunning() || geometryPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     var items:Array<Keyed> = [new Keyed("play-pause",
@@ -3879,6 +3929,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Shortcut(UiKey.Comma, UiModifier.Control),
       () -> !documents.blocked()));
     SceneViewCommands.install(this);
+    commands.register(new Command("plan.leave-tool", "Leave the plan tool", leavePlanTool,
+      new Shortcut(UiKey.Escape), canLeavePlanTool), PLAN_SCOPE);
     commands.register(new Command("editor.new-tab", "New document tab", openNewTab,
       new Shortcut(UiKey.T, UiModifier.Control), () -> !documents.blocked()));
     commands.register(new Command("editor.close-tab", "Close document tab", () -> closeTab(activeTabIndex),

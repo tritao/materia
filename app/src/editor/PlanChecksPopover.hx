@@ -22,8 +22,9 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
 /**
- * The warnings of every level, each with a way to the element. A room without a way out also leads to the Door tool, and
- * a door whose leaf is in the way can be made to open to the other side.
+ * The warnings of the whole building, each with a way to what it is about: every level's rooms and openings, the site's
+ * drainage and the steel frame. A room without a way out also leads to the Door tool, and a door whose leaf is in the way
+ * can be made to open to the other side.
  */
 class PlanChecksPopover {
   /** The card is narrower in a pane that is, so its buttons are never cut off. */
@@ -59,9 +60,7 @@ class PlanChecksPopover {
         level = warning.levelId;
         rows.push(new Keyed("level-" + level, new Text(warning.levelLabel, grow, tokens.textSecondary, small)));
       }
-      // Two elements may have the same name on the same level, or on levels of the same name.
-      var name = warning.elementLabel + " on " + warning.levelLabel;
-      if (named.exists(name)) name += " #" + warning.elementId;
+      final name = uniqueName(warning, named);
       named.set(name, true);
       rows.push(new Keyed("warning-" + level + "-" + warning.elementId, row(state, warning, name, wrapped, tokens)));
     }
@@ -76,6 +75,17 @@ class PlanChecksPopover {
     ], tokens, LayoutAxis.grow(0.0, WIDTH, 1.0, 0.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0, 1.0);
     return ViewportOverlayCard.cornerLayer("plan-checks-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
+  }
+
+  /** Two elements may have the same name on the same level, or on levels of the same name. */
+  static function uniqueName(warning:BuildingWarning, named:Map<String, Bool>):String {
+    final name = warning.elementLabel + " on " + warning.levelLabel;
+    if (!named.exists(name)) return name;
+    if (warning.target == PlanElement) return name + " #" + warning.elementId;
+    // The site and the frame may have the same problem in several places, which have no name of their own.
+    var number = 2;
+    while (named.exists(name + " (" + number + ")")) number++;
+    return name + " (" + number + ")";
   }
 
   static function row(state:ArchitectureSession, warning:BuildingWarning, name:String, wrapped:Null<TextStyleOverride>,

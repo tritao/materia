@@ -230,6 +230,12 @@ class BimRenovationJourney {
       "the plan shows the new level");
     UsabilitySuite.check(!editor.visible(POLYGON_NEEDS), "the empty level is what Polygon needs");
     checkTool("Polygon", "the new level keeps the tool");
+    // The button is gone, and the keyboard focus with it.
+    UsabilitySuite.check(editor.find("Add empty level", AccessibilityRole.Button) == null,
+      "the empty level needs no button to add one");
+    editor.pressKey(UiKey.Escape);
+    checkTool("Select", "Escape leaves Polygon after its button disappears");
+    chooseTool("Model", POLYGON);
     suite.stepAtEverySize("polygon tool");
 
     // The ribbon's button still has the keyboard here, before the first click in the plan.
@@ -279,8 +285,8 @@ class BimRenovationJourney {
   }
 
   /**
-   * A room is there, so Partition says which rooms it splits instead of asking for one. Undo then empties the level. It
-   * also deselects the room, which can bring another level to the plan, so the level is chosen again for the walls.
+   * A room is there, so Partition says which rooms it splits instead of asking for one. Undo then empties the level,
+   * which stays on the plan.
    */
   function undoPolygon():Void {
     chooseTool("Model", PARTITION);
@@ -288,9 +294,9 @@ class BimRenovationJourney {
     UsabilitySuite.check(editor.visible(PARTITION_LIMIT, AccessibilityRole.Text),
       "Partition says which rooms it splits");
     suite.stepAtEverySize("partition beside a polygon room");
-    final shown = UsabilitySuite.comboValue(editor, "Active level");
     editor.pressKey(UiKey.Z, UiModifier.Control);
-    pick("Active level", shown);
+    UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Level 2"),
+      "undoing a room on Level 2 stays on Level 2");
     UsabilitySuite.check(level().polygons.length == 0, "Undo removes the polygon room");
     checkRooms(0, "the level is empty again");
     checkWalls(0, "no wall is left on the level");
