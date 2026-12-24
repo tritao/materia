@@ -1,6 +1,6 @@
 Building "Garden studio" #1 {
-  exterior = "e0"
-  partition = "e3"
+  exterior = #e0
+  partition = #e3
   assembly "Envelope" #e0 {
     layer "Blockwork" #e01 { thickness = 240mm }
   }
@@ -32,8 +32,8 @@ Building "Garden studio" #1 {
       use = "work"
       width = 5m
       depth = 4m
-      floorFinish = "e1"
-      skirtingAssembly = "e4"
+      floorFinish = #e1
+      skirtingAssembly = #e4
       skirtingHeight = 120mm
     }
     space "Kitchen" #a2 {
@@ -41,18 +41,18 @@ Building "Garden studio" #1 {
       x = 5m
       width = 3m
       depth = 4m
-      floorFinish = "e2"
-      skirtingAssembly = "e4"
+      floorFinish = #e2
+      skirtingAssembly = #e4
     }
   }
   wall "Entry" #b1 {
-    owner = "a1"
+    owner = #a1
     face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
   }
   wall "Kitchen" #c1 {
-    owner = "a1"
-    neighbor = "a2"
+    owner = #a1
+    neighbor = #a2
     face = "east"
     door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }
   }

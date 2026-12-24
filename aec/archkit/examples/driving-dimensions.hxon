@@ -1,6 +1,6 @@
 Building "Driving dimensions" #1 {
-  exterior = "e0"
-  partition = "e1"
+  exterior = #e0
+  partition = #e1
   assembly "Envelope" #e0 {
     layer "Exterior" #e01 { thickness = 300mm }
   }
@@ -12,18 +12,18 @@ Building "Driving dimensions" #1 {
     height = 3m
     slab = 200mm
     openingAlign "start" #b1 {
-      target = "a8"
-      driver = "a7"
+      target = #a8
+      driver = #a7
       driverSide = "end"
       offset = 1600mm
     }
-    wallDistance "low" #b2 { target = "a4" driver = "a6" offset = 1700mm }
+    wallDistance "low" #b2 { target = #a4 driver = #a6 offset = 1700mm }
     partition "Wall a1" #a1 {
       startX = 0mm
       startY = 0mm
       endX = 6000mm
       endY = 0mm
-      assembly = "e0"
+      assembly = #e0
       door "Door" #a7 { along = 1100mm width = 900mm height = 2100mm }
       window "Window" #a8 {
         along = 3600mm
@@ -37,7 +37,7 @@ Building "Driving dimensions" #1 {
       startY = 0mm
       endX = 6000mm
       endY = 3000mm
-      assembly = "e0"
+      assembly = #e0
       window "Window" #a9 {
         along = 900mm
         width = 1200mm
@@ -50,28 +50,28 @@ Building "Driving dimensions" #1 {
       startY = 3000mm
       endX = 2000mm
       endY = 3000mm
-      assembly = "e0"
+      assembly = #e0
     }
     partition "Wall a4" #a4 {
       startX = 2000mm
       startY = 3000mm
       endX = 2000mm
       endY = 5000mm
-      assembly = "e0"
+      assembly = #e0
     }
     partition "Wall a5" #a5 {
       startX = 2000mm
       startY = 5000mm
       endX = 0mm
       endY = 5000mm
-      assembly = "e0"
+      assembly = #e0
     }
     partition "Wall a6" #a6 {
       startX = 0mm
       startY = 5000mm
       endX = 0mm
       endY = 0mm
-      assembly = "e0"
+      assembly = #e0
     }
   }
 }

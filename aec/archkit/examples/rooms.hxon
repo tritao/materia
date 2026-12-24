@@ -1,6 +1,6 @@
 Building "Courtyard studios" #1 {
-  exterior = "e0"
-  partition = "e1"
+  exterior = #e0
+  partition = #e1
   assembly "Envelope" #e0 {
     layer "Masonry" #e2 { thickness = 240mm }
   }
@@ -68,25 +68,25 @@ Building "Courtyard studios" #1 {
   sheet "Room schedule" #d1 {
     number = "A103"
     viewport "Ground" #d2 {
-      view = "10"
+      view = #10
       scale = 80
       x = 16mm
       y = 20mm
     }
     viewport "Upper" #d3 {
-      view = "20"
+      view = #20
       scale = 80
       x = 16mm
       y = 146mm
     }
     viewport "Rooms" #d4 {
-      view = "c1"
+      view = #c1
       scale = 1
       x = 165mm
       y = 20mm
     }
     viewport "Uses" #d5 {
-      view = "c2"
+      view = #c2
       scale = 1
       x = 165mm
       y = 146mm

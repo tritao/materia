@@ -8,7 +8,9 @@ import archkit.BuildingInput.DoorInput;
 import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.SpaceInput;
 import std.document.Block;
+import std.document.Document;
 import std.expression.Context;
+import std.json.Json;
 import std.schema.Binding;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
@@ -151,7 +153,7 @@ class Plan {
     for (wall in binding.value.wall) {
       final blockId = wall.header.id;
       if (wall.span != "" && blockId != null)
-        overrides.set(WallIdentity.generated(wall.owner, wall.face, wall.neighbor, wall.span), blockId);
+        overrides.set(WallIdentity.generated(wall.owner, wall.face, wall.neighbor ?? "", wall.span), blockId);
       for (d in wall.door) {
         final key = d.header.id;
         if (key != null) doors.set(key, d);
@@ -167,6 +169,18 @@ class Plan {
   static final contract = OpeningTypes.contract(Embed.text("../schemas/building.schema.hxon"));
 
   public static function schema():Result<Schema, String> return contract;
+
+  /** Whether a field of a block names another block. Such a field has no empty value, so clearing it writes `null`. */
+  internal static function refers(kind:String, name:String):Bool
+    return Schema.referenceKind((OpeningTypes.schema()).fieldRule(kind, name)?.type ?? "") != null;
+
+  /** Write a text field. An empty text clears a reference, also one that a scope or the base of a variant supplies. */
+  internal static function setText(doc:Document, block:Block, name:String, value:String):Result<Document, String> {
+    if (value != "" || !refers(block.kind, name))
+      return doc.setField(block, name, Json.print(Text(value))).mapErr(problem -> problem.message);
+    if (block.field(name) == null && block.inherited(name) == null) return Ok(doc);
+    return doc.setField(block, name, "null").mapErr(problem -> problem.message);
+  }
 
   public static function load(source:String):Result<Plan, String> return resolve(try bindSource(source));
 
@@ -233,7 +247,6 @@ class Plan {
     final elevation = try mm(input.elevation, '#$id.elevation');
     final height = try mm(input.height, '#$id.height', true);
     if (elevation > 2147483647 - height) return Err('Level #$id exceeds the coordinate range');
-    if (input.joistAxis != "y" && input.joistAxis != "x") return Err('Invalid joist axis at #$id');
     if ((input.floorVoid.length > 0 || input.floorSupport.length > 0 || input.joistAxis == "x")
       && (input.floorProfile == "" || input.latticePattern != ""))
       return Err('Floor openings, support lines and span controls require solid-web joists at #$id');
@@ -314,7 +327,7 @@ class Plan {
       ?solver:OpeningConstraints):Result<Building, String> {
     _ = try OpeningTypes.validate(binding);
     final id = try identity(binding.value.header);
-    for (r in binding.value.roof) if (r.assembly != "") {
+    for (r in binding.value.roof) if (r.assembly != null) {
       final key = try identity(r.header);
       if (binding.document.byId(key)?.field("thickness") != null)
         return Err('Roof #$key takes its thickness from assembly #${r.assembly}. Remove the thickness field.');
@@ -323,10 +336,9 @@ class Plan {
     final links = try MaterialLibrary.resolve(binding.value);
     final assemblies = try Construction.resolveAssemblies(binding.value, links, reuse);
     for (input in binding.value.level) {
-      final assembly = assemblies.get(input.slabAssembly);
-      if (input.slabAssembly != "") {
+      final assembly = assemblies.get(input.slabAssembly ?? "");
+      if (assembly != null) {
         final key = try identity(input.header);
-        if (assembly == null) return Err('Unknown slab assembly #${input.slabAssembly}');
         if (binding.document.byId(key)?.field("slab") != null)
           return Err('Level #$key cannot specify both slab and slabAssembly');
       }

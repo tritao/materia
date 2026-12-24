@@ -49,6 +49,7 @@ class OpeningDraft {
   static function display(value:Value):String return switch value {
     case Number(n, _): '${n}';
     case Text(s): s;
+    case Nil: "";
     default: throw new Exception("Unsupported opening property");
   };
 
@@ -58,7 +59,7 @@ class OpeningDraft {
   public function formula(key:String):Bool {
     final field = seed.binding.document.byId(id)?.field(key);
     return field != null && switch field.expression {
-      case Decimal(_, _), Negative(Decimal(_, _)), Text(_): false;
+      case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil: false;
       default: true;
     };
   }

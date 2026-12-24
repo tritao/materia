@@ -16,7 +16,7 @@ internal class DeckLayout {
       assemblies:Map<String, Assembly>):Result<Bool, String> {
     for (host in input.wall) if (host.deck.length > 0 && level.spaces.exists(s -> s.id == host.owner)) {
       final key = host.span == "" ? try Plan.identity(host.header)
-        : WallIdentity.generated(host.owner, host.face, host.neighbor, host.span);
+        : WallIdentity.generated(host.owner, host.face, host.neighbor ?? "", host.span);
       final wall = level.walls.find(w -> w.id == key);
       if (wall == null || wall.independent() || wall.neighbor != "") return Err("Decks require an exterior room wall");
       final room = spec.space.find(s -> s.header.id == wall.owner);
@@ -30,8 +30,6 @@ internal class DeckLayout {
   static function create(level:Storey, w:Wall, d:DeckInput, finished:Float,
       assemblies:Map<String, Assembly>):Result<ExteriorDeck, String> {
     final id = try Plan.identity(d.header), label = d.header.labels[0];
-    if (!["balcony", "terrace"].contains(d.kind)) return Err('Unknown deck kind on #$id');
-    if (!["auto", "solid", "glass", "metal", "open"].contains(d.guard)) return Err('Unknown guard on #$id');
     final framed = d.guard == "glass" || d.guard == "metal";
     final guarded = framed || d.guard == "solid" || (d.guard == "auto" && d.kind == "balcony");
     final along = try Plan.mm(d.along, id), width = try Plan.mm(d.width, id, true);
@@ -41,8 +39,8 @@ internal class DeckLayout {
     if (along < 0 || along > w.length - width || drop < 0)
       return Err('Deck #$id must fit along its wall and have a nonnegative drop');
     if (guarded && (2.0 * t >= width || t >= depth)) return Err('Guard leaves no usable deck on #$id');
-    final surface = assemblies.get(d.surface);
-    if (d.surface != "" && (surface == null || surface.wallContribution != ""))
+    final surface = assemblies.get(d.surface ?? "");
+    if (surface != null && surface.wallContribution != "")
       return Err('Choose a layered surface for deck #$id');
     final top = finished - drop, base = top - (surface?.thickness ?? 0.0);
     final v = w.vertical, positive = w.face == "east" || w.face == "north";

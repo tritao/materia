@@ -124,10 +124,11 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
 }
 
 @:test function anchorsAreChecked():Void {
-  rejects('servicePoint "P" #p { wall = "b9" height = 1m }', "Unknown wall #b9");
+  rejects('servicePoint "P" #p { wall = "b9" height = 1m }',
+    "Wrong reference in servicePoint.id_p.wall: no block has the ID #b9");
   rejects('servicePoint "P" #p { wall = #b9 height = 1m }', "#b9");
-  rejects('servicePoint "P" #p { space = "a9" height = 1m }', "Unknown space #a9");
-  rejects('servicePoint "P" #p { from = "p9" }', "Unknown service point #p9 for service point #p");
+  rejects('servicePoint "P" #p { space = "a9" height = 1m }', "no block has the ID #a9");
+  rejects('servicePoint "P" #p { from = "p9" }', "no block has the ID #p9");
   rejects('servicePoint "P" #p { from = #q } servicePoint "Q" #q { from = #p }', "follows itself");
   rejects('servicePoint "P" #p { wall = #b1 along = 3500mm height = 1m }', "beyond the end");
   rejects('servicePoint "P" #p { wall = #b2 space = #a1 along = 1m height = 1m }', "no face to space #a1");
@@ -139,7 +140,10 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
   rejects('servicePoint "P" #p { level = "10" z = 1m along = 1m }', "along on service point #p needs a wall");
   rejects('servicePoint "P" #p { from = #q drop = 1m } $grid', "drop");
   rejects('servicePoint "P" #p { x = 1m z = 1m }', "Unknown level");
-  rejects('servicePoint "P" #p { level = "11" space = #a0 height = 1m }', "not #11");
+  rejects('servicePoint "P" #p { level = "11" space = #a0 height = 1m }',
+    "Wrong reference in servicePoint.id_p.level: no block has the ID #11");
+  rejects('level "Up" #11 { elevation = 9m height = 3m } servicePoint "P" #p { level = #11 space = #a0 height = 1m }',
+    "Service point #p is on level #10, not #11");
 }
 
 /** A room with one slanted corner beside another one. The box around #a1 starts at (1 m, 2 m). */
@@ -220,7 +224,7 @@ function polygons(points:String, extra:String = ""):Result<Plan, String>
   // In the box, but beyond the slanted wall.
   refuses("space = #a1 x = 100mm y = 100mm height = 1m", "Service point #p is outside space #a1");
   refuses("space = #a1 x = 5m y = 1m height = 1m", "Service point #p is outside space #a1");
-  refuses('space = "a9" height = 1m', "Unknown space #a9 for service point #p");
+  refuses('space = "a9" height = 1m', "no block has the ID #a9");
   refuses("space = #a1 x = 2m y = 1m", "one of height and drop");
   // An edit that leaves a point outside is refused.
   final plan =

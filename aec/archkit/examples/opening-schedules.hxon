@@ -1,6 +1,6 @@
 Building "Garden studios" #1 {
-  exterior = "e0"
-  partition = "e1"
+  exterior = #e0
+  partition = #e1
   assembly "Envelope" #e0 {
     layer "Masonry" #e2 { thickness = 240mm }
   }
@@ -26,7 +26,7 @@ Building "Garden studios" #1 {
     space "Design" #b1 { use = "studio" width = 10m depth = 6m }
   }
   wall "Entry" #c1 {
-    owner = "a1"
+    owner = #a1
     face = "south"
     door "Entrance" #d1 {
       along = 500mm
@@ -42,9 +42,9 @@ Building "Garden studios" #1 {
     }
   }
   wall "Divider" #c2 {
-    owner = "a1"
+    owner = #a1
     face = "east"
-    neighbor = "a2"
+    neighbor = #a2
     door "Workshop" #d3 {
       along = 2m
       width = 900mm
@@ -53,7 +53,7 @@ Building "Garden studios" #1 {
     }
   }
   wall "Garden" #c3 {
-    owner = "a2"
+    owner = #a2
     face = "south"
     window "Garden" #d4 {
       along = 1m
@@ -63,7 +63,7 @@ Building "Garden studios" #1 {
     }
   }
   wall "Upper front" #c4 {
-    owner = "b1"
+    owner = #b1
     face = "south"
     window "West" #d5 {
       along = 2m
@@ -83,25 +83,25 @@ Building "Garden studios" #1 {
   sheet "Doors and windows" #f3 {
     number = "A104"
     viewport "Ground" #f4 {
-      view = "10"
+      view = #10
       scale = 80
       x = 16mm
       y = 20mm
     }
     viewport "Upper" #f5 {
-      view = "20"
+      view = #20
       scale = 80
       x = 16mm
       y = 146mm
     }
     viewport "Doors" #f6 {
-      view = "f1"
+      view = #f1
       scale = 1
       x = 165mm
       y = 20mm
     }
     viewport "Windows" #f7 {
-      view = "f2"
+      view = #f2
       scale = 1
       x = 165mm
       y = 146mm

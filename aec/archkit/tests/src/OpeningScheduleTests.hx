@@ -55,7 +55,7 @@ import std.test.Expect;
   final id = saved.binding.value.schedule[0].header.id ?? "";
   final next = Schedules.saveOpenings(saved, id, "Pane sizes", new OpeningQuery("windows", "10", "size")).unwrap();
   final item = Plan.load(next.binding.document.source).unwrap().binding.value.schedule[0];
-  Expect.equal(item.level, "10");
+  Expect.equal(item.level ?? "", "10");
   Expect.equal(item.groupBy, "size");
   Expect.that(Schedules.saveOpenings(next, id, "Doors", new OpeningQuery("doors")).isErr());
   Expect.that(Schedules.saveOpenings(plan, "", "Bad", new OpeningQuery("doors", groupBy: "use")).isErr());

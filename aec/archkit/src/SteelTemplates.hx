@@ -76,7 +76,7 @@ class SteelTemplates {
     if (block == null) return Err("Missing framing target");
     final field = block.field(name);
     if (field != null) switch field.expression {
-      case Text(_), Decimal(_, _):
+      case Text(_), Reference(_), Nil, Decimal(_, _):
       default: return Err('Edit the $name formula on #$key in HXON');
     }
     return Ok();

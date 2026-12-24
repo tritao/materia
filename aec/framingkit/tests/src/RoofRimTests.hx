@@ -39,7 +39,7 @@ function moisture(source:String):Array<Array<String>> {
   Expect.equal(thick[0][11], "REVIEW");
   Expect.equal(thick[2][11], "REVIEW");
   Expect.that(Float.parse(thick[2][7]).unwrap() > 100);
-  final open = moisture(source.replace('rimAssembly = "de6"', 'rimAssembly = ""'));
+  final open = moisture(source.replace('rimAssembly = "de6"', 'rimAssembly = null'));
   for (row in open) Expect.equal(row[11], "REVIEW");
 }
 

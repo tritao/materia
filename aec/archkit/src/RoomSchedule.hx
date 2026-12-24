@@ -57,7 +57,7 @@ class RoomSchedule {
     return ["number", "name", "storey", "use", "gross", "usable", "perimeter", "height", "volume"];
 
   public static function query(def:ScheduleInput):RoomQuery
-    return new RoomQuery(level: def.level, use: def.use, groupBy: def.groupBy == "" ? "storey" : def.groupBy);
+    return new RoomQuery(level: def.level ?? "", use: def.use, groupBy: def.groupBy == "" ? "storey" : def.groupBy);
 
   public function new(plan:Plan, q:RoomQuery) {
     final all = new RoomGroup("Total");

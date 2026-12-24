@@ -17,15 +17,15 @@ class ArchitectureInspector {
   static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
 
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
+    final block = state.plan.binding.document.byId(id);
     final scalar:std.expression.Value = switch value {
       case Float(n): Number(n, TerrainInspector.isRatio(name) ? "" : "length");
       case Int(n): Number(n, "");
       case Text(s): Text(s);
-      case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(name) ? "" : s);
+      case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(block?.kind ?? "", name) ? "" : s);
       case Bool(b): Boolean(b);
       default: return;
     };
-    final block = state.plan.binding.document.byId(id);
     if (block != null && block.kind == "deck")
       state.create(archkit.Authoring.deckOption(state.plan, id, name, scalar));
     else if (block != null && block.kind == "ceiling")
@@ -329,7 +329,8 @@ class ArchitectureInspector {
         };
         // An omitted number or switch is added on edit. Omitted text stays read-only, as most of it refers to other
         // blocks, and polygon rooms share one thickness that is changed together.
-        final addable = spec.type != "String" && block.kind != "polygonRoom";
+        final addable = spec.type != "String" && std.schema.Schema.referenceKind(spec.type) == null
+          && block.kind != "polygonRoom";
         options.readOnly = state.draft != state.accepted
           || (field == null ? !addable && block.kind != "deck" && !(block.kind == "ceiling" && name != "source")
           && !earth
@@ -338,7 +339,7 @@ class ArchitectureInspector {
           && name != "mark" && !dropdown && !archkit.Authoring.isDoorTrim(name)
           && !archkit.Authoring.isOpeningDetail(name) && name != "openPercent" && name != "frameWidth"
           && name != "mullions" && name != "transoms" : switch field.expression {
-            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Boolean(_): false;
+            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil, Boolean(_): false;
             default: true;
           });
         if (profile) {
@@ -397,6 +398,7 @@ class ArchitectureInspector {
           case Text(s) if (boardMaterial): Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
           case Text(s): dropdown || profile || pattern ? Enum(s == "" ? "none" : s) : Text(s);
           case Boolean(b): Bool(b);
+          case Nil if (deckSurface): Enum("none");
           default: continue;
         };
         if (inherited && field == null) options.readOnly = true;

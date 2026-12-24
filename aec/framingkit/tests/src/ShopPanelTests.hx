@@ -80,13 +80,15 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
       case Err(error): Expect.that(error.contains(reason));
     }
   }
-  rejects('set "cb2" { fitted = "workshop" }', 'set "cb2" { fitted = "shed" }', 'fitted at "site" or "workshop"');
+  rejects('set "cb2" { fitted = "workshop" }', 'set "cb2" { fitted = "shed" }',
+    '"shed" is not allowed, expected one of "site", "workshop"');
   rejects('set "cb6" { fitted = "workshop" }', 'set "cb6" { fitted = "workshop" jointSetback = 9mm }',
     "opening return");
   rejects('fitted = "workshop" jointSetback = 100mm', "jointSetback = 100mm", "need a workshop layer");
   rejects('set "cb2" { fitted = "workshop" }', 'set "cb2" { fitted = "workshop" workshopBase = 9mm workshopTop = 9mm }',
     "no height left");
-  rejects('set "d1" { fitted = "workshop" }', 'set "d1" { fitted = "shed" }', 'fitted at "site" or "workshop"');
+  rejects('set "d1" { fitted = "workshop" }', 'set "d1" { fitted = "shed" }',
+    '"shed" is not allowed, expected one of "site", "workshop"');
 }
 
 @:test function insideStaysOpenAtFixings():Void {

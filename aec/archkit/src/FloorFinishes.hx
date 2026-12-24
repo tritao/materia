@@ -14,9 +14,10 @@ import bimkit.core.Storey;
 internal class FloorFinishes {
   static function finishes(spec:LevelInput):Result<Map<String, String>, String> {
     final assignments:Map<String, String> = [];
-    for (r in spec.space) if (r.floorFinish != "") assignments.set(try Plan.identity(r.header), r.floorFinish);
-    for (r in spec.room) if (r.floorFinish != "") assignments.set(try Plan.identity(r.header), r.floorFinish);
-    for (r in spec.polygonRoom) if (r.floorFinish != "") assignments.set(try Plan.identity(r.header), r.floorFinish);
+    function assign(room:String, finish:Null<String>):Void if (finish != null) assignments.set(room, finish);
+    for (r in spec.space) assign(try Plan.identity(r.header), r.floorFinish);
+    for (r in spec.room) assign(try Plan.identity(r.header), r.floorFinish);
+    for (r in spec.polygonRoom) assign(try Plan.identity(r.header), r.floorFinish);
     return Ok(assignments);
   }
 
@@ -71,14 +72,15 @@ internal class FloorFinishes {
       final found = building.storeys.find(l -> l.id == spec.header.id);
       if (found == null) return Err("Missing room level");
       final level:Storey = found;
-      function surfaces(id:String, floor:String, ceiling:String, height:std.schema.Quantity):Result<Bool, String> {
+      function surfaces(id:String, floor:Null<String>, ceiling:Null<String>,
+          height:std.schema.Quantity):Result<Bool, String> {
         final polygon = level.polygons.find(p -> p.id == id);
         final room = level.spaces.find(s -> s.id == id);
         if (polygon == null && room == null) return Ok(true); // Deferred enclosure during a wall edit.
         var base = 0.0;
         for (upper in [false, true]) {
           final key = upper ? ceiling : floor;
-          if (key == "") continue;
+          if (key == null) continue;
           final kind = upper ? "ceiling" : "floor finish";
           final selected = assemblies.get(key);
           if (selected == null) return Err('Unknown $kind #$key for room #$id');
@@ -128,11 +130,11 @@ internal class FloorFinishes {
         }
         return Ok(true);
       }
-      for (r in spec.space) if (r.floorFinish != "" || r.ceilingAssembly != "")
+      for (r in spec.space) if (r.floorFinish != null || r.ceilingAssembly != null)
         _ = try surfaces(try Plan.identity(r.header), r.floorFinish, r.ceilingAssembly, r.ceilingHeight);
-      for (r in spec.room) if (r.floorFinish != "" || r.ceilingAssembly != "")
+      for (r in spec.room) if (r.floorFinish != null || r.ceilingAssembly != null)
         _ = try surfaces(try Plan.identity(r.header), r.floorFinish, r.ceilingAssembly, r.ceilingHeight);
-      for (r in spec.polygonRoom) if (r.floorFinish != "" || r.ceilingAssembly != "")
+      for (r in spec.polygonRoom) if (r.floorFinish != null || r.ceilingAssembly != null)
         _ = try surfaces(try Plan.identity(r.header), r.floorFinish, r.ceilingAssembly, r.ceilingHeight);
     }
     return Ok(true);

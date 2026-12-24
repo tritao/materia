@@ -26,7 +26,7 @@ class ConstraintIndex {
     this.plan = plan;
     for (level in plan.binding.value.level) {
       for (lock in level.lock)
-        add(lock.room == "" ? lock.target : lock.room, lock.header.id ?? "",
+        add(lock.room ?? lock.target, lock.header.id ?? "",
           Locked(lock.header.labels[0], lock.length.amount));
       for (link in level.align)
         pair(link.header.id ?? "", link.room, link.header.labels[0], link.driver, link.side, link.offset.amount);

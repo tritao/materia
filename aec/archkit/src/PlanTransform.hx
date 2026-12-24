@@ -276,7 +276,7 @@ class PlanTransform {
         && ["mark", "tagNumber", "tagX", "tagY"].contains(f.name)) continue;
       if (block.kind == "space" && f.name == "number") continue;
       switch f.expression {
-        case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
+        case Text(_), Reference(_), Boolean(_), Nil, Decimal(_, _), Negative(Decimal(_, _)):
         default: return Err('Cannot copy the formula for #$id.' + f.name);
       }
       text += " " + f.name + " = " + bytes.getString(f.start, f.end - f.start);
@@ -419,8 +419,9 @@ class PlanTransform {
       if (orient && w != null) try orientWall(plan, w, reversed(!w.vertical));
     }
     for (w in plan.binding.value.wall) {
-      if (!ids.contains(w.owner) && !ids.contains(w.neighbor)) continue;
-      if (w.neighbor != "" && (!ids.contains(w.owner) || !ids.contains(w.neighbor)))
+      final neighbor = w.neighbor ?? "";
+      if (!ids.contains(w.owner) && !ids.contains(neighbor)) continue;
+      if (neighbor != "" && (!ids.contains(w.owner) || !ids.contains(neighbor)))
         return Err("Include both rooms sharing " + w.header.labels[0]);
       final id = try Plan.identity(w.header);
       final block = doc.byId(id);
@@ -432,9 +433,9 @@ class PlanTransform {
       final vertical = w.face == "east" || w.face == "west";
       final side = face(w.face);
       // Shared walls are authored by the room on the west or south.
-      final swap = w.neighbor != "" && (side == "west" || side == "south");
+      final swap = neighbor != "" && (side == "west" || side == "south");
       if (copy || swap) {
-        final owner = swap ? w.neighbor : w.owner, other = swap ? w.owner : w.neighbor;
+        final owner = swap ? neighbor : w.owner, other = swap ? w.owner : neighbor;
         put(id, "owner", quote(copies.get(owner) ?? owner));
         if (other != "") put(id, "neighbor", quote(copies.get(other) ?? other));
       }
@@ -470,7 +471,10 @@ class PlanTransform {
           continue;
         }
         switch field.expression {
-          case Text(_), Decimal(_, _), Negative(Decimal(_, _)): literals.push({field: field, text: text});
+          case Text(_), Reference(_), Nil, Decimal(_, _), Negative(Decimal(_, _)): literals.push({
+            field: field,
+            text: text
+          });
           default:
             if ((block.kind != "space" && block.kind != "part") || (key != "x" && key != "y"))
               return Err('Edit the formula for #$id.' + key + " in Code");

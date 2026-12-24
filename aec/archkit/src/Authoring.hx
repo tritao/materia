@@ -44,11 +44,12 @@ class Authoring {
     return apply(plan, [Insert(parent, text)]);
   }
 
-  internal static function finishText(floor:String, ceiling:String, height:Float, skirting:String, board:Float):String {
-    var text = floor == "" ? "" : " floorFinish = " + quote(floor);
-    if (ceiling != "") text += " ceilingAssembly = " + quote(ceiling);
+  internal static function finishText(floor:Null<String>, ceiling:Null<String>, height:Float, skirting:Null<String>,
+      board:Float):String {
+    var text = floor == null ? "" : " floorFinish = " + quote(floor);
+    if (ceiling != null) text += " ceilingAssembly = " + quote(ceiling);
     if (height != 0) text += " ceilingHeight = " + height + "mm";
-    if (skirting != "") text += " skirtingAssembly = " + quote(skirting);
+    if (skirting != null) text += " skirtingAssembly = " + quote(skirting);
     if (board != 100) text += " skirtingHeight = " + board + "mm";
     return text;
   }
@@ -348,11 +349,15 @@ class Authoring {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Missing block");
     final field = block.field(name);
+    if (field != null) switch field.expression {
+      case Text(_), Reference(_), Boolean(_), Nil, Decimal(_, _), Negative(Decimal(_, _)):
+      default: return Err("Edit the formula in Source");
+    }
+    if (scalar.match(Text("")) && Plan.refers(block.kind, name)) {
+      final next = try Plan.setText(plan.binding.document, block, name, "");
+      return next == plan.binding.document ? Ok(plan) : plan.edited(try Plan.bindSource(next.source));
+    }
     if (field != null) {
-      switch field.expression {
-        case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
-        default: return Err("Edit the formula in Source");
-      }
       return plan.edited(try plan.binding.edit([{field: field, value: scalar}]));
     }
     final value = switch scalar {
@@ -456,7 +461,7 @@ class Authoring {
         if (span == null || !s.parts.exists(p -> p.contains(vertical ? at : origin, vertical ? origin : at)))
           return Err("Start inside the room");
         final assembly = plan.binding.value.partition;
-        if (assembly == "") return Err("Set a partition assembly or draw a wall");
+        if (assembly == null) return Err("Set a partition assembly or draw a wall");
         final next = try wall(plan, level.id, vertical ? at : span.low, vertical ? span.low : at,
           vertical ? at : span.high, vertical ? span.high : at, assembly);
         final updated = next.levels.find(l -> l.id == level.id);
@@ -523,7 +528,7 @@ class Authoring {
           final source = plan.binding.document.byId(part.id);
           if (source == null) return Err("Missing footprint part");
           for (field in source.fields) switch field.expression {
-            case Decimal(_, _), Negative(Decimal(_, _)), Text(_):
+            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil:
             default: return Err("Merge would discard an expression in #" + part.id);
           }
           changes.push(Insert(parent, partText(fresh(), source.labels[0], part)));
@@ -678,7 +683,7 @@ class Authoring {
       case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner":
       default: return Err("Select a room, column, beam, independent wall, opening or storey");
     }
-    for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor)) {
+    for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor ?? "")) {
       final key = try Plan.identity(w.header);
       final wall = plan.binding.document.byId(key);
       if (wall != null) changes.push(Delete(wall));
@@ -702,7 +707,7 @@ class Authoring {
       ? 'floorProfile = "${spec.floorProfile}"\n  joistSpacing = ${(try Plan.mm(spec.joistSpacing, "joistSpacing"))}mm'
       + '\n  latticePattern = "${spec.latticePattern}" latticeDepth = ${(try Plan.mm(spec.latticeDepth, "latticeDepth"))}mm'
       + ' braceSpacing = ${(try Plan.mm(spec.braceSpacing, "braceSpacing"))}mm'
-      : spec.slabAssembly == "" ? "slab = " + (try Plan.mm(spec.slab, "slab")) + "mm"
+      : spec.slabAssembly == null ? "slab = " + (try Plan.mm(spec.slab, "slab")) + "mm"
       : 'slabAssembly = "${spec.slabAssembly}"';
     var text = 'level "$label" #$key {\n  elevation = ${elevation}mm\n  height = ${source.height}mm\n  $floor';
     final ids:Map<String, String> = [];
@@ -739,7 +744,7 @@ class Authoring {
       text += "\n  " + room.replace("\n", "\n  ");
     }
     if (duplicate) for (lock in spec.lock) if (lock.target == "") {
-      final owner = ids.get(lock.room);
+      final owner = ids.get(lock.room ?? "");
       if (owner == null) return Err("Missing locked room");
       text += "\n  " + DimensionLock.text(fresh(), owner, lock.header.labels[0], lock.length.amount);
     }
@@ -795,16 +800,17 @@ class Authoring {
     for (w in plan.binding.value.wall) if (ids.exists(w.owner)) {
       final name = quote(w.header.labels[0]);
       var copy = 'wall $name #${copiedId(w.header.id ?? "")} {\n  owner = "${ids.get(w.owner)}" face = "${w.face}"';
-      if (w.neighbor != "") copy += ' neighbor = "${ids.get(w.neighbor)}"';
+      final neighbor = w.neighbor;
+      if (neighbor != null) copy += ' neighbor = "${ids.get(neighbor)}"';
       if (w.span != "") copy += ' span = "${WallIdentity.remap(w.span, ids)}"';
       if (w.bearing != "auto") copy += ' bearing = "${w.bearing}"';
       if (w.open) copy += " open = true";
-      if (w.assembly != "") copy += ' assembly = "${w.assembly}"';
+      if (w.assembly != null) copy += ' assembly = "${w.assembly}"';
       copy += try copyOpenings(w.door, w.window);
       for (d in w.deck) copy += '\n  deck ${quote(d.header.labels[0])} #${fresh()} { kind = ${quote(d.kind)}'
         + ' along = ${d.along.amount}mm width = ${d.width.amount}mm depth = ${d.depth.amount}mm'
         + ' wallGap = ${d.wallGap.amount}mm outwardFall = ${d.outwardFall.amount}mm jointWidth = ${d.jointWidth.amount}mm'
-        + ' thickness = ${d.thickness.amount}mm drop = ${d.drop.amount}mm surface = ${quote(d.surface)}'
+        + ' thickness = ${d.thickness.amount}mm drop = ${d.drop.amount}mm${d.surface == null ? "" : ' surface = "${d.surface}"'}'
         + ' guard = ${quote(d.guard)} guardHeight = ${d.guardHeight.amount}mm guardThickness = ${d.guardThickness.amount}mm postSpacing = ${d.postSpacing.amount}mm }';
       changes.push(Insert(root, copy + "\n}"));
     }

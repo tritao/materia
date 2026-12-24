@@ -16,7 +16,6 @@ struct NamedSection {
       final name = s.header.labels[0].trim();
       if (names.exists(name)) return Err('Duplicate section name "$name"');
       names.set(name, true);
-      if (s.plane != "xz" && s.plane != "yz") return Err('Section #$id needs plane "xz" or "yz"');
       _ = try Plan.mm(s.offset, 'Section #$id offset');
     }
     return Ok(plan);

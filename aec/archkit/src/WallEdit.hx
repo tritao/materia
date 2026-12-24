@@ -254,7 +254,7 @@ class WallEdit {
       final removed = edited.document.byId(right.id);
       if (removed == null) return Err("Missing wall");
       for (field in removed.fields) switch field.expression {
-        case Decimal(_, _), Negative(Decimal(_, _)), Text(_):
+        case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Boolean(_), Nil:
         default: return Err('Join would discard a formula on #${right.id}');
       }
       final parent = edited.document.byId(left.id);

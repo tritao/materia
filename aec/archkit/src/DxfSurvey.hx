@@ -27,12 +27,10 @@ class DxfSurvey {
 
   public static function validate(recipe:DxfImportInput):Result<Bool, String> {
     _ = try Plan.identity(recipe.header);
-    if (!["m", "mm", "cm", "ft"].contains(recipe.units)) return Err("Choose DXF units m, mm, cm or ft");
     final seen:Map<String, Bool> = [];
     for (entry in recipe.dxfLayer) {
       final name = entry.header.labels[0].trim().toUpperCase();
       if (name == "" || seen.exists(name)) return Err("Use unique DXF layer names");
-      if (!roles.contains(entry.role)) return Err("Unknown DXF layer role " + entry.role);
       seen.set(name, true);
     }
     return Ok(true);

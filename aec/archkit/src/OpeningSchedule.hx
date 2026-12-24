@@ -54,7 +54,7 @@ class OpeningSchedule {
   public static function supports(type:String):Bool return type == "doors" || type == "windows";
 
   public static function fromDefinition(def:ScheduleInput):OpeningQuery
-    return new OpeningQuery(def.type, def.level, def.groupBy == "" ? "storey" : def.groupBy);
+    return new OpeningQuery(def.type, def.level ?? "", def.groupBy == "" ? "storey" : def.groupBy);
 
   public static function columns(type:String):Array<String> {
     final keys = ["tag", "name", "type", "storey", "wall", "width", "height", "operation"];

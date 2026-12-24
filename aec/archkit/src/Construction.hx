@@ -22,13 +22,8 @@ internal class Construction {
     case South: "south";
   }
 
-  static function exteriorSide(value:String, defaultPositive:Bool, id:String):Result<Bool, String>
-    return switch value {
-      case "": Ok(defaultPositive);
-      case "positive": Ok(true);
-      case "negative": Ok(false);
-      default: Err('Wall #$id steelExterior must be positive or negative');
-    };
+  static function exteriorSide(value:String, defaultPositive:Bool):Bool
+    return value == "" ? defaultPositive : value == "positive";
 
   static function fastening(id:String, rivet:String, pitch:std.schema.Quantity, end:std.schema.Quantity,
       edge:std.schema.Quantity, flange:String, side:String):Result<Null<bimkit.core.WallFastening>, String> {
@@ -104,8 +99,6 @@ internal class Construction {
     final studs:Array<bimkit.core.WallBackingStud> = [];
     for (block in blocks) {
       final id = try Plan.identity(block.header);
-      if (block.facing != "start" && block.facing != "end")
-        return Err('Backing stud #$id facing must be start or end');
       studs.push(new bimkit.core.WallBackingStud(id, block.header.labels[0], try Plan.mm(block.along, id),
         block.facing == "start"));
     }
@@ -153,20 +146,12 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
-  static function inWorkshop(fitted:String, id:String):Result<Bool, String> return switch fitted {
-    case "site": Ok(false);
-    case "workshop": Ok(true);
-    default: Err('#$id is fitted at "site" or "workshop"');
-  }
-
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
       solver:Null<OpeningConstraints>, inside:Int = 1):Result<Array<Opening>, String> {
     if (solver != null) _ = try solver.prepare(length, doors, windows);
     final result:Array<Opening>= [];
     for (d in doors) {
       final id = try Plan.identity(d.header);
-      if (d.hinge != "start" && d.hinge != "end") return Err('Door #$id hinge must be start or end');
-      if (d.swing != "in" && d.swing != "out") return Err('Door #$id swing must be in or out');
       final trim = new bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
         try Plan.mm(d.casingDepth, id, true), d.casingFinish, d.threshold, try Plan.mm(d.thresholdThickness, id, true),
         try Plan.mm(d.thresholdRecess, id), d.thresholdFinish);
@@ -182,7 +167,7 @@ internal class Construction {
         d.casingMaterial, d.thresholdMaterial),
         shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
         installationGap: try Plan.mm(d.installationGap, id),
-        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: try inWorkshop(d.fitted, id)));
+        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: d.fitted == "workshop"));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -199,7 +184,7 @@ internal class Construction {
         materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
         shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
         installationGap: try Plan.mm(w.installationGap, id),
-        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: try inWorkshop(w.fitted, id)));
+        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: w.fitted == "workshop"));
     }
     return Ok(result);
   }
@@ -230,7 +215,7 @@ internal class Construction {
           total += (t).toInt();
         }
         final link = materials.get(l.material);
-        final workshop = try inWorkshop(l.fitted, layerId);
+        final workshop = l.fitted == "workshop";
         if (workshop && l.face == "") return Err('Workshop layer #$layerId needs a face of a Custom steel assembly');
         final setback:Float = try Plan.mm(l.jointSetback, layerId);
         final base:Float = try Plan.mm(l.workshopBase, layerId), top:Float = try Plan.mm(l.workshopTop, layerId);
@@ -249,8 +234,6 @@ internal class Construction {
       if (total == 0) return Err('Assembly #$key needs layers');
       assemblies.set(key, new Assembly(key, a.header.labels[0], total, layers, a.wallContribution));
     }
-    for (key in [input.exterior, input.partition]) if (key != ""
-      && !assemblies.exists(key)) return Err('Unknown assembly #$key');
     // Shared assembly IDs must retain one instance across reused and rebuilt storeys.
     if (reuse != null) for (a in reuse.assemblies) assemblies.set(a.id, a);
     return Ok(assemblies);
@@ -315,7 +298,7 @@ internal class Construction {
         }
         final side = face(edge);
         final other = edge.neighbor ?? "";
-        var key = other == "" ? input.exterior : input.partition;
+        var key = (other == "" ? input.exterior : input.partition) ?? "";
         final span = simple && edge.neighbor != null ? "shared" : WallIdentity.span(edge, level.spaces);
         var wallId = WallIdentity.generated(edge.owner, side, other, span);
         var label = labels.get(edge.owner) + " " + side;
@@ -336,7 +319,7 @@ internal class Construction {
         var definition = "";
         var matched = false;
         for (w in input.wall) {
-          if (w.owner != edge.owner || w.face != side || w.neighbor != other) continue;
+          if (w.owner != edge.owner || w.face != side || (w.neighbor ?? "") != other) continue;
           if (w.span != "" && w.span != span) continue;
           final blockId = try Plan.identity(w.header);
           if (matched || used.contains(blockId)) return Err('Ambiguous or duplicate wall #$blockId');
@@ -352,7 +335,7 @@ internal class Construction {
           bearing = w.bearing;
           if (w.open) {
             if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
-            if (w.assembly != "" || w.window.length + w.door.length + w.deck.length > 0)
+            if (w.assembly != null || w.window.length + w.door.length + w.deck.length > 0)
               return Err('Open boundary #$wallId cannot have an assembly or openings');
             if (w.steelMachining.length + w.panelBreak.length + w.backingStud.length + w.moveStud.length
               + w.suppressStud.length > 0 || w.steelPreset != "" || w.steelTrack != "" || w.steelExterior != ""
@@ -360,7 +343,7 @@ internal class Construction {
               return Err('Open boundary #$wallId cannot have steel framing settings');
             key = "";
           } else {
-            if (w.assembly != "") key = w.assembly;
+            key = w.assembly ?? key;
             if (key == "") return Err('Wall #$wallId needs an assembly');
             cuts = try openings(w.door, w.window, edge.lengthMm(), links, solver,
               side == "north" || side == "west" ? -1 : 1);
@@ -373,7 +356,7 @@ internal class Construction {
             seam = try panelBreak(w.panelBreak, wallId);
             backing = try backingStuds(w.backingStud);
             overrides = try studOverrides(w.moveStud, w.suppressStud);
-            exteriorPositive = try exteriorSide(w.steelExterior, exteriorPositive, wallId);
+            exteriorPositive = exteriorSide(w.steelExterior, exteriorPositive);
           }
         }
         if (key == "") continue;
@@ -408,7 +391,7 @@ internal class Construction {
         };
         walls.push(try inherit(new Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey), x == ex,
           length.toInt(), try openings(p.door, p.window, length.toInt(), links, solver), 0, 0, cabinetRun,
-          try steelMachining(p.steelMachining, key), p.steelPreset, try exteriorSide(p.steelExterior, true, key),
+          try steelMachining(p.steelMachining, key), p.steelPreset, exteriorSide(p.steelExterior, true),
           try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud),
           try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead, p.steelBase,
           try fastening(key, p.steelRivet, p.steelPitch, p.steelEndDistance, p.steelEdgeDistance, p.steelFlangeSide,
@@ -557,7 +540,6 @@ internal class Construction {
       final top = storeys.find(l -> l.id == c.top);
       if (base == null
         || top == null) return Err('Missing level for column #$key. Reassign or remove the column first');
-      if (!["auto", "yes", "no"].contains(c.pad)) return Err('Invalid footing mode #$key');
       final enabled = c.pad == "yes" || (c.pad == "auto" && automaticPads && c.base == ground.id);
       if (enabled && ground.floorFoundation != 0) return Err("Pad footings overlap the steel floor concrete base");
       final pad = enabled ? new bimkit.core.PadFooting.PadSpec(try Plan.mm(c.padWidth, key),
@@ -573,6 +555,10 @@ internal class Construction {
         try Plan.mm(b.width, key, true), try Plan.mm(b.depth, key, true)));
     }
     final roofs:Array<bimkit.core.Roof.RoofSpec> = [];
+    // A block for part of an edge describes a wall that keeps its generated ID.
+    final wallIds = [for (w in input.wall) if (w.span != "") w.header.id ?? "" => WallIdentity.generated(w.owner,
+      w.face,
+      w.neighbor ?? "", w.span)];
     for (r in input.roof) {
       final key = try Plan.identity(r.header);
       final gables:Array<bimkit.core.RoofEnd.GableSpec> = [];
@@ -585,24 +571,17 @@ internal class Construction {
         final eaveId = try Plan.identity(e.header);
         eaves.push(new bimkit.core.RoofEnd.EaveSpec(eaveId, e.owner, e.face, try Plan.mm(e.overhang, eaveId)));
       }
-      final cover = assemblies.get(r.cassetteCover);
-      if (r.cassetteCover != "" && cover == null) return Err('Unknown cassette cover #${r.cassetteCover}');
-      final assembly = assemblies.get(r.assembly);
-      if (r.assembly != "" && assembly == null) return Err('Unknown roof assembly #${r.assembly}');
+      final cover = assemblies.get(r.cassetteCover ?? ""), assembly = assemblies.get(r.assembly ?? "");
       final thickness = assembly == null ? try Plan.mm(r.thickness, key, true) : (assembly.thickness).toInt();
-      if (!["none", "horizontal", "sloped"].contains(r.soffit)) return Err('Unknown soffit on roof #$key');
       final drop = try Plan.mm(r.fasciaDrop, key + ".fasciaDrop");
       final ft = try Plan.mm(r.fasciaThickness, key + ".fasciaThickness", true);
       final st = try Plan.mm(r.soffitThickness, key + ".soffitThickness", true);
       if (drop < 0) return Err("Fascia drop cannot be negative");
       var trim:Null<bimkit.core.RoofTrim.TrimSpec> = null;
-      if (!["none", "rectangular", "half-round", "scupper"].contains(r.gutter))
-        return Err('Unknown gutter on roof #$key');
-      if (!["none", "auto", "start", "end"].contains(r.downpipe)) return Err('Unknown downpipe position on roof #$key');
       if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none"
-        || r.rimAssembly != "") {
-        final rim = assemblies.get(r.rimAssembly);
-        if (r.rimAssembly != "" && (rim == null || rim.wallContribution != ""))
+        || r.rimAssembly != null) {
+        final rim = assemblies.get(r.rimAssembly ?? "");
+        if (rim != null && rim.wallContribution != "")
           return Err('Choose a layered assembly for the rim of roof #$key');
         function board(label:String, t:Int, value:String):Layer {
           final layerId = key + "-" + label.toLowerCase();
@@ -671,7 +650,8 @@ internal class Construction {
             try Plan.mm(g.at, girderId), try Plan.mm(g.start, girderId), try Plan.mm(g.end, girderId)));
         }
         final purlinId = try Plan.identity(p.header);
-        purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines, p.walls, girders,
+        purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines,
+          [for (id in p.walls) wallIds.get(id) ?? id], girders,
           try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
       }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,

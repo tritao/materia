@@ -24,23 +24,12 @@ class OpeningTypes {
 
   public static function library(plan:Plan):TypeLibrary return new TypeLibrary(plan, families);
 
-  public static function choices(kind:String, name:String):Array<String> return switch name {
-    case "operation": kind == "door" || kind == "doorType" ? ["single", "double", "sliding"] : [
-      "fixed",
-      "sliding",
-      "casement",
-      "tilt-and-turn"
-    ];
-    case "framePosition": ["centre", "exterior", "interior", "custom"];
-    case "interiorCasing", "exteriorCasing": ["none", "flat", "stepped"];
-    case "threshold": ["none", "flush", "raised", "recessed"];
-    case "frameFinish", "casingFinish", "thresholdFinish": ["aluminium", "white", "black", "timber"];
-    case "handle": ["auto", "lever", "pull", "none"];
-    default: [];
-  };
+  /** The values that the building schema allows for a field, or an empty array when any text will do. */
+  public static function choices(kind:String, name:String):Array<String>
+    return schema().fieldRule(kind, name)?.values?.copy() ?? [];
 
   /** The embedded building schema; one that does not parse is a bug in the kit. */
-  static function schema():Schema return switch Plan.schema() {
+  internal static function schema():Schema return switch Plan.schema() {
     case Ok(parsed): parsed;
     case Err(error): throw new Exception('Invalid building schema: $error');
   };
@@ -186,11 +175,9 @@ class OpeningTypes {
   internal static function validate(binding:Binding<BuildingInput>):Result<Void, String> {
     for (spec in binding.value.doorType) _ = try doorModel(spec);
     for (spec in binding.value.windowType) _ = try windowModel(spec);
+    // The type has to be a literal ID. The schema checks that it names a type of the right kind.
     function check(block:Block):Result<Void, String> {
-      final item = family(block.kind);
-      final id = try item.reference(block);
-      if (id != "" && binding.document.byId(id)?.kind != item.definition)
-        return Err('Expected a ${block.kind} type #$id on #${block.id}');
+      _ = try family(block.kind).reference(block);
       return Ok();
     }
     for (root in binding.document.roots[0].children) {

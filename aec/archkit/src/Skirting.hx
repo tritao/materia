@@ -103,7 +103,8 @@ internal class Skirting {
       final found = building.storeys.find(l -> l.id == spec.header.id);
       if (found == null) return Err("Missing skirting level");
       final level:Storey = found;
-      function add(id:String, key:String, mm:std.schema.Quantity):Result<Bool, String> {
+      function add(id:String, key:Null<String>, mm:std.schema.Quantity):Result<Bool, String> {
+        if (key == null) return Ok(true);
         final assembly = assemblies.get(key);
         if (assembly == null || assembly.layers.length != 1 || assembly.wallContribution != "")
           return Err('Choose a single-layer skirting assembly for room #$id');
@@ -138,12 +139,9 @@ internal class Skirting {
         building.skirtings.set(id, parts);
         return Ok(true);
       }
-      for (r in spec.space) if (r.skirtingAssembly != "") _ = try add(try Plan.identity(r.header), r.skirtingAssembly,
-        r.skirtingHeight);
-      for (r in spec.room) if (r.skirtingAssembly != "") _ = try add(try Plan.identity(r.header), r.skirtingAssembly,
-        r.skirtingHeight);
-      for (r in spec.polygonRoom) if (r.skirtingAssembly != "") _ = try add(try Plan.identity(r.header),
-        r.skirtingAssembly, r.skirtingHeight);
+      for (r in spec.space) _ = try add(try Plan.identity(r.header), r.skirtingAssembly, r.skirtingHeight);
+      for (r in spec.room) _ = try add(try Plan.identity(r.header), r.skirtingAssembly, r.skirtingHeight);
+      for (r in spec.polygonRoom) _ = try add(try Plan.identity(r.header), r.skirtingAssembly, r.skirtingHeight);
     }
     return Ok(true);
   }
