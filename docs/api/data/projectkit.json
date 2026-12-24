@@ -13003,6 +13003,12 @@
        "doc": "Name the file behind a problem that was found in the composed text, by its position or by the first block it names."
       },
       {
+       "name": "fieldSource",
+       "kind": "method",
+       "signature": "(owners:Array<Block>, field:Field):VariantLayer",
+       "doc": "The file that gives a field of the composed document its value. `owners` are the blocks around the field, from the\nroot to the one that holds it. A value that was edited since belongs to the active file, where saving puts it."
+      },
+      {
        "name": "revise",
        "kind": "method",
        "signature": "(edited:String):Result<DocumentVariant, String>",

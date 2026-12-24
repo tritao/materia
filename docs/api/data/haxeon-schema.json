@@ -68,6 +68,12 @@
        "doc": "Look up the source block owning a resolved field, including a default."
       },
       {
+       "name": "fieldProvenance",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Null<FieldProvenance>",
+       "doc": "Where the value of a field of a block of this snapshot comes from: the block itself, a `defaults` block or a default of the\nhost or schema. Null for a field without a value or that the schema does not know."
+      },
+      {
        "name": "refresh",
        "kind": "method",
        "signature": "(?invalidate:Array<String>):Result<Binding<T>, String>",
@@ -160,10 +166,70 @@
      ]
     },
     {
+     "name": "FieldProvenance",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/FieldProvenance.hx",
+     "doc": "Where the effective value of a block's field comes from. The first of these that has one wins.",
+     "fields": [
+      {
+       "name": "Explicit",
+       "kind": "case",
+       "signature": "(field:Field)",
+       "doc": "The block sets it."
+      },
+      {
+       "name": "Inherited",
+       "kind": "case",
+       "signature": "(field:Field, scope:Block)",
+       "doc": "The `defaults KIND { ... }` block `scope` around it does."
+      },
+      {
+       "name": "Contextual",
+       "kind": "case",
+       "signature": "(expression:Expression)",
+       "doc": "The host's contextual defaults (`Schema.withDefaults`) do."
+      },
+      {
+       "name": "SchemaDefault",
+       "kind": "case",
+       "signature": "(expression:Expression)",
+       "doc": "The schema declares it as the default."
+      },
+      {
+       "name": "value",
+       "kind": "method",
+       "signature": "():Expression"
+      },
+      {
+       "name": "assignment",
+       "kind": "method",
+       "signature": "():Null<Field>",
+       "doc": "The assignment in the document, null for a default of the host or the schema, which is in none of its files."
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "():Null<SourceRange>",
+       "doc": "The file and bytes of the assignment, from its name to the end of its value."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "One line for an inspector: `set at plan.hxon:4:9`, `defaults space at plan.hxon:2:20`, `host default` or `schema default`."
+      }
+     ]
+    },
+    {
      "name": "FieldRule",
      "kind": "typedef",
      "file": "haxeon/packages/schema/src/Schema.hx",
      "fields": [
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
       {
        "name": "fallback",
        "kind": "var",
@@ -178,6 +244,11 @@
        "name": "type",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":Null<ReadonlyArray<String>>"
       }
      ]
     },
@@ -330,6 +401,12 @@
        "kind": "method",
        "signature": "(key:String):Null<Block>",
        "doc": "Look up the source block owning a resolved field key, including defaulted fields."
+      },
+      {
+       "name": "fieldProvenance",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Null<FieldProvenance>",
+       "doc": "Where the value of a field comes from (`Binding.fieldProvenance`)."
       },
       {
        "name": "edit",
@@ -495,6 +572,11 @@
        "signature": ":Bool"
       },
       {
+       "name": "provenance",
+       "kind": "var",
+       "signature": ":Null<FieldProvenance>"
+      },
+      {
        "name": "rawExpression",
        "kind": "var",
        "signature": ":Null<String>"
@@ -513,6 +595,11 @@
        "name": "unitSuffix",
        "kind": "var",
        "signature": ":Null<String>"
+      },
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":Null<ReadonlyArray<String>>"
       }
      ],
      "doc": "Inspector projection for one authored, defaulted, or unset optional field on an HXON block."
@@ -916,10 +1003,28 @@
        "signature": "(kind:String):Null<BlockRule>"
       },
       {
+       "name": "kinds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The kinds with a rule, in the order the schema declares them."
+      },
+      {
+       "name": "fieldRule",
+       "kind": "method",
+       "signature": "(kind:String, name:String):Null<FieldRule>"
+      },
+      {
+       "name": "fieldProvenance",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Null<FieldProvenance>",
+       "doc": "Where the value of a block's field comes from under this contract, or null when it has none."
+      },
+      {
        "name": "bootstrap",
        "kind": "method",
        "signature": "():Result<Schema, String>",
-       "static": true
+       "static": true,
+       "doc": "The contract of schemas themselves, which `parse` checks them against."
       },
       {
        "name": "parse",
@@ -927,6 +1032,20 @@
        "signature": "(source:String):Result<Schema, String>",
        "static": true,
        "doc": "Accept runtime schema text. Only the small trusted bootstrap bypasses structural validation."
+      },
+      {
+       "name": "ofDocument",
+       "kind": "method",
+       "signature": "(doc:Document):Result<Schema, Problem>",
+       "static": true,
+       "doc": "The contract a parsed schema document declares, or the first problem in it."
+      },
+      {
+       "name": "diagnoseSchema",
+       "kind": "method",
+       "signature": "(doc:Document):Array<Problem>",
+       "static": true,
+       "doc": "Everything wrong with a schema document, for an editor."
       },
       {
        "name": "derive",
@@ -943,10 +1062,30 @@
        "doc": "Pass typeInfo<T>().name and the name/type fields projected from its descriptor."
       },
       {
+       "name": "elementType",
+       "kind": "method",
+       "signature": "(type:String):String",
+       "static": true,
+       "doc": "A type without the `List<>` and `Null<>` around it: what a literal in the field can be."
+      },
+      {
+       "name": "referenceKind",
+       "kind": "method",
+       "signature": "(type:String):Null<String>",
+       "static": true,
+       "doc": "The block kind a reference type names, empty for a block of any kind, or null for a type of something else."
+      },
+      {
        "name": "validate",
        "kind": "method",
        "signature": "(doc:Document, context:Context, path:(Block) -> String, ?previous:Evaluator, ?invalidate:Array<String>):Result<Evaluator, String>",
        "doc": "Check a document and evaluate it, or return the first error. `path` gives each block the prefix formulas name its fields by.\nBlocks may share one as long as no formula uses it."
+      },
+      {
+       "name": "diagnose",
+       "kind": "method",
+       "signature": "(doc:Document, context:Context, path:(Block) -> String):Array<Problem>",
+       "doc": "Everything wrong with a document, for an editor, which knows neither the units and functions of the host nor how it names\nblocks in formulas. A value that depends on one `context` lacks, or on a path that names no field, is not judged."
       }
      ]
     }

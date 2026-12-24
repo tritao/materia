@@ -134,9 +134,22 @@
        "signature": "(operand:Expression)"
       },
       {
+       "name": "Not",
+       "kind": "case",
+       "signature": "(operand:Expression)",
+       "doc": "`!operand`, for a boolean."
+      },
+      {
        "name": "Binary",
        "kind": "case",
-       "signature": "(op:String, left:Expression, right:Expression)"
+       "signature": "(op:String, left:Expression, right:Expression)",
+       "doc": "Arithmetic (`+ - * /`), a comparison (`== != < <= > >=`) or logic (`&& ||`, which skip a right side that cannot matter)."
+      },
+      {
+       "name": "Conditional",
+       "kind": "case",
+       "signature": "(condition:Expression, then:Expression, otherwise:Expression)",
+       "doc": "`if (condition) then else otherwise`. Only the branch it takes is evaluated."
       },
       {
        "name": "visit",
