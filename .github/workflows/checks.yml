@@ -520,8 +520,15 @@ jobs:
             nativekit_scene_interaction_tests nativekit_scene_interaction_gpu_tests \
             nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
-          ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
-            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
+          # GTK/Pango one-time fontconfig initialization leaks inside system libraries during scene_interaction_gpu;
+          # suppress only those libraries so LeakSanitizer still checks Materia's own C++ code.
+          cat > /tmp/gtk_lsan.supp <<'SUPP'
+          leak:libfontconfig.so
+          leak:libpangoft2-1.0.so
+          SUPP
+          LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
+            ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
+              -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
