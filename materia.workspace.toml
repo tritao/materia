@@ -177,7 +177,6 @@ single-arm-switch = [
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
 ]
 legacy-property = [
-  "robotics/processkit/haxe/processkit/foam/**",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 object-initializer = [
