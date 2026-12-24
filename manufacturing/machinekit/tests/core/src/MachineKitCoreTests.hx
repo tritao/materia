@@ -28,6 +28,7 @@ class MachineKitCoreTests {
       {name: "BeltPoseTests", run: BeltPoseTests.main},
       {name: "BoardEnvelopeTests", run: BoardEnvelopeTests.run},
       {name: "BomDocumentTests", run: BomDocumentTests.run},
+      {name: "ComponentRegistryTests", run: ComponentRegistryTests.run},
       {name: "PartNumberKeyTests", run: PartNumberKeyTests.run},
       {name: "DesignInterfaceTests", run: DesignInterfaceTests.run},
       {name: "ErobActuatorTests", run: ErobActuatorTests.main},
