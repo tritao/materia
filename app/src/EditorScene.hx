@@ -13,80 +13,79 @@ import haxeon.ui.Path;
 import haxeon.ui.widgets.controls.Select;
 
 
-import nativekit.scene.Scene;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SpatialIndex;
-import nativekit.scene.NodeId;
-import nativekit.scene.SceneNode;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Geometry;
-import nativekit.scene.ImageData;
-import nativekit.scene.MaterialData;
-import nativekit.scene.Material;
-import nativekit.scene.TextureData;
-import nativekit.scene.ChangeSet;
-import materia.project.Appearance;
-import materia.project.Appearance.Appearances;
-import nativekit.scene.Transaction;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
-import nativekit.scene.TransformUpdate;
-import spatialkit.Degrees;
-import spatialkit.Millimetres;
-import spatialkit.Radians;
-import spatialkit.Transform3;
-import haxeon.ui.editing.EditorDocument;
-import haxeon.ui.editing.EditHistory.EditOperation;
-import haxeon.ui.core.Command.CommandContext;
-import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyType;
-import haxeon.ui.properties.PropertyValue;
-import nativekit.scene.PickResult;
 import CadKit;
+import app.ApplicationSimulation.SimulationPoseVisual;
+import app.CadBracketModel;
+import app.CadPlateModel.CadPlateHoleEdit;
+import app.CadPlateModel.CadPlateParameters;
+import app.SketchDraftCodec.SketchDraftRecord;
+import app.editor.HumanWorkerKind;
+import app.editor.ObjectKindRegistry;
+import app.editor.ScenePresentation;
+import app.editor.ScenePropertyProvider;
+import app.editor.SelectionReference;
+import app.editor.SelectionReference.PickedFace;
+import app.editor.SketchEditController;
+import app.editor.WorkerVisual;
+import app.model.SceneModel;
+import app.model.SceneModel.SceneRecordChange;
+import app.model.SceneReconciler;
+import app.model.SelectionModel;
 import cadkit.Shape;
-import cadkit.sheetmetal.SheetBaseFeature;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.FlatBend;
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ReferenceState;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyResolver;
-import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.PocketFeature;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import cadkit.sheetmetal.FlatBend;
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetEdgeFlangeFeature;
+import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
-import app.CadPlateModel.CadPlateParameters;
-import app.CadPlateModel.CadPlateHoleEdit;
-import app.CadBracketModel;
-import app.SketchDraftCodec.SketchDraftRecord;
-import app.model.SelectionModel;
-import app.editor.SelectionReference;
-import app.editor.SelectionReference.PickedFace;
-import app.model.SceneModel;
-import app.editor.ScenePresentation;
-import app.editor.ScenePropertyProvider;
-import app.model.SceneReconciler;
-import app.editor.SketchEditController;
-import app.model.SceneModel.SceneRecordChange;
-import app.editor.ObjectKindRegistry;
-import app.editor.WorkerVisual;
-import app.editor.HumanWorkerKind;
-import app.ApplicationSimulation.SimulationPoseVisual;
+import haxeon.ui.core.Command.CommandContext;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.editing.EditorDocument;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
+import materia.project.Appearance;
+import materia.project.Appearance.Appearances;
+import nativekit.scene.ChangeSet;
+import nativekit.scene.Geometry;
+import nativekit.scene.GeometryData;
+import nativekit.scene.ImageData;
+import nativekit.scene.Material;
+import nativekit.scene.MaterialData;
+import nativekit.scene.NodeId;
+import nativekit.scene.PickResult;
+import nativekit.scene.Scene;
+import nativekit.scene.SceneNode;
+import nativekit.scene.SceneSnapshot;
+import nativekit.scene.SceneView;
+import nativekit.scene.SpatialIndex;
+import nativekit.scene.TextureData;
+import nativekit.scene.Transaction;
+import nativekit.scene.Transform;
+import nativekit.scene.TransformUpdate;
+import spatialkit.Degrees;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
+import spatialkit.Transform3;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
 @:allow(tests.SceneAtomicityTests)
@@ -2112,11 +2111,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     visualRevision = nextVisualRevision;
   }
 
-  // Reconcile document records into the runtime scene while preserving stable nodes.
+  /**
+   * Replaces a building's records and meshes, preserving stable nodes. A selected element that is gone leaves nothing
+   * selected: the plan follows the selection, so any other element could bring another level to it.
+   */
   public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
     final previous = generatedGeometry.copy();
     generatedGeometry.clear();
-    try refreshGenerated(data, geometry) catch (error:Exception) {
+    try refreshGenerated(data, geometry, null, false) catch (error:Exception) {
       generatedGeometry.clear();
       for (key => mesh in previous) generatedGeometry.set(key, mesh);
       throw error;
@@ -2137,16 +2139,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function refreshGenerated(data:Array<SceneObjectData>,
       geometry:Map<String, GeometryData>,
-      ?textures:Map<String, PrintedPatternTextures.PatternTexture>):Void {
+      ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
+      selectFirst:Bool = true):Void {
     for (key in geometry.keys()) generatedGeometry.set(key, geometry.get(key));
     if (textures != null) for (key in textures.keys()) {
       generatedTextures.set(key, textures.get(key));
       sceneTextures.remove(key);
     }
-    reconcileRecords(data);
+    reconcileRecords(data, selectFirst);
   }
 
-  public function reconcileRecords(data:Array<SceneObjectData>):Void {
+  /** Replaces the records. If the selected one is gone, `selectFirst` selects the first record, otherwise the scene. */
+  public function reconcileRecords(data:Array<SceneObjectData>, selectFirst:Bool = true):Void {
     var nextSelection = selectedId;
     if (nextSelection != "scene") {
       var exists = false;
@@ -2154,7 +2158,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         exists = true;
         break;
       }
-      if (!exists) nextSelection = data.length == 0 ? "scene" : data[0].id;
+      if (!exists) nextSelection = selectFirst && data.length > 0 ? data[0].id : "scene";
     }
     replaceObjects(data, nextSelection);
   }

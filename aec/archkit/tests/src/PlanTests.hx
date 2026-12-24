@@ -1184,6 +1184,24 @@ function stacked():Plan {
   Expect.that(away.warnings(away.levels[0]).get("a7") == null);
 }
 
+@:test function swingConflictsNameTheOtherDoor():Void {
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
+  final walls = base.levels[0].walls;
+  final south = walls.find(w -> !w.vertical && w.y == 0) ?? throw new Exception("No south wall");
+  final west = walls.find(w -> w.vertical && w.x == 0) ?? throw new Exception("No west wall");
+  final one = archkit.Authoring.opening(base, south.id, "door", 200, 900, 2100).unwrap();
+  final both = archkit.Authoring.opening(one, west.id, "door", 200, 900, 2100).unwrap();
+  final level = both.levels[0], checks = both.warnings(level);
+  final doors = [for (w in level.walls) for (o in w.openings)
+    if (!base.levels[0].walls.exists(old -> old.openings.exists(p -> p.id == o.id))) o];
+  Expect.equal(doors.length, 2);
+  for (i in 0...2) {
+    final other = doors[1 - i];
+    Expect.equal(checks.get(doors[i].id) ?? "",
+      "Swing conflicts with " + other.label + " " + both.openingTag(other.id));
+  }
+}
+
 @:test function accessThroughPartition():Void {
   final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(base, "10", 2500, 1000, "West").unwrap();

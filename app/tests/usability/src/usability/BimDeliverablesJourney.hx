@@ -1,6 +1,5 @@
 package usability;
 
-import app.ArchitectureSession;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
@@ -14,7 +13,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimDeliverablesJourney {
-  static inline var PLAN = "2D floor plan";
   static inline var VIEW = "Document view";
   static inline var CODE = "HXON source";
 
@@ -38,16 +36,16 @@ class BimDeliverablesJourney {
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
+  final bim:BimPlanDriver;
 
   function new(suite:UsabilitySuite, editor:UiDriver) {
     this.suite = suite;
     this.editor = editor;
+    bim = new BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var folder = suite.newFolder(), path = folder + "/apartment.hxon";
-    std.fs.Files.writeText(path, UsabilitySuite.readRepository(UsabilitySuite.BUILDING)).unwrap();
-    var journey = new BimDeliverablesJourney(suite, suite.launchDocument(folder, path));
+    var journey = new BimDeliverablesJourney(suite, BimPlanDriver.openExample(suite, UsabilitySuite.BUILDING));
     journey.openBuilding();
     journey.lookThroughSchedules();
     journey.saveSchedule();
@@ -60,7 +58,6 @@ class BimDeliverablesJourney {
   }
 
   function openBuilding():Void {
-    editor.waitFor("the apartment to open", _ -> editor.visible(PLAN, AccessibilityRole.Image));
     checkBuilding("the opened apartment");
     suite.stepAtEverySize("apartment");
   }
@@ -259,15 +256,13 @@ class BimDeliverablesJourney {
 
   function showPlan(when:String):Void {
     editor.click("2D Plan", AccessibilityRole.Tab);
-    UsabilitySuite.check(editor.visible(PLAN, AccessibilityRole.Image), "the plan is shown " + when);
+    UsabilitySuite.check(editor.visible(BimPlanDriver.PLAN, AccessibilityRole.Image), "the plan is shown " + when);
     checkBuilding("the plan " + when);
   }
 
   /** The plan is one picture without a control for each room, so the building it draws is read here. */
   function checkBuilding(what:String):Void {
-    var state:Null<ArchitectureSession> = editor.app.session.architecture;
-    if (state == null) throw what + " is not a building";
-    var level = state.plan.levels[state.floorIndex], openings = 0;
+    var level = bim.level(), openings = 0;
     for (wall in level.walls) openings += wall.openings.length;
     UsabilitySuite.check(level.spaces.length == ROOMS && openings == DOORS + WINDOWS,
       '$what has all its rooms and openings, got ${level.spaces.length} and $openings');

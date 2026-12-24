@@ -1,5 +1,6 @@
 package app;
 
+import app.bim.BimEnumSchema;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -29,9 +30,7 @@ class ArchitectureInspector {
         ["slopeX", "slopeY", "pitBatter", "platformBatter", "channelBatter"].contains(name) ? "" : "length");
       case Int(n): Number(n, "");
       case Text(s): Text(s);
-      case Enum(s): Text(s == "none" && name != "lining" && name != "handle" && name != "soffit" && name != "gutter"
-        && name != "downpipe" && name != "railSides" && name != "infill" && name != "steelBase" && name != "steelBrace"
-        && !archkit.Authoring.isDoorTrim(name) ? "" : s);
+      case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(name) ? "" : s);
       case Bool(b): Boolean(b);
       default: return;
     };
@@ -56,6 +55,11 @@ class ArchitectureInspector {
       state.create(archkit.Authoring.skylightOption(state.plan, id, name, scalar));
     else if (block != null && block.kind == "roof" && name == "form") {
       if (value is Enum(form)) state.create(archkit.RoofEdit.setForm(state.plan, id, form));
+    } else if (block != null && block.kind == "door" && (name == "hinge" || name == "swing")) {
+      // A door with the default side has no field to edit. Turning it over adds one.
+      final door = state.plan.door(id);
+      if (door != null) if (value is Enum(side)) if (side != (name == "hinge" ? door.hinge : door.swing))
+        state.create(archkit.Authoring.flipDoor(state.plan, id, name == "hinge"));
     } else if (archkit.Authoring.isRoofTrim(name))
       state.create(archkit.Authoring.roofTrim(state.plan, id, name, scalar));
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
@@ -73,12 +77,28 @@ class ArchitectureInspector {
       || (name == "hinge" && state.plan.door(id) == null) || name == "operation" || name == "openPercent"
       || name == "frameWidth" || name == "mullions" || name == "transoms")
       state.create(archkit.Authoring.openingOption(state.plan, id, name, scalar));
+    else if (block != null && block.field(name) == null)
+      // An omitted default has no field for the session to edit, so it is added to the block.
+      state.create(archkit.Authoring.setProperty(state.plan, id, name, scalar));
     else state.write(id, name, scalar);
   }
 
   /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
   static final NAMED = [
-    "level", "room", "space", "polygonRoom", "wall", "door", "window", "deck", "column", "beam", "stair", "roof"
+    "level",
+    "room",
+    "space",
+    "polygonRoom",
+    "wall",
+    "partition",
+    "baseRun",
+    "door",
+    "window",
+    "deck",
+    "column",
+    "beam",
+    "stair",
+    "roof"
   ];
 
   static function rename(plan:Plan, id:String, name:String):Result<Plan, String> {
@@ -101,10 +121,17 @@ class ArchitectureInspector {
       final panel = level.slabs.find(p -> p.id == id);
       if (panel != null) id = panel.space.id;
     }
+    return renameField(state, id, label, "Identity");
+  }
+
+  /** The first label of the authored block `id` as a field, or null when that label is not a name. */
+  static function renameField(state:ArchitectureSession, id:String, label:String,
+      ?category:String):Null<PropertyDescriptor> {
+    final plan = state.plan;
     final block = plan.binding.document.byId(id);
     if (block == null || block.labels.length == 0 || !NAMED.contains(block.kind)) return null;
     final name = block.labels[0];
-    final options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false,
+    final options = new PropertyDescriptorOptions {category = category ?? name, recordHistory = false,
       readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the object again");
         return switch value {
@@ -196,10 +223,11 @@ class ArchitectureInspector {
           final settings = plan.binding.value.terrain[0];
           if (name.startsWith("channel") && !settings.cutChannels) continue;
           if ((name == "drainOutlets" || name == "drainChannels") && !settings.showRunoff) continue;
-          if ((name == "gradeLevel" || name == "boundedGrade") && !settings.gradeSite) continue;
+          // The platform can be set up first: grading the whole site may cross a channel that a platform avoids.
+          if (name == "gradeLevel" && !settings.gradeSite && !settings.boundedGrade) continue;
           if (name == "earthworkStage" && plan.building.earthworks?.stages == null) continue;
           if ((name == "clearance" || name == "pitBatter") && !settings.excavate) continue;
-          if (platform && (!settings.gradeSite || !settings.boundedGrade)) continue;
+          if (platform && !settings.boundedGrade) continue;
           if (settings.platformRings != ""
             && ["platformX", "platformY", "platformWidth", "platformDepth"].contains(name)) continue;
           final padSpec = block.kind == "platform" ? state.activePlatform() : null;
@@ -269,55 +297,13 @@ class ArchitectureInspector {
         final scuppers = (roof?.spec?.trim?.drainage?.scupperEdge ?? "") != "";
         if (name == "scupperEdge" && !scuppers) continue;
         final deckSurface = block.kind == "deck" && name == "surface";
-        final choices = if (block.kind == "deck" && name == "kind")["balcony", "terrace"]
-          else if (block.kind == "deck" && name == "guard")["auto", "solid", "glass", "metal", "open"]
-          else if (penetration && name == "kind")["chimney", "vent", "pipe"]
-          else if (penetration && name == "profile")["rectangular", "circular"]
-          else if (block.kind == "dormer" && name == "junction")["auto", "intersect", "box"]
-          else if (block.kind == "dormer" && name == "form")["gable", "shed", "flat"]
-          else if (shared) OpeningFields.choices(block.kind, name)
-          else if (windowHinge)["start", "end"]
-          else switch name {
-            case "form" if (block.kind == "roof"): ["flat", "mono", "gable", "hip"];
-            case "ridge" if (block.kind == "roof"): ["x", "y"];
-            case "direction" if (block.kind == "stair"): ["north", "east", "south", "west"];
-            case "layout" if (block.kind == "stair"): ["straight", "l-left", "l-right", "u-left", "u-right"];
-            case "railSides" if (block.kind == "stair"): ["both", "left", "right", "none"];
-            case "infill" if (block.kind == "stair"): ["balusters", "horizontal", "glass", "none"];
-            case "railMaterial" if (block.kind == "stair"): ["steel", "timber", "aluminium", "match"];
-            case "stripStepAxis": ["off", "x", "y"];
-            case "earthworkStage": ["excavation", "finished"];
-            case "platformEdge": ["vertical", "batter", "retained"];
-            case "bearing", "pad": ["auto", "yes", "no"];
-            case "steelBase": ["none", "floor", "foundation", "strip", "raft"];
-            case "steelRivet": ["R48", "R40"];
-            case "steelFlangeSide": ["negative", "positive"];
-            case "side" if (block.kind == "baseRun"): ["negative", "positive"];
-            case "steelBrace": ["none", "rising", "falling", "cross"];
-            case "steelAssembly" if (block.field(name) != null): framingkit.SteelAssembly.names();
-            case "lining" if (block.kind == "ceiling"): ["gypsum", "mgo", "none"];
-            case "joistAxis": ["y", "x"];
-            case "direction" if (block.kind == "ceiling"): ["x", "y"];
-            case "profile" if (block.kind == "ceiling"): [for (p in framingkit.SteelPreset.floors()) p.profile];
-            case "steelRowSide": ["owner", "mate"];
-            case "gutter": upstand == null ? ["none", "rectangular", "half-round"] : [
-              "none",
-              "rectangular",
-              "half-round",
-              "scupper"
-            ];
-            case "scupperEdge" if (roof != null && upstand != null): ["auto", "all"]
-              .concat([for (e in bimkit.core.Parapet.edges(roof.surface)) if (!upstand.open.contains(e.name)) e.name]);
-            case "downpipe": scuppers ? ["auto", "start", "end"] : ["auto", "start", "end", "none"];
-            case "soffit": ["none", "horizontal", "sloped"];
-            case "framePosition": ["centre", "exterior", "interior", "custom"];
-            case "interiorCasing", "exteriorCasing": ["none", "flat", "stepped"];
-            case "threshold": ["none", "flush", "raised", "recessed"];
-            case "frameFinish", "casingFinish", "thresholdFinish": ["aluminium", "white", "black", "timber"];
-            case "openingMode": ["tilt", "turn"];
-            case "handle": ["auto", "lever", "pull", "none"];
-            default: [];
-          };
+        final choices = switch name {
+          case "scupperEdge": roof == null || upstand == null ? [] : BimEnumSchema.scupperEdges([
+            for (e in bimkit.core.Parapet.edges(roof.surface)) if (!upstand.open.contains(e.name)) e.name
+          ]);
+          case "steelAssembly" if (block.field(name) == null): [];
+          default: BimEnumSchema.choices(block.kind, name, upstand != null, scuppers);
+        };
         final boardMaterial = name.endsWith("Material") && (shared || penetration || block.kind == "skylight"
           || block.kind == "dormer" || (block.kind == "roof" && archkit.Authoring.isRoofTrim(name)));
         final dropdown = choices.length > 0 || boardMaterial || deckSurface;
@@ -386,8 +372,12 @@ class ArchitectureInspector {
           write(state, id, name, value);
           return state.message == "" ? Applied : Rejected(state.message);
         };
+        // An omitted number or switch is added on edit. Omitted text stays read-only, as most of it refers to other
+        // blocks, and polygon rooms share one thickness that is changed together.
+        final addable = spec.type != "String" && block.kind != "polygonRoom";
         options.readOnly = state.draft != state.accepted
-          || (field == null ? block.kind != "deck" && !(block.kind == "ceiling" && name != "source") && !earth
+          || (field == null ? !addable && block.kind != "deck" && !(block.kind == "ceiling" && name != "source")
+          && !earth
           && !raftOption && !pad && name != "padFootings" && !strip && !penetration && block.kind != "dormer"
           && block.kind != "stair" && !fastening && !floorOption && !cassette && !edge
           && name != "mark" && !dropdown && !archkit.Authoring.isDoorTrim(name)
@@ -506,8 +496,8 @@ class ArchitectureInspector {
           case "wallThickness": "Stem thickness";
           case "wallBase": "Wall base";
           case "wallBaseThickness": "Base thickness";
-          case "wallToe": "Toe (low side)";
-          case "wallHeel": "Heel (high side)";
+          case "wallToe": "Toe, low side";
+          case "wallHeel": "Heel, high side";
           case "gradeLevel": plan.binding.value.terrain[0].boundedGrade ? "Southwest Z" : "Local grade Z";
           case "originE": "Origin east";
           case "originN": "Origin north";
@@ -819,7 +809,7 @@ class ArchitectureInspector {
               default: Rejected("Choose a drainage warning");
             };
           };
-          result.push(new PropertyDescriptor("site.drainageIssue", "Locate", PropertyType.Enum,
+          result.push(new PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
             () -> PropertyValue.Enum("" + state.drainageIssue), (_, _) -> {}, options));
         }
         reading("site.outlets", "Outlets", '${flow.outlets.length}', "Site drainage");
@@ -1206,7 +1196,12 @@ class ArchitectureInspector {
           inspect(l.id);
           inspect(w.assembly.id);
           final run = w.cabinetRun;
-          if (run != null) inspect(run.id);
+          if (run != null) {
+            // Its cabinets select the wall they stand on, so the run is named among its own properties.
+            final runName = renameField(state, run.id, "Cabinet run name");
+            if (runName != null) result.push(runName);
+            inspect(run.id);
+          }
           for (stud in w.backingStuds) inspect(stud.id);
           for (change in w.studOverrides) inspect(change.id);
           final machining = w.machining;
@@ -1238,13 +1233,14 @@ class ArchitectureInspector {
     final faces = plan.enclosures(state.floorIndex);
     for (i in 0...faces.length) {
       final face = faces[i];
+      final measure = plan.enclosureMeasure(level, face);
       final options = new PropertyDescriptorOptions {
         category = "Detected enclosures",
+        description = area(face.areaM2) + " axis",
         readOnly = true,
         recordHistory = false
       };
-      final measure = plan.enclosureMeasure(level, face);
-      final text = area(measure.areaM2) + " usable · " + area(face.areaM2) + " axis";
+      final text = area(measure.areaM2) + " usable";
       result.push(new PropertyDescriptor("enclosure." + state.floorIndex + "." + i, "Enclosure " + (i + 1),
         PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, options));
     }

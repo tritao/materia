@@ -331,6 +331,19 @@ class Authoring {
     return option(plan, id, name, value);
   }
 
+  /**
+   * Sets one scalar property of the block `id`. An authored literal is replaced, an omitted schema default is added to
+   * the block, and a formula is refused, because a literal must not shadow it.
+   */
+  public static function setProperty(plan:Plan, id:String, name:String,
+      scalar:std.expression.Value):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null) return Err("Select the object again");
+    if ((try Plan.schema()).rule(block.kind)?.fields?.get(name) == null)
+      return Err('A ${block.kind} has no property $name');
+    return option(plan, id, name, scalar);
+  }
+
   static function option(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Missing block");
@@ -348,9 +361,30 @@ class Authoring {
       case Number(n, unit): '${n}' + (unit == "length" ? "mm" : "");
       default: return Err("Unsupported option value");
     };
-    final at = block.fields[block.fields.length - 1].end;
+    return insertField(plan, block, name, value);
+  }
+
+  /**
+   * Adds `name = value` after the last authored field, or after the opening brace of a block without any. Document
+   * offsets count bytes, not characters.
+   */
+  static function insertField(plan:Plan, block:std.document.Block, name:String, value:String):Result<Plan, String> {
     final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
+    final count = block.fields.length;
+    final at = count > 0 ? block.fields[count - 1].end : bodyStart(bytes, block.start);
     return Plan.load(bytes.getString(0, at) + ' $name = $value' + bytes.getString(at, bytes.length - at));
+  }
+
+  /** The offset after the opening brace of the block at `start`. A brace inside a quoted label does not count. */
+  static function bodyStart(bytes:std.bytes.Bytes, start:Int):Int {
+    var at = start, quoted = false;
+    while (at < bytes.length) {
+      final c = bytes.get(at++);
+      if (c == '"'.code) quoted = !quoted;
+      else if (quoted && c == "\\".code) at++;
+      else if (!quoted && c == "{".code) return at;
+    }
+    return at;
   }
 
   public static function beam(plan:Plan, level:String, start:String, end:String, width:Int,
@@ -526,10 +560,7 @@ class Authoring {
     final value = hinge ? (door.hinge == "start" ? "end" : "start") : (door.swing == "in" ? "out" : "in");
     final field = block.field(name);
     if (field != null) return plan.edited(try plan.binding.edit([{field: field, value: Text(value)}]));
-    // An omitted default has no editable field. Insert after the last value using HXON byte offsets.
-    final at = block.fields[block.fields.length - 1].end;
-    final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
-    return Plan.load(bytes.getString(0, at) + ' $name = "$value"' + bytes.getString(at, bytes.length - at));
+    return insertField(plan, block, name, quote(value));
   }
 
   static function wallOverride(plan:Plan, w:bimkit.core.Wall, id:String, content:String):Result<Plan, String>
@@ -544,8 +575,7 @@ class Authoring {
 
   public static function fitSteelToRoof(plan:Plan, wall:bimkit.core.Wall, enabled:Bool):Result<Plan, String> {
     final block = plan.wallBlock(wall.id);
-    final assignment = 'steelRoofHead = $enabled';
-    if (block == null) return wallOverride(plan, wall, allocator(plan)(), assignment);
+    if (block == null) return wallOverride(plan, wall, allocator(plan)(), 'steelRoofHead = $enabled');
     final field = block.field("steelRoofHead");
     if (field != null) {
       switch field.expression {
@@ -554,9 +584,7 @@ class Authoring {
       }
       return plan.edited(try plan.binding.edit([{field: field, value: Boolean(enabled)}]));
     }
-    final at = block.fields[block.fields.length - 1].end;
-    final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
-    return Plan.load(bytes.getString(0, at) + " " + assignment + bytes.getString(at, bytes.length - at));
+    return insertField(plan, block, "steelRoofHead", '$enabled');
   }
 
   /** Move the start jamb and change the width in one edit so the far jamb stays fixed. */

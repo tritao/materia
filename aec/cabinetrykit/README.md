@@ -15,7 +15,7 @@ From the Materia root:
 
 ```sh
 haxeon/scripts/haxeon run --project cabinetrykit/examples --quiet -- > kitchen-cut-list.csv
-haxeon/scripts/haxeon run --project app --define archkit_editor -- --project="$PWD/cabinetrykit/examples/kitchen.hxon"
+haxeon/scripts/haxeon run --project app -- --project="$PWD/cabinetrykit/examples/kitchen.hxon"
 haxeon/scripts/haxeon test --project cabinetrykit
 ```
 

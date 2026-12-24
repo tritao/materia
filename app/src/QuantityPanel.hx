@@ -9,6 +9,7 @@ import archkit.RoomSchedule.RoomQuery;
 import archkit.Schedules;
 import bimkit.core.QuantitySchedule.QuantityOption;
 import bimkit.core.QuantitySchedule.QuantityRow;
+import cabinetrykit.BaseCabinets;
 
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -30,6 +31,10 @@ import haxeon.ui.widgets.text.TextField;
 class QuantityPanel {
   final state = new QuantityState();
   final costs = new HousingCostState();
+  /** The mode of the cabinet list. It cannot be saved as a schedule, so it has no filters or name. */
+  static inline final CABINETS = "cabinets";
+  /** Starts the key of a layer that has no library material. */
+  static inline final LAYER = "layer:";
 
   public function new() {}
 
@@ -80,9 +85,11 @@ class QuantityPanel {
     final cuts = state.openings;
     final rooms = state.rooms;
     final result = state.summary;
+    final cabinets = state.mode == CABINETS;
     final named = Schedules.find(editor.plan, state.active);
     final columns = named == null ? null : Schedules.columns(named);
-    final filename = cuts != null ? (cuts.query.type == "doors" ? "Doors.csv" : "Windows.csv")
+    final filename = cabinets ? "Cabinet cut list.csv" : cuts != null
+      ? (cuts.query.type == "doors" ? "Doors.csv" : "Windows.csv")
       : rooms == null ? "Quantities.csv" : "Rooms.csv";
     files.chooseExport("Export schedule", filename, (path, error) -> {
       if (error != null) state.status = error;
@@ -95,7 +102,8 @@ class QuantityPanel {
         final spatial = state.rooms;
         final materials = state.summary;
         final openings = state.openings;
-        final saved = openings != null ? archkit.QuantityExport.save(path,
+        final saved = cabinets ? archkit.QuantityExport.save(path, BaseCabinets.cutList(editor.plan.building))
+          : openings != null ? archkit.QuantityExport.save(path,
           openings.csv(columns ?? OpeningSchedule.columns(openings.query.type)))
           : spatial != null ? archkit.QuantityExport.save(path, spatial.csv(columns ?? RoomSchedule.columns()))
           : materials != null ? archkit.QuantityExport.write(materials, path, columns) : Err("Schedule unavailable");
@@ -111,6 +119,95 @@ class QuantityPanel {
   static function isCostStudy(plan:Plan):Bool {
     final name = plan.label.toLowerCase();
     return ["pataias", "casa pátio", "casa patio"].exists(study -> name.contains(study));
+  }
+
+  /**
+   * What each material is called, by its key. A layer without a library material takes the name of its assembly too,
+   * since most assemblies have a "Core". No two materials share a name.
+   */
+  static function materialNames(plan:Plan, materials:Array<QuantityOption>):Map<String, String> {
+    final names:Map<String, String> = [];
+    final used:Map<String, Bool> = [];
+    for (item in materials) {
+      var name = item.label;
+      if (item.id.startsWith(LAYER)) {
+        final owner = layerOwner(plan, item.id.substr(LAYER.length));
+        if (owner != "" && owner != name) name += " · " + owner;
+      }
+      final base = name;
+      var copy = 2;
+      while (used.exists(name)) name = base + " · " + copy++;
+      used.set(name, true);
+      names.set(item.id, name);
+    }
+    return names;
+  }
+
+  /** The assembly that lists the layer, or the element a generated layer such as a roof's fascia is named after. */
+  static function layerOwner(plan:Plan, id:String):String {
+    for (assembly in plan.binding.value.assembly)
+      if (assembly.layer.exists(layer -> layer.header.id == id)) return assembly.header.labels[0];
+    for (i in 1...id.length) {
+      final end = id.length - i, mark = id.substr(end, 1);
+      if (mark != "/" && mark != "-" && mark != ":") continue;
+      final block = plan.binding.document.byId(id.substr(0, end));
+      if (block != null && block.labels.length > 0) return block.labels[0];
+    }
+    return "";
+  }
+
+  static function hasCabinets(plan:Plan):Bool
+    return plan.building.storeys.exists(storey -> storey.walls.exists(wall -> wall.cabinetRun != null));
+
+  static function counted(count:Int, thing:String):String return count + " " + thing + (count == 1 ? "" : "s");
+
+  /** The runs of base cabinets, and the panels to cut for all of them. */
+  static function cabinetRows(editor:ArchitectureSession, scene:EditorScene, rows:Array<Keyed>,
+      text:(String, String) -> Void):Void {
+    final sizes:Array<{label:String, count:Int}> = [];
+    final boards:Array<{label:String, m2:Float}> = [];
+    final runs:Array<Keyed> = [];
+    var cabinets = 0, panels = 0;
+    for (storey in editor.plan.building.storeys) for (wall in storey.walls) {
+      final run = wall.cabinetRun;
+      if (run == null) continue;
+      final parts = BaseCabinets.parts(wall, storey);
+      cabinets += run.count;
+      panels += parts.length;
+      final name = run.label == "" ? "Base run" : run.label;
+      runs.push(new Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
+        + counted(run.count, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
+          editor.setTool("Select");
+          editor.selectFloor(storey.id);
+          _ = scene.select("hxon:" + wall.id);
+        })));
+      for (part in parts) {
+        final names = part.component.label.split(" / ");
+        final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
+          + number(part.thickness) + " mm";
+        final size = sizes.find(s -> s.label == label);
+        if (size == null) sizes.push({label: label, count: 1});
+        else size.count++;
+        final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
+          + " mm";
+        final area = part.length * part.width / 1e6;
+        final board = boards.find(b -> b.label == stock);
+        if (board == null) boards.push({label: stock, m2: area});
+        else board.m2 += area;
+      }
+    }
+    if (runs.length == 0) {
+      text("empty", "No cabinets in this building.");
+      return;
+    }
+    text("cabinetTotal", "Cabinets   ·   " + counted(cabinets, "cabinet") + " in " + counted(runs.length, "run")
+      + "   ·   " + counted(panels, "panel"));
+    text("cabinetHint", "Select a run to show its wall on plan.");
+    for (run in runs) rows.push(run);
+    text("boards", "Board area, without waste");
+    for (board in boards) text("board:" + board.label, board.label + "   ·   " + number(board.m2) + " m²");
+    text("cutList", "Panels to cut");
+    for (size in sizes) text("panel:" + size.label, size.count + " ×   " + size.label);
   }
 
   static function number(v:Float):String return '${Math.fround(v * 1000) / 1000}';
@@ -163,7 +260,8 @@ class QuantityPanel {
         if (o.id == active) found = true;
         choices.push(new SelectOption<String>("id:" + o.id, o.label, o.id));
       }
-      if (!found) choices.push(new SelectOption<String>("missing", "Missing · " + active, active));
+      if (!found) choices.push(new SelectOption<String>("missing",
+        active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
       return new Keyed(label, new Select<String>(choices, active, id -> {
         choose(id);
         highlight(scene);
@@ -228,15 +326,18 @@ class QuantityPanel {
         costs.active = true;
         costs.refresh(editor.plan);
       }, !pending))]);
-    line("actions", [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
-      new Keyed("reset", new Button("Reset", null, () -> {
-        state.reset();
-        highlight(scene);
-      }, accessibilityLabel: "Reset schedule filters")),
-        new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
-        files != null && !pending && (cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0 : result != null
-        && result.rows.length > 0)))]);
     final plan = editor.plan;
+    final cabinets = state.mode == CABINETS;
+    final fitted = hasCabinets(plan);
+    final actions = [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select")))];
+    if (!cabinets) actions.push(new Keyed("reset", new Button("Reset", null, () -> {
+      state.reset();
+      highlight(scene);
+    }, accessibilityLabel: "Reset schedule filters")));
+    actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
+      files != null && !pending && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
+      : result != null && result.rows.length > 0))));
+    line("actions", actions);
     final activeId = state.active;
     final named = Schedules.find(plan, activeId);
     final columns = named == null ? null : Schedules.columns(named);
@@ -246,18 +347,31 @@ class QuantityPanel {
       new SelectOption<String>("doors", "Custom doors", ":doors"),
       new SelectOption<String>("windows", "Custom windows", ":windows")
     ];
+    // The list stays open when an undo takes the last run away.
+    if (fitted || cabinets) entries.push(new SelectOption<String>(CABINETS, "Custom cabinets", ":" + CABINETS));
     for (item in plan.binding.value.schedule) {
       final id = item.header.id ?? "";
       entries.push(new SelectOption<String>(id, item.header.labels[0], id));
     }
     // Wide enough that a narrow panel gives the list and the name a line each.
     final box = new LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
-    line("schedule", [new Keyed("picker",
+    final picker = new Keyed("picker",
       new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
         state.choose(editor.plan, id);
         highlight(scene);
-      }, box, accessibilityLabel: "Schedule")),
-        new Keyed("title-" + state.mode + activeId, new TextField(state.title, v -> {
+      }, box, accessibilityLabel: "Schedule"));
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    // A saved file's path has no spaces to break at.
+    function report():Void if (state.status != "") rows.push(new Keyed("status",
+      new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (cabinets) {
+      line("schedule", [picker]);
+      if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
+      report();
+      cabinetRows(editor, scene, rows, text);
+      return new ScrollView(new Column(rows, stack), viewport);
+    }
+    line("schedule", [picker, new Keyed("title-" + state.mode + activeId, new TextField(state.title, v -> {
       state.title = v;
       state.confirming = false;
     }, box, "Schedule name", placeholder: "Schedule name"))]);
@@ -324,9 +438,7 @@ class QuantityPanel {
         Math.fround(earth.outsideM2 * 1000) / 1000 + " m² of excavation outside the survey excluded.");
     }
     if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
-    // A saved file's path has no spaces to break at.
-    if (state.status != "") rows.push(new Keyed("status",
-      new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    report();
     final checks = state.checks;
     if (cuts != null) {
       final query = cuts.query;
@@ -421,7 +533,9 @@ class QuantityPanel {
         }
         return values.join(" · ");
       }
-      if (rooms.count == 0) text("empty", "No rooms match these filters.");
+      if (rooms.count == 0) text("empty",
+        plan.levels.exists(l -> l.spaces.length > 0 || l.polygons.length > 0) ? "No rooms match these filters."
+        : "No rooms in this building yet.");
       else {
         if (review) {
           text("reviewHint",
@@ -500,10 +614,13 @@ class QuantityPanel {
           final category = categories.find(c -> '${c}' == v);
           state.setCategory(category);
         })]);
+      final names = materialNames(plan, data.materials);
+      final materials = [for (item in data.materials) new QuantityOption(item.id, names.get(item.id) ?? item.label)];
       line("construction", [
         filter("assemblies", data.assemblies.copy(), q.assembly, state.setAssembly),
-        filter("materials", data.materials.copy(), q.material, state.setMaterial)
+        filter("materials", materials, q.material, state.setMaterial)
       ]);
+      if (fitted) text("cabinets", "Cabinets are counted apart. Choose Custom cabinets in the schedule list.");
       final total = result.total;
       if (result.rows.length == 0) text("empty", "No elements match these filters.");
       else {
@@ -517,7 +634,7 @@ class QuantityPanel {
         text("basis", "Net layer area uses projected roof area. Select a material to highlight its elements.");
         for (row in result.rows) {
           final active = state.selected?.key == row.key;
-          final label = (active ? "Clear  ·  " : "") + row.name + (row.material == "" ? " · " + row.key : "")
+          final label = (active ? "Clear  ·  " : "") + (names.get(row.key) ?? row.name)
             + (columns == null || columns.contains("elements") ? " (" + row.elements.length + ")" : "");
           rows.push(new Keyed(row.key, rowButton(label, () -> {
             state.toggle(row);
@@ -528,7 +645,6 @@ class QuantityPanel {
         }
       }
     }
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

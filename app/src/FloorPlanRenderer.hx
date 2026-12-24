@@ -352,9 +352,13 @@ class FloorPlanRenderer {
     }
   }
 
+  /** Forest green on a light plan and pale mint on a dark one. */
+  function contourInk(alpha:Float):Color return t.surface.red < 0.5
+    ? Color.rgba(0.56, 0.86, 0.62, alpha) : Color.rgba(0.08, 0.36, 0.14, alpha);
+
   function drawTerrain(site:terrainkit.Terrain, editing:Bool):Void {
     final frame = view.frame;
-    final ink = Color.rgba(0.25, 0.49, 0.24, editing ? 0.9 : 0.55);
+    final ink = contourInk(editing ? 0.95 : 0.8);
     if (editing && site.faces.length <= 150) {
       final mesh = new PathBuilder();
       for (f in site.faces) {
@@ -364,7 +368,7 @@ class FloorPlanRenderer {
         mesh.lineTo(frame.x(c.x), frame.y(c.y));
         mesh.lineTo(frame.x(a.x), frame.y(a.y));
       }
-      canvas.strokeTransient(mesh.build(), Color.rgba(0.25, 0.49, 0.24, 0.2), 1);
+      canvas.strokeTransient(mesh.build(), contourInk(0.25), 1);
     }
     if (site.contours.length > 0) {
       final path = new PathBuilder();
@@ -533,6 +537,34 @@ class FloorPlanRenderer {
     canvas.restore();
   }
 
+  /** Base cabinets against their host wall, with a line between neighbouring cabinets. */
+  function drawCabinets(width:Float, height:Float):Void {
+    final frame = view.frame;
+    final scale = frame.view.scale;
+    for (w in view.level.walls) {
+      final run = w.cabinetRun, area = PlanDrawing.cabinets(w);
+      if (run == null || area == null) continue;
+      final x = frame.x(area.west), y = frame.y(area.north);
+      final dx = (area.east - area.west) * scale, dy = (area.north - area.south) * scale;
+      if (x > width || y > height || x + dx < 0 || y + dy < 0) continue;
+      final box = new Rect(x, y, dx, dy);
+      final picked = view.selectedId == "hxon:" + w.id
+        || view.selectedId.startsWith("hxon:" + w.id + ":derived:" + run.id + "/");
+      final active = picked || view.hotId == w.id;
+      canvas.fillRect(box, t.surface);
+      if (picked) canvas.fillRect(box, Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.16));
+      final step = PlanDrawing.CABINET_WIDTH * scale;
+      // Narrower cabinets would merge into a solid block.
+      if (step >= 4) {
+        final line = picked ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.55) : t.border;
+        for (i in 1...run.count)
+          canvas.fillRect(w.vertical ? new Rect(x, y + dy - i * step - 0.5, dx, 1)
+            : new Rect(x + i * step - 0.5, y, 1, dy), line);
+      }
+      canvas.drawRectBorder(box, picked ? 2 : 1, active ? t.accent : t.textSecondary);
+    }
+  }
+
   function drawWalls(width:Float, height:Float):Void {
     final frame = view.frame;
     final plan = view.plan;
@@ -594,6 +626,7 @@ class FloorPlanRenderer {
       batch.add(x, y, Math.max(dx, 1), Math.max(dy, 1));
     }
     batch.flush(canvas, t.borderStrong);
+    drawCabinets(width, height);
     for (w in level.walls) {
       // Cover the antialiased edge where a trimmed end abuts another wall.
       // Keep free ends and the model coordinates of openings exact.

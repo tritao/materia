@@ -6,6 +6,7 @@ import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
@@ -209,6 +210,8 @@ class HxonCodePanel implements View {
       width = LayoutAxis.grow(),
       padding = new Insets(8, 4, 8, 4),
       childGap = 6,
+      rowGap = 4,
+      wrapMode = LayoutWrapMode.Wrap,
       childAlignY = LayoutAlignmentY.Center,
       background = tokens.surfaceRaised
     };

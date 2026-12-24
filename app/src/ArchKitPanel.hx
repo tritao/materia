@@ -1420,6 +1420,17 @@ class ArchKitPanel {
       for (item in sizeField("depth", "Depth in mm or metres", "Depth mm", state.roomDepthInput, field, tokens))
         contextControls.push(item);
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
+    } else if (state.tool == "Polygon") {
+      // A level that cannot take a polygon says so above, and has no outline to count or close.
+      if (missing(state, state.tool) == null) {
+        final corners = state.polygonDraft.length;
+        contextControls.push(new Keyed("corners", new Text(corners + (corners == 1 ? " corner" : " corners"))));
+        contextControls.push(new Keyed("closePolygon",
+          new Button("Close polygon", null, () -> state.closePolygon(), corners >= 3, ButtonVariant.Primary)));
+      }
+      contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
+    } else if (state.tool == "Partition" || state.tool == "Merge") {
+      contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Remove" && state.plan.levels.length > 1) {
       contextControls.push(new Keyed("delete", new Button("Remove level", null, () -> {
         state.create(archkit.Authoring.remove(state.plan, level.id));
@@ -1569,13 +1580,14 @@ class ArchKitPanel {
         if (state.tool != "Select") state.setTool("Select");
         state.deleteSelected();
       })));
-    final workbenches = state.workbenches.forDomain(Architecture);
+    // Simple mode leaves out the workbenches, with the controls of one that is on, and Code. All tools shows them again.
+    final workbenches = state.simpleMode ? [] : state.workbenches.forDomain(Architecture);
     for (bench in workbenches) {
       final about = bench.descriptor();
       headerItems.push(new Keyed("workbench-" + about.id, toolbarButton(about.title, null,
         about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
     }
-    if (openCode != null)
+    if (openCode != null && !state.simpleMode)
       headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXON code", openCode)));
 
     final rows:Array<Keyed> = [
