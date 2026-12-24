@@ -10649,6 +10649,29 @@
      ]
     },
     {
+     "name": "EventPumpScheduler",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/host/EventPumpScheduler.hx",
+     "implements": [
+      "Scheduler"
+     ],
+     "doc": "Runs tasks on the thread that polls an `EventPump`, in the order they were scheduled. `schedule` may be called from any\nthread and wakes a pump waiting for events, so nothing has to poll for the work. A hosted application has one as\n`UiHostContext.scheduler`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(events:EventPump)",
+       "doc": "A scheduler running its tasks as `events` is polled."
+      },
+      {
+       "name": "schedule",
+       "kind": "method",
+       "signature": "(task:() -> Void):Void",
+       "doc": "Runs `task` at the pump's next poll, never inside this call."
+      }
+     ]
+    },
+    {
      "name": "FrameGcScheduler",
      "kind": "class",
      "file": "haxeon/packages/ui/src/host/FrameGcScheduler.hx",
@@ -11001,6 +11024,13 @@
        "signature": ":EventPump",
        "final": true,
        "doc": "The platform event pump the host delivers input and window events through."
+      },
+      {
+       "name": "scheduler",
+       "kind": "var",
+       "signature": ":Scheduler",
+       "final": true,
+       "doc": "Runs tasks scheduled from any thread on the UI thread, waking an idle host: what background work delivers its\nresult through, as in `task.start(token -> Future.offThread(work, host.scheduler, token, \"export\"))`."
       },
       {
        "name": "onCloseRequested",
