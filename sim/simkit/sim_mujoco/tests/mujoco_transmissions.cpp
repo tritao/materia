@@ -761,34 +761,29 @@ RigidDrive rigidly_driven_load(uint32_t integrator, uint32_t substeps, double ma
 
 // A rack, screw or cable without stretch makes the shaft and its load one body, so implicit steps at the pace of the load
 // carry it where steps that resolve the bare shaft do, and closer the finer they are.
-void a_light_shaft_moves_its_rigid_load_in_implicit_steps() {
-    struct Drive { const char *name; double mass, shaft_inertia, per_metre, stiffness; bool shaft_leads; };
-    for (const Drive &drive : {Drive{"rack", 1630.0, 5.0e-3, 100.0, 1.03e4, false},
-                               Drive{"rack led by its shaft", 1630.0, 5.0e-3, 100.0, 1.03e4, true},
-                               Drive{"screw", 435.0, 5.0e-3, 1256.0, 1.03e4, false}}) {
-        const auto run = [&](uint32_t integrator, uint32_t substeps) {
-            return rigidly_driven_load(integrator, substeps, drive.mass, drive.shaft_inertia, drive.per_metre,
-                                       drive.stiffness, drive.shaft_leads);
-        };
-        const auto resolved = run(NKSIM_INTEGRATOR_IMPLICIT_FAST, 4000);
-        const auto stray = [&](const RigidDrive &drive_run) {
-            double worst = 0.0;
-            for (size_t index = 0; index < resolved.load.size(); ++index)
-                worst = std::max(worst, std::abs(drive_run.load[index] - resolved.load[index]));
-            return worst;
-        };
-        double previous = 0.0;
-        for (const uint32_t substeps : {20u, 40u, 80u}) {
-            const auto implicit = run(NKSIM_INTEGRATOR_DISCRETE, substeps);
-            const double worst = stray(implicit);
-            std::fprintf(stderr, "implicit %s: %u steps, strays %.3f um, slips %.4f um\n", drive.name, substeps,
-                         worst * 1e6, implicit.slip * 1e6);
-            assert(worst < 1.0e-6);
-            assert(implicit.slip < 0.05e-6);
-            // First-order convergence, down to the reference's own error.
-            if (previous > 0.0) assert(worst < 0.7 * previous || worst < 0.05e-6);
-            previous = worst;
-        }
+void a_light_shaft_moves_its_rigid_load_in_implicit_steps(const char *name, double mass, double per_metre,
+                                                          bool shaft_leads) {
+    const auto run = [&](uint32_t integrator, uint32_t substeps) {
+        return rigidly_driven_load(integrator, substeps, mass, 5.0e-3, per_metre, 1.03e4, shaft_leads);
+    };
+    const auto resolved = run(NKSIM_INTEGRATOR_IMPLICIT_FAST, 4000);
+    const auto stray = [&](const RigidDrive &drive_run) {
+        double worst = 0.0;
+        for (size_t index = 0; index < resolved.load.size(); ++index)
+            worst = std::max(worst, std::abs(drive_run.load[index] - resolved.load[index]));
+        return worst;
+    };
+    double previous = 0.0;
+    for (const uint32_t substeps : {20u, 40u, 80u}) {
+        const auto implicit = run(NKSIM_INTEGRATOR_DISCRETE, substeps);
+        const double worst = stray(implicit);
+        std::fprintf(stderr, "implicit %s: %u steps, strays %.3f um, slips %.4f um\n", name, substeps,
+                     worst * 1e6, implicit.slip * 1e6);
+        assert(worst < 1.0e-6);
+        assert(implicit.slip < 0.05e-6);
+        // First-order convergence, down to the reference's own error.
+        if (previous > 0.0) assert(worst < 0.7 * previous || worst < 0.05e-6);
+        previous = worst;
     }
 }
 
