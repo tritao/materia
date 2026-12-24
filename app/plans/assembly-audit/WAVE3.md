@@ -20,3 +20,11 @@ A shared ID cannot distinguish reuse of a generated slot after regeneration. Kee
 Keep one history per tab. Investigate replay compensation and publishing the accepted building and plan together separately. Consider extracting raw signed solid intersection volume into CadKit once contact, emptiness, tiny overlaps, invalid results and resource cleanup are pinned by both consumers. Keep tolerances and allowances local.
 
 Defer a DesignKit package, universal graph, persistent cross-revision IDs, a shared quantity ledger and cross-document transactions. Revisit shared placement only after another consumer demonstrates compatible handedness and host coordinates. Verify asymmetric cuts and reflected placements against real geometry first.
+
+## Implementation and verification
+
+All four gates landed on the local integration branch. ProjectKit resolves paths against the original definition and stops expansion after 65,536 visits. The separate 4,096-part limit still applies. Mechanical HXON links already carry their own authored owner and part key. Their Relations view reads the accepted recipe directly because its solver definition is already flat. Nested links currently allow placements only.
+
+The editor groups verified save conflicts and retries, face renumbering, nested ownership, relation navigation, opposing axes, mate reordering and joint annotations. The framing tests cover old overrides and changes in spacing. The integrated runs passed 246 FramingKit tests, 391 ArchKit tests, 834 ProjectKit assertions and ten selected editor groups. After restoring the interference command, the project editor group passed again. On the patterned-lug desktop fixture, selecting a copy and following its seed showed three active copies. Check interference reported six overlaps among 28 pairs.
+
+A successful deferred refresh replaces that tab's history. A legacy stud override without recorded spacing can only be flagged for review. A file can still change between the final disk comparison and the atomic write. The dependency list follows authored mechanical rules only. It does not predict exact motion or infer a fabrication sequence.

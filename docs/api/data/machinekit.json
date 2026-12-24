@@ -5156,6 +5156,130 @@
      ]
     },
     {
+     "name": "InterferenceCheck",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "doc": "Static interference between solids at their current poses. It is advisory and measures volume only: touching parts\nare clear, and motion between poses is not considered.",
+     "fields": [
+      {
+       "name": "VOLUME_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Shared volume (mm³) treated as numerical noise for any pair."
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(solids:Array<InterferenceSolid>, ?allowance:(String, String) -> Null<Float>, ?commonVolume:(Part, PartBox, Part, PartBox) -> Float):InterferenceReport",
+       "static": true,
+       "doc": "Each unordered pair of `solids` once. `allowance` answers the declared volume for a pair, or null. `commonVolume`\nreplaces the boolean, for tests."
+      }
+     ]
+    },
+    {
+     "name": "InterferencePair",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "InterferenceReport",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "interfering",
+       "kind": "var",
+       "signature": ":Array<InterferencePair>",
+       "final": true,
+       "doc": "Pairs sharing more than their allowance."
+      },
+      {
+       "name": "allowed",
+       "kind": "var",
+       "signature": ":Array<InterferencePair>",
+       "final": true,
+       "doc": "Pairs sharing more than the tolerance that their allowance covers."
+      },
+      {
+       "name": "unchecked",
+       "kind": "var",
+       "signature": ":Array<UncheckedPair>",
+       "final": true,
+       "doc": "Pairs without an answer. Any entry means the check is incomplete."
+      },
+      {
+       "name": "missing",
+       "kind": "var",
+       "signature": ":Array<MissingSolid>",
+       "final": true,
+       "doc": "Occurrences with no usable solid."
+      },
+      {
+       "name": "checkedPairs",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Pairs with a measured answer, including clear ones."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Only a complete check without interference is clear."
+      }
+     ]
+    },
+    {
+     "name": "InterferenceSolid",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "borrow",
+       "kind": "var",
+       "signature": ":() -> Shape"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "JointFastenerJoin",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/JointFastenerJoin.hx",
@@ -7333,6 +7457,100 @@
      ]
     },
     {
+     "name": "MissingSolid",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "MotorBoltHardware",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MotorBoltStack.hx",
+     "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stack",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "washerThickness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The through bolt that holds a motor plate to a drilled motor flange, the same at every bolt hole: an ISO 4762 screw\nwith its head on the plate, an ISO 7089 washer under the head and another behind the flange, and an ISO 4032 nut."
+    },
+    {
+     "name": "MotorBoltSeat",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MotorMountChecks.hx",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "hardware",
+       "kind": "var",
+       "signature": ":MotorBoltHardware"
+      },
+      {
+       "name": "nutConnector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occupant",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "A motor bolt hole of a plate that takes a through bolt and nut through the mounted motor's drilled flange."
+    },
+    {
+     "name": "MotorBoltStack",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MotorBoltStack.hx",
+     "doc": "Selects that hardware with `JointFasteners`, from the plate and the flange's declared dimensions only.",
+     "fields": [
+      {
+       "name": "drilled",
+       "kind": "method",
+       "signature": "(flange:MotorFlange):Bool",
+       "static": true,
+       "doc": "Whether the flange is drilled for bolts rather than tapped."
+      },
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(plate:MotorPlate):Result<MotorBoltHardware, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MotorBrakeRecord",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyDescription.hx",
@@ -7398,6 +7616,27 @@
        "kind": "method",
        "signature": "(assembly:MachineAssembly):Diagnostics",
        "static": true
+      },
+      {
+       "name": "screwSeats",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, plateId:String):Result<Array<MotorScrewSeat>, String>",
+       "static": true,
+       "doc": "The screw seats of plate `plateId`, or the reason it has none. Only the motor bolt holes (`bolt1`...) of a plate\nmounted on a tapped motor are seats; lengths come from the same checks that validate a placed screw."
+      },
+      {
+       "name": "throughBolted",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, plateId:String):Bool",
+       "static": true,
+       "doc": "Whether plate `plateId` is mounted on a drilled flange, which takes through bolts."
+      },
+      {
+       "name": "boltSeats",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, plateId:String):Result<Array<MotorBoltSeat>, String>",
+       "static": true,
+       "doc": "The through bolt seats of plate `plateId`, or the reason it has none."
       }
      ]
     },
@@ -7571,6 +7810,34 @@
      ]
     },
     {
+     "name": "MotorScrewSeat",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MotorMountChecks.hx",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lengths",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "occupant",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A motor bolt hole of a plate that takes a socket head cap screw into the mounted motor's tapped flange."
+    },
+    {
      "name": "NamedValue",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyDescription.hx",
@@ -7604,6 +7871,37 @@
        "kind": "method",
        "signature": "(ids:Array<String>):Void",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "PairAllowances",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/PairAllowances.hx",
+     "doc": "The volume (mm³) each pair of members may share because the model says they engage: a screw threaded into its part,\na mesh of gear or rack teeth, a belt, chain or lead screw in what it drives, and declared process contacts.\nPairs without a rule are not listed. Holds only ids and numbers, so it stays valid without the assembly.",
+     "fields": [
+      {
+       "name": "ofAssembly",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):PairAllowances",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, meshOverlapLimit:Float, ?processContacts:Array<{a:String, b:String}>):PairAllowances",
+       "static": true
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "(a:String, b:String):Null<Float>",
+       "doc": "The declared volume for the pair, or null when nothing says the two engage."
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(a:String, b:String):Bool"
       }
      ]
     },
@@ -9353,6 +9651,28 @@
      "doc": "A belt drive's mechanical layout. The machine supplies its idler mounting hardware."
     },
     {
+     "name": "UncheckedPair",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "UpstreamResult",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssembly.hx",
@@ -9375,10 +9695,1047 @@
    "name": "machinekit.authoring",
    "types": [
     {
+     "name": "AssemblyRelation",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyRelations.hx",
+     "doc": "One authored rule in an accepted recipe. Paths and rule IDs belong to this revision only.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":RelationKind",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true,
+       "doc": "Active pattern copies in slot order, or the one driven occurrence of a mate."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:RelationKind, parent:String, children:ReadonlyArray<String>)",
+       "doc": "One authored rule in an accepted recipe. Paths and rule IDs belong to this revision only."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyRelations",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyRelations.hx",
+     "doc": "Direct dependencies of an evaluated assembly. Sorted for display, independent of solver order.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyRelation>",
+       "final": true
+      },
+      {
+       "name": "dependsOn",
+       "kind": "method",
+       "signature": "(path:String):ReadonlyArray<AssemblyRelation>"
+      },
+      {
+       "name": "usedBy",
+       "kind": "method",
+       "signature": "(path:String):ReadonlyArray<AssemblyRelation>"
+      },
+      {
+       "name": "downstream",
+       "kind": "method",
+       "signature": "(path:String):Array<String>",
+       "doc": "Conservative reach across all axes. Opposing drivers on distinct axes may form a loop here."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyView",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyView.hx",
+     "doc": "A read-only evaluation of one recipe assembly as ProjectKit data. A part with an explicit\nprismatic or revolute joint hangs from its parent. Other linked parts are roots whose solved frames are root poses of the transient state. Their directed relations stay in the\nHXON source, so this snapshot is not a lossless structural assembly: do not save or export it,\nor simulate the linked roots as if they were unconstrained.",
+     "fields": [
+      {
+       "name": "relations",
+       "kind": "var",
+       "signature": ":AssemblyRelations",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():AssemblyDefinition",
+       "doc": "A fresh copy: changes by a consumer never reach this view."
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():AssemblyStateRecord",
+       "doc": "A fresh copy of the evaluated configuration."
+      },
+      {
+       "name": "partQuantity",
+       "kind": "method",
+       "signature": "(documentId:String):Int",
+       "doc": "Active occurrences of a linked project part across all paths. These are separate from purchases."
+      },
+      {
+       "name": "occurrences",
+       "kind": "method",
+       "signature": "():Array<AssemblyViewOccurrence>",
+       "doc": "In authored order: generated components, then linked parts."
+      },
+      {
+       "name": "engagementAllowance",
+       "kind": "method",
+       "signature": "(a:String, b:String):Null<Float>",
+       "doc": "The volume (mm³) two generated components may share because the recipe's machine says they engage, or null.\nLinked parts declare no engagement, so a pair with one always answers null."
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(path:String):AssemblyViewOccurrence"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyViewOccurrence",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyView.hx",
+     "fields": [
+      {
+       "name": "directed",
+       "kind": "var",
+       "signature": ":Array<DirectedPlacement>"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":{id:String, kind:String, labels:Array<String>, start:Int}"
+      }
+     ]
+    },
+    {
+     "name": "CoaxialMate",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/CoaxialMate.hx",
+     "doc": "The stored axis is the independent world coordinate along the line of travel.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "child",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentFace",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "childFace",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "twist",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "insertion",
+       "kind": "var",
+       "signature": ":Insertion",
+       "final": true
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(member:String, shape:Shape, index:Int):CylinderPick",
+       "static": true
+      },
+      {
+       "name": "drives",
+       "kind": "method",
+       "signature": "(coordinate:String):Bool"
+      }
+     ]
+    },
+    {
+     "name": "CopiedBlock",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "fields": [
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<CopiedField>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "One recipe source block. A field that is absent here was inherited or defaulted, not overridden."
+    },
+    {
+     "name": "CopiedField",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "fields": [
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A field as authored: formulas and references keep their source text."
+    },
+    {
+     "name": "CopiedReference",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "fields": [
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":CopiedTarget"
+      }
+     ],
+     "doc": "Where an authored ID or reference leads in the copy."
+    },
+    {
+     "name": "CopiedTarget",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "fields": [
+      {
+       "name": "Occurrence",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Component",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Joint",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "Binding",
+       "kind": "case",
+       "signature": "(id:String)",
+       "doc": "A recipe alias or type block, which has no ProjectKit counterpart."
+      },
+      {
+       "name": "ProjectDocument",
+       "kind": "case",
+       "signature": "(id:String)"
+      }
+     ]
+    },
+    {
+     "name": "CopyCheck",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "fields": [
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "CylinderPick",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/CoaxialMate.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "DirectedPlacement",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyView.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "relation",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A directed source relation that evaluated part of a placement. It is not an editable constraint of the view."
+    },
+    {
+     "name": "FaceMate",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/FaceMate.hx",
+     "doc": "An independent translation constraint. A parent's outward plane drives the opposite child plane.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "child",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sign",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "gap",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "FaceMateEdit",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/authoring/src/FaceMate.hx",
+     "fields": [
+      {
+       "name": "SetGap",
+       "kind": "case",
+       "signature": "(mm:Float)"
+      },
+      {
+       "name": "SetParent",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "SetSide",
+       "kind": "case",
+       "signature": "(side:String)"
+      },
+      {
+       "name": "SetAxis",
+       "kind": "case",
+       "signature": "(axis:String, previousCoordinate:Float)"
+      }
+     ]
+    },
+    {
+     "name": "HardwareInsert",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/HardwareInsert.hx",
+     "doc": "Catalogue hardware added to one recipe assembly revision as a single restructure: recipe declarations and types only\nwhere no compatible one exists, then occurrences and fixed mates. Existing source text is kept.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, plate:String)"
+      },
+      {
+       "name": "recipe",
+       "kind": "method",
+       "signature": "(preferred:String, recipe:ComponentType):String",
+       "doc": "The alias bound to `recipe`, declaring one close to `preferred` when the file has none."
+      },
+      {
+       "name": "screw",
+       "kind": "method",
+       "signature": "(alias:String, size:String, length:Float):String",
+       "doc": "A new occurrence of a screw of `size` and `length` mm in the default property class."
+      },
+      {
+       "name": "sized",
+       "kind": "method",
+       "signature": "(alias:String, label:String, noun:String, size:String):String",
+       "doc": "A new washer or nut occurrence, chosen by size."
+      },
+      {
+       "name": "mate",
+       "kind": "method",
+       "signature": "(parent:String, parentConnector:String, child:String, childConnector:String):Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "():Result<RecipeDocument, String>"
+      }
+     ]
+    },
+    {
+     "name": "Insertion",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/CoaxialMate.hx",
+     "doc": "End names follow the insertion direction when the entry side changes.",
+     "fields": [
+      {
+       "name": "entrySide",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentEnd",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "childEnd",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "method",
+       "signature": "(key:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, entrySide:String, parentEnd:String, childEnd:String)"
+      },
+      {
+       "name": "value",
+       "kind": "method",
+       "signature": "(key:String):String"
+      }
+     ]
+    },
+    {
+     "name": "JointControl",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/JointControls.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":CoaxialMate"
+      },
+      {
+       "name": "prismatic",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One declared motion, in authored units: millimetres for a slide, degrees for a turn."
+    },
+    {
+     "name": "JointControls",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/JointControls.hx",
+     "doc": "Source edits for the travel limits and removal of prismatic and revolute declarations.",
+     "fields": [
+      {
+       "name": "forMate",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, mateId:String):Null<JointControl>",
+       "static": true,
+       "doc": "The joint declared on the part that concentric mate `mateId` places, or null."
+      },
+      {
+       "name": "forChild",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, child:String):Null<JointControl>",
+       "static": true,
+       "doc": "The joint that moves occurrence `child`, or null."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(source:RecipeDocument):Array<JointControl>",
+       "static": true
+      },
+      {
+       "name": "clamp",
+       "kind": "method",
+       "signature": "(joint:JointControl, value:Float):Float",
+       "static": true
+      },
+      {
+       "name": "within",
+       "kind": "method",
+       "signature": "(joint:JointControl, value:Float):Bool",
+       "static": true
+      },
+      {
+       "name": "editableValue",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, joint:JointControl):Bool",
+       "static": true,
+       "doc": "False when an HXON expression drives the coordinate."
+      },
+      {
+       "name": "editableLimit",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, joint:JointControl, key:String):Bool",
+       "static": true
+      },
+      {
+       "name": "setValue",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, joint:JointControl, value:Float):Result<RecipeDocument, String>",
+       "static": true
+      },
+      {
+       "name": "setLimit",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, joint:JointControl, key:String, value:Null<Float>):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Set or, with null, remove one limit. A limit which excludes the current coordinate is refused."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, joint:JointControl, pose:Placement, reset:Bool):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Delete a joint declaration and keep its concentric mate. Unless `reset`, the part stays at `pose`, its\ncurrent placement: the edit authors the coordinates which the joint supplied, or is refused when an\nexpression drives one of them. With `reset` the part returns to the joint's zero, where the mate alone puts it."
+      }
+     ]
+    },
+    {
+     "name": "LinkedAssemblyEdit",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/LinkedAssemblyEdit.hx",
+     "doc": "Edits of `linkedAssembly` blocks. A link change is made in two steps: propose the source, let the host read the\ndocuments that source needs from its project, then `publish` it. Existing source text is kept.",
+     "fields": [
+      {
+       "name": "AXES",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true,
+       "doc": "The fields of a `placement` block."
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String):Null<String>",
+       "static": true,
+       "doc": "The project document a `linkedAssembly` names, or null when it is written as an expression."
+      },
+      {
+       "name": "insert",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, label:String, document:String):Result<LinkedAssemblyProposal, String>",
+       "static": true
+      },
+      {
+       "name": "retarget",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String, document:String):Result<LinkedAssemblyProposal, String>",
+       "static": true
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, proposal:LinkedAssemblyProposal, parts:Map<String, String>):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Validate a proposal against `parts`, the snapshots of every document it links directly or indirectly."
+      },
+      {
+       "name": "placementValue",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String, axis:String):Null<Float>",
+       "static": true,
+       "doc": "A literal or omitted placement value of a linked assembly, or null when HXON drives it."
+      },
+      {
+       "name": "setPlacement",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String, axis:String, value:Float):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Millimetres for `x`, `y` and `z`; degrees for `roll`, `pitch` and `yaw`."
+      }
+     ]
+    },
+    {
+     "name": "LinkedAssemblyProposal",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/LinkedAssemblyEdit.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A link edit whose dependencies are not resolved yet."
+    },
+    {
+     "name": "LinkedLeaf",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/NestedAssembly.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One linked part leaf. `id` is its slash-separated path under the authored block that placed it."
+    },
+    {
+     "name": "NestedAssembly",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/NestedAssembly.hx",
+     "doc": "Expands `linkedAssembly` blocks into linked part leaves. A nested document may hold only `linkedPart`,\n`linkedAssembly` and `placement` blocks, so composing placements is its whole evaluation. Any failure throws\nbefore the caller publishes anything.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_DEPTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Occurrence path segments, including the authored block of the active document."
+      },
+      {
+       "name": "MAX_OCCURRENCES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Nested containers and leaves of one assembly, so that branching links cannot run away."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:RecipeDocument)"
+      },
+      {
+       "name": "expand",
+       "kind": "method",
+       "signature": "(id:String, label:String, target:String, pose:AssemblyFrame, into:Array<LinkedLeaf>):Void",
+       "doc": "Append the leaves of the authored block `id`, which links document `target` and is placed at `pose`."
+      }
+     ]
+    },
+    {
+     "name": "OccurrencePattern",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/OccurrencePattern.hx",
+     "doc": "A `linearPattern` or `circularPattern` of one linked part. `count` includes the unchanged seed, so copies\noccupy slots 1 to count - 1 and are identified as `<block>/<slot>`. Suppressing a slot renumbers nothing.",
+     "fields": [
+      {
+       "name": "LINEAR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CIRCULAR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_COUNT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "slots",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Active copy slots in ascending order."
+      },
+      {
+       "name": "isPattern",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "static": true
+      },
+      {
+       "name": "path",
+       "kind": "method",
+       "signature": "(slot:Int):String",
+       "doc": "The generated occurrence ID of one slot."
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(slot:Int, from:AssemblyFrame):AssemblyFrame",
+       "doc": "Where slot `slot` stands for a seed standing at `from`."
+      }
+     ]
+    },
+    {
+     "name": "OuterFaces",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/OuterFaces.hx",
+     "doc": "A stable support is identified by its world axis and outward sign, never by a mesh index.",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(shape:Shape, index:Int, axis:Int):Null<OuterPlane>",
+       "static": true
+      },
+      {
+       "name": "support",
+       "kind": "method",
+       "signature": "(shape:Shape, axis:Int, sign:Int):Null<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "OuterPlane",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/OuterFaces.hx",
+     "fields": [
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sign",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "PatternEdit",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/PatternEdit.hx",
+     "doc": "Source edits of `linearPattern` and `circularPattern` blocks, evaluated by `OccurrencePattern`.",
+     "fields": [
+      {
+       "name": "keys",
+       "kind": "method",
+       "signature": "(kind:String):Array<String>",
+       "static": true,
+       "doc": "The fields an editor shows, in order. `seed` and `suppress` are handled separately."
+      },
+      {
+       "name": "refusal",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, seed:String):Null<String>",
+       "static": true,
+       "doc": "Why `seed` cannot be patterned, or null."
+      },
+      {
+       "name": "patternsOf",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, seed:String):Array<Block>",
+       "static": true,
+       "doc": "The pattern blocks of `seed`, in source order."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String):{locked:Map<String, String>, spec:PatternSpec}",
+       "static": true,
+       "doc": "The current values of a pattern, and the evaluated text of each field a formula drives."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, spec:PatternSpec):Result<OccurrencePattern, String>",
+       "static": true,
+       "doc": "The pattern `spec` describes, without building any CAD."
+      },
+      {
+       "name": "propose",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, spec:PatternSpec):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "The fully validated revision. An unchanged spec returns `source` itself."
+      }
+     ]
+    },
+    {
+     "name": "PatternSpec",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/authoring/src/PatternEdit.hx",
+     "fields": [
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Map<String, String>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "suppressed",
+       "kind": "var",
+       "signature": ":Null<Array<Int>>"
+      }
+     ],
+     "doc": "The text a pattern edit writes. `fields` holds only the fields that are literal in the source, so a formula is\nnever rewritten. `suppressed` is null when `suppress` is a formula."
+    },
+    {
+     "name": "PrismaticJoint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/PrismaticJoint.hx",
+     "doc": "Explicit intent that the part placed by a concentric mate slides along it. The mate still places the\npart and defines the axis; `position` is the travel from the placement the source gives it.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":CoaxialMate",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres along the mate's line, positive toward its positive travel coordinate."
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional travel limits in the units of `position`. Null is unbounded."
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "RecipeAssembly",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/RecipeAssembly.hx",
-     "doc": "Translate authored constraints into MachineKit's native assembly graph.\nA root can have a construction pose. A child is driven by its mate alone."
+     "doc": "Translate authored constraints into MachineKit's native assembly graph.\nLinked parts can combine independent constraints on different world axes."
     },
     {
      "name": "RecipeContract",
@@ -9421,6 +10778,12 @@
        "signature": "(kind:String):Null<RecipeFamily>"
       },
       {
+       "name": "derivesFrom",
+       "kind": "method",
+       "signature": "(base:RecipeContract):Bool",
+       "doc": "Whether an edit under this contract may replace a snapshot under `base`, or the reverse through history."
+      },
+      {
        "name": "isMember",
        "kind": "method",
        "signature": "(kind:String):Bool"
@@ -9434,7 +10797,7 @@
       {
        "name": "compileAssembly",
        "kind": "method",
-       "signature": "(recipes:Map<String, ComponentType>, ?validation:AssemblyValidation):Result<RecipeContract, String>",
+       "signature": "(recipes:Map<String, ComponentType>, ?validation:AssemblyValidation, ?parts:Map<String, String>):Result<RecipeContract, String>",
        "static": true,
        "doc": "Aliases are host-defined HXON identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
       }
@@ -9472,11 +10835,190 @@
        "static": true
       },
       {
+       "name": "referencesPart",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "IDs are scoped to this assembly's project, independent of occurrence IDs."
+      },
+      {
        "name": "loadRegistered",
        "kind": "method",
-       "signature": "(doc:Document):Result<RecipeDocument, String>",
+       "signature": "(doc:Document, ?parts:Map<String, String>):Result<RecipeDocument, String>",
        "static": true,
        "doc": "Desktop hosts can opt into the built-in generator registry. Explicit contracts\nremain available for hosts with a narrower allowlist or custom validation."
+      },
+      {
+       "name": "hasLinkedParts",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the assembly places project documents, directly as parts or through linked assemblies."
+      },
+      {
+       "name": "screwSeats",
+       "kind": "method",
+       "signature": "(plate:String):Result<Array<MotorScrewSeat>, String>",
+       "doc": "The motor screw seats of occurrence `plate`, or why it has none."
+      },
+      {
+       "name": "placeScrew",
+       "kind": "method",
+       "signature": "(plate:String, connector:String, size:String, length:Float):Result<RecipeDocument, String>",
+       "doc": "Seat one catalogue socket head cap screw head-first in a motor bolt hole. The result adds the screw, its fixed mate\nand, where no compatible one exists, its recipe declaration and type. Existing source text is kept."
+      },
+      {
+       "name": "throughBolted",
+       "kind": "method",
+       "signature": "(plate:String):Bool",
+       "doc": "Whether `plate` sits on a drilled motor flange, so `boltSeats` applies rather than `screwSeats`."
+      },
+      {
+       "name": "boltSeats",
+       "kind": "method",
+       "signature": "(plate:String):Result<Array<MotorBoltSeat>, String>",
+       "doc": "The through bolt seats of occurrence `plate`, or why it has none."
+      },
+      {
+       "name": "placeBoltStack",
+       "kind": "method",
+       "signature": "(plate:String, connector:String):Result<RecipeDocument, String>",
+       "doc": "Put one through bolt, its two washers and its nut in a drilled motor flange hole, with the derived size and length.\nThe result adds the four occurrences and fixed mates and any missing declarations. Existing source text is kept."
+      },
+      {
+       "name": "coaxialMates",
+       "kind": "method",
+       "signature": "():Array<CoaxialMate>"
+      },
+      {
+       "name": "constrainCylinders",
+       "kind": "method",
+       "signature": "(parent:CylinderPick, child:CylinderPick):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "editableInsertion",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate, key:String):Bool"
+      },
+      {
+       "name": "setInsertion",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate, key:String, value:String):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "editableTwist",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Bool"
+      },
+      {
+       "name": "editableOffset",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Bool"
+      },
+      {
+       "name": "setTwist",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate, degrees:Null<Float>):Result<RecipeDocument, String>",
+       "doc": "Omission frees a coordinate. Explicit zero is a constraint."
+      },
+      {
+       "name": "setOffset",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate, mm:Null<Float>, solved:Placement):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "releaseCoaxial",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate, pose:Placement):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "prismaticJoints",
+       "kind": "method",
+       "signature": "():Array<PrismaticJoint>"
+      },
+      {
+       "name": "prismaticRefusal",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Null<String>",
+       "doc": "Why `mate` cannot become a prismatic joint, or null when `makePrismatic` supports it."
+      },
+      {
+       "name": "makePrismatic",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Result<RecipeDocument, String>",
+       "doc": "Declare that the child of `mate` slides along it. Adds one block; no other source text or pose changes."
+      },
+      {
+       "name": "editableJointPosition",
+       "kind": "method",
+       "signature": "(joint:PrismaticJoint):Bool"
+      },
+      {
+       "name": "setJointPosition",
+       "kind": "method",
+       "signature": "(joint:PrismaticJoint, mm:Float):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "revoluteJoints",
+       "kind": "method",
+       "signature": "():Array<RevoluteJoint>"
+      },
+      {
+       "name": "revoluteRefusal",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Null<String>",
+       "doc": "Why `mate` cannot become a revolute joint, or null when `makeRevolute` supports it."
+      },
+      {
+       "name": "makeRevolute",
+       "kind": "method",
+       "signature": "(mate:CoaxialMate):Result<RecipeDocument, String>",
+       "doc": "Declare that the child of `mate` turns in it. Adds one block; no other source text or pose changes."
+      },
+      {
+       "name": "editableJointAngle",
+       "kind": "method",
+       "signature": "(joint:RevoluteJoint):Bool"
+      },
+      {
+       "name": "setJointAngle",
+       "kind": "method",
+       "signature": "(joint:RevoluteJoint, degrees:Float):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "faceMates",
+       "kind": "method",
+       "signature": "():Array<FaceMate>"
+      },
+      {
+       "name": "editableMateField",
+       "kind": "method",
+       "signature": "(mate:FaceMate, key:String):Bool"
+      },
+      {
+       "name": "editFace",
+       "kind": "method",
+       "signature": "(mate:FaceMate, change:FaceMateEdit):Result<RecipeDocument, String>",
+       "doc": "Change a single mate without renumbering it or replacing unrelated expressions."
+      },
+      {
+       "name": "constrainFace",
+       "kind": "method",
+       "signature": "(child:String, parent:String, axis:String, sign:Int, gap:Float):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "releaseFace",
+       "kind": "method",
+       "signature": "(mate:FaceMate, coordinate:Float):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "placementValue",
+       "kind": "method",
+       "signature": "(id:String, axis:String):Null<Float>",
+       "doc": "Only literal placement fields on project occurrences are directly manipulable."
+      },
+      {
+       "name": "setPlacement",
+       "kind": "method",
+       "signature": "(id:String, axis:String, value:Float):Result<RecipeDocument, String>"
       },
       {
        "name": "family",
@@ -9525,6 +11067,12 @@
        "kind": "method",
        "signature": "(?issues:Array<ComponentDiagnostic>):Result<Document, String>",
        "doc": "Caller owns the export. No changes to it flow back into the HXON source."
+      },
+      {
+       "name": "projectAssembly",
+       "kind": "method",
+       "signature": "(?issues:Array<ComponentDiagnostic>):Result<{assembly:Null<AssemblyView>, cad:Document}, String>",
+       "doc": "`project` plus a read-only view of an `assembly` root. Component-only documents have none."
       }
      ]
     },
@@ -9549,6 +11097,162 @@
        "name": "new",
        "kind": "method",
        "signature": "(recipe:ComponentType, contract:ComponentContract)"
+      }
+     ]
+    },
+    {
+     "name": "RecipeStructureCopy",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/RecipeStructureCopy.hx",
+     "doc": "Prototype of a recipe assembly expressed as ProjectKit structure plus domain bindings. It is an opt-in,\nin-memory copy: nothing is written, the recipe source stays the only editable owner, and there is no file\nformat or version for the copy.\n\n`definition` and `state` are the evaluated structure. Face and concentric mates have no structural\nequivalent and stay in the bindings, so the structure alone is not the assembly. Comments and layout stay\nonly in the original.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":AssemblyStateRecord",
+       "final": true
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":CopiedBlock",
+       "final": true
+      },
+      {
+       "name": "blocks",
+       "kind": "var",
+       "signature": ":Array<CopiedBlock>",
+       "final": true
+      },
+      {
+       "name": "references",
+       "kind": "var",
+       "signature": ":Array<CopiedReference>",
+       "final": true
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":Array<CopyCheck>",
+       "final": true,
+       "doc": "Equivalence report: the recipe rebuilt from `header` and `blocks`, compared with the original."
+      },
+      {
+       "name": "equivalent",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(source:RecipeDocument):Result<RecipeStructureCopy, String>",
+       "static": true,
+       "doc": "Copy an accepted recipe assembly. `source` is only read."
+      },
+      {
+       "name": "recipeSource",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The recipe HXON that the bindings describe. Loading it needs the original recipe contract."
+      }
+     ]
+    },
+    {
+     "name": "RelationJoint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyRelations.hx",
+     "doc": "A motion qualifies its concentric mate. It does not create another dependency.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":AssemblyJointType",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, type:AssemblyJointType)",
+       "doc": "A motion qualifies its concentric mate. It does not create another dependency."
+      }
+     ]
+    },
+    {
+     "name": "RelationKind",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyRelations.hx",
+     "fields": [
+      {
+       "name": "Fixed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Face",
+       "kind": "case",
+       "signature": "(axis:String)"
+      },
+      {
+       "name": "Concentric",
+       "kind": "case",
+       "signature": "(axes:ReadonlyArray<String>, joint:Null<RelationJoint>)"
+      },
+      {
+       "name": "Pattern",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "RevoluteJoint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/RevoluteJoint.hx",
+     "doc": "Explicit intent that the part placed by a concentric mate turns in it. The mate still places the\npart and defines the axis; `angle` is the turn from the orientation the source gives it.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":CoaxialMate",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Degrees about the mate's line, positive about its positive travel coordinate."
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional travel limits in the units of `angle`. Null is unbounded."
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
       }
      ]
     }

@@ -528,6 +528,14 @@
        "doc": "Real assemblies include individual fasteners. Keep a finite decode bound\nwithout limiting a complete machine to 1,000 occurrences."
       },
       {
+       "name": "MAX_EXPANSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Occurrences visited while expanding one assembly, counting subassembly references as well as components. Every\nvalid subassembly holds a component, so this admits `MAX_PARTS` components each nested up to 16 levels deep.\nIt stops branching references during expansion, before the flat part count can be checked."
+      },
+      {
        "name": "MAX_CONNECTORS",
        "kind": "var",
        "signature": ":Int",
@@ -704,6 +712,13 @@
        "signature": "(source:AssemblyDefinition, state:AssemblyStateRecord):AssemblyStateRecord",
        "static": true,
        "doc": "Maps a saved subassembly root pose to the roots of its flattened members."
+      },
+      {
+       "name": "sourceOf",
+       "kind": "method",
+       "signature": "(source:AssemblyDefinition, path:String):Null<AssemblyOccurrenceSource>",
+       "static": true,
+       "doc": "The authored source of the component occurrence at a flattened `path`, read from the accepted definition the\npath was flattened from. Repeated uses of one part share `(assembly, definition)`; equal definition IDs in\ndifferent assemblies do not.\n\nNull when `path` names no component occurrence: a missing, partial or empty segment, or a subassembly\noccurrence, which has members instead of a source part. Group folders (`groupPath`) are presentation labels\nand never part of a path.\n\nA definition without nested assemblies owns its IDs as written, so they are matched whole, \"/\" included.\nFlattened output therefore resolves to itself: pass the original definition to recover nested sources."
       },
       {
        "name": "flattenView",
@@ -1438,6 +1453,29 @@
      "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "alias": "MotorBrakeSpec",
      "doc": "A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the\njoint's units per second, and the inertia of its rotor (kg m²), which turns with the joint."
+    },
+    {
+     "name": "AssemblyOccurrenceSource",
+     "kind": "typedef",
+     "file": "core/projectkit/src/materia/assembly/AssemblyDefinitionFlattener.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Where a flattened component occurrence was authored. A revision-local lookup result, never saved."
     },
     {
      "name": "AssemblyPhysical",
@@ -4447,6 +4485,68 @@
       }
      ],
      "doc": "Authored component metadata alongside the compiled `AssemblyComponentDefinition`."
+    },
+    {
+     "name": "AssemblyContract",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/hxon/AssemblyContract.hx",
+     "doc": "Decides which authoring contract an assembly document follows, from its content alone. File names are not\nconsulted and nothing is compiled or generated. A host asks once, then uses only the chosen compiler: a\nfailure there is final.",
+     "fields": [
+      {
+       "name": "FIELD",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STRUCTURAL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RECIPE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RECIPE_VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(document:Document):Result<AssemblyContractKind, String>",
+       "static": true,
+       "doc": "Accepts `assembly` and `components` roots. The error names the source line that decided it."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyContractKind",
+     "kind": "enum",
+     "file": "core/projectkit/src/materia/hxon/AssemblyContract.hx",
+     "fields": [
+      {
+       "name": "Structural",
+       "kind": "case",
+       "signature": "",
+       "doc": "ProjectKit structure: components, occurrences, mates and joints. Compiled by `AssemblyHxon`."
+      },
+      {
+       "name": "Recipe",
+       "kind": "case",
+       "signature": "",
+       "doc": "Generated components and linked parts, bound by the host's recipe registry."
+      }
+     ]
     },
     {
      "name": "AssemblyHxon",
@@ -13032,6 +13132,16 @@
        "signature": ":ProjectLink"
       },
       {
+       "name": "partLayers",
+       "kind": "var",
+       "signature": ":Map<String, DocumentVariant>"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Map<String, String>"
+      },
+      {
        "name": "variant",
        "kind": "var",
        "signature": ":Null<DocumentVariant>"
@@ -13157,9 +13267,9 @@
       {
        "name": "reopen",
        "kind": "method",
-       "signature": "(path:Path, expectedSource:String, id:String):Result<LinkedDocument, String>",
+       "signature": "(path:Path, expectedSource:String, id:String, ?revision:Document):Result<LinkedDocument, String>",
        "static": true,
-       "doc": "Refresh one closed document without reading the rest of the project again."
+       "doc": "Refresh a closed design and its direct part dependencies only. With `revision`, the returned document is still\nthe saved one but the snapshots are those that the proposed revision of that assembly needs."
       },
       {
        "name": "open",

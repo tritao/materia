@@ -80,9 +80,22 @@
        "final": true
       },
       {
+       "name": "cabinet",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of its cabinet along the run, from 1."
+      },
+      {
+       "name": "blank",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Panels with the same key are cut from interchangeable blanks."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String)"
+       "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String, cabinet:Int)"
       }
      ]
     }

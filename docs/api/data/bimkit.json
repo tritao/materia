@@ -4200,7 +4200,7 @@
      "name": "QuantityRow",
      "kind": "class",
      "file": "aec/bimkit/core/src/QuantitySchedule.hx",
-     "doc": "All areas count each layer. Roof-only areas exclude walls and floors.",
+     "doc": "All areas count each layer. Roof-only areas exclude walls and floors.\n`lengthM` adds every measured run. `skirtingM` and `raftEdgeM` are its two parts,\nand `raftEdgeM` counts each layer around the raft.",
      "fields": [
       {
        "name": "key",
@@ -4269,10 +4269,22 @@
        "final": true
       },
       {
+       "name": "skirtingM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "raftEdgeM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(key:String, name:String, material:String, elements:Array<String>, netLayerM2:Float, roofProjectedM2:Float, roofSurfaceM2:Float, volumeM3:Float, knownKg:Float, complete:Bool, lengthM:Float = 0)",
-       "doc": "All areas count each layer. Roof-only areas exclude walls and floors."
+       "signature": "(key:String, name:String, material:String, elements:Array<String>, netLayerM2:Float, roofProjectedM2:Float, roofSurfaceM2:Float, volumeM3:Float, knownKg:Float, complete:Bool, lengthM:Float = 0, skirtingM:Float = 0, raftEdgeM:Float = 0)",
+       "doc": "All areas count each layer. Roof-only areas exclude walls and floors.\n`lengthM` adds every measured run. `skirtingM` and `raftEdgeM` are its two parts,\nand `raftEdgeM` counts each layer around the raft."
       }
      ]
     },
@@ -8121,9 +8133,16 @@
        "doc": "A null station suppresses the member."
       },
       {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The stud spacing `member` was chosen at, which decides the stud its slot means. Null in files that never recorded it."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, member:String, bayEnd:String, along:Null<Int>)",
+       "signature": "(id:String, member:String, bayEnd:String, along:Null<Int>, spacing:Null<Int> = null)",
        "doc": "A change to a full-height generated stud, guarded by its original bay's end anchor."
       }
      ]

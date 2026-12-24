@@ -11530,6 +11530,13 @@
        "doc": "The connector's frame among `candidates`: its face or edge found by fingerprint (the same one, up to\nnumerical noise) or, after an edit moved or resized it, as the one candidate with its feature kind,\ndirection and radius. Throws `GeometricConnectorError` when none or several match."
       },
       {
+       "name": "faceIndexAmong",
+       "kind": "method",
+       "signature": "(candidates:GeometricCandidates, connector:AssemblyConnector):Null<Int>",
+       "static": true,
+       "doc": "The index, in its component's current geometry, of the face `connector` is on: found as `frameAmong` finds\nit. Null when it is not a geometric connector on a face, or when its face is gone or ambiguous."
+      },
+      {
        "name": "describeFaces",
        "kind": "method",
        "signature": "(shape:Shape):String",

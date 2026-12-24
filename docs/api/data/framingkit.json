@@ -2220,7 +2220,7 @@
      "name": "ManufacturingAudit",
      "kind": "class",
      "file": "aec/framingkit/src/ManufacturingAudit.hx",
-     "doc": "A read-only view over resolved schedules. IDs are local to the current report.",
+     "doc": "A read-only view over the members the shop cuts and machines. IDs are local to the current report.\nBought-in roof steel stays outside these totals. SteelReconciliation adds the two together.",
      "fields": [
       {
        "name": "families",
@@ -2253,6 +2253,13 @@
        "final": true
       },
       {
+       "name": "roofs",
+       "kind": "var",
+       "signature": ":Array<PurlinRoof>",
+       "final": true,
+       "doc": "Bought-in roof steel in the same building. Its parts have no machining schedule."
+      },
+      {
        "name": "members",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -2276,7 +2283,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(parts:Array<ShopPart>, window:Float = 15)"
+       "signature": "(parts:Array<ShopPart>, window:Float = 15, ?roofs:Array<PurlinRoof>)"
       },
       {
        "name": "register",
@@ -3043,6 +3050,13 @@
        "name": "report",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "schedule",
+       "kind": "method",
+       "signature": "(roofs:Array<PurlinRoof>):String",
+       "static": true,
+       "doc": "One CSV per building, with a single header even when several roofs have purlins."
       }
      ]
     },
@@ -4013,6 +4027,12 @@
        "final": true
       },
       {
+       "name": "route",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "final": true
+      },
+      {
        "name": "purlins",
        "kind": "var",
        "signature": ":Array<RoofSection>",
@@ -4036,7 +4056,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:Array<SectionPoint>)",
+       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:Array<SectionPoint>, route:SupplyRoute)",
        "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero."
       }
      ]
@@ -4677,6 +4697,63 @@
      ]
     },
     {
+     "name": "SteelLine",
+     "kind": "class",
+     "file": "aec/framingkit/src/SteelReconciliation.hx",
+     "doc": "Members that share a supply route, stock section and use. Mass is net, before stock loss.",
+     "fields": [
+      {
+       "name": "scope",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "route",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "mm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scope:String, route:SupplyRoute, profile:String, role:String)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(length:Float, mass:Float):Void"
+      }
+     ]
+    },
+    {
      "name": "SteelPreset",
      "kind": "class",
      "file": "aec/framingkit/src/SteelPreset.hx",
@@ -4731,6 +4808,64 @@
        "kind": "method",
        "signature": "(stud:SteelPreset, track:SteelPreset):Bool",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelReconciliation",
+     "kind": "class",
+     "file": "aec/framingkit/src/SteelReconciliation.hx",
+     "doc": "Counts every modelled steel member once, in the shop audit or in the roof schedule.",
+     "fields": [
+      {
+       "name": "SHOP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ROOF",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<SteelLine>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(audit:ManufacturingAudit)"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "(?scope:String):Int",
+       "doc": "Pieces in one scope, or in both."
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "(?scope:String):Float",
+       "doc": "Net mass in one scope, or in both."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "One row per line and no total rows, so a column can be summed."
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(audit:ManufacturingAudit):String",
+       "static": true,
+       "doc": "Scope section for a shop report. Empty when the shop makes all the steel."
       }
      ]
     },
@@ -4895,6 +5030,50 @@
        "kind": "method",
        "signature": "(x:Float, z:Float, dx:Float, dz:Float, width:Float, targets:Array<String>)",
        "doc": "Developed strip centreline in wall elevation. Stations start at the left cut."
+      }
+     ]
+    },
+    {
+     "name": "SupplyRoute",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/SteelReconciliation.hx",
+     "underlying": "String",
+     "doc": "How a member reaches the site. The shop cuts and machines its own channel and sheet. Roof sections are bought in.",
+     "fields": [
+      {
+       "name": "ShopChannel",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ShopSheet",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BoughtZed",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BoughtRolled",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BoughtChannel",
+       "kind": "var",
+       "signature": ":SupplyRoute",
+       "static": true,
+       "final": true
       }
      ]
     },
