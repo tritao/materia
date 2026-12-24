@@ -128,7 +128,7 @@ class SupplyCatalog {
     return input.currency.find(entry -> entry.header.labels[0] == currency)?.perEuro ?? 1;
 
   /** `resolve` reads the files that `source` imports. */
-  public static function load(source:String, @:escaping resolve:ImportResolver,
+  public static function load(source:String, escaping resolve:ImportResolver,
       path:String = ""):Result<SupplyCatalog, String> {
     final bound = try Hxon.bindWithImports<SupplyCatalogInput>(source, try contract, new Context(),
       block -> block.kind + "_" + block.file + "_" + block.start, resolve, path);
