@@ -118,6 +118,8 @@ class PatternEditorTests {
       editor.submit(frame);
     }
 
+    click("Check interference");
+    check(session.interferenceReport() != null && !session.document.canUndo, "Missing Inspector interference command");
     final accepted = project.current;
     select("recipe:f1/3");
     click("Row lug · #c1");

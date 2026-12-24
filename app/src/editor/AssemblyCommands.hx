@@ -58,6 +58,11 @@ class AssemblyCommands {
     registerMate(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
     registerMate(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
       AssemblyMateKind.Perpendicular);
+    commands.register(new Command("assembly.check-interference", "Check interference", () -> {
+      try host.log(InterferenceResults.summary(host.session.checkInterference()))
+      catch (error:Exception) host.log("Could not check interference: " + error.message);
+      host.invalidateView();
+    }, null, () -> host.session.canCheckInterference() && !host.documents.blocked()));
     commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       var id = host.scene.selectedId;
       if (id == null) return;
