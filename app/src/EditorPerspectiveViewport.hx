@@ -85,6 +85,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Whether the shown image was drawn for a moving camera, which may leave out parts that just came into view. */
   @:unobservable var renderedMoving = false;
   @:unobservable var cameraMovedAt = 0.0;
+  /** Whether frames overlap while the camera moves: smoother, but the view trails the pointer by up to a refresh more. */
+  #if wasm
+  static final overlapsMovingFrames = false;
+  #else
+  static final overlapsMovingFrames = std.process.Environment.variable("MATERIA_OVERLAP_FRAMES") == "1";
+  #end
   @:unobservable var renderedLightingRevision:Int = -1;
   @:unobservable var renderedSliceRevision:Int = -1;
   @:unobservable var renderedHoverRevision:Int = -1;
@@ -743,6 +749,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
       final moving = cameraMoving();
       view.setCameraMoving(moving);
+      if (moving) host.overlapFrames = overlapsMovingFrames;
+      else if (renderedMoving) host.overlapFrames = false;
       lastViewSetupSeconds = std.time.Clock.unixTime() - started;
       // The scene renders on the render executor, ahead of this frame's UI: the step re-renders the image the surface
       // below shows, so the frame draws what it queued. The image is transparent wherever there is no geometry, so the
@@ -1499,6 +1507,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
   public function dispose():Void {
     cancelExtrusionPick();
+    if (renderedMoving) host.overlapFrames = false;
     sketchOverlay.dispose();
     if (parameters != null) parameters.dispose();
     parameters = null;
