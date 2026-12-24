@@ -171,7 +171,6 @@ cross-package-source-roots = true
 redundant-defaults = true
 
 [lint.excludeFilesByRule]
-shadowed-local = ["manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
 # Validation evidence records the hashes of the single files listed for these three rules.
 single-arm-switch = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",

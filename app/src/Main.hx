@@ -161,6 +161,7 @@ class EditorSession {
 @:allow(tests.ProjectVariantsTests)
 @:allow(tests.SceneCollisionTests)
 @:allow(tests.SceneEditingTests)
+@:allow(tests.SimulationStopJobTests)
 @:allow(tests.SketchPanelTests)
 @:allow(tests.StartPageTests)
 @:allow(SceneAddMenuDiagnostics)
@@ -191,6 +192,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public final simulation:ApplicationSimulation;
   public private(set) var simulationBuild:Null<SimulationBuildJob>;
   public private(set) var simulationStop:Null<SimulationStopJob>;
+  /** The phase of `simulationBuild` the transport bar shows. */
+  var simulationBuildPhase:String = "";
   var closeAfterSimulationStop:Null<Void->Void>;
   /** A build asked for while the last simulation's native resources were still in release. */
   var prepareAfterSimulationStop:Null<Void->Void>;
@@ -695,8 +698,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       for (tab in openTabs) tab.projectVariants.cancel();
       // A running build must not keep the window from closing: cancel it and let the normal prompt run.
       if (startJob != null) {
-        startJob.control.cancel();
-        startJob = null;
+        abandonStartJob();
         startLoading = null;
       }
       // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
@@ -1004,8 +1006,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       var job = startJob;
       var progressChanged = updateProjectLoadingProgress(job);
       if (job != null) {
-        // A project is building on its worker thread. Tick polls it every host iteration; draw only when the shown phase
-        // or elapsed second changes (the spinner wakes the host for its own steps).
+        // A project is building on its worker thread, which wakes the host when its phase changes or it finishes. Draw
+        // only when the shown phase or elapsed second changes (the spinner wakes the host for its own steps).
         if (!job.isFinished()) {
           if (progressChanged && hostContext != null) hostContext.requestFrame();
         } else {
@@ -1042,6 +1044,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         }
         // Quick examples opened inside begin(); only a project leaves a job to wait for.
         if (startJob == null) startLoading = null;
+        else startJob.control.wakeOn(hostContext?.events);
         invalidateView();
       }
     }
@@ -1188,9 +1191,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function context():UiContext return ui;
 
+  /** Cancels the running project build without waiting for its worker, which no longer wakes this host. */
+  function abandonStartJob():Void {
+    final job = startJob;
+    if (job == null) return;
+    job.control.cancel();
+    job.control.wakeOn(null);
+    startJob = null;
+  }
+
   public function dispose():Void {
     closeGeometryPreview();
     if (settingsPanel != null) settingsPanel.dispose();
+    abandonStartJob();
     if (simulationStop != null) {
       try simulationStop.close() catch (error:Exception) log("Simulation stop failed while closing: "
         + '$error');

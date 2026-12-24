@@ -1,15 +1,52 @@
 package app;
 
 import app.GeneratedAssemblyScene;
+import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
 import std.thread.Mutex;
 #if !wasm
 import std.thread.Thread;
 #end
 
+/** A load control that wakes an idle host when its worker reports a new phase or finishes; silent without a host. */
+class WakingLoadControl extends ProjectLoadControl {
+  final wakeMutex = new Mutex();
+  var events:Null<EventPump>;
+
+  public function new(?events:EventPump) {
+    super();
+    this.events = events;
+  }
+
+  /**
+   * Wakes `next` from now on, and once at once for anything already reported; null stops waking. After this returns the
+   * worker no longer uses the previous event queue, so its host may shut down.
+   */
+  public function wakeOn(next:Null<EventPump>):Void {
+    wakeMutex.acquire();
+    events = next;
+    wakeMutex.release();
+    wake();
+  }
+
+  /** Wakes the host, if there is one. The page runs the browser's host every animation frame, so it needs none. */
+  public function wake():Void {
+    #if !wasm
+    wakeMutex.acquire();
+    defer wakeMutex.release();
+    if (events != null) events.post(() -> {});
+    #end
+  }
+
+  override public function phase(text:String):Void {
+    super.phase(text);
+    wake();
+  }
+}
+
 /** Builds and decodes a Materia project on a worker thread so the editor stays responsive meanwhile. */
 class ProjectLoadJob {
-  public final control:ProjectLoadControl;
+  public final control:WakingLoadControl;
   public final startedAt:Float;
   final mutex:Mutex = new Mutex();
   var finished:Bool = false;
@@ -23,8 +60,8 @@ class ProjectLoadJob {
   var workerPhase:String = "";
   #end
 
-  public function new(projectPath:String, ?variantId:String, ?loadControl:ProjectLoadControl) {
-    control = loadControl == null ? new ProjectLoadControl() : loadControl;
+  public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl) {
+    control = loadControl == null ? new WakingLoadControl() : loadControl;
     startedAt = std.time.Clock.unixTime();
     var self = this;
     #if wasm
@@ -74,6 +111,8 @@ class ProjectLoadJob {
       self.result = loaded;
       self.failure = problem;
       self.finished = true;
+      // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
+      self.control.wake();
       self.mutex.release();
     });
     #end

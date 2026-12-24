@@ -395,7 +395,13 @@ class ArchitectureInspector {
               readKey = "assembly.id_" + wall.assembly.id + "." + name;
           }
         }
-        final current:PropertyValue = switch resolved(readKey) {
+        final resolvedValue = switch plan.binding.model.resolve(readKey) {
+          case Ok(found): found;
+          case Err(_) if (field == null && !spec.required && std.schema.Schema.referenceKind(spec.type) != null):
+            std.expression.Value.Nil;
+          case Err(reason): throw new Exception('Could not resolve $readKey: $reason');
+        };
+        final current:PropertyValue = switch resolvedValue {
           case Number(n, _) if (spec.type == "Int"): Int(n.toInt());
           case Number(n, _): Float(n);
           case Text(s) if (boardMaterial): Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());

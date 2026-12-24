@@ -23,10 +23,10 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetMaterial;
-import materia.project.FileAccess;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.collections.ReadonlyArray;
+import std.fs.Files;
 
 /** Creates, edits and exports the features of the selected CAD part, sheet metal included, as undoable edits. */
 @:access(app.EditorScene) class SceneCadFeatures {
@@ -130,10 +130,22 @@ import std.collections.ReadonlyArray;
     return selectedSheetFlatPattern(scene).bends();
   }
 
-  public static function exportSelectedSheet(scene:EditorScene, path:String, svg:Bool = false):Void {
-    var drawing = Drawing2D.of(selectedSheetFlatPattern(scene));
-    FileAccess.writeText(path, svg ? Svg.write(drawing) : Dxf.write(drawing));
-  }
+  public static function exportSelectedSheet(scene:EditorScene, path:String, svg:Bool = false):Void
+    switch saveDrawing(selectedSheetDrawing(scene), path, svg) {
+      case Ok():
+      case Err(reason): throw new Exception(reason);
+    }
+
+  /** The selected sheet's flat drawing: plain lines, arcs and text of its own, which no edit of the part changes. */
+  public static function selectedSheetDrawing(scene:EditorScene):Drawing2D
+    return Drawing2D.of(selectedSheetFlatPattern(scene));
+
+  /** Encodes and writes a drawing. It reads no scene and calls no CAD kernel, so a worker thread may run it. */
+  public static function saveDrawing(drawing:Drawing2D, path:String, svg:Bool):std.Result<Void, String>
+    return switch Files.writeAtomicText(path, svg ? Svg.write(drawing) : Dxf.write(drawing)) {
+      case Ok(): Ok();
+      case Err(error): Err('Could not write $path: ${error.describe()}');
+    }
 
   public static function canCreateExtrusion(scene:EditorScene):Bool {
     if (scene.activeSketchEdit != null) return false;
@@ -329,6 +341,11 @@ import std.collections.ReadonlyArray;
     });
   }
 
+  /**
+   * Writes the selected part as STEP, on the UI thread only. OCCT keeps STEP state for the whole process without locks
+   * (the translator's registration, message tables and product counters), which a STEP import or rebuild uses too. A copied
+   * shape also shares its faces with the shown part, and meshing that part writes to them.
+   */
   public static function exportSelectedCad(scene:EditorScene, path:String):Void {
     var item = scene.requiredObject(scene.selectedId);
     if (!EditorScene.isCadKind(item.kind)) throw "Select a CAD part to export";

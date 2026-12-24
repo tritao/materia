@@ -587,8 +587,8 @@ class CellRegistration {
           var solver:Null<motionkit.robot.ManipulatorKinematics> = numericOnly ? numerical.get(c) : available;
           if (solver == null) throw "No numerical solver for channel " + c;
           var exact:Null<motionkit.robot.EaikKinematics> = numericOnly ? null : available.exact;
-          var selected:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness = JsonValue.Null;
-          var selectedYaw = 0.0;
+          var solution:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness = JsonValue.Null;
+          var solutionYaw = 0.0;
           for (roll in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
             var orientation = AssemblyFrames.compose(new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(roll / 2),
               Math.cos(roll / 2)),
@@ -631,21 +631,21 @@ class CellRegistration {
                 }
               }
               if (clear) {
-                selected = q;
-                selectedYaw = roll;
+                solution = q;
+                solutionYaw = roll;
                 reason = freeTransfer ? "all_holding_states_clear" : "empty_tool_contact_pose_clear";
                 break;
               }
             }
-            if (selected != null) break;
+            if (solution != null) break;
           }
           solved.push({
             name: target.name,
             channel: c,
-            q: selected,
+            q: solution,
             reason: reason,
             witness: witness,
-            yawRad: selectedYaw
+            yawRad: solutionYaw
           });
         }
         var waypointPool:Array<Array<Float>> = [], portal:Null<JsonObject> = null, branchReviews:Array<JsonObject> = [];

@@ -1,6 +1,7 @@
 package app;
 
 import haxeon.platform.event.EventPump;
+import std.Observable;
 import std.thread.Mutex;
 #if !wasm
 import std.thread.Thread;
@@ -10,15 +11,16 @@ import std.thread.Thread;
  * Joins playback, detaches on the UI owner, then releases native resources on a worker. The scene is free to edit once
  * `isDetached`; closing the app or its documents, and building another simulation, must wait until `poll` returns true.
  */
-class SimulationStopJob {
+class SimulationStopJob implements Observable {
   final simulation:ApplicationSimulation;
   /** Woken when a worker phase ends, so an idle host polls at once; null without a host. */
   final events:Null<EventPump>;
   final mutex = new Mutex();
-  var ready = false;
-  var failure:Null<String>;
+  // Shared with the worker under `mutex`, so views track only `detached`.
+  @:unobservable var ready = false;
+  @:unobservable var failure:Null<String>;
   // Only the scene/RobotWorld owner uses these two.
-  var releasing = false;
+  @:unobservable var releasing = false;
   var detached = false;
 
   public function new(simulation:ApplicationSimulation, ?events:EventPump) {

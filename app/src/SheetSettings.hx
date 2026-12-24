@@ -4,10 +4,65 @@ import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetEdit;
+import haxeon.platform.event.EventPump;
 import std.Observable;
 #if !wasm
 import std.thread.Thread;
 #end
+
+/** One export at a time on a worker thread, with what to show while it runs. */
+class BackgroundExport implements Observable {
+  /**
+   * What to show while a file is exported, such as "Exporting PDF…", and "" otherwise. Only the UI thread writes it, so a
+   * build can read it without a lock.
+   */
+  public private(set) var label = "";
+
+  /** Whether an export is running, whichever panel or command started it. */
+  public var running:Bool {
+    get return label != "";
+  }
+
+  public function new() {}
+
+  /**
+   * Runs `work` on a worker thread and then `done` on the thread that polls `events`; the queue wakes an idle editor for
+   * it. Edits happen at any time, so `work` takes only values that no edit changes. What it throws becomes its error.
+   * Callers check `running` first, since a second export is refused.
+   */
+  public function run(events:EventPump, label:String, escaping work:Void->Result<Void, String>,
+      escaping done:Result<Void, String>->Void):Void {
+    if (running) {
+      done(Err("Another export is still running"));
+      return;
+    }
+    #if wasm
+    done(attempt(work));
+    #else
+    _ = Thread.spawn("export", () -> {
+      final result = attempt(work);
+      events.post(() -> {
+        this.label = "";
+        done(result);
+      });
+    });
+    // The result waits for the next poll of this thread, so it cannot come before this.
+    this.label = label;
+    #end
+  }
+
+  static function attempt(work:Void->Result<Void, String>):Result<Void, String> {
+    try {
+      return work();
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
+  }
+
+  /** Reports a written file. `changed` says that its source was edited after the export started. */
+  public static function saved(path:String, changed:Bool):String
+    return "Saved " + path + (changed ? ". It does not have your later changes." : "");
+}
 
 /** Session-only selection and form drafts. A committed edit always goes through ArchitectureSession. */
 @:access(app.SceneFileDialogs)
@@ -26,15 +81,17 @@ class SheetSettings implements Observable {
   /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
   public var steelFraming = false;
 
-  /**
-   * What to show while a file of this building is exported, such as "Exporting PDF…", and "" otherwise. Only the UI
-   * thread writes it, so a build can read it without a lock.
-   */
-  public private(set) var exportLabel = "";
+  /** The export of this building that is running. There is one at a time, whichever panel started it. */
+  public final exports = new BackgroundExport();
 
-  /** Whether an export of this building is running. There is one at a time, whichever panel started it. */
+  /** What to show while a file of this building is exported, and "" otherwise. */
+  public var exportLabel:String {
+    get return exports.label;
+  }
+
+  /** Whether an export of this building is running. */
   public var exporting:Bool {
-    get return exportLabel != "";
+    get return exports.running;
   }
 
   /** Counts refused sheet changes, so a list of sheets can go back to the active one. */
@@ -42,27 +99,10 @@ class SheetSettings implements Observable {
 
   public function new() {}
 
-  /**
-   * Runs `work` on a worker thread and then `done` on the UI thread; the event queue wakes an idle editor for it. Edits
-   * change the session at any time, so `work` takes only values that no edit changes, and returns its errors.
-   */
+  /** Runs `work` on a worker thread and then `done` on the UI thread (`BackgroundExport.run`). */
   public function export(files:SceneFileDialogs, label:String, escaping work:Void->Result<Void, String>,
-      escaping done:Result<Void, String>->Void):Void {
-    #if wasm
-    done(work());
-    #else
-    final events = files.host.events;
-    _ = Thread.spawn("export", () -> {
-      final result = work();
-      events.post(() -> {
-        exportLabel = "";
-        done(result);
-      });
-    });
-    // The result waits for the next poll of this thread, so it cannot come before this.
-    exportLabel = label;
-    #end
-  }
+      escaping done:Result<Void, String>->Void):Void
+    exports.run(files.host.events, label, work, done);
 
   public function current(plan:Plan):Null<SheetInput>
     return plan.binding.value.sheet.find(s -> s.header.id == active);

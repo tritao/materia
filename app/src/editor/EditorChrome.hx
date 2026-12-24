@@ -189,14 +189,11 @@ import robotkit.core.RobotStatus;
       childAlignY = LayoutAlignmentY.Center,
       childGap = 4.0
     };
-    if (app.simulationStop != null) return new Row([
-      new Keyed("spinner",
-        new Spinner("Stopping simulation")),
-      new Keyed("status",
-        new Text("Stopping simulation…", null, app.appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0))))
-    ],
-      style);
+    // A detached simulation is out of the scene, so its native release leaves the Design controls usable. Playing during
+    // that release queues the build, which reads as starting until it can begin.
+    final stop = app.simulationStop;
+    if (stop != null && !stop.isDetached()) return new Row(transportStatus(app, "Stopping simulation"), style);
+    if (app.prepareAfterSimulationStop != null) return new Row(transportStatus(app, "Starting simulation"), style);
     var pending = app.simulationBuild;
     if (pending != null) {
       var cancel = new Button("Cancel", null, app.cancelSimulationBuild, null, ButtonVariant.Secondary);
@@ -204,7 +201,7 @@ import robotkit.core.RobotStatus;
         new Keyed("spinner",
           new Spinner("Preparing simulation")),
         new Keyed("status",
-          new Text(pending.control.currentPhase(),
+          new Text(app.simulationBuildPhase,
           null,
           app.appearance.theme.tokens.textSecondary,
           TextStyleOverride.text(Length.px(12.0)))),
@@ -248,6 +245,14 @@ import robotkit.core.RobotStatus;
     if (!compact) items.push(new Keyed("state", simulationStateChip(app, context)));
     return new Row(items, style);
   }
+
+  /** A spinner and `label`, in place of the transport buttons while they have to wait. */
+  static function transportStatus(app:ReferenceEditorApp, label:String):Array<Keyed> return [
+    new Keyed("spinner", new Spinner(label)),
+    new Keyed("status",
+      new Text(label + "…", null, app.appearance.theme.tokens.textSecondary,
+      TextStyleOverride.text(Length.px(12.0))))
+  ];
 
   /** Runs `sim.toggle`, the command its shortcut runs, but is named and filled for what pressing it does now. */
   static function playPauseButton(app:ReferenceEditorApp, context:BuildContext, running:Bool, compact:Bool):View {

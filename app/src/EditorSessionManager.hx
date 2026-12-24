@@ -445,7 +445,9 @@ import std.json.Json;
     if (app.simulation.supportsBackgroundBuild(app.scene, app.session)) {
       app.resumeAfterSimulationBuild = app.simulation.isRunning();
       app.afterSimulationBuild = after;
-      app.simulationBuild = new SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session);
+      final job = new SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session, app.hostContext?.events);
+      app.simulationBuild = job;
+      app.simulationBuildPhase = job.control.currentPhase();
       app.invalidateView();
       return;
     }
@@ -521,7 +523,12 @@ import std.json.Json;
     var job = app.simulationBuild;
     if (job == null) return;
     if (!job.isFinished()) {
-      if (app.hostContext != null) app.hostContext.requestFrame();
+      // The job wakes the host when its phase changes or it finishes, so waiting asks for no frames.
+      final phase = job.control.currentPhase();
+      if (phase != app.simulationBuildPhase) {
+        app.simulationBuildPhase = phase;
+        app.invalidateView();
+      }
       return;
     }
     var after = app.afterSimulationBuild, resume = app.resumeAfterSimulationBuild;
