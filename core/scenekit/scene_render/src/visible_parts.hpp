@@ -3,6 +3,7 @@
 #include "nativekit_gpu.h"
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace nkscene {
@@ -116,13 +117,30 @@ class VisibleParts {
     void apply(const Test &test) {
         latest_ = test.frame;
         for (const auto id : test.drawn) part(id).tested = latest_;
-        std::uint32_t previous = 0;
-        for (std::size_t at = 0; at + 4 <= pixels_.size(); at += 4) {
-            const auto id = pixels_[at] | std::uint32_t{pixels_[at + 1]} << 8 | std::uint32_t{pixels_[at + 2]} << 16;
-            if (id == previous) continue;
-            previous = id;
-            // Section caps mark their pixels with ids no part has.
+        const auto *pixels = pixels_.data();
+        const auto count = pixels_.size() / 4;
+        const auto see = [&](std::uint32_t pixel) {
+            // Alpha is not part of the id, and section caps mark their pixels with ids no part has.
+            const auto id = pixel & 0xffffffu;
             if (id < parts_.size()) parts_[id].seen = latest_;
+        };
+        // Most of the picture repeats the pixel before it, so blocks of repeats are passed over at once. A block with a
+        // change notes all its pixels: testing each for one costs more.
+        constexpr std::size_t block = 8;
+        std::uint32_t previous = 0;
+        std::size_t at = 0;
+        for (; at + block <= count; at += block) {
+            std::uint32_t words[block], changed = 0;
+            std::memcpy(words, pixels + at * 4, sizeof(words));
+            for (const auto word : words) changed |= word ^ previous;
+            if (!changed) continue;
+            for (const auto word : words) see(word);
+            previous = words[block - 1];
+        }
+        for (; at < count; ++at) {
+            std::uint32_t word;
+            std::memcpy(&word, pixels + at * 4, sizeof(word));
+            see(word);
         }
     }
 
