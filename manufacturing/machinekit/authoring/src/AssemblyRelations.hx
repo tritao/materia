@@ -26,6 +26,16 @@ struct AssemblyRelation {
   public final children:ReadonlyArray<String>;
 }
 
+/**
+ * Occurrences that authored relations connect to an edited one. Each path appears once, in sorted order.
+ * Expressions and solver effects are not included.
+ */
+struct EditImpact {
+  public final direct:ReadonlyArray<String>;
+  /** Reached only through other dependents. */
+  public final transitive:ReadonlyArray<String>;
+}
+
 /** Direct dependencies of an evaluated assembly. Sorted for display, independent of solver order. */
 class AssemblyRelations {
   public final all:ReadonlyArray<AssemblyRelation>;
@@ -79,5 +89,14 @@ class AssemblyRelations {
     }
     result.sort((a, b) -> std.Comparison.compare(a, b));
     return result;
+  }
+
+  /** Split `downstream` by distance. An occurrence that is both a direct and an indirect dependent is direct. */
+  public function impact(path:String):EditImpact {
+    final children = new Map<String, Bool>();
+    for (rule in usedBy(path)) for (child in rule.children) children.set(child, true);
+    final direct:Array<String> = [], transitive:Array<String> = [];
+    for (child in downstream(path))(children.exists(child) ? direct : transitive).push(child);
+    return new EditImpact(direct, transitive);
   }
 }

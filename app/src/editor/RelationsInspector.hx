@@ -60,7 +60,10 @@ class RelationsInspector {
       else if (rule.children.length == 1) occurrence(key, rule.children[0]);
       else link(key, "recipe-pattern:" + rule.id, 'Show ${rule.children.length} copies · #${rule.id}');
     }
-    final count = relations.downstream(path).length;
-    if (count > 0) text("reach", count == 1 ? "May affect 1 occurrence" : 'May affect $count occurrences');
+    final impact = relations.impact(path);
+    final direct = impact.direct.length, additional = impact.transitive.length;
+    // Without direct dependents there are no transitive ones.
+    if (direct > 0) text("reach",
+      'May affect $direct directly' + (additional > 0 ? ' · $additional more indirectly' : ""));
   }
 }

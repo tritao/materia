@@ -6,6 +6,7 @@ import app.RecipeProject;
 import app.RecipeProject.RecipeProjection;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
+import machinekit.authoring.AssemblyRelations;
 import machinekit.authoring.RecipeDocument;
 import materia.assembly.AssemblyFrames;
 import std.expression.Units;
@@ -133,6 +134,7 @@ class AssemblyViewTests {
     final graph = (loop.current.assembly ?? throw new Exception("Missing relations")).relations;
     check(graph.downstream("c1").join(",") == "c2" && graph.downstream("c2").join(",") == "c1",
       "Opposing axes repeated the starting occurrence");
+    impact(graph, "c1", "c2", "");
 
     var reject = false;
     final guarded = new RecipeProject("guarded", base, _ -> reject ? Err("Injected publication failure") : Ok());
@@ -142,6 +144,36 @@ class AssemblyViewTests {
     check(guarded.apply(base, base.setPlacement("c2", "z", 5)).isErr() && guarded.current == kept
       && !kept.isClosed() && !guarded.document.canUndo, "Injected failure replaced the view");
     verify(kept);
+  }
+
+  static function impact(graph:AssemblyRelations, path:String, direct:String, transitive:String):Void {
+    final found = graph.impact(path);
+    check(found.direct.join(",") == direct && found.transitive.join(",") == transitive,
+      'Impact of #$path: ${found.direct.join(",")} then ${found.transitive.join(",")}');
+  }
+
+  /** #c2 is mated to #c1 twice, and #c3 depends on #c1 both directly and through #c2. */
+  static function impacts(lug:String):Void {
+    final project = new RecipeProject("impact",
+      load('assembly "Impact" {
+      version = 1
+      linkedPart "Base" #c1 { document = "b1" }
+      linkedPart "Middle" #c2 { document = "b1" }
+      linkedPart "Top" #c3 { document = "b1" }
+      linkedPart "Cap" #c4 { document = "b1" }
+      linearPattern "Row" #f9 { seed = "c2" count = 4 dx = 90mm suppress = [2] }
+      faceMate #e1 { parent = "c1" child = "c2" axis = "z" side = "max" gap = 1mm }
+      faceMate #e2 { parent = "c1" child = "c2" axis = "y" side = "max" gap = 1mm }
+      faceMate #e3 { parent = "c2" child = "c3" axis = "z" side = "max" gap = 1mm }
+      faceMate #e4 { parent = "c1" child = "c3" axis = "y" side = "max" gap = 1mm }
+      faceMate #e5 { parent = "c3" child = "c4" axis = "z" side = "max" gap = 1mm }
+    }',
+      lug));
+    defer project.close();
+    final graph = (project.current.assembly ?? throw new Exception("Missing relations")).relations;
+    impact(graph, "c1", "c2,c3", "c4,f9/1,f9/3");
+    impact(graph, "c2", "c3,f9/1,f9/3", "c4");
+    impact(graph, "f9/1", "", "");
   }
 
   static function recipeOnly(mount:String):Void {
@@ -269,6 +301,7 @@ class AssemblyViewTests {
     final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     linkedOnly(pair, lug);
+    impacts(lug);
     recipeOnly(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon"));
     mixed(lug, Embed.text("../../../templates/motor.assembly.hxon"));
     session(pair, lug);

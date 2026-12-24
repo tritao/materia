@@ -9760,6 +9760,12 @@
        "kind": "method",
        "signature": "(path:String):Array<String>",
        "doc": "Conservative reach across all axes. Opposing drivers on distinct axes may form a loop here."
+      },
+      {
+       "name": "impact",
+       "kind": "method",
+       "signature": "(path:String):EditImpact",
+       "doc": "Split `downstream` by distance. An occurrence that is both a direct and an indirect dependent is direct."
       }
      ]
     },
@@ -10090,6 +10096,33 @@
       }
      ],
      "doc": "A directed source relation that evaluated part of a placement. It is not an editable constraint of the view."
+    },
+    {
+     "name": "EditImpact",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/AssemblyRelations.hx",
+     "doc": "Occurrences that authored relations connect to an edited one. Each path appears once, in sorted order.\nExpressions and solver effects are not included.",
+     "fields": [
+      {
+       "name": "direct",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "transitive",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true,
+       "doc": "Reached only through other dependents."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(direct:ReadonlyArray<String>, transitive:ReadonlyArray<String>)",
+       "doc": "Occurrences that authored relations connect to an edited one. Each path appears once, in sorted order.\nExpressions and solver effects are not included."
+      }
+     ]
     },
     {
      "name": "FaceMate",
