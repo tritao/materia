@@ -11,10 +11,18 @@
      "doc": "IFC projection of the native architectural wall model and its catalog parts.",
      "fields": [
       {
+       "name": "hasFraming",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true,
+       "doc": "Whether the building has steel framing or structural connections, which take most of the time of an export."
+      },
+      {
        "name": "encode",
        "kind": "method",
-       "signature": "(live:LiveModel, ?resolved:ResolvedFraming):String",
-       "static": true
+       "signature": "(live:LiveModel, ?resolved:ResolvedFraming, ?timestamp:String, withFraming:Bool = true):String",
+       "static": true,
+       "doc": "The building as IFC4 text. `timestamp` is the export time as `YYYY-MM-DDTHH:MM:SS`; without it the text has the\nstart of 1970, so equal buildings give equal text. Without `withFraming` a framed element keeps its plain body, and the\nmembers, boards, fixings and suspended ceilings of the steel structure are left out."
       }
      ]
     },

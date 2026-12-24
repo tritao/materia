@@ -22688,7 +22688,7 @@
       "Stateful<ComboBoxState<T>>",
       "Equatable"
      ],
-     "doc": "Typed editable selection control with filtered, keyboard-navigable options.",
+     "doc": "Typed editable selection control with filtered, keyboard-navigable options.\n\nWith an `onChange` the caller owns the value: a pick is reported, and the control shows it once the caller keeps it in\ntracked state (a `Signal` or an `Observable` field) and describes the control again with it. A caller that refuses the\npick keeps its value, so the field goes back to that one's label. Without an `onChange` the control keeps the user's\nchoice itself, until the caller gives a different value.",
      "fields": [
       {
        "name": "Kind",
@@ -22734,7 +22734,7 @@
        "kind": "var",
        "signature": ":T",
        "final": true,
-       "doc": "The selected option's value."
+       "doc": "The selected option's value; without an `onChange`, the one selected until the user picks another."
       },
       {
        "name": "enabled",
@@ -22762,7 +22762,7 @@
        "kind": "var",
        "signature": ":Null<Handler<(T) -> Void>>",
        "final": true,
-       "doc": "Called with the value of the option the user picks."
+       "doc": "Called with the value of the option the user picks, which the caller accepts by giving it as `value`."
       },
       {
        "name": "onQueryChange",
@@ -22813,7 +22813,7 @@
      "implements": [
       "Observable"
      ],
-     "doc": "A combo box's state while it is mounted: the value the user chose, the query they typed, and its list's opening and\nactive option."
+     "doc": "A combo box's state while it is mounted: the value the user picked last, the query they typed, and its list's opening and\nactive option."
     },
     {
      "name": "CountBadge",
