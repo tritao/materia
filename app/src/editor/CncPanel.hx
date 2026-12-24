@@ -223,11 +223,12 @@ class PrinterControls {
     final activePlayer = player;
     var failure = displayedFailure;
     var problem = failure == null ? null : ProgramErrorMessage.fromFailure(failure);
-    var buttonsStyle = new LayoutStyle();
-    buttonsStyle.width = LayoutAxis.grow();
-    buttonsStyle.childGap = 6.0;
-    buttonsStyle.rowGap = 6.0;
-    buttonsStyle.wrapMode = LayoutWrapMode.Wrap;
+    var buttonsStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 6.0,
+      rowGap = 6.0,
+      wrapMode = LayoutWrapMode.Wrap
+    };
     var buttons = new Keyed("buttons", new TrackedScope("controls", () -> {
       var controls = controlState, line = selectedLine;
       var hold = new Button("Hold", null, () -> simulation.control(() -> activePlayer.hold()),
@@ -462,9 +463,7 @@ class PrinterControls {
   }
 
   static function fill():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 
@@ -526,11 +525,12 @@ private class GcodeRow implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(CncPanel.ROW_HEIGHT);
-    style.padding = new Insets(6.0, 2.0, 6.0, 2.0);
-    style.childAlignY = LayoutAlignmentY.Center;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(CncPanel.ROW_HEIGHT),
+      padding = new Insets(6.0, 2.0, 6.0, 2.0),
+      childAlignY = LayoutAlignmentY.Center
+    };
     if (executing) style.background = context.theme.tokens.surfaceSunken;
     // One row holds one line: a line longer than the dock ends in an ellipsis.
     return new Row([new Keyed("text", new MiddleEllipsisText(label, false))], style).build(context);
@@ -599,15 +599,16 @@ private struct CncStatus implements Equatable {
     speed = 1.0;
   }
   public static function fromPresentation(value:CncPresentation):CncStatus {
-    var result = new CncStatus();
-    result.line = value.line;
-    result.failure = value.failure;
-    result.finished = value.finished;
-    result.started = value.started;
-    result.running = value.running;
-    result.held = value.held;
-    result.detail = value.detail;
-    result.speed = value.speed;
+    var result = new CncStatus {
+      line = value.line,
+      failure = value.failure,
+      finished = value.finished,
+      started = value.started,
+      running = value.running,
+      held = value.held,
+      detail = value.detail,
+      speed = value.speed
+    };
     return result;
   }
 }
@@ -626,12 +627,13 @@ private struct CncControls implements Equatable {
     finished = false;
   }
   public static function fromPresentation(value:CncPresentation):CncControls {
-    var result = new CncControls();
-    result.held = value.held;
-    result.failed = value.failure != null;
-    result.restart = value.restart;
-    result.started = value.started;
-    result.finished = value.finished;
+    var result = new CncControls {
+      held = value.held,
+      failed = value.failure != null,
+      restart = value.restart,
+      started = value.started,
+      finished = value.finished
+    };
     return result;
   }
 }

@@ -147,9 +147,7 @@ import materia.project.AtomicWrite;
       browser.error = null;
       app.invalidateView();
     }, null, "Search parts…")));
-    var filterStyle = new LayoutStyle();
-    filterStyle.width = LayoutAxis.stretch();
-    filterStyle.height = LayoutAxis.fixed(36);
+    var filterStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     var series = [new SelectOption<String>("all", "All series", "")];
     for (id in ExtrusionCatalog.seriesIds()) series.push(new SelectOption<String>(id, id, id));
     rows.push(new Keyed("series", new Select<String>(series, browser.series, value -> {
@@ -271,10 +269,7 @@ import materia.project.AtomicWrite;
 
   static function schedulePanel(app:ReferenceEditorApp):View {
     var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(10, 10, 10, 10);
-    style.childGap = 8;
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 8};
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("CUT LIST & BOM"))];
     rows.push(new Keyed("back", actionButton("Back to library", () -> {
       browser.scheduleEnabled = false;
@@ -376,10 +371,7 @@ import materia.project.AtomicWrite;
 
   static function framePanel(app:ReferenceEditorApp):View {
     var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(10, 10, 10, 10);
-    style.childGap = 8;
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 8};
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("RECTANGULAR FRAME"))];
     rows.push(new Keyed("back", actionButton("Back to library", () -> {
       browser.frameEnabled = false;
@@ -400,9 +392,7 @@ import materia.project.AtomicWrite;
     var options = [for (id in ExtrusionCatalog.seriesIds())
       new SelectOption<String>(id, id + " · fully open single cell", id + "-1x1")];
     options.push(new SelectOption<String>("motedis", "Motedis 20 × 20 · supplier CAD", "MOTEDIS-20x20-I5"));
-    var selectStyle = new LayoutStyle();
-    selectStyle.width = LayoutAxis.stretch();
-    selectStyle.height = LayoutAxis.fixed(36);
+    var selectStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     rows.push(new Keyed("profile", new Select<String>(options, browser.frameProfile, value -> {
       browser.frameProfile = value;
       app.invalidateView();
@@ -499,11 +489,12 @@ import materia.project.AtomicWrite;
 
   static function mountPanel(app:ReferenceEditorApp, context:BuildContext):View {
     var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(10, 10, 10, 10);
-    style.childGap = 7;
-    style.background = tokens.surface;
+    var style = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      padding = new Insets(10, 10, 10, 10),
+      childGap = 7,
+      background = tokens.surface
+    };
     var selected = browser.selection();
     var cap = browser.mountExistingId != "" ? browser.accessory().kind == "cap" : selected != null
       && selected.kind == "cap";
@@ -550,9 +541,7 @@ import materia.project.AtomicWrite;
         browser.error = null;
         app.invalidateView();
       }, app.perspectiveViewport == null ? "Open the 3D view first." : lock)));
-    var filterStyle = new LayoutStyle();
-    filterStyle.width = LayoutAxis.stretch();
-    filterStyle.height = LayoutAxis.fixed(36);
+    var filterStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     if (cap) {
       rows.push(new Keyed("end", new Select<Int>([
         new SelectOption<Int>("0", "Start end", 0),
@@ -675,9 +664,7 @@ import materia.project.AtomicWrite;
       });
     }
     triangles.sort((a, b) -> a.depth < b.depth ? -1 : a.depth > b.depth ? 1 : 0);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.height = LayoutAxis.fixed(130);
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(130)};
     return new CanvasView((canvas, geometry) -> {
       var scale = Math.min((geometry.width - 16) / Math.max(1e-6, maxX - minX),
         114 / Math.max(1e-6, maxY - minY));

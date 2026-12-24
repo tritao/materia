@@ -39,9 +39,7 @@ class SceneTreeHoverTests {
     fonts.addDefaultFonts();
     var ui = new UiContext(null, fonts);
     ui.buildContext.environment.reducedMotion = true;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(420);
-    style.height = LayoutAxis.fixed(420);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(420), height = LayoutAxis.fixed(420)};
     var tree = new TreeView(new SceneRows(), style);
     var frame = new LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);

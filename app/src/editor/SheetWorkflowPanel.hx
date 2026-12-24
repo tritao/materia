@@ -126,9 +126,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
   public function createState(context:BuildContext):SheetDrawingState return new SheetDrawingState();
 
   public function body(context:BuildContext, state:SheetDrawingState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(220);
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(220)};
     final node = context.createNode(context.rootId("layout"), LayoutVisualKind.Custom, style);
     final free = plan.freePlacements;
     final blanks = free == null ? plan.placements.length : free.length;
@@ -521,10 +519,11 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
         selectedPlan.lengthUnit,
         0.001,
         1));
-      var rotationOptions = new PropertyDescriptorOptions();
-      rotationOptions.category = "Part placements";
-      rotationOptions.recordHistory = false;
-      rotationOptions.options = [new PropertyOption("0", "0°"), new PropertyOption("90", "90°")];
+      var rotationOptions = new PropertyDescriptorOptions {
+        category = "Part placements",
+        recordHistory = false,
+        options = [new PropertyOption("0", "0°"), new PropertyOption("90", "90°")]
+      };
       properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":placement:" + placementId + ":rotation",
         placementId + " rotation",
         PropertyType.Enum, () -> PropertyValue.Enum('${placement.rotation}'),
@@ -610,9 +609,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
         item.lengthUnit,
         0.001,
         0.1));
-      var materialOptions = new PropertyDescriptorOptions();
-      materialOptions.category = "Part requirements";
-      materialOptions.recordHistory = false;
+      var materialOptions = new PropertyDescriptorOptions {category = "Part requirements", recordHistory = false};
       for (material in MaterialLibrary.all()) materialOptions.options.push(new PropertyOption(material.id,
         material.name));
       if (inventory.record.customMaterials
@@ -795,9 +792,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
   }
 
   static function selectStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow(0, 420);
-    style.height = LayoutAxis.fixed(36);
+    var style = new LayoutStyle {width = LayoutAxis.grow(0, 420), height = LayoutAxis.fixed(36)};
     return style;
   }
 
@@ -966,13 +961,14 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       unit:String,
       minimum:Float,
       step:Float):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Placements and cuts";
-    options.recordHistory = false;
-    options.minimum = minimum;
-    options.maximum = 1000000;
-    options.step = step;
-    options.unit = unit;
+    var options = new PropertyDescriptorOptions {
+      category = "Placements and cuts",
+      recordHistory = false,
+      minimum,
+      maximum = 1000000,
+      step,
+      unit
+    };
     return new PropertyDescriptor("sheet:" + planId + ":" + id,
       label, PropertyType.Float, () -> PropertyValue.Float(read(inventory.plan(planId))),
       writes(app, state, options, (value, key) -> {
@@ -1028,12 +1024,13 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       unit:String,
       minimum:Float,
       step:Float):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Part requirements";
-    options.recordHistory = false;
-    options.minimum = minimum;
-    options.maximum = 1000000;
-    options.step = step;
+    var options = new PropertyDescriptorOptions {
+      category = "Part requirements",
+      recordHistory = false,
+      minimum,
+      maximum = 1000000,
+      step
+    };
     if (unit != "") options.unit = unit;
     return new PropertyDescriptor("sheet:requirement:" + id + ":" + field,
       label, PropertyType.Float, () -> PropertyValue.Float(requirementValue(inventory.requirement(id),

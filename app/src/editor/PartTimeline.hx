@@ -40,17 +40,13 @@ class PartTimeline {
     }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);
-    final strip = new LayoutStyle();
-    strip.width = LayoutAxis.stretch();
-    strip.height = LayoutAxis.fixed(38);
+    final strip = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(38)};
     final children = [new Keyed("steps",
       new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
     if (last > 0 && !part.editingFeature) {
       final marker = new LayoutStyle();
       marker.width = LayoutAxis.grow();
-      final navigation = new LayoutStyle();
-      navigation.width = LayoutAxis.stretch();
-      navigation.childGap = 4;
+      final navigation = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 4};
       final controls = [
         new Keyed("first", new Button("First", null, () -> move(0), enabled && at > 0)),
         new Keyed("previous", new Button("", null, () -> move(at - 1), enabled && at > 0,
@@ -64,9 +60,7 @@ class PartTimeline {
       ];
       children.push(new Keyed("navigation", new Row(controls, navigation)));
     }
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(3, 10, 5, 10);
+    final style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(3, 10, 5, 10)};
     return new Column(children, style);
   }
 }

@@ -67,9 +67,10 @@ class ViewportAnnotationsTests {
     var fonts = FontCollection.create();
     fonts.addDefaultFonts();
     var host = UiHostContext.detached(fonts, events);
-    var viewport = new EditorPerspectiveViewport("annotations-test", scene, host);
-    viewport.viewportWidth = 800;
-    viewport.viewportHeight = 600;
+    var viewport = new EditorPerspectiveViewport("annotations-test", scene, host) {
+      viewportWidth = 800,
+      viewportHeight = 600
+    };
     viewport.camera.frame(0, 0, 0, 3, 3, 3, 800 / 600);
     var frame = new SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [
       0.0,

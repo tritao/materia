@@ -99,11 +99,12 @@ import spatialkit.Radians;
   }
 
   function recovery(controller:MissionController, retry:Bool, tokens:ThemeTokens):View {
-    var actionStyle = new LayoutStyle();
-    actionStyle.width = LayoutAxis.grow();
-    actionStyle.childGap = 6.0;
-    actionStyle.rowGap = 6.0;
-    actionStyle.wrapMode = LayoutWrapMode.Wrap;
+    var actionStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 6.0,
+      rowGap = 6.0,
+      wrapMode = LayoutWrapMode.Wrap
+    };
     var actions:Array<Keyed> = [];
     if (retry) actions.push(new Keyed("retry",
       explained(new Button("Retry step", null, () -> retryStep(controller)),
@@ -115,9 +116,7 @@ import spatialkit.Radians;
     var notice = retryNotice;
     if (notice != null) rows.push(new Keyed("notice",
       new Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
 
@@ -216,9 +215,7 @@ import spatialkit.Radians;
   }
 
   static function fill():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 }

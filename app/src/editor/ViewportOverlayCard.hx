@@ -35,19 +35,21 @@ class ViewportOverlayCard {
       childGap:Float = 6.0,
       surfaceAlpha:Float = SURFACE_ALPHA,
       borderAlpha:Float = BORDER_ALPHA):View {
-    var borderStyle = new LayoutStyle();
-    borderStyle.width = width;
-    borderStyle.padding = new Insets(1.0, 1.0, 1.0, 1.0);
-    borderStyle.background = Color.rgba(tokens.border.red, tokens.border.green, tokens.border.blue, borderAlpha);
-    borderStyle.radius = haxeon.ui.CornerRadii.all(RADIUS);
+    var borderStyle = new LayoutStyle {
+      width,
+      padding = new Insets(1.0, 1.0, 1.0, 1.0),
+      background = Color.rgba(tokens.border.red, tokens.border.green, tokens.border.blue, borderAlpha),
+      radius = haxeon.ui.CornerRadii.all(RADIUS)
+    };
 
-    var innerStyle = new LayoutStyle();
-    innerStyle.width = width == LayoutAxis.fit() ? LayoutAxis.fit() : LayoutAxis.grow();
-    innerStyle.direction = LayoutDirection.TopToBottom;
-    innerStyle.childGap = childGap;
-    innerStyle.padding = padding;
-    innerStyle.background = Color.rgba(tokens.surface.red, tokens.surface.green, tokens.surface.blue, surfaceAlpha);
-    innerStyle.radius = haxeon.ui.CornerRadii.all(RADIUS - 1.0);
+    var innerStyle = new LayoutStyle {
+      width = width == LayoutAxis.fit() ? LayoutAxis.fit() : LayoutAxis.grow(),
+      direction = LayoutDirection.TopToBottom,
+      childGap,
+      padding,
+      background = Color.rgba(tokens.surface.red, tokens.surface.green, tokens.surface.blue, surfaceAlpha),
+      radius = haxeon.ui.CornerRadii.all(RADIUS - 1.0)
+    };
 
     return new Column([new Keyed("inner", new Column(rows, innerStyle))], borderStyle);
   }
@@ -89,13 +91,14 @@ private class PassthroughCornerLayer implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
-    style.direction = LayoutDirection.TopToBottom;
-    style.padding = padding;
-    style.childAlignX = alignX;
-    style.childDistribution = distribution;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      direction = LayoutDirection.TopToBottom,
+      padding,
+      childAlignX = alignX,
+      childDistribution = distribution
+    };
     var node = new RenderNode(context.id(id), LayoutVisualKind.Box, style);
     node.hitTestSelf = false;
     node.add(context.buildKeyed(new Key("content"), child));
@@ -113,12 +116,13 @@ private class TopRightStrip implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fit();
-    style.direction = LayoutDirection.LeftToRight;
-    style.padding = new Insets(margin, margin, margin, 0.0);
-    style.childDistribution = LayoutDistribution.End;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(),
+      direction = LayoutDirection.LeftToRight,
+      padding = new Insets(margin, margin, margin, 0.0),
+      childDistribution = LayoutDistribution.End
+    };
     var node = new RenderNode(context.id("top-right-overlay"), LayoutVisualKind.Box, style);
     node.hitTestSelf = false;
     node.add(context.buildKeyed(new Key("content"), child));

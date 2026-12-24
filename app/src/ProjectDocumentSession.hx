@@ -1197,9 +1197,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** A mate on the selected part, as a checked box: clearing it removes the mate (one undoable edit). */
   function assemblyMateProperty(mate:AssemblyMate):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Mates";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Mates", recordHistory = false};
     var label = mate.kind
       + ": " + mate.first + "." + mate.firstConnector + " ↔ " + mate.second + "." + mate.secondConnector;
     var id = mate.id;
@@ -1215,9 +1213,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   function assemblyDependentProperty(jointId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Assembly";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Assembly", recordHistory = false};
     return new PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
       PropertyType.Bool, () -> PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), (_,
       value) -> switch (value) {
@@ -1230,21 +1226,18 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   function assemblyJointProperty(jointId:String,
       type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Assembly";
-    options.unit = type == AssemblyJointType.Prismatic ? "m" : "rad";
-    options.step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01;
-    options.minimum = limits.lower == null ? null : limits.lower * factor;
-    options.maximum = limits.upper == null ? null : limits.upper * factor;
-    options.readOnly = assemblyDependentJoints.exists(jointId);
-    options.recordHistory = false;
-    options.validator = (_, value) -> switch (value) {
-      case PropertyValue.Float(number) if (Math.isFinite(number)):
-        null;
-      case PropertyValue.Int(_):
-        null;
-      default:
-        "Joint coordinate must be finite";
+    var options = new PropertyDescriptorOptions {category = "Assembly", unit = type == AssemblyJointType.Prismatic
+      ? "m" : "rad", step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01,
+      minimum = limits.lower == null ? null : limits.lower * factor,
+      maximum = limits.upper == null ? null : limits.upper * factor, readOnly = assemblyDependentJoints.exists(jointId),
+      recordHistory = false, validator = (_, value) -> switch (value) {
+        case PropertyValue.Float(number) if (Math.isFinite(number)):
+          null;
+        case PropertyValue.Int(_):
+          null;
+        default:
+          "Joint coordinate must be finite";
+      }
     };
     return new PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
       var state = assemblyRuntime;

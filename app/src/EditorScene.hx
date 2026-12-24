@@ -1092,9 +1092,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var featureId = selected.id.toInt();
     var sheet = selected as? SheetFeature;
     if (sheet != null) {
-      var viewSettings = new PropertyDescriptorOptions();
-      viewSettings.category = "Sheet metal";
-      viewSettings.recordHistory = false;
+      var viewSettings = new PropertyDescriptorOptions {category = "Sheet metal", recordHistory = false};
       result.push(new PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
         PropertyType.Bool, () -> PropertyValue.Bool(requireCadSession(id).sheetFlatView), (_,
         value) -> {
@@ -1113,10 +1111,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     for (field in fields) {
       var entry = field;
       var isDegrees = entry.unit == "deg";
-      var settings = new PropertyDescriptorOptions();
-      settings.category = "Sheet metal";
-      settings.unit = entry.unit;
-      settings.recordHistory = false;
+      var settings = new PropertyDescriptorOptions {category = "Sheet metal", unit = entry.unit, recordHistory = false};
       result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
         var current = requireCadSession(id).document.featureById(featureId);
         if (current == null) throw "The sheet feature is no longer available";
@@ -3436,9 +3431,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
    * sketch does not jump.
    */
   function sketchReferenceProperty(key:String, constraintId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Sketch draft";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false};
     return new PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
       PropertyType.Bool, () -> PropertyValue.Bool(sketchConstraint(constraintId).reference), (_,
       value) -> switch (value) {
@@ -3460,24 +3453,20 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       positive:Bool,
       read:Void->Float,
       write:Null<Float->Void>):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Sketch draft";
-    options.recordHistory = false;
-    options.readOnly = write == null;
-    options.unit = unit;
-    options.minimum = positive ? 0.000001 : null;
-    options.step = 0.1;
-    options.validator = (_, value) -> {
-      var number:Null<Float> = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          null;
-      };
-      return number == null || !Math.isFinite(number)
-        || (positive && number <= 0) ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
+    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false, readOnly = write
+      == null, unit, minimum = positive ? 0.000001 : null, step = 0.1, validator = (_, value) -> {
+        var number:Null<Float> = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            null;
+        };
+        return number == null || !Math.isFinite(number)
+          || (positive && number <= 0)
+          ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
+      }
     };
     var descriptor = new PropertyDescriptor(key,
       label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
@@ -3517,23 +3506,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function editSketchDraft(change:ConstrainedSketch->Void):Void sketchController.edit(change);
 
   function dimensionProperty(id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions();
-    settings.category = "Geometry";
-    settings.recordHistory = !isCadKind(requiredObject(id).kind);
-    settings.unit = "m";
-    settings.minimum = 0.000001;
-    settings.maximum = 1000000.0;
-    settings.step = 0.1;
-    settings.validator = (_, value) -> {
-      var number:Null<Float> = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          null;
-      };
-      return number == null || !validDimension(number) ? "Dimension must be finite and positive" : null;
+    var settings = new PropertyDescriptorOptions {category = "Geometry",
+      recordHistory = !isCadKind(requiredObject(id).kind), unit = "m", minimum = 0.000001, maximum = 1000000.0,
+      step = 0.1, validator = (_, value) -> {
+        var number:Null<Float> = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            null;
+        };
+        return number == null || !validDimension(number) ? "Dimension must be finite and positive" : null;
+      }
     };
     var key = ["width", "height", "depth"][axis], label = ["Width", "Height", "Depth"][axis];
     return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
@@ -3557,25 +3542,20 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function cadProperty(id:String, name:String, label:String, signed:Bool, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = "Geometry";
-    options.unit = "m";
-    options.step = 0.001;
-    options.minimum = signed ? -1000000.0 : 0.000001;
-    options.maximum = 1000000.0;
-    options.validator = (_, value) -> {
-      var number:Null<Float> = switch value {
-        case Float(v):
-          v;
-        case Int(v):
-          v;
-        default:
-          null;
-      };
-      if (number == null || !Math.isFinite(number) || (!signed
-        && number <= 0)) return signed ? "Position must be finite" : "Dimension must be finite and positive";
-      return null;
+    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
+      minimum = signed ? -1000000.0 : 0.000001, maximum = 1000000.0, validator = (_, value) -> {
+        var number:Null<Float> = switch value {
+          case Float(v):
+            v;
+          case Int(v):
+            v;
+          default:
+            null;
+        };
+        if (number == null || !Math.isFinite(number) || (!signed
+          && number <= 0)) return signed ? "Position must be finite" : "Dimension must be finite and positive";
+        return null;
+      }
     };
     return new PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
       var values = cadPlateModel(id).parameters();
@@ -3600,23 +3580,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       read:CadBracketModel->Float,
       write:Float->Void,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = "Geometry";
-    options.unit = "m";
-    options.step = 0.001;
-    options.minimum = 0.000001;
-    options.maximum = 1000000.0;
-    options.validator = (_, value) -> {
-      var number:Null<Float> = switch value {
-        case Float(v):
-          v;
-        case Int(v):
-          v;
-        default:
-          null;
-      };
-      return number == null || !Math.isFinite(number) || number <= 0 ? "Dimension must be finite and positive" : null;
+    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
+      minimum = 0.000001, maximum = 1000000.0, validator = (_, value) -> {
+        var number:Null<Float> = switch value {
+          case Float(v):
+            v;
+          case Int(v):
+            v;
+          default:
+            null;
+        };
+        return number == null || !Math.isFinite(number) || number <= 0 ? "Dimension must be finite and positive" : null;
+      }
     };
     return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
       return PropertyValue.Float(read(cadBracketModel(id)));
@@ -3634,24 +3609,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function extrusionDepthProperty(id:String, featureId:Int, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = "Feature";
-    options.unit = "mm";
-    options.minimum = 0.000001;
-    options.maximum = 1000000.0;
-    options.step = 1.0;
-    options.validator = (_, value) -> {
-      var number:Null<Float> = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          null;
-      };
-      return number == null
-        || !Math.isFinite(number) || number <= 0 ? "Extrusion depth must be finite and positive" : null;
+    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
+      minimum = 0.000001, maximum = 1000000.0, step = 1.0, validator = (_, value) -> {
+        var number:Null<Float> = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            null;
+        };
+        return number == null
+          || !Math.isFinite(number) || number <= 0 ? "Extrusion depth must be finite and positive" : null;
+      }
     };
     return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
@@ -3673,24 +3643,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function filletRadiusProperty(id:String, featureId:Int, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = "Feature";
-    options.unit = "mm";
-    options.minimum = 0.000001;
-    options.maximum = 1000000.0;
-    options.step = 0.5;
-    options.validator = (_, value) -> {
-      var number:Null<Float> = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          null;
-      };
-      return number == null
-        || !Math.isFinite(number) || number <= 0 ? "Fillet radius must be finite and positive" : null;
+    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
+      minimum = 0.000001, maximum = 1000000.0, step = 0.5, validator = (_, value) -> {
+        var number:Null<Float> = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            null;
+        };
+        return number == null
+          || !Math.isFinite(number) || number <= 0 ? "Fillet radius must be finite and positive" : null;
+      }
     };
     return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
@@ -3741,12 +3706,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       unit:String,
       category:String,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = category;
-    options.minimum = min;
-    options.maximum = max;
-    options.unit = unit;
-    options.step = 0.1;
+    var options = new PropertyDescriptorOptions {
+      category,
+      minimum = min,
+      maximum = max,
+      unit,
+      step = 0.1
+    };
     return new PropertyDescriptor(prefix + key,
       label, PropertyType.Float, () -> PropertyValue.Float(read(requiredObject(id))), (_,
       value) -> {
@@ -4106,10 +4072,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function positionProperty(id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions();
-    settings.category = "Transform";
-    settings.unit = "m";
-    settings.step = 0.1;
+    var settings = new PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
     return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
       axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
       () -> PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), (_,

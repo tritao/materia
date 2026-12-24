@@ -95,32 +95,36 @@ class ProjectBrowserPanel {
   public static function build(documentTitle:String,
       sections:Array<ProjectBrowserSection>,
       tokens:ThemeTokens, ?actions:View):View {
-    var rootStyle = new LayoutStyle();
-    rootStyle.width = LayoutAxis.grow();
-    rootStyle.height = LayoutAxis.grow();
-    rootStyle.background = tokens.surface;
-    rootStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    rootStyle.childGap = 8.0;
+    var rootStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      background = tokens.surface,
+      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      childGap = 8.0
+    };
 
-    var contentStyle = new LayoutStyle();
-    contentStyle.width = LayoutAxis.grow();
-    contentStyle.direction = LayoutDirection.TopToBottom;
-    contentStyle.childGap = 12.0;
+    var contentStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.TopToBottom,
+      childGap = 12.0
+    };
 
-    var itemBtnStyle = new LayoutStyle();
-    itemBtnStyle.width = LayoutAxis.grow();
-    itemBtnStyle.childAlignX = LayoutAlignmentX.Start;
-    itemBtnStyle.childAlignY = LayoutAlignmentY.Center;
-    itemBtnStyle.padding = new Insets(8.0, 5.0, 8.0, 5.0);
-    itemBtnStyle.childGap = 8.0;
+    var itemBtnStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childAlignX = LayoutAlignmentX.Start,
+      childAlignY = LayoutAlignmentY.Center,
+      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      childGap = 8.0
+    };
 
     var sectionRows:Array<Keyed> = [];
     for (section in sections) {
       if (section.items.length == 0) continue;
-      var secStyle = new LayoutStyle();
-      secStyle.width = LayoutAxis.grow();
-      secStyle.direction = LayoutDirection.TopToBottom;
-      secStyle.childGap = 2.0;
+      var secStyle = new LayoutStyle {
+        width = LayoutAxis.grow(),
+        direction = LayoutDirection.TopToBottom,
+        childGap = 2.0
+      };
       var rows:Array<Keyed> = [
         new Keyed("heading", new Text(section.title, null, tokens.textSecondary,
           TextStyleOverride.text(haxeon.ui.Length.px(11.0), haxeon.ui.Length.px(0.8))))
@@ -132,9 +136,7 @@ class ProjectBrowserPanel {
     }
 
     if (actions != null) sectionRows.push(new Keyed("project-actions", actions));
-    var scrollStyle = new LayoutStyle();
-    scrollStyle.width = LayoutAxis.grow();
-    scrollStyle.height = LayoutAxis.grow();
+    var scrollStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
 
     return new Column([
       new Keyed("title",

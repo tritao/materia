@@ -358,9 +358,7 @@ import haxeon.ui.properties.PropertyValue;
   }
 
   static function settings(category:String):PropertyDescriptorOptions {
-    var result = new PropertyDescriptorOptions();
-    result.category = category;
-    result.recordHistory = false;
+    var result = new PropertyDescriptorOptions {category, recordHistory = false};
     return result;
   }
 

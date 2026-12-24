@@ -52,11 +52,12 @@ class FidelityPanel {
     var start = new CommandButton("sim.preview",
       app.commands,
       displayLabel: "Preview " + SimulationCheck.label(app.previewFidelity));
-    var levelsStyle = new LayoutStyle();
-    levelsStyle.width = LayoutAxis.stretch();
-    levelsStyle.wrapMode = LayoutWrapMode.Wrap;
-    levelsStyle.childGap = 6.0;
-    levelsStyle.rowGap = 4.0;
+    var levelsStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 6.0,
+      rowGap = 4.0
+    };
     var rows:Array<Keyed> = [
       new Keyed("actual", new Text("Active: " + actual)),
       new Keyed("levels", new Row(buttons, levelsStyle)),

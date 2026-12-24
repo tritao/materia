@@ -429,9 +429,7 @@ import materia.assembly.AssemblyFrames;
         fonts);
     ui.buildContext.environment.scrollbarVisibility = haxeon.ui.style.StyleEnvironment.ScrollbarVisibility.Always;
     var controller = model.scrollController;
-    var style = new haxeon.ui.LayoutStyle();
-    style.width = haxeon.ui.LayoutAxis.grow();
-    style.height = haxeon.ui.LayoutAxis.grow();
+    var style = new haxeon.ui.LayoutStyle {width = haxeon.ui.LayoutAxis.grow(), height = haxeon.ui.LayoutAxis.grow()};
     var tree = new haxeon.ui.widgets.collections.TreeView(model,
       style,
       controller,
@@ -547,12 +545,14 @@ import materia.assembly.AssemblyFrames;
     var ui = new haxeon.ui.core.UiContext(null, fonts), scene = new EditorScene(data());
     var model = new EditorSceneTree(scene, definition());
     scene.select("project:other");
-    var style = new haxeon.ui.LayoutStyle();
-    style.width = haxeon.ui.LayoutAxis.fixed(400);
-    style.height = haxeon.ui.LayoutAxis.fixed(400);
-    var treeStyle = new haxeon.ui.LayoutStyle();
-    treeStyle.width = haxeon.ui.LayoutAxis.grow();
-    treeStyle.height = haxeon.ui.LayoutAxis.grow();
+    var style = new haxeon.ui.LayoutStyle {
+      width = haxeon.ui.LayoutAxis.fixed(400),
+      height = haxeon.ui.LayoutAxis.fixed(400)
+    };
+    var treeStyle = new haxeon.ui.LayoutStyle {
+      width = haxeon.ui.LayoutAxis.grow(),
+      height = haxeon.ui.LayoutAxis.grow()
+    };
     var tree = new haxeon.ui.widgets.collections.TreeView(model,
       treeStyle,
       null,

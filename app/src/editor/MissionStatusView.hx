@@ -69,9 +69,7 @@ import haxeon.ui.widgets.text.Text;
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (showSteps != null) rows.push(new Keyed("steps",
       new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
 }

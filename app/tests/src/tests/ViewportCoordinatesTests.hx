@@ -36,9 +36,7 @@ import nativekit.scene.SceneView;
     return null;
   }
   static function fill():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
   static function sectionInspection(events:EventPump):Void {

@@ -319,10 +319,11 @@ private class SceneCardLayer implements View {
     var model = owner.model;
     var collapsed = model.collapsed();
     var corner = model.corner;
-    var layerStyle = new LayoutStyle();
-    layerStyle.width = LayoutAxis.grow();
-    layerStyle.height = LayoutAxis.grow();
-    layerStyle.direction = LayoutDirection.TopToBottom;
+    var layerStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      direction = LayoutDirection.TopToBottom
+    };
     var margin = SceneCardModel.MARGIN;
     layerStyle.padding = new Insets(margin, margin, margin, margin);
     layerStyle.childAlignX = SceneCardModel.isLeft(corner) ? LayoutAlignmentX.Start : LayoutAlignmentX.End;
@@ -331,11 +332,12 @@ private class SceneCardLayer implements View {
     layer.hitTestSelf = false;
     layer.onResolved(placed -> owner.layerHeight = placed.height);
 
-    var cardStyle = new LayoutStyle();
-    cardStyle.direction = LayoutDirection.TopToBottom;
-    cardStyle.childGap = 6;
-    cardStyle.padding = new Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8);
-    cardStyle.background = tokens.surfaceRaised;
+    var cardStyle = new LayoutStyle {
+      direction = LayoutDirection.TopToBottom,
+      childGap = 6,
+      padding = new Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8),
+      background = tokens.surfaceRaised
+    };
     var radius = 8.0;
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
     // A collapsed card keeps saying how the mission is going while it runs.
@@ -353,16 +355,13 @@ private class SceneCardLayer implements View {
     }
     var rows:Array<Keyed> = [new Keyed("header", header(collapsed))];
     if (!collapsed) {
-      var body = new LayoutStyle();
-      body.width = LayoutAxis.grow();
-      body.childGap = 8;
+      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8};
       // Keeps the controls clear of the scrollbar.
       body.padding = new Insets(0, 0, 12, 0);
       // In a short viewport the body scrolls, so the header and the last control both stay in reach.
       var room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
-      var bodyViewport = new LayoutStyle();
-      bodyViewport.width = LayoutAxis.grow();
-      bodyViewport.height = LayoutAxis.fit(0.0, Math.max(80.0, room));
+      var bodyViewport = new LayoutStyle {width = LayoutAxis.grow(),
+        height = LayoutAxis.fit(0.0, Math.max(80.0, room))};
       // The scrollbar shows without hovering: it is all that tells of the controls below the card's edge.
       rows.push(new Keyed("body",
         new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls",
@@ -402,10 +401,11 @@ private class SceneCardLayer implements View {
   }
 
   function header(collapsed:Bool):View {
-    var textRow = new LayoutStyle();
-    textRow.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
-    textRow.childAlignY = LayoutAlignmentY.Center;
-    textRow.childGap = 8;
+    var textRow = new LayoutStyle {
+      width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 8
+    };
     var grip = gripDots();
     var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0)));
     var region = new DragRegion(owner, new Row([
@@ -416,11 +416,12 @@ private class SceneCardLayer implements View {
     var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
       collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, Length.px(14.0), hint);
     var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
-    var style = new LayoutStyle();
-    style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 4;
+    var style = new LayoutStyle {
+      width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 4
+    };
     return new Row([new Keyed("region", region), new Keyed("toggle", tip)], style);
   }
 

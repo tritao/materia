@@ -1,6 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["../src"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -8,6 +8,7 @@ name = "project-source-tests"
 
 [dependencies]
 app = { workspace = true }
+app-tests = { path = ".." }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }

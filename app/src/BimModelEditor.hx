@@ -76,26 +76,25 @@ class BimModelEditor implements Observable {
 
   public function build(context:BuildContext, width:Float):ViewRoot {
     var compact = width < COMPACT_WIDTH;
-    var toolbarStyle = new LayoutStyle();
-    toolbarStyle.width = LayoutAxis.stretch();
-    toolbarStyle.wrapMode = LayoutWrapMode.Wrap;
-    toolbarStyle.childGap = 4.0;
-    toolbarStyle.rowGap = 4.0;
-    toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
+    var toolbarStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 4.0,
+      rowGap = 4.0,
+      padding = new Insets(6.0, 4.0, 6.0, 4.0)
+    };
     var toolbar = new Row([
       new Keyed("spatial", modeButton("Spatial", false, context)),
       new Keyed("types",
         modeButton("Types", true, context))
     ], toolbarStyle);
-    var rootStyle = new LayoutStyle();
-    rootStyle.width = LayoutAxis.stretch();
-    rootStyle.height = LayoutAxis.grow();
-    rootStyle.clipHorizontal = true;
+    var rootStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow(), clipHorizontal = true};
     if (spatialTree.rootCount() == 0 && typeTree.rootCount() == 0)
       return new Column([new Keyed("empty", emptyState())], rootStyle).build(context);
-    var treeStyle = new LayoutStyle();
-    treeStyle.width = compact ? LayoutAxis.stretch() : LayoutAxis.fixed(280.0);
-    treeStyle.height = LayoutAxis.grow();
+    var treeStyle = new LayoutStyle {
+      width = compact ? LayoutAxis.stretch() : LayoutAxis.fixed(280.0),
+      height = LayoutAxis.grow()
+    };
     var tree:TreeView;
     if (showingTypes) {
       var selected = selectedTypeKey();
@@ -113,16 +112,14 @@ class BimModelEditor implements Observable {
       });
     }
     var inspector = buildInspector(compact);
-    var inspectorStyle = new LayoutStyle();
-    inspectorStyle.width = compact ? LayoutAxis.stretch() : LayoutAxis.grow();
-    inspectorStyle.height = compact ? LayoutAxis.fixed(220.0) : LayoutAxis.grow();
-    inspectorStyle.padding = new Insets(6.0, 6.0, 6.0, 6.0);
-    inspectorStyle.clipHorizontal = true;
+    var inspectorStyle = new LayoutStyle {
+      width = compact ? LayoutAxis.stretch() : LayoutAxis.grow(),
+      height = compact ? LayoutAxis.fixed(220.0) : LayoutAxis.grow(),
+      padding = new Insets(6.0, 6.0, 6.0, 6.0),
+      clipHorizontal = true
+    };
     var inspectorScroll = new ScrollView(inspector, inspectorStyle);
-    var contentStyle = new LayoutStyle();
-    contentStyle.width = LayoutAxis.stretch();
-    contentStyle.height = LayoutAxis.grow();
-    contentStyle.childGap = 8.0;
+    var contentStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow(), childGap = 8.0};
     var contentItems:Array<Keyed> = [
       // The two trees are two trees: each keeps its own selection and expansion.
       new Keyed(showingTypes ? "type-tree" : "spatial-tree", tree),
@@ -136,19 +133,19 @@ class BimModelEditor implements Observable {
 
   /** What the panel is for and where buildings come from, while the scene has nothing to list. */
   private function emptyState():View {
-    var actionStyle = new LayoutStyle();
-    actionStyle.width = LayoutAxis.stretch();
-    actionStyle.wrapMode = LayoutWrapMode.Wrap;
-    actionStyle.childGap = 6.0;
-    actionStyle.rowGap = 6.0;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.height = LayoutAxis.fit();
-    style.childGap = 8.0;
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
-    var scrollStyle = new LayoutStyle();
-    scrollStyle.width = LayoutAxis.stretch();
-    scrollStyle.height = LayoutAxis.grow();
+    var actionStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 6.0,
+      rowGap = 6.0
+    };
+    var style = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      childGap = 8.0,
+      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+    };
+    var scrollStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow()};
     return new ScrollView(new Column([
       new Keyed("title", new Text("This scene has no BIM objects", null, null,
         TextStyleOverride.paragraph(TextWrap.Word))),
@@ -179,9 +176,7 @@ class BimModelEditor implements Observable {
       null,
       null,
       TextStyleOverride.paragraph(TextWrap.Word));
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.height = LayoutAxis.fit();
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
     var properties = new PropertyInspector(BimInspectorDescriptors.advancedLast(descriptors),
       style,
       null,
@@ -192,17 +187,15 @@ class BimModelEditor implements Observable {
       scrollable: false);
     var instance = selectedInstance();
     if (instance == null) return properties;
-    var linkStyle = new LayoutStyle();
-    linkStyle.width = LayoutAxis.stretch();
-    linkStyle.wrapMode = LayoutWrapMode.Wrap;
-    linkStyle.childGap = 4.0;
-    linkStyle.rowGap = 4.0;
+    var linkStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 4.0,
+      rowGap = 4.0
+    };
     var links = [new Keyed("type", new Button("Go to type", null, () -> goToType(instance)))];
     if (showingTypes) links.push(new Keyed("place", new Button("Show in Spatial", null, () -> showSpatialTree())));
-    var columnStyle = new LayoutStyle();
-    columnStyle.width = LayoutAxis.stretch();
-    columnStyle.height = LayoutAxis.fit();
-    columnStyle.childGap = 6.0;
+    var columnStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
     return new Column([new Keyed("links", new Row(links, linkStyle)), new Keyed("properties", properties)],
       columnStyle);
   }

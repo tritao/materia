@@ -29,9 +29,7 @@ class OpeningPreview implements Stateful<PreviewState> {
   public function createState(context:BuildContext):PreviewState return new PreviewState();
 
   public function body(context:BuildContext, state:PreviewState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(158);
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(158)};
     final node = context.createNode(context.rootId("preview"), LayoutVisualKind.Custom, style);
     final t = context.theme.tokens;
     node.onPaint((canvas, bounds) -> {

@@ -29,9 +29,7 @@ class RoomLocator implements Stateful<LocatorState> {
   public function createState(context:BuildContext):LocatorState return new LocatorState();
 
   public function body(context:BuildContext, state:LocatorState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(390);
-    style.height = LayoutAxis.fixed(120);
+    final style = new LayoutStyle {width = LayoutAxis.fixed(390), height = LayoutAxis.fixed(120)};
     final node = context.createNode(context.rootId("locator"), LayoutVisualKind.Custom, style);
     final t = context.theme.tokens;
     final b = archkit.PlanDrawing.bounds([level], []);

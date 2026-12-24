@@ -154,24 +154,15 @@ class MaterialPanel implements Observable {
 
   /** Fills a narrow dock and stops growing in a wide one. */
   static function field():LayoutStyle {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow(0, 320);
-    style.height = LayoutAxis.fixed(30);
+    final style = new LayoutStyle {width = LayoutAxis.grow(0, 320), height = LayoutAxis.fixed(30)};
     return style;
   }
 
   public function build(editor:ArchitectureSession):View {
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.width = LayoutAxis.stretch();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 8;
-    final bar = new LayoutStyle();
-    bar.width = LayoutAxis.grow();
-    bar.childGap = 6;
-    bar.rowGap = 6;
-    bar.wrapMode = LayoutWrapMode.Wrap;
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 8};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
@@ -287,9 +278,7 @@ class MaterialPanel implements Observable {
       }
     }
     if (editor.message != "") text("status", editor.message);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new RootModifier().on(UiEventKind.KeyDown, event -> {
       if (!form || event.defaultPrevented || event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();

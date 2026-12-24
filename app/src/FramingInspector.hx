@@ -98,10 +98,11 @@ class FramingInspector {
     final parent = host(state, selected);
     if (parent != null || floorHost(state, selected) != null || roofHost(state, selected) != null) {
       final audit = FramingInspector.audit(state);
-      final options = new PropertyDescriptorOptions();
-      options.category = "Connection audit";
-      options.readOnly = true;
-      options.recordHistory = false;
+      final options = new PropertyDescriptorOptions {
+        category = "Connection audit",
+        readOnly = true,
+        recordHistory = false
+      };
       result.push(new PropertyDescriptor("steel.audit", "Building connections", PropertyType.Text,
         () -> PropertyValue.Text(audit.summary()), (_, _) -> {}, options));
       final hostId = ArchitectureGeometry.sourceId(selected);
@@ -121,13 +122,11 @@ class FramingInspector {
       final wall = parent.wall;
       final block = state.plan.wallBlock(wall.id);
       final field = block?.field("steelPreset");
-      final options = new PropertyDescriptorOptions();
-      options.category = "Steel framing";
-      options.recordHistory = false;
-      options.readOnly = block == null || state.draft != state.accepted || (field != null && switch field.expression {
-        case Text(_): false;
-        default: true;
-      });
+      final options = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false,
+        readOnly = block == null || state.draft != state.accepted || (field != null && switch field.expression {
+          case Text(_): false;
+          default: true;
+        })};
       for (preset in SteelPreset.studs()) if (wall.assembly.coreThickness > 0
         ? preset.web == (wall.assembly.coreThickness == 153 ? 150 : wall.assembly.coreThickness) : preset.web
         <= wall.assembly.thickness)
@@ -138,9 +137,7 @@ class FramingInspector {
       };
       result.push(new PropertyDescriptor("steel.preset", "Stud profile", PropertyType.Enum,
         () -> PropertyValue.Enum(SteelFraming.preset(wall).profile), (_, _) -> {}, options));
-      final rail = new PropertyDescriptorOptions();
-      rail.category = "Steel framing";
-      rail.recordHistory = false;
+      final rail = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false};
       final trackField = block?.field("steelTrack");
       rail.readOnly = block == null || state.draft != state.accepted
         || (trackField != null && switch trackField.expression {
@@ -160,9 +157,7 @@ class FramingInspector {
         () -> PropertyValue.Enum(SteelFraming.track(wall).profile), (_, _) -> {}, rail));
       if (wall.owner != "" && wall.neighbor == "") {
         final plan = state.plan;
-        final fit = new PropertyDescriptorOptions();
-        fit.category = "Steel framing";
-        fit.recordHistory = false;
+        final fit = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false};
         final roofField = block?.field("steelRoofHead");
         final automatic = plan.building.roofs.exists(r -> r.spec.form == "mono" && r.spec.cassettePattern != ""
           && r.heads.exists(wall.id)) && framingkit.SteelRoofHead.resolve(plan.building, wall, parent.storey) != null;
@@ -183,10 +178,11 @@ class FramingInspector {
     }
     final entry = member(state, selected);
     function append(key:String, label:String, value:String):Void {
-      final options = new PropertyDescriptorOptions();
-      options.category = "Steel machining";
-      options.readOnly = true;
-      options.recordHistory = false;
+      final options = new PropertyDescriptorOptions {
+        category = "Steel machining",
+        readOnly = true,
+        recordHistory = false
+      };
       result.push(new PropertyDescriptor("steel." + key, label, PropertyType.Text, () -> PropertyValue.Text(value),
         (_, _) -> {}, options));
     }

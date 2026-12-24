@@ -2588,10 +2588,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Two tiers: file and document actions above, mode and simulation controls below. */
   function topBar(context:haxeon.ui.core.BuildContext):View {
     var compact = toolbarDensity != Full;
-    var stack = new LayoutStyle();
-    stack.width = LayoutAxis.grow();
-    stack.height = LayoutAxis.fixed(TOOLBAR_HEIGHT);
-    stack.direction = LayoutDirection.TopToBottom;
+    var stack = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(TOOLBAR_HEIGHT),
+      direction = LayoutDirection.TopToBottom
+    };
     // The dock workspace is painted after the toolbar; without this its panels would cover the tooltips
     // that hang below the transport buttons.
     stack.zIndex = 20;
@@ -2683,10 +2684,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (loading != null) return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
       // A failure is an alert, not a toolbar: tinted with the danger colour, with a bar of it along its leading edge.
       var danger = appearance.theme.tokens.danger;
-      var accentStyle = new LayoutStyle();
-      accentStyle.width = LayoutAxis.fixed(3.0);
-      accentStyle.height = LayoutAxis.grow();
-      accentStyle.background = danger;
+      var accentStyle = new LayoutStyle {width = LayoutAxis.fixed(3.0), height = LayoutAxis.grow(),
+        background = danger};
       items.unshift(new Keyed("accent", new Row([], accentStyle)));
       var alertStyle = toolbarRowStyle(CONTEXT_BAR_HEIGHT, Color.rgba(danger.red, danger.green, danger.blue, 0.10));
       alertStyle.padding = new Insets(0.0, 0.0, 10.0, 0.0);
@@ -2704,10 +2703,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Segmented mode buttons; the active mode reads as selected through its command's checked state. */
   function modeSwitcher(compact:Bool):View {
-    var style = new LayoutStyle();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 2.0;
+    var style = new LayoutStyle {
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 2.0
+    };
     var buttons:Array<Keyed> = [];
     for (candidate in EditorMode.all()) buttons.push(new Keyed(candidate.id,
       toolbarTool("editor.mode." + candidate.id,
@@ -2719,10 +2719,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Play/Pause, Step, Reset, and return-to-design controls for the shared simulation. */
   function transportGroup(context:haxeon.ui.core.BuildContext, compact:Bool):View {
-    var style = new LayoutStyle();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 4.0;
+    var style = new LayoutStyle {
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 4.0
+    };
     if (simulationStop != null) return new Row([
       new Keyed("spinner",
         new haxeon.ui.widgets.controls.Spinner("Stopping simulation")),
@@ -2807,10 +2808,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Stands in for the machine controls during a geometry preview: they edit the design, not the pose on show. */
   function machinePreviewLock(context:haxeon.ui.core.BuildContext):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 8.0;
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8.0,
+      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+    };
     return new Column([
       new Keyed("heading", sectionHeading("MACHINE CONTROL")),
       new Keyed("reason", new Text("Axis controls are locked during a geometry preview.")),
@@ -2857,13 +2859,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var text = simulationStateLabel();
     var dotColor = missionFailed
       ? tokens.danger : simulation.isRunning() ? tokens.success : active ? tokens.warning : tokens.textSecondary;
-    var chip = new LayoutStyle();
-    chip.direction = LayoutDirection.LeftToRight;
-    chip.childAlignY = LayoutAlignmentY.Center;
-    chip.childGap = 6.0;
-    chip.padding = new Insets(10.0, 4.0, 10.0, 4.0);
-    chip.background = tokens.surface;
-    chip.radius = CornerRadii.all(11.0);
+    var chip = new LayoutStyle {
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0,
+      padding = new Insets(10.0, 4.0, 10.0, 4.0),
+      background = tokens.surface,
+      radius = CornerRadii.all(11.0)
+    };
     // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
     var dot = new StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
     return new Row([
@@ -2883,14 +2886,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function statusBar(context:haxeon.ui.core.BuildContext):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(STATUS_HEIGHT);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 12.0;
-    style.padding = new Insets(10.0, 3.0, 10.0, 3.0);
-    style.background = appearance.toolbar;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(STATUS_HEIGHT),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 12.0,
+      padding = new Insets(10.0, 3.0, 10.0, 3.0),
+      background = appearance.toolbar
+    };
 
     var left = statusSelectionLabel();
     var right = statusRuntimeLabel();
@@ -2908,10 +2912,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (copyable || failed) {
       // Clicking the selection text copies what it names: the object's reference, and the picked face when there is one.
       // Clicking a failure opens the Console at it.
-      var buttonStyle = new LayoutStyle();
-      buttonStyle.width = LayoutAxis.grow();
-      buttonStyle.height = LayoutAxis.fixed(STATUS_HEIGHT - 6.0);
-      buttonStyle.padding = new Insets(6.0, 0.0, 6.0, 0.0);
+      var buttonStyle = new LayoutStyle {
+        width = LayoutAxis.grow(),
+        height = LayoutAxis.fixed(STATUS_HEIGHT - 6.0),
+        padding = new Insets(6.0, 0.0, 6.0, 0.0)
+      };
       var copy = new Button("", buttonStyle, () -> {
         if (failed) {
           showFailureInConsole();
@@ -3198,14 +3203,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function settingsDialog(panel:SettingsPanelController):View {
-    var body = new LayoutStyle();
-    body.width = LayoutAxis.grow();
-    body.height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, viewportHeight - 200.0)));
-    body.direction = LayoutDirection.TopToBottom;
+    var body = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, viewportHeight - 200.0))),
+      direction = LayoutDirection.TopToBottom
+    };
     var close = new Button("Close", null, closeSettings);
-    var closeRow = new LayoutStyle();
-    closeRow.width = LayoutAxis.grow();
-    closeRow.childDistribution = LayoutDistribution.Center;
+    var closeRow = new LayoutStyle {width = LayoutAxis.grow(), childDistribution = LayoutDistribution.Center};
     var content = new Column([
       new Keyed("panel",
         new Column([new Keyed("tabs",
@@ -3255,18 +3259,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     new Keyed("line:" + index, new Text(lines[index]))]);
 
   @:allow(app.editor.ProjectUiExtension) static function actionRowStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4.0;
-    style.wrapMode = LayoutWrapMode.Wrap;
-    style.rowGap = 4.0;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 4.0,
+      wrapMode = LayoutWrapMode.Wrap,
+      rowGap = 4.0
+    };
     return style;
   }
 
   static function actionColumnStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return style;
   }
 
@@ -3329,9 +3332,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var cramped = tiny && availableWidth < 310.0;
     var triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
     if (labelLayout != null) labelLayout.dispose();
-    var toolStyle = new LayoutStyle();
-    toolStyle.padding = new Insets(padding, 5.0, padding, 5.0);
-    toolStyle.childGap = buttonGap;
+    var toolStyle = new LayoutStyle {padding = new Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
 
     var options = new Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
       viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
@@ -3419,11 +3420,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         onlyWhenTruncated: true);
       controls.push(new Keyed("viewport-status", tip));
     }
-    var barStyle = new LayoutStyle();
-    barStyle.width = LayoutAxis.grow();
-    barStyle.height = LayoutAxis.fixed(38.0);
-    barStyle.childAlignY = LayoutAlignmentY.Center;
-    barStyle.childGap = tiny ? 2.0 : controlGap;
+    var barStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(38.0),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = tiny ? 2.0 : controlGap
+    };
     var inset = tiny ? 4.0 : barInset;
     barStyle.padding = new Insets(inset, 4.0, inset, 4.0);
     barStyle.background = appearance.theme.tokens.surfaceRaised;
@@ -3454,9 +3456,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       var hudItems:Array<Keyed> = [];
       if (sketchCorner != null) hudItems.push(new Keyed("sketch-corner", sketchCorner));
       if (sketchStrip != null) hudItems.push(new Keyed("sketch-strip", sketchStrip));
-      var hudStyle = new LayoutStyle();
-      hudStyle.width = LayoutAxis.stretch();
-      hudStyle.childGap = 6.0;
+      var hudStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
       layers.push(new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
         LayoutAxis.fixed(Math.max(200.0, viewportWidth * 0.5))));
     }
@@ -3746,11 +3746,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       followTail: true, classes: [EditorStyles.ConsoleLog]);
     var copyAll = new CommandButton("console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy,
       classes: [EditorStyles.ToolbarButton]);
-    var headerStyle = new LayoutStyle();
-    headerStyle.width = LayoutAxis.grow();
-    headerStyle.direction = LayoutDirection.LeftToRight;
-    headerStyle.childAlignY = LayoutAlignmentY.Center;
-    headerStyle.childGap = 8.0;
+    var headerStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 8.0
+    };
     rows.unshift(new Keyed("header",
       new Row([
         new Keyed("heading", sectionHeading("CONSOLE")),
@@ -4067,10 +4068,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */
   function makeTabSwitchDialog():View {
     var keep = () -> resolvePendingTab(false);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 12.0;
-    style.padding = new Insets(16, 16, 16, 16);
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
     return new Dialog("Stop simulation and switch?", new Column([
       new Keyed("message", new Text("Switching tabs stops the simulation of " + session.label()
         + " and discards its progress. The document itself does not change.", null, null,
@@ -4094,10 +4092,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         printerRevision++;
         invalidateView();
       };
-      var body = new LayoutStyle();
-      body.width = LayoutAxis.grow();
-      body.childGap = 12.0;
-      body.padding = new Insets(16, 16, 16, 16);
+      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
       return new Dialog(asked.title, new Column([new Keyed("message", new Text(asked.detail)),
         new Keyed("buttons", new Row([new Keyed("dismiss", new Button("Go back", null, close)),
         new Keyed("confirm", new Button(asked.confirmLabel, null, () -> {
@@ -4109,10 +4104,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     if (!documents.needsConfirmation() && !documents.needsTrustConfirmation() && documents.error == null)
       return pendingTab == null ? null : makeTabSwitchDialog();
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 12.0;
-    style.padding = new Insets(16, 16, 16, 16);
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
     var buttons:Array<Keyed> = [];
     var title = "Unsaved changes";
     var message = "Save changes to " + session.label() + " before continuing?";
@@ -4379,9 +4371,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   @:allow(app.editor.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor
     .SheetWorkflowPanel) static function fillStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 

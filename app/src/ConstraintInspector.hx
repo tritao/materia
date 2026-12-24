@@ -11,10 +11,11 @@ class ConstraintInspector {
       capture:String->Result<archkit.Plan, String>, result:Array<PropertyDescriptor>):Void {
     if (drivers.length == 0) return;
     final plan = state.plan;
-    final options = new PropertyDescriptorOptions();
-    options.category = "Constraints";
-    options.recordHistory = false;
-    options.readOnly = state.draft != state.accepted;
+    final options = new PropertyDescriptorOptions {
+      category = "Constraints",
+      recordHistory = false,
+      readOnly = state.draft != state.accepted
+    };
     options.options.push(new PropertyOption("none", prompt));
     for (driver in drivers) options.options.push(driver);
     options.commit = (_, value, _) -> switch value {
@@ -51,10 +52,11 @@ class ConstraintInspector {
     final plan = state.plan;
     final index = plan.constraints();
     for (entry in index.entries(id)) {
-      final options = new PropertyDescriptorOptions();
-      options.category = "Constraints";
-      options.recordHistory = false;
-      options.readOnly = state.draft != state.accepted;
+      final options = new PropertyDescriptorOptions {
+        category = "Constraints",
+        recordHistory = false,
+        readOnly = state.draft != state.accepted
+      };
       final key = entry.id;
       var property = "constraint." + key;
       final title = switch entry.role {
@@ -84,14 +86,13 @@ class ConstraintInspector {
       final offset = entry.offset;
       if (offset == null) continue;
       final amount:Float = offset;
-      final distance = new PropertyDescriptorOptions();
-      distance.category = "Constraints";
-      distance.recordHistory = false;
-      distance.readOnly = options.readOnly || !archkit.DrivingDimension.editable(plan, key);
-      distance.commit = (_, value, _) -> switch value {
-        case Float(mm) if (plan == state.plan && state.draft == state.accepted):
-          state.create(archkit.DrivingDimension.setOffset(plan, key, mm)) ? Applied : Rejected(state.message);
-        default: Rejected("Select the object again");
+      final distance = new PropertyDescriptorOptions {category = "Constraints", recordHistory = false,
+        readOnly = options.readOnly || !archkit.DrivingDimension.editable(plan, key),
+        commit = (_, value, _) -> switch value {
+          case Float(mm) if (plan == state.plan && state.draft == state.accepted):
+            state.create(archkit.DrivingDimension.setOffset(plan, key, mm)) ? Applied : Rejected(state.message);
+          default: Rejected("Select the object again");
+        }
       };
       final label = switch entry.role {
         case Follows("start", _, "end"), Drives("end", _, "start"): "Gap (mm)";

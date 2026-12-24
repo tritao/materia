@@ -50,10 +50,7 @@ class SheetMaterialIntegrationTests {
     near(mechanical.uts, 400, "stock isolates mutable library properties");
     near(BendDimensions.allowance(stock,
       1.5, Math.PI / 2), Math.PI / 2 * 2.07, "stock isolates mutable library K rows");
-    var form = new SheetMetalAuthoring();
-    form.materialId = "aluminium-5052-h32";
-    form.thickness = "1";
-    form.grainDegrees = "30";
+    var form = new SheetMetalAuthoring {materialId = "aluminium-5052-h32", thickness = "1", grainDegrees = "30"};
     var aluminium = form.stock();
     var aluminiumMechanical = aluminium.mechanical;
     if (aluminiumMechanical == null) throw "missing aluminium properties";

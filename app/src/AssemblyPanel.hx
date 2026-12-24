@@ -84,9 +84,7 @@ class AssemblyPanel implements Observable {
 
   /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow(0, width);
-    style.height = LayoutAxis.fixed(30);
+    final style = new LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
@@ -94,15 +92,8 @@ class AssemblyPanel implements Observable {
     if (library.open) return library.build(editor);
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 8;
-    stack.width = LayoutAxis.grow();
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
-    bar.rowGap = 6;
-    bar.width = LayoutAxis.grow();
-    bar.wrapMode = LayoutWrapMode.Wrap;
+    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
+    final bar = new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
@@ -217,9 +208,7 @@ class AssemblyPanel implements Observable {
       }
     }
     if (editor.message != "") text("status", editor.message);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

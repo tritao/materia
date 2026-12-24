@@ -30,10 +30,7 @@ import materia.project.SceneArtifact;
   }
 
   static function dimensionProperty(session:ProjectDocumentSession, axis:Int):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Frame";
-    options.unit = "mm";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Frame", unit = "mm", recordHistory = false};
     return new PropertyDescriptor("extrusion-frame-dimension-" + axis,
       ["Frame width", "Frame depth", "Post height"][axis], PropertyType.Float, () -> {
         var frame = settings(session);

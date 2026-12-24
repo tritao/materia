@@ -1742,9 +1742,7 @@ class UsabilitySuite {
   }
 
   static function box(width:Float, height:Float):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(height);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(height)};
     return style;
   }
 

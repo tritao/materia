@@ -126,9 +126,7 @@ class LaserSourceTests {
 
   public static function run(root:String):Void {
     var runtime = Runtime.start();
-    var options = new WindowOptions(64, 64);
-    options.title = "Laser source test";
-    options.kind = WindowKind.Normal;
+    var options = new WindowOptions(64, 64) {title = "Laser source test", kind = WindowKind.Normal};
     var window = runtime.createWindow(options), surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
     var ready = false;
     var subscription = surface.onReady(() -> ready = true);

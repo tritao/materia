@@ -120,9 +120,7 @@ class StockSimulationKind implements ObjectKindProvider {
   }
 
   static function options(history:Bool):PropertyDescriptorOptions {
-    var result = new PropertyDescriptorOptions();
-    result.category = "Simulation";
-    result.recordHistory = history;
+    var result = new PropertyDescriptorOptions {category = "Simulation", recordHistory = history};
     return result;
   }
 

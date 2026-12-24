@@ -137,9 +137,7 @@ import haxeon.ui.widgets.text.Text;
 
   /** View choice while a simulation or geometry preview is active. */
   static function liveViews(viewport:EditorPerspectiveViewport, changed:Void->Void):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4};
     var rows:Array<Keyed> = [];
     var select = viewSelect(viewport, changed);
     if (select != null) rows.push(new Keyed("view", select));
@@ -158,11 +156,7 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function toolRowStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4;
-    style.rowGap = 4;
-    style.wrapMode = LayoutWrapMode.Wrap;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4, rowGap = 4, wrapMode = LayoutWrapMode.Wrap};
     return style;
   }
 
@@ -172,12 +166,13 @@ import haxeon.ui.widgets.text.Text;
    */
   function buildOverlay(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):View {
     var tokens:ThemeTokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
-    style.childGap = 4;
-    style.padding = new Insets(6, 6, 6, 6);
-    style.background = tokens.surface;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      childGap = 4,
+      padding = new Insets(6, 6, 6, 6),
+      background = tokens.surface
+    };
     var tools:Array<Keyed> = [];
     var select = viewSelect(viewport, () -> app.invalidateView(), 96);
     if (select != null) tools.push(new Keyed("view", select));
@@ -218,10 +213,7 @@ import haxeon.ui.widgets.text.Text;
   }
 
   public function build(app:ReferenceEditorApp, inOverlay:Bool = false):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
-    style.childGap = 4;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 4};
     var rows:Array<Keyed> = [];
     if (overlay && !inOverlay) {
       var dock = new Button("Dock camera here", null, () -> {

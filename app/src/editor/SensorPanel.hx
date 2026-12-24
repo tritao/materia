@@ -70,9 +70,7 @@ import std.Int64;
       return columnStyle;
     };
     var listStyle = () -> {
-      var result = new LayoutStyle();
-      result.width = LayoutAxis.grow();
-      result.childGap = 6.0;
+      var result = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
       return result;
     };
     var sectionHeading = (label:String) -> app.sectionHeading(label);
@@ -359,9 +357,7 @@ import std.Int64;
         app.sensorInspectorSensor = selected;
         app.sensorInspectorModel = sensors.model;
       }
-      var inspectorStyle = new LayoutStyle();
-      inspectorStyle.width = LayoutAxis.stretch();
-      inspectorStyle.height = LayoutAxis.fit();
+      var inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
       var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
         enabled: editable, labelWidth: viewportWidth < 820.0 ? 76.0 : 100.0, scrollable: false);
       // Each sensor has its own mount, so edited controls reset when the selection changes.
@@ -378,18 +374,17 @@ import std.Int64;
       return problemLines(app, deviceProblems(app));
     })));
     if (problems.length > 0) content.insert(1, new Keyed("problems", problemLines(app, problems)));
-    var contentStyle = new LayoutStyle();
-    contentStyle.width = LayoutAxis.stretch();
-    contentStyle.height = LayoutAxis.fit();
-    contentStyle.padding = new Insets(8.0, 8.0, 8.0, 8.0);
-    contentStyle.childGap = 6.0;
+    var contentStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      padding = new Insets(8.0, 8.0, 8.0, 8.0),
+      childGap = 6.0
+    };
     return new ScrollView(new Column(content, contentStyle), style);
   }
 
   static function problemLines(app:ReferenceEditorApp, lines:Array<String>):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return new Column([
       for (index in 0...lines.length) new Keyed("problem:" + index, new Text(lines[index], null,
         app.appearance.theme.tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter)))
