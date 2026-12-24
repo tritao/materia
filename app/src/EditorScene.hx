@@ -229,7 +229,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   function trackCadDisplayGeometry(geometry:Geometry, cad:Null<CadGeometryData>):Void {
     // Generation-bearing resource IDs distinguish disposed handles and shared CAD geometry.
-    var key = std.Int64.toStr(geometry.id().get_value());
+    var key = geometryKey(geometry);
     if (cad != null) cadDisplayGeometry.set(key, {geometry: geometry, data: cad});
     else cadDisplayGeometry.remove(key);
   }
@@ -525,6 +525,43 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return null;
   }
 
+  /**
+   * What identifies the mesh of a plain box, to the micrometre; null for kinds whose mesh is not only their size.
+   * Each mesh takes several of the limited number of GPU buffers, so a building's many equal panels share one.
+   */
+  static function boxKey(kind:String, width:Float, height:Float, depth:Float):Null<String> {
+    if (!ObjectKindRegistry.require(kind).isPrimitive()) return null;
+    return [for (size in [width, height, depth]) Math.round(size * 1.0e6)].join("/");
+  }
+
+  /** The meshes of the boxes in the scene by `boxKey`, without those showing runtime geometry instead. */
+  function sharedBoxGeometry():Map<String, Geometry> {
+    var result:Map<String, Geometry> = new Map();
+    for (item in objects) {
+      var key = boxKey(item.kind, item.width, item.height, item.depth);
+      if (key == null || ownedRuntimeGeometry.exists(item.id)) continue;
+      var runtime = bridge.runtime(item.id);
+      if (runtime != null && !runtime.geometry.isDisposed()) result.set(key, runtime.geometry);
+    }
+    return result;
+  }
+
+  static function geometryKey(geometry:Geometry):String return std.Int64.toStr(geometry.id().get_value());
+
+  /** The `geometryKey`s of what objects show, or get back when their runtime geometry is cleared. */
+  function geometriesInUse():Map<String, Bool> {
+    var result:Map<String, Bool> = new Map();
+    for (runtime in bridge.entries()) if (!runtime.geometry.isDisposed()) result.set(geometryKey(runtime.geometry),
+      true);
+    for (original in runtimeOriginalGeometry) if (!original.isDisposed()) result.set(geometryKey(original), true);
+    return result;
+  }
+
+  /** Disposes `geometry` unless an object still needs it: boxes of one size and generated parts share theirs. */
+  function releaseGeometry(geometry:Geometry):Void {
+    if (!geometry.isDisposed() && !geometriesInUse().exists(geometryKey(geometry))) geometry.dispose();
+  }
+
   function addObject(id:String,
       label:String,
       x:Float,
@@ -620,6 +657,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var geometryData:Array<GeometryData> = [];
     var geometryIndexes:Array<Int> = [];
     var previewGeometryIndexes:Map<String, Int> = new Map();
+    var boxGeometryIndexes:Map<String, Int> = new Map();
     var materialData:Array<MaterialData> = [];
     var candidates:Array<EditorSceneObject> = [];
     var preparationStarted = profileLoadStart();
@@ -642,8 +680,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         geometryData.push(previewGeometry(meshSnapshot));
         previewGeometryIndexes.set(meshSnapshot, geometryIndex);
       } else if (geometryIndex == null) {
-        geometryIndex = geometryData.length;
-        geometryData.push(plainGeometry(item.id, item.type, item.width, item.height, item.depth));
+        var key = boxKey(item.type, item.width, item.height, item.depth);
+        if (key != null) geometryIndex = boxGeometryIndexes.get(key);
+        if (geometryIndex == null) {
+          geometryIndex = geometryData.length;
+          geometryData.push(plainGeometry(item.id, item.type, item.width, item.height, item.depth));
+          if (key != null) boxGeometryIndexes.set(key, geometryIndex);
+        }
       }
       if (geometryIndex == null) throw 'No geometry resource was prepared for "${item.id}"';
       geometryIndexes.push(geometryIndex);
@@ -3156,7 +3199,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       target.height = height;
       target.depth = chosenDepth;
       publish([runtime.node], target.collisionEnabled, changes);
-      runtime.geometry.dispose();
+      releaseGeometry(runtime.geometry);
       return;
     }
     var data = records();
@@ -3914,14 +3957,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         parts.release(bridge);
       }
       var original = runtimeOriginalGeometry.get(id);
-      if (original != null) {
-        var used = false;
-        for (other in bridge.entries()) if (other.geometry == original) used = true;
-        if (!used) original.dispose();
-      }
       ownedRuntimeGeometry.remove(id);
       runtimeOriginalGeometry.remove(id);
       runtimeParts.remove(id);
+      if (original != null) releaseGeometry(original);
     }
   }
 

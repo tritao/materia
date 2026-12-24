@@ -1,11 +1,11 @@
 # Editing HXON buildings in Materia
 
-The Linux editor build uses Materia's pinned Haxeon compiler, the regular SceneKit viewport and the [BimKit geometry package](../bimkit/geometry/README.md). It requires a working Materia development checkout and a prebuilt CadKit OCCT installation. Set CADKIT_OCCT_DIR before the first build if CadKit cannot discover your installation.
+The Linux editor build uses Materia's pinned Haxeon compiler, the regular SceneKit viewport and the [BimKit geometry package](../aec/bimkit/geometry/README.md). It requires a working Materia development checkout and a prebuilt CadKit OCCT installation. Set CADKIT_OCCT_DIR before the first build if CadKit cannot discover your installation.
 
 Run from the Materia root. Replace the sample path to open a different building.
 
 ```sh
-haxeon/scripts/haxeon run --project app -- --project="$PWD/archkit/examples/house.hxon"
+haxeon/scripts/haxeon run --project app -- --project="$PWD/aec/archkit/examples/house.hxon"
 ```
 
 The headless editor integration test uses temporary save and workspace paths.
@@ -16,10 +16,10 @@ haxeon/scripts/haxeon run --project app/tests -- --only DesignHostTests
 
 ## Start a building
 
-Open **Start → New Building** and choose **Empty**, **House** or **Apartment**. Templates create untitled copies. New buildings start with a shorter set of tools. Choose **All tools** in the ribbon to show the rest, including **Polygon** and **Terrain**, or **Simple** to go back. Use **Save** to choose an HXON path. For a blank drawing from the command line, open a copy of [empty.hxon](../archkit/examples/empty.hxon).
+Open **Start → New Building** and choose **Empty**, **House** or **Apartment**. Templates create untitled copies. New buildings start with a shorter set of tools. Choose **All tools** in the ribbon to show the rest, including **Polygon** and **Terrain**, or **Simple** to go back. Use **Save** to choose an HXON path. For a blank drawing from the command line, open a copy of [empty.hxon](../aec/archkit/examples/empty.hxon).
 
 * **Room** draws a rectangle between opposite corners. The view stays in place while you draw adjacent rooms. Snap aligns to existing room edges within six pixels and otherwise rounds to 100 mm. Enter a width or depth in millimetres or metres, such as 2500 or 2.5m, to constrain either axis. The fields clear once the room is placed. With both set, click the southwest corner or drag to choose the quadrant. The **Living**, **Bedroom**, **Kitchen**, **Bath** and **Hall** presets set the name and use. Click to place the preset size, or drag any size. **Custom** sets neither.
-* **Extend** adds a rectangle to an existing room. Drag from an exposed edge into unoccupied space. The starting point must identify one room. Try extending the leftmost 2 m of a 6 m × 3 m room north by 2 m. The resulting [L-shaped studio](../archkit/examples/studio.hxon) has 22 m². Select either floor panel to edit all parts in the inspector.
+* **Extend** adds a rectangle to an existing room. Drag from an exposed edge into unoccupied space. The starting point must identify one room. Try extending the leftmost 2 m of a 6 m × 3 m room north by 2 m. The resulting [L-shaped studio](../aec/archkit/examples/studio.hxon) has 22 m². Select either floor panel to edit all parts in the inspector.
 * **Partition** starts inside a rectangular space or a promoted room. Drag along the new wall to choose its orientation. The partition crosses the entire room at the starting coordinate. **Merge** joins two rooms across a shared wall. A partial shared side can produce a stepped room. Remove hosted openings on that partition first.
 * With **Door** or **Window**, choose a [shared type](#shared-opening-types) or **Individual**. Hover near the intended centre to preview the opening width and distances to both wall ends. With **Snap** on, align to the wall centre, usable ends or other openings. A red preview explains why placement is blocked. Click to place, then click another wall to repeat. Use **Select** to adjust an opening.
 * The **Add level** button (plus icon) adds an empty storey above the building. **Duplicate level** (copy icon) copies the current storey there with independent dimensions and new IDs. In Select mode, click empty space to rename the level and inspect its heights, elevations and slabs.
@@ -49,7 +49,7 @@ One Undo reverses the entire operation.
 
 ## Move, copy, rotate and mirror a selection
 
-Open [Courtyard studios](../archkit/examples/rooms.hxon) and choose **Modify →
+Open [Courtyard studios](../aec/archkit/examples/rooms.hxon) and choose **Modify →
 Transform**. Click Workshop and Store to select them together. Click a selected
 room again to remove it. In Select mode, Ctrl-click a second room to start a
 group. You can also select polygon rooms and standalone walls on the active
@@ -170,10 +170,10 @@ is unsupported.
 1. Start an empty building and choose **Wall** in the plan toolbar. Choose an assembly, such as **Envelope**.
 2. Click the first point, then move the pointer and click each endpoint. You can also drag the first segment. The dominant direction selects the horizontal or vertical axis. Snap aligns to wall endpoints and room edges with a 100 mm grid fallback.
 3. For an exact segment, enter a positive whole number in **Length mm** and point in the desired direction. The field clears after a successful placement. A rejected segment leaves the previous endpoint active.
-4. Press **Escape** or **Done** to finish. Each segment has its own undo step. Snapping places endpoints together. The plan editor preserves those connections during drags. You can also define coordinate relationships with [HXON expressions](../archkit/LANGUAGE.md#independent-walls).
+4. Press **Escape** or **Done** to finish. Each segment has its own undo step. Snapping places endpoints together. The plan editor preserves those connections during drags. You can also define coordinate relationships with [HXON expressions](../aec/archkit/LANGUAGE.md#independent-walls).
 5. Place doors and windows as usual. **Remove** on a standalone wall also removes its hosted openings. Select a wall to inspect its endpoints, assembly and connections.
 
-**Wall** draws independent walls. Inside a named enclosure, completing a divider also splits the room and its floor. A closed chain such as the [L-shaped example](../archkit/examples/enclosure.hxon) remains a set of walls. Through-crossings that would leave overlapping solids are rejected.
+**Wall** draws independent walls. Inside a named enclosure, completing a divider also splits the room and its floor. A closed chain such as the [L-shaped example](../aec/archkit/examples/enclosure.hxon) remains a set of walls. Through-crossings that would leave overlapping solids are rejected.
 
 ### Temporary wall dimensions
 
@@ -195,7 +195,7 @@ preview, or press **Escape** to cancel. These dimensions last for one edit.
 
 Close a loop of independent walls to see a tinted footprint, area and perimeter in **2D Plan**. Zoom in for labels or click empty space to see the active level’s measurements in the inspector. Enclosure numbers follow plan order and can change after edits.
 
-By default measurements follow wall centrelines. The [L-shaped example](../archkit/examples/enclosure.hxon) measures 22 m² and 22 m around. Drag its front wall 500 mm north to preview 19 m² and 21 m. A door or window leaves the loop closed. Even a 1 mm gap between baselines opens it. A wall spanning the loop divides it into two enclosures.
+By default measurements follow wall centrelines. The [L-shaped example](../aec/archkit/examples/enclosure.hxon) measures 22 m² and 22 m around. Drag its front wall 500 mm north to preview 19 m² and 21 m. A door or window leaves the loop closed. Even a 1 mm gap between baselines opens it. A wall spanning the loop divides it into two enclosures.
 
 Detection leaves the source, authored floor areas and 3D geometry unchanged. Only independent walls contribute. Enclosures overlapping an authored room are hidden. Use **Promote** to give a detected enclosure a persistent name and floor.
 
@@ -206,7 +206,7 @@ Detection leaves the source, authored floor areas and 3D geometry unchanged. Onl
 3. Drag independent walls to reshape the room. The name and ID stay with the enclosure containing the point. In the L-shaped example, naming the room Workshop and moving the front wall 500 mm north reduces the floor area from 22 m² to 19 m².
 4. To release the footprint, use **Remove** inside it. The walls and openings remain.
 
-Promotion is one undo step. Edit the label of the [room block](../archkit/LANGUAGE.md#rooms-defined-by-walls) in HXON to rename it.
+Promotion is one undo step. Edit the label of the [room block](../aec/archkit/LANGUAGE.md#rooms-defined-by-walls) in HXON to rename it.
 
 ## Divide and reunite named rooms
 
@@ -221,7 +221,7 @@ Choose **Partition** and drag inside a promoted room to choose the divider direc
 
 In **Select**, drag the solid part of a wall sideways to move it. Select the wall and drag either square end handle along its length to trim or extend it. While dragging, type a signed displacement in millimetres. Positive moves east or north. Press **Enter** or release to confirm, or press **Escape** to cancel.
 
-Connected walls follow the drag. For example, extending the front wall of the [enclosure](../archkit/examples/enclosure.hxon) 500 mm west moves the west wall with it. The front door and window stay at their original distances from the east corner. The editor rejects changes that would break a connection, move a room-owned boundary, conflict with a formula or cut through an opening.
+Connected walls follow the drag. For example, extending the front wall of the [enclosure](../aec/archkit/examples/enclosure.hxon) 500 mm west moves the west wall with it. The front door and window stay at their original distances from the east corner. The editor rejects changes that would break a connection, move a room-owned boundary, conflict with a formula or cut through an opening.
 
 * Choose **Split** and click a point along the wall between openings. The west or south segment keeps the original wall ID. The other segment gets a new ID. Doors and windows keep their IDs.
 * Choose **Join** and click the outlined circle where two matching segments meet. They must lie on the same line and use the same assembly. The west or south segment keeps its ID.
@@ -234,7 +234,7 @@ Click **Centrelines** to switch the plan to **Clear faces**. Select a room to se
 
 Select a floor panel to compare usable and centreline areas, clear spans and inside perimeter in the inspector. Click empty space for storey and building totals. Unclaimed enclosures are listed separately. The plan rounds areas to two decimals and the inspector to three.
 
-Measurements use the outside surfaces of the modelled wall layers. Thresholds and window recesses stay excluded. At an open boundary the measurement stops at the room edge. The [L-shaped example](../archkit/examples/enclosure.hxon) has 22 m² to centrelines and 18.79 m² usable inside the 300 mm walls. Moving its front wall 500 mm north leaves 15.94 m² usable.
+Measurements use the outside surfaces of the modelled wall layers. Thresholds and window recesses stay excluded. At an open boundary the measurement stops at the room edge. The [L-shaped example](../aec/archkit/examples/enclosure.hxon) has 22 m² to centrelines and 18.79 m² usable inside the 300 mm walls. Moving its front wall 500 mm north leaves 15.94 m² usable.
 
 Switch back with **Clear faces**. The display setting leaves source, undo history, slab geometry and the coordinates used for snapping and typed edits unchanged.
 
@@ -257,11 +257,11 @@ To release a lock, click its label, press **L** and confirm with **Enter**. **Es
 
 For example, lock the middle room of a row at 3000 mm wide. Move its west divider 400 mm east. The east divider follows by 400 mm, reducing the next room’s width. The middle room stays 3000 mm wide. The whole change is one undo step.
 
-Wall drags, room edge moves and edits to adjacent clear dimensions can move a chain of interior dividers. If the opposite face is exterior, a formula or opening blocks the move, or the locks conflict, the edit is rejected. Property edits and direct HXON edits must satisfy all locks as submitted. See [clear dimension locks](../archkit/LANGUAGE.md#clear-dimension-locks) for the source format.
+Wall drags, room edge moves and edits to adjacent clear dimensions can move a chain of interior dividers. If the opposite face is exterior, a formula or opening blocks the move, or the locks conflict, the edit is rejected. Property edits and direct HXON edits must satisfy all locks as submitted. See [clear dimension locks](../aec/archkit/LANGUAGE.md#clear-dimension-locks) for the source format.
 
 ## Place a column
 
-Open the [Gallery frame](../archkit/examples/frame.hxon) to see six columns extending from Ground through Gallery. Select either level to inspect a column. The columns stop at the underside of the Terrace slab. Terrace shows no column footprints.
+Open the [Gallery frame](../aec/archkit/examples/frame.hxon) to see six columns extending from Ground through Gallery. Select either level to inspect a column. The columns stop at the underside of the Terrace slab. Terrace shows no column footprints.
 
 1. Choose the starting storey in **2D Plan** and choose **Structure → Column** in the ribbon.
 2. Choose the last storey in **To**. The two millimetre fields are width and depth, in that order. Both default to 300.
@@ -269,21 +269,21 @@ Open the [Gallery frame](../archkit/examples/frame.hxon) to see six columns exte
 4. Switch to **Select** and click the column on any floor it crosses. Edit its centre, section or storey IDs in the Inspector. Changing an anchor elevation or the top storey height recalculates the solid.
 5. Use **Remove** on its footprint to delete the entire member. Undo restores it across all floors.
 
-See the [column model and limitations](../archkit/LANGUAGE.md#rectangular-columns).
+See the [column model and limitations](../aec/archkit/LANGUAGE.md#rectangular-columns).
 
 ## Connect columns with beams
 
-Open [Gallery](../archkit/examples/frame.hxon), choose Ground and switch to **Beam**. Enter the width across the beam and depth below the clear ceiling in millimetres. The defaults are 250 and 450.
+Open [Gallery](../aec/archkit/examples/frame.hxon), choose Ground and switch to **Beam**. Enter the width across the beam and depth below the clear ceiling in millimetres. The defaults are 250 and 450.
 
 1. Click the footprint of A1, then A2. A blue outline marks the first support. Click it again to clear it or press Escape to exit.
 2. Click another pair to add a beam. Each pair must line up along X or Y. After a rejected second pick, the first support stays active.
 3. Choose **Done** and select a beam in plan or 3D. The Inspector shows the storey, supports, section, clear span and underside elevation. Use **Remove** on the beam between its columns to delete it.
 
-For a connected example, open [Pavilion](../archkit/examples/framing.hxon). Select column A2 and change X from 5000 to 5500 mm. B2 follows its HXON reference, the centre beam shifts, and the spans on either side become 4600 and 3600 mm. Undo restores the entire frame in one step. See [beam rules](../archkit/LANGUAGE.md#beams-between-columns).
+For a connected example, open [Pavilion](../aec/archkit/examples/framing.hxon). Select column A2 and change X from 5000 to 5500 mm. B2 follows its HXON reference, the centre beam shifts, and the spans on either side become 4600 and 3600 mm. Undo restores the entire frame in one step. See [beam rules](../aec/archkit/LANGUAGE.md#beams-between-columns).
 
 ## Door and window frames
 
-Open the [garden studio](../archkit/examples/openings.hxon) and select the front window. In the Inspector, set **mullions** to 2 and **transoms** to 1 for three columns and two rows of equal panes. Each count accepts 0 through 6. The plan shows the upright bars. Check horizontal bars in 3D.
+Open the [garden studio](../aec/archkit/examples/openings.hxon) and select the front window. In the Inspector, set **mullions** to 2 and **transoms** to 1 for three columns and two rows of equal panes. Each count accepts 0 through 6. The plan shows the upright bars. Check horizontal bars in 3D.
 
 **frameWidth** sets the width of jambs, head, window sill and dividers. Zero chooses an automatic width up to 55 mm for doors or 80 mm for windows. The frame sits inside the specified opening. The swing arc and clearance checks use the remaining leaf width. In 3D the closed door leaf is 40 mm thick and fixed glazing is 8 mm thick, each limited to the wall depth.
 
@@ -295,7 +295,7 @@ Choose **frameFinish** from aluminium, white, black and timber. Door hardware fo
 
 ### Frame placement and reveals
 
-Select the picture window in [Garden Studio](../archkit/examples/openings.hxon) and open the **Picture window** section. Its 300 mm wall has three layers. The 80 mm frame starts 75 mm in from the exterior face, leaving a 145 mm interior reveal.
+Select the picture window in [Garden Studio](../aec/archkit/examples/openings.hxon) and open the **Picture window** section. Its 300 mm wall has three layers. The 80 mm frame starts 75 mm in from the exterior face, leaving a 145 mm interior reveal.
 
 - **frameDepth** sets the distance through the frame. Zero automatically uses 90 mm or the wall thickness if thinner. **frameWidth** still controls the visible width of each jamb.
 - **framePosition** accepts **centre**, **interior**, **exterior** or **custom**. Choose **custom** to edit **setback** measured from the exterior face. The frame must fit entirely inside the wall.
@@ -306,7 +306,7 @@ Zero sill thickness or lintel height omits that component. These are geometric d
 
 ### Door casings and thresholds
 
-Select a door in the Inspector or edit its HXON fields. Both casings and the threshold default to `none`. The [garden studio example](../archkit/examples/openings.hxon) includes a **Front door** section through a flush threshold.
+Select a door in the Inspector or edit its HXON fields. Both casings and the threshold default to `none`. The [garden studio example](../aec/archkit/examples/openings.hxon) includes a **Front door** section through a flush threshold.
 
 - Set `interiorCasing` and `exteriorCasing` independently to `none`, `flat` or `stepped`. Both sides share `casingWidth` (70 mm), `casingDepth` (16 mm) and `casingFinish` (white). The lining follows the frame setback. The boards extend onto the wall without narrowing the clear opening.
 - Choose `raised`, `flush` or `recessed` for `threshold`. The strip spans the opening and wall depth. A raised strip lifts the leaf and jambs by `thresholdThickness` (16 mm). A flush strip sits level with the floor. A recessed strip sits below it by `thresholdRecess` (8 mm). Flush and recessed strips cut pockets into intersecting floor layers. The pocket must leave some slab beneath it.
@@ -314,9 +314,9 @@ Select a door in the Inspector or edit its HXON fields. Both casings and the thr
 
 ## Connect floors with stairs
 
-See the [stair follow-up list](plans/STAIRS.md) for planned improvements.
+See the [stair follow-up list](../aec/archkit/ROADMAP.md) for planned improvements.
 
-Open the [straight](../archkit/examples/stair.hxon), [L-shaped](../archkit/examples/stair-l.hxon) or [U-shaped](../archkit/examples/stair-u.hxon) example. Choose Ground and **Stair**. Choose the turn as you face uphill. Enter the width, optional riser count and headroom in millimetres. Leave the count blank to calculate it from the storey elevations.
+Open the [straight](../aec/archkit/examples/stair.hxon), [L-shaped](../aec/archkit/examples/stair-l.hxon) or [U-shaped](../aec/archkit/examples/stair-u.hxon) example. Choose Ground and **Stair**. Choose the turn as you face uphill. Enter the width, optional riser count and headroom in millimetres. Leave the count blank to calculate it from the storey elevations.
 
 Drag from the centre of the bottom riser to the near edge of the first landing. The drag sets the first run. For a turn the preview adds the platform and second flight. Allow one stair width of clear floor at both ends. Release to create a single HXON stair and cut the upper slab.
 
@@ -326,13 +326,13 @@ In **Select** on the lower floor, click a stair to reveal its handles. Drag the 
 
 On open stairs the landing deck and winders use the same thickness as the flight treads. Set the stringer width to zero to restore the solid base.
 
-For a detailed stair, try the [balanced example](../archkit/examples/stair-balanced.hxon). New winders use balanced divisions. Clear `balanced` in the inspector to restore the radial layout. After choosing the layout, use the construction menu to select **Solid**, **Rails** or **Open + rails**. Turning layouts also offer **Winders** for solid radial steps and **Winders + rails** for three winders per quarter turn with open flights and handrails. Select the stair and edit the [stair parameters](../archkit/LANGUAGE.md#winders-stringers-and-railings) in the inspector to adjust counts, tread thickness, stringer width, rail height and post spacing.
+For a detailed stair, try the [balanced example](../aec/archkit/examples/stair-balanced.hxon). New winders use balanced divisions. Clear `balanced` in the inspector to restore the radial layout. After choosing the layout, use the construction menu to select **Solid**, **Rails** or **Open + rails**. Turning layouts also offer **Winders** for solid radial steps and **Winders + rails** for three winders per quarter turn with open flights and handrails. Select the stair and edit the [stair parameters](../aec/archkit/LANGUAGE.md#winders-stringers-and-railings) in the inspector to adjust counts, tread thickness, stringer width, rail height and post spacing.
 
-For a [guarded stair](../archkit/examples/stair-guard.hxon), choose a preset with rails. The next row controls the uphill sides, infill, finish and upper-floor guard. New railed stairs start with both sides, timber balusters, steel rails and the guard enabled. Select an existing railed stair to change those options. The inspector lets you set the [dimensions](../archkit/LANGUAGE.md#railing-sides-infill-and-opening-guards) individually. Outside handrails stay level across a flat landing until the final approach to the next flight. Winder rails meet at a level cap on each outside corner. The guard leaves the final landing open. Beside the guard, the stair glass ends at the underside of the slab and the sloping handrail meets the guard posts. The live inset appears in larger plan windows when there is a free corner. **Hide 3D** and **Show 3D** toggle it without changing the model or selection.
+For a [guarded stair](../aec/archkit/examples/stair-guard.hxon), choose a preset with rails. The next row controls the uphill sides, infill, finish and upper-floor guard. New railed stairs start with both sides, timber balusters, steel rails and the guard enabled. Select an existing railed stair to change those options. The inspector lets you set the [dimensions](../aec/archkit/LANGUAGE.md#railing-sides-infill-and-opening-guards) individually. Outside handrails stay level across a flat landing until the final approach to the next flight. Winder rails meet at a level cap on each outside corner. The guard leaves the final landing open. Beside the guard, the stair glass ends at the underside of the slab and the sloping handrail meets the guard posts. The live inset appears in larger plan windows when there is a free corner. **Hide 3D** and **Show 3D** toggle it without changing the model or selection.
 
 ## Inspect a vertical section
 
-Open [Pavilion](../archkit/examples/framing.hxon) and choose **Section** from the **Document view** list at the start of the plan toolbar, or **Views → Section** in the ribbon. Move the pointer across the plan to preview the cutting line, then click to open the section. With snapping on, the cut rounds to a 100 mm grid. For millimetre precision, turn it off with the magnet button in the plan toolbar before choosing **Section**, or type the offset.
+Open [Pavilion](../aec/archkit/examples/framing.hxon) and choose **Section** from the **Document view** list at the start of the plan toolbar, or **Views → Section** in the ribbon. Move the pointer across the plan to preview the cutting line, then click to open the section. With snapping on, the cut rounds to a 100 mm grid. For millimetre precision, turn it off with the magnet button in the plan toolbar before choosing **Section**, or type the offset.
 
 * **X–Z** cuts at a fixed Y. Enter **500** and click **Show** to cut the south row of supports and beams. The horizontal axis runs west to east.
 * Click the axis button to change to **Y–Z**. Enter **5000** and click **Show** to cut the centre beam from south to north. Offsets are signed building coordinates in millimetres.
@@ -348,30 +348,30 @@ In **Select** or **Section**, click the blue name at the end of a dashed line to
 * To save a cut, choose **New section**, position the plane, enter a unique name and click **Save**. Save the project to write the HXON file.
 * To rename or reposition a view, open it, change the name or plane, and click **Update**. The steps and **Pick** preview changes. Choose **New section** to save a separate copy of the current plane.
 * **Delete** removes the named view from every floor. Undo restores the definition. Opening a marker, zooming and panning do not change the document.
-* The [Pavilion example](../archkit/examples/framing.hxon) contains **South row** and **Centre**. Their offsets follow columns. Renaming preserves those expressions. To move one independently, save a new section or edit the [HXON definition](../archkit/LANGUAGE.md#named-vertical-sections).
+* The [Pavilion example](../aec/archkit/examples/framing.hxon) contains **South row** and **Centre**. Their offsets follow columns. Renaming preserves those expressions. To move one independently, save a new section or edit the [HXON definition](../aec/archkit/LANGUAGE.md#named-vertical-sections).
 
 ## Exterior elevations
 
-Open [Riverside](../archkit/examples/house.hxon), choose **Elevation** from the **Document view** list, and choose **South** to see the entry door and living room window. The side names indicate where you stand looking toward the building. Try **East** for the kitchen window.
+Open [Riverside](../aec/archkit/examples/house.hxon), choose **Elevation** from the **Document view** list, and choose **South** to see the entry door and living room window. The side names indicate where you stand looking toward the building. Try **East** for the kitchen window.
 
 * Click a visible face to select the same element in the inspector and 3D view. **Plan** in the **Document view** list or Escape returns to the floor plan. The wheel, middle drag, **Fit** and the grid button control the drawing.
 * The drawing shows storey elevations, clear heights and overall width. Opaque faces hide geometry behind them. Door and window symbols sit on the wall face and can be selected independently.
-* Choose **New elevation**, enter a name and click **Save**. **Update** commits a new name or side, and **Delete** removes the saved view. Save the project to persist these [HXON definitions](../archkit/LANGUAGE.md#named-elevations). Switching direction alone previews the result.
+* Choose **New elevation**, enter a name and click **Save**. **Update** commits a new name or side, and **Delete** removes the saved view. Save the project to persist these [HXON definitions](../aec/archkit/LANGUAGE.md#named-elevations). Switching direction alone previews the result.
 
 ## Drawing sheets
 
-Open [Riverside](../archkit/examples/house.hxon), choose **Sheet** from the **Document view** list, and switch between **A101** and **A201**. **New** creates a blank A3 sheet with a unique number. The inspector lets you edit the title, number, paper size and orientation. Click **Apply** to commit these fields together. **Duplicate** copies the saved layout with fresh IDs. **Delete sheet** leaves the building and named views intact.
+Open [Riverside](../aec/archkit/examples/house.hxon), choose **Sheet** from the **Document view** list, and switch between **A101** and **A201**. **New** creates a blank A3 sheet with a unique number. The inspector lets you edit the title, number, paper size and orientation. Click **Apply** to commit these fields together. **Duplicate** copies the saved layout with fresh IDs. **Delete sheet** leaves the building and named views intact.
 
 **Create drawing set**, in the sheet Inspector and on a blank sheet, lays out every floor plan, the four elevations and the sections that no sheet shows yet. It adds missing elevations, and a section if there is none. Existing sheets with views stay as they are, and one Undo removes the set.
 
 * Choose a plan, section or elevation under **Place a view**. Enter the denominator (50 for 1:50), then click **Place**. If the drawing does not fit, choose a larger denominator or larger paper.
 * Select a viewport on the page or from the inspector, enter the denominator and click **Set scale**. **Remove view** removes just that placement.
 * Drag a viewport in paper millimetres. Matching edges and centres snap within six screen pixels. Hold Alt to bypass snapping or toggle **Snap**. Release commits one history step. Escape cancels a drag. Middle drag, scroll and **Fit** navigate without changing printed scale.
-* To add a saved schedule, choose **Schedule / …** under **Place a view** and click **Place schedule**. Drag it like a drawing. The table uses fixed paper units and follows the saved schedule, including its column order. **Remove schedule** clears only the placement. Remove all placements before deleting the schedule itself. See A102 in `archkit/examples/materials.hxon`.
+* To add a saved schedule, choose **Schedule / …** under **Place a view** and click **Place schedule**. Drag it like a drawing. The table uses fixed paper units and follows the saved schedule, including its column order. **Remove schedule** clears only the placement. Remove all placements before deleting the schedule itself. See A102 in `aec/archkit/examples/materials.hxon`.
 
 * **Sheet PDF** exports the current sheet. **Set PDF** exports all sheets in document order. Choose a filename ending in `.pdf`. The desktop uses [uv](https://docs.astral.sh/uv/) on PATH and may download ReportLab and svglib on first use. Resolve layout warnings before exporting. A failed export keeps the previous file intact.
 
-Use project Save to persist [sheet definitions](../archkit/LANGUAGE.md#scaled-sheets) in HXON. The title block, room tags, areas and overall widths follow the document. [Command-line export](../drawingkit/README.md#export-the-riverside-example) supports SVG and PDF.
+Use project Save to persist [sheet definitions](../aec/archkit/LANGUAGE.md#scaled-sheets) in HXON. The title block, room tags, areas and overall widths follow the document. [Command-line export](../core/drawingkit/README.md#export-the-riverside-example) supports SVG and PDF.
 
 ## Edit a floor plan
 
@@ -381,9 +381,9 @@ In **2D Plan**, north is up. The toolbar starts with the **Document view** list,
 
 To trace an existing floor, add an empty level, then open **Display** in the plan toolbar and choose the original level under **Underlay**. The blue lines show reference wall centrelines. With snapping enabled, their axes and ends provide alignment guides when drawing or dragging. The reference stays visible across tools. It cannot be picked and creates no HXON links. Existing cross-storey expressions still apply. Switching to the referenced storey or removing it clears the underlay. The choice lasts only for this session.
 
-To keep edges aligned after tracing, open [Stack](../archkit/examples/stack.hxon), choose **Upper**, and set the reference to **Ground**. In **Select**, click Study and Ctrl-click its east handle. A green handle marks the linked edge. The reference room edge must coincide with the handle at its midpoint. For a shared divider the matching side takes priority. Choose **Ground** and move the divider between Living and Kitchen. Upper now follows in the same undo step. Return to Study and Ctrl-click the green handle to unlink, even with the underlay off.
+To keep edges aligned after tracing, open [Stack](../aec/archkit/examples/stack.hxon), choose **Upper**, and set the reference to **Ground**. In **Select**, click Study and Ctrl-click its east handle. A green handle marks the linked edge. The reference room edge must coincide with the handle at its midpoint. For a shared divider the matching side takes priority. Choose **Ground** and move the divider between Living and Kitchen. Upper now follows in the same undo step. Return to Study and Ctrl-click the green handle to unlink, even with the underlay off.
 
-The link persists in HXON. It works on explicit rectangular spaces. Move the driver to adjust a linked divider. Conflicts reject the whole edit. See [alignment rules](../archkit/LANGUAGE.md#cross-storey-edge-alignment).
+The link persists in HXON. It works on explicit rectangular spaces. Move the driver to adjust a linked divider. Conflicts reject the whole edit. See [alignment rules](../aec/archkit/LANGUAGE.md#cross-storey-edge-alignment).
 
 Scroll to zoom around the pointer. Drag with the middle button or drag empty space to pan. **Fit** frames the active storey and any reference together. The grid button toggles the adaptive metric grid. These controls leave project history unchanged.
 
@@ -408,7 +408,7 @@ A direct reference can change its driving field, including on another storey. Ar
 
 ### Lock distances between objects
 
-Open [Driving dimensions](../archkit/examples/driving-dimensions.hxon).
+Open [Driving dimensions](../aec/archkit/examples/driving-dimensions.hxon).
 Select the window on the south wall. Under **Constraints**, change **Gap
 (mm)** to 1200. Move the door and the window follows its far jamb. Clear
 the relationship to leave both openings in place.
@@ -442,11 +442,11 @@ Width locks, position locks and links are separate rules.
 
 ### Align openings across storeys
 
-Open [Studio types](../archkit/examples/opening-types.hxon), choose **Upper**, then choose **Display → Underlay → Ground**. Select the east window **W04**. Under **Inspector → Storey alignment → Follow**, choose **Ground · W02 · Centre**. The upper window moves 250 mm west to share the ground window’s centreline. A green guide marks the reference on the underlay.
+Open [Studio types](../aec/archkit/examples/opening-types.hxon), choose **Upper**, then choose **Display → Underlay → Ground**. Select the east window **W04**. Under **Inspector → Storey alignment → Follow**, choose **Ground · W02 · Centre**. The upper window moves 250 mm west to share the ground window’s centreline. A green guide marks the reference on the underlay.
 
 Choose **West** or **East** to align a jamb instead. For a vertical wall the choices are **South** and **North**. Without an underlay the list includes openings on parallel walls on every other storey. Changing or hiding the underlay leaves saved links in place.
 
-Move the driver to move both openings in one transaction. Choose **Unlinked** on the follower to keep its current position and move it independently. Release a position lock or an array before making one of its members a follower. Array members can drive other openings. See [opening alignment in HXON](../archkit/LANGUAGE.md#opening-alignment).
+Move the driver to move both openings in one transaction. Choose **Unlinked** on the follower to keep its current position and move it independently. Release a position lock or an array before making one of its members a follower. Array members can drive other openings. See [opening alignment in HXON](../aec/archkit/LANGUAGE.md#opening-alignment).
 
 ### Equally spaced openings
 
@@ -468,13 +468,13 @@ Type a distance in millimetres. **C** switches between the near jamb and the cen
 - **M** moves the opening to the midpoint and keeps it there. Press **M** again to release it.
 - Press **Enter** to save placement and its lock together. To change a fixed distance, click the locked dimension, type the new distance and press **Enter**.
 
-Green offsets indicate a lock. Where space permits, **L** marks a jamb lock, **C** a fixed centre distance and **M** a midpoint lock. If a change would cause a collision, place a jamb between whole millimetres or require rewriting an expression, the editor rejects the change. See [wall and opening locks](../archkit/LANGUAGE.md#wall-and-opening-locks).
+Green offsets indicate a lock. Where space permits, **L** marks a jamb lock, **C** a fixed centre distance and **M** a midpoint lock. If a change would cause a collision, place a jamb between whole millimetres or require rewriting an expression, the editor rejects the change. See [wall and opening locks](../aec/archkit/LANGUAGE.md#wall-and-opening-locks).
 
 Drag the opening along its host wall. Movement perpendicular to the wall has no effect. Select an opening and drag the square on its east or north jamb to change width while the other jamb stays fixed. Signed distance entry, Escape and Undo also work here. The inspector edits height and window sill. A computed opening field must be edited through its driving values.
 
 The plan checks host length, junction trims, clear height and interference with other openings. Touching is allowed. These geometric checks do not certify building-code clearances or door-leaf travel.
 
-For a door, author `hinge = "end" swing = "out"` in HXON to reverse the default hinge and swing. Omitted values default to `"start"` and `"in"`. The [language guide](../archkit/LANGUAGE.md) describes the wall coordinate system. The desktop plan and SVG show the swing. The closed 3D insert represents the opening dimensions.
+For a door, author `hinge = "end" swing = "out"` in HXON to reverse the default hinge and swing. Omitted values default to `"start"` and `"in"`. The [language guide](../aec/archkit/LANGUAGE.md) describes the wall coordinate system. The desktop plan and SVG show the swing. The closed 3D insert represents the opening dimensions.
 
 ## Inspect properties
 
@@ -482,7 +482,7 @@ Select a wall, slab, door or window in the 3D view or Hierarchy. The Inspector s
 
 Try selecting **Ground / Entry** and setting **Living → width** to 6500. The entry wall lengthens, the kitchen moves east and a short partition appears. Undo and redo use the same editor history for source and property edits.
 
-In **Code**, click an object declaration to select its geometry. Select an object in **3D** or **Hierarchy** to reveal its declaration. Generated parts such as stair glass share the source block of their parent stair. Hover over a reference to see its target in the toolbar. Ctrl-click (Command-click on macOS) to jump to the definition. In the [guarded stair example](../archkit/examples/stair-guard.hxon), try the `"10"` in `base = "10"` to find the Ground level.
+In **Code**, click an object declaration to select its geometry. Select an object in **3D** or **Hierarchy** to reveal its declaration. Generated parts such as stair glass share the source block of their parent stair. Hover over a reference to see its target in the toolbar. Ctrl-click (Command-click on macOS) to jump to the definition. In the [guarded stair example](../aec/archkit/examples/stair-guard.hxon), try the `"10"` in `base = "10"` to find the Ground level.
 
 The source editor applies a draft after 400 ms without typing. **Apply** checks immediately and **Revert** restores the last accepted text. Invalid drafts keep the previous model visible. Save then offers to save the last valid version instead, and the text stays in Code. Otherwise Save writes the accepted HXON atomically. Save As requires a file ending in `.hxon`. The built-in example is a real file, so use Save As for experiments.
 
@@ -501,9 +501,9 @@ The source editor applies a draft after 400 ms without typing. **Apply** checks 
 
 FloorPlanView owns input, gesture lifetime and preview selection. It passes a PlanPresentation to FloorPlanRenderer for each paint pass. The drag keeps its original coordinate frame while the preview supplies updated geometry. PlanHandles defines both the drawn room grips and the matching hit tests. RoomLabel computes marker clearance in model coordinates before projecting to pixels.
 
-PlanSnaps projects model geometry onto each editing axis. Creation uses alignment guides from footprint parts and wall ends. Dragging excludes the original coordinate and adds point, midpoint, centreline, wall face and opening targets. DrawingSnap ranks eligible targets in screen pixels. The [headless benchmark](../archkit/benchmarks) measures the cost of constructing the plan preview before any drawing.
+PlanSnaps projects model geometry onto each editing axis. Creation uses alignment guides from footprint parts and wall ends. Dragging excludes the original coordinate and adds point, midpoint, centreline, wall face and opening targets. DrawingSnap ranks eligible targets in screen pixels. The [headless benchmark](../aec/archkit/benchmarks) measures the cost of constructing the plan preview before any drawing.
 
-PlanPreview keeps the most recent pointer position for a drag. The UI frame clock evaluates it once per tick. Release and keyboard confirmation flush the latest position synchronously. Escape, blur, pointer cancellation and disposal discard it. Exact input still takes precedence over pointer movement. The [edit benchmark](../archkit/benchmarks) excludes desktop paint and event scheduling.
+PlanPreview keeps the most recent pointer position for a drag. The UI frame clock evaluates it once per tick. Release and keyboard confirmation flush the latest position synchronously. Escape, blur, pointer cancellation and disposal discard it. Exact input still takes precedence over pointer movement. The [edit benchmark](../aec/archkit/benchmarks) excludes desktop paint and event scheduling.
 
 The 3D adapter shares centered geometry between identical slab panels and between uncut walls with the same orientation, span, thickness and clear height. Each scene node keeps its own ID, placement, material and selection. GeometryIndex separates local shape equivalence from whole-element equality. A size change detaches that instance from the shared mesh. Walls with openings and the opening inserts retain individual meshes. Unique meshes still consume separate native graphics resources.
 
@@ -511,9 +511,9 @@ The floor plan batches consecutive boundary and wall rectangles into clockwise p
 
 ## Roof editing
 
-Open `archkit/examples/roof.hxon` to see the Garden Studio. Choose the active level, then **Roof** in the plan toolbar. Pick **Flat**, **Mono**, **Gable** or **Hip** to create or change the panel. For a mono or gable roof, **Ridge X** or **Ridge Y** turns the slope. A hip roof follows the longer dimension and becomes a pyramid on a square footprint. **Edit** selects the roof for pitch (percent), vertical thickness and overhang. Change the form in the toolbar to adjust pitch and form together in one undo step. **Delete** removes the active level's roof.
+Open `aec/archkit/examples/roof.hxon` to see the Garden Studio. Choose the active level, then **Roof** in the plan toolbar. Pick **Flat**, **Mono**, **Gable** or **Hip** to create or change the panel. For a mono or gable roof, **Ridge X** or **Ridge Y** turns the slope. A hip roof follows the longer dimension and becomes a pyramid on a square footprint. **Edit** selects the roof for pitch (percent), vertical thickness and overhang. Change the form in the toolbar to adjust pitch and form together in one undo step. **Delete** removes the active level's roof.
 
-Open `archkit/examples/valley.hxon` to see an L-shaped hip roof. Select the Library floor and change its width from 4000 to 3000 mm. The valley and attached walls move while the outer dimensions stay fixed. Section A cuts across the narrow wing and stops at its eave.
+Open `aec/archkit/examples/valley.hxon` to see an L-shaped hip roof. Select the Library floor and change its width from 4000 to 3000 mm. The valley and attached walls move while the outer dimensions stay fixed. Section A cuts across the narrow wing and stops at its eave.
 
 With **Roof** active on a hip roof, click **H** on a straight outer end to make it a gable. Click **G** to restore the slope. Try the east end of Studio and the north end of Library in Garden wings. The plan shows the ridges and valley, and the 3D view shows the walls extending into the gables. Each click is one undo step. Ends next to inside corners have no handle.
 
@@ -523,11 +523,11 @@ On a hip roof, drag a percentage handle up to steepen that side or down to flatt
 
 For an asymmetric hip roof, click **Edit** and expand **Edge pitches** in the inspector. Enter a positive whole percentage for a sloping end, then press Enter. Type `auto` to follow the roof pitch again. Each field identifies its end by compass face and room ID. Changing an end to a gable hides its pitch and restores it when you switch back. Formula-driven values are edited in HXON.
 
-Open `archkit/examples/layered-roof.hxon` and select **Studio roof**. Edit the timber deck, insulation or weathering thickness in the inspector. Each layer shows its volume in cubic metres. The roof measurements show the total thickness and highest point. Use **Section** and cut along Y–Z to see the individual layers across the ridge. Changing the insulation from 140 to 220 mm raises the top by 80 mm while keeping the wall tops fixed. Undo restores the original assembly.
+Open `aec/archkit/examples/layered-roof.hxon` and select **Studio roof**. Edit the timber deck, insulation or weathering thickness in the inspector. Each layer shows its volume in cubic metres. The roof measurements show the total thickness and highest point. Use **Section** and cut along Y–Z to see the individual layers across the ridge. Changing the insulation from 140 to 220 mm raises the top by 80 mm while keeping the wall tops fixed. Undo restores the original assembly.
 
 ### Fascias and soffits
 
-Open [Roof edge details](../archkit/examples/roof-trim.hxon), select **Studio roof** and expand **Roof edges** in the Inspector. Section A cuts across the two eaves. Both details are optional and default to off.
+Open [Roof edge details](../aec/archkit/examples/roof-trim.hxon), select **Studio roof** and expand **Roof edges** in the Inspector. Section A cuts across the two eaves. Both details are optional and default to off.
 
 - Enable `fascia` to fit boards around the outer edge, including the sloping ends. `fasciaThickness` (20 mm) projects beyond the roof. The top follows the roof finish. Total height is the roof thickness plus `fasciaDrop` (40 mm) below the deck.
 - Set `soffit` to `horizontal` for level eave returns or `sloped` to follow the underside of the deck. Use `none` to remove it. `soffitThickness` (16 mm) is measured vertically. Only the overhang outside the wall faces receives lining. On rectangular gable and mono roofs, triangular end boards close horizontal returns and the lining follows the sloping ends. A roof with zero overhang has no lining.
@@ -537,7 +537,7 @@ Open [Roof edge details](../archkit/examples/roof-trim.hxon), select **Studio ro
 
 ### Chimneys, vents and pipes
 
-Open [Roof penetrations](../archkit/examples/roof-penetrations.hxon). Section A cuts through the chimney. The **Terminals** section passes through all three shafts. In **Roof** mode choose **+ Opening → Chimney**, **Vent** or **Pipe**, then click the centre on a roof face. Choose **Cancel** in the menu to leave placement mode.
+Open [Roof penetrations](../aec/archkit/examples/roof-penetrations.hxon). Section A cuts through the chimney. The **Terminals** section passes through all three shafts. In **Roof** mode choose **+ Opening → Chimney**, **Vent** or **Pipe**, then click the centre on a roof face. Choose **Cancel** in the menu to leave placement mode.
 
 Select the footprint or a 3D part to edit position, height, profile, wall thickness and materials. **Remove opening** restores the roof layers. Each profile is either rectangular (outside width along X and depth along Y) or circular (outside diameter stored in `width`). The clear bore is the outside dimension minus two wall thicknesses.
 
@@ -550,7 +550,7 @@ These are roof-level components. They do not route ducts through other storeys, 
 
 ### Dormers
 
-Open [Dormers](../archkit/examples/dormers.hxon). Section A shows the window and open connection to the main roof. In **Roof** mode choose **+ Opening → Dormer**, then click a sloping face. Select the outline in plan or any dormer part in 3D to edit it in the Inspector. **Remove dormer** restores the roof layers.
+Open [Dormers](../aec/archkit/examples/dormers.hxon). Section A shows the window and open connection to the main roof. In **Roof** mode choose **+ Opening → Dormer**, then click a sloping face. Select the outline in plan or any dormer part in 3D to edit it in the Inspector. **Remove dormer** restores the roof layers.
 
 The window faces downhill. The reference point (`x`, `y`) stays in plan coordinates. Width runs across the slope. The front sits half the nominal `depth` downhill from the reference point. Height is measured vertically from the parent finish to the front eave underside. Pitch is rise per 100 horizontal units.
 
@@ -568,17 +568,17 @@ The cut passes through every host layer. Quantities deduct the actual cut polygo
 
 ### Skylights
 
-Open [Skylights](../archkit/examples/skylights.hxon). Section A crosses the glazing and the three layers of the studio roof. In **Roof** mode choose **+ Opening → Skylight**, then click the centre of a roof face in plan. New openings start at 900 × 1200 mm with a 60 mm frame. With snapping enabled, centres follow the 100 mm grid.
+Open [Skylights](../aec/archkit/examples/skylights.hxon). Section A crosses the glazing and the three layers of the studio roof. In **Roof** mode choose **+ Opening → Skylight**, then click the centre of a roof face in plan. New openings start at 900 × 1200 mm with a 60 mm frame. With snapping enabled, centres follow the 100 mm grid.
 
 Select the crossed rectangle in Roof mode or the frame or glass in 3D. In the Inspector, edit the centre (`x`, `y`), outside plan dimensions (`width` along X and `depth` along Y), `frameWidth`, `frameMaterial` and `glassMaterial`. Choose **Remove light** in Roof mode to close the opening. Edits can be undone.
 
 The opening cuts every layer of the roof assembly vertically. The frame rises 60 mm above the roof finish. The 24 mm pane sits 10 mm below the rim. Thicknesses are measured vertically. Changing pitch keeps the same plan footprint and fits the frame and glass to the new slope. Quantities subtract the opening from each roof layer and include the frame and glass as separate materials.
 
-Keep the rectangle entirely within a single slope and clear of other skylights. Rectangular gable and mono-pitch LGS cassettes automatically frame the skylight. Leave room for doubled rows, headers and the eave and ridge connections. See [cassette openings](../framingkit/README.md#rectangular-roof-openings). Independent ceilings and floors are unaffected.
+Keep the rectangle entirely within a single slope and clear of other skylights. Rectangular gable and mono-pitch LGS cassettes automatically frame the skylight. Leave room for doubled rows, headers and the eave and ridge connections. See [cassette openings](../aec/framingkit/README.md#rectangular-roof-openings). Independent ceilings and floors are unaffected.
 
 ### Gutters and downpipes
 
-Open [Roof drainage](../archkit/examples/roof-drainage.hxon) and select **Studio roof → Roof drainage** in the Inspector. Section A cuts across the channel. The Outlet section cuts through the hollow pipe. In Roof mode, squares mark outlet centres.
+Open [Roof drainage](../aec/archkit/examples/roof-drainage.hxon) and select **Studio roof → Roof drainage** in the Inspector. Section A cuts across the channel. The Outlet section cuts through the hollow pipe. In Roof mode, squares mark outlet centres.
 
 - Set `gutter` to `rectangular` or `half-round` to add a separate capped channel to each level edge at the lowest roof height. The default is `none`. The rim sits 15 mm below the roof finish, just outside the fascia or roof edge. The default width is 140 mm. Rectangular channels use `gutterDepth` (90 mm). Half-round channels use half the width as their radius and 24 straight segments.
 - Each run takes one square downpipe. `downpipeSize` sets the outside dimension (80 mm). Both pipe and gutter use 2 mm sheet. The pipe steps back towards the wall and stops 100 mm above the lowest level elevation.
@@ -589,7 +589,7 @@ Runs are level and independently capped. Corner connections, drainage falls and 
 
 ### Shared materials
 
-Open `archkit/examples/materials.hxon` and choose **Assemblies → Material library**. Select a material to see its color, density and linked layers. **Edit material** updates every linked layer in one undoable change. Only unused materials can be deleted.
+Open `aec/archkit/examples/materials.hxon` and choose **Assemblies → Material library**. Select a material to see its color, density and linked layers. **Edit material** updates every linked layer in one undoable change. Only unused materials can be deleted.
 
 To assign a material, choose **Material** beside an assembly layer. **Shared catalog** lets you search by name, ID or specification and link a read-only MaterialKit entry, such as `plywood-birch`. **Project** lists editable definitions stored in the HXON file. Select a material or create one with **New material**, then choose **Link material**. New links include the source, for example `project:f7` or `catalog:plywood-birch`. Bare IDs in existing files resolve locally first. **Unlink** restores the original layer label and default appearance. To change a formula-driven value, edit its HXON expression.
 
@@ -607,7 +607,7 @@ The preview follows valid edits. The impact list compares resolved properties of
 
 **Duplicate** creates a new ID and copies the property expressions. Existing instances keep their assignments. To delete a type, reassign or detach all its openings first. References from other HXON expressions also prevent deletion. Save the building to persist the library.
 
-Open [Frame studies](../archkit/examples/frame-types.hxon), select the west window and choose **Types → Edit**. Change **Frame finish** to timber under **Frame**. Two windows change because the middle window keeps its white finish. Now set **Mullions** to 3 under **Operation**. All three windows appear in the impact list. The east window keeps its single mullion but inherits the new finish.
+Open [Frame studies](../aec/archkit/examples/frame-types.hxon), select the west window and choose **Types → Edit**. Change **Frame finish** to timber under **Frame**. Two windows change because the middle window keeps its white finish. Now set **Mullions** to 3 under **Operation**. All three windows appear in the impact list. The east window keeps its single mullion but inherits the new finish.
 
 **Create from opening** saves the current shared properties as a type. Assigning a type for the first time replaces literal shared properties. Local formulas remain in place. Switching types keeps existing overrides.
 
@@ -629,7 +629,7 @@ door "Entrance" #d1 { along = 500mm type = "e4" width = 1m swing = "out" }
 window "Lobby" #d2 { along = 2m type = "e5" }
 ```
 
-See [Studio types](../archkit/examples/opening-types.hxon) for both types and a schedule grouped by type on A105.
+See [Studio types](../aec/archkit/examples/opening-types.hxon) for both types and a schedule grouped by type on A105.
 
 ### Door and window schedules
 
@@ -647,7 +647,7 @@ In **2D Plan → Quantities**, choose **Custom doors** or **Custom windows**. Fi
 
 Each opening on a boundary wall or partition contributes once, including doors between two rooms. Size groups use width and height in millimetres. Area is the full opening width times height in square metres, including the frame. Sills are measured above the floor. A single hinged door reports its hinge relative to the wall direction and its swing. Sliding doors omit both values.
 
-Name and create the schedule to place it on sheets. **Export CSV** includes stable opening IDs, subtotals and the grand total. See [Garden studios](../archkit/examples/opening-schedules.hxon) for both tables on A104.
+Name and create the schedule to place it on sheets. **Export CSV** includes stable opening IDs, subtotals and the grand total. See [Garden studios](../aec/archkit/examples/opening-schedules.hxon) for both tables on A104.
 
 ```hxon
 schedule "Door list" #f1 {
@@ -674,7 +674,7 @@ Choose **Check rooms** to review the flagged rooms in the current filters. The c
 
 Select a room and choose **Edit room** to change its number, name and use. **Apply** updates the building in one undo step. Changing use can move the row to another group or outside the current filter. An authored number appears before the room name on plans and sheets. Clear the number to restore the name-only tag and the schedule’s ID fallback.
 
-Enter a unique name and choose **Create** or **Update** to save the definition in the building. Save the document to persist it on disk. **Export CSV** includes room IDs, the displayed groups and a grand total. A sheet uses the saved filters and column order. See [the two-storey example](../archkit/examples/rooms.hxon) for both groupings on sheet A103.
+Enter a unique name and choose **Create** or **Update** to save the definition in the building. Save the document to persist it on disk. **Export CSV** includes room IDs, the displayed groups and a grand total. A sheet uses the saved filters and column order. See [the two-storey example](../aec/archkit/examples/rooms.hxon) for both groupings on sheet A103.
 
 ```hxon
 schedule "Room areas" #c1 {
@@ -728,7 +728,7 @@ Check a cut perpendicular to the ridge for the full profile. A parallel cut show
 
 ### Strip foundations
 
-Open [Strip foundations](../archkit/examples/strip-foundations.hxon) and select section A to see the exterior strips and the internal support below the floor. Select **Strip foundation** in the hierarchy or clear the selection to edit the lowest level in the Inspector. Open its **Foundations** section, which starts collapsed.
+Open [Strip foundations](../aec/archkit/examples/strip-foundations.hxon) and select section A to see the exterior strips and the internal support below the floor. Select **Strip foundation** in the hierarchy or clear the selection to edit the lowest level in the Inspector. Open its **Foundations** section, which starts collapsed.
 
 * Set **Strip width** in millimetres to enable the strips. Zero turns them off. **Strip depth** sets concrete thickness, defaulting to 300 mm. The example uses 600 × 300 mm. These are modelling inputs, not structural sizing guidance.
 * **Load-bearing** defaults to **auto**, which includes exterior walls. Set **yes** on a shared wall or standalone partition to support it, or **no** to exclude a wall. HXON uses the level fields `stripWidth` and `stripDepth` and the wall field `bearing`.
@@ -737,7 +737,7 @@ Open [Strip foundations](../archkit/examples/strip-foundations.hxon) and select 
 
 #### Polygon strip foundations
 
-Open [Studios with strip foundations](../archkit/examples/polygon-strips.hxon).
+Open [Studios with strip foundations](../aec/archkit/examples/polygon-strips.hxon).
 Select **Strip foundation** to inspect the footprint and concrete volume.
 In **Section A**, the middle strip sits beneath the angled partition. Change
 **Strip width** or drag a corner to see how the foundation follows the walls.
@@ -747,7 +747,7 @@ below doors. Mitres meet at the corners. The example uses a 600 mm width
 and a 300 mm depth. Its 20.152 m² footprint gives 6.046 m³ of concrete.
 The top follows the underside of the slab, including any floor layers.
 
-For an excavation example, open [Angled strip excavation](../archkit/examples/polygon-excavation.hxon).
+For an excavation example, open [Angled strip excavation](../aec/archkit/examples/polygon-excavation.hxon).
 Select **Site** in **Structure → Terrain**. The ground is 300 mm below
 the floor and the footings extend another 200 mm into the soil. With
 300 mm of working clearance on each side, the open dig measures 7.914 m³.
@@ -767,14 +767,14 @@ Solid teal lines mark walls included for strip support. Amber dashes mark
 excluded walls. White dots divide the wall into editable spans. These lines
 show bearing assignments even when strip width is zero or a raft is active.
 
-Open [Courtyard studios](../archkit/examples/polygon-network.hxon), set
+Open [Courtyard studios](../aec/archkit/examples/polygon-network.hxon), set
 **Strip width** to 600 mm and choose **Exclude**. Click the lower half of
 the Gallery spine, beside the Studio. The upper half beside the Workshop
 keeps its strip. **Include** forces support and **Reset** returns the span
 to its wall setting. The tool edits the lowest storey only. Use **Done**
 to return to selection.
 
-Open [Perimeter strips](../archkit/examples/polygon-bearing.hxon) and select
+Open [Perimeter strips](../aec/archkit/examples/polygon-bearing.hxon) and select
 **Shared partition** in the Studio. Change **Load-bearing** from **no** to
 **yes**. Section A shows the strip under the angled wall. The perimeter
 stays continuous in both cases. With **no**, the footprint is 15.6 m²
@@ -786,7 +786,7 @@ one to **auto** first. An isolated end projects half the strip width past
 the wall centreline. These settings affect support geometry and quantities.
 They do not determine whether a wall is structurally safe to omit.
 
-Open [Polygon strips and a column pad](../archkit/examples/polygon-pad.hxon)
+Open [Polygon strips and a column pad](../aec/archkit/examples/polygon-pad.hxon)
 and choose **Section A**. The centre of the 1.2 m square pad sits on the step
 in the angled partition. The strip owns the shared concrete. The pad extends
 below both runs to −1600 mm and contributes 1.282 m³. Change **Working
@@ -794,9 +794,9 @@ clearance** to zero to check that the combined excavation needs no backfill.
 
 #### Stepped strips on sloping ground
 
-Open [Stepped strips](../archkit/examples/stepped-strips.hxon), select **Strip foundation** in the hierarchy and open **Section A**. The strip stays level under the slab and gets deeper on the downhill side. This example has four 2.15 m runs. Their bases rise from −1300 mm to −700 mm in three 200 mm steps. The footprint remains 18.24 m² and concrete volume is 14.592 m³.
+Open [Stepped strips](../aec/archkit/examples/stepped-strips.hxon), select **Strip foundation** in the hierarchy and open **Section A**. The strip stays level under the slab and gets deeper on the downhill side. This example has four 2.15 m runs. Their bases rise from −1300 mm to −700 mm in three 200 mm steps. The footprint remains 18.24 m² and concrete volume is 14.592 m³.
 
-For an angled shared wall, open [Stepped studio foundations](../archkit/examples/stepped-polygon.hxon).
+For an angled shared wall, open [Stepped studio foundations](../aec/archkit/examples/stepped-polygon.hxon).
 Select **Strip foundation** and open **Section A**. The four runs have
 base elevations of −1500, −1300, −1100 and −900 mm. The three transitions
 cross seven strips in plan, including the shared partition. Move Section A
@@ -820,7 +820,7 @@ These settings describe geometry for estimating quantities. The example dimensio
 
 ### Pad footings
 
-Open [Pad footings](../archkit/examples/pad-footings.hxon) and choose section A. The two outside columns have square pads and the centre column has a rectangular pad with a pedestal. The concrete schedule totals 2.141 m³.
+Open [Pad footings](../aec/archkit/examples/pad-footings.hxon) and choose section A. The two outside columns have square pads and the centre column has a rectangular pad with a pedestal. The concrete schedule totals 2.141 m³.
 
 On the lowest level, enable **Foundations → Automatic pads** (`padFootings = true`). Select a column or its footing to edit **Footing** (`pad`). The **auto** setting follows the level, **yes** adds an individual footing and **no** excludes one. Columns starting above this level have no pads.
 
@@ -832,7 +832,7 @@ These dimensions are modelling defaults. Soil bearing, structural sizing and rei
 
 ### Raft foundations
 
-Open [Raft foundation](../archkit/examples/raft-foundation.hxon). Section A shows the thicker perimeter below the floor. Sheet S101 pairs the plan and section. The 8 × 5 m building has a 45.36 m² raft. The main slab uses 11.34 m³ of concrete and the edge adds 4.536 m³, for a total of 15.876 m³.
+Open [Raft foundation](../aec/archkit/examples/raft-foundation.hxon). Section A shows the thicker perimeter below the floor. Sheet S101 pairs the plan and section. The 8 × 5 m building has a 45.36 m² raft. The main slab uses 11.34 m³ of concrete and the edge adds 4.536 m³, for a total of 15.876 m³.
 
 Clear the selection, open **Foundations** in the Inspector and set **Raft thickness** on the lowest level. Zero turns the raft off. Select the raft in the hierarchy or 3D view to edit it again.
 
@@ -843,7 +843,7 @@ Clear the selection, open **Foundations** in the Inspector and set **Raft thickn
 | Edge width | `raftEdgeWidth` | Width measured inward from the projected perimeter. Defaults to 600 mm. |
 | Edge drop | `raftEdgeDrop` | Additional depth below the main slab. Defaults to 300 mm. Zero gives a flat raft. |
 
-Open [Studio raft](../archkit/examples/polygon-raft.hxon) and inspect
+Open [Studio raft](../aec/archkit/examples/polygon-raft.hxon) and inspect
 Section A. The projected trapezoid covers 42.681 m². Its 250 mm slab and
 300 mm downstand use 15.043 m³ of concrete. The angled shared partition
 has no downstand. The excavation follows the deeper perimeter and the
@@ -856,7 +856,7 @@ The raft is an alternative to strip footings, column pads and the steel floor co
 
 ### Surveyed terrain
 
-Open [Hillside](../archkit/examples/hillside.hxon). Choose **Structure → Terrain** to fit the survey. The nine points come from [hillside.csv](../archkit/examples/hillside.csv). The example uses a building datum 600 mm above the centre point. Open section A to compare the green existing-ground line with the raft.
+Open [Hillside](../aec/archkit/examples/hillside.hxon). Choose **Structure → Terrain** to fit the survey. The nine points come from [hillside.csv](../aec/archkit/examples/hillside.csv). The example uses a building datum 600 mm above the centre point. Open section A to compare the green existing-ground line with the raft.
 
 * Start with **New flat site** or **Import survey**. Review the mapping and units before pressing **Import**. By default the first import aligns the centre of the survey bounds with the building bounds and puts the lowest level at the midpoint of the elevation range. Check the origin and datum against known control points before using the model.
 * Click a point or select its name in the toolbar. Edit its easting, northing or elevation in the Inspector. Click elsewhere to add a point at the interpolated elevation. Outside the triangulated area it starts at the building datum. **Remove point** deletes the selected point. Select **Site** for site controls.
@@ -865,7 +865,7 @@ Open [Hillside](../archkit/examples/hillside.hxon). Choose **Structure → Terra
 
 #### Review and place a survey
 
-Open [Raft foundation](../archkit/examples/raft-foundation.hxon), choose **Structure → Terrain → Import survey** and select [control.csv](../archkit/examples/control.csv). These are synthetic points in metres. Check that the northing column maps to Northing and the easting column to Easting. Set **Local zero** to **Origin** and **Local X** to **Axis**. The second point should land 10 m along X and 400 mm above the origin. The local X direction is 36.87° counterclockwise from grid east. Both controls keep their surveyed coordinates. The frame stays fixed on replacement, even if a control moves.
+Open [Raft foundation](../aec/archkit/examples/raft-foundation.hxon), choose **Structure → Terrain → Import survey** and select [control.csv](../aec/archkit/examples/control.csv). These are synthetic points in metres. Check that the northing column maps to Northing and the easting column to Easting. Set **Local zero** to **Origin** and **Local X** to **Axis**. The second point should land 10 m along X and 400 mm above the origin. The local X direction is 36.87° counterclockwise from grid east. Both controls keep their surveyed coordinates. The frame stays fixed on replacement, even if a control moves.
 
 Choose **Local grid** or **Portugal TM06 · 3763** for coordinates already in that grid. The choice records the grid in HXON. It does not convert latitude and longitude, change the vertical reference or calculate true north.
 
@@ -888,7 +888,7 @@ The current surface supports 3–2,000 distinct points and up to 30,000 contour 
 
 #### Site boundary and breaklines
 
-Open [Ridge plot](../archkit/examples/ridge-plot.hxon). The teal outline limits the surface to a concave 157 m² plot. The purple line follows a bank. A breakline makes the mesh follow the measurements along the bank, so triangles cannot interpolate through it from one side to the other. The off-site NE measurement remains available for editing.
+Open [Ridge plot](../aec/archkit/examples/ridge-plot.hxon). The teal outline limits the surface to a concave 157 m² plot. The purple line follows a bank. A breakline makes the mesh follow the measurements along the bank, so triangles cannot interpolate through it from one side to the other. The off-site NE measurement remains available for editing.
 
 1. Choose **Structure → Terrain**. Add any missing measurements first. Set their surveyed elevations in the Inspector.
 2. Open **Survey lines → Set boundary** and click at least three measured points in order. Click the first point again or press **Apply** to close the polygon.
@@ -904,7 +904,7 @@ breaklines = "a73 a7c a7d a75"
 
 ### Grading and excavation
 
-Open [Earthworks](../archkit/examples/earthworks.hxon) and choose **Structure → Terrain**. The Inspector shows excavation, placed soil and the balance. Section A compares surveyed ground in green with the selected stage in orange. The plan retains the survey contours and marks grade breaks in orange. The stage also controls the 3D terrain and sheet sections.
+Open [Earthworks](../aec/archkit/examples/earthworks.hxon) and choose **Structure → Terrain**. The Inspector shows excavation, placed soil and the balance. Section A compares surveyed ground in green with the selected stage in orange. The plan retains the survey contours and marks grade breaks in orange. The stage also controls the 3D terrain and sheet sections.
 
 * **Excavate foundations** lowers the surface to strip and pad bases, the underside of the raft and its deeper edge beams. **Working clearance** expands each footprint horizontally on all sides. Overlaps take the deepest level once. With excavation alone, soil below the base stays undisturbed.
 * **Grade site** sets a horizontal plane over the measured triangles unless **Limit to platform** is enabled. **Local grade Z** is relative to the project origin. With both controls enabled the lower of the grade and foundation base determines the excavation surface.
@@ -925,13 +925,13 @@ The Inspector and Quantities use the same whole-project totals in both views.
 * **Formation fill** brings low ground up to the open formation. **Backfill** restores the space above that formation to finished grade after subtracting the buried portions of strips, pad bases, pedestals, raft and downstands. Only concrete below the finished surface inside the survey counts.
 * **Total placed soil** adds formation fill and backfill. A surplus means excavation exceeds placed soil. A deficit means more soil is needed.
 
-For example, the [raft](../archkit/examples/raft-foundation.hxon) on a new flat site with 300 mm clearance and grading off requires 17.172 m³ of excavation. Buried concrete takes 11.340 m³, leaving 5.832 m³ for backfill. In [Hillside terraces](../archkit/examples/hillside-terraces.hxon), enable excavation to compare the stages without changing the driveway or garden grades.
+For example, the [raft](../aec/archkit/examples/raft-foundation.hxon) on a new flat site with 300 mm clearance and grading off requires 17.172 m³ of excavation. Buried concrete takes 11.340 m³, leaving 5.832 m³ for backfill. In [Hillside terraces](../aec/archkit/examples/hillside-terraces.hxon), enable excavation to compare the stages without changing the driveway or garden grades.
 
 Volumes are geometric. They exclude bulking, compaction, material suitability, drainage layers and retaining wall bases. The survey boundary clips the calculation. The excluded excavation area is measured at the pit base. The site summary is separate from filtered material totals and the material CSV.
 
 #### Polygonal platforms and exclusions
 
-Open [Garden terrace](../archkit/examples/garden-terrace.hxon) in **Structure → Terrain**. Its angled terrace leaves a planting bed at the surveyed elevation. The Inspector reports the graded area within the survey after subtracting the bed.
+Open [Garden terrace](../aec/archkit/examples/garden-terrace.hxon) in **Structure → Terrain**. Its angled terrace leaves a planting bed at the surveyed elevation. The Inspector reports the graded area within the survey after subtracting the bed.
 
 1. For a new platform, select **Site**, enable **Grade site** and **Limit to platform**, and choose an **Edge treatment**.
 2. Choose **Survey lines → Draw platform**. Click plan locations in order. With snapping enabled, corners use a 100 mm grid. Click the first corner again or press **Apply**.
@@ -947,9 +947,9 @@ platformRings = "0,0 6000,0 6000,2000 2000,2000 2000,6000 0,6000; 500,500 1500,5
 
 #### Sloped platforms, batters and retaining walls
 
-Open [Terrace](../archkit/examples/terrace.hxon) and choose **Structure → Terrain**. Enable **Grade site** and **Limit to platform** to grade a rectangle. Its southwest corner is at **West X**, **South Y** and **Southwest Z**, all local millimetres. Width runs along project X and depth along Y. Positive slopes rise along the positive axis. The example falls 1.5% over 7.4 m, so its north edge is 111 mm below its south edge.
+Open [Terrace](../aec/archkit/examples/terrace.hxon) and choose **Structure → Terrain**. Enable **Grade site** and **Limit to platform** to grade a rectangle. Its southwest corner is at **West X**, **South Y** and **Southwest Z**, all local millimetres. Width runs along project X and depth along Y. Positive slopes rise along the positive axis. The example falls 1.5% over 7.4 m, so its north edge is 111 mm below its south edge.
 
-Choose an **Edge treatment** in **Grading platform**. For a polygon this sets the default for all edges without an override. Try changing the [Garden terrace](../archkit/examples/garden-terrace.hxon) from **vertical** to **retained**, then **batter**. Watch the planting bed and compare cut and fill in the Inspector.
+Choose an **Edge treatment** in **Grading platform**. For a polygon this sets the default for all edges without an override. Try changing the [Garden terrace](../aec/archkit/examples/garden-terrace.hxon) from **vertical** to **retained**, then **batter**. Watch the planting bed and compare cut and fill in the Inspector.
 
 * **vertical** leaves the existing ground outside the graded footprint and makes a vertical step along the boundary.
 * **batter** extends a slope outward until it meets existing ground or reaches the survey limit. An **Edge batter** of 2 gives a horizontal run of 2 m for a vertical change of 1 m. On polygons the batter must be steeper than the combined X and Y platform slope. Slopes extend into exclusions and may meet across a narrow bed. Choose vertical or retained edges to keep the original ground across the bed.
@@ -957,7 +957,7 @@ Choose an **Edge treatment** in **Grading platform**. For a polygon this sets th
 
 #### Multiple platforms on one site
 
-Open [Hillside terraces](../archkit/examples/hillside-terraces.hxon) and choose **Structure → Terrain**. The house pad is 57.04 m² at −250 mm. Select **Driveway** from the **Site** list to see its 14.70 m² footprint, −1350 mm southwest elevation and 8% rise along X. **Garden** is a 7.68 m² terrace at +350 mm. The three platforms cover 79.42 m². Elevations use the project datum.
+Open [Hillside terraces](../aec/archkit/examples/hillside-terraces.hxon) and choose **Structure → Terrain**. The house pad is 57.04 m² at −250 mm. Select **Driveway** from the **Site** list to see its 14.70 m² footprint, −1350 mm southwest elevation and 8% rise along X. **Garden** is a 7.68 m² terrace at +350 mm. The three platforms cover 79.42 m². Elevations use the project datum.
 
 1. With **Grade site** and **Limit to platform** enabled, choose **Survey lines → Add platform**. Enter a name and a whole-millimetre southwest Z. Click at least three corners and press **Apply**.
 2. Select a named platform in the **Site** list. Its outline turns blue. Use the Inspector for elevation, slopes, wall thickness and edge treatment. **Survey lines** edits that platform’s outline, exclusions and individual edges.
@@ -977,7 +977,7 @@ platform "Driveway" #a80 {
 
 #### Mixing edge treatments
 
-Open [Mixed terrace](../archkit/examples/mixed-terrace.hxon) and choose **Structure → Terrain → Survey lines → Edge treatments**. The orange edges are vertical steps, green edges are batters, and purple edges are retaining walls. The front wall runs 11 m and the planting bed adds 7.6 m of retaining wall.
+Open [Mixed terrace](../aec/archkit/examples/mixed-terrace.hxon) and choose **Structure → Terrain → Survey lines → Edge treatments**. The orange edges are vertical steps, green edges are batters, and purple edges are retaining walls. The front wall runs 11 m and the planting bed adds 7.6 m of retaining wall.
 
 1. Click an edge in the plan. Blue marks the selection.
 2. Keep **This edge** to change one segment. Choose **Whole ring** to change the entire outer boundary or a single exclusion.
@@ -999,7 +999,7 @@ excavate = true clearance = 450mm pitBatter = 0.5
 
 ## Site drainage
 
-Open [Site drainage](../archkit/examples/site-drainage.hxon), choose **Terrain**
+Open [Site drainage](../aec/archkit/examples/site-drainage.hxon), choose **Terrain**
 and select the site. Enable **Show runoff** in the Inspector. Blue arrows show
 the route across the finished grade, even when the 3D view shows excavation.
 Thick blue lines mark channels. Blue rings mark outlets and orange rings mark
@@ -1048,7 +1048,7 @@ corners, exact wall midpoints and points along wall centrelines, including
 diagonals. Only targets on whole millimetres are eligible. Dashed guides
 show horizontal or vertical alignment to existing corners and the current
 draft. Each remaining axis falls back to the 100 mm grid. Start with the
-[corner studio](../archkit/examples/polygon-room.hxon)
+[corner studio](../aec/archkit/examples/polygon-room.hxon)
 to try editing an existing room.
 
 The ordered `corner` blocks define the wall centrelines in local XY. The last
@@ -1064,7 +1064,7 @@ Unspecified. Polygon rooms support [strip foundations](#polygon-strip-foundation
 
 ### Layered polygon floors
 
-Open [Corner studio with a layered floor](../archkit/examples/polygon-floor.hxon).
+Open [Corner studio with a layered floor](../aec/archkit/examples/polygon-floor.hxon).
 Select the floor to see its thickness and the volume of each layer in the
 Inspector. Open **Assemblies** to change the layers or assign a different
 assembly to every floor on the level.
@@ -1076,7 +1076,7 @@ meet on its centreline, so their volumes do not overlap.
 
 ### Openings and shared walls
 
-Open [Studios](../archkit/examples/shared-angled-wall.hxon) to see two rooms with
+Open [Studios](../aec/archkit/examples/shared-angled-wall.hxon) to see two rooms with
 one shared angled wall. Choose **Door** or **Window**, then click a wall where
 the opening centre should go. Place one opening at a time. Select it to adjust
 the dimensions and offset in the Inspector. The offset runs from the starting
@@ -1084,7 +1084,7 @@ corner to the first jamb along the wall. It stays fixed as the wall rotates.
 Keep the full opening, casing and lintel clear of mitres and adjacent openings.
 Polygon floors do not support recessed thresholds.
 
-Open [Courtyard studios](../archkit/examples/polygon-network.hxon) to see four
+Open [Courtyard studios](../aec/archkit/examples/polygon-network.hxon) to see four
 rooms. The studio and workshop share different stretches of the gallery wall.
 Their angled divider meets that wall at a T. The office shares only the middle
 of the rear wall.
@@ -1137,7 +1137,7 @@ an angle. A decimal point or comma works for angles.
 * To set and lock a new dimension in one step, type the value, press **L**,
   then **Enter**. Undo once to restore both the geometry and the lock.
 
-For example, select **Spine** in [Courtyard studios](../archkit/examples/polygon-network.hxon),
+For example, select **Spine** in [Courtyard studios](../aec/archkit/examples/polygon-network.hxon),
 click **7000 mm**, type **7500**, press **L**, then **Enter**. The gallery wall
 extends and its label shows the locked length. The Inspector shows the same
 value and lock setting.
@@ -1146,7 +1146,7 @@ value and lock setting.
 
 Select a polygon wall in **2D Plan**. The arc marks its starting corner and
 shows the interior angle between the preceding wall and the selected wall.
-For example, select **Spine** in [Courtyard studios](../archkit/examples/polygon-network.hxon)
+For example, select **Spine** in [Courtyard studios](../aec/archkit/examples/polygon-network.hxon)
 and change **Start angle** from 90° to 85° in the Inspector. The far end
 rotates around the marked corner. The studio divider follows the gallery wall
 and both door offsets stay fixed. Undo restores all affected corners together.
@@ -1181,7 +1181,7 @@ centreline between the two authored corners. It includes openings and any
 shared stretches. The same length appears in plan when the wall is selected
 and there is enough space.
 
-In [Courtyard studios](../archkit/examples/polygon-network.hxon), select
+In [Courtyard studios](../aec/archkit/examples/polygon-network.hxon), select
 **Spine**, enable **Lock angle** and change **Length** from 7000 to 7500.
 The starting corner stays fixed. The far end moves north by 500 mm, the
 studio divider moves north by 250 mm and both door offsets stay unchanged.
@@ -1201,7 +1201,7 @@ Select a polygon wall and enable **Lock length**. The Inspector keeps the
 displayed centreline length to the nearest millimetre. Clear the lock before
 typing a different length. **Lock angle** works independently.
 
-Try selecting **Spine** in [Courtyard studios](../archkit/examples/polygon-network.hxon).
+Try selecting **Spine** in [Courtyard studios](../aec/archkit/examples/polygon-network.hxon).
 Enable **Lock length** and leave **Lock angle** off. Change the starting Y
 coordinate from 0 to 500 mm. The rear Y coordinate moves to 7500 mm and
 the studio divider follows to 4000 mm. The wall still measures 7000 mm.
@@ -1222,7 +1222,7 @@ geometry and alignment guides as the polygon pen, skipping the moving
 corner and its incident edges. Each free axis moves in 100 mm steps from
 the starting point. Switch snapping off for millimetre steps.
 
-In [Courtyard studios](../archkit/examples/polygon-network.hxon), drag the
+In [Courtyard studios](../aec/archkit/examples/polygon-network.hxon), drag the
 bottom of **Spine**. The adjoining room follows and the divider stays
 halfway along Spine. To slide the junction instead, select **Divider** and
 drag its left handle. The junction stays on Spine. A red marker and a

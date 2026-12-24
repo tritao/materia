@@ -6,7 +6,6 @@ import materia.project.FileAccess;
 import materia.project.JsonText;
 import std.Observable;
 
-import haxeon.ui.CornerRadii;
 import haxeon.ui.Length;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Toggle;
@@ -22,7 +21,9 @@ import app.editor.FidelityPanel.GeometryPreviewTransport;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
 import app.editor.ProjectUiExtension;
+import app.editor.EditorChrome;
 import app.editor.EditorDocumentCommands;
+import app.editor.EditorMenus;
 import app.editor.SceneObjectCommands;
 import app.editor.SceneViewCommands;
 import app.editor.ExampleCatalog;
@@ -30,9 +31,7 @@ import app.editor.ExampleCatalog.ExampleEntry;
 import app.ProjectLoadJob;
 import app.editor.StartPanel;
 import app.editor.EditorGrid;
-import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutFrame;
@@ -64,7 +63,6 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import app.editor.ReadScope;
-import haxeon.ui.TextStyle.TextWrap;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import haxeon.ui.core.Shortcut;
@@ -78,12 +76,10 @@ import haxeon.ui.core.View;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.layout.Align;
 import haxeon.ui.widgets.layout.AppShell;
-import robotkit.core.RobotStatus;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.commands.CommandButton;
-import haxeon.ui.widgets.commands.CommandPalette;
 import haxeon.ui.docking.DockWorkspace;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.widgets.Icon;
@@ -91,8 +87,6 @@ import haxeon.ui.widgets.controls.IconButton;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
-import haxeon.ui.widgets.overlays.Menu;
-import haxeon.ui.widgets.overlays.Menu.MenuItem;
 import haxeon.ui.widgets.overlays.Popup;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.properties.PropertyInspector;
@@ -108,8 +102,6 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.layout.SplitView.SplitOrientation;
 import haxeon.ui.widgets.layout.SplitView.SplitSide;
 import haxeon.ui.widgets.layout.SplitView;
-import haxeon.ui.widgets.controls.Tabs.TabItem;
-import haxeon.ui.widgets.controls.Tabs;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import haxeon.editor.TextDocument;
@@ -136,12 +128,8 @@ import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.host.UiHostContext;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.component.TrackedScope;
-import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
-import haxeon.ui.widgets.controls.Tabs.TabsSelectionMode;
-import haxeon.ui.settings.SettingsPanel;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
-import haxeon.ui.settings.ShortcutsPanel;
 import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 
 /**
@@ -738,7 +726,9 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.CoreProjectSourceTests)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
+@:allow(app.editor.EditorChrome)
 @:allow(app.editor.EditorDocumentCommands)
+@:allow(app.editor.EditorMenus)
 @:allow(app.editor.ExampleCatalog)
 @:allow(app.editor.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
@@ -783,12 +773,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:processWide("always empty: the answer without collisions, which its readers only list")
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
-  static inline var FILE_BAR_HEIGHT:Float = 38.0;
-  static inline var CONTEXT_BAR_HEIGHT:Float = 40.0;
-  // File tier, one-pixel divider, and mode/transport tier.
-  static inline var TOOLBAR_HEIGHT:Float = 75.0;
-  static inline var STATUS_HEIGHT:Float = 28.0;
-  static inline var STATUS_COPIED_SECONDS:Float = 1.5;
   /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   var statusCopiedAt:Float = -100.0;
 
@@ -1729,7 +1713,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function view():View {
     if (componentLab != null) return componentLab.view(ui);
     var workspaceView = new DockWorkspace(workspace, workspacePanelContents,
-      availableHeight: Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
+      availableHeight: Math.max(0.0, viewportHeight - EditorChrome.TOOLBAR_HEIGHT - EditorChrome.STATUS_HEIGHT));
     var layers:Array<StackChild> = [new StackChild("workspace",
       workspaceView,
       0.0,
@@ -1737,7 +1721,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       0,
       LayoutAxis.grow(),
       LayoutAxis.grow())];
-    var documentDialog = makeDocumentDialog();
+    var documentDialog = EditorMenus.makeDocumentDialog(this);
     if (documentDialog != null) layers.push(new StackChild("document-dialog",
       documentDialog,
       0.0,
@@ -1750,7 +1734,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var shell = new AppShell(
       new Stack(layers),
       // No hand-written key: the toolbar and its command buttons track the fields they read.
-      new ReadScope("editor-top-bar", context -> topBar(context)),
+      new ReadScope("editor-top-bar", context -> EditorChrome.topBar(this, context)),
       null,
       null,
       shellStyle,
@@ -1764,216 +1748,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       0,
       LayoutAxis.grow(),
       LayoutAxis.grow())];
-    if (toolbarMenuVisible && documentDialog == null) {
-      var items = [for (id in [
-        "editor.new-part",
-        "editor.save-as",
-        "scene.export-step",
-        "editor.undo",
-        "editor.redo",
-        "scene.frame-selected",
-        "scene.fit-all",
-        "scene.reset-perspective",
-        "scene.lighting-studio",
-        "scene.lighting-soft",
-        "scene.lighting-contrast",
-        "scene.toggle-grid",
-        "scene.toggle-simulation-overlays",
-        "editor.toggle-dark-theme",
-        "start.show",
-        "editor.command-palette",
-        "editor.settings"
-      ]) commandItem(id)];
-      items.push(MenuItem.section("panels-heading", "Panels", true));
-      for (entry in EditorWorkspaceLayout.GENERAL_PANELS)
-        items.push(commandItem("workspace.show." + entry.name, workspace.get(entry.panel)?.title));
-      items.push(commandItem("workspace.reset", null, true));
-      var toolbarMenu = new Menu(items, Math.max(8.0, viewportWidth - 228.0), FILE_BAR_HEIGHT, () -> {
-        toolbarMenuVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("editor-more-menu", toolbarMenu, 0.0, 0.0, 25));
-    }
-    if (contextMenuVisible && documentDialog == null) {
-      var items = [
-        commandItem("scene.frame-selected"),
-        commandItem("scene.fit-all"),
-        new MenuItem("visibility",
-          "Show / hide",
-          () -> treeModel.toggleVisibility(treeModel.selectionKey()),
-          !documents.blocked(), null, true),
-        new MenuItem("isolate", "Isolate selected", () -> treeModel.isolateSelected(), !documents.blocked()),
-        new MenuItem("show-all", "Show all", () -> treeModel.showAll(), !documents.blocked()),
-        commandItem("scene.duplicate", null, true),
-        commandItem("scene.delete"),
-        commandItem("scene.add-face-hole"),
-        commandItem("assembly.mate-planar", null, true),
-        commandItem("assembly.mate-coaxial"),
-        commandItem("assembly.mate-parallel"),
-        commandItem("assembly.mate-perpendicular"),
-        commandItem("assembly.convert-to-joint")
-      ];
-      var menu = new Menu(items, contextMenuX, contextMenuY, () -> {
-        contextMenuVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("scene-context-menu", menu, 0.0, 0.0, 25));
-    }
-    if (hierarchyAddVisible && documentDialog == null) {
-      var items = app.editor.SceneAddMenu.items(commands, ui.commandContext, invalidateView);
-      var addMenu = new Menu(items, hierarchyAddX, hierarchyAddY, () -> {
-        hierarchyAddVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("hierarchy-add-menu", addMenu, 0.0, 0.0, 25));
-    }
-    if (hierarchyMenuVisible && documentDialog == null) {
-      var sceneLink = projectVariants.navigation(treeModel.selectionKey());
-      var copiedItem = app.editor.SceneTreeReference.capture(treeModel, treeModel.selectionKey(),
-        session.projectReference ?? session.path, session.projectVariant);
-      var objectItems = app.editor.SceneTreeReference.copyItems(copiedItem, text -> {
-        ui.clipboard.writeText(text);
-        hierarchyMenuVisible = false;
-        invalidateView();
-      }).concat([new MenuItem("visibility",
-        "Show / hide (Space)",
-        () -> treeModel.toggleVisibility(treeModel.selectionKey()),
-        !documents.blocked(), null, true), new MenuItem("isolate",
-        "Isolate selected",
-        () -> treeModel.isolateSelected(),
-        !documents.blocked()), new MenuItem("show-all",
-        "Show all",
-        () -> treeModel.showAll(),
-        !documents.blocked()), new MenuItem("rename",
-        "Rename (F2)",
-        () -> startRename(treeModel.selectionKey()),
-        canEditObjects() && scene.object(treeModel.selectionKey()) != null),
-        new MenuItem("reset-name", "Reset name", () -> {
-          session.resetName(treeModel.selectionKey());
-          hierarchyMenuVisible = false;
-          invalidateView();
-        }, canEditObjects() && scene.object(treeModel.selectionKey()) != null
-          && session.generatedName(treeModel.selectionKey()) != null), new MenuItem("duplicate",
-          "Duplicate",
-          () -> commands.execute("scene.duplicate"),
-          {var command = commands.get("scene.duplicate");
-      command != null && command.isEnabled(ui.commandContext);
-      }), new MenuItem("delete",
-        "Delete",
-        () -> commands.execute("scene.delete"),
-        {var command = commands.get("scene.delete");
-      command != null && command.isEnabled(ui.commandContext);
-      }), new MenuItem("frame",
-        "Frame selected",
-        () -> commands.execute("scene.frame-selected"),
-        scene.object(scene.selectedId) != null)]);
-      if (sceneLink != null) objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, () -> {
-        projectVariants.navigate(sceneLink);
-        hierarchyMenuVisible = false;
-        invalidateView();
-      }, projectVariants.snapshot().switchAllowed));
-      var objectMenu = new Menu(objectItems, hierarchyMenuX, hierarchyMenuY, () -> {
-        hierarchyMenuVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("hierarchy-object-menu", objectMenu, 0.0, 0.0, 26));
-    }
-    if (renameId != null && documentDialog == null) {
-      windowLayers.push(new StackChild("hierarchy-rename-dialog",
-        renameDialog(),
-        0.0,
-        0.0,
-        40,
-        LayoutAxis.grow(),
-        LayoutAxis.grow()));
-    }
-    if (visibilityPopupVisible && documentDialog == null) {
-      treeModel.canChangeVisibility = () -> !documents.blocked();
-      treeModel.onVisibilityChanged = () -> {
-        invalidateView();
-      };
-      windowLayers.push(new StackChild("component-visibility",
-        app.editor.VisibilityPanel.popup(treeModel, visibilityPopupX,
-        visibilityPopupY, viewportWidth, viewportHeight, !documents.blocked(), () -> {
-          visibilityPopupVisible = false;
-          invalidateView();
-        }), 0, 0, 25, LayoutAxis.grow(), LayoutAxis.grow()));
-    }
-    if (viewportOptionsVisible && documentDialog == null) {
-      var items:Array<MenuItem> = [];
-      function section(key:String, label:String, ids:Array<String>):Void {
-        items.push(MenuItem.section(key, label, items.length > 0));
-        for (id in ids) items.push(commandItem(id));
-      }
-      section("grid-heading", "Grid",
-        ["scene.grid-spacing-0.1", "scene.grid-spacing-0.2", "scene.grid-spacing-0.5"]);
-      section("lighting-heading", "Lighting",
-        ["scene.lighting-studio", "scene.lighting-soft", "scene.lighting-contrast"]);
-      section("display-heading", "Display", [
-        "scene.antialiasing-off",
-        "scene.antialiasing-2x",
-        "scene.antialiasing-4x",
-        "scene.toggle-collisions",
-        "scene.toggle-cosmetic-threads",
-        "scene.toggle-simulation-overlays",
-        "scene.toggle-sensors",
-        "scene.toggle-sensor-readings",
-        "scene.toggle-link-frames",
-        "scene.toggle-collision-details",
-        "scene.toggle-annotations-through-geometry"
-      ]);
-      var options = new Menu(items, viewportOptionsX, viewportOptionsY, () -> {
-        viewportOptionsVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("viewport-options-menu", options, 0.0, 0.0, 25));
-    }
-    if (viewAngleMenuVisible && documentDialog == null) {
-      var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
-        if (perspectiveViewport != null) perspectiveViewport.resetView();
-      }), new MenuItem("top", "Top view", () -> {
-        if (perspectiveViewport != null) perspectiveViewport.setViewAngle(-Math.PI / 2, 1.48);
-      }), new MenuItem("front", "Front view", () -> {
-        if (perspectiveViewport != null) perspectiveViewport.setViewAngle(-Math.PI / 2, 0.0);
-      }), new MenuItem("right", "Right view", () -> {
-        if (perspectiveViewport != null) perspectiveViewport.setViewAngle(0.0, 0.0);
-      })], viewAngleMenuX, viewAngleMenuY, () -> {
-        viewAngleMenuVisible = false;
-        invalidateView();
-      });
-      windowLayers.push(new StackChild("view-angle-menu", angleMenu, 0.0, 0.0, 25));
-    }
-    if (settingsPanel != null && documentDialog == null) {
-      windowLayers.push(new StackChild("editor-settings-dialog",
-        settingsDialog(settingsPanel),
-        0.0,
-        0.0,
-        45,
-        LayoutAxis.grow(),
-        LayoutAxis.grow()));
-    }
-    if (paletteVisible && documentDialog == null) {
-      var palette = new CommandPalette(commands, ui.commandContext, 0.0, 0.0, "", () -> {
-        paletteVisible = false;
-        invalidateView();
-      }, _ -> {
-        log("Command executed from palette");
-        invalidateView();
-      }, centered: true);
-      windowLayers.push(new StackChild("command-palette",
-        palette, 0.0, 0.0, 1000, LayoutAxis.grow(), LayoutAxis.grow()));
-    }
+    if (documentDialog == null) for (layer in EditorMenus.layers(this)) windowLayers.push(layer);
     return new Stack(windowLayers);
-  }
-
-  /** A menu item that runs a registered command, with its enablement, check mark and current shortcut. */
-  function commandItem(id:String, ?label:String, separatorBefore:Bool = false):MenuItem {
-    var command = commands.get(id);
-    if (command == null) throw 'Unknown menu command "$id"';
-    var shortcuts = commands.shortcutsFor(id);
-    return new MenuItem(id, label ?? command.label, () -> commands.executeContext(id, ui.commandContext),
-      command.isEnabled(ui.commandContext), shortcuts.length == 0 ? null : shortcuts[0].label(), separatorBefore,
-      false, command.isChecked(ui.commandContext));
   }
 
   /** The sketch command scope (its tool letters, Escape, undo) is active exactly while a sketch is being edited. */
@@ -2628,235 +2404,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
   }
 
-  /** Two tiers: file and document actions above, mode and simulation controls below. */
-  function topBar(context:haxeon.ui.core.BuildContext):View {
-    var compact = toolbarDensity != Full;
-    var stack = new LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(TOOLBAR_HEIGHT),
-      direction = LayoutDirection.TopToBottom
-    };
-    // The dock workspace is painted after the toolbar; without this its panels would cover the tooltips
-    // that hang below the transport buttons.
-    stack.zIndex = 20;
-    var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
-      appearance.theme.tokens.border);
-    return new Column([
-      new Keyed("file", fileBar(context, compact)),
-      new Keyed("divider", divider),
-      new Keyed("context", contextBar(context, compact))
-    ],
-      stack);
-  }
-
-  function toolbarRowStyle(height:Float, background:Color):LayoutStyle {
-    var style = fillStyle();
-    style.height = LayoutAxis.fixed(height);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6.0;
-    style.padding = new Insets(10.0, 3.0, 10.0, 3.0);
-    style.background = background;
-    return style;
-  }
-
-  function fileBar(context:haxeon.ui.core.BuildContext, compact:Bool):View {
-    var minimal = toolbarDensity == Minimal;
-    var titleStyle = new LayoutStyle();
-    titleStyle.width = LayoutAxis.fixed(compact ? 72.0 : 84.0);
-    var items:Array<Keyed> = [
-      new Keyed("brand",
-        new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary,
-        TextStyleOverride.text(Length.px(13.0), Length.px(0.5)))),
-      new Keyed("new", toolbarTool("editor.new", "New", IconName.NewFile, compact)),
-      new Keyed("open", toolbarTool("editor.open", "Open", IconName.FolderOpen, compact)),
-      new Keyed("save", toolbarTool("editor.save", "Save", IconName.Save, compact, session.isDirty()))
-    ];
-    if (!minimal) {
-      items.push(new Keyed("undo", historyTool("editor.undo", "Undo", IconName.Undo, compact)));
-      items.push(new Keyed("redo", historyTool("editor.redo", "Redo", IconName.Redo, compact)));
-    }
-    var _ = tabRevision;
-    items.push(new Keyed("doc-tabs", app.editor.DocumentTabBar.build(openTabs, activeTabIndex,
-      appearance.theme.tokens, requestTab, closeTab, openNewTab, "New tab" + shortcutHint("editor.new-tab"))));
-    var more = new Button(compact ? "" : "More", null, () -> {
-      toolbarMenuVisible = !toolbarMenuVisible;
-      invalidateView();
-    }, null, ButtonVariant.Secondary, toolbarMenuVisible, [EditorStyles.ToolbarButton], IconName.ChevronDown, null,
-      null, null, null, null, null, "More editor actions");
-    items.push(new Keyed("more", compact
-      ? new Tooltip(more, new Text("More editor actions"), 0.0, 36.0) : more));
-    return new Row(items, toolbarRowStyle(FILE_BAR_HEIGHT, appearance.toolbar));
-  }
-
-  // The mode strip is tinted while a simulation is active, so the non-editing state is obvious.
-  function contextBar(context:haxeon.ui.core.BuildContext, compact:Bool):View {
-    var loading = projectLoadingStatus(), failure = projectLoadingFailure();
-    if (loading != null || failure != null) {
-      var items:Array<Keyed> = [];
-      var text:String;
-      if (loading != null) {
-        items.push(new Keyed("spinner",
-          new haxeon.ui.widgets.controls.Spinner(loading.title)));
-        text = (viewportWidth >= 700 ? shortenLabel(loading.title,
-          viewportWidth >= 1000 ? 30 : 20) + " · " : "") + shortenLabel(loading.phase,
-          viewportWidth >= 1000 ? 40 : viewportWidth >= 700 ? 24 : 20) + " · " + loading.elapsedSeconds + " s";
-      } else if (failure != null) text = shortenLabel(failure,
-        Math.max(16, Math.min(100, (viewportWidth - 250) / 7)).toInt());
-      else text = "";
-      items.push(new Keyed("status",
-        new Text(text,
-        null,
-        loading == null ? appearance.theme.tokens.danger : appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))));
-      items.push(new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))));
-      if (loading == null && failure != null) {
-        // The row has room for only the start of a long failure.
-        final full = failure;
-        items.push(new Keyed("details", new Button("Details", null, () -> showLoadFailureInConsole(full), null,
-          ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton], accessibilityLabel: "Show failure details")));
-        items.push(new Keyed("copy", new Button("Copy", null, () -> ui.clipboard.writeText(full), null,
-          ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton], accessibilityLabel: "Copy failure message")));
-      }
-      // A failure dismisses with a close icon; a load in progress keeps its Cancel label. Both are flat, like the bar's.
-      var action = loading == null ? new Button("", null, dismissProjectLoadingFailure, true, ButtonVariant.Secondary,
-        null, [EditorStyles.ToolbarButton], IconName.Close, null, null, null, null, null, null, "Dismiss")
-        : new Button(loading.cancelling ? "Cancelling…" : "Cancel", null, cancelProjectLoading, !loading.cancelling,
-        ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton]);
-      items.push(new Keyed("action", action));
-      if (loading != null) return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
-      // A failure is an alert, not a toolbar: tinted with the danger colour, with a bar of it along its leading edge.
-      var danger = appearance.theme.tokens.danger;
-      var accentStyle = new LayoutStyle {width = LayoutAxis.fixed(3.0), height = LayoutAxis.grow(),
-        background = danger};
-      items.unshift(new Keyed("accent", new Row([], accentStyle)));
-      var alertStyle = toolbarRowStyle(CONTEXT_BAR_HEIGHT, Color.rgba(danger.red, danger.green, danger.blue, 0.10));
-      alertStyle.padding = new Insets(0.0, 0.0, 10.0, 0.0);
-      return new Row(items, alertStyle);
-    }
-    var items:Array<Keyed> = [
-      new Keyed("modes", modeSwitcher(compact)),
-      new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-      new Keyed("transport", transportGroup(context, compact)),
-      new Keyed("space-end", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0)))
-    ];
-    return new Row(items,
-      toolbarRowStyle(CONTEXT_BAR_HEIGHT, simulation.isActive() ? appearance.toolbarSimulating : appearance.toolbar));
-  }
-
-  /**
-   * Segmented mode buttons; the active mode reads as selected through its command's checked state. A building cannot be
-   * simulated, so it has only Design, which also leads back from Simulate.
-   */
-  function modeSwitcher(compact:Bool):View {
-    var style = new LayoutStyle {
-      direction = LayoutDirection.LeftToRight,
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 2.0
-    };
-    var buttons:Array<Keyed> = [];
-    final building = session.architecture != null;
-    for (candidate in EditorMode.all()) if (!building || candidate == EditorMode.Design)
-      buttons.push(new Keyed(candidate.id,
-      toolbarTool("editor.mode." + candidate.id,
-      candidate.label,
-      candidate.icon,
-      compact)));
-    return new Row(buttons, style);
-  }
-
-  /**
-   * Play/Pause, Step, Reset, and return-to-design controls for the shared simulation. A building has none, but still
-   * shows a simulation that is being built or stopped.
-   */
-  function transportGroup(context:haxeon.ui.core.BuildContext, compact:Bool):View {
-    var style = new LayoutStyle {
-      direction = LayoutDirection.LeftToRight,
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 4.0
-    };
-    if (simulationStop != null) return new Row([
-      new Keyed("spinner",
-        new haxeon.ui.widgets.controls.Spinner("Stopping simulation")),
-      new Keyed("status",
-        new Text("Stopping simulation…", null, appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0))))
-    ],
-      style);
-    var pending = simulationBuild;
-    if (pending != null) {
-      var cancel = new Button("Cancel", null, cancelSimulationBuild, null, ButtonVariant.Secondary);
-      return new Row([
-        new Keyed("spinner",
-          new haxeon.ui.widgets.controls.Spinner("Preparing simulation")),
-        new Keyed("status",
-          new Text(pending.control.currentPhase(),
-          null,
-          appearance.theme.tokens.textSecondary,
-          TextStyleOverride.text(Length.px(12.0)))),
-        new Keyed("cancel", cancel)
-      ],
-        style);
-    }
-    if (session.architecture != null) return new Row([], style);
-    var running = simulation.isRunning() || geometryPlaying();
-    // Labels appear when the bar has room; every button always explains itself on hover.
-    var items:Array<Keyed> = [new Keyed("play-pause",
-      playPauseButton(context, running, compact))];
-    items.push(new Keyed("preview",
-      transportButton("sim.preview",
-      "Preview",
-      IconName.Play,
-      previewExplanation(),
-      false,
-      compact)));
-    items.push(new Keyed("step",
-      transportButton("sim.step",
-      "Step",
-      IconName.StepForward,
-      "Step" + shortcutHint("sim.step") + ": advance the simulation by one step",
-      false,
-      compact)));
-    items.push(new Keyed("reset",
-      transportButton("sim.reset",
-      "Reset",
-      IconName.Reset,
-      "Reset" + shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate",
-      false,
-      compact)));
-    items.push(new Keyed("stop",
-      transportButton("sim.stop",
-      "Stop",
-      IconName.Stop,
-      "Stop" + shortcutHint("sim.stop") + ": discard the simulation and return to editing",
-      false,
-      compact)));
-    if (!compact) items.push(new Keyed("state", simulationStateChip(context)));
-    return new Row(items, style);
-  }
-
-  /** Runs `sim.toggle`, the command its shortcut runs, but is named and filled for what pressing it does now. */
-  function playPauseButton(context:haxeon.ui.core.BuildContext, running:Bool, compact:Bool):View {
-    var label = running ? "Pause" : "Play";
-    var action = new Button(compact ? "" : label, null, () -> _ = commands.execute("sim.toggle"),
-      (context.commandFlags(commands, "sim.toggle") & 1) != 0,
-      running ? ButtonVariant.Secondary : ButtonVariant.Primary, null,
-      [running ? EditorStyles.ToolbarButton : EditorStyles.ToolbarPrimary], running ? IconName.Pause : IconName.Play,
-      accessibilityLabel: compact ? "Simulation: " + label : null);
-    var effect = kinematicPreview != null
-      ? (running ? ": freeze the geometry preview" : ": resume the geometry preview")
-      : running ? ": freeze time, keeping the simulation" : ": run the simulation";
-    return new Tooltip(action, new Text(label + shortcutHint("sim.toggle") + effect), 0.0, 36.0);
-  }
-
-  /** What Preview does at the current level, or why the open project cannot use it. */
-  function previewExplanation():String {
-    var level = previewFidelity, label = nativekit.sim.SimulationCheck.label(level);
-    var blocked = simulation.previewBlock(level, session);
-    if (blocked != null) return label + " preview is unavailable: " + blocked;
-    return "Preview at " + label + " fidelity" + (level == nativekit.sim.SimulationFidelity.Kinematic
-      ? ", geometry only" : "") + "; the level is chosen in Sensors";
-  }
+  function fileBar(context:BuildContext, compact:Bool):View return EditorChrome.fileBar(this, context, compact);
 
   /** Stands in for the machine controls during a geometry preview: they edit the design, not the pose on show. */
   function machinePreviewLock(context:haxeon.ui.core.BuildContext):View {
@@ -2872,215 +2420,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ], style);
   }
 
-  /** " (F5)" for the first key that runs a command now, following the user's bindings; empty when it has none. */
-  function shortcutHint(commandId:String):String {
-    var shortcuts = commands.shortcutsFor(commandId);
-    return shortcuts.length == 0 ? "" : " (" + shortcuts[0].label() + ")";
-  }
+  function shortcutHint(commandId:String):String return EditorChrome.shortcutHint(this, commandId);
 
-  /** A toolbar button that names itself and its shortcut on hover while it has no room for its label. */
-  function toolbarTool(commandId:String, label:String, icon:IconName, compact:Bool, primary:Bool = false):View {
-    var action = toolbarAction(commandId, label, icon, compact, primary);
-    return compact ? new Tooltip(action, new Text(label + shortcutHint(commandId)), 0.0, 36.0) : action;
-  }
+  function simulationStateLabel():String return EditorChrome.simulationStateLabel(this);
 
-  /** Undo or Redo, which explains itself while an open feature draft turns it off. */
-  function historyTool(commandId:String, label:String, icon:IconName, compact:Bool):View {
-    final blocked = app.editor.EditorDocumentCommands.historyBlock(this);
-    if (blocked == null) return toolbarTool(commandId, label, icon, compact);
-    return new Tooltip(toolbarAction(commandId, label, icon, compact), new Text(label + ": " + blocked), 0.0, 36.0);
-  }
+  function statusBar(context:BuildContext):View return EditorChrome.statusBar(this, context);
 
-  /** A transport button that shows its label when there is room and always has a hover explanation. */
-  function transportButton(commandId:String,
-      label:String,
-      icon:IconName,
-      explanation:String,
-      primary:Bool,
-      compact:Bool):View {
-    var action = toolbarAction(commandId, label, icon, compact, primary);
-    return new Tooltip(action, new Text(explanation), 0.0, 36.0);
-  }
+  function statusSelectionLabel():String return EditorChrome.statusSelectionLabel(this);
 
-  /** Current simulation state as a chip that cannot be mistaken for a button label. */
-  function simulationStateChip(context:haxeon.ui.core.BuildContext):View {
-    var tokens = appearance.theme.tokens;
-    var active = simulation.isActive();
-    var mission = processkit.session.MissionSessionProvider.player(simulation);
-    var missionFailed = mission != null && mission.failure != null;
-    var text = simulationStateLabel();
-    var dotColor = missionFailed
-      ? tokens.danger : simulation.isRunning() ? tokens.success : active ? tokens.warning : tokens.textSecondary;
-    var chip = new LayoutStyle {
-      direction = LayoutDirection.LeftToRight,
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 6.0,
-      padding = new Insets(10.0, 4.0, 10.0, 4.0),
-      background = tokens.surface,
-      radius = CornerRadii.all(11.0)
-    };
-    // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
-    var dot = new StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
-    return new Row([
-      new Keyed("dot", dot),
-      new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0))))
-    ],
-      chip);
-  }
-
-  function simulationStateLabel():String {
-    if (kinematicPreview != null) return "Kinematic · geometry only";
-    var mission = processkit.session.MissionSessionProvider.player(simulation);
-    var text = mission != null && (mission.failure != null || simulation.isRunning())
-      ? mission.statusLabel() : simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
-    if (simulation.isActive()) text += " · " + simulation.fidelityLabel();
-    return simulation.isActive() && simulation.pending(sensors, scene) ? text + " · rebuild pending" : text;
-  }
-
-  function statusBar(context:haxeon.ui.core.BuildContext):View {
-    var style = new LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(STATUS_HEIGHT),
-      direction = LayoutDirection.LeftToRight,
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 12.0,
-      padding = new Insets(10.0, 3.0, 10.0, 3.0),
-      background = appearance.toolbar
-    };
-
-    var left = statusSelectionLabel();
-    var right = statusRuntimeLabel();
-    var wide = viewportWidth >= 900.0;
-    var failed = lastFailure != null && left == lastFailure;
-    var copying = !failed && std.time.Clock.unixTime() - statusCopiedAt < STATUS_COPIED_SECONDS;
-    if (copying) invalidateView();
-    var message = copying ? "Copied to clipboard" : left;
-    var selectionText = new haxeon.ui.widgets.text.MiddleEllipsisText(message, false,
-      TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
-      TextStyleOverride.foreground(simulation.error == null && !failed
-      ? appearance.theme.tokens.textSecondary : appearance.theme.tokens.danger)));
-    var copyable = statusSelectionCopyText() != null;
-    var selectionView:View = selectionText;
-    if (copyable || failed) {
-      // Clicking the selection text copies what it names: the object's reference, and the picked face when there is one.
-      // Clicking a failure opens the Console at it.
-      var buttonStyle = new LayoutStyle {
-        width = LayoutAxis.grow(),
-        height = LayoutAxis.fixed(STATUS_HEIGHT - 6.0),
-        padding = new Insets(6.0, 0.0, 6.0, 0.0)
-      };
-      var copy = new Button("", buttonStyle, () -> {
-        if (failed) {
-          showFailureInConsole();
-          return;
-        }
-        var text = statusSelectionCopyText();
-        if (text == null) return;
-        ui.clipboard.writeText(text);
-        statusCopiedAt = std.time.Clock.unixTime();
-        invalidateView();
-      }, null, ButtonVariant.Navigation, null, null, null, null, null, null, selectionText, null, null,
-        (failed ? "Show in Console: " : "Copy reference to the selection: ") + left);
-      selectionView = copy;
-    }
-    var selectionTip = new Tooltip(selectionView, new Text(message),
-      placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true,
-      onlyWhenTruncated: true);
-    var items:Array<Keyed> = [new Keyed("selection", selectionTip)];
-    var mates = session.assemblyMateStatus();
-    if (mates != null) {
-      var trouble = mates.startsWith("Mates conflict") || session.assemblyMateProblem != null;
-      items.push(new Keyed("mates",
-        new Text(shortenLabel(mates, wide ? 72 : 32),
-        null,
-        trouble ? appearance.theme.tokens.danger : appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))));
-    }
-    if (wide) items.push(new Keyed("grid",
-      new Text(statusGridLabel(),
-      null,
-      appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
-    items.push(new Keyed("runtime",
-      new Text(right, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
-    return new Row(items, style);
-  }
-
-  /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */
-  function statusSelectionCopyText():Null<String> {
-    if (projectLoadingStatus() != null || projectLoadingFailure() != null || lastFailure != null
-      || simulation.error != null) return null;
-    if (scene.object(scene.selectedId) == null) return null;
-    var key = treeModel.selectionKey();
-    if (key == null) return null;
-    var reference = app.editor.SceneTreeReference.capture(treeModel, key, session.projectReference ?? session.path,
-      session.projectVariant);
-    return app.editor.SelectionReference.copyText(reference.text(), scene.pickedFace);
-  }
-
-  function statusSelectionLabel():String {
-    var loading = projectLoadingStatus();
-    if (loading != null) return loading.title + " · " + loading.phase;
-    if (projectLoadingFailure() != null) return "Project could not be opened";
-    if (lastFailure != null) return lastFailure;
-    var selected = scene.object(scene.selectedId);
-    var left = simulation.error
-      != null ? "Simulation error: " + simulation.error : selected == null
-      ? (activeDomain()?.statusSummary(session) ?? "Ready")
-      : app.editor.SelectionReference.statusText(selected.label + " selected", scene.pickedFace);
-    var mission = processkit.session.MissionSessionProvider.player(simulation);
-    if (mission != null
-      && simulation.isActive() && (simulation.isRunning() || mission.failure != null)) left = mission.statusLabel(true);
-    var staleCount = session.staleEdits().length;
-    if (staleCount > 0) left = staleCount + " stale project edit" + (staleCount == 1 ? "" : "s");
-    return left;
-  }
-
-  /** The grid and snapping that drawing uses: the 2D plan's for a building, otherwise the 3D view's. */
-  function statusGridLabel():String {
-    final building = session.architecture;
-    if (building != null) return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
-      + (building.camera.snap ? "On" : "Off");
-    return "Grid " + gridSpacingLabel() + " m · Snap " + (gridSnapEnabled ? "On" : "Off");
-  }
-
-  /** The simulation and robot state, or only the document's kind for a building, which has neither. */
-  function statusRuntimeLabel():String {
-    var preview = kinematicPreview;
-    if (preview != null) return "Kinematic · " + preview.cursor.status();
-    final layers = session.variant;
-    // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
-    final stack = layers == null ? "" : shortenLabel(layers.summary(), viewportWidth >= 900.0 ? 72 : 28);
-    if (session.architecture != null) return stack == "" ? "Building" : "Building · " + stack;
-    if (stack != "") return "Variant · " + stack;
-    var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
-    if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
-    var worldLabel = switch (world.status()) {
-      case RobotStatus.Disconnected:
-        "World Offline";
-      case RobotStatus.Connecting:
-        "World Connecting";
-      case RobotStatus.Ready:
-        "World Ready";
-      case RobotStatus.Fault:
-        "World Fault";
-    };
-    return mode + " · " + simulation.fidelityLabel()
-      + (viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") + " · " + worldLabel;
-  }
-
-  function toolbarAction(commandId:String, label:String, icon:IconName, compact:Bool,
-      primary:Bool = false):CommandButton {
-    // The toolbars' actions are flat, so a primary action (Play, or Save with unsaved changes) is filled among them.
-    var action = new CommandButton(commandId, commands, variant: primary
-      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon,
-      classes: [primary ? EditorStyles.ToolbarPrimary : EditorStyles.ToolbarButton]);
-    return action;
-  }
-
-  static function shortenLabel(value:String, maximum:Int):String return value.length <= maximum
-    ? value : value.substr(0,
-    maximum - 3) + "...";
+  function statusRuntimeLabel():String return EditorChrome.statusRuntimeLabel(this);
 
   static function createWorkspaceModel():DockWorkspaceModel {
     var result = new DockWorkspaceModel();
@@ -3256,59 +2604,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     settingsPanel = null;
     shortcutsPanel = null;
     invalidateView();
-  }
-
-  function settingsDialog(panel:SettingsPanelController):View {
-    var body = new LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, viewportHeight - 200.0))),
-      direction = LayoutDirection.TopToBottom
-    };
-    var close = new Button("Close", null, closeSettings);
-    var closeRow = new LayoutStyle {width = LayoutAxis.grow(), childDistribution = LayoutDistribution.Center};
-    var content = new Column([
-      new Keyed("panel",
-        new Column([new Keyed("tabs",
-        new Tabs([
-          new TabItem("general", "General", new SettingsPanel(panel)),
-          new TabItem("shortcuts", "Shortcuts",
-            shortcutsPanel == null ? new Text("") : new ShortcutsPanel(shortcutsPanel))
-        ],
-        settingsTab,
-        showSettingsTab,
-        fillStyle(),
-        null,
-        null,
-        null,
-        null,
-        TabsSelectionMode.Controlled))],
-        body)),
-      new Keyed("actions", new Row([new Keyed("close", close)], closeRow))
-    ],
-      actionColumnStyle());
-    return new Dialog("Editor Settings",
-      content,
-      closeSettings,
-      Math.max(360.0, Math.min(960.0, viewportWidth - 80.0)));
-  }
-
-  function renameDialog():View {
-    var fieldStyle = new LayoutStyle();
-    fieldStyle.width = LayoutAxis.stretch();
-    var field = new TextField(renameValue, value -> renameValue = value, style: fieldStyle,
-      label: "Object name", onSubmit: _ -> finishRename());
-    var confirm = new Button("Rename", null, finishRename, null, ButtonVariant.Primary);
-    var content = new Column([
-      new Keyed("name", field),
-      new Keyed("actions",
-        new Row([
-          new Keyed("save", confirm),
-          new Keyed("cancel", new Button("Cancel", null, () -> renameId = null))
-        ],
-        actionRowStyle()))
-    ],
-      actionColumnStyle());
-    return new Dialog("Rename object", content, () -> renameId = null, 360.0);
   }
 
   static function textLines(lines:Array<String>):View return new Column([for (index in 0...lines.length)
@@ -4121,92 +3416,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
     }
 
-  }
-
-  /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */
-  function makeTabSwitchDialog():View {
-    var keep = () -> resolvePendingTab(false);
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-    return new Dialog("Stop simulation and switch?", new Column([
-      new Keyed("message", new Text("Switching tabs stops the simulation of " + session.label()
-        + " and discards its progress. The document itself does not change.", null, null,
-        TextStyleOverride.paragraph(TextWrap.WordCharacter))),
-      new Keyed("buttons", new Row([
-        new Keyed("switch", new Button("Stop and switch", null, () -> resolvePendingTab(true), null,
-          ButtonVariant.Primary)),
-        new Keyed("keep", new Button("Keep running", null, keep))
-      ]))
-    ], style), keep, 520.0, dismissOnOutside: false);
-  }
-
-  function makeDocumentDialog():Null<View> {
-    var _ = printerRevision;
-    var asked = printerLink.confirmation;
-    if (asked != null && !documents.needsConfirmation() && !documents.needsTrustConfirmation()
-      && documents.error == null) {
-      var close = () -> {
-        printerLink.dismissConfirmation();
-        reportedPrinterConfirmation = null;
-        printerRevision++;
-        invalidateView();
-      };
-      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-      return new Dialog(asked.title, new Column([new Keyed("message", new Text(asked.detail)),
-        new Keyed("buttons", new Row([new Keyed("dismiss", new Button("Go back", null, close)),
-        new Keyed("confirm", new Button(asked.confirmLabel, null, () -> {
-          printerLink.confirm();
-          reportedPrinterConfirmation = printerLink.confirmation;
-          printerRevision++;
-          invalidateView();
-        }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
-    }
-    if (!documents.needsConfirmation() && !documents.needsTrustConfirmation() && documents.error == null)
-      return pendingTab == null ? null : makeTabSwitchDialog();
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-    var buttons:Array<Keyed> = [];
-    var title = "Unsaved changes";
-    var message = "Save changes to " + session.label() + " before continuing?";
-    var dismiss = () -> documents.resolve("cancel");
-    if (documents.needsTrustConfirmation()) {
-      title = "Run project code?";
-      message = "Opening this file runs registered code: " + documents.trustReference;
-      dismiss = () -> documents.resolveTrust(false);
-      var run = new Button("Run code and open", null, () -> documents.resolveTrust(true), null,
-        ButtonVariant.Primary);
-      buttons.push(new Keyed("run", run));
-      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
-    } else if (documents.error != null) {
-      title = "Scene document error";
-      message = documents.error;
-      dismiss = documents.dismissError;
-      buttons.push(new Keyed("close", new Button("Close", null, documents.dismissError)));
-    } else {
-      final unfinished = documents.unfinishedEdit(), codeProblem = documents.codeProblem;
-      if (unfinished != null) {
-        title = "Unfinished edit";
-        message = 'The edit to "$unfinished" is not applied. Apply it before saving ' + session.label() + "?";
-      } else if (codeProblem != null) {
-        title = "Code has an error";
-        message = 'The text in Code cannot be saved: $codeProblem\n\nThe last valid version of ' + session.label()
-          + " can be saved without that text.";
-      }
-      var save = codeProblem != null
-        ? new Button("Save last valid version", null, () -> documents.resolve("save-valid"), null,
-        ButtonVariant.Primary)
-        : new Button(unfinished == null ? "Save" : "Apply and save", null, () -> documents.resolve("save"), null,
-        ButtonVariant.Primary);
-      buttons.push(new Keyed("save", save));
-      if (unfinished != null) buttons.push(new Keyed("discard-edit",
-        new Button("Discard edit and save", null, () -> documents.resolve("discard-edit"))));
-      if (!documents.confirmingSave()) buttons.push(new Keyed("discard",
-        new Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
-        () -> documents.resolve("discard"))));
-      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
-    }
-    var content = new Column([new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],
-      style);
-    var dialog = new Dialog(title, content, dismiss, 520.0, dismissOnOutside: false);
-    return dialog;
   }
 
   function updateCommandContext():Void {

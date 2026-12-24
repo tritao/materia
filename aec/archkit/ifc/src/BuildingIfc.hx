@@ -2,6 +2,7 @@ import bimkit.IfcExporter;
 import bimkit.IfcSolidMesh;
 import bimkit.IfcWallPart;
 import bimkit.IfcWallPart.IfcPartGeometry;
+import bimkit.core.Building;
 import bimkit.geometry.LiveModel;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -15,7 +16,16 @@ import framingkit.geometry.WallInterference;
 
 /** IFC projection of the native architectural wall model and its catalog parts. */
 class BuildingIfc {
-  public static function encode(live:LiveModel, ?resolved:ResolvedFraming):String {
+  /** Whether the building has steel framing or structural connections, which take most of the time of an export. */
+  public static function hasFraming(building:Building):Bool return ResolvedFraming.connected(building);
+
+  /**
+   * The building as IFC4 text. `timestamp` is the export time as `YYYY-MM-DDTHH:MM:SS`; without it the text has the
+   * start of 1970, so equal buildings give equal text. Without `withFraming` a framed element keeps its plain body, and the
+   * members, boards, fixings and suspended ceilings of the steel structure are left out.
+   */
+  public static function encode(live:LiveModel, ?resolved:ResolvedFraming, ?timestamp:String,
+      withFraming:Bool = true):String {
     final ceilings:Map<String, bimkit.IfcCeiling> = [];
     final parts:Map<String, Array<IfcWallPart>> = [];
     final building = live.building;
@@ -30,8 +40,7 @@ class BuildingIfc {
       stockByKey.clear();
     }
     defer release();
-    final framing = resolved ?? new ResolvedFraming(building);
-    framing.requireSnapshot(building);
+    resolved?.requireSnapshot(building);
     for (item in framingkit.RoomCourse.resolve(building)) {
       final panel = item.part, course = item.course, tag = item.id();
       final key = live.element(panel.id).id.value;
@@ -69,6 +78,8 @@ class BuildingIfc {
       else course(p.role, p.role == "movement-seal" ? "Flexible joint" : "Metal", 0, p.height);
       parts.set(live.element(p.id).id.value, children);
     }
+    if (!withFraming) return IfcExporter.encode(live.model.cad, timestamp, parts);
+    final framing = resolved ?? new ResolvedFraming(building);
     function steelParts(host:String, baseline:Float, schedule:Array<framingkit.FramingMachining.MemberSchedule>,
         floor:Bool, guid:String->String, checkJoint:Bool = false):Array<IfcWallPart> {
       final children:Array<IfcWallPart> = [];
@@ -479,6 +490,6 @@ class BuildingIfc {
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), pin.id), length:, volume: stock.volume(),
         geometryKey: "dowel/" + pin.axis));
     }
-    return IfcExporter.encode(live.model.cad, wallParts: parts, ceilings:);
+    return IfcExporter.encode(live.model.cad, timestamp, parts, ceilings);
   }
 }

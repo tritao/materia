@@ -14,9 +14,9 @@ this straight carcass example.
 From the Materia root:
 
 ```sh
-haxeon/scripts/haxeon run --project cabinetrykit/examples --quiet -- > kitchen-cut-list.csv
-haxeon/scripts/haxeon run --project app -- --project="$PWD/cabinetrykit/examples/kitchen.hxon"
-haxeon/scripts/haxeon test --project cabinetrykit
+haxeon/scripts/haxeon run --project aec/cabinetrykit/examples --quiet -- > kitchen-cut-list.csv
+haxeon/scripts/haxeon run --project app -- --project="$PWD/aec/cabinetrykit/examples/kitchen.hxon"
+haxeon/scripts/haxeon test --project aec/cabinetrykit
 ```
 
 For the editor transaction smoke check:
@@ -25,5 +25,5 @@ For the editor transaction smoke check:
 out=$(mktemp -d)
 ARCHKIT_CABINET_TEST_OUTPUT="$out/moved.hxon" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
   haxeon/scripts/haxeon run --project app/tests/archkit -- \
-  --snapshot --project="$PWD/cabinetrykit/examples/kitchen.hxon"
+  --snapshot --project="$PWD/aec/cabinetrykit/examples/kitchen.hxon"
 ```

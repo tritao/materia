@@ -19,6 +19,12 @@ class SheetSettings implements Observable {
   public var snap = true;
   public var exported = "";
 
+  /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
+  public var steelFraming = false;
+
+  /** Whether an IFC export is running. Only the UI thread writes it, so a build can read it without a lock. */
+  public var exporting = false;
+
   /** Counts refused sheet changes, so a list of sheets can go back to the active one. */
   public private(set) var refusals = 0;
 
