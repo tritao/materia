@@ -29,6 +29,13 @@ private:
         std::vector<uint32_t> groups;
         uint32_t work=0;
     };
+    /** Material the rays see only here and there: its group and points in it that a chord may start from. */
+    struct Fragment { uint32_t group; std::vector<std::array<double,3>> starts; };
+    /** A straight way between two groups that a proof may show is all material. */
+    struct Chord { double length; uint32_t first,second; std::array<double,3> from,to; };
+    template<class Visit> void visit_rays(const Bounds &box,WitnessBudget &budget,Visit visit) const;
+    template<class Root> std::vector<Fragment> fragments(WitnessBudget &budget,Root &root) const;
+    template<class Root> void chords_from(const Fragment &fragment,WitnessBudget &budget,Root &root,std::vector<Chord> &chords) const;
     const Stock &stock_;
     mutable Grouping grouped_;
     std::array<std::vector<uint32_t>,3> offsets_;

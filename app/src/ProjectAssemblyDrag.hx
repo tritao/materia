@@ -3,6 +3,7 @@ package app;
 import cadkit.modeling.AssemblyDrag;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** The document session's `SceneAssemblyDrag`: an `AssemblyDrag` previewed in the scene, committed as one edit. */
 class ProjectAssemblyDrag implements SceneAssemblyDrag {
@@ -46,7 +47,7 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
     return [pose.x * metresPerUnit, pose.y * metresPerUnit, pose.z * metresPerUnit];
   }
 
-  public function target():Array<Float> return currentTarget.copy();
+  public function target():ReadonlyArray<Float> return currentTarget;
 
   public function following():Bool return onTarget;
 

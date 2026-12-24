@@ -1,5 +1,7 @@
 package app;
 
+import std.collections.ReadonlyArray;
+
 /** Keeps the latest pointer target until a host frame; release always applies the final target. */
 class FrameAssemblyDrag implements SceneAssemblyDrag {
   final drag:SceneAssemblyDrag;
@@ -24,7 +26,7 @@ class FrameAssemblyDrag implements SceneAssemblyDrag {
 
   public function setFreeDetents(free:Bool):Void freeDetents = free;
   public function grabbedPoint():Array<Float> return drag.grabbedPoint();
-  public function target():Array<Float> return pending == null ? drag.target() : pending.copy();
+  public function target():ReadonlyArray<Float> return pending ?? drag.target();
   public function following():Bool return drag.following();
   public function message():String return drag.message();
 

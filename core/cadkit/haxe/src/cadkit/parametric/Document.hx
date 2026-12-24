@@ -785,12 +785,6 @@ import std.json.JsonValue;
     close();
   }
 
-  private static function copyStringMap<V>(source:Map<String, V>):Map<String, V> {
-    var result = new Map<String, V>();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
-  }
-
   public function recordParameterChange(parameter:Parameter, oldValue:Float):Void {
     if (activeTransaction != null) {
       activeTransaction.record(parameter, oldValue);

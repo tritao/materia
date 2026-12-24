@@ -23,6 +23,7 @@ import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.widgets.Keyed;
 import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionProvider;
+import std.collections.ReadonlyArray;
 
 /** The document a workbench contributes to, and the services the editor offers it there. */
 class WorkbenchContext {
@@ -165,7 +166,7 @@ interface Workbench {
    * What the workbench adds to a simulation started while it is active. The editor asks at each start, so a provider with
    * state of its own is the same one each time.
    */
-  public function sessionProviders():Array<SessionProvider> return [];
+  public function sessionProviders():ReadonlyArray<SessionProvider> return [];
 
   /** The scene object kinds the workbench defines. Documents may hold them while it is inactive. */
   public function objectKindProviders():Array<ObjectKindProvider> return [];

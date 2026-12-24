@@ -106,11 +106,12 @@ class SheetView implements View {
 
   function prompt(tokens:ThemeTokens):View {
     final level = editor.plan.levels[editor.floorIndex];
-    final actions = new LayoutStyle();
-    actions.width = LayoutAxis.grow();
-    actions.childGap = 8;
-    actions.rowGap = 6;
-    actions.wrapMode = LayoutWrapMode.Wrap;
+    final actions = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8,
+      rowGap = 6,
+      wrapMode = LayoutWrapMode.Wrap
+    };
     return ViewportOverlayCard.card([
       new Keyed("title", new Text("This sheet is empty", null, tokens.textPrimary)),
       new Keyed("help", new Text("Start with the plan of " + level.label

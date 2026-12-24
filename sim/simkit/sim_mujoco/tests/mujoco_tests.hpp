@@ -266,6 +266,7 @@ void velocity_drive_carries_a_compliant_transmission_load();
 void belt_stiffness_follows_physical_span_lengths();
 void a_belt_carriage_rings_at_its_belt_frequency();
 void a_belt_rings_the_same_in_implicit_steps_of_its_load();
+void a_light_shaft_moves_its_rigid_load_in_implicit_steps();
 void a_brake_holds_a_load_through_a_spring();
 void physical_screw_lead_transmits_workpiece_reaction();
 void a_helical_screw_turned_through_its_socket_clamps_its_seat();

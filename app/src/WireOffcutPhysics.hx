@@ -1,5 +1,6 @@
 package app;
 
+import std.collections.ReadonlyArray;
 import app.WireCuttingStock.WireStock;
 import app.WireCuttingStock.WireStockPose;
 import app.WireCuttingStock.WireStockSplit;
@@ -135,9 +136,8 @@ class WireOffcutPhysics {
   static inline final COARSE_UNSPLIT_PRISM_LIMIT = 256;
   /**
    * MuJoCo rejects dynamic bodies whose smallest principal inertia eigenvalue
-   * falls below `mjEPS` (1e-14). A transient kerf-closing sliver below this
-   * threshold cannot become an independent dynamic body, so keep the unsplit
-   * aggregate intact until subsequent cuts resolve it.
+   * falls below `mjEPS` (1e-14). A sliver below this threshold cannot become
+   * an independent dynamic body; `carryLight` keeps it with a piece that can.
    */
   static inline final MIN_DYNAMIC_PRINCIPAL_INERTIA = 1e-13;
 
@@ -179,6 +179,30 @@ class WireOffcutPhysics {
     var mass = piece.stock.massProperties(piece.density);
     return Math.isFinite(mass.mass) && mass.mass > 1e-12
       && minPrincipalInertia(mass.inertia) >= MIN_DYNAMIC_PRINCIPAL_INERTIA;
+  }
+
+  /**
+   * Partition of detached pieces into those MuJoCo can simulate. Closing
+   * kerfs leave slivers too light for a body of their own. No later cut need
+   * ever reach one, so it must not hold back the release of the real pieces:
+   * it rides with the heaviest, whose mass and inertia it changes least.
+   */
+  static function carryLight(parts:ReadonlyArray<WireStock>):Array<Array<Int>> {
+    var heavy:Array<Int> = [], light:Array<Int> = [], carrier = -1, most = 0.0;
+    for (i in 0...parts.length) {
+      if (!representableInPhysics(parts[i])) {
+        light.push(i);
+        continue;
+      }
+      var volume = parts[i].stock.volume();
+      if (carrier < 0 || volume > most) {
+        carrier = i;
+        most = volume;
+      }
+      heavy.push(i);
+    }
+    if (heavy.length < 2) return [[for (i in 0...parts.length) i]];
+    return [for (i in heavy) i == carrier ? [i].concat(light) : [i]];
   }
 
   function extractPrisms(piece:WireStock, ?expansion:Float):Array<StockMaterialPrism> {
@@ -1412,7 +1436,7 @@ class WireOffcutPhysics {
    * Root identity follows the component containing most target material.
    * Without a target, the largest component gives a deterministic identity.
    */
-  function primary(parts:Array<WireStock>):Int {
+  function primary(parts:ReadonlyArray<WireStock>):Int {
     var best = 0, bestScore = Math.NEGATIVE_INFINITY;
     for (i in 0...parts.length) {
       var material = parts[i].stock, score = material.volume();
@@ -1426,7 +1450,7 @@ class WireOffcutPhysics {
     return best;
   }
 
-  function separatedHullsForSplit(parts:Array<WireStock>):{
+  function separatedHullsForSplit(parts:ReadonlyArray<WireStock>):{
     hulls:Array<Array<Array<Float>>>,
     groups:Array<Array<Int>>
   } {
@@ -1469,16 +1493,11 @@ class WireOffcutPhysics {
       var cachedDescriptions:Null<Array<SimObjectConfiguration>> = null;
       var cachedHulls:Null<Array<Array<Array<Float>>>> = null;
       var split = cutting.prepareSplit(source, parts -> {
+        var simulated = carryLight(parts);
+        if (simulated.length == 1) return simulated;
         var resolved = separatedHullsForSplit(parts);
         if (resolved.groups.length == parts.length) {
-          var unrepresentable = false;
-          for (part in parts) {
-            if (!representableInPhysics(part)) {
-              unrepresentable = true;
-              break;
-            }
-          }
-          if (unrepresentable) return [[for (i in 0...parts.length) i]];
+          if (simulated.length != parts.length) return simulated;
           var descriptions = [
             for (i in 0...parts.length)
               configurationFromHulls(parts[i], entry.configuration, resolved.hulls[i])

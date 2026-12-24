@@ -346,6 +346,7 @@ private:
     // Whether a coupling is a spring to simulate: any stiffness. Only a stiffness of zero is an ideal constraint; a damping
     // ratio of zero is an undamped spring.
     bool is_spring(const nksim::BackendJointCoupling &term) const { return !ideal && term.stiffness > 0.0; }
+    double carried_inverse(std::uint64_t held) const;
     void rebuild_hold_interval();
     void rebuild_coupling_responses();
     nksim_result add_self_collision_excludes();

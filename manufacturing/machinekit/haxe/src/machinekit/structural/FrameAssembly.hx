@@ -7,6 +7,7 @@ import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.component.Solids;
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 typedef SectionBounds = {
   var minX:Float;
@@ -95,8 +96,8 @@ class FrameAssembly {
 
   public function new() {}
 
-  /** The frame's nodes by name (a copy). */
-  public function pointList():Map<String, Vector> return [for (name => point in points) name => point];
+  /** The frame's nodes by name. */
+  public function pointList():ReadonlyMap<String, Vector> return points;
 
   /** The frame's members. */
   public function memberList():ReadonlyArray<FrameMember> return members;

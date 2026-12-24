@@ -1,5 +1,6 @@
 import app.FrameAssemblyDrag;
 import app.SceneAssemblyDrag;
+import std.collections.ReadonlyArray;
 
 private class DragProbe implements SceneAssemblyDrag {
   public var updates = 0;
@@ -13,7 +14,7 @@ private class DragProbe implements SceneAssemblyDrag {
     point = [x, y, z];
   }
   public function grabbedPoint():Array<Float> return point.copy();
-  public function target():Array<Float> return point.copy();
+  public function target():ReadonlyArray<Float> return point.copy();
   public function following():Bool return true;
   public function message():String return "Following";
   public function setFreeDetents(value:Bool):Void free = value;

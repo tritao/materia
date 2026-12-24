@@ -55,8 +55,8 @@ import nativekit.scene.Transaction;
     }
     var prepared = new PreparedSceneEdit(owner.scene.beginTransaction(),
       [],
-      owner.bridge.copyEntries(),
-      owner.bridge.copyNodeEntries(),
+      owner.bridge.entries().copy(),
+      owner.bridge.nodeIndex().copy(),
       owner.cadSessions.copy());
     var committedChanges:Null<ChangeSet> = null;
     for (id in staleFaceHoverIds) {

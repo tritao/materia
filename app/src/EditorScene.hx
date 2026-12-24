@@ -4,6 +4,7 @@ import cadkit.parametric.DocumentCodec;
 import materia.project.FileAccess;
 import std.Observable;
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
@@ -2176,7 +2177,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     publish(null, false, changes);
   }
 
-  public function items():Array<EditorSceneObject> return objects.copy();
+  /** The scene's objects in document order: a view, which later edits change. */
+  public function items():ReadonlyArray<EditorSceneObject> return objects;
 
   /** Marks generated occurrences as pose-driven and supplies their joint properties. */
   public function configureAssemblyOccurrences(occurrenceIds:Array<String>,
@@ -3907,7 +3909,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var original = runtimeOriginalGeometry.get(id);
       if (original != null) {
         var used = false;
-        for (other in bridge.copyEntries()) if (other.geometry == original) used = true;
+        for (other in bridge.entries()) if (other.geometry == original) used = true;
         if (!used) original.dispose();
       }
       ownedRuntimeGeometry.remove(id);
@@ -4290,23 +4292,11 @@ class SceneBridge implements std.Disposable {
 
   public static function nodeKey(node:NodeId):String return std.Int64.toStr(node.stableValue());
 
-  public function copyEntries():Map<String, EditorSceneRuntimeObject> {
-    var result:Map<String, EditorSceneRuntimeObject> = new Map();
-    for (id in objects.keys()) {
-      var value = objects.get(id);
-      if (value != null) result.set(id, value);
-    }
-    return result;
-  }
+  /** What each object shows, by object id. An edit works on a `copy()` of it, which `replaceEntries` puts in its place. */
+  public function entries():ReadonlyMap<String, EditorSceneRuntimeObject> return objects;
 
-  public function copyNodeEntries():Map<String, String> {
-    var result:Map<String, String> = new Map();
-    for (key in nodeEntries.keys()) {
-      var value = nodeEntries.get(key);
-      if (value != null) result.set(key, value);
-    }
-    return result;
-  }
+  /** The object each node belongs to, by `nodeKey`. */
+  public function nodeIndex():ReadonlyMap<String, String> return nodeEntries;
 
   public function replaceEntries(entries:Map<String, EditorSceneRuntimeObject>, nodes:Map<String, String>):Void {
     objects = entries;

@@ -227,8 +227,9 @@ class Stock implements std.Disposable {
   }
 
   /**
-    Raw component IDs grouped by proved short material paths through the
-    original source, outside all wire cuts and discarded interval columns.
+    Raw component IDs grouped by proved short material paths, along the axes
+    or straight from a small fragment, through the original source, outside
+    all wire cuts and discarded interval columns.
     Unproved links stay separate; a zero-volume group still has no certified
     physical mass. Read-only, snapshot-aware, bounded; unsupported after
     milling/additive edits. IDs expire whenever stock changes.

@@ -203,6 +203,7 @@ nksim_result MujocoBackend::configure_integration(std::uint32_t integrator) {
         : integrator == NKSIM_INTEGRATOR_DISCRETE ? mjINT_DISCRETE : mjINT_EULER;
     spec->option.integrator = selected;
     if (model) model->opt.integrator = selected;
+    rebuild_hold_interval();
     return NKSIM_OK;
 }
 
@@ -801,6 +802,39 @@ bool MujocoBackend::update_position_stiffness() {
     return true;
 }
 
+/**
+ * The inverse inertia of all that moves with a joint through rigid couplings and an ideal lead, in the joint's
+ * coordinate. A follower of several leaders does not fix how they share its motion, so it is left out: the hold
+ * then resolves a lighter load than it has.
+ */
+double MujocoBackend::carried_inverse(std::uint64_t held) const {
+    std::unordered_map<std::uint64_t, double> travel{{held, 1.0}};
+    std::vector<std::uint64_t> pending{held};
+    double inertia = 0.0;
+    const auto carry = [&](int native, double per_unit) {
+        const double inverse = native >= 0 ? model->dof_invweight0[model->jnt_dofadr[native]] : 0.0;
+        if (inverse > 0.0) inertia += per_unit * per_unit / inverse;
+    };
+    while (!pending.empty()) {
+        const auto id = pending.back();
+        pending.pop_back();
+        const auto &joint = joints.at(id);
+        const double moved = travel.at(id);
+        carry(model_joint_id(joint), moved);
+        if (joint.desc.type == NKSIM_JOINT_HELICAL && !(joint.desc.lead_stiffness > 0.0))
+            carry(model_advance_id(joint), moved * joint.desc.lead / kTwoPi);
+        for (const auto &term : couplings) {
+            if ((term.leader != id && term.follower != id) || is_spring(term) || term.ratio == 0.0) continue;
+            if (std::count_if(couplings.begin(), couplings.end(),
+                    [&](const auto &other) { return other.follower == term.follower; }) != 1) continue;
+            const auto next = term.leader == id ? term.follower : term.leader;
+            if (travel.emplace(next, term.leader == id ? moved * term.ratio : moved / term.ratio).second)
+                pending.push_back(next);
+        }
+    }
+    return inertia > 0.0 ? 1.0 / inertia : 0.0;
+}
+
 // Equality impulses are solved separately from the actuator update. A hold
 // tuned on the full reflected load must also resolve its shaft before that
 // impulse transmits the load. Using only the rigid-load inertia can leave
@@ -809,6 +843,9 @@ bool MujocoBackend::update_position_stiffness() {
 // same solve as the motion, so this extra limit does not apply.
 // Resolve half a pole per step: sqrt(K/I) for a conjugate pair, or
 // C/(2I) + sqrt((C/(2I))^2-K/I) for the fast overdamped pole.
+// The discrete integrator puts the hold's stiffness and damping into the metric the equality is solved in, so the
+// shaft and what it turns answer it as one body and the shaft's own relaxation limits nothing. The step then
+// follows the hold's vibration on all it carries.
 void MujocoBackend::rebuild_hold_interval() {
     hold_interval = std::numeric_limits<double>::infinity();
     if (!model || ideal) return;
@@ -820,6 +857,12 @@ void MujocoBackend::rebuild_hold_interval() {
         if (limit < 0) continue;
         const int native = model_joint_id(joint);
         if (native < 0) continue;
+        if (discrete()) {
+            const double inverse = carried_inverse(id);
+            if (joint.target_stiffness > 0 && inverse > 0)
+                hold_interval = std::min(hold_interval, kLoadRadiansPerStep / std::sqrt(joint.target_stiffness * inverse));
+            continue;
+        }
         const double inverse = model->dof_invweight0[model->jnt_dofadr[native]];
         if (inverse > 0) {
             const double frequency = std::sqrt(joint.target_stiffness * inverse);
@@ -1117,7 +1160,11 @@ void MujocoBackend::apply_joint_targets() {
             auto *servo_bias = model->actuator_biasprm + mjNBIAS * servo;
             // The discrete integrator holds the joint to its reference at the end of the step; the one at the start
             // would leave a moving joint a step's travel behind.
-            const auto reference = servo_reference(joint, discrete() ? model->opt.timestep : 0.0);
+            auto reference = servo_reference(joint, discrete() ? model->opt.timestep : 0.0);
+            // Its step travels at one velocity, so what keeps the joint on a streamed reference is the reference's
+            // mean velocity over the step. The one at the end would have the damper pull an accelerating joint off.
+            if (discrete() && joint.reference_duration > 0.0)
+                reference.velocity = (reference.position - servo_reference(joint).position) / model->opt.timestep;
             const int native_joint = model_joint_id(joint);
             const double inertia_effort = native_joint >= 0
                 ? servo_effort[model->jnt_dofadr[native_joint]] : 0.0;

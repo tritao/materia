@@ -13177,7 +13177,7 @@
       {
        "name": "recordedDatums",
        "kind": "method",
-       "signature": "():Map<String, AssemblyFrame>",
+       "signature": "():ReadonlyMap<String, AssemblyFrame>",
        "doc": "The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the\nframe's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry."
       },
       {
@@ -67392,8 +67392,8 @@
       {
        "name": "pointList",
        "kind": "method",
-       "signature": "():Map<String, Vector>",
-       "doc": "The frame's nodes by name (a copy)."
+       "signature": "():ReadonlyMap<String, Vector>",
+       "doc": "The frame's nodes by name."
       },
       {
        "name": "memberList",

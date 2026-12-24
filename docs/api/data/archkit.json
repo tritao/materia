@@ -2573,6 +2573,21 @@
      ]
     },
     {
+     "name": "DrawingSet",
+     "kind": "class",
+     "file": "aec/archkit/src/DrawingSet.hx",
+     "doc": "Lays out the standard sheets of a building: every floor plan, the four elevations and the sections.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Plan, String>",
+       "static": true,
+       "doc": "Adds the missing elevations, a section when there is none, and sheets for the views that no sheet shows yet.\nSheets with views are kept. Untouched blank sheets are replaced, so they do not print as empty pages."
+      }
+     ]
+    },
+    {
      "name": "DrivingDimension",
      "kind": "class",
      "file": "aec/archkit/src/DrivingDimension.hx",
@@ -6577,6 +6592,20 @@
        "kind": "method",
        "signature": "(plan:Plan, level:String, form:String, ridge:String, pitch:Int, thickness:Int, overhang:Int):Result<Plan, String>",
        "static": true
+      },
+      {
+       "name": "pitchFor",
+       "kind": "method",
+       "signature": "(form:String, pitch:Int):Int",
+       "static": true,
+       "doc": "The pitch that `form` accepts, as close to `pitch` as it allows: flat has none, and only mono may fall either way."
+      },
+      {
+       "name": "setForm",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, form:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Changes the form alone, with the pitch that the new form needs."
       },
       {
        "name": "toggleEnd",

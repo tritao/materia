@@ -11,6 +11,7 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
 import processkit.session.SessionProvider;
+import std.collections.ReadonlyArray;
 
 /** An architecture workbench as a general one. It contributes only to the session it belongs to. */
 class ArchitectureWorkbenchAdapter implements Workbench {
@@ -35,7 +36,7 @@ class ArchitectureWorkbenchAdapter implements Workbench {
 
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void
     commands.registerAll(workbench.commands(state));
-  public function sessionProviders():Array<SessionProvider> return workbench.sessionProviders();
+  public function sessionProviders():ReadonlyArray<SessionProvider> return workbench.sessionProviders();
   public function objectKindProviders():Array<ObjectKindProvider> return workbench.objectKindProviders();
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> {

@@ -539,9 +539,10 @@ SK_API sk_result SK_CALL sk_stock_components(sk_stock_handle stock,
 
 /** Conservative geometry-backed grouping of raw component IDs. For each raw
  * ID, returns the minimum raw ID in its group. Extra links require a short
- * axis-aligned path inside the original source and outside every wire cut
- * (including approximation/numerical margins) and every previously discarded
- * interval column on all axes. Unproved links stay separate. Read-only;
+ * axis-aligned path, or a straight chord from a small fragment, inside the
+ * original source and outside every wire cut (including
+ * approximation/numerical margins) and every previously discarded interval
+ * column on all axes. Unproved links stay separate. Read-only;
  * snapshots retain the evidence. Unsupported after additive/non-wire edits,
  * or on empty-created stock without a source snapshot. Needs three grids.
  * max_work bounds witness preparation, BVH comparisons/tests, neighbouring

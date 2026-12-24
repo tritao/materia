@@ -7,6 +7,7 @@ import processkit.foam.WireSweepKerf;
 import processkit.session.AssemblyRobot;
 import spatialkit.Vec3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;
@@ -48,8 +49,8 @@ private typedef WireStockInitial = {
  */
 class WireStockSplit implements std.Disposable {
   public final source:WireStock;
-  public var parts:Array<WireStock> {
-    get return ownedParts.copy();
+  public var parts:ReadonlyArray<WireStock> {
+    get return ownedParts;
   }
   final ownedParts:Array<WireStock>;
   final partHistories:Array<Int>;
@@ -614,7 +615,7 @@ class WireCuttingStock implements std.Disposable {
    * candidate indices; every raw interval stays in exactly one aggregate.
    */
   public function prepareSplit(source:WireStock,
-      ?classify:Array<WireStock>->Array<Array<Int>>):Null<WireStockSplit> {
+      ?classify:ReadonlyArray<WireStock>->Array<Array<Int>>):Null<WireStockSplit> {
     if (disposed || stocks.indexOf(source) < 0) throw "Wire split needs a current owned piece";
     var material = source.stock, components = material.components();
     var x0 = Math.POSITIVE_INFINITY, x1 = Math.NEGATIVE_INFINITY;

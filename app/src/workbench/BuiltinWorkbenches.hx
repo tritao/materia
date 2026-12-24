@@ -30,6 +30,7 @@ import processkit.session.RobotMotionSessionProvider;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 /** The workbenches the editor ships with, the same on the desktop and in the browser. */
 class BuiltinWorkbenches {
@@ -205,6 +206,6 @@ private class BuiltinWorkbench implements Workbench implements Observable {
   public function active():Bool return enabled;
   public function setActive(enabled:Bool):Void this.enabled = enabled;
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void register(commands, host);
-  public function sessionProviders():Array<SessionProvider> return providers.copy();
+  public function sessionProviders():ReadonlyArray<SessionProvider> return providers;
   public function objectKindProviders():Array<ObjectKindProvider> return kinds.map(ObjectKindRegistry.require);
 }

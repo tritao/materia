@@ -52,6 +52,7 @@ import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
 import std.Int64;
 import std.Observable;
+import std.collections.ReadonlyArray;
 import std.thread.Mutex;
 #if !wasm
 import std.thread.Semaphore;
@@ -1349,7 +1350,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     for (item in simulatedObjects) if (item.id == id) return item.object;
     return null;
   }
-  public function simulatedRobotIds():Array<String> return simulatedIds.copy();
+  public function simulatedRobotIds():ReadonlyArray<String> return simulatedIds;
   /** Captures physics poses once, then combines them with the matching sensor streams. */
   public function capturePresentationSnapshot():ApplicationPresentationSnapshot {
     if (retirementFrame != null) return retirementFrame;
@@ -1588,7 +1589,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       }
     }
     ownedRobots = [];
-    simulatedIds.truncate(0);
+    simulatedIds = [];
     simulatedLinks.truncate(0);
     simulatedObjects.truncate(0);
     assemblyParts.truncate(0);

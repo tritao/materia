@@ -7,6 +7,7 @@ import cadkit.modeling.Vector;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyMap;
 
 /** Geometry generator, named connector frames, and a BOM line for one machine part.
  * `geometry()` returns a new owned Part in the component's CAD frame; the caller closes it.
@@ -419,7 +420,7 @@ class MachineComponent {
    * The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the
    * frame's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry.
    */
-  public function recordedDatums():Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
+  public function recordedDatums():ReadonlyMap<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     if (!isRecorded()) return [];
     return recordedContent(Preview).datums;
   }

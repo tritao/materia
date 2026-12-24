@@ -427,7 +427,7 @@
        "name": "componentGroups",
        "kind": "method",
        "signature": "(maxWork:Int = 10000000):Array<Array<Int>>",
-       "doc": "Raw component IDs grouped by proved short material paths through the\noriginal source, outside all wire cuts and discarded interval columns.\nUnproved links stay separate; a zero-volume group still has no certified\nphysical mass. Read-only, snapshot-aware, bounded; unsupported after\nmilling/additive edits. IDs expire whenever stock changes."
+       "doc": "Raw component IDs grouped by proved short material paths, along the axes\nor straight from a small fragment, through the original source, outside\nall wire cuts and discarded interval columns.\nUnproved links stay separate; a zero-volume group still has no certified\nphysical mass. Read-only, snapshot-aware, bounded; unsupported after\nmilling/additive edits. IDs expire whenever stock changes."
       },
       {
        "name": "certifiesMaterialSegment",
