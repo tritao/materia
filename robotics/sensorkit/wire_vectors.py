@@ -162,9 +162,11 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
     ]
     for message_name, example in examples.items():
         var_name = {"PackedFrameMessage": "packed", "ImuSampleMessage": "imu", "LidarScanMessage": "lidar"}[message_name]
-        lines.append(f"    var {var_name} = new {message_name}();")
-        for field in fields_by_message[message_name]["fields"]:
+        lines.append(f"    var {var_name} = new {message_name} {{")
+        fields = fields_by_message[message_name]["fields"]
+        for index, field in enumerate(fields):
             name = field["name"]
+            comma = "," if index + 1 < len(fields) else ""
             if name == "data":
                 if "data_f64" in example:
                     raw = b"".join(struct.pack("<d", float(value)) for value in example["data_f64"])
@@ -172,9 +174,9 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
                 else:
                     literal = example["data_hex"]
                 value_expr = f'bytesFromHex("{literal}")'
-                if len(f"    {var_name}.{lower_camel(name)} = {value_expr};") > 120:
-                    lines.append(f"    {var_name}.{lower_camel(name)} =")
-                    lines.append(f"      {value_expr};")
+                if len(f"      {lower_camel(name)} = {value_expr}{comma}") > 120:
+                    lines.append(f"      {lower_camel(name)} =")
+                    lines.append(f"        {value_expr}{comma}")
                     continue
             elif field["type"] in {"u32", "u64", "i64"}:
                 value_expr = f'Int64.parseString("{example[name]}")'
@@ -184,7 +186,8 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
                 value_expr = f"{field['type']}.{lower_camel(item_name)}"
             else:
                 value_expr = str(example[name])
-            lines.append(f"    {var_name}.{lower_camel(name)} = {value_expr};")
+            lines.append(f"      {lower_camel(name)} = {value_expr}{comma}")
+        lines.append("    };")
         vector_key = message_name
         lines.append(f'    var {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
         lines.append(f'    verify(expected, "{vector_key}", MessagePackFrame.pack({var_name}Bytes));')

@@ -73,11 +73,11 @@ class WireSweepKerfTests {
     near(clippedArea, 0.5, "clipped s-bounds cover requested wire sub-span exactly once");
     // The towers swing the wire about a point in the foam: the kerf crosses its whole range within a few millimetres of
     // the pivot and hardly changes over the tick, so time must not be cut as finely as the wire.
-    for (after in [
+    for (swingAfter in [
       [-0.00143, 0, -0.00144, 0.00057, 1.55, 0.00056],
       [-0.00207, 0, -0.001027, 0.00093, 1.55, 0.000473]
     ]) {
-      var swing = new WireSweepKerf([0, 0, 0, 0, 1.55, 0], after, 0.01, [0, 1, 0], material, 48, 0.0004);
+      var swing = new WireSweepKerf([0, 0, 0, 0, 1.55, 0], swingAfter, 0.01, [0, 1, 0], material, 48, 0.0004);
       var cells = swing.pieces(0.0000125, 1200), swept = 0.0;
       for (piece in cells) swept += (piece.to - piece.from) * (piece.end - piece.start);
       near(swept, 1, "a swinging wire is covered exactly once");

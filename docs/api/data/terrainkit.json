@@ -179,6 +179,12 @@
        "doc": "Connect within a containing face, then follow existing downhill links.\nA roof discharge does not add a second copy of the ground catchment."
       },
       {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(from:Int, to:Int):Array<Int>",
+       "doc": "The nodes after `from` on the straight run of mesh edges to `to`, empty when there is none.\nGrading splits survey edges, even far from the platform whose outline cuts them, so a run\ncan pass nodes that are not surveyed."
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(site:Terrain, surface:Earthworks, spec:DrainSpec):Result<Drainage, String>",
@@ -470,6 +476,12 @@
        "name": "surveyId",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "What messages call the survey point here, empty on a node that is not surveyed."
       },
       {
        "name": "assigned",
@@ -1048,6 +1060,12 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What messages call the point: its label, or its ID when it has none."
       },
       {
        "name": "new",

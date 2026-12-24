@@ -418,16 +418,16 @@ class ArchitectureSession implements Observable {
       final x = wall.x + (wall.vertical ? 0.0 : centre), y = wall.y + (wall.vertical ? centre : 0.0);
       final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
       // The rooms on both sides show what is in the way and where else the opening could go.
-      final rooms = [for (room in [
+      final rooms = [for (adjacent in [
         archkit.PlanDrawing.room(level, x - dx, y - dy),
         archkit.PlanDrawing.room(level, x + dx, y + dy)
-      ]) if (room != null) room];
+      ]) if (adjacent != null) adjacent];
       var left = x, right = x, bottom = y, top = y;
-      for (room in rooms) {
-        left = Math.min(left, room.x);
-        bottom = Math.min(bottom, room.y);
-        right = Math.max(right, room.x + room.width);
-        top = Math.max(top, room.y + room.depth);
+      for (adjacent in rooms) {
+        left = Math.min(left, adjacent.x);
+        bottom = Math.min(bottom, adjacent.y);
+        right = Math.max(right, adjacent.x + adjacent.width);
+        top = Math.max(top, adjacent.y + adjacent.depth);
       }
       camera.locateRegion(left, bottom, right, top);
       return id;
