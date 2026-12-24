@@ -615,11 +615,85 @@ class DesignProjectTests {
     AssemblyViewTests.sharedPartEdit(editor, first, active, path);
   }
 
+  static function refused(session:app.ProjectDocumentSession, ?destination:String):Bool {
+    try session.save(destination) catch (_:Exception) return true;
+    return false;
+  }
+
+  /** `session` has one unsaved edit of the design in `path`. Only Save As can write once the file changes on disk. */
+  static function externalEdit(session:app.ProjectDocumentSession, path:String, copy:String):Void {
+    final saved = Files.readText(path).unwrap(), external = saved + "\n// external note\n";
+    Files.writeText(path, external).unwrap();
+    check(refused(session) && refused(session, path) && session.isDirty() && session.document.canUndo
+      && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
+    final reloaded = new app.ProjectDocumentSession(null, false);
+    defer reloaded.dispose();
+    reloaded.restoreLiveState(session.liveState());
+    check(reloaded.isDirty() && refused(reloaded) && Files.readText(path).unwrap() == external,
+      "Live reload forgot the text of " + path);
+    Files.delete(path).unwrap();
+    check(refused(session) && session.isDirty() && Files.readText(path).isErr(), "Save restored a deleted " + path);
+    Files.writeText(path, external).unwrap();
+    session.save(copy);
+    check(!session.isDirty() && session.path == copy && Files.readText(copy).unwrap() != saved
+      && Files.readText(path).unwrap() == external, "Save As could not recover " + path);
+    session.save();
+    check(session.document.undo() && session.isDirty(), "A conflict lost the undo history of " + path);
+    session.save();
+    check(!session.isDirty(), "The copy did not become the saved file");
+  }
+
+  static function externalEdits():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final base = directory + "/lug.part.hxon";
+    Files.writeText(base, Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
+    final session = new app.ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function amount(target:app.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
+      final part = target.scene.part ?? throw new Exception("Missing part");
+      check(part.edit(id, field, Units.lengthMm(mm), part.revision).unwrap(), "Part edit refused");
+    }
+    session.open(base);
+    amount(session, "b1", "amount", 24);
+    externalEdit(session, base, directory + "/copy.part.hxon");
+
+    session.newBuilding("Empty");
+    final house = directory + "/house.hxon";
+    session.save(house);
+    final editing = session.architecture ?? throw new Exception("Missing building");
+    editing.input(editing.accepted + "\n// edited here\n");
+    editing.submit();
+    check(session.isDirty() && editing.draft == editing.accepted, "Building edit refused");
+    externalEdit(session, house, directory + "/house-copy.hxon");
+
+    // Putting an overridden value back to what the base held drops the override, so the base must still hold it.
+    final wide = directory + "/wide.part.hxon";
+    Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "42" { length = 9mm } }').unwrap();
+    session.open(base);
+    final field = (session.scene.part ?? throw new Exception("Missing base")).current.source;
+    check(field.contains("length = 8mm"), "Unexpected base length");
+    final open = new app.ProjectDocumentSession(null, false);
+    defer open.dispose();
+    open.open(wide);
+    amount(session, "42", "length", 10);
+    session.save();
+    final before = Files.readText(wide).unwrap(), changed = Files.readText(base).unwrap();
+    amount(open, "42", "length", 8);
+    check(refused(open) && refused(open, directory + "/other.part.hxon") && open.isDirty() && open.document.canUndo
+      && Files.readText(directory + "/other.part.hxon").isErr() && Files.readText(wide).unwrap() == before
+      && Files.readText(base).unwrap() == changed, "A stale base dropped an override");
+    open.open(wide);
+    amount(open, "42", "length", 11);
+    externalEdit(open, wide, directory + "/other.part.hxon");
+  }
+
   public static function run():Void {
     AssemblyViewTests.run();
     InterferenceTests.run();
     OccurrencePatternTests.run();
     PatternEditorTests.run();
+    externalEdits();
     linkedParts();
     linkedVariants();
     scoped var temp = TempDir.create().unwrap();
