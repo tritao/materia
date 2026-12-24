@@ -12,8 +12,8 @@ namespace nkscene {
  * ones out of its surface and edge passes. The buffer itself always draws every part, so what comes into view is found
  * each frame; its picture arrives without waiting for the GPU, which makes the answer a frame or so old.
  *
- * Anything uncertain counts as visible: a part the latest picture did not test, such as one that was partly outside the
- * view, and every part until the first picture arrives. Parts are named by their pick ids, so `reset()` when those change.
+ * Anything uncertain counts as visible: a part the latest picture did not test, such as one that was outside the view,
+ * and every part until the first picture arrives. Parts are named by their pick ids, so `reset()` when those change.
  */
 class VisibleParts {
   public:

@@ -365,6 +365,10 @@ static bool inside_view(const Bounds &bounds, const std::array<float, 16> &trans
     return true;
 }
 
+/* Parts the view cuts are drawn whatever the picture says, up to this many triangles each. Beyond that a strip of one
+   showing an image late costs less than long, detailed members under a roof, drawn in full each image for nothing. */
+static constexpr std::uint32_t cut_part_triangles = 500;
+
 /* Decides which parts this image leaves out, and has its visible-surface buffer tested for the images after it. */
 static void find_hidden_parts(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                               std::uint32_t width, std::uint32_t height) {
@@ -383,9 +387,12 @@ static void find_hidden_parts(GpuExecutorState &state, const RenderPlan &plan, c
     hiding.parts.test(state.renderer, state.pick_color, width, height, [&](const auto &add) {
         for (const auto &batch : state.draw_order()) {
             const auto *geometry = snapshot.find_geometry(batch.key.geometry);
-            if (!geometry || !state.in_surface_buffer(snapshot, batch)) continue;
+            const auto gpu = state.geometry_resources.find(batch.key.geometry);
+            if (!geometry || gpu == state.geometry_resources.end() || !state.in_surface_buffer(snapshot, batch))
+                continue;
+            const bool heavy = (gpu->second.pick_vertex_count + gpu->second.stroke_element_count) / 3 > cut_part_triangles;
             for (std::size_t instance = 0; instance < batch.records.size(); ++instance)
-                if (inside_view(geometry->bounds, batch.records[instance].transform, plan.view_projection()))
+                if (heavy || inside_view(geometry->bounds, batch.records[instance].transform, plan.view_projection()))
                     add(batch.pick_ids[instance]);
         }
     });

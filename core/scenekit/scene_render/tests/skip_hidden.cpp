@@ -27,6 +27,24 @@ struct Rig {
     std::vector<NodeId> nodes;
     SceneView view;
 
+    /* A square of `cells` by `cells` quads. */
+    GeometryId grid(float half, unsigned cells) {
+        const auto id = scene->reserve_geometry_id();
+        auto &mesh = scene->geometry_store().create(id);
+        auto &payload = mesh.edit_payload();
+        for (unsigned y = 0; y <= cells; ++y)
+            for (unsigned x = 0; x <= cells; ++x)
+                payload.vertices.push_back({{{half * (2.f * x / cells - 1), half * (2.f * y / cells - 1), 0}}});
+        for (unsigned y = 0; y < cells; ++y)
+            for (unsigned x = 0; x < cells; ++x) {
+                const auto a = y * (cells + 1) + x, b = a + cells + 1;
+                payload.indices.insert(payload.indices.end(), {a, a + 1, b + 1, a, b + 1, b});
+            }
+        mesh.edit_subelements().ranges = {{0, 2 * cells * cells, 0}};
+        mesh.bounds = {{-half, -half, 0}, {half, half, 0}, true};
+        return id;
+    }
+
     GeometryId square(float half) {
         const auto id = scene->reserve_geometry_id();
         auto &mesh = scene->geometry_store().create(id);
@@ -81,6 +99,8 @@ struct Rig {
         for (unsigned i = 0; i < 4; ++i) add(create, part, other, -0.3f + 0.2f * i, -0.8f, 0);
         // Reaches past the view's edge without covering a pixel yet.
         add(create, part, other, 1.045f, -0.3f, 0);
+        // The same on the other side, but too detailed to draw on a guess.
+        add(create, grid(0.05f, 20), other, -1.0495f, -0.3f, 0);
         // Outside the view until the camera turns to it.
         add(create, square(0.07f), other, 1.6f, 0.6f, 0);
         commit(create);
@@ -121,6 +141,12 @@ void check(nkgpu_renderer renderer, bool merge) {
         auto &m = rig.view.camera.view_projection;
         m[12] = -0.1f;
         assert(images_until_right() == 1);
+        m[12] = 0;
+        settle();
+
+        m[12] = 0.1f;
+        const auto strip = images_until_right();
+        assert(strip > 1 && strip <= answered);
         m[12] = 0;
         settle();
 
