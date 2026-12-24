@@ -61,7 +61,7 @@ class NativeStreamSegments implements StreamSegments {
 
 /** Bounded owner-clock stream shared by machine motion and validated programs. */
 class TrajectoryStream {
-  static var nextProgramTag:Int64 = Int64.ofInt(1000000);
+  static final programTagCounter = new PlanTagCounter(Int64.ofInt(1000000));
 
   public final robot:Robot;
   public final pathClock:Null<PublishedPathClockSettings>;
@@ -308,8 +308,7 @@ class TrajectoryStream {
     var last = first + count;
     var startNs = segments.startNs(first);
     var endNs = Int64.add(segments.startNs(last - 1), segments.durationNs(last - 1));
-    var tag = programTags ? nextProgramTag : nextMotionTag;
-    if (programTags) nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
+    var tag = programTags ? programTagCounter.take() : nextMotionTag;
     var submission = build(first, last, tag, startNs, endNs);
     // An accepted first program chunk starts a fresh zero-origin runtime
     // queue. Its old observed tag may remain until the first owner tick; keep
@@ -320,7 +319,7 @@ class TrajectoryStream {
     try {
       if (!submitChunk(session, RobotCommand.ExecutionPlan(submission))) {
         // The runtime's queue is full: nothing was taken, and the chunk goes again once the robot has run some of it.
-        if (programTags) nextProgramTag = tag;
+        if (programTags) programTagCounter.giveBack(tag);
         return;
       }
     } catch (error:Exception) throw describeFailure(first, last, error);
@@ -539,7 +538,7 @@ class TrajectoryStream {
     var horizon = Trajectory.nanoseconds(MIN_LEAD_SECONDS);
     while (count < arrays.count() && count < room && Int64.compare(arrays.starts.get(count), horizon) < 0) count++;
     var endNs = Int64.add(arrays.starts.get(count - 1), arrays.durations.get(count - 1));
-    var tag = nextProgramTag;
+    var tag = programTagCounter.take();
     var unchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
     var sourceTag:Null<Int64> = null;
@@ -562,7 +561,6 @@ class TrajectoryStream {
       sourceTag,
       anchorNs);
     robot.submit(RobotCommand.ExecutionPlan(submission));
-    nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
     // Preserve the pre-admission tag: the owner may already have applied the
     // replacement by the next snapshot. No second runtime observation is needed.
     beginSegments(new NativeStreamSegments(arrays), plan.durationSeconds, observation.trajectoryTag);

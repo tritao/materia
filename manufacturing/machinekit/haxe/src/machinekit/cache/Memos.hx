@@ -9,6 +9,16 @@ import machinekit.cache.Memo.MemoTable;
 class Memos {
   /** No initialiser: memos register from other classes' static initialisers, which may run before this class's. */
   static var tables:Null<Array<MemoTable>>;
+  static var lock:Null<std.thread.Mutex>;
+
+  static function __init__():Void lock = new std.thread.Mutex();
+
+  /** Guards `tables`. Made in `__init__`, which runs on the thread that starts the program before any static initialiser. */
+  static function sharedLock():std.thread.Mutex {
+    var known = lock;
+    if (known == null) throw "Memos is used before its __init__ ran";
+    return known;
+  }
 
   /** Native solids, each caller getting its own deep copy (see `Memo`). */
   public static function parts(name:String, capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache
@@ -29,6 +39,9 @@ class Memos {
     0).native());
 
   public static function register(table:MemoTable):Void {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     var known = tables;
     if (known == null) {
       known = [];
@@ -37,17 +50,23 @@ class Memos {
     known.push(table);
   }
 
-  public static function all():Array<MemoStats> {
+  /** The memos so far, as a copy: each has a lock of its own, which is not taken under this one. */
+  static function registered():Array<MemoTable> {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     var known = tables;
-    if (known == null) return [];
-    var result = [for (table in known) table.stats()];
+    return known == null ? [] : known.copy();
+  }
+
+  public static function all():Array<MemoStats> {
+    var result = [for (table in registered()) table.stats()];
     result.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return result;
   }
 
   public static function clearAll():Void {
-    var known = tables;
-    if (known != null) for (table in known) table.clear();
+    for (table in registered()) table.clear();
   }
 
   /** One line per memo: hits, misses, evictions, entries and the time spent computing misses. */

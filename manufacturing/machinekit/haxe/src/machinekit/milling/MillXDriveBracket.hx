@@ -15,7 +15,7 @@ import machinekit.component.ComponentRecipeSupport as P;
  * Holes are nominal; plate strength is not qualified.
  */
 class MillXDriveBracket extends MachineComponent {
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>
@@ -33,10 +33,9 @@ class MillXDriveBracket extends MachineComponent {
     ];
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.x-drive-bracket", parameters(),
+    return recipe.get(() -> new ComponentType("machinekit.milling.x-drive-bracket", parameters(),
       v -> new MillXDriveBracket(v))
-      .numbered(v -> PartNumbers.bounded('MILL-DRIVE-${v.token("role").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("rise"))}-${Dimension.format(v.number("reach"))}'));
-    return recipe;
+      .numbered(v -> PartNumbers.bounded('MILL-DRIVE-${v.token("role").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("rise"))}-${Dimension.format(v.number("reach"))}')));
   }
 
   public function new(?values:ComponentValues) {

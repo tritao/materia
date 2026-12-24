@@ -7428,7 +7428,8 @@
        "name": "register",
        "kind": "method",
        "signature": "():Void",
-       "static": true
+       "static": true,
+       "doc": "Safe to call again, from any thread: it registers the same evaluator each time."
       },
       {
        "name": "new",

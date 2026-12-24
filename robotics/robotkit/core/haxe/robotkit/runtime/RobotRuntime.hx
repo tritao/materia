@@ -19,6 +19,7 @@ import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.thread.Mutex;
 import trajectorykit.validation.ValidationGuarantee;
 
@@ -68,7 +69,7 @@ class RobotRuntime implements std.Disposable {
   static final eventBatchScratch = new rk_event_record_batch();
   static final planHeaderScratch = new rk_plan_header();
   static final jointMapScratch = new NativeArena(256);
-  static final EMPTY_FLOATS:Array<Float> = [];
+  static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
   var disposed:Bool = false;
 
   private function new(endpoint:RuntimeEndpoint, blueprint:RobotRuntimeBlueprint) {

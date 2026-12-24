@@ -16,7 +16,7 @@ import machinekit.fluid.PressureSource;
  */
 class PressureRegulator extends MachineComponent implements PressureSource {
   public final pressurePa:Float;
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public function new(pressurePa:Float) {
     if (!(pressurePa > 0) || !Math.isFinite(pressurePa)) throw "Air regulator needs a finite positive setting";
@@ -44,15 +44,14 @@ class PressureRegulator extends MachineComponent implements PressureSource {
     return Solids.named(Part.box(50, 50, 90), "body");
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.pneumatic.pressure-regulator", [
+    return recipe.get(() -> new ComponentType("machinekit.pneumatic.pressure-regulator", [
       new machinekit.component.ComponentParameter("pressurePa", Scalar, Number(300000), "Pa", 0)
     ], v -> new PressureRegulator(v.number("pressurePa")))
       .numbered(v -> 'AIR-REGULATOR-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         ProcurementCodec.requirement("pressure", "Pa", v.number("pressurePa")),
         ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null, 6)
-      ]);
-    return recipe;
+      ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("pressurePa", pressurePa)

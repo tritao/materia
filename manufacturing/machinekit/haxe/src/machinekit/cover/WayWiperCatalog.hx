@@ -31,10 +31,10 @@ typedef WayWiperRow = {
 
 /** The block wipers a design can choose from, and the BOM line for a set of them. */
 class WayWiperCatalog {
-  static var cached:Null<Array<WayWiperRow>>;
+  static final cached = new machinekit.cache.Once<ReadonlyArray<WayWiperRow>>();
 
   public static function rows():ReadonlyArray<WayWiperRow> {
-    if (cached == null) cached = [
+    return cached.get(() -> [
       {
         id: "WIPER-HG15-SCRAPER", kind: MetalScraper,
         description: "Metal scraper plate with felt wiper for an HG15 carriage, one per block end",
@@ -59,8 +59,7 @@ class WayWiperCatalog {
         profile: "HGH15CA", added: 3.0,
         basis: "HIWIN HG accessory family (double seal DD); added length assumed, check against the HIWIN catalogue before buying"
       }
-    ];
-    return cached;
+    ]);
   }
 
   public static function ids():Array<String> return [for (row in rows()) row.id];

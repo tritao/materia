@@ -18,6 +18,8 @@ class PendantDevice {
   /** The 100 PPR wheel, read in quadrature. */
   static inline var COUNTS_PER_TURN:Int = 400;
 
+  /** Guards `shared` and every device's `users`. */
+  static final lock = new std.thread.Mutex();
   static final shared:Map<String, PendantDevice> = [];
 
   final key:String;
@@ -33,6 +35,8 @@ class PendantDevice {
     var names = [for (name in config.bindings.keys()) name];
     std.Comparison.sort(names);
     var key = config.profile + "|" + [for (name in names) name + "=" + config.bindings.get(name)].join(",");
+    lock.acquire();
+    defer lock.release();
     var device = shared.get(key);
     if (device == null) {
       device = new PendantDevice(key, config);
@@ -54,6 +58,8 @@ class PendantDevice {
 
   /** How many pendants are running. */
   public static function active():Int {
+    lock.acquire();
+    defer lock.release();
     var count = 0;
     for (_ in shared) count++;
     return count;
@@ -61,6 +67,8 @@ class PendantDevice {
 
   /** Gives the device up; the last one to do so stops it. */
   public function release():Void {
+    lock.acquire();
+    defer lock.release();
     if (--users <= 0) shared.remove(key);
   }
 

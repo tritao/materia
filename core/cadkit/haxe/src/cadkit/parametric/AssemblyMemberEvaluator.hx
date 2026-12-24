@@ -9,14 +9,12 @@ import std.wire.WireFailure;
 class AssemblyMemberEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
   public static inline var RECIPE:String = "cadkit.assembly-member";
   public static inline var NESTED_RECIPE:String = "cadkit.assembly-nested";
-  static var registered:Bool = false;
+  static final shared = new AssemblyMemberEvaluator();
 
+  /** Safe to call again, from any thread: it registers the same evaluator each time. */
   public static function register():Void {
-    if (registered) return;
-    var evaluator = new AssemblyMemberEvaluator();
-    DefinitionEvaluatorRegistry.register(RECIPE, evaluator, evaluator);
-    DefinitionEvaluatorRegistry.register(NESTED_RECIPE, evaluator, evaluator);
-    registered = true;
+    DefinitionEvaluatorRegistry.register(RECIPE, shared, shared);
+    DefinitionEvaluatorRegistry.register(NESTED_RECIPE, shared, shared);
   }
 
   public function new() {}

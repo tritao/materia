@@ -10726,6 +10726,32 @@
      ]
     },
     {
+     "name": "PlanTagCounter",
+     "kind": "class",
+     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanTagCounter.hx",
+     "doc": "Hands out the tags that name submitted plans, each to one caller. Streams and drivers of every robot in the process draw\nfrom one counter per kind of plan, on whichever thread they run, so a tag never names two plans.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(first:std.Int64)",
+       "doc": "The first tag handed out is `first`."
+      },
+      {
+       "name": "take",
+       "kind": "method",
+       "signature": "():std.Int64",
+       "doc": "A tag nobody else has."
+      },
+      {
+       "name": "giveBack",
+       "kind": "method",
+       "signature": "(tag:std.Int64):Void",
+       "doc": "Returns a tag that named nothing in the end. It is handed out again unless a later one was taken meanwhile; then it is skipped."
+      }
+     ]
+    },
+    {
      "name": "PlanValidator",
      "kind": "interface",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanValidator.hx",

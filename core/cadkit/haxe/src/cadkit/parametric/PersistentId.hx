@@ -4,14 +4,14 @@ import cadkit.parametric.ParametricError;
 
 /** Process-independent opaque identifiers used by persisted document records. */
 class PersistentId {
-  private static var sequence:Int = 0;
+  static final sequence = new std.thread.AtomicInt();
 
   public static function create(prefix:String):String {
-    sequence++;
+    var ordinal = sequence.increment();
     var time = ((std.time.Clock.unixTime() * 1000) % 0x3fffffff).toInt();
     return prefix + "-" + std.text.Format.hex(time,
       8) + std.text.Format.hex(std.random.Random.fromEntropy().int(0x3fffffff),
-      8) + std.text.Format.hex(sequence, 8);
+      8) + std.text.Format.hex(ordinal, 8);
   }
 
   public static function validate(value:String, label:String):String {

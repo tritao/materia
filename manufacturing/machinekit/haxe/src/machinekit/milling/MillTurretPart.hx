@@ -34,7 +34,7 @@ class MillTurretPart extends MachineComponent {
   /** The bracket sits above the carrier arm (60–90 above the pocket plane). */
   public static inline var BRACKET_BOTTOM:Float = 100;
 
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>
@@ -54,10 +54,9 @@ class MillTurretPart extends MachineComponent {
     ];
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.turret-part", parameters(),
+    return recipe.get(() -> new ComponentType("machinekit.milling.turret-part", parameters(),
       v -> new MillTurretPart(v))
-      .numbered(v -> "TURRET-" + v.integer("pockets") + "-BT30-" + v.token("role").toUpperCase());
-    return recipe;
+      .numbered(v -> "TURRET-" + v.integer("pockets") + "-BT30-" + v.token("role").toUpperCase()));
   }
 
   public static function geometryOf(v:ComponentValues):MillTurretGeometry {
