@@ -278,7 +278,7 @@ class Stair {
     final b = high.slabs.find(panel -> panel.space.parts.exists(p -> p.id == panel.part.id
       && !upper.exists(q -> !covers(p, q))));
     if (a == null) return Err("Flights and landings must fit inside one room part");
-    if (b == null) return Err("Opening and top landing must fit inside one upper slab");
+    if (b == null) return Err("Draw a room on the level above, over the stair");
     if (b.latticePattern != "") return Err("Stair openings require a slab or solid-web joists");
     final stair = new Stair(s, low, high, n, strips, a.id, b);
     if (stair.guards.exists(g -> !b.space.parts.exists(p -> covers(p, g))))

@@ -60,6 +60,7 @@ import haxeon.ui.widgets.text.Text;
       app.requestNewProject)));
     #end
     rows.push(new Keyed("new", cardRow(shortcuts)));
+    rows.push(new Keyed("buildings", buildingRow(app, interactive)));
 
     #if !wasm
     final canCreate = interactive && app.files != null && !app.simulation.isActive();
@@ -74,20 +75,6 @@ import haxeon.ui.widgets.text.Text;
     ])));
     #end
 
-    #if archkit_editor
-    rows.push(new Keyed("building-heading", app.sectionHeading("NEW BUILDING")));
-    final templates:Array<Keyed> = [];
-    for (name in ["Empty", "House", "Apartment"]) {
-      final template = name;
-      templates.push(new Keyed(template, card(app, template, IconName.NewFile,
-        ["New HXD building"], null, interactive, () -> app.requestRunInTab(() -> {
-          app.session.newBuilding(template);
-          app.workspace.close("start");
-        }))));
-    }
-    rows.push(new Keyed("buildings", cardRow(templates)));
-    #end
-
     rows.push(new Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
     var recentCards:Array<Keyed> = [];
     var recent = recentFiles(app);
@@ -100,9 +87,16 @@ import haxeon.ui.widgets.text.Text;
       tokens.textSecondary,
       TextStyleOverride.text(Length.px(12.0))) : cardRow(recentCards)));
 
-    rows.push(new Keyed("examples-heading", app.sectionHeading("EXAMPLES")));
     var browser = app.startExamples;
     var available = ExampleCatalog.available();
+    var families = browser.filtered(available);
+    var count = 0;
+    for (family in families) count += family.examples.length;
+    rows.push(new Keyed("examples-heading", inlineRow([
+      new Keyed("heading", app.sectionHeading("EXAMPLES")),
+      new Keyed("count", new Text(count + (count == 1 ? " example" : " examples"), null, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0))))
+    ])));
     rows.push(new Keyed("search", new SearchField(browser.query, value -> {
       browser.search(value);
       app.invalidateView();
@@ -118,14 +112,6 @@ import haxeon.ui.widgets.text.Text;
       filters.push(new Keyed(category, button));
     }
     rows.push(new Keyed("categories", cardRow(filters)));
-    var families = browser.filtered(available);
-    var count = 0;
-    for (family in families) count += family.examples.length;
-    rows.push(new Keyed("count",
-      new Text(count + (count == 1 ? " example" : " examples"),
-      null,
-      tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
     var columns = Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))).toInt();
@@ -181,6 +167,28 @@ import haxeon.ui.widgets.text.Text;
     var scrollStyle = ReferenceEditorApp.fillStyle();
     scrollStyle.background = tokens.surface;
     return new ScrollView(content, scrollStyle);
+  }
+
+  /** Untitled buildings, on one line to keep the first examples in view. Saving one asks where to put it. */
+  static function buildingRow(app:ReferenceEditorApp, enabled:Bool):View {
+    final items = [new Keyed("heading", app.sectionHeading("NEW BUILDING"))];
+    for (name in ["Empty", "House", "Apartment"]) {
+      final template = name;
+      items.push(new Keyed(template, new Button(template, null, () -> app.requestRunInTab(() -> {
+        app.session.newBuilding(template);
+        app.workspace.close("start");
+      }), enabled, ButtonVariant.Secondary, null, null, IconName.Building)));
+    }
+    return inlineRow(items);
+  }
+
+  /** A section heading with its content beside it. */
+  static function inlineRow(items:Array<Keyed>):View {
+    final style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childAlignY = LayoutAlignmentY.Center;
+    style.childGap = 10.0;
+    return new Row(items, style);
   }
 
   /** The first few recent files that still exist. */

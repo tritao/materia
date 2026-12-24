@@ -106,6 +106,12 @@ class QuantityPanel {
     });
   }
 
+  /** The cost comparison prices one study with its own supplier rates, so other buildings do not offer it. */
+  static function isCostStudy(plan:Plan):Bool {
+    final name = plan.label.toLowerCase();
+    return ["pataias", "casa pátio", "casa patio"].exists(study -> name.contains(study));
+  }
+
   static function number(v:Float):String return '${Math.fround(v * 1000) / 1000}';
 
   static function quantities(row:QuantityRow, columns:Null<Array<String>>):String {
@@ -215,10 +221,11 @@ class QuantityPanel {
       size.height = LayoutAxis.grow();
       return new ScrollView(new Column(rows, stack), size);
     }
-    line("pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null, () -> {
-      costs.active = true;
-      costs.refresh(editor.plan);
-    }, !pending))]);
+    if (isCostStudy(editor.plan)) line("pricing",
+      [new Keyed("costs", new Button("Compare costs · Pataias", null, () -> {
+        costs.active = true;
+        costs.refresh(editor.plan);
+      }, !pending))]);
     line("actions", [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
       new Keyed("reset", new Button("Reset", null, () -> {
         state.reset();

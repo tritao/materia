@@ -44,6 +44,9 @@ import materia.project.FileAccess;
 import std.Exception;
 
 class ArchKitPanel {
+  /** The plan pane width from which the view, level and labelled level buttons fit on one row. */
+  static inline final WIDE_PLAN = 460.0;
+
   static final DOCUMENT_VIEWS:Array<{id:String, label:String}> = [
     {id: "Plan", label: "Plan"},
     {id: "Section", label: "Section"},
@@ -231,15 +234,17 @@ class ArchKitPanel {
   static function toolNote(state:ArchitectureSession, reason:String, tokens:ThemeTokens):View {
     final style = contextBarStyle(tokens);
     style.wrapMode = LayoutWrapMode.NoWrap;
+    final offersLevel = state.tool == "Stair" || state.tool == "Polygon";
     final grow = new LayoutStyle();
     grow.width = LayoutAxis.grow();
     final items = [new Keyed("reason", new Text(reason, grow, tokens.textSecondary,
       TextStyleOverride.paragraph(TextWrap.Word)))];
     if (state.tool == "Stair")
-      items.push(new Keyed("add", new Button("Add level above", null, () -> state.addLevelAbove())));
+      items.push(new Keyed("add", new Button("Duplicate level above", null, () -> state.addLevelAbove())));
     else if (state.tool == "Polygon")
       items.push(new Keyed("add", new Button("Add empty level", null, () -> state.addStorey(false))));
-    return new Row(items, style);
+    // Beside the button, a narrow pane would leave the reason a word or two per line.
+    return offersLevel && !state.widePlan ? new Column(items, style) : new Row(items, style);
   }
 
   static function noBuilding():View {
@@ -305,8 +310,8 @@ class ArchKitPanel {
           {
             id: "spaces",
             items: [
-              item("Room", "Room", IconName.Grid, "Drag to draw a room · Esc returns to Select"),
-              item("Polygon", "Polygon", IconName.Grid,
+              item("Room", "Room", IconName.WindowMaximize, "Drag to draw a room · Esc returns to Select"),
+              item("Polygon", "Polygon", IconName.WindowRestore,
                 "Click the corners of a room · Enter closes it · Backspace removes the last corner"),
               item("Partition", "Partition", IconName.Sliders, "Split a room with a partition"),
               item("Merge", "Merge", IconName.Plus, "Merge adjacent rooms")
@@ -330,14 +335,14 @@ class ArchKitPanel {
           {
             id: "frame",
             items: [
-              item("Bearing", "Bearing", IconName.Grid, "View foundations and edit support along a wall"),
+              item("Bearing", "Bearing", IconName.ArrowDown, "View foundations and edit support along a wall"),
               item("Column", "Column", IconName.Cube, "Place a column"),
               item("Beam", "Beam", IconName.Sliders, "Span a beam between columns"),
               item("Balcony", "Balcony", IconName.Building, "Click an exterior wall to place a balcony"),
-              item("Terrace", "Terrace", IconName.Grid, "Click an exterior wall to place a terrace"),
+              item("Terrace", "Terrace", IconName.Sun, "Click an exterior wall to place a terrace"),
               item("Roof", "Roof", IconName.Building, "Add or edit a roof"),
               item("Stair", "Stair", IconName.Hierarchy, "Place a stair"),
-              item("Terrain", "Terrain", IconName.Grid, "Import or edit site terrain")
+              item("Terrain", "Terrain", IconName.Radar, "Import or edit site terrain")
             ]
           }
         ]
@@ -836,8 +841,10 @@ class ArchKitPanel {
       new Keyed("div-1", dividerV(tokens)),
       new Keyed("level", new Select<String>(choicesByLevel, level.id, id -> state.selectFloor(id), floors,
         accessibilityLabel: "Active level")),
-      new Keyed("add-level", toolbarButton("", IconName.Plus, "Add level", () -> state.addStorey(false))),
-      new Keyed("dup-level", toolbarButton("", IconName.Copy, "Duplicate level", () -> state.addStorey(true))),
+      new Keyed("add-level", toolbarButton(state.widePlan ? "Add level" : "", IconName.Plus, "Add level",
+        () -> state.addStorey(false))),
+      new Keyed("dup-level", toolbarButton(state.widePlan ? "Duplicate" : "", IconName.Copy, "Duplicate level",
+        () -> state.addStorey(true))),
       new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
       new Keyed("fit", toolbarButton("Fit", IconName.Inspect, "Fit plan to view", () -> state.fit())),
       new Keyed("grid", toolbarButton("", IconName.Grid, camera.grid ? "Hide grid" : "Show grid",
@@ -1382,8 +1389,13 @@ class ArchKitPanel {
       ? state.plan.building.stairs.find(s -> s.spec.id == ArchitectureGeometry.sourceId(session.scene.selectedId))
       : null;
 
+    // The bar fills the pane, so its width does not depend on the labels. The next frame builds the change.
+    final measure = new RootModifier().onResolved(bounds -> {
+      final wide = bounds.width >= WIDE_PLAN;
+      if (wide != state.widePlan) state.widePlan = wide;
+    });
     final rows:Array<Keyed> = [
-      new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
+      new Keyed("toolbar", measure.modify(new Row(topControls, drawingBarStyle(tokens)))),
       new Keyed("divider", dividerH(tokens))
     ];
     final planRibbonTabs = planRibbon(state);
@@ -1578,8 +1590,8 @@ class ArchKitPanel {
     propStyle.width = LayoutAxis.grow();
     propStyle.height = LayoutAxis.grow();
     bodyRows.push(new Keyed("inspector",
-      new PropertyInspector(ArchitectureInspector.properties(state, scene.selectedId),
-      propStyle, label: "HXD properties", labelWidth: 112)));
+      new PropertyInspector(null, propStyle, sections: ArchitectureInspector.sections(state, scene.selectedId),
+      label: "HXD properties", labelWidth: 112)));
     rows.push(new Keyed("body", new Column(bodyRows, bodyWrap)));
     return new Column(rows, style);
   }

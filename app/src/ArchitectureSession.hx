@@ -49,6 +49,10 @@ import std.document.Block;
   public final sheets = new SheetSettings();
   public final sheetCamera = new app.drawing.DrawingCamera();
   public final camera = new app.drawing.DrawingCamera();
+
+  /** Whether the plan pane has room for labels on its level buttons. The toolbar's layout sets it. */
+  public var widePlan:Bool = false;
+
   public private(set) var floorIndex:Int = 0;
   public var bearingMode:String = "no";
   public private(set) var tool:String = "Select";
@@ -478,17 +482,25 @@ import std.document.Block;
     return true;
   }
 
+  /** Adds a level on top of the building and shows it over an underlay of the level below. */
   public function addStorey(duplicate:Bool):Void {
-    if (create(archkit.Authoring.storey(plan, plan.levels[floorIndex].id, duplicate)))
-      showFloor(plan.levels.length - 1);
+    if (!create(archkit.Authoring.storey(plan, plan.levels[floorIndex].id, duplicate))) return;
+    final top = plan.levels.length - 1;
+    showFloor(top);
+    if (top > 0) setReference(plan.levels[top - 1].id);
   }
 
-  /** Adds a level on top of the building and stays on the current one, for a stair that needs somewhere to go. */
-  public function addLevelAbove():Void {
-    final current = plan.levels[floorIndex].id;
-    addStorey(false);
-    selectFloor(current);
+  /**
+   * Adds a level on top of the building and stays on the current one. A stair needs the slab that a duplicate brings.
+   * The new level gets its underlay when it is first shown.
+   */
+  public function addLevelAbove(duplicate:Bool = true):Void {
+    if (create(archkit.Authoring.storey(plan, plan.levels[floorIndex].id, duplicate)))
+      unseenLevel = plan.levels[plan.levels.length - 1].id;
   }
+
+  /** The level that `addLevelAbove` added, until it is shown. */
+  var unseenLevel:String = "";
 
   var lastSelection:String = "";
 
@@ -524,6 +536,10 @@ import std.document.Block;
     wallTools.clear();
     floorIndex = index;
     if (plan.levels[index].id == referenceId) referenceId = "";
+    if (plan.levels[index].id == unseenLevel) {
+      unseenLevel = "";
+      if (index > 0) referenceId = plan.levels[index - 1].id;
+    }
     fit();
   }
 

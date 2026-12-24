@@ -2940,7 +2940,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         TextStyleOverride.text(Length.px(12.0)))));
     }
     if (wide) items.push(new Keyed("grid",
-      new Text("Grid " + gridSpacingLabel() + " m · Snap " + (gridSnapEnabled ? "On" : "Off"),
+      new Text(statusGridLabel(),
       null,
       appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(12.0)))));
@@ -2979,9 +2979,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return left;
   }
 
+  /** The grid and snapping that drawing uses: the 2D plan's for a building, otherwise the 3D view's. */
+  function statusGridLabel():String {
+    final building = session.architecture;
+    if (building != null) return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
+      + (building.camera.snap ? "On" : "Off");
+    return "Grid " + gridSpacingLabel() + " m · Snap " + (gridSnapEnabled ? "On" : "Off");
+  }
+
+  /** The simulation and robot state, or only the document's kind for a building, which has neither. */
   function statusRuntimeLabel():String {
     var preview = kinematicPreview;
     if (preview != null) return "Kinematic · " + preview.cursor.status();
+    if (session.architecture != null) return "Building";
     var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
     var worldLabel = switch (world.status()) {

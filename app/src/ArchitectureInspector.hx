@@ -3,11 +3,14 @@ package app;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyInspectorSection;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import std.expression.Value;
 
 class ArchitectureInspector {
+  static inline var FOUNDATIONS = "Foundations";
+
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final scalar:std.expression.Value = switch value {
       case Float(n): Number(n,
@@ -102,6 +105,26 @@ class ArchitectureInspector {
       options);
   }
 
+  /**
+   * The properties under one heading per category, in the order they first appear. Foundations start closed, except on
+   * a column, whose own footing is there.
+   */
+  public static function sections(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection> {
+    final categories:Array<String> = [];
+    final groups = new Map<String, Array<PropertyDescriptor>>();
+    for (property in properties(state, selected)) {
+      final category = property.category == "" ? "General" : property.category;
+      final group = groups.get(category);
+      if (group == null) {
+        categories.push(category);
+        groups.set(category, [property]);
+      } else group.push(property);
+    }
+    final column = state.plan.binding.document.byId(ArchitectureGeometry.sourceId(selected))?.kind == "column";
+    return [for (category in categories) new PropertyInspectorSection("category:" + category, category,
+      groups.get(category) ?? [], category != FOUNDATIONS || column)];
+  }
+
   public static function properties(state:ArchitectureSession, selected:String):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor>= [];
     final plan = state.plan;
@@ -171,6 +194,9 @@ class ArchitectureInspector {
         }
         final raftOption = archkit.Authoring.isRaftOption(name);
         if (raftOption && name != "raftThickness" && plan.building.raft == null) continue;
+        // Set without a raft it is a mistake, so only the unset field is left out.
+        final raftEdging = name == "raftEdgeAssembly";
+        if (raftEdging && block.field(name) == null && plan.building.raft?.spec?.level != id) continue;
         if ((raftOption || strip || name == "padFootings") && id != plan.building.storeys[0].id) continue;
         if (pad && !plan.building.columns.exists(c -> c.id == id && c.base == plan.building.storeys[0].id
           && (name == "pad" || c.pad != null))) continue;
@@ -306,8 +332,9 @@ class ArchitectureInspector {
           "channelDepth",
           "channelBatter"
         ].contains(name) ? "Site drainage" : block.kind == "platform" ? block.labels[0] : platform
-          ? "Grading platform" : earth ? "Earthworks" : (raftOption || pad || name == "padFootings" || strip)
-          ? "Foundations" : name == "steelReinforced" ? "Steel framing" : archkit.Authoring.bracingFields.contains(name)
+          ? "Grading platform" : earth ? "Earthworks" : (raftOption || raftEdging || pad || name == "padFootings"
+          || strip) ? FOUNDATIONS : name == "steelReinforced"
+          ? "Steel framing" : archkit.Authoring.bracingFields.contains(name)
           ? "Steel bracing" : fastening ? "Steel fastening" : edge
           ? (drainage ? "Roof drainage" : "Roof edges") : (definition ? "Shared type · " : "") + block.labels[0];
         final inherited = opening && archkit.OpeningTypes.typeId(block) != "" && shared;
@@ -1153,13 +1180,16 @@ class ArchitectureInspector {
               case FreeEnd: "Free end";
               case Straight: "Straight";
               case Corner: "Corner";
-              case Tee: "T-junction";
+              case Tee: "T-join";
               case Cross: "Cross";
             };
             final label = i == 0 ? "Start" : i == nodes.length - 1 ? "End" : "Join " + i;
-            detail("node" + i, label, kind + " (" + node.x + ", " + node.y + ") mm");
+            detail("node" + i, label, kind + " " + node.x + "," + node.y + " mm");
           }
-          for (neighbor in network.neighbors(id)) detail("neighbor." + neighbor, "Connected", neighbor);
+          final neighbors = network.neighbors(id);
+          if (neighbors.length == 1) detail("neighbor." + neighbors[0], "Connected", neighbors[0]);
+          else for (i in 0...neighbors.length)
+            detail("neighbor." + neighbors[i], "Connected " + (i + 1), neighbors[i]);
           inspect(plan.wallBlock(id)?.id ?? id);
           inspect(w.owner);
           inspect(l.id);
