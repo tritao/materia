@@ -19,6 +19,18 @@
 - Small omega sections were too flexible for the 2.1 m between purlin lines. The ceiling uses the light C section already used in the house.
 - Two living room cable trunks bridge the beams. The kitchen pipes and one telecom run move sideways to miss the posts.
 
+### Where the steel is counted
+
+The shop registers cover the walls only, because this roof is bought in and has no machining schedule. Net mass, before stock loss:
+
+| Scope | Listed in | Members | Net kg |
+| --- | --- | ---: | ---: |
+| Shop | `cut-list.csv`, `kit-list.csv` | 213 | 1,527.17 |
+| Roof | `roof-steel.csv` | 28 | 578.55 |
+| **All steel** | `steel-reconciliation.csv` | **241** | **2,105.72** |
+
+`steel-reconciliation.csv` splits these by supply route, profile and use, and counts each member once. The manufacturing, production and assembly reports show the same table.
+
 ## Cost
 
 Gross, with 23% VAT.
@@ -56,6 +68,7 @@ The service screen finds no clashes in 219 route segments. The only steel overla
 base="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 house="$PWD/aec/framingkit/examples/housing-t2-m3-z-roof.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --steel "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- "$house" z-roof.ifc
 ```

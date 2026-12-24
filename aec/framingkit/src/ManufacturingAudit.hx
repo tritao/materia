@@ -99,13 +99,16 @@ struct StandardisationOption {
   public function stockChangeKg():Float return source.parts.length * lengthChange() * source.kgPerMetre / 1000;
 }
 
-/** A read-only view over resolved schedules. IDs are local to the current report. */
+/** A read-only view over the members the shop cuts and machines. IDs are local to the current report.
+    Bought-in roof steel stays outside these totals. SteelReconciliation adds the two together. */
 class ManufacturingAudit {
   public final families:Array<PartFamily> = [];
   public final blanks:Map<String, Int> = [];
   public final tools:Map<String, Int> = [];
   public final options:Array<StandardisationOption> = [];
   public final window:Float;
+  /** Bought-in roof steel in the same building. Its parts have no machining schedule. */
+  public final roofs:Array<PurlinRoof>;
   public private(set) var members = 0;
   public private(set) var operations = 0;
   public private(set) var kg = 0.0;
@@ -118,12 +121,13 @@ class ManufacturingAudit {
     for (wall in frame.walls) add(wall.storey.id, wall.wall.id, wall.schedule);
     for (floor in frame.floors) add(floor.storey.id, floor.panel.id, floor.schedule);
     for (unit in frame.cassettes) add(unit.roof.spec.level, unit.id, unit.schedule);
-    return new ManufacturingAudit(parts, window);
+    return new ManufacturingAudit(parts, window, frame.purlins);
   }
 
-  public function new(parts:Array<ShopPart>, window:Float = 15) {
+  public function new(parts:Array<ShopPart>, window:Float = 15, ?roofs:Array<PurlinRoof>) {
     if (!window.isFinite() || window < 0) throw new Exception("Expected a non-negative review window in mm");
     this.window = window;
+    this.roofs = roofs ?? [];
     final groups:Map<String, PartFamily> = [];
     for (part in parts) {
       final candidate = new PartFamily(part);

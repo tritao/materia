@@ -18,6 +18,7 @@ The seat trial reduces the full-house count from 113 to 112 families. Steel mass
 
 ## How to read the files
 
+- The audit covers steel the shop cuts and machines. M2 has no other steel members. A [Z purlin roof](HOUSING-M3-Z-ROOF.md#where-the-steel-is-counted) is bought in, so the report labels its scope and reconciles both parts. `--steel` prints that reconciliation as CSV.
 - A blank groups the same stock section, gauge, developed width and cut length. Width and mass use nominal stock geometry before bend deductions, waste and offcuts.
 - A family also matches the role, orientation, sloped cuts, strip or fold geometry and the complete set of local operations. The tool comparison preserves multiplicity, direction, dimensions, bore axes, seat geometry and stations. Placement, fastener IDs, mate names and operation list order do not affect the match. Numeric keys use six decimal places to remove arithmetic noise.
 - The earlier cost study counts 115 patterns using its original estimate key. The 113 families here use different grouping rules. Compare the trial with the 113-family baseline. Only one family is eliminated in the trial.

@@ -2,15 +2,24 @@ import archkit.HousingMeasures;
 import archkit.Plan;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
+import framingkit.AssemblyPlan;
+import framingkit.AssemblyPlan.KitLimits;
+import framingkit.AssemblyReport;
 import framingkit.ConnectionAudit;
 import framingkit.ConnectionPattern.Bore;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ManufacturingAudit;
 import framingkit.ManufacturingAudit.ShopPart;
+import framingkit.ManufacturingReport;
+import framingkit.ProductionPlan.ProductionLimits;
+import framingkit.ProductionReport;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.SteelFraming.CutMember;
+import framingkit.SteelReconciliation;
+import framingkit.SteelReconciliation.SteelLine;
+import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 function specimen(id:String, length:Float, station:Float, flip:Bool = false, axis:Float = 1):ShopPart {
@@ -78,4 +87,82 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   Expect.equal(comparison.families.length, 112);
   Expect.that(comparison.families.exists(f -> f.parts[0].entry.member.role == "eave-seat" && f.parts.length == 40));
   Expect.equal(SteelFraming.machiningSchedule(plan.building, frame), original);
+}
+
+function m3(zRoof:Bool):Plan {
+  final base = Embed.text("../../examples/housing-t2-m3.hxon");
+  final source = zRoof
+    ? DocumentVariant.compose(Embed.text("../../examples/housing-t2-m3-z-roof.hxon"), base).unwrap() : base;
+  return Plan.load(source).unwrap();
+}
+
+@:test function zRoofSteelIsCountedOnceOutsideTheShop():Void {
+  final plan = m3(true), frame = new ResolvedFraming(plan.building);
+  final audit = ManufacturingAudit.resolve(frame), all = new SteelReconciliation(audit);
+  final measures = HousingMeasures.read(plan).unwrap();
+  // Shop totals keep their meaning. The cost measures give an independent mass for each side.
+  Expect.equal(audit.members, 213);
+  Expect.equal(all.pieces(SteelReconciliation.SHOP), audit.members);
+  Expect.that(Math.abs(all.kg(SteelReconciliation.SHOP) - measures.get("steel_kg")) < 1e-6);
+  final roof = frame.purlins[0], rows = roof.report().split("\n").filter(r -> r != "");
+  Expect.equal(all.pieces(SteelReconciliation.ROOF), rows.length - 1);
+  Expect.equal(all.pieces(), 241);
+  Expect.that(Math.abs(all.kg() - audit.kg - all.kg(SteelReconciliation.ROOF)) < 1e-6);
+  function line(role:String):SteelLine
+    return all.lines.find(l -> l.role == role) ?? throw new Exception('Missing $role');
+  for (role => want in [
+    "purlin" => {pieces: 8, profile: "Z150-2.0", route: "BOUGHT_Z"},
+    "girder" => {pieces: 2, profile: "IPE160", route: "BOUGHT_ROLLED"},
+    "post" => {pieces: 6, profile: "IPE160", route: "BOUGHT_ROLLED"},
+    "carrier" => {pieces: 12, profile: "C90S41-0.838", route: "BOUGHT_CHANNEL"}
+  ]) {
+    final l = line(role);
+    Expect.equal(l.pieces, want.pieces);
+    Expect.equal(l.profile, want.profile);
+    Expect.equal((l.route:String), want.route);
+  }
+  Expect.that(Math.abs(line("purlin").kg - measures.get("purlin_kg")) < 1e-6);
+  Expect.that(Math.abs(line("girder").kg + line("post").kg - measures.get("roof_beam_kg")) < 1e-6);
+  Expect.that(Math.abs(line("carrier").mm / 1000 - measures.get("ceiling_carrier_m")) < 1e-6);
+  Expect.that(Math.abs(all.kg(SteelReconciliation.ROOF) - 578.55) < 0.01);
+
+  final assembly = new AssemblyPlan(frame, new KitLimits(), new ProductionLimits());
+  Expect.equal(assembly.production.loads[0].pieces.length, 213);
+  for (text in [
+    ManufacturingReport.read(frame),
+    ProductionReport.read(plan.label, assembly.production),
+    AssemblyReport.read(assembly)
+  ]) {
+    Expect.equal(text.split("## Scope · shop-cut steel only").length, 2);
+    Expect.that(text.contains("leaves out 28 bought-in roof members weighing 578.55 kg"));
+    Expect.that(text.contains("| **All steel** | | | | 241 |"));
+  }
+}
+
+@:test function latticeRoofStaysInTheShop():Void {
+  final plan = m3(false), frame = new ResolvedFraming(plan.building);
+  final audit = ManufacturingAudit.resolve(frame), all = new SteelReconciliation(audit);
+  Expect.equal(audit.members, 817);
+  Expect.equal(all.pieces(), audit.members);
+  Expect.equal(all.pieces(SteelReconciliation.ROOF), 0);
+  Expect.that(Math.abs(all.kg() - HousingMeasures.read(plan).unwrap().get("steel_kg")) < 1e-6);
+  Expect.that(!ManufacturingReport.read(frame).contains("## Scope"));
+}
+
+@:test function buildingWithoutRoofNeedsNoScopeNote():Void {
+  final building = Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building;
+  Expect.equal(building.roofs.length, 0);
+  final audit = ManufacturingAudit.resolve(new ResolvedFraming(building)), all = new SteelReconciliation(audit);
+  Expect.that(audit.members > 0);
+  Expect.equal(all.pieces(), audit.members);
+  Expect.that(Math.abs(all.kg() - audit.kg) < 1e-6);
+  Expect.that(all.lines.exists(l -> l.route == ShopSheet) && all.lines.exists(l -> l.route == ShopChannel));
+  Expect.equal(SteelReconciliation.section(audit), "");
+}
+
+@:test function repeatedMemberIsRejected():Void {
+  final part = specimen("a", 1200, 45);
+  var rejected = false;
+  try new SteelReconciliation(new ManufacturingAudit([part, part])) catch (_:Exception) rejected = true;
+  Expect.that(rejected);
 }

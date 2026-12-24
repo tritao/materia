@@ -11,6 +11,7 @@ class ProductionReport {
     final limits = plan.limits;
     out.append('# Production study · $label\n\n');
     out.append('**${plan.audit.members} parts · ${plan.batches.length} stock batches · ${rounded(plan.audit.kg)} kg nominal steel**\n\n');
+    out.append(SteelReconciliation.section(plan.audit));
     out.append('## Channel supply comparison\n\n');
     out.append('Stock choices ${limits.lengths().join(", ")} mm. Allow ${limits.kerf} mm per cut and ${limits.trim} mm per bar. '
       + 'Continuous feed assumes ${limits.startLoss} mm lost per stock batch and zero cut loss. Confirm all assumptions with the supplier.\n\n');

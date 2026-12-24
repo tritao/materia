@@ -29,6 +29,7 @@ class ManufacturingReport {
     out.append('**${audit.members} members · $blankCount blank sizes · ${audit.families.length} part families · ${rounded(audit.kg)} kg nominal stock**\n\n');
     out.append('${audit.members-singles} pieces belong to repeated families. $singles pieces are unique. '
       + '$longParts pieces exceed 6 m. Longest cut $maxLength mm. Confirm feed and transport limits.\n\n');
+    out.append(SteelReconciliation.section(audit));
     out.append('## Stock and repetition\n\n| Stock | Pieces | Blanks | Families | Singletons | kg | Operations |\n|---|---:|---:|---:|---:|---:|---:|\n');
     for (name in names) {
       final rows = profiles.get(name) ?? [];

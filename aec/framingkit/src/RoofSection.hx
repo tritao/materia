@@ -1,6 +1,7 @@
 package framingkit;
 
 import framingkit.SheetPiece.SectionPoint;
+import framingkit.SteelReconciliation.SupplyRoute;
 
 /** Bought-in roof section. The outline is centred on the web, with its underside at zero. */
 struct RoofSection {
@@ -11,6 +12,7 @@ struct RoofSection {
   /** Longest bay in mm accepted before an engineer sizes the member. */
   public final reach:Float;
   public final outline:Array<SectionPoint>;
+  public final route:SupplyRoute;
 
   /** Z purlin with its top flange pointing up the slope. Coil mass before bend deductions. */
   static function zed(profile:String, web:Float, flange:Float, lip:Float, t:Float, reach:Float):RoofSection {
@@ -23,7 +25,8 @@ struct RoofSection {
     ];
     // Sweeps need a counter-clockwise outline.
     outline.reverse();
-    return new RoofSection(profile, web, 2 * tip, (web + 2 * (flange + lip)) * t * 7850 / 1e6, reach, outline);
+    return new RoofSection(profile, web, 2 * tip, (web + 2 * (flange + lip)) * t * 7850 / 1e6, reach, outline,
+      BoughtZed);
   }
 
   /** Hot-rolled I section. Mass includes the root fillets, which the outline leaves out. */
@@ -35,7 +38,7 @@ struct RoofSection {
       new SectionPoint(s, h - flange), new SectionPoint(x, h - flange), new SectionPoint(x, h), new SectionPoint(-x, h),
       new SectionPoint(-x, h - flange), new SectionPoint(-s, h - flange), new SectionPoint(-s, flange),
       new SectionPoint(-x, flange)
-    ]);
+    ], BoughtRolled);
   }
 
   static function channel(profile:String, reach:Float):RoofSection {
@@ -46,7 +49,7 @@ struct RoofSection {
       new SectionPoint(b - t, t), new SectionPoint(a + t, t), new SectionPoint(a + t, w - t),
       new SectionPoint(b - t, w - t), new SectionPoint(b - t, w - l), new SectionPoint(b, w - l),
       new SectionPoint(b, w), new SectionPoint(a, w)
-    ]);
+    ], BoughtChannel);
   }
 
   public static final purlins = [zed("Z150-2.0", 150, 60, 20, 2, 4000)];

@@ -119,9 +119,9 @@ function main():Void {
     print(args[0] == "--batch-plan" ? plan.schedule() : framingkit.ProductionReport.read(building.label, plan));
     return;
   }
-  if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation"].contains(args[0])) {
+  if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation", "--steel"].contains(args[0])) {
     if (args.length != 2 && args.length != 3)
-      throw new Exception("Usage: --manufacturing|--part-register|--standardisation building.hxon [window_mm]");
+      throw new Exception("Usage: --manufacturing|--part-register|--standardisation|--steel building.hxon [window_mm]");
     final plan = loadHouse(args[1]);
     final window = args.length == 3 ? Float.parse(args[2]).unwrap() : 15.0;
     final frame = new framingkit.ResolvedFraming(plan.building);
@@ -130,7 +130,11 @@ function main():Void {
       return;
     }
     final audit = framingkit.ManufacturingAudit.resolve(frame, window);
-    print(args[0] == "--part-register" ? audit.register() : audit.comparisons());
+    print(switch args[0] {
+      case "--part-register": audit.register();
+      case "--steel": new framingkit.SteelReconciliation(audit).csv();
+      default: audit.comparisons();
+    });
     return;
   }
   if (args.length > 0 && args[0] == "--costs") {

@@ -14,6 +14,7 @@ class AssemblyReport {
     out.append('**${prod.audit.members} pieces · ${plan.kits.length} kits · ${rounded(prod.audit.kg)} kg nominal steel**\n\n');
     out.append('Packing targets are ${limit.mass} kg, ${limit.count} pieces and ${limit.span} mm per kit. '
       + '${plan.special} pieces need individual handling review. Mass excludes packaging, fixings, boards and finishes.\n\n');
+    out.append(SteelReconciliation.section(prod.audit));
     out.append('## Release checks\n\n');
     out.append('- Reconcile the supplier cut list and drawing revision before labelling. Stock holds ${prod.stockHolds}. Delivery holds ${prod.held.length}.\n');
     out.append('- Connection audit · ${checks.verifiedPins} verified pins, ${checks.errors} errors, ${checks.reviews} review items. Resolve all findings before release.\n');
