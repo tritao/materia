@@ -118,6 +118,14 @@ class PatternEditorTests {
       editor.submit(frame);
     }
 
+    final accepted = project.current;
+    select("recipe:f1/3");
+    click("Row lug · #c1");
+    check(session.scene.selectedId == "recipe:c1", "Relation did not select the seed");
+    click("Show 3 copies · #f1");
+    check(editor.treeModel.selectionKey() == "recipe-pattern:f1" && project.current == accepted
+      && !session.isDirty() && !session.document.canUndo, "Relation navigation edited the assembly");
+
     // Creating previews without touching the document; Cancel leaves no trace.
     select("recipe:c1");
     click("Add circular pattern");
@@ -152,6 +160,8 @@ class PatternEditorTests {
     check(slots(project.current, "f1") == "f1/1,f1/4" && session.scene.selectedId == "recipe:c1", "Suppress");
     check(session.document.undo() && project.current.source == made && session.document.redo()
       && project.current.source == suppressed, "Suppression must be one edit");
+
+    check(offered("Show 2 copies · #f1") && !offered("Show 3 copies · #f1"), "Stale relation after redo");
 
     // With every copy suppressed the group stays selectable and can restore them.
     editor.submit(frame);

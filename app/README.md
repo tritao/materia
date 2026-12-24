@@ -226,6 +226,12 @@ Select a linked part to see **Quantity in assembly** in the inspector. It counts
 - At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
 - As with a `linkedPart`, the parts add no purchase lines.
 
+#### Inspecting relations
+
+Select an occurrence with a mate or pattern in the 3D view or Hierarchy. **Relations** in the Inspector shows the parts it **Depends on** and the parts it is **Used by**. Select a counterpart to follow the relationship. A pattern with several active copies opens its group in the Hierarchy. Suppressed copies are omitted.
+
+The list uses the accepted assembly. Its order has no effect on placement. A prismatic or revolute joint appears with its concentric mate. **May affect** counts each reachable occurrence once across all axes, so a change along one axis can move fewer parts. Navigation leaves the design and undo history unchanged.
+
 #### Editing links in the inspector
 
 Open an assembly from its project, for example `nested-parts.project.hxon`.

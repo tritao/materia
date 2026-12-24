@@ -138,6 +138,8 @@ import spatialkit.Radians;
       FastenerInspector.append(rows, session, mechanical, () -> app.session != session || app.documents.blocked());
       PatternInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
         () -> app.session != session || app.documents.blocked(), () -> app.invalidateView());
+      RelationsInspector.append(rows, session, mechanical, key -> app.treeModel.selectKey(key),
+        () -> app.session != session || app.documents.blocked());
       if (session.canCheckInterference()) {
         rows.push(new Keyed("interference", sceneAction("assembly.check-interference", "Check interference", null)));
         InterferenceResults.append(rows, session, () -> app.session != session || app.documents.blocked(),
