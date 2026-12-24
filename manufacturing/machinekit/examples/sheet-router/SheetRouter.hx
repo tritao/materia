@@ -11,7 +11,6 @@ import machinekit.pneumatic.*;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 
 /** Full-sheet reference machine; dimensions and bought-part ratings remain assumed. */
@@ -446,7 +445,8 @@ class SheetRouterTool extends MachineComponent {
       1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(6, -length, 0);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.label(b.cylinderZ(6, -length, 0), "Tool");
 }
 
 /** Offset lifting bracket passes below the moving plate and outside its side boxes. */

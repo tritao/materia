@@ -1,10 +1,9 @@
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.project.SceneArtifact;
@@ -14,27 +13,21 @@ import std.bytes.Bytes;
 /** Sectioned tap drills expose two independent thread depths beside a plain hole and a screw. */
 class ThreadPreview {
   public static function preview():Bytes {
-    var tools:Array<Part> = [];
-    for (index in 0...3) {
-      var hole = Part.cylinderSpan(2.5, -0.1, 30.1, (index - 1) * 15);
-      if (index < 2) {
-        var spec = new ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
-        var threaded = new Part(Threads.attach(hole.shape,
-          "cyl.side",
-          spec,
-          AxisMaximum,
-          (index == 0 ? 20.0 : 12.0) + 0.1));
-        hole.close();
-        hole = threaded;
+    var plate = PartRecordings.evaluate(b -> {
+      var tools:Array<Feature> = [];
+      for (index in 0...3) {
+        var hole:Feature = b.label(b.cylinderZ(2.5, -0.1, 30.1, (index - 1) * 15), "hole" + index);
+        if (index < 2) {
+          var spec = new ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
+          hole = b.thread(hole, "cyl.side", spec, AxisMaximum, (index == 0 ? 20.0 : 12.0) + 0.1);
+        }
+        tools.push(hole);
       }
-      tools.push(Solids.named(hole, "hole" + index));
-    }
-    var plate = Solids.cut(Solids.named(Part.box(55, 20, 30), "plate"), tools);
-    // Remove the front half: the thread keeps its named cylindrical face and manufacturing interval.
-    var sectionBase = Part.box(60, 20, 32);
-    var section = sectionBase.translated(new Vector(0, -10, -1));
-    sectionBase.close();
-    plate = Solids.cut(plate, [section]);
+      var body = b.label(b.boxBetween(-27.5, 27.5, -10, 10, 0, 30), "plate");
+      var drilled = b.cutAll(body, tools);
+      // Remove the front half: the thread keeps its named cylindrical face and manufacturing interval.
+      b.subtract(drilled, b.boxBetween(-30, 30, -20, 0, -1, 31));
+    });
     var screw = SocketHeadCapScrew.metric("M6", 40, Steel88);
     var shank = screw.geometry();
     var placed = shank.translated(new Vector(43, 0, 40));

@@ -95,7 +95,8 @@ class DhCustomFingers {
         var bounds = screw.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
         var x = (lo.get_x() + hi.get_x()) / 2, z = (lo.get_z() + hi.get_z()) / 2;
         // 6 mm diameter driver envelope, from the head front to open tool space.
-        var access = Part.cylinderAlongY(3, hi.get_y() + 0.1, 60, x, z);
+        var access = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(x, 0, z), Vector.Y(),
+          3, hi.get_y() + 0.1, 60));
         if (volumeOverlap(finger, access.shape) > 0.001) {
           access.close();
           throw "Driver cannot reach screw";

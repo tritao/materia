@@ -300,8 +300,9 @@ class DhGripperPreview {
         thi = new Vector(Math.max(thi.x, hiBound.get_x()), Math.max(thi.y, hiBound.get_y()),
           Math.max(thi.z, hiBound.get_z()));
       }
-      var tailBox = Part.box(thi.x - tlo.x, thi.y - tlo.y, thi.z - tlo.z, Min, Min, Min);
-      var tailReference = tailBox.shape.translate(tlo.native());
+      var tailBox = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(tlo.x, thi.x, tlo.y, thi.y,
+        tlo.z, thi.z));
+      var tailReference = tailBox.shape.cloneShape();
       tailBox.close();
       owned.push(tailReference);
       tailReference.exportStep(directory() + "/build/cable-end-connector-envelope.step");

@@ -22,11 +22,11 @@ class DhExpertToolPreview {
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
-  static function box(x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):Part {
-    var p = Part.box(w, d, h), r = p.translated(new Vector(x, y, z));
-    p.close();
-    return r;
-  }
+  static function boxFeature(b:cadkit.parametric.recording.DocumentBuilder,
+      x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):cadkit.parametric.Feature
+    return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+  static function box(x:Float, y:Float, z:Float, w:Float, d:Float,
+      h:Float):Part return machinekit.component.PartRecordings.evaluate(b -> boxFeature(b, x, y, z, w, d, h));
   static function sweep(curves:Array<Curve>, start:Vector, tangent:Vector, r:Float):Part {
     var wire = Curve.wire(curves), normal = Math.abs(tangent.z) < 0.9 ? Vector.Z() : Vector.X();
     var profile = Sketch.circle(r, new Plane(start, normal, tangent));
@@ -146,11 +146,13 @@ class DhExpertToolPreview {
     // Smooth connector planning envelopes; actual gender, key and seating not verified.
     add("a-service-coupler",
       "A supplier tail / Expert socket estimated mating envelope",
-      Part.cylinderAlong(8, new Vector(-108, 110, 37), Vector.X(), 24),
+      machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(-108, 110, 37), Vector.X(), 8, 0,
+      24)),
       grey);
     add("b-service-coupler",
       "B supplier tail / Expert socket estimated mating envelope",
-      Part.cylinderAlong(8, new Vector(-14, 108, 60), new Vector(0, -1, 0), 24),
+      machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(-14, 108, 60),
+      new Vector(0, -1, 0), 8, 0, 24)),
       grey);
     add("expert-splitter",
       "Fairino ICACX1500GSCEXP molded splitter estimated envelope",
@@ -190,20 +192,22 @@ class DhExpertToolPreview {
     routeMetrics.push({id: "signal", minimumRadiusMm: 30, lengthMm: 83 + 145 + 10 + 67.5 * Math.PI});
     add("expert-wrist-elbow",
       "Expert right-angle wrist plug estimated envelope; mating unresolved",
-      machinekit.component.Solids.union([
-        Part.cylinderAlong(7, new Vector(-65, -65, -12), Vector.Z(), 42),
-        Part.cylinderAlong(6, new Vector(-80, -65, 30), Vector.X(), 15)
-      ]),
+      machinekit.component.PartRecordings.evaluate(doc -> doc.unionAll([
+        doc.cylinderAlong(new Vector(-65, -65, -12), Vector.Z(), 7, 0, 42),
+        doc.cylinderAlong(new Vector(-80, -65, 30), Vector.X(), 6, 0, 15)
+      ])),
       grey);
     // A low shelf on the exposed adapter edge replaces all cable-loop cantilevers.
     // Two recessed M3 screws use matching blind tap drills in the adapter.
-    var saddle = box(-25, 65, 16, 52, 54, 4), cuts:Array<Part> = [box(-25, 65, 19, 36, 44, 2)];
-    for (x in [-47.0, -3.0]) {
-      cuts.push(Part.cylinderSpan(1.7, 15, 21, x, 44));
-      cuts.push(Part.cylinderSpan(3, 18, 21, x, 44));
-    }
-    for (y in [56.0, 76.0]) for (x in [-46.0, -4.0]) cuts.push(box(x, y, 15, 3, 10, 6));
-    saddle = machinekit.component.Solids.cut(saddle, cuts);
+    var saddle = machinekit.component.PartRecordings.evaluate(doc -> {
+      var cuts:Array<cadkit.parametric.Feature> = [boxFeature(doc, -25, 65, 19, 36, 44, 2)];
+      for (x in [-47.0, -3.0]) {
+        cuts.push(doc.cylinderZ(1.7, 15, 21, x, 44));
+        cuts.push(doc.cylinderZ(3, 18, 21, x, 44));
+      }
+      for (y in [56.0, 76.0]) for (x in [-46.0, -4.0]) cuts.push(boxFeature(doc, x, y, 15, 3, 10, 6));
+      doc.cutAll(boxFeature(doc, -25, 65, 16, 52, 54, 4), cuts);
+    });
     var splitterShape:Null<Shape> = null;
     for (s in solids) if (s.id == "expert-splitter") splitterShape = s.shape;
     for (x in [-47.0, -3.0]) screwTrial(saddle, "M3", 10, new Vector(x, 44, 18), "saddle-M3-" + x, splitterShape);
@@ -211,7 +215,9 @@ class DhExpertToolPreview {
     // Envelope of a soft 1 mm pad plus two reusable 10 mm straps. No clamp caps.
     add("expert-saddle-pad", "Soft splitter pad, 1 mm planning envelope", box(-25, 65, 19, 36, 44, 1), dark);
     for (y in [56.0, 76.0]) {
-      var band = machinekit.component.Solids.cut(box(-25, y, 15, 44, 10, 26), [box(-25, y, 16, 42, 12, 24)]);
+      var band =
+        machinekit.component.PartRecordings.evaluate(doc -> doc.subtract(boxFeature(doc, -25, y, 15, 44, 10, 26),
+        boxFeature(doc, -25, y, 16, 42, 12, 24)));
       add("expert-strap-" + y.toInt(), "Reusable splitter retention strap: estimated envelope", band, dark);
     }
     var baseDef = model.definition("dh-dual-expert-layout");

@@ -1,12 +1,11 @@
 package pickingstation;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Simplified pick indicator housing, light, quantity display, and confirmation target. */
@@ -31,19 +30,19 @@ class PickIndicator extends MachineComponent {
     addConnector("confirmation", ConnectorRole.Face, AssemblyFrames.axial(0, -depth / 2, height * 0.25));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var housing = Part.box(width, depth, height, Align.Center, Align.Center, Align.Min);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var housing = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "housing");
     if (detail == Envelope) return housing;
-    var displayBox = Part.box(width * 0.62, 2, height * 0.20, Align.Center, Align.Center, Align.Min);
-    var display = displayBox.translated(new Vector(0, -depth / 2 - 1, height * 0.48));
-    displayBox.close();
-    return Solids.union([
-      Solids.named(housing, "housing"),
-      Solids.named(display, "display"),
-      Solids.named(Part.cylinderAlongY(width * 0.12, -depth / 2 - 3, -depth / 2, 0, height * 0.78), "light"),
-      Solids.named(Part.cylinderAlongY(confirmationDiameter / 2, -depth / 2 - 3, -depth / 2, 0, height * 0.22),
-        "confirmation")
-    ]);
+    var display = b.label(b.boxBetween(-width * 0.31, width * 0.31, -depth / 2 - 2, -depth / 2, height * 0.48,
+      height * 0.68), "display");
+    return b.label(b.unionAll([
+      housing,
+      display,
+      b.label(b.cylinderAlong(new Vector(0, 0, height * 0.78), Vector.Y(), width * 0.12, -depth / 2 - 3, -depth / 2),
+        "light"),
+      b.label(b.cylinderAlong(new Vector(0, 0, height * 0.22), Vector.Y(), confirmationDiameter / 2, -depth / 2 - 3,
+        -depth / 2), "confirmation")
+    ]), "Pick indicator");
   }
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;

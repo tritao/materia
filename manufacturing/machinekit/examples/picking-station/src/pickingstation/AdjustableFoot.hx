@@ -1,9 +1,9 @@
 package pickingstation;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Small adjustable foot used by the example rack. */
 class AdjustableFoot extends MachineComponent {
@@ -21,10 +21,10 @@ class AdjustableFoot extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.union([
-    Solids.named(Part.cylinderSpan(diameter / 2, 0, Math.min(8, height)), "pad"),
-    Solids.named(Part.cylinderSpan(diameter * 0.22, Math.min(7, height - 1), height), "stem")
-  ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.label(b.unionAll([
+    b.label(b.cylinderZ(diameter / 2, 0, Math.min(8, height)), "pad"),
+    b.label(b.cylinderZ(diameter * 0.22, Math.min(7, height - 1), height), "stem")
+  ]), "Adjustable foot");
 
   static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';
 }

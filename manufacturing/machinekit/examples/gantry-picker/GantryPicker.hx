@@ -8,9 +8,8 @@ import machinekit.robotics.SuctionTool;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
 
 /** Six cartons move from the infeed to a two-row pallet pattern. */
@@ -104,25 +103,15 @@ class PickerTable extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {
-      var parts:Array<Part> = [];
-      var top = Part.box(width, depth, 20);
-      owned.push(top);
-      var slab = top.translated(new Vector(0, 0, height - 20));
-      owned.push(slab);
-      top.close();
-      parts.push(slab);
-      for (sx in [-1, 1]) for (sy in [-1, 1]) {
-        var leg = Part.box(30, 30, height - 20);
-        owned.push(leg);
-        var placed = leg.translated(new Vector(sx * (width / 2 - 30), sy * (depth / 2 - 30), 0));
-        owned.push(placed);
-        leg.close();
-        parts.push(placed);
-      }
-      return Solids.union(parts);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - 20, height), "Top")
+    ];
+    for (sx in [-1, 1]) for (sy in [-1, 1]) {
+      var x = sx * (width / 2 - 30), y = sy * (depth / 2 - 30);
+      parts.push(b.boxBetween(x - 15, x + 15, y - 15, y + 15, 0, height - 20));
+    }
+    return b.label(b.unionAll(parts), "Table");
   }
 }
 
@@ -177,5 +166,6 @@ class PickerBlock extends MachineComponent {
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
 }

@@ -1,6 +1,7 @@
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.welding.WeldSeam;
@@ -162,8 +163,8 @@ class WeldSeamChecks {
   static function checkGap():Void {
     function weld(gap:Float):WeldmentSeams {
       var parts:Map<String, Part> = new Map();
-      parts.set("plate", Part.box(100, 100, 10));
-      parts.set("upright", Part.box(100, 8, 40).translated(new Vector(0, 0, 10 + gap)));
+      parts.set("plate", PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -50, 50, 0, 10)));
+      parts.set("upright", PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -4, 4, 10 + gap, 50 + gap)));
       var result = new Weldment("plate", ["plate", "upright"]).join("plate", "upright", 4).find(parts);
       for (part in parts) part.close();
       return result;
@@ -189,12 +190,13 @@ class WeldSeamChecks {
       b.close();
       return seams;
     }
-    var lap = find(Part.box(200, 100, 10), Part.box(100, 80, 8).translated(new Vector(0, 0, 10)));
+    var lap = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 100, -50, 50, 0, 10)),
+      PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -40, 40, 10, 18)));
     if (lap.length
       != 4) throw 'A plate lying on a plate should have a seam along each of its four edges, got ${lap.length}';
     for (seam in lap) if (seam.joint != JointType.Lap) throw 'Seam ${seam.name()} should be a lap, not ${seam.joint}';
-    var butt = find(Part.box(100, 50, 10).translated(new Vector(-50, 0, 0)),
-      Part.box(100, 50, 10).translated(new Vector(50, 0, 0)));
+    var butt = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 0, -25, 25, 0, 10)),
+      PartRecordings.evaluate(b -> b.boxBetween(0, 100, -25, 25, 0, 10)));
     if (butt.length != 4) throw 'Two plates butted edge to edge should have four seams, got ${butt.length}';
     for (seam in butt) {
       if (seam.joint != JointType.Butt) throw 'Seam ${seam.name()} should be a butt, not ${seam.joint}';

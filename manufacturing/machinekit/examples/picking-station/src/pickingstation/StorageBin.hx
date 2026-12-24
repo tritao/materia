@@ -1,12 +1,10 @@
 package pickingstation;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef StorageBinEnvelope = {
@@ -41,25 +39,23 @@ class StorageBin extends MachineComponent {
 
   public function externalEnvelope():StorageBinEnvelope return {width: width, depth: depth, height: height};
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.box(width, depth, height, Align.Center, Align.Center, Align.Min);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height),
+      "Envelope");
     var inner = width - 2 * wallThickness;
-    return Solids.union([
-      wall("bottom", width, depth, wallThickness, 0, 0),
-      wall("left", wallThickness, depth, height, -(width - wallThickness) / 2, 0),
-      wall("right", wallThickness, depth, height, (width - wallThickness) / 2, 0),
-      wall("front", inner, wallThickness, height, 0, -(depth - wallThickness) / 2),
-      wall("back", inner, wallThickness, height, 0, (depth - wallThickness) / 2)
-    ]);
+    return b.label(b.unionAll([
+      wall(b, "bottom", width, depth, wallThickness, 0, 0),
+      wall(b, "left", wallThickness, depth, height, -(width - wallThickness) / 2, 0),
+      wall(b, "right", wallThickness, depth, height, (width - wallThickness) / 2, 0),
+      wall(b, "front", inner, wallThickness, height, 0, -(depth - wallThickness) / 2),
+      wall(b, "back", inner, wallThickness, height, 0, (depth - wallThickness) / 2)
+    ]), "Storage bin");
   }
 
   /** A wall standing on z = 0 centred at (x, y), its faces named under `tag`. */
-  static function wall(tag:String, sizeX:Float, sizeY:Float, sizeZ:Float, x:Float, y:Float):Part {
-    var box = Part.box(sizeX, sizeY, sizeZ, Align.Center, Align.Center, Align.Min);
-    var placed = box.translated(new Vector(x, y, 0));
-    box.close();
-    return Solids.named(placed, tag);
-  }
+  static function wall(b:DocumentBuilder,
+      tag:String, sizeX:Float, sizeY:Float, sizeZ:Float, x:Float, y:Float):Feature
+    return b.label(b.boxBetween(x - sizeX / 2, x + sizeX / 2, y - sizeY / 2, y + sizeY / 2, 0, sizeZ), tag);
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
   static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';

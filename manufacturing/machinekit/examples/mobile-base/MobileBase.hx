@@ -1,13 +1,12 @@
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.CasterWheel;
 import machinekit.motion.DriveWheel;
 import machinekit.motion.Gearbox;
@@ -144,9 +143,10 @@ class TubePost extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.box(profile.width, profile.height, length);
-    return profile.geometry(length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail != Envelope) return profile.record(b, length);
+    var x = profile.width / 2, y = profile.height / 2;
+    return b.label(b.boxBetween(-x, x, -y, y, 0, length), "Envelope");
   }
 }
 
@@ -194,13 +194,13 @@ class LidarPuck extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.cylinderSpan(DIAMETER / 2, 0, HEIGHT);
-    return Solids.union([
-      Part.cylinderSpan(DIAMETER / 2, 0, 40),
-      Part.cylinderSpan(DIAMETER / 2 - 5, 40, 60),
-      Part.cylinderSpan(DIAMETER / 2, 60, HEIGHT)
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.cylinderZ(DIAMETER / 2, 0, HEIGHT), "Envelope");
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(DIAMETER / 2, 0, 40), "Base"),
+      b.label(b.cylinderZ(DIAMETER / 2 - 5, 40, 60), "Window"),
+      b.label(b.cylinderZ(DIAMETER / 2, 60, HEIGHT), "Cap")
+    ]), "Lidar");
   }
 }
 

@@ -1,5 +1,4 @@
 import CadKit;
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -88,6 +87,8 @@ class SheetRouterFramePreparation {
       var profile = cast(row.profile, RectTube);
       add(row.name, row.start, row.end, row.reference, profile, machine.base.frame.geometry(row.name));
     }
+    var posedCache = new machinekit.assembly.PosedParts();
+    defer posedCache.close();
     for (id in ["frameLeft", "frameRight", "frameFront", "frameBack"]) {
       var member = cast(machine.component(id), RectTubeMember), pose = machine.zeroPose(id);
       var a = F.transformPoint(pose, 0, 0, 0),
@@ -96,8 +97,7 @@ class SheetRouterFramePreparation {
           0,
           1,
           0);
-      var original = member.geometry(), placed = machinekit.assembly.PosedParts.moved(original, pose);
-      original.close();
+      var placed = posedCache.posed(member, pose);
       add(id,
         new Vector(a.x, a.y, a.z),
         new Vector(b.x, b.y, b.z),
@@ -119,11 +119,10 @@ class SheetRouterFramePreparation {
         var tool = mate.envelope;
         if (relief) {
           var d = mate.end.subtract(mate.start).normalized(), x = mate.reference.cross(d).normalized();
-          var blank = Part.box(mate.profile.width + 2,
-            mate.profile.height + 2,
-            mate.end.subtract(mate.start).length() + 2);
-          tool = blank.placed(new Location(new Plane(mate.start.subtract(d), x, d)));
-          blank.close();
+          var hw = (mate.profile.width + 2) / 2, hh = (mate.profile.height + 2) / 2;
+          var len = mate.end.subtract(mate.start).length() + 2;
+          tool = machinekit.component.PartRecordings.evaluate(doc -> doc.placeIn(doc.boxBetween(-hw, hw, -hh, hh, 0,
+            len), new Plane(mate.start.subtract(d), x, d)));
         }
         var common = body.shape.common(tool.shape), volume = common.volume();
         common.close();
@@ -174,9 +173,9 @@ class SheetRouterFramePreparation {
   }
   function add(id:String, a:Vector, b:Vector, reference:Vector, profile:RectTube, raw:Part):Void {
     var direction = b.subtract(a).normalized(), x = reference.cross(direction).normalized();
-    var blank = Part.box(profile.width, profile.height, b.subtract(a).length());
-    var envelope = blank.placed(new Location(new Plane(a, x, direction)));
-    blank.close();
+    var hw = profile.width / 2, hh = profile.height / 2, len = b.subtract(a).length();
+    var envelope = machinekit.component.PartRecordings
+      .evaluate(doc -> doc.placeIn(doc.boxBetween(-hw, hw, -hh, hh, 0, len), new Plane(a, x, direction)));
     stocks.push({id: id, start: a, end: b, reference: reference, profile: profile, raw: raw, envelope: envelope});
   }
   /** Every positive-area prepared contact gets a real B-rep seam and a connected load path. */
