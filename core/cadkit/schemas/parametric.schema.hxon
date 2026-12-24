@@ -27,9 +27,13 @@ schema "part" {
       "sweep",
       "loft"
     ]
-    field "length_unit" { type = "String" default = "mm" }
-    field "output" { type = "String" required = false }
-    field "material" { type = "String" required = false }
+    field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
+    field "output" { type = "reference" required = false }
+    field "material" {
+      type = "String"
+      required = false
+      description = "A material ID from the material library."
+    }
     field "description" { type = "String" required = false }
   }
 
@@ -64,24 +68,28 @@ schema "part" {
       "sweep",
       "loft"
     ]
-    field "output" { type = "String" required = false }
+    field "output" { type = "reference" required = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "sketch" {
     labels = 1
-    field "profile" { type = "String" }
+    field "profile" {
+      type = "String"
+      values = ["rectangle", "rounded-rectangle", "circle", "slot"]
+    }
     field "width" { type = "quantity:length" }
     field "height" { type = "quantity:length" default = 1mm }
     field "radius" { type = "quantity:length" default = 0mm }
-    field "plane" { type = "String" default = "XY" }
+    field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
   }
 
-  // Endpoint IDs are shared with adjacent edges, matching the interactive sketcher.
+  // Endpoint IDs are shared with adjacent edges, matching the interactive sketcher. A field that takes a point is text
+  // rather than a reference: it also accepts the end of a projected edge, such as "e1.a", which has no block.
   block "constrained" {
     labels = 1
     children = [
@@ -91,11 +99,11 @@ schema "part" {
       "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
     ]
     field "open_path" { type = "Bool" default = false }
-    field "support" { type = "String" required = false }
+    field "support" { type = "reference" required = false }
     field "face_axis" { type = "List<Float>" required = false }
-    field "face_position" { type = "String" default = "max" }
+    field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
-    field "plane" { type = "String" default = "XY" }
+    field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -104,11 +112,15 @@ schema "part" {
 
   block "projectEdge" {
     labels = 0
-    field "source" { type = "String" }
-    field "edge_geometry" { type = "String" required = false }
+    field "source" { type = "reference" }
+    field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
-    field "edge_position" { type = "String" required = false }
+    field "edge_position" {
+      type = "String"
+      required = false
+      values = ["all", "min", "max", "ends"]
+    }
     field "edge_axis" { type = "List<Float>" required = false }
   }
 
@@ -140,12 +152,12 @@ schema "part" {
   block "midpoint" {
     labels = 0
     field "point" { type = "String" }
-    field "line" { type = "String" }
+    field "line" { type = "reference" }
   }
   block "pointOn" {
     labels = 0
     field "point" { type = "String" }
-    field "entity" { type = "String" }
+    field "entity" { type = "reference" }
   }
   block "fixed" {
     labels = 0
@@ -153,11 +165,11 @@ schema "part" {
   }
   block "horizontal" {
     labels = 0
-    field "line" { type = "String" }
+    field "line" { type = "reference" }
   }
   block "vertical" {
     labels = 0
-    field "line" { type = "String" }
+    field "line" { type = "reference" }
   }
   block "horizontalDistance" {
     labels = 1
@@ -177,19 +189,19 @@ schema "part" {
     labels = 1
     field "reference" { type = "Bool" default = false }
     field "point" { type = "String" }
-    field "line" { type = "String" }
+    field "line" { type = "reference" }
     field "length" { type = "quantity:length" }
   }
   block "diameter" {
     labels = 1
     field "reference" { type = "Bool" default = false }
-    field "entity" { type = "String" }
+    field "entity" { type = "reference" }
     field "length" { type = "quantity:length" }
   }
   block "arcLength" {
     labels = 1
     field "reference" { type = "Bool" default = false }
-    field "entity" { type = "String" }
+    field "entity" { type = "reference" }
     field "length" { type = "quantity:length" }
   }
   block "distance" {
@@ -202,39 +214,39 @@ schema "part" {
   block "radius" {
     labels = 1
     field "reference" { type = "Bool" default = false }
-    field "entity" { type = "String" }
+    field "entity" { type = "reference" }
     field "length" { type = "quantity:length" }
   }
   block "angle" {
     labels = 1
     field "reference" { type = "Bool" default = false }
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
     field "angle" { type = "quantity:angle" }
   }
   block "collinear" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   block "concentric" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   // Entity IDs include the seed. Link IDs start with the first generated instance.
   block "pattern" {
     labels = 0
     field "count" { type = "Int" }
-    field "members" { type = "List<String>" }
-    field "links" { type = "List<String>" }
-    field "helpers" { type = "List<String>" default = [] }
+    field "members" { type = "List<reference>" }
+    field "links" { type = "List<reference>" }
+    field "helpers" { type = "List<reference>" default = [] }
   }
   block "translated" {
     labels = 0
     field "point" { type = "String" }
     field "source" { type = "String" }
-    field "vector" { type = "String" }
+    field "vector" { type = "reference" }
   }
   block "rotated" {
     labels = 0
@@ -251,29 +263,29 @@ schema "part" {
   }
   block "symmetric" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
-    field "axis" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
+    field "axis" { type = "reference" }
   }
   block "parallel" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   block "perpendicular" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   block "equal" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   block "tangent" {
     labels = 0
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
   }
   block "coincident" {
     labels = 0
@@ -284,7 +296,7 @@ schema "part" {
   block "profile" {
     labels = 1
     children = ["vertex"]
-    field "plane" { type = "String" default = "XY" }
+    field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -302,7 +314,11 @@ schema "part" {
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }
     field "z" { type = "quantity:length" }
-    field "align" { type = "List<String>" default = ["centre", "centre", "min"] }
+    field "align" {
+      type = "List<String>"
+      default = ["centre", "centre", "min"]
+      values = ["min", "centre", "max"]
+    }
     field "active" { type = "Bool" default = true }
   }
 
@@ -320,8 +336,8 @@ schema "part" {
 
   block "extrude" {
     labels = 1
-    field "operation" { type = "String" default = "new" }
-    field "source" { type = "String" }
+    field "operation" { type = "String" default = "new" values = ["new", "pad", "pocket"] }
+    field "source" { type = "reference" }
     field "amount" { type = "quantity:length" }
     field "direction" { type = "List<Float>" default = [0, 0, 1] }
     field "reversed" { type = "Bool" default = false }
@@ -331,7 +347,7 @@ schema "part" {
 
   block "revolve" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "angle" { type = "quantity:angle" default = 360deg }
     field "origin_x" { type = "quantity:length" default = 0mm }
     field "origin_y" { type = "quantity:length" default = 0mm }
@@ -342,9 +358,13 @@ schema "part" {
 
   block "hole" {
     labels = 1
-    field "target" { type = "String" }
-    field "style" { type = "String" default = "plain" }
-    field "mode" { type = "String" default = "through-all" }
+    field "target" { type = "reference" }
+    field "style" {
+      type = "String"
+      default = "plain"
+      values = ["plain", "counterbore", "countersink"]
+    }
+    field "mode" { type = "String" default = "through-all" values = ["blind", "through-all"] }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "diameter" { type = "quantity:length" }
@@ -353,7 +373,7 @@ schema "part" {
     field "recess_depth" { type = "quantity:length" default = 1mm }
     field "included_angle" { type = "quantity:angle" default = 90deg }
     field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
-    field "face_position" { type = "String" default = "max" }
+    field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
     field "cut" { type = "Bool" default = true }
     field "active" { type = "Bool" default = true }
@@ -362,18 +382,22 @@ schema "part" {
   block "edge" {
     labels = 0
     field "edge_name" { type = "String" }
-    field "edge_geometry" { type = "String" }
+    field "edge_geometry" { type = "String" values = ["any", "line", "circle"] }
   }
 
   block "fillet" {
     labels = 1
     children = ["edge"]
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "radius" { type = "quantity:length" }
-    field "edge_geometry" { type = "String" required = false }
+    field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
-    field "edge_position" { type = "String" required = false }
+    field "edge_position" {
+      type = "String"
+      required = false
+      values = ["all", "min", "max", "ends"]
+    }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
     field "active" { type = "Bool" default = true }
@@ -382,12 +406,16 @@ schema "part" {
   block "chamfer" {
     labels = 1
     children = ["edge"]
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "distance" { type = "quantity:length" }
-    field "edge_geometry" { type = "String" required = false }
+    field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
-    field "edge_position" { type = "String" required = false }
+    field "edge_position" {
+      type = "String"
+      required = false
+      values = ["all", "min", "max", "ends"]
+    }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
     field "active" { type = "Bool" default = true }
@@ -395,7 +423,7 @@ schema "part" {
 
   block "linearPattern" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "count" { type = "Int" }
     field "spacing" { type = "quantity:length" }
     field "direction" { type = "List<Float>" default = [1, 0, 0] }
@@ -404,7 +432,7 @@ schema "part" {
 
   block "circularPattern" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "count" { type = "Int" }
     field "radius" { type = "quantity:length" }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
@@ -417,23 +445,23 @@ schema "part" {
 
   block "sweep" {
     labels = 1
-    field "profile" { type = "String" }
-    field "path" { type = "String" }
+    field "profile" { type = "reference" }
+    field "path" { type = "reference" }
     field "edge_name" { type = "String" required = false }
-    field "edge_geometry" { type = "String" required = false }
+    field "edge_geometry" { type = "String" required = false values = ["any", "line", "circle"] }
     field "active" { type = "Bool" default = true }
   }
 
   block "loft" {
     labels = 1
-    field "sections" { type = "List<String>" }
+    field "sections" { type = "List<reference>" }
     field "ruled" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
   }
 
   block "shell" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "face_axis" { type = "List<Float>" }
     field "face_name" { type = "String" }
     field "thickness" { type = "quantity:length" }
@@ -442,7 +470,7 @@ schema "part" {
 
   block "draft" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "face_axis" { type = "List<Float>" }
     field "face_name" { type = "String" }
     field "pull" { type = "List<Float>" default = [0, 0, 1] }
@@ -453,18 +481,18 @@ schema "part" {
 
   block "mirror" {
     labels = 1
-    field "source" { type = "String" }
+    field "source" { type = "reference" }
     field "normal" { type = "List<Float>" default = [1, 0, 0] }
     field "offset" { type = "quantity:length" default = 0mm }
-    field "mode" { type = "String" default = "both" }
+    field "mode" { type = "String" default = "both" values = ["copy", "both", "fuse"] }
     field "active" { type = "Bool" default = true }
   }
 
   block "boolean" {
     labels = 1
-    field "operation" { type = "String" }
-    field "first" { type = "String" }
-    field "second" { type = "String" }
+    field "operation" { type = "String" values = ["fuse", "cut", "common"] }
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
     field "active" { type = "Bool" default = true }
   }
 }

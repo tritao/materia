@@ -29,7 +29,6 @@ import std.fs.Files;
 import std.schema.Binding;
 import std.schema.BlockHeader;
 import std.schema.HxonDocument;
-import std.schema.HxonPath;
 import std.schema.Schema;
 
 private typedef CompileOutput = {
@@ -448,18 +447,13 @@ class BimHxonDocument implements std.Disposable {
   }
 
   static function indexLookup<T>(map:Map<String, T>, header:BlockHeader, value:T):Void {
-    final label = labelOf(header);
-    map.set(label, value);
-    map.set(HxonPath.slug(label), value);
     final id = header.id;
     if (id != null) map.set(id, value);
   }
 
   static function resolveLookup<T>(map:Map<String, T>, key:String, kind:String):T {
-    final exact = map.get(key);
-    if (exact != null) return exact;
-    final bySlug = map.get(HxonPath.slug(key));
-    if (bySlug != null) return bySlug;
+    final found = map.get(key);
+    if (found != null) return found;
     throw new BimError('Unknown $kind reference "$key"');
   }
 

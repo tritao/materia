@@ -318,8 +318,8 @@ facility "Workshop Annex" #a001 {
       }
 
       storey "Main" #a301 {
-        base_level = "Base"
-        top_level = "Eave"
+        base_level = #a101
+        top_level = #a102
 
         wall "East Wall" #a401 {
           length = 400cm
@@ -328,7 +328,7 @@ facility "Workshop Annex" #a001 {
           load_bearing = true
 
           window "East Window" #a501 {
-            type = "Casement"
+            type = #a201
             along = 50in
             sill = 900mm
             width = 110cm

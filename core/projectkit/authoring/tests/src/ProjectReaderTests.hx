@@ -43,7 +43,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.writeText(part, Embed.text("../../../../cadkit/examples/lug.part.hxon")).unwrap();
   rejects(ProjectFiles.setRoot(path, mixed, "missing"), "Unknown project document");
   final updated = ProjectFiles.setRoot(path, mixed, "c1").unwrap();
-  Expect.equal(updated, mixed.replace('root = "a1"', 'root = "c1"'));
+  Expect.equal(updated, mixed.replace('root = #a1', 'root = #c1'));
   rejects(ProjectFiles.setRoot(path, mixed, "b1"), "manifest changed");
   Expect.equal(ProjectFiles.open(path).unwrap().source, updated);
   Expect.equal(ProjectFiles.setRoot(path, updated, "a1").unwrap(), mixed);
@@ -103,13 +103,13 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
     "a/./file.hxon"
   ])
     rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon", path)), "project-relative");
-  rejects(ProjectReader.parseHxon(mixed.replace('root = "a1"', 'root = "00"')), "Unknown root");
-  rejects(ProjectReader.parseHxon(mixed.replace("#a1", "")), "Missing document");
+  rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = "00"')), "no block has the ID #00");
+  rejects(ProjectReader.parseHxon(mixed.replace("#b1 {", "{")), "Missing document");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1", "#a1")), "Duplicate");
   rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon",
     "manufacturing/machinekit/tests/authoring/motor-mount.hxon")), "Duplicate source");
   rejects(ProjectReader.parseHxon(mixed.replace("lug.part.hxon", "lug.hxon")), "invalid part");
-  rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), "unknown kind");
+  rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), '"unsupported" is not allowed');
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", "version = 2")), "version");
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", "version = run()")), "literal");
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", 'version = 1 manifest = "other"')), "manifest");
@@ -151,15 +151,15 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(animated.dynamicParts[0], "base");
   Expect.that(animated.robotMotions == "motion.json");
   rejects(ProjectReader.parse("bad.project.hxon", generator.replace("version = 1", 'version = 1\nroot = "a1"')),
-    "manifest");
+    "no block has the ID #a1");
 }
 
 @:test function rootSelectionAndGeneratorSeparation():Void {
-  rejects(ProjectReader.parseHxon(mixed.replace('root = "a1"', '')), "Missing root");
-  rejects(ProjectReader.parseHxon(mixed.replace('root = "a1"', 'root = "a1" entrypoint "build" {}')), "entrypoint");
-  rejects(ProjectReader.parseHxon(mixed.replace('root = "a1"', 'root = "a1" defaultEntrypoint = "preview"')),
+  rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', '')), "Missing root");
+  rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = #a1 entrypoint "build" {}')), "entrypoint");
+  rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = #a1 defaultEntrypoint = "preview"')),
     "defaultEntrypoint");
-  final rootChanged = ProjectReader.parseHxon(mixed.replace('root = "a1"', 'root = "c1"')).unwrap();
+  final rootChanged = ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = #c1')).unwrap();
   switch rootChanged.content {
     case Documents(root, _): Expect.equal(root.id, "c1");
     case Generator(_): throw new Exception("Expected documents");

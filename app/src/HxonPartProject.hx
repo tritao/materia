@@ -978,7 +978,7 @@ class HxonPartProject implements std.Observable {
     final output = staged.document.roots[0].field("output");
     if (output != null) {
       switch output.expression {
-        case Text(_): staged = try staged.edit([{field: output, value: Value.Text(id)}]);
+        case Text(_), Reference(_): staged = try staged.edit([{field: output, value: Value.Text(id)}]);
         default: return Err("Edit the part output expression before adding a feature");
       }
     }

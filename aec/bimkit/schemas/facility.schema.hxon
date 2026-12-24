@@ -43,8 +43,8 @@ schema "facility" {
   block "storey" {
     labels = 1
     children = ["space", "wall", "slab", "roof", "fixture"]
-    field "base_level" { type = "String" required = false }
-    field "top_level" { type = "String" required = false }
+    field "base_level" { type = "reference:level" required = false }
+    field "top_level" { type = "reference:level" required = false }
     field "global_id" { type = "String" required = false }
   }
 
@@ -59,8 +59,8 @@ schema "facility" {
     field "length" { type = "quantity:length" }
     field "thickness" { type = "quantity:length" default = 200mm }
     field "height" { type = "quantity:length" required = false }
-    field "base_level" { type = "String" required = false }
-    field "top_level" { type = "String" required = false }
+    field "base_level" { type = "reference:level" required = false }
+    field "top_level" { type = "reference:level" required = false }
     field "base_offset" { type = "quantity:length" default = 0mm }
     field "top_offset" { type = "quantity:length" default = 0mm }
     field "x" { type = "quantity:length" default = 0mm }
@@ -73,7 +73,7 @@ schema "facility" {
 
   block "window" {
     labels = 1
-    field "type" { type = "String" }
+    field "type" { type = "reference:window_type" }
     field "along" { type = "quantity:length" }
     field "sill" { type = "quantity:length" default = 900mm }
     field "width" { type = "quantity:length" required = false }
@@ -84,7 +84,7 @@ schema "facility" {
 
   block "door" {
     labels = 1
-    field "type" { type = "String" }
+    field "type" { type = "reference:door_type" }
     field "along" { type = "quantity:length" }
     field "sill" { type = "quantity:length" default = 0mm }
     field "width" { type = "quantity:length" required = false }
@@ -117,7 +117,11 @@ schema "facility" {
 
   block "fixture" {
     labels = 1
-    field "category" { type = "String" default = "generic" }
+    field "category" {
+      type = "String"
+      default = "generic"
+      description = "Any name for the kind of fixture, such as sink or generic."
+    }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }

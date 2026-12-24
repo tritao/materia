@@ -6,7 +6,7 @@ schema "assembly" {
     labels = 1
     children = ["param", "component", "group", "occurrence", "mate", "joint", "coupling", "state"]
     field "version" { type = "Int" default = 13 }
-    field "length_unit" { type = "String" default = "mm" }
+    field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
     field "description" { type = "String" required = false }
     field "author" { type = "String" required = false }
   }
@@ -25,7 +25,11 @@ schema "assembly" {
     children = ["connector"]
     field "id" { type = "String" required = false }
     field "part_source" { type = "String" required = false }
-    field "material" { type = "String" required = false }
+    field "material" {
+      type = "String"
+      required = false
+      description = "A material ID from the material library."
+    }
     field "robot_flange_connector" { type = "String" required = false }
   }
 
@@ -51,7 +55,10 @@ schema "assembly" {
   block "occurrence" {
     labels = 1
     field "id" { type = "String" required = false }
-    field "component" { type = "String" }
+    field "component" {
+      type = "String"
+      description = "The name of a component: its id field, or its label."
+    }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -67,11 +74,26 @@ schema "assembly" {
   block "mate" {
     labels = 1
     field "id" { type = "String" required = false }
-    field "kind" { type = "String" }
-    field "first" { type = "String" }
-    field "first_connector" { type = "String" }
-    field "second" { type = "String" }
-    field "second_connector" { type = "String" }
+    field "kind" {
+      type = "String"
+      values = ["coincident", "coaxial", "planar", "parallel", "perpendicular", "distance", "angle", "lock"]
+    }
+    field "first" {
+      type = "String"
+      description = "The name of an occurrence: its id field, or its label."
+    }
+    field "first_connector" {
+      type = "String"
+      description = "The name of a connector on that component."
+    }
+    field "second" {
+      type = "String"
+      description = "The name of an occurrence: its id field, or its label."
+    }
+    field "second_connector" {
+      type = "String"
+      description = "The name of a connector on that component."
+    }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
     field "offset" { type = "quantity:length" required = false }
     field "angle" { type = "quantity:angle" required = false }
@@ -80,12 +102,27 @@ schema "assembly" {
   block "joint" {
     labels = 1
     field "id" { type = "String" required = false }
-    field "type" { type = "String" }
-    field "role" { type = "String" default = "tree" }
-    field "parent" { type = "String" }
-    field "parent_connector" { type = "String" }
-    field "child" { type = "String" }
-    field "child_connector" { type = "String" }
+    field "type" {
+      type = "String"
+      values = ["fixed", "revolute", "continuous", "prismatic", "spherical", "cylindrical", "planar"]
+    }
+    field "role" { type = "String" default = "tree" values = ["tree", "closure"] }
+    field "parent" {
+      type = "String"
+      description = "The name of an occurrence: its id field, or its label."
+    }
+    field "parent_connector" {
+      type = "String"
+      description = "The name of a connector on that component."
+    }
+    field "child" {
+      type = "String"
+      description = "The name of an occurrence: its id field, or its label."
+    }
+    field "child_connector" {
+      type = "String"
+      description = "The name of a connector on that component."
+    }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
     // Dimensional length (prismatic) or angle (revolute/continuous).
     field "default_value" { type = "Any" required = false }
@@ -105,8 +142,8 @@ schema "assembly" {
   block "coupling" {
     labels = 1
     field "id" { type = "String" required = false }
-    field "source" { type = "String" }
-    field "target" { type = "String" }
+    field "source" { type = "String" description = "The name of the driving joint." }
+    field "target" { type = "String" description = "The name of the driven joint." }
     field "ratio" { type = "Float" }
     field "offset" { type = "Float" default = 0 }
     field "efficiency" { type = "Float" required = false }
@@ -116,14 +153,17 @@ schema "assembly" {
 
   block "joint_coordinate" {
     labels = 1
-    field "joint" { type = "String" }
+    field "joint" { type = "String" description = "The name of a joint." }
     // Dimensional length (prismatic) or angle (revolute/continuous).
     field "value" { type = "Any" }
   }
 
   block "root_pose" {
     labels = 1
-    field "occurrence" { type = "String" }
+    field "occurrence" {
+      type = "String"
+      description = "The name of an occurrence: its id field, or its label."
+    }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }

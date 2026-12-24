@@ -20,7 +20,10 @@ schema "device_layout" {
   block "axis" {
     labels = 1
     field "channel" { type = "Int" required = false }
-    field "actuator" { type = "String" }
+    field "actuator" {
+      type = "String"
+      description = "The actuator name in the device configuration."
+    }
     field "direction" { type = "Int" default = 1 }
     field "direction_setup_ticks" { type = "Int" required = false }
     field "direction_setup_time" { type = "quantity:time" required = false }
@@ -30,7 +33,10 @@ schema "device_layout" {
 
   block "encoder" {
     labels = 1
-    field "actuator" { type = "String" }
+    field "actuator" {
+      type = "String"
+      description = "The actuator name in the device configuration."
+    }
     field "counts_per_rev" { type = "Int" required = false }
     field "sample_rate" { type = "quantity:frequency" required = false }
     field "pin_a" { type = "String" required = false }
@@ -41,7 +47,10 @@ schema "device_layout" {
     labels = 1
     field "index" { type = "Int" required = false }
     field "switch_id" { type = "String" required = false }
-    field "actuator" { type = "String" }
+    field "actuator" {
+      type = "String"
+      description = "The actuator name in the device configuration."
+    }
     field "active_high" { type = "Bool" }
     field "pin" { type = "String" default = "" }
     field "debounce" { type = "quantity:time" required = false }

@@ -24,7 +24,7 @@ class HxonReferenceRepair {
     final field = block.field(key);
     if (field == null) return null;
     return switch field.expression {
-      case Text(value): value;
+      case Text(value), Reference(value): value;
       default: null;
     };
   }

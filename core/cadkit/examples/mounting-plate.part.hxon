@@ -3,7 +3,7 @@
 // chamfers, fillets, booleans, and incremental dirty-feature recomputation.
 part "Mounting Plate" #a001 {
   length_unit = "mm"
-  output = "Combined Plate"
+  output = #0501
   material = "aluminium"
   description = "Parametric rounded mounting plate with center bore and offset stand boss"
 
@@ -33,13 +33,13 @@ part "Mounting Plate" #a001 {
     }
 
     extrude "Plate Extrude" #0302 {
-      source = "Plate Outline"
+      source = #0301
       amount = param.plate_thickness.value
       direction = [0, 0, 1]
     }
 
     hole "Center Bore" #0303 {
-      target = "Plate Extrude"
+      target = #0302
       style = "plain"
       mode = "through-all"
       x = 0mm
@@ -48,7 +48,7 @@ part "Mounting Plate" #a001 {
     }
 
     chamfer "Top Rim Chamfer" #0304 {
-      source = "Center Bore"
+      source = #0303
       distance = 1.5mm
       edge_geometry = "circle"
       edge_position = "max"
@@ -69,7 +69,7 @@ part "Mounting Plate" #a001 {
     }
 
     fillet "Boss Top Fillet" #0402 {
-      source = "Aux Boss"
+      source = #0401
       radius = 2mm
       edge_geometry = "circle"
       edge_position = "max"
@@ -81,7 +81,7 @@ part "Mounting Plate" #a001 {
   // Final fused solid
   boolean "Combined Plate" #0501 {
     operation = "fuse"
-    first = "Top Rim Chamfer"
-    second = "Boss Top Fillet"
+    first = #0304
+    second = #0402
   }
 }

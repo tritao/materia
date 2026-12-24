@@ -22,8 +22,8 @@ facility "Demo Project" #0001 {
 
       // Ground storey: two spaces, three level-driven walls, slab, and hosted openings
       storey "Ground Storey" #0301 {
-        base_level = "Ground Level"
-        top_level = "Upper Level"
+        base_level = #0101
+        top_level = #0102
 
         space "Lobby" #0401 {}
         space "Workshop" #0402 {}
@@ -34,9 +34,9 @@ facility "Demo Project" #0001 {
           x = 0mm
           y = 4.8m
 
-          window "North Window 01" #0601 { type = "Standard Window" along = 900mm sill = 900mm }
+          window "North Window 01" #0601 { type = #0201 along = 900mm sill = 900mm }
           window "North Window 02" #0602 {
-            type = "Standard Window"
+            type = #0201
             along = wall.north_exterior_wall.length - 2.4m
             sill = window.north_window_01.sill
           }
@@ -55,7 +55,7 @@ facility "Demo Project" #0001 {
           x = 1500mm
           y = 2400mm
 
-          door "Lobby Door" #0603 { type = "Standard Door" along = 900mm sill = 0mm }
+          door "Lobby Door" #0603 { type = #0202 along = 900mm sill = 0mm }
         }
 
         slab "Ground Slab" #0701 {
@@ -68,8 +68,8 @@ facility "Demo Project" #0001 {
 
       // Upper storey: office space, two exterior walls, slab, and hosted door
       storey "Upper Storey" #0302 {
-        base_level = "Upper Level"
-        top_level = "Roof Level"
+        base_level = #0102
+        top_level = #0103
 
         space "Office" #0403 {}
 
@@ -87,7 +87,7 @@ facility "Demo Project" #0001 {
           y = 0mm
 
           door "Upper Door" #0604 {
-            type = "Standard Door"
+            type = #0202
             along = wall.upper_south_wall.length / 2
             sill = 0mm
           }

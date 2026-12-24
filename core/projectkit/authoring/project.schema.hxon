@@ -3,16 +3,24 @@ schema "project" {
     labels = 1
     children = ["document", "entrypoint", "variant", "uiExtension"]
     field "version" { type = "Int" }
-    field "root" { type = "String" required = false }
+    field "root" { type = "reference:document" required = false }
     field "manifest" { type = "String" required = false }
-    field "defaultEntrypoint" { type = "String" required = false }
-    field "defaultVariant" { type = "String" required = false }
+    field "defaultEntrypoint" {
+      type = "String"
+      required = false
+      description = "The label of an entrypoint block."
+    }
+    field "defaultVariant" {
+      type = "String"
+      required = false
+      description = "The label of a variant block."
+    }
     field "dynamicParts" { type = "List<String>" required = false }
     field "robotMotions" { type = "String" required = false }
   }
   block "document" {
     labels = 1
-    field "kind" { type = "String" }
+    field "kind" { type = "String" values = ["building", "assembly", "part"] }
     field "source" { type = "String" }
   }
   block "entrypoint" {
@@ -26,8 +34,8 @@ schema "project" {
   block "variant" {
     labels = 1
     field "label" { type = "String" }
-    field "entrypoint" { type = "String" }
-    field "kind" { type = "String" default = "configuration" }
+    field "entrypoint" { type = "String" description = "The label of an entrypoint block." }
+    field "kind" { type = "String" default = "configuration" values = ["configuration", "study"] }
     field "summary" { type = "String" }
   }
   block "uiExtension" {

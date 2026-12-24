@@ -131,7 +131,7 @@ class ProjectFiles {
     final id = freshId(null);
     final design = try designDocument(root, directory, source, template);
     final link = try declaration(design.document, id, label, source);
-    final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = "$id"\n\n  '
+    final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = #$id\n\n  '
       + link.replace("\n", "\n  ") + "\n}\n";
     final model = try ProjectReader.parse(path.toString(), text);
     final startup = switch model.content {
@@ -210,7 +210,7 @@ class ProjectFiles {
         if (doc.byId(id) == null) return Err("Unknown project document #" + id);
         final field = project.field("root");
         if (field == null) return Err("Missing root document ID");
-        return doc.edit([{field: field, text: Json.print(Text(id))}]).mapErr(e -> e.describe(doc.source));
+        return doc.edit([{field: field, text: '#$id'}]).mapErr(e -> e.describe(doc.source));
       case RenameLink(id, label):
         final block = doc.byId(id);
         if (block == null || block.kind != "document") return Err("Unknown project document #" + id);
