@@ -150,10 +150,22 @@ private class ServicePoints {
       final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
       return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
     }
-    final polygon = plan.levels.exists(l -> l.polygons.exists(r -> r.id == p.space));
-    return Err(polygon ? 'Service point #$id needs a rectangular space. Use a wall of #${p.space}'
-      : 'Unknown space #${p.space} for service point #$id');
+    for (level in plan.levels) for (room in level.polygons) if (room.id == p.space) {
+      // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
+      final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.x));
+      final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.y));
+      final x = west + (try Plan.mm(p.x, id)), y = south + (try Plan.mm(p.y, id));
+      // The box is larger than the room. A point can still be in one of its walls.
+      if (!PolygonRoom.contains(room.outer, x, y))
+        return Err('Service point #$id is outside space #${p.space}. Its x and y are from the south-west corner of the box around the room');
+      return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+    }
+    return Err('Unknown space #${p.space} for service point #$id');
   }
+
+  /** The room at a point, up to the centrelines of its walls. */
+  static function roomAt(level:Storey, x:Float, y:Float):Null<String>
+    return PlanDrawing.room(level, x, y)?.id ?? level.polygons.find(r -> PolygonRoom.contains(r.corners, x, y))?.id;
 
   function onWall(p:ServicePointInput, id:String):Result<ServicePoint, String> {
     final along = try length(p.along, id), offset = try length(p.offset, id);
@@ -165,7 +177,7 @@ private class ServicePoints {
       if (p.space != "") {
         final sides = [1, -1].filter(s -> {
           final q = face.at(along, s, 1);
-          return PlanDrawing.room(level, q.x, q.y)?.id == p.space;
+          return roomAt(level, q.x, q.y) == p.space;
         });
         if (sides.length != 1) return Err('Wall #${p.wall} has no face to space #${p.space} at service point #$id');
         side = sides[0];

@@ -63,7 +63,7 @@ A point can also follow the building. Give it one anchor instead of a fixture:
 | Anchor | Position | Height |
 | --- | --- | --- |
 | `wall = #b1` | `along` from the start of the wall, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
-| `space = #a1` | `x` and `y` from the south-west corner of the room | `height` or `drop` |
+| `space = #a1` | `x` and `y` from the south-west corner of the room, or of the box around a polygon room | `height` or `drop` |
 | `from = #ad1` | `dx` and `dy` from another point | `dz` from that point |
 
 `drop` measures down from the lowest thing overhead: the storey height, the room or framed ceiling, or a beam over the
@@ -78,7 +78,10 @@ serviceRun "Kitchen cold" #ae2 { system = "cold" diameter = 20mm path = [#ad3, #
 ```
 
 Moving the wall, resizing the room or changing the ceiling height moves these points and the runs through them. Polygon
-walls work by their corner ID. Polygon rooms cannot anchor points.
+walls work by their corner ID.
+
+In a polygon room, `x` and `y` start at the lowest x and the lowest y of its corners. Only moving the corners that set those
+two values moves the point. A point must be inside the room or its walls, so an edit that would leave it outside is refused.
 
 Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
