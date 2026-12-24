@@ -1,34 +1,18 @@
 package app;
 
-import cadkit.parametric.DocumentCodec;
-import std.Observable;
-import std.collections.ReadonlyArray;
-import std.collections.ReadonlyMap;
-import std.json.JsonObject;
-import std.json.JsonValue;
-
-import haxeon.ui.Path;
-
-import haxeon.ui.widgets.controls.Select;
-
-
-import CadKit;
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.CadBracketModel;
-import app.CadPlateModel.CadPlateHoleEdit;
 import app.CadPlateModel.CadPlateParameters;
-import app.SketchDraftCodec.SketchDraftRecord;
-import app.editor.HumanWorkerKind;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePresentation;
 import app.editor.ScenePropertyProvider;
-import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.SketchEditController;
 import app.editor.WorkerVisual;
-import app.model.SceneModel;
-import app.model.SceneModel.SceneRecordChange;
 import app.model.SceneCadFeatures;
+import app.model.SceneModel;
+import app.model.SceneObjectMutations;
+import app.model.ScenePickingAndSketch;
 import app.model.ScenePropertyFields;
 import app.model.SceneReconciler;
 import app.model.SceneReferenceRepair;
@@ -37,12 +21,9 @@ import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
-import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
-import cadkit.parametric.TopologyResolver;
-import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetFeature;
@@ -53,8 +34,6 @@ import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import nativekit.scene.ChangeSet;
@@ -75,6 +54,11 @@ import nativekit.scene.Transform;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import spatialkit.Transform3;
+import std.Observable;
+import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
 @:allow(tests.SceneAtomicityTests)
@@ -532,182 +516,28 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       mass:Float = 1.0,
       kind:String = "rectangle",
       ?cadGraph:String,
-      ?meshSnapshot:String):Void {
-    var phaseStarted = profileLoadStart();
-    var geometry = scene.createGeometry();
-    profileLoadEnd("geometryHandle", phaseStarted);
-    var session:Null<CadDocumentSession> = null;
-    var storedCadGraph = cadGraph;
-    var geometryData:GeometryData;
-    phaseStarted = profileLoadStart();
-    if (isCadKind(kind)) {
-      session = createCadSession(storedCadGraph, width, height, depth, kind);
-      if (storedCadGraph == null) storedCadGraph = session.encode();
-      geometryData = session.geometry();
-    } else if (ObjectKindRegistry.require(kind).hasGeneratedGeometry()) {
-      if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
-      geometryData = previewGeometry(meshSnapshot);
-    } else {
-      geometryData = plainGeometry(id, kind, width, height, depth);
-    }
-    profileLoadEnd("geometryData", phaseStarted);
-    try {
-      phaseStarted = profileLoadStart();
-      setGeometryData(geometry, geometryData);
-      profileLoadEnd("geometryPublication", phaseStarted);
-      phaseStarted = profileLoadStart();
-      var material = scene.createMaterial();
-      scene.setMaterialData(material, MaterialData.opaque(red, green, blue).setRoughness(0.65));
-      profileLoadEnd("materialSetup", phaseStarted);
-      phaseStarted = profileLoadStart();
-      var transaction = scene.beginTransaction();
-      try {
-        var node = transaction.createNode();
-        transaction.setName(node, label);
-        transaction.setVisibility(node, visible);
-        transaction.setGeometry(node, geometry);
-        transaction.setMaterial(node, material);
-        transaction.setTransform(node, Transform.identity().translated(x, y, z));
-        profileLoadEnd("transactionPrepare", phaseStarted);
-        phaseStarted = profileLoadStart();
-        transaction.commit();
-        profileLoadEnd("transactionCommit", phaseStarted);
-        phaseStarted = profileLoadStart();
-        bridge.attach(id, node, geometry, material);
-        appendObject(new EditorSceneObject(id,
-          label,
-          kind,
-          width,
-          height,
-          depth,
-          collisionEnabled,
-          dynamicBody,
-          mass,
-          red,
-          green,
-          blue,
-          storedCadGraph,
-          x,
-          y,
-          z,
-          visible,
-          meshSnapshot));
-        if (session != null) cadSessions.set(id, session);
-        profileLoadEnd("applicationBookkeeping", phaseStarted);
-      } catch (error:Exception) {
-        transaction.dispose();
-        throw error;
-      }
-    } catch (error:Exception) {
-      if (session != null) session.close();
-      throw error;
-    }
-  }
+      ?meshSnapshot:String):Void SceneObjectMutations.addObject(this,
+    id,
+    label,
+    x,
+    y,
+    z,
+    width,
+    height,
+    depth,
+    red,
+    green,
+    blue,
+    visible,
+    collisionEnabled,
+    dynamicBody,
+    mass,
+    kind,
+    cadGraph,
+    meshSnapshot);
 
   /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
-  function addObjects(data:Array<SceneObjectData>):Void {
-    if (data.length == 0) return;
-    var geometryData:Array<GeometryData> = [];
-    var geometryIndexes:Array<Int> = [];
-    var previewGeometryIndexes:Map<String, Int> = new Map();
-    var boxGeometryIndexes:Map<String, Int> = new Map();
-    var materialData:Array<MaterialData> = [];
-    var candidates:Array<EditorSceneObject> = [];
-    var preparationStarted = profileLoadStart();
-    for (item in data) {
-      var session:Null<CadDocumentSession> = null;
-      var storedCadGraph = item.cadGraph;
-      var geometryIndex:Null<Int> = null;
-      if (ObjectKindRegistry.require(item.type).hasGeneratedGeometry()
-        && item.meshSnapshot != null) geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
-      if (geometryIndex == null && isCadKind(item.type)) {
-        session = createCadSession(storedCadGraph, item.width, item.height, item.depth, item.type);
-        if (storedCadGraph == null) storedCadGraph = session.encode();
-        geometryIndex = geometryData.length;
-        geometryData.push(session.geometry());
-        cadSessions.set(item.id, session);
-      } else if (geometryIndex == null && ObjectKindRegistry.require(item.type).hasGeneratedGeometry()) {
-        var meshSnapshot = item.meshSnapshot;
-        if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
-        geometryIndex = geometryData.length;
-        geometryData.push(previewGeometry(meshSnapshot));
-        previewGeometryIndexes.set(meshSnapshot, geometryIndex);
-      } else if (geometryIndex == null) {
-        var key = boxKey(item.type, item.width, item.height, item.depth);
-        if (key != null) geometryIndex = boxGeometryIndexes.get(key);
-        if (geometryIndex == null) {
-          geometryIndex = geometryData.length;
-          geometryData.push(plainGeometry(item.id, item.type, item.width, item.height, item.depth));
-          if (key != null) boxGeometryIndexes.set(key, geometryIndex);
-        }
-      }
-      if (geometryIndex == null) throw 'No geometry resource was prepared for "${item.id}"';
-      geometryIndexes.push(geometryIndex);
-      materialData.push(recordMaterial(item.red, item.green, item.blue, item.appearance, item.type, item.meshSnapshot));
-      candidates.push(new EditorSceneObject(item.id,
-        item.label,
-        item.type,
-        item.width,
-        item.height,
-        item.depth,
-        item.collisionEnabled,
-        item.dynamicBody,
-        item.mass,
-        item.red,
-        item.green,
-        item.blue,
-        storedCadGraph,
-        item.x,
-        item.y,
-        item.z,
-        item.visible,
-        item.meshSnapshot,
-        item.rotation,
-        item.appearance,
-        item.materialId,
-        item.hiddenBy));
-      candidates[candidates.length - 1].worker = item.worker;
-    }
-    profileLoadEnd("geometryData", preparationStarted);
-
-    var geometryStarted = profileLoadStart();
-    var geometries = createGeometryBatch(geometryData);
-    profileLoadEnd("geometryBatchCreatePublish", geometryStarted);
-    var materialStarted = profileLoadStart();
-    var materials = scene.createMaterialBatch(materialData);
-    profileLoadEnd("materialBatchCreatePublish", materialStarted);
-
-    var transaction = scene.beginTransaction();
-    var nodes:Array<NodeId> = [];
-    preparationStarted = profileLoadStart();
-    try {
-      for (index in 0...data.length) {
-        var item = data[index];
-        var node = transaction.createNode();
-        transaction.setName(node, item.label);
-        transaction.setVisibility(node, app.editor.SceneVisibility.shown(item.visible, item.hiddenBy));
-        transaction.setGeometry(node, geometries[geometryIndexes[index]]);
-        transaction.setMaterial(node, materials[index]);
-        transaction.setTransform(node, objectTransform(item.x, item.y, item.z, item.rotation));
-        nodes.push(node);
-      }
-      profileLoadEnd("transactionPrepare", preparationStarted);
-      var commitStarted = profileLoadStart();
-      transaction.commit();
-      profileLoadEnd("transactionCommit", commitStarted);
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-
-    var bookkeepingStarted = profileLoadStart();
-    for (index in 0...data.length) {
-      var item = data[index];
-      bridge.attach(item.id, nodes[index], geometries[geometryIndexes[index]], materials[index]);
-      appendObject(candidates[index]);
-    }
-    profileLoadEnd("applicationBookkeeping", bookkeepingStarted);
-  }
+  function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
 
   var extrusionPlacementValue:Null<app.editor.ExtrusionPlacement> = null;
   public var extrusionPlacement:app.editor.ExtrusionPlacement {
@@ -743,51 +573,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function createWorker():Bool return model.createDefault(this, "human-worker", "worker", "Create worker");
 
   /** Replaces the authored worker payload in one undoable scene edit. */
-  public function setWorkerData(id:String, worker:WorkerObjectData):Bool {
-    var item = requiredObject(id);
-    if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
-    var before = records();
-    var after = records();
-    var previousWorker = item.worker;
-    var bounds:Null<Array<Float>> = previousWorker == null
-      || previousWorker.asset != worker.asset ? HumanWorkerKind.boundsFor(worker.asset) : null;
-    for (record in after) if (record.id == id) {
-      record.worker = worker;
-      if (bounds != null) {
-        record.width = bounds[3] - bounds[0];
-        record.height = bounds[4] - bounds[1];
-        record.depth = bounds[5] - bounds[2];
-      }
-    }
-    return document.apply(new EditOperation("Edit worker",
-      () -> replaceObjects(after, id),
-      () -> replaceObjects(before, id),
-      null,
-      null,
-      null,
-      384 + worker.job.length * 2 + worker.asset.length * 2));
-  }
+  public function setWorkerData(id:String, worker:WorkerObjectData):Bool
+    return SceneObjectMutations.setWorkerData(this, id, worker);
 
   /** Sets an authored worker's only editable rotation, about the floor normal. */
-  public function setWorkerYaw(id:String, yaw:Float):Bool {
-    if (!Math.isFinite(yaw)) throw "Worker yaw must be finite";
-    var item = requiredObject(id);
-    if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
-    var before = records();
-    var after = records();
-    var rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
-    for (record in after) if (record.id == id) {
-      record.rotation = rotation;
-      record.z = 0.0;
-    }
-    return document.apply(new EditOperation("Rotate worker",
-      () -> replaceObjects(after, id),
-      () -> replaceObjects(before, id),
-      null,
-      null,
-      null,
-      256));
-  }
+  public function setWorkerYaw(id:String, yaw:Float):Bool return SceneObjectMutations.setWorkerYaw(this, id, yaw);
 
   public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
 
@@ -797,17 +587,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** Start a blank sketch draft without adding an unevaluated feature to the document. */
-  public function createSketch():Bool {
-    if (!canCreateSketch()) return false;
-    var id = selectedId;
-    var session = requireCadSession(id);
-    clearSelectedCadFace();
-    selection.selectedFeatureKey = null;
-    var plane = Plane.XY();
-    openCadSketch(id, session.beginNewSketchEdit(plane, "mm"), plane);
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createSketch():Bool return ScenePickingAndSketch.createSketch(this);
 
   // ---- Sketch tools (the headless editor of cadkit.sketch.edit behind the viewport) ----
 
@@ -903,60 +683,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function addSketchDraftRectangle():Bool return sketchController.addRectangle();
 
-  /**
-   * Starts dragging sketch point `pointId` of the active draft (plan C5.3); false when there is no draft or no
-   * such point. `dragSketchDraftPoint` previews, `endSketchDraftPointDrag` keeps the result or restores the draft.
-   */
-  public function beginSketchDraftPointDrag(pointId:String):Bool {
-    var draft = activeSketchEdit;
-    if (draft == null) return false;
-    for (point in draft.sketch.snapshot().points()) if (point.id == pointId) {
-      sketchPointDrag = pointId;
-      return true;
-    }
-    return false;
-  }
+  public function beginSketchDraftPointDrag(pointId:String):Bool
+    return ScenePickingAndSketch.beginSketchDraftPointDrag(this, pointId);
 
   /** Pulls the dragged sketch point towards (x, y) on the sketch plane, as far as the draft's constraints allow. */
-  public function dragSketchDraftPoint(x:Float, y:Float):Bool {
-    var draft = activeSketchEdit, pointId = sketchPointDrag;
-    if (draft == null || pointId == null || !Math.isFinite(x) || !Math.isFinite(y)) return false;
-    var moved = draft.sketch.dragPreview([pointId => [x, y]]);
-    sketchController.changed();
-    return moved;
-  }
+  public function dragSketchDraftPoint(x:Float, y:Float):Bool
+    return ScenePickingAndSketch.dragSketchDraftPoint(this, x, y);
 
   /** Ends a sketch point drag: `keep` makes the dragged shape the draft's, otherwise the draft is restored. */
-  public function endSketchDraftPointDrag(keep:Bool):Void {
-    var draft = activeSketchEdit;
-    if (sketchPointDrag == null) return;
-    sketchPointDrag = null;
-    if (draft != null) {
-      if (keep) draft.sketch.commitDrag();
-      else draft.sketch.cancelDrag();
-    }
-    sketchController.changed();
-  }
+  public function endSketchDraftPointDrag(keep:Bool):Void ScenePickingAndSketch.endSketchDraftPointDrag(this, keep);
 
   /** The draft point nearest (x, y) on the sketch plane within `radius`, from the current solution; null if none. */
-  public function sketchDraftPointNear(x:Float, y:Float, radius:Float):Null<String> {
-    var sketch = sketchController.snapshot();
-    if (sketch == null) return null;
-    var solution = sketchController.solution();
-    var best:Null<String> = null, bestDistance = radius;
-    for (point in sketch.points()) {
-      var at = [point.x, point.y];
-      if (solution != null) try at = solution.point(point.id) catch (_:Exception) {
-        // A point the solution does not hold is picked where the sketch has it.
-      }
-      var d = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
-      if (d <= bestDistance) {
-        best = point.id;
-        bestDistance = d;
-      }
-    }
-    return best;
-  }
+  public function sketchDraftPointNear(x:Float, y:Float, radius:Float):Null<String>
+    return ScenePickingAndSketch.sketchDraftPointNear(this, x, y, radius);
 
   public function addSketchDraftRectangleBetween(startX:Float,
       startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(startX, startY, endX,
@@ -1072,155 +811,23 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   function selectCadFeature(id:String, feature:Feature):Int return SceneCadFeatures.selectCadFeature(this, id, feature);
 
-  public function importStep(path:String, ?supplierId:String):Bool {
-    if (!canCreate()) return false;
-    var supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
-    var model = CadImportedModel.create(path);
-    var graph:String;
-    var dimensions:CadModelDimensions;
-    {
-      defer model.close();
-      if (supplier != null) model.setSupplierProduct(supplier);
-      graph = model.encode();
-      dimensions = model.sceneDimensions();
-    }
-    var data = records();
-    var id = allocateId("step");
-    var fileName = std.fs.Path.of(path).name();
-    var extension = fileName.lastIndexOf(".");
-    var sourceName = supplier != null ? supplier.name : extension <= 0 ? fileName : fileName.substr(0, extension);
-    data.push(new SceneObjectData {
-      id,
-      label = sourceName,
-      type = "cad-step",
-      x = 0.0,
-      y = 0.0,
-      z = 0.0,
-      width = dimensions.width,
-      height = dimensions.height,
-      depth = dimensions.depth,
-      collisionEnabled = false,
-      dynamicBody = false,
-      mass = 1.0,
-      red = 0.72,
-      green = 0.74,
-      blue = 0.78,
-      visible = true,
-      cadGraph = graph
-    });
-    return changeObjects("Import STEP", data, id);
-  }
+  public function importStep(path:String, ?supplierId:String):Bool
+    return SceneObjectMutations.importStep(this, path, supplierId);
 
   /** Insert a library part through the same membership edit used by authored CAD. */
   public function insertExtrusion(partId:String,
       length:Float,
-      ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
-    if (!canCreate()) return false;
-    var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
-    var pose = materia.assembly.AssemblyFrames.identity();
-    if (slotMate != null) {
-      if (!(component is machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
-      pose = extrusionPlacement.frame(cast(component, machinekit.extrusion.ExtrusionAccessory), slotMate);
-    }
-    var model = CadExtrusionModel.create(partId, length);
-    var graph:String;
-    var dimensions:CadModelDimensions;
-    {
-      defer model.close();
-      if (slotMate != null) model.setSlotMate(slotMate);
-      graph = model.encode();
-      dimensions = model.sceneDimensions();
-    }
-    var data = records(), id = allocateId("extrusion");
-    data.push(new SceneObjectData {
-      id,
-      label = component.designation,
-      type = app.editor.ExtrusionObjectKind.KIND,
-      x = Millimetres.of(pose.x).toMetres().value,
-      y = Millimetres.of(pose.y).toMetres().value,
-      z = Millimetres.of(pose.z).toMetres().value,
-      rotation = [pose.qx, pose.qy, pose.qz, pose.qw],
-      width = dimensions.width,
-      height = dimensions.height,
-      depth = dimensions.depth,
-      collisionEnabled = false,
-      dynamicBody = false,
-      mass = 1.0,
-      red = 0.68,
-      green = 0.71,
-      blue = 0.76,
-      visible = true,
-      cadGraph = graph
-    });
-    return changeObjects("Insert extrusion library part", data, id);
-  }
+      ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
+    return SceneObjectMutations.insertExtrusion(this, partId, length, slotMate);
 
-  public function importSupplierHardware(path:String, productId:String):Bool {
-    if (!canCreate()) return false;
-    var imported = CadExtrusionModel.createSupplierHardware(path, productId);
-    var graph:String, dimensions:CadModelDimensions;
-    {
-      defer imported.close();
-      graph = imported.encode();
-      dimensions = imported.sceneDimensions();
-    }
-    var data = records(), id = allocateId("supplier-hardware");
-    data.push(new SceneObjectData {
-      id,
-      label = machinekit.catalog.MotedisCatalog.product(productId).name,
-      type = app.editor.ExtrusionObjectKind.KIND,
-      x = 0.0,
-      y = 0.0,
-      z = 0.0,
-      width = dimensions.width,
-      height = dimensions.height,
-      depth = dimensions.depth,
-      collisionEnabled = false,
-      dynamicBody = false,
-      mass = 1.0,
-      red = 0.68,
-      green = 0.71,
-      blue = 0.76,
-      visible = true,
-      cadGraph = graph
-    });
-    return changeObjects("Import verified supplier hardware", data, id);
-  }
+  public function importSupplierHardware(path:String, productId:String):Bool
+    return SceneObjectMutations.importSupplierHardware(this, path, productId);
 
-  public function mountExtrusion(id:String, after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
-    var model = extrusionPlacement.model(id);
-    if (model == null) throw "Select an extrusion accessory";
-    var part = model.component();
-    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
-    extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
-    var before = model.slotMate();
-    return applyCadEdit(id, "Mount extrusion accessory", session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(after);
-    }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(before);
-    });
-  }
+  public function mountExtrusion(id:String, after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool
+    return SceneObjectMutations.mountExtrusion(this, id, after);
 
-  public function setExtrusionLength(id:String, value:Float):Void {
-    if (requiredObject(id).kind != app.editor.ExtrusionObjectKind.KIND) throw "Select a library extrusion";
-    var model = cast(requireCadSession(id).model, CadExtrusionModel);
-    var previous = model.length();
-    if (previous == null) throw "This accessory has no cut length";
-    final previousLength = previous;
-    if (previousLength == value) return;
-    if (!Math.isFinite(value) || value <= 0) throw "Cut length must be finite and positive";
-    extrusionPlacement.validateLength(id, value);
-    applyCadEdit(id, "Change extrusion length", session -> {
-      extrusionPlacement.validateLength(id, value);
-      var target = cast(session.model, CadExtrusionModel);
-      target.setLength(value);
-    }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setLength(previousLength);
-    });
-  }
+  public function setExtrusionLength(id:String, value:Float):Void
+    SceneObjectMutations.setExtrusionLength(this, id, value);
 
   public function exportSelectedCad(path:String):Void SceneCadFeatures.exportSelectedCad(this, path);
 
@@ -1265,45 +872,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (extrusionPlacement.refresh()) publish();
   }
 
-  public function setExtrusionSlotDistance(id:String, distance:Float):Void {
-    var model = extrusionPlacement.model(id);
-    if (model == null) throw "Select a mounted accessory";
-    var before = model.slotMate();
-    if (before == null) throw "This accessory is not mounted";
-    if (before.end != null) throw "End caps follow the selected cut end";
-    var after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
-      parent: before.parent,
-      face: before.face,
-      slot: before.slot,
-      distance: distance
-    };
-    var part = model.component();
-    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
-    extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
-    applyCadEdit(id, "Move accessory along slot", session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(after);
-    }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(before);
-    });
-  }
+  public function setExtrusionSlotDistance(id:String, distance:Float):Void
+    SceneObjectMutations.setExtrusionSlotDistance(this, id, distance);
 
-  public function detachExtrusion(id:String):Bool {
-    var model = extrusionPlacement.model(id);
-    if (model == null) return false;
-    var before = model.slotMate();
-    if (before == null) return false;
-    return applyCadEdit(id, "Detach extrusion accessory", session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(null);
-      if (id == selectedId) selection.changed(this);
-    }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
-      target.setSlotMate(before);
-      if (id == selectedId) selection.changed(this);
-    });
-  }
+  public function detachExtrusion(id:String):Bool return SceneObjectMutations.detachExtrusion(this, id);
 
   function changeObjects(label:String, after:Array<SceneObjectData>,
       selection:String):Bool return model.changeObjects(this,
@@ -1340,113 +912,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function setCadFeatureParameter(id:String, featureId:Int, parameter:String,
       value:Float):Void SceneCadFeatures.setCadFeatureParameter(this, id, featureId, parameter, value);
 
-  function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
-    final session = requireCadSession(id);
-    session.perform(edit);
-    try syncCadSession(id) catch (error:Exception) {
-      try {
-        session.perform(rollback);
-        syncCadSession(id);
-      } catch (_:Exception) {
-        // `error` is what is reported.
-      }
-      throw error;
-    }
-  }
-  function applyConstrainedSketchSnapshot(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void {
-    var candidate = session.document.featureById(featureId);
-    if (candidate == null
-      || !(candidate is ConstrainedSketchFeature)) throw "constrained sketch feature is no longer available";
-    var feature = cast(candidate, ConstrainedSketchFeature);
-    feature.replaceSketch(sketch);
-    session.document.recompute();
-  }
+  function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void
+    ScenePickingAndSketch.runCadEdit(this, id, edit, rollback);
 
-  function syncCadSession(id:String):Void {
-    var item = requiredObject(id);
-    var session = requireCadSession(id);
-    faceHoverIndexes.remove(id);
-    setGeometryData(runtimeFor(id).geometry, session.geometry());
-    var values = session.model.sceneDimensions();
-    // Scene persistence requires strictly positive authored dimensions, while a
-    // valid CAD result can be planar or have kernel-scale numerical thickness.
-    item.width = Math.max(Math.abs(values.width), 0.000001);
-    item.height = Math.max(Math.abs(values.height), 0.000001);
-    item.depth = Math.max(Math.abs(values.depth), 0.000001);
-    var fingerprint = selectedCadFaceFingerprint;
-    if (id == selectedId && fingerprint != null) {
-      var priorIndex = selectedCadFaceIndex;
-      var index = -1;
-      try index = remapSelectedCadFace(session,
-        selectedCadFace, fingerprint) catch (_:Exception) clearSelectedCadFace();
-      if (index < 0) clearSelectedCadFace();
-      if (priorIndex != index) {
-        selection.changed(this);
-      }
-    }
-    publish();
-  }
+  function syncCadSession(id:String):Void ScenePickingAndSketch.syncCadSession(this, id);
 
   /** Refine preview meshes after they have had one frame to reach the viewport. */
-  public function advanceCadMeshRefinement():Bool {
-    var requestFrame = false;
-    var refined:Array<String> = [];
-    for (id in cadSessions.keys()) {
-      var session = cadSessions.get(id);
-      if (session == null || !session.needsGeometryRefinement()) continue;
-      if (session.requestRefinementFrame()) {
-        requestFrame = true;
-      } else if (session.refinePublishedGeometry()) {
-        refined.push(id);
-      }
-    }
-    for (id in refined) syncCadSession(id);
-    return requestFrame;
-  }
-
-  /** Find the selected face again after a recompute: by its topological name, then its geometry (TopologyResolver). */
-  function remapSelectedCadFace(session:CadDocumentSession,
-      priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int {
-    if (priorFace == null) return -1;
-    var output = session.document.outputFeatureOrNull();
-    var resultShape = output == null ? null : output.currentShape();
-    if (resultShape == null) return -1;
-    var index = -1;
-    var resolution = TopologyResolver.resolve(resultShape, fingerprint, CadKit.ShapeKind.Face, priorFace);
-    if (resolution.state == ReferenceState.Resolved) index = resolution.index;
-    if (index < 0) return -1;
-    var currentFace = resultShape.subshape(CadKit.ShapeKind.Face, index);
-    try {
-      var currentFingerprint = session.model.faceFingerprint(index);
-      var previousFace = selectedCadFace;
-      if (previousFace != null) previousFace.close();
-      selection.selectedCadFace = currentFace;
-      selection.selectedCadFaceIndex = index;
-      selection.selectedCadFaceFingerprint = currentFingerprint;
-      session.selectedTopology = currentFingerprint;
-      return index;
-    } catch (error:Exception) {
-      currentFace.close();
-      throw error;
-    }
-  }
-
-  function installSelectedCadFace(session:CadDocumentSession, face:Shape, index:Int, x:Float, y:Float):Void {
-    try {
-      var fingerprint = session.model.faceFingerprint(index);
-      var previousFace = selectedCadFace;
-      if (previousFace != null) previousFace.close();
-      selection.selectedCadFace = face;
-      selection.selectedCadFaceIndex = index;
-      selection.selectedCadFaceFingerprint = fingerprint;
-      selection.selectedCadFaceX = x;
-      selection.selectedCadFaceY = y;
-      session.selectedTopology = fingerprint;
-    } catch (error:Exception) {
-      face.close();
-      throw error;
-    }
-  }
+  public function advanceCadMeshRefinement():Bool return ScenePickingAndSketch.advanceCadMeshRefinement(this);
 
   /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
   @:allow(app.HxonPartProject) function partFocusChanged():Void {
@@ -1457,21 +929,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     refreshSelectionRevision();
   }
 
-  function clearSelectedCadFace():Void {
-    partEdgeIndices = [];
-    partEdgeSegments = null;
-    selection.selectedCadEdgeIndex = -1;
-    var session = cadSessions.get(selectedId);
-    if (session != null) session.selectedTopology = null;
-    var previousFace = selectedCadFace;
-    if (previousFace != null) previousFace.close();
-    selection.selectedCadFace = null;
-    selection.selectedCadFaceIndex = -1;
-    selection.selectedCadFaceFingerprint = null;
-    selection.selectedCadFaceX = 0.0;
-    selection.selectedCadFaceY = 0.0;
-    selection.pickedFace = null;
-  }
+  function clearSelectedCadFace():Void ScenePickingAndSketch.clearSelectedCadFace(this);
 
   function refreshSelectionRevision():Void {
     selection.changed(this);
@@ -1486,74 +944,34 @@ class EditorScene implements Observable implements processkit.session.SessionRun
    * Replaces a building's records and meshes, preserving stable nodes. A selected element that is gone leaves nothing
    * selected: the plan follows the selection, so any other element could bring another level to it.
    */
-  public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
-    final previous = generatedGeometry.copy();
-    generatedGeometry.clear();
-    try refreshGenerated(data, geometry, null, false) catch (error:Exception) {
-      generatedGeometry.clear();
-      for (key => mesh in previous) generatedGeometry.set(key, mesh);
-      throw error;
-    }
-  }
+  public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void
+    SceneObjectMutations.replaceGeneratedGeometry(this, data, geometry);
 
   @:allow(app.HxonPartProject)
-  function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void {
-    final old = generatedGeometry.copy();
-    generatedGeometry.clear();
-    try refreshGenerated([item], meshes) catch (failure:Exception) {
-      generatedGeometry.clear();
-      for (key => mesh in old) generatedGeometry.set(key, mesh);
-      throw failure;
-    }
-    clearSelectedCadFace();
-  }
+  function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void
+    SceneObjectMutations.replacePartGeometry(this, item, meshes);
 
   public function refreshGenerated(data:Array<SceneObjectData>,
       geometry:Map<String, GeometryData>,
       ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
-      selectFirst:Bool = true):Void {
-    for (key in geometry.keys()) generatedGeometry.set(key, geometry.get(key));
-    if (textures != null) for (key in textures.keys()) {
-      generatedTextures.set(key, textures.get(key));
-      sceneTextures.remove(key);
-    }
-    reconcileRecords(data, selectFirst);
-  }
+      selectFirst:Bool = true):Void SceneObjectMutations.refreshGenerated(this, data, geometry, textures, selectFirst);
 
   /** Replaces the records. If the selected one is gone, `selectFirst` selects the first record, otherwise the scene. */
-  public function reconcileRecords(data:Array<SceneObjectData>, selectFirst:Bool = true):Void {
-    var nextSelection = selectedId;
-    if (nextSelection != "scene") {
-      var exists = false;
-      for (record in data) if (record.id == nextSelection) {
-        exists = true;
-        break;
-      }
-      if (!exists) nextSelection = selectFirst && data.length > 0 ? data[0].id : "scene";
-    }
-    replaceObjects(data, nextSelection);
-  }
+  public function reconcileRecords(data:Array<SceneObjectData>, selectFirst:Bool = true):Void
+    SceneObjectMutations.reconcileRecords(this, data, selectFirst);
 
   function replaceObjects(data:Array<SceneObjectData>, selection:String):Void SceneReconciler.replace(this,
     data,
     selection);
 
-  public function setName(id:String, label:String):Void {
-    model.validateLabel(label);
-    var item = object(id);
-    if (item == null) throw "Unknown scene object: " + id;
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      transaction.setName(runtimeFor(id).node, label);
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    model.rename(item, label);
-    publish(null, false, changes);
-  }
+  function remapSelectedCadFace(session:CadDocumentSession,
+      priorFace:Null<Shape>,
+      fingerprint:TopologyFingerprint):Int return ScenePickingAndSketch.remapSelectedCadFace(this,
+    session,
+    priorFace,
+    fingerprint);
+
+  public function setName(id:String, label:String):Void SceneObjectMutations.setName(this, id, label);
 
   /** The scene's objects in document order: a view, which later edits change. */
   public function items():ReadonlyArray<EditorSceneObject> return objects;
@@ -1582,23 +1000,20 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     || !kinematicOccurrences.exists(id) ? null : assemblyDragProvider(id,
     worldPoint);
 
-  /**
-   * World point (metres) where a ray first meets any displayed surface, selectable
-   * or not (generated children, presentation-only nodes), or null on a miss.
-   */
   public function surfaceHitRayWithView(view:SceneView,
       originX:Float,
       originY:Float,
       originZ:Float,
       directionX:Float,
       directionY:Float,
-      directionZ:Float):Null<Array<Float>> {
-    refreshPresentationIfStale();
-    var hit = spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
-    var x = hit.worldX(), y = hit.worldY(), z = hit.worldZ();
-    if (hit.node().stableValue() == 0 || !Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
-    return [x, y, z];
-  }
+      directionZ:Float):Null<Array<Float>> return ScenePickingAndSketch.surfaceHitRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ);
 
   /** As `pickRayWithView`, with the world point that was hit (metres). */
   public function pickHitRayWithView(view:SceneView,
@@ -1612,11 +1027,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         x:Float,
         y:Float,
         z:Float
-      } {
-    refreshPresentationIfStale();
-    var hit = spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
-    return {id: idForHit(hit), x: hit.worldX(), y: hit.worldY(), z: hit.worldZ()};
-  }
+      } return ScenePickingAndSketch.pickHitRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ);
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool return !viewOnly && !id.startsWith("hxon:") && part == null
@@ -1636,67 +1054,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     y:Float,
     z:Float,
     rotation:Array<Float>
-  }>):Void {
-    if (transforms == null) throw "Assembly transforms are required";
-    var updates:Array<{
-      item:EditorSceneObject,
-      runtime:EditorSceneRuntimeObject,
-      x:Float,
-      y:Float,
-      z:Float,
-      rotation:Array<Float>
-    }> = [];
-    var seen = new Map<String, Bool>();
-    for (value in transforms) {
-      if (value == null || !kinematicOccurrences.exists(value.id) || seen.exists(value.id)
-        || !finiteCoordinate(value.x) || !finiteCoordinate(value.y) || !finiteCoordinate(value.z)
-        || value.rotation == null || value.rotation.length != 4) throw "Assembly occurrence transform is invalid";
-      var norm = 0.0;
-      for (component in value.rotation) {
-        if (!Math.isFinite(component)) throw "Assembly occurrence rotation must be finite";
-        norm += component * component;
-      }
-      if (Math.abs(norm - 1.0) > 1e-4) throw "Assembly occurrence rotation must be normalized";
-      var item = object(value.id);
-      var runtime = bridge.runtime(value.id);
-      seen.set(value.id, true);
-      if (item == null) continue;
-      if (runtime == null) throw 'Assembly occurrence has no runtime node "${value.id}"';
-      updates.push({item: item, runtime: runtime, x: value.x, y: value.y, z: value.z, rotation: value.rotation.copy()});
-    }
-    if (updates.length == 0) return;
-    var changed:Array<{
-      item:EditorSceneObject,
-      runtime:EditorSceneRuntimeObject,
-      x:Float,
-      y:Float,
-      z:Float,
-      rotation:Array<Float>
-    }> = [];
-    for (update in updates) if (update.item.x != update.x
-      || update.item.y != update.y || update.item.z != update.z || !sameRotation(update.item.rotation,
-      update.rotation)) changed.push(update);
-    if (changed.length == 0) return;
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      for (update in changed) transaction.setTransform(update.runtime.node,
-        objectTransform(update.x, update.y, update.z, update.rotation));
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    var updatedNodes:Array<NodeId> = [];
-    for (update in changed) {
-      update.item.x = update.x;
-      update.item.y = update.y;
-      update.item.z = update.z;
-      update.item.rotation = update.rotation;
-      updatedNodes.push(update.runtime.node);
-    }
-    publish(updatedNodes, true, changes, true);
-  }
+  }>):Void SceneObjectMutations.setAssemblyOccurrenceTransforms(this, transforms);
 
   public function object(id:String):Null<EditorSceneObject> {
     if (id == null) return null;
@@ -1781,23 +1139,16 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionX:Float,
       directionY:Float,
       directionZ:Float,
-      edgeAngularTolerance:Float = 0.0, toggle:Bool = false):String {
-    refreshPresentationIfStale();
-    return selectHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ,
-      edgeAngularTolerance) : spatial.pickRayWithView(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ), toggle);
-  }
+      edgeAngularTolerance:Float = 0.0, toggle:Bool = false):String return ScenePickingAndSketch.selectRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ,
+    edgeAngularTolerance,
+    toggle);
 
   /** `pickRayWithView` that also selects what it hit and records the picked face (the read-only viewport's click). */
   public function selectPickedRayWithView(view:SceneView,
@@ -1807,21 +1158,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionX:Float,
       directionY:Float,
       directionZ:Float,
-      edgeAngularTolerance:Float = 0.0):String {
-    refreshPresentationIfStale();
-    var hit = edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
-      directionY,
-      directionZ, edgeAngularTolerance) : spatial.pickRayWithView(view, originX, originY, originZ, directionX,
-      directionY, directionZ);
-    var id = idForHit(hit);
-    select(id);
-    var previous = selection.pickedFace;
-    final overlay = presentation.sourceFaces.face(hit.node());
-    selection.pickedFace = pickedFaceOf(id, object(id), hit, overlay >= 0 ? overlay : hit.subelement());
-    final focused = syncPartPick(id);
-    if (focused || !samePickedFace(previous, selection.pickedFace)) selection.changed(this);
-    return id;
-  }
+      edgeAngularTolerance:Float = 0.0):String return ScenePickingAndSketch.selectPickedRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ,
+    edgeAngularTolerance);
 
   public function pickRayWithView(view:SceneView,
       originX:Float,
@@ -1830,23 +1175,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionX:Float,
       directionY:Float,
       directionZ:Float,
-      edgeAngularTolerance:Float = 0.0):String {
-    refreshPresentationIfStale();
-    return idForHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ,
-      edgeAngularTolerance) : spatial.pickRayWithView(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ));
-  }
+      edgeAngularTolerance:Float = 0.0):String return ScenePickingAndSketch.pickRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ,
+    edgeAngularTolerance);
 
   static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
     if (position == null
@@ -1890,186 +1227,47 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return selection.selectTreeKey(this, key);
   }
 
-  public function cadFeatureNames(id:String):Array<String> {
-    var item = object(id);
-    if (item == null || !isCadKind(item.kind)) return [];
-    return requireCadSession(id).model.featureNames();
-  }
+  public function cadFeatureNames(id:String):Array<String> return ScenePickingAndSketch.cadFeatureNames(this, id);
 
-  public function cadFeatureCount(id:String):Int {
-    var item = object(id);
-    return item == null || !isCadKind(item.kind) ? 0 : requireCadSession(id).document.featureCount();
-  }
+  public function cadFeatureCount(id:String):Int return ScenePickingAndSketch.cadFeatureCount(this, id);
 
   /** A tree row's text: the feature's label (or its type), led by its group; suppressed and rolled-back steps say so. */
-  public function cadFeatureNameAt(id:String, index:Int):String {
-    var item = object(id);
-    if (item == null || !isCadKind(item.kind)) return "Feature";
-    var document = requireCadSession(id).document;
-    var feature = document.featureAt(index);
-    var name = feature.label != "" ? feature.label : feature.serializationType();
-    if (feature.group != "") name = feature.group + " · " + name;
-    if (!feature.active) return "Inactive · " + name;
-    return document.rollbackIndex >= 0 && index > document.rollbackIndex ? "Rolled back · " + name : name;
-  }
-
-  /** The history row selected in the tree for CAD object `id`, or -1. */
-  function selectedCadFeatureIndex(id:String):Int {
-    var key = selectedFeatureKey;
-    if (selectedId != id || key == null) return -1;
-    var marker = key.indexOf(":feature:");
-    if (marker < 0 || key.substr(0, marker) != id) return -1;
-    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
-      case Ok(v): (v:Null<Int>);
-      case Err(_): null;
-    });
-    var count = requireCadSession(id).document.featureCount();
-    return index == null || index < 0 || index >= count ? -1 : index;
-  }
-
-  /** A generated part's step, from its source id (`occurrence#featureId`): the scene object and the document feature. */
-  function historyStep(sourceId:String):Null<{object:String, occurrence:String, featureId:Int}> {
-    var map = sourceMap;
-    if (map == null) return null;
-    for (feature in map.features) {
-      if (feature.id != sourceId) continue;
-      var objectId = "project:" + feature.occurrence, hash = sourceId.lastIndexOf("#");
-      var featureId = hash < 0 ? null : (switch Int.parse(sourceId.substr(hash + 1).trim()) {
-        case Ok(v): (v:Null<Int>);
-        case Err(_): null;
-      });
-      if (featureId == null || !histories.has(objectId) || object(objectId) == null) return null;
-      return {object: objectId, occurrence: feature.occurrence, featureId: featureId};
-    }
-    return null;
-  }
+  public function cadFeatureNameAt(id:String, index:Int):String
+    return ScenePickingAndSketch.cadFeatureNameAt(this, id, index);
 
   /** Whether the generated part owning step `sourceId` can be shown as it stood after that step. */
-  public function canRollBackToStep(sourceId:String):Bool {
-    var step = historyStep(sourceId);
-    if (step == null) return false;
-    var index = histories.featureIndex(step.object, step.featureId);
-    return index >= 0 && index != histories.shownIndex(step.object);
-  }
+  public function canRollBackToStep(sourceId:String):Bool
+    return ScenePickingAndSketch.canRollBackToStep(this, sourceId);
 
   /** Show the part as it stood after step `sourceId`. View state: no undo entry, nothing saved. */
-  public function rollBackToStep(sourceId:String):Bool {
-    var step = historyStep(sourceId);
-    if (step == null || !canRollBackToStep(sourceId)) return false;
-    histories.session(step.object).rollTo(histories.featureIndex(step.object, step.featureId));
-    showHistory(step.object, step.occurrence);
-    return true;
-  }
+  public function rollBackToStep(sourceId:String):Bool return ScenePickingAndSketch.rollBackToStep(this, sourceId);
 
   /** Whether the generated part behind scene object `objectId` is rolled back. */
   public function isHistoryRolledBack(objectId:String):Bool return histories.has(objectId)
     && histories.session(objectId).document.rollbackIndex >= 0;
 
-  public function rollHistoryForward(objectId:String):Bool {
-    if (!isHistoryRolledBack(objectId)) return false;
-    histories.session(objectId).rollTo(-1);
-    showHistory(objectId, objectId.substr("project:".length));
-    return true;
-  }
-
-  function showHistory(objectId:String, occurrence:String):Void {
-    var session = histories.session(objectId);
-    faceHoverIndexes.remove(objectId);
-    setGeometryData(runtimeFor(objectId).geometry, session.geometry());
-    if (selectedId == objectId) clearSelectedCadFace();
-    var map = sourceMap;
-    if (map != null) histories.restyleSteps(objectId, occurrence, map);
-    publish();
-  }
+  public function rollHistoryForward(objectId:String):Bool
+    return ScenePickingAndSketch.rollHistoryForward(this, objectId);
 
   /** A history row other than the one the view already ends at is selected. */
-  public function canRollBackToSelectedFeature():Bool {
-    var item = object(selectedId);
-    if (item == null || item.kind != "cad-part" || activeSketchEdit != null) return false;
-    var index = selectedCadFeatureIndex(selectedId);
-    if (index < 0) return false;
-    var document = requireCadSession(selectedId).document;
-    return index != (document.rollbackIndex < 0 ? document.featureCount() - 1 : document.rollbackIndex);
-  }
+  public function canRollBackToSelectedFeature():Bool
+    return ScenePickingAndSketch.canRollBackToSelectedFeature(this);
 
   /** Show the part as it stood after the selected feature. View state: it adds nothing to undo history and is not saved. */
-  public function rollBackToSelectedFeature():Bool {
-    if (!canRollBackToSelectedFeature()) return false;
-    var id = selectedId;
-    requireCadSession(id).rollTo(selectedCadFeatureIndex(id));
-    syncCadSession(id);
-    return true;
-  }
+  public function rollBackToSelectedFeature():Bool return ScenePickingAndSketch.rollBackToSelectedFeature(this);
 
-  public function canRollForward():Bool {
-    var item = object(selectedId);
-    return item != null && item.kind == "cad-part"
-      && activeSketchEdit == null && requireCadSession(selectedId).document.rollbackIndex >= 0;
-  }
+  public function canRollForward():Bool return ScenePickingAndSketch.canRollForward(this);
 
-  public function rollForward():Bool {
-    if (!canRollForward()) return false;
-    var id = selectedId;
-    requireCadSession(id).rollTo(-1);
-    syncCadSession(id);
-    return true;
-  }
+  public function rollForward():Bool return ScenePickingAndSketch.rollForward(this);
 
-  public function canBeginSelectedSketchEdit():Bool {
-    var key = selectedFeatureKey;
-    if (activeSketchEdit != null || key == null) return false;
-    var marker = key.indexOf(":feature:");
-    if (marker < 0) return false;
-    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
-      case Ok(v): (v:Null<Int>);
-      case Err(_): null;
-    });
-    if (index == null) return false;
-    try {
-      var feature = requireCadSession(selectedId).document.featureAt(index);
-      return feature.active && (feature is ConstrainedSketchFeature);
-    } catch (_:Exception) {
-      return false;
-    }
-  }
+  public function canBeginSelectedSketchEdit():Bool return ScenePickingAndSketch.canBeginSelectedSketchEdit(this);
 
-  public function beginSelectedSketchEdit():Bool {
-    if (!canBeginSelectedSketchEdit()) return false;
-    var key = selectedFeatureKey;
-    if (key == null) return false;
-    var marker = key.indexOf(":feature:");
-    if (marker < 0) return false;
-    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
-      case Ok(v): (v:Null<Int>);
-      case Err(_): null;
-    });
-    if (index == null) return false;
-    final draft = requireCadSession(selectedId).beginSketchEdit(index);
-    var feature = draft.feature ?? throw "Sketch draft has no constrained sketch feature";
-    openCadSketch(selectedId, draft, feature.workplane());
-    refreshSelectionRevision();
-    return true;
-  }
+  public function beginSelectedSketchEdit():Bool return ScenePickingAndSketch.beginSelectedSketchEdit(this);
 
-  function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void {
-    final units = session.draft.editor.peek().units;
-    sketchController.open(session.draft, () -> {
-      final item = object(id);
-      var rotation:Null<Array<Float>> = item == null ? null : item.rotation;
-      if (rotation != null && rotation.length != 4) rotation = null;
-      return new cadkit.sketch.edit.SketchSpace(plane, units,
-        item == null ? null : new Vector(item.x, item.y, item.z), rotation);
-    });
-    activeSketchEdit = session;
-    activeSketchObjectId = id;
-  }
+  function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void
+    ScenePickingAndSketch.openCadSketch(this, id, session, plane);
 
-  function closeCadSketch():Void {
-    sketchController.close();
-    activeSketchEdit = null;
-    activeSketchObjectId = null;
-    sketchPointDrag = null;
-  }
+  function closeCadSketch():Void ScenePickingAndSketch.closeCadSketch(this);
 
   public function hasActiveSketchEdit():Bool return sketchController.editor() != null;
 
@@ -2080,42 +1278,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchRemoval():Null<cadkit.sketch.edit.ContourRemoval> return sketchController.removal();
 
-  function restoreSketchDraft(owner:SceneObjectData):Void {
-    var encoded = owner.sketchDraft;
-    if (encoded == null) return;
-    var restored:SketchDraftRecord = SketchDraftCodec.decode(encoded);
-    var session = requireCadSession(owner.id);
-    if (restored.featureIndex < 0) {
-      if (!ObjectKindRegistry.require(owner.type).supportsSketchEdit())
-        throw "new sketch drafts require a generic CAD part";
-      openCadSketch(owner.id, session.beginNewSketchEdit(restored.sketch.plane, restored.sketch.units, restored.sketch),
-        restored.sketch.plane);
-      selection.selectedFeatureKey = null;
-    } else {
-      if (restored.featureIndex >= session.document.featureCount()) throw "sketch draft references a missing feature";
-      var feature = session.document.featureAt(restored.featureIndex);
-      if (!(feature is ConstrainedSketchFeature)
-        || !feature.active) throw "sketch draft must reference an active constrained sketch feature";
-      var sketchFeature = cast(feature, ConstrainedSketchFeature);
-      openCadSketch(owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch),
-        sketchFeature.workplane());
-      selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
-    }
-    selection.selectedId = owner.id;
-    savedSketchDraftRevision = sketchDraftRevision;
-    savedSketchDraftPresent = true;
-    refreshSelectionRevision();
-  }
+  function restoreSketchDraft(owner:SceneObjectData):Void ScenePickingAndSketch.restoreSketchDraft(this, owner);
 
-  function sketchDraftFeatureIndex(draft:CadSketchEditSession):Int {
-    if (draft.feature == null) return -1;
-    var ownerId = activeSketchObjectId;
-    if (ownerId == null) throw "sketch draft has no owning CAD object";
-    var session = requireCadSession(ownerId);
-    for (index in 0...session.document.featureCount()) if (session.document.featureAt(index)
-      == draft.feature) return index;
-    throw "sketch draft feature is no longer in its document";
-  }
+  function sketchDraftFeatureIndex(draft:CadSketchEditSession):Int
+    return ScenePickingAndSketch.sketchDraftFeatureIndex(this, draft);
 
   public function sketchDraftPlane():Null<Plane> return sketchController.plane();
 
@@ -2130,199 +1296,34 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchEditSummary():Null<String> return sketchController.summary();
 
-  public function cancelSelectedSketchEdit():Bool {
-    final project = part;
-    if (project != null && project.editingSketch) {
-      project.cancelSketch();
-      return true;
-    }
-    if (activeSketchEdit == null) return false;
-    closeCadSketch();
-    refreshSelectionRevision();
-    return true;
-  }
+  public function cancelSelectedSketchEdit():Bool return ScenePickingAndSketch.cancelSelectedSketchEdit(this);
 
-  public function applySelectedSketchEdit():Bool {
-    final project = part;
-    if (project != null) return switch project.applySketch() {
-      case Ok(_): true;
-      case Err(_): false;
-    };
-    var draft = activeSketchEdit;
-    if (draft == null) return false;
-    var id = activeSketchObjectId;
-    if (id == null || object(id) == null) throw "sketch draft owner is no longer in the scene";
-    final ownerId = id;
-    if (!canApplySelectedSketchEdit()) throw "sketch draft needs a solved, closed profile before it can be applied";
+  public function applySelectedSketchEdit():Bool return ScenePickingAndSketch.applySelectedSketchEdit(this);
 
-    var existingFeature = draft.feature;
-    if (existingFeature == null) {
-      var feature = new ConstrainedSketchFeature(draft.sketch.snapshot());
-      if (!addCadFeature(ownerId, "Create constrained sketch", feature)) return false;
-      selectCadFeature(ownerId, feature);
-      closeCadSketch();
-      refreshSelectionRevision();
-      return true;
-    }
-
-    var beforeSketch = existingFeature.sketch();
-    var afterSketch = draft.sketch.snapshot();
-    var featureId = existingFeature.id.toInt();
-    var operation = new EditOperation("Edit constrained sketch", () -> {
-      runCadEdit(ownerId,
-        session -> applyConstrainedSketchSnapshot(session, featureId, afterSketch),
-        session -> applyConstrainedSketchSnapshot(session, featureId, beforeSketch));
-    }, () -> {
-      runCadEdit(ownerId,
-        session -> applyConstrainedSketchSnapshot(session, featureId, beforeSketch),
-        session -> applyConstrainedSketchSnapshot(session, featureId, afterSketch));
-    });
-    document.apply(operation);
-    closeCadSketch();
-    refreshSelectionRevision();
-    return true;
-  }
-
-  public function selectAtXY(x:Float, y:Float):String {
-    refreshPresentationIfStale();
-    return selectHit(spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0));
-  }
+  public function selectAtXY(x:Float, y:Float):String return ScenePickingAndSketch.selectAtXY(this, x, y);
 
   public function selectAtRay(originX:Float,
       originY:Float,
       originZ:Float,
       directionX:Float,
       directionY:Float,
-      directionZ:Float):String {
-    refreshPresentationIfStale();
-    return selectHit(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
-  }
+      directionZ:Float):String return ScenePickingAndSketch.selectAtRay(this,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ);
 
   @:allow(app.HxonPartProject)
-  function showPartEdges(id:String, indices:Array<Int>):Void {
-    select(id);
-    clearSelectedCadFace();
-    final snapshot = object(id)?.meshSnapshot;
-    final mesh = snapshot == null ? null : generatedGeometry.get(snapshot);
-    if (mesh is CadGeometryData) setPartEdges(cast(mesh, CadGeometryData), indices);
-    selection.changed(this);
-  }
+  function showPartEdges(id:String, indices:Array<Int>):Void ScenePickingAndSketch.showPartEdges(this, id, indices);
 
-  function setPartEdges(cad:CadGeometryData, indices:Array<Int>):Void {
-    partEdgeIndices = indices.copy();
-    selection.selectedCadEdgeIndex = indices.length == 0 ? -1 : indices[indices.length - 1];
-    partEdgeSegments = indices.length == 0
-      ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment];
-  }
-
-  function selectHit(hit:PickResult, toggle:Bool = false):String {
-    final prior = partEdgeIndices;
-    var previousFace = selectedCadFaceIndex;
-    var previousEdge = selectedCadEdgeIndex;
-    var id = idForHit(hit);
-    // A missed toggle must leave the current edge set intact.
-    if ((part?.pickingEdges == true || (toggle && prior.length > 0))
-      && (id != selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) return selectedId;
-    // Keep a selected feature-tree row while picking a replacement face on the same part.
-    if (id != selectedId || (activeSketchEdit != null && selectedFeatureKey != null)) select(id);
-    clearSelectedCadFace();
-    var item = object(id);
-    var subelement = hit.subelement();
-    var sourceFace = presentation.sourceFaces.face(hit.node());
-    if (sourceFace >= 0) subelement = sourceFace;
-    // Stock meshes have no subelement ranges: the hit reports its triangle plus one.
-    if (item != null && item.kind == StockSimulationSession.KIND
-      && subelement > 0 && (subelement & 0x40000000) == 0) stockSimulation(id).pick(subelement - 1);
-    if (item != null && (isCadKind(item.kind)
-      || ObjectKindRegistry.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
-      selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
-      final snapshot = item.meshSnapshot;
-      final project = part;
-      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference
-        || project.pickingEdges) && !project.rolledBack && snapshot != null) {
-        final mesh = generatedGeometry.get(snapshot);
-        if (mesh is CadGeometryData) {
-          final cad = cast(mesh, CadGeometryData);
-          final index = selectedCadEdgeIndex;
-          final next = (toggle || project.pickingEdges) && !project.pickingReference ? prior.copy() : [];
-          if (!next.remove(index)) next.push(index);
-          setPartEdges(cad, next);
-        }
-      }
-    } else if (item != null && isCadKind(item.kind) && subelement >= 0) {
-      var session = requireCadSession(id);
-      try {
-        var index = hit.subelement();
-        var output = session.document.outputFeatureOrNull();
-        var shape = output == null ? null : output.currentShape();
-        if (shape == null) throw "CAD output has no evaluated faces";
-        var face = shape.subshape(CadKit.ShapeKind.Face, index);
-        installSelectedCadFace(session, face, index, hit.worldX() - item.x, hit.worldY() - item.y);
-      } catch (_:Exception) {
-        clearSelectedCadFace();
-      }
-    }
-    var sources = sourceMap;
-    if (item != null && item.kind == "cad-preview" && sources != null && subelement >= 0
-      && (subelement & 0x40000000) == 0 && sources.features.filter(feature -> "project:" + feature.occurrence
-      == id).length > 0) selection.selectedCadFaceIndex = subelement;
-    var previousPicked = selection.pickedFace;
-    selection.pickedFace = pickedFaceOf(id, item, hit, subelement);
-    final focused = syncPartPick(id);
-    if (focused || prior.length != partEdgeIndices.length || previousFace != selectedCadFaceIndex
-      || previousEdge != selectedCadEdgeIndex
-      || !samePickedFace(previousPicked, selection.pickedFace)) selection.changed(this);
-    return id;
-  }
-
-  /**
-   * The face a click landed on, for the status bar: the hit's face index (a CAD-document part's own index when it has one) with the
-   * hit point in the part's frame and, for a CAD part, the face's persistent name. Null for a click on nothing, an edge, or a stock mesh.
-   */
-  function pickedFaceOf(id:String, item:Null<EditorSceneObject>, hit:PickResult, subelement:Int):Null<PickedFace> {
-    if (item == null || id == "scene" || subelement < 0 || (subelement & 0x40000000) != 0
-      || item.kind == StockSimulationSession.KIND) return null;
-    var index = isCadKind(item.kind) ? selectedCadFaceIndex : subelement;
-    if (index < 0) return null;
-    var point:Null<Array<Float>> = null;
-    try {
-      var node = info(id).worldTransform();
-      point = SelectionReference.localPointMm([for (i in 0...16) node.element(i)], hit.worldX(), hit.worldY(),
-        hit.worldZ());
-    } catch (_:Exception) {
-      // Leave the local hit point null when the node transform is unavailable.
-    }
-    var name:Null<String> = null;
-    if (isCadKind(item.kind)) try {
-      var output = requireCadSession(id).document.outputFeatureOrNull();
-      var shape = output == null ? null : output.currentShape();
-      if (shape != null
-        && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
-    } catch (_:Exception) {
-      // Leave the face name null when the CAD output shape is unavailable.
-    }
-    final project = part;
-    if (project != null && id == project.objectId) name = project.faceName(index);
-    return new PickedFace(index, point, name);
-  }
-
-  function syncPartPick(id:String):Bool {
-    final project = part;
-    if (project == null) return false;
-    return project.focusPickedFace(id == project.objectId ? (pickedFace?.index ?? -1) : -1);
-  }
-
-  static function samePickedFace(a:Null<PickedFace>, b:Null<PickedFace>):Bool return a == null ? b == null : a.same(b);
+  function selectHit(hit:PickResult, toggle:Bool = false):String
+    return ScenePickingAndSketch.selectHit(this, hit, toggle);
 
   /** The face recorded by the last click on the selected part, or null. */
   public var pickedFace:Null<PickedFace> {
     get return selection.pickedFace;
-  }
-
-  function idForHit(hit:PickResult):String {
-    var id = bridge.idForNode(hit.node());
-    if (id == null) id = presentation.sourceFaces.owner(hit.node());
-    return id == null ? "scene" : id;
   }
 
   public function context():CommandContext {
@@ -2334,16 +1335,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** Orthographic world-space picking against the same published geometry. */
-  public function pick(x:Float, y:Float):String {
-    refreshPresentationIfStale();
-    var hit = spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0);
-    return idForHit(hit);
-  }
+  public function pick(x:Float, y:Float):String return ScenePickingAndSketch.pick(this, x, y);
 
   /** Pick the object and CAD face used by the viewport hover presentation. */
-  public function hoverHit(x:Float, y:Float):{id:String, faceIndex:Int} {
-    return hoverHitRay(x, y, 1000001.0, 0.0, 0.0, -1.0);
-  }
+  public function hoverHit(x:Float, y:Float):{id:String, faceIndex:Int} return ScenePickingAndSketch.hoverHit(this, x,
+    y);
 
   /** Perspective variant of hoverHit, using the same presented geometry. */
   public function hoverHitRay(originX:Float,
@@ -2354,10 +1350,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionZ:Float):{
         id:String,
         faceIndex:Int
-      } {
-    refreshPresentationIfStale();
-    return resolveHover(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
-  }
+      } return ScenePickingAndSketch.hoverHitRay(this, originX, originY, originZ, directionX, directionY, directionZ);
 
   /**
    * Hover hit against a presentation view. Use this while a simulation poses the scene: the plain
@@ -2372,22 +1365,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionZ:Float):{
         id:String,
         faceIndex:Int
-      } {
-    refreshPresentationIfStale();
-    return resolveHover(spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ));
-  }
-
-  function resolveHover(hit:PickResult):{id:String, faceIndex:Int} {
-    var id = idForHit(hit);
-    var faceIndex = -1;
-    var item = object(id);
-    var subelement = hit.subelement();
-    if (item != null && isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0 && subelement >= 0) {
-      faceIndex = subelement;
-      ensureFaceHoverPresentation(id, faceIndex);
-    }
-    return {id: id, faceIndex: faceIndex};
-  }
+      } return ScenePickingAndSketch.hoverHitRayWithView(this,
+    view,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ);
 
   function ensureFaceHoverPresentation(id:String, faceIndex:Int):Void presentation.ensureFaceHover(this, id, faceIndex);
 
@@ -2396,74 +1381,31 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       originZ:Float,
       directionX:Float,
       directionY:Float,
-      directionZ:Float):String {
-    refreshPresentationIfStale();
-    var hit = spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ);
-    return idForHit(hit);
-  }
+      directionZ:Float):String return ScenePickingAndSketch.pickRay(this,
+    originX,
+    originY,
+    originZ,
+    directionX,
+    directionY,
+    directionZ);
 
-  public function setPosition(id:String, axis:Int, value:Float):Void {
-    if (axis < 0 || axis > 1 || value != value
-      || value - value != 0.0 || Math.abs(value) > 1000000) throw "Position requires a finite X or Y coordinate";
-    var item = requiredObject(id);
-    setPositionXY(id, axis == 0 ? value : item.x, axis == 1 ? value : item.y);
-  }
+  public function setPosition(id:String, axis:Int, value:Float):Void
+    SceneObjectMutations.setPosition(this, id, axis, value);
 
   /** Updates both planar coordinates atomically; used for live viewport previews. */
-  public function setPositionXY(id:String, x:Float, y:Float):Void {
-    if (!finiteCoordinate(x) || !finiteCoordinate(y)) throw "Position requires finite X and Y coordinates";
-    if (!canMoveObject(id)) throw "Assembly occurrence positions are driven by their joints";
-    var item = object(id);
-    if (item == null) throw "Unknown scene object: " + id;
-    var runtime = runtimeFor(id);
-    var current = objectTransform(x, y, item.z, item.rotation);
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      transaction.setTransform(runtime.node, current);
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    item.x = x;
-    item.y = y;
-    publish([runtime.node], item.collisionEnabled, changes);
-  }
+  public function setPositionXY(id:String, x:Float, y:Float):Void SceneObjectMutations.setPositionXY(this, id, x, y);
 
   /** Records a move whose final position has already been applied as a drag preview. */
-  public function recordMove(id:String, fromX:Float, fromY:Float, toX:Float, toY:Float):Bool {
-    if (!finiteCoordinate(fromX) || !finiteCoordinate(fromY)
-      || !finiteCoordinate(toX) || !finiteCoordinate(toY)) throw "Move requires finite planar coordinates";
-    if (object(id) == null) throw "Unknown scene object: " + id;
-    if (!canMoveObject(id)) return false;
-    if (fromX == toX && fromY == toY) return false;
-    var recorded = document.record(new EditOperation("Move object",
-      () -> setPositionXY(id, toX, toY),
-      () -> setPositionXY(id, fromX, fromY)));
-    if (recorded) noteSemanticAction("drag.commit", {id: id, from: [fromX, fromY], to: [toX, toY]});
-    return recorded;
-  }
+  public function recordMove(id:String, fromX:Float, fromY:Float, toX:Float, toY:Float):Bool
+    return SceneObjectMutations.recordMove(this, id, fromX, fromY, toX, toY);
 
   public function noteSemanticAction(action:String, data:Any):Void {
     var observer = onSemanticAction;
     if (observer != null) observer(action, data);
   }
 
-  public function nudgeSelected(deltaX:Float, deltaY:Float):Bool {
-    var item = object(selectedId);
-    if (item == null || !finiteCoordinate(deltaX) || !finiteCoordinate(deltaY)
-      || (deltaX == 0.0 && deltaY == 0.0) || !canMoveObject(selectedId)) return false;
-    var fromX = item.x;
-    var fromY = item.y;
-    var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
-    var toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
-    if (fromX == toX && fromY == toY) return false;
-    final itemId = item.id;
-    return document.apply(new EditOperation("Nudge object",
-      () -> setPositionXY(itemId, toX, toY),
-      () -> setPositionXY(itemId, fromX, fromY)));
-  }
+  public function nudgeSelected(deltaX:Float, deltaY:Float):Bool
+    return SceneObjectMutations.nudgeSelected(this, deltaX, deltaY);
 
   static inline function finiteCoordinate(value:Float):Bool return value == value
     && value - value == 0.0 && Math.abs(value) <= 1000000;
@@ -2473,120 +1415,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return item != null && app.editor.SceneVisibility.shown(item.visible, item.hiddenBy);
   }
 
-  public function setVisible(id:String, visible:Bool):Void {
-    var item = object(id);
-    if (item == null) throw "Unknown scene object: " + id;
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      transaction.setVisibility(runtimeFor(id).node, app.editor.SceneVisibility.shown(visible, item.hiddenBy));
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    item.visible = visible;
-    publish(null, false, changes);
-  }
+  public function setVisible(id:String, visible:Bool):Void SceneObjectMutations.setVisible(this, id, visible);
 
-  public function setDimensions(id:String, width:Float, height:Float, ?depth:Float):Void {
-    var chosenDepth = depth == null ? requiredObject(id).depth : depth;
-    if (!validDimension(width) || !validDimension(height)
-      || !validDimension(chosenDepth)) throw "Rectangle dimensions must be finite and positive";
-    var target = object(id);
-    if (target == null) throw "Unknown scene object: " + id;
-    if (isCadKind(target.kind)) {
-      var before = requireCadSession(id).model.sceneDimensions();
-      if (before.width == width && before.height == height && before.depth == chosenDepth) return;
-      applyCadEdit(id,
-        "Edit CAD dimensions",
-        session -> session.model.setSceneDimensions(width, height, chosenDepth),
-        session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
-      return;
-    }
-    if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
-      if (target.width == width && target.height == height && target.depth == chosenDepth) return;
-      var runtime = runtimeFor(id);
-      var geometry:Null<Geometry> = null;
-      var transaction = scene.beginTransaction();
-      var changes:Null<ChangeSet> = null;
-      try {
-        geometry = scene.createGeometry();
-        setGeometryData(geometry, boxGeometry(width, height, chosenDepth));
-        transaction.setGeometry(runtime.node, geometry);
-        failIfInjected("prepare.existing-geometry");
-        failIfInjected("prepare.existing-object");
-        changes = transaction.commitWithChanges();
-      } catch (error:Exception) {
-        transaction.dispose();
-        if (geometry != null) geometry.dispose();
-        throw error;
-      }
-      bridge.attach(id, runtime.node, geometry, runtime.material);
-      target.width = width;
-      target.height = height;
-      target.depth = chosenDepth;
-      publish([runtime.node], target.collisionEnabled, changes);
-      releaseGeometry(runtime.geometry);
-      return;
-    }
-    var data = records();
-    for (item in data) if (item.id == id) {
-      item.width = width;
-      item.height = height;
-      item.depth = chosenDepth;
-    }
-    replaceObjects(data, selectedId);
-  }
+  public function setDimensions(id:String, width:Float, height:Float, ?depth:Float):Void
+    SceneObjectMutations.setDimensions(this, id, width, height, depth);
 
-  public function setCadParameter(id:String, name:String, value:Float):Void {
-    if (!validDimension(value) && name != CadPlateModel.HOLE_X
-      && name != CadPlateModel.HOLE_Y) throw "CAD dimensions must be finite and positive";
-    if ((name == CadPlateModel.HOLE_X
-      || name == CadPlateModel.HOLE_Y) && !finiteCoordinate(value)) throw "Hole position must be finite";
-    var target = requiredObject(id);
-    if (target.kind != "cad-plate") throw "Object is not a CAD plate";
-    var values = cadPlateModel(id).parameters();
-    var before:Float = switch (name) {
-      case CadPlateModel.WIDTH:
-        values.width;
-      case CadPlateModel.HEIGHT:
-        values.height;
-      case CadPlateModel.THICKNESS:
-        values.thickness;
-      case CadPlateModel.HOLE_DIAMETER:
-        values.holeDiameter;
-      case CadPlateModel.HOLE_X:
-        values.holeX;
-      case CadPlateModel.HOLE_Y:
-        values.holeY;
-      default:
-        throw "Unknown CAD parameter";
-    };
-    var next = [{name: name, value: value}];
-    var previous = [{name: name, value: before}];
-    applyCadEdit(id, "Edit CAD parameter", session -> {
-      var model = cast(session.model, CadPlateModel);
-      model.setMetreValues(next);
-    }, session -> {
-      var model = cast(session.model, CadPlateModel);
-      model.setMetreValues(previous);
-    });
-  }
+  public function setCadParameter(id:String, name:String, value:Float):Void
+    SceneObjectMutations.setCadParameter(this, id, name, value);
 
-  public function setColour(id:String, red:Float, green:Float, blue:Float):Void {
-    if (!validColour(red)
-      || !validColour(green) || !validColour(blue)) throw "Rectangle colour channels must be finite values from 0 to 1";
-    var item = requiredObject(id);
-    setObjectAppearance(item, red, green, blue, item.appearance);
-  }
+  public function setColour(id:String, red:Float, green:Float, blue:Float):Void
+    SceneObjectMutations.setColour(this, id, red, green, blue);
 
-  public function setFinish(id:String, finish:Appearance):Void {
-    if (finish == null || finish.finish == null || finish.finish.trim().length == 0
-      || !validColour(finish.metallic) || !validColour(finish.roughness)) throw "Invalid surface finish";
-    var item = requiredObject(id);
-    setObjectAppearance(item, item.red, item.green, item.blue, finish);
-  }
+  public function setFinish(id:String, finish:Appearance):Void SceneObjectMutations.setFinish(this, id, finish);
 
   /** Generated source appearance for a project occurrence; remains stable across authored edits. */
   public function configureComponentFinishes(baseline:Array<SceneObjectData>):Void {
@@ -2595,38 +1435,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     selection.changed(this);
   }
 
-  public function resetComponentFinish(id:String):Void {
-    var source = componentFinishes.get(id);
-    if (source == null) throw "Object has no component finish: " + id;
-    setObjectAppearance(requiredObject(id), source.red, source.green, source.blue, source.appearance);
-  }
+  public function resetComponentFinish(id:String):Void SceneObjectMutations.resetComponentFinish(this, id);
 
   function setObjectAppearance(item:EditorSceneObject,
-      red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
-    if (item.red == red && item.green == green && item.blue == blue && sameFinish(item.appearance, finish)) return;
-    var runtime = runtimeFor(item.id);
-    var material:Null<Material> = null;
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      material = scene.createMaterial();
-      scene.setMaterialData(material, recordMaterial(red, green, blue, finish, item.kind, item.meshSnapshot));
-      transaction.setMaterial(runtime.node, material);
-      failIfInjected("prepare.existing-material");
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      if (material != null) material.dispose();
-      throw error;
-    }
-    bridge.attach(item.id, runtime.node, runtime.geometry, material);
-    item.red = red;
-    item.green = green;
-    item.blue = blue;
-    item.appearance = finish;
-    publish(null, false, changes);
-    runtime.material.dispose();
-  }
+      red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void
+    SceneObjectMutations.setObjectAppearance(this, item, red, green, blue, finish);
 
   function publish(?updatedNodes:Array<NodeId>, ?physicsChanged:Bool = true, ?changes:Null<ChangeSet>,
       poseOnly:Bool = false):Void {
@@ -2652,55 +1465,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return visual == null ? [] : visual.nodes();
   }
 
-  public function setWorkerVisualsVisible(visible:Bool):Void {
-    if (workerVisuals.iterator().hasNext() == false) return;
-    var transaction = scene.beginTransaction();
-    defer transaction.dispose();
-    for (visual in workerVisuals) transaction.setVisibility(visual.character.root, visible);
-    transaction.commit();
-    publishRuntimeNodes([]);
-  }
+  public function setWorkerVisualsVisible(visible:Bool):Void
+    SceneObjectMutations.setWorkerVisualsVisible(this, visible);
 
   /** Keeps each worker's idle mesh attached to its authored scene node. */
-  public function syncWorkerVisuals():Void {
-    var active:Map<String, Bool> = new Map();
-    for (item in objects) {
-      var worker = item.worker;
-      if (item.kind != "human-worker" || worker == null) continue;
-      active.set(item.id, true);
-      var existing = workerVisuals.get(item.id);
-      if (failedWorkerVisualAssets.get(item.id) == worker.asset) continue;
-      failedWorkerVisualAssets.remove(item.id);
-      if (existing != null && existing.assetPath == worker.asset) {
-        for (node in existing.nodes()) bridge.mapNode(node, item.id);
-        continue;
-      }
-      if (existing != null) {
-        for (node in existing.nodes()) bridge.unmapNode(node);
-        existing.dispose(scene, true);
-        workerVisuals.remove(item.id);
-      }
-      try {
-        var visual = new WorkerVisual(scene, runtimeFor(item.id).node, worker.asset);
-        workerVisuals.set(item.id, visual);
-        for (node in visual.nodes()) bridge.mapNode(node, item.id);
-      } catch (error:Exception) {
-        // A missing asset leaves the authored worker and its selection proxy editable.
-        failedWorkerVisualAssets.set(item.id, worker.asset);
-        println('materia: worker ${item.id} preview failed: $error');
-      }
-    }
-    for (id in workerVisuals.keys()) if (!active.exists(id)) {
-      var old = workerVisuals.get(id);
-      if (old != null) {
-        for (node in old.nodes()) bridge.unmapNode(node);
-        old.dispose(scene, false);
-      }
-      workerVisuals.remove(id);
-      failedWorkerVisualAssets.remove(id);
-    }
-    for (id in failedWorkerVisualAssets.keys()) if (!active.exists(id)) failedWorkerVisualAssets.remove(id);
-  }
+  public function syncWorkerVisuals():Void SceneObjectMutations.syncWorkerVisuals(this);
 
   /** The SceneKit scene, for runtime-only content that is not part of the document. */
   public function runtimeContentScene():Scene return scene;

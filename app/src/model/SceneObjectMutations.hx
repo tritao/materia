@@ -1,0 +1,871 @@
+package app.model;
+
+import app.CadDocumentSession;
+import app.CadExtrusionModel;
+import app.CadImportedModel;
+import app.CadModelDimensions;
+import app.CadPlateModel;
+import app.EditorScene;
+import app.EditorScene.EditorSceneObject;
+import app.EditorScene.EditorSceneRuntimeObject;
+import app.PrintedPatternTextures;
+import app.SceneObjectData;
+import app.WorkerObjectData;
+import app.editor.ExtrusionObjectKind;
+import app.editor.HumanWorkerKind;
+import app.editor.ObjectKindRegistry;
+import app.editor.SceneVisibility;
+import app.editor.WorkerVisual;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import materia.project.Appearance;
+import nativekit.scene.ChangeSet;
+import nativekit.scene.Geometry;
+import nativekit.scene.GeometryData;
+import nativekit.scene.Material;
+import nativekit.scene.MaterialData;
+import nativekit.scene.NodeId;
+import nativekit.scene.Transform;
+import spatialkit.Millimetres;
+
+/** Object creation, imports, extrusion mounting, transforms, appearance, worker visuals, and generated refreshes for `EditorScene`. */
+@:access(app.EditorScene) class SceneObjectMutations {
+  public static function addObject(s:EditorScene,
+      id:String,
+      label:String,
+      x:Float,
+      y:Float,
+      z:Float,
+      width:Float,
+      height:Float,
+      depth:Float,
+      red:Float,
+      green:Float,
+      blue:Float,
+      visible:Bool = true,
+      collisionEnabled:Bool = true,
+      dynamicBody:Bool = false,
+      mass:Float = 1.0,
+      kind:String = "rectangle",
+      ?cadGraph:String,
+      ?meshSnapshot:String):Void {
+    var phaseStarted = s.profileLoadStart();
+    var geometry = s.scene.createGeometry();
+    s.profileLoadEnd("geometryHandle", phaseStarted);
+    var session:Null<CadDocumentSession> = null;
+    var storedCadGraph = cadGraph;
+    var geometryData:GeometryData;
+    phaseStarted = s.profileLoadStart();
+    if (EditorScene.isCadKind(kind)) {
+      session = s.createCadSession(storedCadGraph, width, height, depth, kind);
+      if (storedCadGraph == null) storedCadGraph = session.encode();
+      geometryData = session.geometry();
+    } else if (ObjectKindRegistry.require(kind).hasGeneratedGeometry()) {
+      if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
+      geometryData = s.previewGeometry(meshSnapshot);
+    } else {
+      geometryData = s.plainGeometry(id, kind, width, height, depth);
+    }
+    s.profileLoadEnd("geometryData", phaseStarted);
+    try {
+      phaseStarted = s.profileLoadStart();
+      s.setGeometryData(geometry, geometryData);
+      s.profileLoadEnd("geometryPublication", phaseStarted);
+      phaseStarted = s.profileLoadStart();
+      var material = s.scene.createMaterial();
+      s.scene.setMaterialData(material, MaterialData.opaque(red, green, blue).setRoughness(0.65));
+      s.profileLoadEnd("materialSetup", phaseStarted);
+      phaseStarted = s.profileLoadStart();
+      var transaction = s.scene.beginTransaction();
+      try {
+        var node = transaction.createNode();
+        transaction.setName(node, label);
+        transaction.setVisibility(node, visible);
+        transaction.setGeometry(node, geometry);
+        transaction.setMaterial(node, material);
+        transaction.setTransform(node, Transform.identity().translated(x, y, z));
+        s.profileLoadEnd("transactionPrepare", phaseStarted);
+        phaseStarted = s.profileLoadStart();
+        transaction.commit();
+        s.profileLoadEnd("transactionCommit", phaseStarted);
+        phaseStarted = s.profileLoadStart();
+        s.bridge.attach(id, node, geometry, material);
+        s.appendObject(new EditorSceneObject(id,
+          label,
+          kind,
+          width,
+          height,
+          depth,
+          collisionEnabled,
+          dynamicBody,
+          mass,
+          red,
+          green,
+          blue,
+          storedCadGraph,
+          x,
+          y,
+          z,
+          visible,
+          meshSnapshot));
+        if (session != null) s.cadSessions.set(id, session);
+        s.profileLoadEnd("applicationBookkeeping", phaseStarted);
+      } catch (error:Exception) {
+        transaction.dispose();
+        throw error;
+      }
+    } catch (error:Exception) {
+      if (session != null) session.close();
+      throw error;
+    }
+  }
+
+  /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
+  public static function addObjects(s:EditorScene, data:Array<SceneObjectData>):Void {
+    if (data.length == 0) return;
+    var geometryData:Array<GeometryData> = [];
+    var geometryIndexes:Array<Int> = [];
+    var previewGeometryIndexes:Map<String, Int> = new Map();
+    var boxGeometryIndexes:Map<String, Int> = new Map();
+    var materialData:Array<MaterialData> = [];
+    var candidates:Array<EditorSceneObject> = [];
+    var preparationStarted = s.profileLoadStart();
+    for (item in data) {
+      var session:Null<CadDocumentSession> = null;
+      var storedCadGraph = item.cadGraph;
+      var geometryIndex:Null<Int> = null;
+      if (ObjectKindRegistry.require(item.type).hasGeneratedGeometry()
+        && item.meshSnapshot != null) geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
+      if (geometryIndex == null && EditorScene.isCadKind(item.type)) {
+        session = s.createCadSession(storedCadGraph, item.width, item.height, item.depth, item.type);
+        if (storedCadGraph == null) storedCadGraph = session.encode();
+        geometryIndex = geometryData.length;
+        geometryData.push(session.geometry());
+        s.cadSessions.set(item.id, session);
+      } else if (geometryIndex == null && ObjectKindRegistry.require(item.type).hasGeneratedGeometry()) {
+        var meshSnapshot = item.meshSnapshot;
+        if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
+        geometryIndex = geometryData.length;
+        geometryData.push(s.previewGeometry(meshSnapshot));
+        previewGeometryIndexes.set(meshSnapshot, geometryIndex);
+      } else if (geometryIndex == null) {
+        var key = EditorScene.boxKey(item.type, item.width, item.height, item.depth);
+        if (key != null) geometryIndex = boxGeometryIndexes.get(key);
+        if (geometryIndex == null) {
+          geometryIndex = geometryData.length;
+          geometryData.push(s.plainGeometry(item.id, item.type, item.width, item.height, item.depth));
+          if (key != null) boxGeometryIndexes.set(key, geometryIndex);
+        }
+      }
+      if (geometryIndex == null) throw 'No geometry resource was prepared for "${item.id}"';
+      geometryIndexes.push(geometryIndex);
+      materialData.push(s.recordMaterial(item.red,
+        item.green,
+        item.blue,
+        item.appearance,
+        item.type,
+        item.meshSnapshot));
+      candidates.push(new EditorSceneObject(item.id,
+        item.label,
+        item.type,
+        item.width,
+        item.height,
+        item.depth,
+        item.collisionEnabled,
+        item.dynamicBody,
+        item.mass,
+        item.red,
+        item.green,
+        item.blue,
+        storedCadGraph,
+        item.x,
+        item.y,
+        item.z,
+        item.visible,
+        item.meshSnapshot,
+        item.rotation,
+        item.appearance,
+        item.materialId,
+        item.hiddenBy));
+      candidates[candidates.length - 1].worker = item.worker;
+    }
+    s.profileLoadEnd("geometryData", preparationStarted);
+
+    var geometryStarted = s.profileLoadStart();
+    var geometries = s.createGeometryBatch(geometryData);
+    s.profileLoadEnd("geometryBatchCreatePublish", geometryStarted);
+    var materialStarted = s.profileLoadStart();
+    var materials = s.scene.createMaterialBatch(materialData);
+    s.profileLoadEnd("materialBatchCreatePublish", materialStarted);
+
+    var transaction = s.scene.beginTransaction();
+    var nodes:Array<NodeId> = [];
+    preparationStarted = s.profileLoadStart();
+    try {
+      for (index in 0...data.length) {
+        var item = data[index];
+        var node = transaction.createNode();
+        transaction.setName(node, item.label);
+        transaction.setVisibility(node, SceneVisibility.shown(item.visible, item.hiddenBy));
+        transaction.setGeometry(node, geometries[geometryIndexes[index]]);
+        transaction.setMaterial(node, materials[index]);
+        transaction.setTransform(node, EditorScene.objectTransform(item.x, item.y, item.z, item.rotation));
+        nodes.push(node);
+      }
+      s.profileLoadEnd("transactionPrepare", preparationStarted);
+      var commitStarted = s.profileLoadStart();
+      transaction.commit();
+      s.profileLoadEnd("transactionCommit", commitStarted);
+    } catch (error:Exception) {
+      transaction.dispose();
+      throw error;
+    }
+
+    var bookkeepingStarted = s.profileLoadStart();
+    for (index in 0...data.length) {
+      var item = data[index];
+      s.bridge.attach(item.id, nodes[index], geometries[geometryIndexes[index]], materials[index]);
+      s.appendObject(candidates[index]);
+    }
+    s.profileLoadEnd("applicationBookkeeping", bookkeepingStarted);
+  }
+
+  /** Replaces the authored worker payload in one undoable scene edit. */
+  public static function setWorkerData(s:EditorScene, id:String, worker:WorkerObjectData):Bool {
+    var item = s.requiredObject(id);
+    if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
+    var before = s.records();
+    var after = s.records();
+    var previousWorker = item.worker;
+    var bounds:Null<Array<Float>> = previousWorker == null
+      || previousWorker.asset != worker.asset ? HumanWorkerKind.boundsFor(worker.asset) : null;
+    for (record in after) if (record.id == id) {
+      record.worker = worker;
+      if (bounds != null) {
+        record.width = bounds[3] - bounds[0];
+        record.height = bounds[4] - bounds[1];
+        record.depth = bounds[5] - bounds[2];
+      }
+    }
+    return s.document.apply(new EditOperation("Edit worker",
+      () -> s.replaceObjects(after, id),
+      () -> s.replaceObjects(before, id),
+      null,
+      null,
+      null,
+      384 + worker.job.length * 2 + worker.asset.length * 2));
+  }
+
+  /** Sets an authored worker's only editable rotation, about the floor normal. */
+  public static function setWorkerYaw(s:EditorScene, id:String, yaw:Float):Bool {
+    if (!Math.isFinite(yaw)) throw "Worker yaw must be finite";
+    var item = s.requiredObject(id);
+    if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
+    var before = s.records();
+    var after = s.records();
+    var rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
+    for (record in after) if (record.id == id) {
+      record.rotation = rotation;
+      record.z = 0.0;
+    }
+    return s.document.apply(new EditOperation("Rotate worker",
+      () -> s.replaceObjects(after, id),
+      () -> s.replaceObjects(before, id),
+      null,
+      null,
+      null,
+      256));
+  }
+
+  public static function setWorkerVisualsVisible(s:EditorScene, visible:Bool):Void {
+    if (s.workerVisuals.iterator().hasNext() == false) return;
+    var transaction = s.scene.beginTransaction();
+    defer transaction.dispose();
+    for (visual in s.workerVisuals) transaction.setVisibility(visual.character.root, visible);
+    transaction.commit();
+    s.publishRuntimeNodes([]);
+  }
+
+  /** Keeps each worker's idle mesh attached to its authored scene node. */
+  public static function syncWorkerVisuals(s:EditorScene):Void {
+    var active:Map<String, Bool> = new Map();
+    for (item in s.objects) {
+      var worker = item.worker;
+      if (item.kind != "human-worker" || worker == null) continue;
+      active.set(item.id, true);
+      var existing = s.workerVisuals.get(item.id);
+      if (s.failedWorkerVisualAssets.get(item.id) == worker.asset) continue;
+      s.failedWorkerVisualAssets.remove(item.id);
+      if (existing != null && existing.assetPath == worker.asset) {
+        for (node in existing.nodes()) s.bridge.mapNode(node, item.id);
+        continue;
+      }
+      if (existing != null) {
+        for (node in existing.nodes()) s.bridge.unmapNode(node);
+        existing.dispose(s.scene, true);
+        s.workerVisuals.remove(item.id);
+      }
+      try {
+        var visual = new WorkerVisual(s.scene, s.runtimeFor(item.id).node, worker.asset);
+        s.workerVisuals.set(item.id, visual);
+        for (node in visual.nodes()) s.bridge.mapNode(node, item.id);
+      } catch (error:Exception) {
+        // A missing asset leaves the authored worker and its selection proxy editable.
+        s.failedWorkerVisualAssets.set(item.id, worker.asset);
+        println('materia: worker ${item.id} preview failed: $error');
+      }
+    }
+    for (id in s.workerVisuals.keys()) if (!active.exists(id)) {
+      var old = s.workerVisuals.get(id);
+      if (old != null) {
+        for (node in old.nodes()) s.bridge.unmapNode(node);
+        old.dispose(s.scene, false);
+      }
+      s.workerVisuals.remove(id);
+      s.failedWorkerVisualAssets.remove(id);
+    }
+    for (id in s.failedWorkerVisualAssets.keys()) if (!active.exists(id)) s.failedWorkerVisualAssets.remove(id);
+  }
+
+  public static function importStep(s:EditorScene, path:String, ?supplierId:String):Bool {
+    if (!s.canCreate()) return false;
+    var supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
+    var model = CadImportedModel.create(path);
+    var graph:String;
+    var dimensions:CadModelDimensions;
+    {
+      defer model.close();
+      if (supplier != null) model.setSupplierProduct(supplier);
+      graph = model.encode();
+      dimensions = model.sceneDimensions();
+    }
+    var data = s.records();
+    var id = s.allocateId("step");
+    var fileName = std.fs.Path.of(path).name();
+    var extension = fileName.lastIndexOf(".");
+    var sourceName = supplier != null ? supplier.name : extension <= 0 ? fileName : fileName.substr(0, extension);
+    data.push(new SceneObjectData {
+      id,
+      label = sourceName,
+      type = "cad-step",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.72,
+      green = 0.74,
+      blue = 0.78,
+      visible = true,
+      cadGraph = graph
+    });
+    return s.changeObjects("Import STEP", data, id);
+  }
+
+  /** Insert a library part through the same membership edit used by authored CAD. */
+  public static function insertExtrusion(s:EditorScene,
+      partId:String,
+      length:Float,
+      ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
+    if (!s.canCreate()) return false;
+    var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
+    var pose = materia.assembly.AssemblyFrames.identity();
+    if (slotMate != null) {
+      if (!(component is machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
+      pose = s.extrusionPlacement.frame(cast(component, machinekit.extrusion.ExtrusionAccessory), slotMate);
+    }
+    var model = CadExtrusionModel.create(partId, length);
+    var graph:String;
+    var dimensions:CadModelDimensions;
+    {
+      defer model.close();
+      if (slotMate != null) model.setSlotMate(slotMate);
+      graph = model.encode();
+      dimensions = model.sceneDimensions();
+    }
+    var data = s.records(), id = s.allocateId("extrusion");
+    data.push(new SceneObjectData {
+      id,
+      label = component.designation,
+      type = ExtrusionObjectKind.KIND,
+      x = Millimetres.of(pose.x).toMetres().value,
+      y = Millimetres.of(pose.y).toMetres().value,
+      z = Millimetres.of(pose.z).toMetres().value,
+      rotation = [pose.qx, pose.qy, pose.qz, pose.qw],
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.68,
+      green = 0.71,
+      blue = 0.76,
+      visible = true,
+      cadGraph = graph
+    });
+    return s.changeObjects("Insert extrusion library part", data, id);
+  }
+
+  public static function importSupplierHardware(s:EditorScene, path:String, productId:String):Bool {
+    if (!s.canCreate()) return false;
+    var imported = CadExtrusionModel.createSupplierHardware(path, productId);
+    var graph:String, dimensions:CadModelDimensions;
+    {
+      defer imported.close();
+      graph = imported.encode();
+      dimensions = imported.sceneDimensions();
+    }
+    var data = s.records(), id = s.allocateId("supplier-hardware");
+    data.push(new SceneObjectData {
+      id,
+      label = machinekit.catalog.MotedisCatalog.product(productId).name,
+      type = ExtrusionObjectKind.KIND,
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.68,
+      green = 0.71,
+      blue = 0.76,
+      visible = true,
+      cadGraph = graph
+    });
+    return s.changeObjects("Import verified supplier hardware", data, id);
+  }
+
+  public static function mountExtrusion(s:EditorScene, id:String,
+      after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
+    var model = s.extrusionPlacement.model(id);
+    if (model == null) throw "Select an extrusion accessory";
+    var part = model.component();
+    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    s.extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
+    var before = model.slotMate();
+    return s.applyCadEdit(id, "Mount extrusion accessory", session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(after);
+    }, session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(before);
+    });
+  }
+
+  public static function setExtrusionLength(s:EditorScene, id:String, value:Float):Void {
+    if (s.requiredObject(id).kind != ExtrusionObjectKind.KIND) throw "Select a library extrusion";
+    var model = cast(s.requireCadSession(id).model, CadExtrusionModel);
+    var previous = model.length();
+    if (previous == null) throw "This accessory has no cut length";
+    final previousLength = previous;
+    if (previousLength == value) return;
+    if (!Math.isFinite(value) || value <= 0) throw "Cut length must be finite and positive";
+    s.extrusionPlacement.validateLength(id, value);
+    s.applyCadEdit(id, "Change extrusion length", session -> {
+      s.extrusionPlacement.validateLength(id, value);
+      var target = cast(session.model, CadExtrusionModel);
+      target.setLength(value);
+    }, session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setLength(previousLength);
+    });
+  }
+
+  public static function setExtrusionSlotDistance(s:EditorScene, id:String, distance:Float):Void {
+    var model = s.extrusionPlacement.model(id);
+    if (model == null) throw "Select a mounted accessory";
+    var before = model.slotMate();
+    if (before == null) throw "This accessory is not mounted";
+    if (before.end != null) throw "End caps follow the selected cut end";
+    var after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      parent: before.parent,
+      face: before.face,
+      slot: before.slot,
+      distance: distance
+    };
+    var part = model.component();
+    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    s.extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
+    s.applyCadEdit(id, "Move accessory along slot", session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(after);
+    }, session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(before);
+    });
+  }
+
+  public static function detachExtrusion(s:EditorScene, id:String):Bool {
+    var model = s.extrusionPlacement.model(id);
+    if (model == null) return false;
+    var before = model.slotMate();
+    if (before == null) return false;
+    return s.applyCadEdit(id, "Detach extrusion accessory", session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(null);
+      if (id == s.selectedId) s.selection.changed(s);
+    }, session -> {
+      var target = cast(session.model, CadExtrusionModel);
+      target.setSlotMate(before);
+      if (id == s.selectedId) s.selection.changed(s);
+    });
+  }
+
+  public static function replaceGeneratedGeometry(s:EditorScene,
+      data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
+    final previous = s.generatedGeometry.copy();
+    s.generatedGeometry.clear();
+    try refreshGenerated(s, data, geometry, null, false) catch (error:Exception) {
+      s.generatedGeometry.clear();
+      for (key => mesh in previous) s.generatedGeometry.set(key, mesh);
+      throw error;
+    }
+  }
+
+  public static function replacePartGeometry(s:EditorScene,
+      item:SceneObjectData, meshes:Map<String, GeometryData>):Void {
+    final old = s.generatedGeometry.copy();
+    s.generatedGeometry.clear();
+    try refreshGenerated(s, [item], meshes) catch (failure:Exception) {
+      s.generatedGeometry.clear();
+      for (key => mesh in old) s.generatedGeometry.set(key, mesh);
+      throw failure;
+    }
+    s.clearSelectedCadFace();
+  }
+
+  public static function refreshGenerated(s:EditorScene,
+      data:Array<SceneObjectData>,
+      geometry:Map<String, GeometryData>,
+      ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
+      selectFirst:Bool = true):Void {
+    for (key in geometry.keys()) s.generatedGeometry.set(key, geometry.get(key));
+    if (textures != null) for (key in textures.keys()) {
+      s.generatedTextures.set(key, textures.get(key));
+      s.sceneTextures.remove(key);
+    }
+    reconcileRecords(s, data, selectFirst);
+  }
+
+  /** Replaces the records. If the selected one is gone, `selectFirst` selects the first record, otherwise the scene. */
+  public static function reconcileRecords(s:EditorScene, data:Array<SceneObjectData>, selectFirst:Bool = true):Void {
+    var nextSelection = s.selectedId;
+    if (nextSelection != "scene") {
+      var exists = false;
+      for (record in data) if (record.id == nextSelection) {
+        exists = true;
+        break;
+      }
+      if (!exists) nextSelection = selectFirst && data.length > 0 ? data[0].id : "scene";
+    }
+    s.replaceObjects(data, nextSelection);
+  }
+
+  public static function setName(s:EditorScene, id:String, label:String):Void {
+    s.model.validateLabel(label);
+    var item = s.object(id);
+    if (item == null) throw "Unknown scene object: " + id;
+    var transaction = s.scene.beginTransaction();
+    var changes:Null<ChangeSet> = null;
+    try {
+      transaction.setName(s.runtimeFor(id).node, label);
+      changes = transaction.commitWithChanges();
+    } catch (error:Exception) {
+      transaction.dispose();
+      throw error;
+    }
+    s.model.rename(item, label);
+    s.publish(null, false, changes);
+  }
+
+  /** Apply a full FK result as one native scene transaction. Positions are geometry-centre poses. */
+  public static function setAssemblyOccurrenceTransforms(s:EditorScene,
+      transforms:Array<{
+        id:String,
+        x:Float,
+        y:Float,
+        z:Float,
+        rotation:Array<Float>
+      }>):Void {
+    if (transforms == null) throw "Assembly transforms are required";
+    var updates:Array<{
+      item:EditorSceneObject,
+      runtime:EditorSceneRuntimeObject,
+      x:Float,
+      y:Float,
+      z:Float,
+      rotation:Array<Float>
+    }> = [];
+    var seen = new Map<String, Bool>();
+    for (value in transforms) {
+      if (value == null || !s.kinematicOccurrences.exists(value.id) || seen.exists(value.id)
+        || !EditorScene.finiteCoordinate(value.x) || !EditorScene.finiteCoordinate(value.y)
+        || !EditorScene.finiteCoordinate(value.z)
+        || value.rotation == null || value.rotation.length != 4) throw "Assembly occurrence transform is invalid";
+      var norm = 0.0;
+      for (component in value.rotation) {
+        if (!Math.isFinite(component)) throw "Assembly occurrence rotation must be finite";
+        norm += component * component;
+      }
+      if (Math.abs(norm - 1.0) > 1e-4) throw "Assembly occurrence rotation must be normalized";
+      var item = s.object(value.id);
+      var runtime = s.bridge.runtime(value.id);
+      seen.set(value.id, true);
+      if (item == null) continue;
+      if (runtime == null) throw 'Assembly occurrence has no runtime node "${value.id}"';
+      updates.push({item: item, runtime: runtime, x: value.x, y: value.y, z: value.z, rotation: value.rotation.copy()});
+    }
+    if (updates.length == 0) return;
+    var changed:Array<{
+      item:EditorSceneObject,
+      runtime:EditorSceneRuntimeObject,
+      x:Float,
+      y:Float,
+      z:Float,
+      rotation:Array<Float>
+    }> = [];
+    for (update in updates) if (update.item.x != update.x
+      || update.item.y != update.y || update.item.z != update.z || !EditorScene.sameRotation(update.item.rotation,
+      update.rotation)) changed.push(update);
+    if (changed.length == 0) return;
+    var transaction = s.scene.beginTransaction();
+    var changes:Null<ChangeSet> = null;
+    try {
+      for (update in changed) transaction.setTransform(update.runtime.node,
+        EditorScene.objectTransform(update.x, update.y, update.z, update.rotation));
+      changes = transaction.commitWithChanges();
+    } catch (error:Exception) {
+      transaction.dispose();
+      throw error;
+    }
+    var updatedNodes:Array<NodeId> = [];
+    for (update in changed) {
+      update.item.x = update.x;
+      update.item.y = update.y;
+      update.item.z = update.z;
+      update.item.rotation = update.rotation;
+      updatedNodes.push(update.runtime.node);
+    }
+    s.publish(updatedNodes, true, changes, true);
+  }
+
+  public static function setPosition(s:EditorScene, id:String, axis:Int, value:Float):Void {
+    if (axis < 0 || axis > 1 || value != value
+      || value - value != 0.0 || Math.abs(value) > 1000000) throw "Position requires a finite X or Y coordinate";
+    var item = s.requiredObject(id);
+    setPositionXY(s, id, axis == 0 ? value : item.x, axis == 1 ? value : item.y);
+  }
+
+  /** Updates both planar coordinates atomically; used for live viewport previews. */
+  public static function setPositionXY(s:EditorScene, id:String, x:Float, y:Float):Void {
+    if (!EditorScene.finiteCoordinate(x) || !EditorScene.finiteCoordinate(y))
+      throw "Position requires finite X and Y coordinates";
+    if (!s.canMoveObject(id)) throw "Assembly occurrence positions are driven by their joints";
+    var item = s.object(id);
+    if (item == null) throw "Unknown scene object: " + id;
+    var runtime = s.runtimeFor(id);
+    var current = EditorScene.objectTransform(x, y, item.z, item.rotation);
+    var transaction = s.scene.beginTransaction();
+    var changes:Null<ChangeSet> = null;
+    try {
+      transaction.setTransform(runtime.node, current);
+      changes = transaction.commitWithChanges();
+    } catch (error:Exception) {
+      transaction.dispose();
+      throw error;
+    }
+    item.x = x;
+    item.y = y;
+    s.publish([runtime.node], item.collisionEnabled, changes);
+  }
+
+  /** Records a move whose final position has already been applied as a drag preview. */
+  public static function recordMove(s:EditorScene,
+      id:String, fromX:Float, fromY:Float, toX:Float, toY:Float):Bool {
+    if (!EditorScene.finiteCoordinate(fromX) || !EditorScene.finiteCoordinate(fromY)
+      || !EditorScene.finiteCoordinate(toX) || !EditorScene.finiteCoordinate(toY))
+      throw "Move requires finite planar coordinates";
+    if (s.object(id) == null) throw "Unknown scene object: " + id;
+    if (!s.canMoveObject(id)) return false;
+    if (fromX == toX && fromY == toY) return false;
+    var recorded = s.document.record(new EditOperation("Move object",
+      () -> setPositionXY(s, id, toX, toY),
+      () -> setPositionXY(s, id, fromX, fromY)));
+    if (recorded) s.noteSemanticAction("drag.commit", {id: id, from: [fromX, fromY], to: [toX, toY]});
+    return recorded;
+  }
+
+  public static function nudgeSelected(s:EditorScene, deltaX:Float, deltaY:Float):Bool {
+    var item = s.object(s.selectedId);
+    if (item == null || !EditorScene.finiteCoordinate(deltaX) || !EditorScene.finiteCoordinate(deltaY)
+      || (deltaX == 0.0 && deltaY == 0.0) || !s.canMoveObject(s.selectedId)) return false;
+    var fromX = item.x;
+    var fromY = item.y;
+    var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
+    var toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
+    if (fromX == toX && fromY == toY) return false;
+    final itemId = item.id;
+    return s.document.apply(new EditOperation("Nudge object",
+      () -> setPositionXY(s, itemId, toX, toY),
+      () -> setPositionXY(s, itemId, fromX, fromY)));
+  }
+
+  public static function setVisible(s:EditorScene, id:String, visible:Bool):Void {
+    var item = s.object(id);
+    if (item == null) throw "Unknown scene object: " + id;
+    var transaction = s.scene.beginTransaction();
+    var changes:Null<ChangeSet> = null;
+    try {
+      transaction.setVisibility(s.runtimeFor(id).node, SceneVisibility.shown(visible, item.hiddenBy));
+      changes = transaction.commitWithChanges();
+    } catch (error:Exception) {
+      transaction.dispose();
+      throw error;
+    }
+    item.visible = visible;
+    s.publish(null, false, changes);
+  }
+
+  public static function setDimensions(s:EditorScene, id:String, width:Float, height:Float, ?depth:Float):Void {
+    var chosenDepth = depth == null ? s.requiredObject(id).depth : depth;
+    if (!EditorScene.validDimension(width) || !EditorScene.validDimension(height)
+      || !EditorScene.validDimension(chosenDepth)) throw "Rectangle dimensions must be finite and positive";
+    var target = s.object(id);
+    if (target == null) throw "Unknown scene object: " + id;
+    if (EditorScene.isCadKind(target.kind)) {
+      var before = s.requireCadSession(id).model.sceneDimensions();
+      if (before.width == width && before.height == height && before.depth == chosenDepth) return;
+      s.applyCadEdit(id,
+        "Edit CAD dimensions",
+        session -> session.model.setSceneDimensions(width, height, chosenDepth),
+        session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
+      return;
+    }
+    if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
+      if (target.width == width && target.height == height && target.depth == chosenDepth) return;
+      var runtime = s.runtimeFor(id);
+      var geometry:Null<Geometry> = null;
+      var transaction = s.scene.beginTransaction();
+      var changes:Null<ChangeSet> = null;
+      try {
+        geometry = s.scene.createGeometry();
+        s.setGeometryData(geometry, EditorScene.boxGeometry(width, height, chosenDepth));
+        transaction.setGeometry(runtime.node, geometry);
+        s.failIfInjected("prepare.existing-geometry");
+        s.failIfInjected("prepare.existing-object");
+        changes = transaction.commitWithChanges();
+      } catch (error:Exception) {
+        transaction.dispose();
+        if (geometry != null) geometry.dispose();
+        throw error;
+      }
+      s.bridge.attach(id, runtime.node, geometry, runtime.material);
+      target.width = width;
+      target.height = height;
+      target.depth = chosenDepth;
+      s.publish([runtime.node], target.collisionEnabled, changes);
+      s.releaseGeometry(runtime.geometry);
+      return;
+    }
+    var data = s.records();
+    for (item in data) if (item.id == id) {
+      item.width = width;
+      item.height = height;
+      item.depth = chosenDepth;
+    }
+    s.replaceObjects(data, s.selectedId);
+  }
+
+  public static function setCadParameter(s:EditorScene, id:String, name:String, value:Float):Void {
+    if (!EditorScene.validDimension(value) && name != CadPlateModel.HOLE_X
+      && name != CadPlateModel.HOLE_Y) throw "CAD dimensions must be finite and positive";
+    if ((name == CadPlateModel.HOLE_X
+      || name == CadPlateModel.HOLE_Y) && !EditorScene.finiteCoordinate(value)) throw "Hole position must be finite";
+    var target = s.requiredObject(id);
+    if (target.kind != "cad-plate") throw "Object is not a CAD plate";
+    var values = s.cadPlateModel(id).parameters();
+    var before:Float = switch (name) {
+      case CadPlateModel.WIDTH:
+        values.width;
+      case CadPlateModel.HEIGHT:
+        values.height;
+      case CadPlateModel.THICKNESS:
+        values.thickness;
+      case CadPlateModel.HOLE_DIAMETER:
+        values.holeDiameter;
+      case CadPlateModel.HOLE_X:
+        values.holeX;
+      case CadPlateModel.HOLE_Y:
+        values.holeY;
+      default:
+        throw "Unknown CAD parameter";
+    };
+    var next = [{name: name, value: value}];
+    var previous = [{name: name, value: before}];
+    s.applyCadEdit(id, "Edit CAD parameter", session -> {
+      var model = cast(session.model, CadPlateModel);
+      model.setMetreValues(next);
+    }, session -> {
+      var model = cast(session.model, CadPlateModel);
+      model.setMetreValues(previous);
+    });
+  }
+
+  public static function setColour(s:EditorScene, id:String, red:Float, green:Float, blue:Float):Void {
+    if (!EditorScene.validColour(red)
+      || !EditorScene.validColour(green) || !EditorScene.validColour(blue))
+      throw "Rectangle colour channels must be finite values from 0 to 1";
+    var item = s.requiredObject(id);
+    setObjectAppearance(s, item, red, green, blue, item.appearance);
+  }
+
+  public static function setFinish(s:EditorScene, id:String, finish:Appearance):Void {
+    if (finish == null || finish.finish == null || finish.finish.trim().length == 0
+      || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness))
+      throw "Invalid surface finish";
+    var item = s.requiredObject(id);
+    setObjectAppearance(s, item, item.red, item.green, item.blue, finish);
+  }
+
+  public static function resetComponentFinish(s:EditorScene, id:String):Void {
+    var source = s.componentFinishes.get(id);
+    if (source == null) throw "Object has no component finish: " + id;
+    setObjectAppearance(s, s.requiredObject(id), source.red, source.green, source.blue, source.appearance);
+  }
+
+  public static function setObjectAppearance(s:EditorScene,
+      item:EditorSceneObject,
+      red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
+    if (item.red == red && item.green == green && item.blue == blue
+      && EditorScene.sameFinish(item.appearance, finish)) return;
+    var runtime = s.runtimeFor(item.id);
+    var material:Null<Material> = null;
+    var transaction = s.scene.beginTransaction();
+    var changes:Null<ChangeSet> = null;
+    try {
+      material = s.scene.createMaterial();
+      s.scene.setMaterialData(material, s.recordMaterial(red, green, blue, finish, item.kind, item.meshSnapshot));
+      transaction.setMaterial(runtime.node, material);
+      s.failIfInjected("prepare.existing-material");
+      changes = transaction.commitWithChanges();
+    } catch (error:Exception) {
+      transaction.dispose();
+      if (material != null) material.dispose();
+      throw error;
+    }
+    s.bridge.attach(item.id, runtime.node, runtime.geometry, material);
+    item.red = red;
+    item.green = green;
+    item.blue = blue;
+    item.appearance = finish;
+    s.publish(null, false, changes);
+    runtime.material.dispose();
+  }
+}
