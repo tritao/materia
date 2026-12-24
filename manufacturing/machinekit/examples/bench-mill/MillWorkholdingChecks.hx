@@ -22,7 +22,7 @@ class MillWorkholdingChecks {
     near(state.worldPose("fixedPlate").y, 80, "published fixed face station");
     near(state.worldPose("movingPlate").y, 140, "default 60 mm clamped opening");
     near(vise.seat.z, 106, "stock sits on 26 mm parallels over 80 mm bed");
-    var stock = Part.box(60, 60, 20).translated(new Vector(0, 110, 106));
+    var stock = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-30, 30, 80, 140, 106, 126));
     var cache = new PosedParts();
     for (row in vise.components()) {
       var geometry = cache.local(row.component);
@@ -51,7 +51,8 @@ class MillWorkholdingChecks {
     zpp.addTo(zm, "");
     var zs = new AssemblyState(zm.definition("zpp"));
     materia.assembly.AssemblyDefinitionCodec.validateState(zm.definition("zpp"), zs.record());
-    var zstock = Part.box(60, 60, 20).translated(new Vector(0, 0, zpp.seat.z));
+    var zstock = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-30, 30, -30, 30, zpp.seat.z,
+      zpp.seat.z + 20));
     for (row in zpp.components()) {
       var g = cache.local(row.component);
       check(g.valid() && g.solidCount() > 0, "ZPP valid supplier/fabricated geometry: " + row.id);
@@ -93,7 +94,8 @@ class MillWorkholdingChecks {
     var ast = new AssemblyState(am.definition("air-vise"));
     materia.assembly.AssemblyDefinitionCodec.validateState(am.definition("air-vise"), ast.record());
     near(airVise.seat.z, 176, "pneumatic stock seat derives from actual 126 mm jaw tops");
-    var airStock = Part.box(60, 60, 20).translated(new Vector(0, 0, airVise.seat.z));
+    var airStock = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-30, 30, -30, 30, airVise.seat.z,
+      airVise.seat.z + 20));
     for (row in airVise.components()) {
       var g = cache.local(row.component);
       check(g.valid() && g.solidCount() > 0, "valid AR155-I/TS96 geometry: " + row.id);

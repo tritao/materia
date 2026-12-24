@@ -31,17 +31,15 @@ class HzMotionChecks {
       if (kind == "mount") {
         var mount = cast(component, MotorMount), s = mount.spec;
         var depth = s.pilotDepth == null ? 3.0 : Math.min(3, s.pilotDepth);
-        var probe = Part.cylinderSpan(s.pilot / 2 - 0.1, 0.1, depth - 0.1, 0, s.shaftHeight);
+        var probe = PartRecordings.evaluate(b -> b.cylinderZ(s.pilot / 2 - 0.1, 0.1, depth - 0.1, 0, s.shaftHeight));
         near(overlap(p, probe), 0, 'Pilot passage $model');
         probe.close();
         for (hole in s.baseHoles) {
           var id = 'baseBolt${s.baseHoles.indexOf(hole)+1}', datum = mount.connector(id).frame;
           near(datum.x, hole.x, "Base hole X datum");
           near(datum.z, hole.z, "Base hole Z datum");
-          var holeProbe = Part.cylinderAlong(hole.diameter / 2 - 0.1,
-            new cadkit.modeling.Vector(hole.x, -1, hole.z),
-            cadkit.modeling.Vector.Y(),
-            s.rearHeight + 2);
+          var holeProbe = PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(hole.x, -1, hole.z),
+            cadkit.modeling.Vector.Y(), hole.diameter / 2 - 0.1, 0, s.rearHeight + 2));
           near(overlap(p, holeProbe), 0, 'Actual base bore $model/$id');
           holeProbe.close();
         }
@@ -76,14 +74,13 @@ class HzMotionChecks {
       near(bounds.get_min().get_z(), -s.length / 2, "Supplier front plane");
       near(bounds.get_max().get_z(), s.length / 2, "Supplier support length");
       for (c in support.connectors()) if (c.name.startsWith("mount") && c.name != "mount") {
-        var probe = Part.cylinderAlong(support.footHoles()[0].diameter / 2 - 0.1,
-          new cadkit.modeling.Vector(c.frame.x, -s.shaftHeight - 1, c.frame.z),
-          cadkit.modeling.Vector.Y(),
-          s.height + 2);
+        var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(c.frame.x,
+          -s.shaftHeight - 1, c.frame.z), cadkit.modeling.Vector.Y(), support.footHoles()[0].diameter / 2 - 0.1, 0,
+          s.height + 2));
         near(overlap(p, probe), 0, "Supplier base hole matches connector");
         probe.close();
       }
-      var bore = Part.cylinderSpan(s.bore / 2 - 0.1, -3.5, 3.5);
+      var bore = PartRecordings.evaluate(b -> b.cylinderZ(s.bore / 2 - 0.1, -3.5, 3.5));
       near(overlap(p, bore), 0, "Supplier shaft passage matches connector");
       bore.close();
       var supportType = support.componentType();

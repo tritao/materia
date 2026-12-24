@@ -104,21 +104,17 @@ class MillZAxisChecks {
     check(2 * l.blockSpan >= 140, "Z guide blocks have a useful vertical moment arm");
     check(l.carriageThickness >= 20, "broad carriage retains head attachment depth");
     check(axis.head.parameterNumber("rootExtension") > 0, "head has a deep braced root");
-    var headLocal = axis.head.geometry(), headWorld = PosedParts.moved(headLocal, pose(poses, "head"));
-    headLocal.close();
+    var posed = new PosedParts();
+    defer posed.close();
+    var headWorld = posed.posed(axis.head, pose(poses, "head"));
     for (member in axis.components()) if (member.id.startsWith("headBolt")) {
-      var boltPose = pose(poses, member.id),
-        local = member.component.geometry(),
-        bolt = PosedParts.moved(local,
-          boltPose);
-      local.close();
+      var boltPose = pose(poses, member.id), bolt = posed.posed(member.component, boltPose);
       noOverlap(headWorld, bolt, "head bolt clears flange bore and counterbore");
       bolt.close();
-      var access = Part.cylinderAlongY(5.5,
-        l.headBack - axis.head.parameterNumber("reach") - 20,
-        l.headBack - 12,
-        boltPose.x,
-        boltPose.z);
+      var access =
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(boltPose.x,
+        0, boltPose.z), cadkit.modeling.Vector.Y(), 5.5, l.headBack - axis.head.parameterNumber("reach") - 20,
+        l.headBack - 12));
       noOverlap(headWorld, access, "outboard head bolts admit a straight tool approach");
       access.close();
     }
@@ -128,21 +124,15 @@ class MillZAxisChecks {
       check(shape.valid() && shape.solidCount() >= 1, 'valid connected ${member.id}');
       shape.close();
     }
-    var crossShaft = Part.cylinderAlongY(8,
-      f.columnFront - 30,
-      l.screwY + 40,
-      0,
-      f.railPlane + l.block.spec.blockHeight);
+    var crossShaft = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(0, 0,
+      f.railPlane + l.block.spec.blockHeight), cadkit.modeling.Vector.Y(), 8, f.columnFront - 30, l.screwY + 40));
     for (id in ["floatingMount", "floatingBearing", "screw"]) {
-      var local = axis.component(id).geometry(), fixed = PosedParts.moved(local, pose(poses, id));
-      local.close();
+      var fixed = posed.posed(axis.component(id), pose(poses, id));
       noOverlap(crossShaft, fixed, "raised Y shaft clears lower Z hardware: " + id);
       fixed.close();
     }
-    var unbored = new MillZBearingPlate(axis.component("floatingMount").values().setNumber("crossShaftZ",
-      0)).geometry();
-    var blockedCrossing = PosedParts.moved(unbored, pose(poses, "floatingMount"));
-    unbored.close();
+    var unboredPlate = new MillZBearingPlate(axis.component("floatingMount").values().setNumber("crossShaftZ", 0));
+    var blockedCrossing = posed.posed(unboredPlate, pose(poses, "floatingMount"));
     var interference = crossShaft.intersect(blockedCrossing);
     check(interference.volume() > 1, "cross-axis negative control detects missing support-plate bore");
     interference.close();
@@ -208,11 +198,8 @@ class MillZAxisChecks {
       ["nut", "carriage"],
       ["head", "carriage"]
     ]) {
-      var first = axis.components().filter(member -> member.id == pair[0])[0].component.geometry();
-      var second = axis.components().filter(member -> member.id == pair[1])[0].component.geometry();
-      var a = PosedParts.moved(first, pose(poses, pair[0])), b = PosedParts.moved(second, pose(poses, pair[1]));
-      first.close();
-      second.close();
+      var a = posed.posed(axis.components().filter(member -> member.id == pair[0])[0].component, pose(poses, pair[0])),
+        b = posed.posed(axis.components().filter(member -> member.id == pair[1])[0].component, pose(poses, pair[1]));
       near(a.distance(b), 0, 'physical support contact ${pair[0]}/${pair[1]}');
       noOverlap(a, b, 'no interference at support ${pair[0]}/${pair[1]}');
       a.close();
@@ -228,12 +215,10 @@ class MillZAxisChecks {
       ["spindle/spindle", "spindle/reactionFrame"],
       ["spindle/reactionFrame", "spindle/cylinder"]
     ]) {
-      var first = study.components().filter(member -> member.id == pair[0])[0].component.geometry();
-      var second = study.components().filter(member -> member.id == pair[1])[0].component.geometry();
-      var a = PosedParts.moved(first, pose(integratedPoses, pair[0])),
-        b = PosedParts.moved(second, pose(integratedPoses, pair[1]));
-      first.close();
-      second.close();
+      var a = posed.posed(study.components().filter(member -> member.id == pair[0])[0].component,
+        pose(integratedPoses, pair[0])),
+        b = posed.posed(study.components().filter(member -> member.id == pair[1])[0].component,
+          pose(integratedPoses, pair[1]));
       near(a.distance(b), 0, 'spindle motor support ${pair[0]}/${pair[1]}');
       noOverlap(a, b, "spindle motor support interference");
       a.close();

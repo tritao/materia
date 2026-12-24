@@ -2,7 +2,6 @@ import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Location;
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
@@ -107,14 +106,9 @@ class WristPlugCandidate {
     // Exclude the complete mating/coupling region; its overlap is not evidence of a housing clash.
     var envelope = plug.bounds(), low = envelope.get_min(), high = envelope.get_max();
     if (high.get_z() <= config.externalBodyStartZMm) throw "Exterior cutoff excludes the whole connector";
-    var clip = Part.box(high.get_x() - low.get_x() + 2,
-      high.get_y() - low.get_y() + 2,
-      high.get_z() - config.externalBodyStartZMm + 1);
-    var clipMoved = clip.shape.translate(new Vector((low.get_x() + high.get_x()) / 2,
-      (low.get_y() + high.get_y()) / 2,
-      config.externalBodyStartZMm).native());
-    var body = plug.common(clipMoved);
-    clipMoved.close();
+    var clip = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x() - 1, high.get_x() + 1,
+      low.get_y() - 1, high.get_y() + 1, config.externalBodyStartZMm, high.get_z() + 1));
+    var body = plug.common(clip.shape);
     clip.close();
     var bodyBounds = body.bounds();
     if (body.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw "Exterior region must remain one solid";

@@ -1,7 +1,5 @@
 import cadkit.Shape;
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -106,11 +104,16 @@ class RailReferenceChecks {
           75));
       raw.close();
       var spec = nominalBlock.spec, bore = spec.railBore;
-      var matched = machinekit.component.Solids.cut(LinearRail.measuredSection(size.rail, 150),
-        [for (z in [15.0, 75, 135]) for (tool in [
-          Part.cylinderAlongY(bore.through / 2, -spec.railHeight - 1, 1, 0, z),
-          Part.cylinderAlongY(bore.counterbore / 2, -bore.depth, 1, 0, z)
-        ]) tool]);
+      var baseRail = LinearRail.measuredSection(size.rail, 150);
+      var cutters:Array<Part> = [for (z in [15.0, 75, 135]) for (tool in [
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
+          bore.through / 2, -spec.railHeight - 1, 1)),
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
+          bore.counterbore / 2, -bore.depth, 1))
+      ]) tool];
+      var matched = baseRail.subtractAll(cutters);
+      baseRail.close();
+      for (tool in cutters) tool.close();
       var lost = supplierRail.subtract(matched),
         added = matched.subtract(supplierRail),
         difference = lost.volume() + added.volume();
@@ -133,13 +136,10 @@ class RailReferenceChecks {
           carriage.close();
         }
         for (z in rail.holePositions) {
-          var through = Part.cylinderAlongY(bore.through / 2 - 0.3,
-            -spec.railHeight - 1, 1, 0, z),
-            counter = Part.cylinderAlongY(bore.counterbore / 2 - 0.3,
-              -bore.depth + 0.01,
-              1,
-              0,
-              z);
+          var through = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z),
+            Vector.Y(), bore.through / 2 - 0.3, -spec.railHeight - 1, 1)),
+            counter = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z),
+              Vector.Y(), bore.counterbore / 2 - 0.3, -bore.depth + 0.01, 1));
           var a = part.intersect(through), b = part.intersect(counter);
           check(a.volume() < 0.001 && b.volume() < 0.001, "Rail bores follow its mount connectors");
           a.close();
@@ -151,9 +151,8 @@ class RailReferenceChecks {
       }
       // All four tapped holes, independently of the connector coordinates.
       for (c in block.connectors()) if (c.name.startsWith("mount")) {
-        var tool = Part.cylinderSpan(size.tap, c.frame.y - 5, c.frame.y + 1);
-        var hole = tool.placed(new Location(new Plane(new Vector(c.frame.x, 0, c.frame.z), Vector.X(), Vector.Y())));
-        tool.close();
+        var hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
+          c.frame.z), Vector.Y(), size.tap, c.frame.y - 5, c.frame.y + 1));
         var common = preview.intersect(hole);
         check(common.volume() < 0.001, "Mount connector aligns with supplier tapped hole " + size.profile);
         common.close();

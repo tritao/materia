@@ -187,15 +187,11 @@ class MillXYStageChecks {
     for (i in 0...4) for (hole in 1...5) {
       var point = F.compose(requirePose('blockY$i'), l.block.connector('mount$hole').frame);
       var sy = point.y < l.centreY ? -1 : 1;
-      var stem = cadkit.modeling.Part.cylinderSpan(2.5,
-        l.saddleBottom + 14,
-        l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT,
-        point.x,
-        point.y);
-      var handle = cadkit.modeling.Part.cylinderAlong(2.5,
-        new cadkit.modeling.Vector(point.x, point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT),
-        new cadkit.modeling.Vector(0, sy, 0),
-        l.saddleDepth / 2 - Math.abs(point.y - l.centreY) + 40);
+      var stem = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5,
+        l.saddleBottom + 14, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT, point.x, point.y));
+      var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(point.x,
+        point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT), new cadkit.modeling.Vector(0, sy, 0), 2.5, 0,
+        l.saddleDepth / 2 - Math.abs(point.y - l.centreY) + 40));
       for (tool in [stem, handle]) {
         for (body in [saddleBody, rebuiltSaddle, motorBody]) {
           var overlap = tool.intersect(body);
@@ -204,7 +200,8 @@ class MillXYStageChecks {
         }
         tool.close();
       }
-      var topProbe = cadkit.modeling.Part.cylinderSpan(2.5, l.xRailPlane - 10, l.xRailPlane + 1, point.x, point.y);
+      var topProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.xRailPlane - 10,
+        l.xRailPlane + 1, point.x, point.y));
       var topCommon = topProbe.intersect(saddleBody);
       check(topCommon.volume() > 1, "Y block access leaves closed top deck");
       topCommon.close();
@@ -230,28 +227,30 @@ class MillXYStageChecks {
     // Isolate the old grease-bore defect from the current motor-pocket redesign.
     var legacySaddle = axis.saddle.values().setBoolean("nutServiceAccess", false).setBoolean("motorPocket", false);
     var oldHost = new MillCrossSaddle(legacySaddle).geometry();
-    var ring = machinekit.component.Solids.cut(cadkit.modeling.Part.cylinderSpan(8, 36, 76, 0, -l.saddleDepth / 2 + 5),
-      [cadkit.modeling.Part.cylinderSpan(5, 35, 77, 0, -l.saddleDepth / 2 + 5)]);
+    var ring = machinekit.component.PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(8, 36, 76, 0,
+      -l.saddleDepth / 2 + 5), [b.cylinderZ(5, 35, 77, 0, -l.saddleDepth / 2 + 5)]));
     var rejected = new machinekit.assembly.Diagnostics();
     machinekit.design.DesignChecks.material(rejected, "old grease bore minimum 3 mm wall", ring, oldHost);
     check(rejected.hasErrors(), "actual tangent grease bore fails minimum wall check");
     ring.close();
     oldHost.close();
-    var badNotch = machinekit.component.Solids.cut(axis.saddle.geometry(),
-      [cadkit.modeling.Part.cylinderSpan(10, 24, 81, 0, -l.saddleDepth / 2 + 6)]);
-    var railLand = cadkit.modeling.Part.box(l.xRailLength,
-      l.block.spec.railWidth, 3).translated(new cadkit.modeling.Vector(0,
-      -l.xRailSpacing / 2,
-      77));
+    var saddleBase = axis.saddle.geometry();
+    var notchTool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(10, 24, 81, 0,
+      -l.saddleDepth / 2 + 6));
+    var badNotch = saddleBase.subtract(notchTool);
+    saddleBase.close();
+    notchTool.close();
+    var railLand = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-l.xRailLength / 2,
+      l.xRailLength / 2, -l.xRailSpacing / 2 - l.block.spec.railWidth / 2,
+      -l.xRailSpacing / 2 + l.block.spec.railWidth / 2, 77, 80));
     var railSupport = new machinekit.assembly.Diagnostics();
     machinekit.design.DesignChecks.material(railSupport, "rail mounting land", railLand, badNotch);
     check(railSupport.hasErrors(), "over-deep service notch is rejected beneath X rail mounting land");
     railLand.close();
     badNotch.close();
     var front = requirePose("nutBracketY");
-    var blockedGrease = cadkit.modeling.Part.box(10, 65, 72.9).translated(new cadkit.modeling.Vector(0,
-      front.y - 25,
-      l.saddleBottom + 27.1));
+    var blockedGrease = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-5, 5, front.y - 57.5,
+      front.y + 7.5, l.saddleBottom + 27.1, l.saddleBottom + 100));
     var blockedAccess = new machinekit.assembly.Diagnostics();
     machinekit.design.DesignChecks.access(blockedAccess,
       "front grease approach",
@@ -281,7 +280,8 @@ class MillXYStageChecks {
       }
     }
     for (p in MillYNutMount.anchors()) {
-      var tool = cadkit.modeling.Part.cylinderAlongY(3, mountPose.y - 70, mountPose.y - 9, p.x, l.saddleBottom + p.y);
+      var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(p.x, 0,
+        l.saddleBottom + p.y), cadkit.modeling.Vector.Y(), 3, mountPose.y - 70, mountPose.y - 9));
       for (body in [adapter, nutBody]) {
         var common = tool.intersect(body);
         near(common.volume(), 0, "front key reaches recessed saddle bolt");
@@ -290,7 +290,8 @@ class MillXYStageChecks {
       tool.close();
     }
     var grease = F.compose(requirePose("nutY"), l.nut.connector("lubricator").frame);
-    var access = cadkit.modeling.Part.cylinderSpan(4, grease.z + 3.1, l.xRailPlane + 20, grease.x, grease.y);
+    var access = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(4, grease.z + 3.1, l.xRailPlane + 20,
+      grease.x, grease.y));
     for (body in [nutSaddle, adapter]) {
       var greaseCommon = access.intersect(body);
       near(greaseCommon.volume(), 0, "grease coupler reaches fitting through central passage and locating lip");

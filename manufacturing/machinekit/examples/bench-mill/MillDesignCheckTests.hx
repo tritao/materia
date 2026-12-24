@@ -1,7 +1,5 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.design.DesignChecks as D;
 
 /** Deliberately bad physical examples, not just assertions of current constants. */
@@ -27,8 +25,8 @@ class MillDesignCheckTests {
       count++;
     }
     for (x in [0.0, 5.0, 7.0]) {
-      var host = Solids.cut(Part.box(20, 20, 10), [Part.cylinderSpan(2, -1, 11, x, 0)]);
-      var ring = Solids.cut(Part.cylinderSpan(5, 0, 10, x, 0), [Part.cylinderSpan(2, -1, 11, x, 0)]);
+      var host = PartRecordings.evaluate(b -> b.cutAll(b.block(20, 20, 10), [b.cylinderZ(2, -1, 11, x, 0)]));
+      var ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10, x, 0), [b.cylinderZ(2, -1, 11, x, 0)]));
       var out = new Diagnostics();
       D.material(out, "3 mm radial wall", ring, host);
       if (out.hasErrors() != (x > 5)) throw "Actual-solid ligament check missed thin outside wall";
@@ -37,8 +35,9 @@ class MillDesignCheckTests {
       host.close();
     }
     // An internal pocket can violate the ligament even far from outside edges.
-    var host = Solids.cut(Part.box(30, 30, 10), [Part.cylinderSpan(2, -1, 11), Part.cylinderSpan(2, -1, 11, 5, 0)]);
-    var ring = Solids.cut(Part.cylinderSpan(5, 0, 10), [Part.cylinderSpan(2, -1, 11)]);
+    var host = PartRecordings.evaluate(b -> b.cutAll(b.block(30, 30, 10),
+      [b.cylinderZ(2, -1, 11), b.cylinderZ(2, -1, 11, 5, 0)]));
+    var ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10), [b.cylinderZ(2, -1, 11)]));
     var thin = new Diagnostics();
     D.material(thin, "nearby pocket", ring, host);
     if (!thin.hasErrors()) throw "Ligament check missed nearby cavity";
@@ -46,8 +45,9 @@ class MillDesignCheckTests {
     host.close();
     ring.close();
     // A seated connector fits, but its approach crosses an obstruction.
-    var obstacle = Part.box(10, 10, 10).translated(new Vector(0, 20, 0));
-    var seated = Part.box(4, 4, 4), approach = Part.box(4, 44, 4);
+    var obstacle = PartRecordings.evaluate(b -> b.boxBetween(-5, 5, 15, 25, 0, 10));
+    var seated = PartRecordings.evaluate(b -> b.block(4, 4, 4)),
+      approach = PartRecordings.evaluate(b -> b.block(4, 44, 4));
     var clear = new Diagnostics(), blocked = new Diagnostics();
     D.access(clear, "seated", seated, [{id: "wall", part: obstacle}]);
     D.access(blocked, "approach", approach, [{id: "wall", part: obstacle}]);

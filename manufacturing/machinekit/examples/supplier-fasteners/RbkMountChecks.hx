@@ -1,4 +1,3 @@
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -29,10 +28,8 @@ class RbkMountChecks {
     return volume;
   }
   static function vertical(radius:Float, x:Float, z:Float, height:Float):Part {
-    var raw = Part.cylinderSpan(radius, -0.1, height);
-    var placed = raw.placed(new Location(new Plane(new Vector(x, 0, z), Vector.X(), Vector.Y())));
-    raw.close();
-    return placed;
+    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius,
+      -0.1, height));
   }
   public static function main():Void {
     var root = std.process.Environment.variable("MATERIA_ROOT");
@@ -122,17 +119,15 @@ class RbkMountChecks {
       var positions = meta.motorBolts;
       for (i in 0...positions.length) {
         var p = positions[i];
-        var bore = Part.cylinderSpan((meta.threadRootRadius ?? 0) - 0.1,
-          0.1,
-          Math.min(8, meta.flange - 0.1),
-          p.x,
-          meta.shaftHeight + p.y);
+        var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((meta.threadRootRadius ?? 0) - 0.1,
+          0.1, Math.min(8, meta.flange - 0.1), p.x, meta.shaftHeight + p.y));
         var volume = overlap(shape, bore);
         report.push(CanonicalJson.toJsonValue({model: model, feature: "motorBolt" + (i + 1),
           intersection_mm3: volume}));
         if (volume > 0.0001) failures++;
       }
-      var pilot = Part.cylinderSpan(mount.pilotDiameter / 2 - 0.1, 0.1, 1.5, 0, mount.shaftHeight);
+      var pilot = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(mount.pilotDiameter / 2 - 0.1, 0.1,
+        1.5, 0, mount.shaftHeight));
       var pilotVolume = overlap(shape, pilot);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "pilot", intersection_mm3: pilotVolume}));
       if (pilotVolume > 0.0001) failures++;
@@ -142,8 +137,8 @@ class RbkMountChecks {
       var motorVolume = overlap(shape, placedMotor);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "motor-envelope", intersection_mm3: motorVolume}));
       if (motorVolume > 0.001) failures++;
-      var rawBase = Part.box(120, 6, 130), base = rawBase.translated(new Vector(0, -3, meta.flange + 1));
-      rawBase.close();
+      var base = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-60, 60, -6, 0, meta.flange + 1,
+        meta.flange + 131));
       var baseVolume = overlap(shape, base);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "relieved-base", intersection_mm3: baseVolume}));
       if (baseVolume > 0.001) failures++;

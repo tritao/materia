@@ -131,14 +131,14 @@ class MillFrameChecks {
 
       var body = foundation.body.geometry();
       check(body.valid() && body.solidCount() == 1, "casting remains one connected valid solid");
-      var locations = foundation.solvedPoses();
+      var locations = foundation.solvedPoses(), cache = new PosedParts();
+      defer cache.close();
       for (row in foundation.insertLocations()) {
-        var local = row.part.geometry(), steel = PosedParts.moved(local, requirePose(locations, row.id));
+        var steel = cache.posed(row.part, requirePose(locations, row.id));
         var common = body.intersect(steel);
         near(common.volume(), 0, 'no double-counted steel ${row.id}');
         common.close();
         steel.close();
-        local.close();
       }
       check(foundation.castingByWeight().kg > 0, "casting mass available");
       body.close();
@@ -198,22 +198,24 @@ class MillFrameChecks {
     }
     check(frame.components().filter(m -> m.id.startsWith("levelingFoot")).length == 4,
       "four leveling feet installed");
+    var frameCache = new PosedParts();
+    defer frameCache.close();
     for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
       var id = side + end;
-      var steelLocal = frame.base.components().filter(m -> m.id == 'foot$id')[0].component.geometry();
-      var footLocal = frame.components().filter(m -> m.id == 'levelingFoot$id')[0].component.geometry();
-      var steel = PosedParts.moved(steelLocal, requirePose(poses, 'base/foot$id')),
-        foot = PosedParts.moved(footLocal, requirePose(poses, 'levelingFoot$id'));
-      var nutLocal = frame.components().filter(member -> member.id == 'footSupportNut$id')[0].component.geometry();
+      var steelComp = frame.base.components().filter(m -> m.id == 'foot$id')[0].component;
+      var footComp = frame.components().filter(m -> m.id == 'levelingFoot$id')[0].component;
+      var steel = frameCache.posed(steelComp, requirePose(poses, 'base/foot$id')),
+        foot = frameCache.posed(footComp, requirePose(poses, 'levelingFoot$id'));
+      var nutComp = frame.components().filter(member -> member.id == 'footSupportNut$id')[0].component;
       var nutPose = requirePose(poses, 'footSupportNut$id');
-      var nut = PosedParts.moved(nutLocal, nutPose);
+      var nut = frameCache.posed(nutComp, nutPose);
       near(steel.distance(nut), 0, "support nut bears on the plate underside");
-      var pressed = PosedParts.moved(nutLocal, F.compose(F.translation(0, 0, 1e-3), nutPose));
+      var pressed = frameCache.posed(nutComp, F.compose(F.translation(0, 0, 1e-3), nutPose));
       var bearing = steel.intersect(pressed);
       check(bearing.volume() > 1e-6, "upward foot reaction meets the steel plate");
       bearing.close();
       pressed.close();
-      var lowered = PosedParts.moved(nutLocal, F.compose(F.translation(0, 0, -1e-3), nutPose));
+      var lowered = frameCache.posed(nutComp, F.compose(F.translation(0, 0, -1e-3), nutPose));
       bearing = steel.intersect(lowered);
       near(bearing.volume(), 0, "support separates when the foot reaction reverses");
       bearing.close();
@@ -221,12 +223,12 @@ class MillFrameChecks {
       var common = steel.intersect(foot);
       near(common.volume(), 0, "stem clears bored steel seat");
       common.close();
-      var casting = frame.base.body.geometry(), body = PosedParts.moved(casting, requirePose(poses, "base/casting"));
+      var body = frameCache.posed(frame.base.body, requirePose(poses, "base/casting"));
       common = body.intersect(foot);
       near(common.volume(), 0, "foot clears access pocket and stem opening");
       common.close();
       near(body.distance(steel), 0, "bearing plate contacts the casting ceiling");
-      var plateUp = PosedParts.moved(steelLocal,
+      var plateUp = frameCache.posed(steelComp,
         F.compose(F.translation(0, 0, 1e-3), requirePose(poses, 'base/foot$id')));
       var ceilingContact = body.intersect(plateUp);
       check(ceilingContact.volume() > 1e-6, "upward plate reaction meets the casting ceiling");
@@ -238,33 +240,29 @@ class MillFrameChecks {
       near(common.volume(), 0, "support nut clears the dry access pocket");
       common.close();
       body.close();
-      casting.close();
       steel.close();
       foot.close();
       nut.close();
-      nutLocal.close();
-      steelLocal.close();
-      footLocal.close();
     }
     check(layout.columnFootWidth > layout.columnWidth, "column has a wider separate foot");
     for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
       var id = side + end;
       var bolt = requirePose(poses, 'columnBolt$id');
-      var blank = frame.column.body.geometry(), casting = PosedParts.moved(blank, requirePose(poses, "column/casting"));
-      blank.close();
+      var casting = frameCache.posed(frame.column.body, requirePose(poses, "column/casting"));
       var sign = bolt.x < 0 ? -1 : 1;
-      var bit = cadkit.modeling.Part.cylinderSpan(6, bolt.z + 6, layout.columnMountPlane + 68, bolt.x, bolt.y);
-      var handle = cadkit.modeling.Part.cylinderAlong(6,
-        new cadkit.modeling.Vector(bolt.x, bolt.y, layout.columnMountPlane + 68),
-        new cadkit.modeling.Vector(sign, 0, 0),
-        layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60);
+      var bit = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 6,
+        layout.columnMountPlane + 68, bolt.x, bolt.y));
+      var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(bolt.x,
+        bolt.y, layout.columnMountPlane + 68), new cadkit.modeling.Vector(sign, 0, 0), 6, 0,
+        layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60));
       for (access in [bit, handle]) {
         var common = casting.intersect(access);
         near(common.volume(), 0, "column bolt has side-entry L-key access");
         common.close();
         access.close();
       }
-      var blocked = cadkit.modeling.Part.cylinderSpan(6, bolt.z + 12, layout.columnMountPlane + 180, bolt.x, bolt.y);
+      var blocked = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 12,
+        layout.columnMountPlane + 180, bolt.x, bolt.y));
       var common = casting.intersect(blocked);
       check(common.volume() > 1, "column taper stays closed above the bolt");
       common.close();

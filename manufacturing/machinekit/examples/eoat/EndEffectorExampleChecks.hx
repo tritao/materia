@@ -1,6 +1,7 @@
 package eoat;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
@@ -16,7 +17,7 @@ private class ExampleAirSource extends MachineComponent {
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 10, 10);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
 }
 
 /** Smoke checks for both generic changer configurations. */

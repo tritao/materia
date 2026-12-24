@@ -3,7 +3,7 @@ import machinekit.assembly.*;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.milling.*;
 import machinekit.motion.LinearRailBlock;
 import machinekit.motion.SupportedScrewDrive;
@@ -22,17 +22,17 @@ class SeatSlab extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([], owned -> {
-    var slab = Part.box(300, 300, 15);
-    owned.push(slab);
+  override public function geometry(detail:ComponentDetail = Preview):Part {
+    var slab = PartRecordings.evaluate(b -> b.block(300, 300, 15));
     var cut = seat;
     if (cut == null) return slab;
+    defer slab.close();
     var local = cut.face.tool(15);
+    defer local.close();
     var placed = PosedParts.moved(local, cut.pose);
-    local.close();
-    owned.push(placed);
-    return Solids.cut(slab, [placed]);
-  });
+    defer placed.close();
+    return slab.subtract(placed);
+  }
 }
 
 /** `SupportedScrewDrive.poses` against the poses the mill's Y stage and Z axis place their drives at by hand. */

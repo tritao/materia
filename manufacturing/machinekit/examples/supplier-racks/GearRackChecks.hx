@@ -35,9 +35,11 @@ class GearRackChecks {
       near(reload.massProperties().mass, s.massKg, "saved recipe mass");
       var geometry = rack.geometry();
       check(geometry.valid(), "drilled catalogue section valid");
-      var moved = PosedParts.moved(geometry, F.translation(4, 5, 6));
+      var cache = new PosedParts();
+      var moved = cache.posed(rack, F.translation(4, 5, 6));
       check(moved.valid(), "transformed catalogue section valid");
       moved.close();
+      cache.close();
       geometry.close();
       count++;
     }

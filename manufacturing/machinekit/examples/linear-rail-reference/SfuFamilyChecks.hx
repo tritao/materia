@@ -51,13 +51,16 @@ class SfuFamilyChecks {
         < 1e-6,
         "Rotated SFU/DSG bolt axes " + model);
       for (c in housing.connectors()) if (c.name.startsWith("baseBolt")) {
-        var probe = Part.cylinderAlongY(1, 0.1, 9.9, c.frame.x, c.frame.z), hit = holder.intersect(probe);
+        var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0, c.frame.z), Vector.Y(), 1,
+          0.1, 9.9)),
+          hit = holder.intersect(probe);
         check(hit.volume() < 0.001, "DSG base thread direction");
         hit.close();
         probe.close();
       }
       for (p in other) {
-        var probe = Part.cylinderSpan(1, 0.1, 9.9, p.x, housing.spec.shaftHeight + p.y), hit = holder.intersect(probe);
+        var probe = PartRecordings.evaluate(b -> b.cylinderZ(1, 0.1, 9.9, p.x, housing.spec.shaftHeight + p.y)),
+          hit = holder.intersect(probe);
         check(hit.volume() < 0.001, "DSG flange thread direction");
         hit.close();
         probe.close();
@@ -111,7 +114,8 @@ class SfuFamilyChecks {
           body = support.geometry();
         var journalDiameter = fixed ? screw.journalDiameter : screw.floatingJournalDiameter;
         check(support.spec.bore == journalDiameter, "Journal/support diameter " + model);
-        var journal = Part.cylinderSpan(journalDiameter / 2 - 0.03, -0.5, 0.5), common = body.intersect(journal);
+        var journal = PartRecordings.evaluate(b -> b.cylinderZ(journalDiameter / 2 - 0.03, -0.5, 0.5)),
+          common = body.intersect(journal);
         check(common.volume() < 0.001, "Journal/support centre " + model);
         common.close();
         journal.close();

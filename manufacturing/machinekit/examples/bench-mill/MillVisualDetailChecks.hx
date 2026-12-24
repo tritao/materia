@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.milling.FlatEndMill;
@@ -28,7 +27,7 @@ class MillVisualDetailChecks {
     }
     var holder = new MillPowerDrawbarPart(new ComponentValues().setToken("role", "holder")).geometry();
     check(holder.valid() && holder.solidCount() == 1, "drive slots leave a valid connected holder");
-    var probe = Part.box(2, 2, 4).translated(new cadkit.modeling.Vector(20, 0, -8));
+    var probe = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(19, 21, -1, 1, -8, -4));
     var removed = holder.intersect(probe);
     check(removed.volume() < 1e-6, "holder drive slot makes orientation visible");
     removed.close();

@@ -1,5 +1,4 @@
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import camkit.foam.FoamCutSettings;
 import camkit.foam.FoamJob;
 import camkit.foam.FoamKerfField;
@@ -108,12 +107,8 @@ class FoamCutterJobs {
     if (machine == null) throw "Foam job lost its controller";
     // Stock and target share the authored setup's CAD frame. The occurrence
     // places both in the machine; the reference target has no physical body.
-    var raw = Part.box((maxX - minX) * 1000, length * 1000, (top - bottom) * 1000);
-    var foam:Part;
-    {
-      defer raw.close();
-      foam = raw.translated(new Vector((minX + maxX) * 500, length * 500, bottom * 1000));
-    }
+    var foam = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(minX * 1000, maxX * 1000, 0,
+      length * 1000, bottom * 1000, top * 1000));
     scene.parts.push(AssemblyPreview.part("foam-geometry", "Foam stock", foam, "eps", 0.01));
     definition.definitions.push({id: "foam-geometry", connectors: []});
     definition.occurrences.push({

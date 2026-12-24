@@ -29,8 +29,7 @@ class TendingElectricCollisionAudit {
     cadDistanceMm:Float,
     cadOverlapMm3:Float
   }> {
-    var cube = Part.box(10,
-      10, 10),
+    var cube = machinekit.component.PartRecordings.evaluate(b -> b.block(10, 10, 10)),
       t = cube.shape.tessellate(0.05),
       vertices:Array<Float> = [],
       indices:Array<Int> = [];
