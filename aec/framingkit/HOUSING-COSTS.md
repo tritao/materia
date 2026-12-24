@@ -23,6 +23,26 @@ Keep the header and first five columns intact. Preserve every ID exactly once. U
 
 For fixed rows, factor is the quantity. For measured rows, it multiplies the model quantity. For example, PT04 adds 5% of net steel mass for stock loss. The price per kg applies to that extra mass only. PT11 uses 200 hired hours per 1,027 members. This linear proxy ignores connection complexity, crew learning and site access. Replace it with actual productivity data when available.
 
+### Net and ordered steel
+
+**Count stock loss once. Price net steel with PT04, or loss-inclusive steel without it.**
+
+| Lines | Mass priced | Stock loss |
+| --- | --- | --- |
+| PT02, PT03 | Net wall and cassette roof steel | PT04 adds 5% |
+| PT75, PT76 | Net purlins, beams and posts at a fitted rate | None added. PT04 excludes this steel |
+
+The catalogue has no ordered steel line. The bars in the [production study](HOUSING-PRODUCTION.md) include kerf, trim and offcuts, but that mass is for quotation only and never reaches a price. A TSV that points a line at another measure is rejected.
+
+To enter a quote that already includes stock loss, such as a price for whole bars:
+
+1. For PT02 and PT03, divide the line's total steel cost by its net kg and use the result as the rate. The model still multiplies by net kg, so a price per ordered kg would be too low.
+2. Set the PT04 factor to 0 if the quote covers all PT02 and PT03 steel. If it covers only part, use 0.05 × (net kg still priced without loss ÷ `steel_kg`).
+3. Record the basis in the basis field. The parser cannot tell whether a rate includes loss, so it does not catch a PT04 left in place.
+4. Repeat steps 1 and 2 when the steel changes. The converted rate holds only for the model that was quoted.
+
+If a later change prices ordered mass directly, it must leave that steel out of PT04 in the same change. `HousingStockLossTests` fails when a line priced by the kg is added or changes measure.
+
 The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. PT71 takes €50 for each of the 33 baseline terminals out of PT26, so moving a template to these lines needs a new PT26 as well. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
 
 ## What changes with the model
