@@ -9,6 +9,7 @@ import std.json.JsonValue;
 
 import app.editor.PresentationController;
 import app.editor.ViewportFraming;
+import app.editor.ViewportInputController;
 import app.editor.ViewportOverlays;
 import app.editor.ViewportPresentation;
 import app.editor.ViewportSketchOverlay;
@@ -22,7 +23,6 @@ import materia.presentation.PresentationEvaluator.PresentationFrame;
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.ApplicationSimulation.SimulationRobotVisual;
 import app.EditorScene.EditorSceneObject;
-import app.PerspectiveCamera.PerspectiveScreenPoint;
 import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
@@ -37,16 +37,11 @@ import haxeon.ui.ResolvedLayoutItem;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
-import haxeon.ui.core.UiEvent;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiEvent.UiModifier;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import nativekit.ffi.NativeKitTypes.ScrollSource;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
@@ -112,34 +107,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     viewSetupMilliseconds:Float,
     planPrepareMilliseconds:Float
   }> = [];
-  static inline var BENCHMARK_POINTER_ID:Int = 2147483646;
-
   /** Route one degree of captured middle-drag through the same UI handlers as desktop input. */
-  public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void {
-    var geometry = benchmarkGeometry;
-    if (geometry == null) return;
-    // On the platform clock, as the host's frame timeline and the renderer's timings are, so a report can match them.
-    var started = haxeon.platform.app.PlatformClock.now();
-    if (!benchmarkDragging) {
-      var point = geometry.localToViewport(new haxeon.ui.Point(geometry.width / 2, geometry.height / 2));
-      benchmarkX = point.x;
-      benchmarkY = point.y;
-      context.pointerDown(benchmarkX, benchmarkY, 2, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
-      benchmarkDragging = true;
-    }
-    // Captured pointer coordinates may leave the window, just as during a native drag.
-    benchmarkX -= Math.PI / 180.0 / 0.008;
-    context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
-    benchmarkInputs.push({
-      startedAtSeconds: started,
-      inputMilliseconds: (haxeon.platform.app.PlatformClock.now() - started) * 1000,
-      yaw: camera.yaw,
-      pitch: camera.pitch,
-      orbiting: orbiting(),
-      viewSetupMilliseconds: lastViewSetupSeconds * 1000,
-      planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000
-    });
-  }
+  public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void
+    ViewportInputController.benchmarkOrbitStep(this, context);
   public private(set) var presentation:Null<PresentationController>;
   @:unobservable var presentationCenters:Null<ReadonlyMap<String, Array<Float>>>;
   @:unobservable var presentationScale = 1.0;
@@ -502,17 +472,6 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     return Math.tan(fov * Math.PI / 360) / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
   }
-  function inspectionScroll(event:UiEvent):Void {
-    if (Math.isFinite(event.deltaY) && event.deltaY != 0) {
-      var next = Math.max(0.2, Math.min(8, inspectionZoom * Math.pow(2, event.deltaY * 0.002)));
-      if (next != inspectionZoom) {
-        setPresentationZoom(next);
-        if (onInspectionZoom != null) onInspectionZoom(next);
-      }
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }
   public var parameters:Null<ViewportParameters>;
   static inline final PARAMETER_DRAG = 10;
   var parameterRevision = 0;
@@ -727,7 +686,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       if (editingEnabled() && offsetOriginal == null && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
-    installNavigation(node);
+    ViewportInputController.installNavigation(this, node);
     return node;
   }
 
@@ -855,51 +814,13 @@ class EditorPerspectiveViewport implements View implements Observable implements
     return arrived;
   }
 
-  function flying():Bool return navigationPointer != null && navigationMode == 8;
+  function flying():Bool return ViewportInputController.flying(this);
 
   /** Advance held-key motion once per host frame, independently of key repeat. */
-  public function advanceNavigation(deltaSeconds:Float):Void {
-    revalidateHover();
-    if (!flying()) return;
-    var forward = flyAxis(UiKey.W, UiKey.S);
-    var right = flyAxis(UiKey.D, UiKey.A);
-    var up = flyAxis(UiKey.E, UiKey.Q);
-    if (forward == 0 && right == 0 && up == 0) return;
-    var speed = Math.max(0.1, camera.distance * 0.5) * (flyFast ? 4.0 : 1.0);
-    camera.fly(forward, right, up, speed * Math.max(0.0, Math.min(0.1, deltaSeconds)));
-    host.requestFrame();
-  }
+  public function advanceNavigation(deltaSeconds:Float):Void
+    ViewportInputController.advanceNavigation(this, deltaSeconds);
 
-  function flyAxis(positive:UiKey, negative:UiKey):Int
-    return (flyKeys.exists(positive.rawValue) ? 1 : 0) - (flyKeys.exists(negative.rawValue) ? 1 : 0);
-
-  function clearFlyKeys():Void {
-    flyKeys.clear();
-    flyFast = false;
-  }
-
-  function flyKey(event:UiEvent, down:Bool):Bool {
-    if (!flying()) return false;
-    var key = event.key;
-    flyFast = event.modifiers.contains(UiModifier.Shift);
-    var shift = key == UiKey.LeftShift || key == UiKey.RightShift;
-    if (shift) flyFast = down;
-    var movement = key == UiKey.W || key == UiKey.A || key == UiKey.S || key == UiKey.D || key == UiKey.Q
-      || key == UiKey.E;
-    if (!movement && !shift) return false;
-    if (movement) {
-      // Flying without moving the pointer is still a gesture, not a click.
-      if (down) pointerMoved = true;
-      if (down) flyKeys.set(key.rawValue, true);
-      else flyKeys.remove(key.rawValue);
-    }
-    host.requestFrame();
-    event.preventDefault();
-    event.stopPropagation();
-    return true;
-  }
-
-  function orbiting():Bool return navigationPointer != null && navigationMode == 1;
+  function orbiting():Bool return ViewportInputController.orbiting(this);
 
   public function diagnosticState():JsonValue return cadkit.parametric.DocumentCodec.toJsonValue({
     width: renderedWidth,
@@ -1234,32 +1155,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
     || sketchGesture || offsetOriginal != null;
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
-  public function beginMatePick(tool:MatePickTool):Void {
-    cancelExtrusionPick();
-    matePick = tool;
-    matePickRevision++;
-    host.requestFrame();
-  }
+  public function beginMatePick(tool:MatePickTool):Void ViewportInputController.beginMatePick(this, tool);
 
-  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:Void->Void):Void {
-    cancelExtrusionPick();
-    matePick = null;
-    extrusionPick = pick;
-    extrusionPickCancelled = cancelled;
-    matePickRevision++;
-    host.requestFrame();
-  }
+  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:Void->Void):Void
+    ViewportInputController.beginExtrusionPick(this, pick, cancelled);
 
-  public function cancelExtrusionPick():Void {
-    var cancelled = extrusionPickCancelled;
-    extrusionPick = null;
-    extrusionPickCancelled = null;
-    if (cancelled != null) {
-      cancelled();
-      matePickRevision++;
-      host.requestFrame();
-    }
-  }
+  public function cancelExtrusionPick():Void ViewportInputController.cancelExtrusionPick(this);
 
   /** The face mate being picked, or null. */
   public function activeMatePick():Null<MatePickTool> return matePick;
@@ -1268,99 +1169,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   public function matePickMessage():Null<String> return extrusionPick != null
     ? "Pick a profile mounting surface (Esc cancels)" : matePick == null ? null : matePick.message;
 
-  /** Hands a clicked face to the mate tool; it ends once the mate is added. */
-  function pickMateFace(sceneId:Null<String>, faceIndex:Int):Void {
-    var tool = matePick;
-    if (tool == null) return;
-    tool.pick(sceneId, faceIndex);
-    if (tool.finished) matePick = null;
-    matePickRevision++;
-    host.requestFrame();
-  }
-
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag == null ? null : assemblyDrag.message();
 
-  function finishParameter(commit:Bool):Void {
-    if (parameters != null) parameters.finish(commit && editingEnabled());
-    parameterRevision++;
-    host.requestFrame();
-  }
+  public function commitDrag():Null<PerspectivePointer> return ViewportInputController.commitDrag(this);
 
-  public function commitDrag():Null<PerspectivePointer> {
-    if (navigationMode == PARAMETER_DRAG) {
-      finishParameter(true);
-      return releaseNavigation();
-    }
-    if (sketchGesture) {
-      endSketchGesture(true);
-      return releaseNavigation();
-    }
-    if (objectDrag != null) {
-      objectDrag.commit();
-      objectDrag = null;
-    } else if (assemblyDrag != null) {
-      assemblyDrag.commit();
-      assemblyDrag = null;
-      assemblyDragRevision++;
-    } else return null;
-    return releaseNavigation();
-  }
-
-  public function cancelDrag():Null<PerspectivePointer> {
-    if (navigationMode == PARAMETER_DRAG) {
-      finishParameter(false);
-      return releaseNavigation();
-    }
-    if (extrusionPick != null) {
-      cancelExtrusionPick();
-      return null;
-    }
-    if (offsetOriginal != null) {
-      finishPresentationOffsetEdit(false);
-      return navigationPointer == null ? null : releaseNavigation();
-    }
-    if (sketchGesture) {
-      endSketchGesture(false);
-      return releaseNavigation();
-    }
-    if (matePick != null && navigationPointer == null) {
-      matePick = null;
-      matePickRevision++;
-      return null;
-    }
-    if (objectDrag != null) {
-      objectDrag.cancel();
-      objectDrag = null;
-    } else if (assemblyDrag != null) {
-      assemblyDrag.cancel();
-      assemblyDrag = null;
-      assemblyDragRevision++;
-    } else return null;
-    return releaseNavigation();
-  }
-
-  /** Starts an IK drag when the press lands on a joint-driven part; the drag plane faces the camera. */
-  function beginAssemblyDrag(localX:Float, localY:Float):Bool {
-    fitCameraClipRange();
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = pickView(null);
-    var hit = scene.pickHitRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
-    if (hit.id == "scene" || !Math.isFinite(hit.x) || !Math.isFinite(hit.y) || !Math.isFinite(hit.z)) return false;
-    var drag = scene.beginAssemblyDrag(hit.id, [hit.x, hit.y, hit.z]);
-    if (drag == null) return false;
-    var normal = camera.viewDirection();
-    assemblyDragPlane = [hit.x, hit.y, hit.z, normal[0], normal[1], normal[2]];
-    assemblyDrag = new FrameAssemblyDrag(drag);
-    assemblyDragRevision++;
-    return true;
-  }
+  public function cancelDrag():Null<PerspectivePointer> return ViewportInputController.cancelDrag(this);
 
   /** Apply input before panels, collision queries and presentation sample this frame. */
   public function flushAssemblyDrag():Void {
@@ -1368,177 +1182,15 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (drag != null && drag.flush()) assemblyDragRevision++;
   }
 
-  function updateAssemblyDrag(localX:Float, localY:Float):Void {
-    var drag = assemblyDrag;
-    if (drag == null) return;
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var p = assemblyDragPlane;
-    var denominator = ray.directionX * p[3] + ray.directionY * p[4] + ray.directionZ * p[5];
-    if (Math.abs(denominator) < 1e-9) return;
-    var distance = ((p[0]
-      - ray.originX) * p[3] + (p[1] - ray.originY) * p[4] + (p[2] - ray.originZ) * p[5]) / denominator;
-    if (distance < 0.0) return;
-    drag.update(ray.originX + ray.directionX * distance,
-      ray.originY + ray.directionY * distance,
-      ray.originZ + ray.directionZ * distance);
-    assemblyDragRevision++;
-    host.requestFrame();
-  }
-
-  function releaseNavigation():Null<PerspectivePointer> {
-    var pointer = navigationPointer;
-    var wasOrbiting = orbiting();
-    navigationPointer = null;
-    navigationMode = 0;
-    clearFlyKeys();
-    if (wasOrbiting) host.requestFrame();
-    return pointer == null ? null : new PerspectivePointer(pointer, pointerX, pointerY);
-  }
-
-  public function pick(localX:Float, localY:Float):String {
-    fitCameraClipRange();
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = pickView(displayPoses());
-    return scene.pickRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ,
-      edgeAngularTolerance(localX, localY));
-  }
+  public function pick(localX:Float, localY:Float):String return ViewportInputController.pick(this, localX, localY);
 
   public function hoveredId():Null<String> return hoveredObjectId;
 
   public function hoveredFace():Int return hoveredFaceIndex;
 
-  function updateHover(localX:Float, localY:Float):Void {
-    if (readOnly) return;
-    fitCameraClipRange();
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    // A running simulation poses the scene, so hover must test the posed geometry, as picking does.
-    var hit = simulationActive
-      || presentation != null ? scene.hoverHitRayWithView(pickView(displayPoses()),
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ) : scene.hoverHitRay(ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
-    var next:Null<String> = hit.id;
-    var nextFace = hit.faceIndex;
-    if (next == "scene") next = null;
-    if (next != null && scene.object(next) != null && !scene.isVisible(next)) {
-      next = null;
-      nextFace = -1;
-    }
-    if (next == hoveredObjectId && nextFace == hoveredFaceIndex) return;
-    hoveredObjectId = next;
-    hoveredFaceIndex = next == null ? -1 : nextFace;
-    hoverRevision++;
-    host.requestFrame();
-  }
+  function updateHover(localX:Float, localY:Float):Void ViewportInputController.updateHover(this, localX, localY);
 
-  /**
-   * The scene changed (a part shown or hidden, isolated, moved) while the cursor stood still, so what is under it may
-   * have changed too: test it again, or drop a hover on a part that is now hidden. Under a drag the hover stays cleared,
-   * and under a running simulation, whose revisions tick every frame, only a hidden part is dropped.
-   */
-  function revalidateHover():Void {
-    if (hoverSceneRevision == scene.visualRevision) return;
-    hoverSceneRevision = scene.visualRevision;
-    // A hover on a part that is now hidden is gone, wherever the cursor is.
-    var hovered = hoveredObjectId;
-    if (hovered != null
-      && scene.object(hovered) != null && !scene.isVisible(hovered)) clearHover();
-    if (!cursorInside || readOnly || navigationPointer != null) return;
-    if (simulationActive) {
-      var activeHover = hoveredObjectId;
-      if (activeHover != null && !scene.isVisible(activeHover)) clearHover();
-      return;
-    }
-    updateHover(cursorX, cursorY);
-  }
-
-  function clearHover():Void {
-    if (hoveredObjectId == null && hoveredFaceIndex < 0) return;
-    hoveredObjectId = null;
-    hoveredFaceIndex = -1;
-    hoverRevision++;
-    host.requestFrame();
-  }
-
-  function edgeAngularTolerance(localX:Float, localY:Float):Float {
-    var width = viewportWidth, height = viewportHeight;
-    var center = camera.screenRay(localX, localY, width, height);
-    var offset = camera.screenRay(localX + 3.0, localY, width, height);
-    var dot = center.directionX
-      * offset.directionX + center.directionY * offset.directionY + center.directionZ * offset.directionZ;
-    return Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
-  }
-
-  /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
-  function contextMenuAvailable():Bool return !readOnly && matePick == null
-    && extrusionPick == null && offsetOriginal == null && scene.part?.overlaySketch == null
-    && !scene.hasActiveSketchEdit();
-
-  /** Only completed clicks on the same displayed face can open a feature draft. */
-  function clickAt(x:Float, y:Float, toggle:Bool = false):Void {
-    final prior = lastPartClick;
-    lastPartClick = null;
-    final part = scene.part;
-    final before = part?.focusedStep;
-    final face = scene.pickedFace?.index;
-    final id = selectAt(x, y, toggle);
-    if (part == null || !editingEnabled() || id != part.objectId) return;
-    final step = part.focusedStep;
-    final pick = scene.pickedFace;
-    if (step == null || pick == null || part.editingFeature) return;
-    final now = std.time.Clock.unixTime();
-    if (prior != null && prior.step == step && before == step && prior.face == pick.index && face == pick.index
-      && now - prior.time <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
-      && Math.abs(x - prior.x) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
-      && Math.abs(y - prior.y) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
-      // A step that cannot be edited now reports why.
-      part.beginFeature(part.timeline.indexOf(step));
-      host.requestFrame();
-    } else lastPartClick = {step: step, face: pick.index, x: x, y: y, time: now};
-  }
-
-  function selectAt(localX:Float, localY:Float, toggle:Bool = false):String {
-    var id:String;
-    if (!editingEnabled()) {
-      fitCameraClipRange();
-      var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-      var view = pickView(displayPoses());
-      id = scene.selectPickedRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-        ray.directionZ,
-        edgeAngularTolerance(localX, localY));
-    } else {
-      fitCameraClipRange();
-      var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-      var view = pickView(null);
-      id = scene.selectRayWithView(view,
-        ray.originX,
-        ray.originY,
-        ray.originZ,
-        ray.directionX,
-        ray.directionY,
-        ray.directionZ,
-        edgeAngularTolerance(localX, localY), toggle);
-    }
-    // A tree-only assembly selection already has scene.selectedId == "scene".
-    // Clear it explicitly when an empty-space click leaves that object id unchanged.
-    var tree = selectionTree;
-    if (id == "scene" && tree != null) tree.selectKey("scene");
-    return id;
-  }
+  function clearHover():Void ViewportInputController.clearHover(this);
 
   public static function pickScene(scene:EditorScene,
       camera:PerspectiveCamera,
@@ -1778,7 +1430,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     paintNodeId = null;
     paintNode = null;
     submittedPaintKey = null;
-    clearFlyKeys();
+    ViewportInputController.clearFlyKeys(this);
     if (surface != null) surface.dispose();
     surface = null;
     shownImageId = 0;
@@ -1805,559 +1457,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
   public static function gridSpacing(pixel:Float):Float return ViewportSketchOverlay.gridSpacing(pixel);
 
-  /** The press, moves and release of a sketch tool gesture come from navigation mode 4; this ends it (`keep`: with a release, otherwise by cancelling). */
-  function endSketchGesture(keep:Bool):Void {
-    sketchGesture = false;
-    var space = scene.sketchSpace();
-    var at = space == null ? null
-      : app.editor.SketchViewportInput.toSketch(space, camera, sketchPointerX, sketchPointerY, viewportWidth,
-      viewportHeight);
-    if (keep && at != null) scene.sketchPointer(2, at.x, at.y, at.pixel);
-    else scene.sketchKey("Escape");
-    sketchDragRevision++;
-  }
-
   function ensureRenderer():Void {
     if (renderer != null || host.gpuRendererId == 0) return;
     renderer = SceneRenderer.createBorrowedId(host.gpuRendererId);
   }
 
   function aspect():Float return viewportWidth / viewportHeight;
-
-  /**
-   * Two-finger touchpad scrolling navigates like a middle drag: it orbits, or pans with Shift, and Ctrl+scroll zooms
-   * like the wheel. A mouse wheel, or a device the platform cannot name, keeps zooming.
-   */
-  function touchpadNavigation(event:UiEvent):Bool {
-    if (event.scrollSource() != ScrollSource.Continuous || event.modifiers.contains(UiModifier.Control)) return false;
-    // A scroll moves content opposite to the fingers; dragging moves it with them.
-    var deltaX = -event.deltaX, deltaY = -event.deltaY;
-    if (Math.isFinite(deltaX) && Math.isFinite(deltaY) && (deltaX != 0 || deltaY != 0)) {
-      if (event.modifiers.contains(UiModifier.Shift)) camera.pan(deltaX * inspectionLensScale(),
-        deltaY * inspectionLensScale(),
-        viewportHeight);
-      else {
-        var now = haxeon.platform.app.PlatformClock.now();
-        // Framing or resetting the view mid-gesture clears the pivot; the next scroll picks one again.
-        if (now - touchpadOrbitAt > TOUCHPAD_GESTURE_PAUSE || orbitPivot == null) chooseOrbitPivot(event.localX,
-          event.localY);
-        touchpadOrbitAt = now;
-        var pivot = orbitPivot;
-        if (pivot == null) camera.orbit(deltaX, deltaY);
-        else camera.orbitAround(deltaX, deltaY, pivot[0], pivot[1], pivot[2]);
-      }
-      host.requestFrame();
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    return true;
-  }
-
-  function chooseOrbitPivot(localX:Float, localY:Float):Void {
-    if (readOnly) {
-      orbitPivot = [camera.targetX, camera.targetY, camera.targetZ];
-      return;
-    }
-    fitCameraClipRange();
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = pickView(displayPoses());
-    var hit = scene.pickHitRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
-    if (hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z)) orbitPivot = [
-      hit.x,
-      hit.y,
-      hit.z
-    ];
-    else if (orbitPivot == null) orbitPivot = [camera.targetX, camera.targetY, camera.targetZ];
-  }
-
-  function installNavigation(node:RenderNode):Void {
-    node.on(UiEventKind.KeyDown, event -> {
-      if (event.key == UiKey.Escape && (offsetOriginal != null || navigationMode == PARAMETER_DRAG)) {
-        cancelDrag();
-        event.releasePointer();
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    });
-    node.on(UiEventKind.PointerDown, (event:UiEvent) -> {
-      if (navigationPointer != null) return;
-      if (event.button == 1) {
-        if (readOnly) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        clearFlyKeys();
-        flyFast = event.modifiers.contains(UiModifier.Shift);
-        navigationPointer = event.pointerId;
-        navigationMode = 8;
-        pointerX = pointerStartX = event.x;
-        pointerY = pointerStartY = event.y;
-        pointerMoved = false;
-        clearHover();
-        event.capturePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.button != 0 && event.button != 2) return;
-      var navigate = event.button == 2 || (event.button == 0 && event.modifiers.contains(UiModifier.Alt));
-      if (navigate) {
-        navigationPointer = event.pointerId;
-        navigationMode = event.modifiers.contains(UiModifier.Shift) ? 2 : 1;
-        pointerX = pointerStartX = event.x;
-        pointerY = pointerStartY = event.y;
-        pointerMoved = false;
-        if (orbiting()) {
-          chooseOrbitPivot(event.localX, event.localY);
-          host.requestFrame();
-        }
-        clearHover();
-        event.capturePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (readOnly) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.button == 0 && editingEnabled() && offsetOriginal == null && parameters != null
-        && parameters.begin(camera, viewportWidth, viewportHeight, event.localX, event.localY)) {
-        navigationPointer = event.pointerId;
-        navigationMode = PARAMETER_DRAG;
-        pointerX = pointerStartX = event.x;
-        pointerY = pointerStartY = event.y;
-        parameterRevision++;
-        clearHover();
-        event.capturePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
-      }
-      var handle = offsetHandle(viewportWidth, viewportHeight);
-      if (event.button == 0 && offsetOriginal != null && editingEnabled()) {
-        if (handle == null || offsetDraft == null) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        var dx = event.localX - handle[2], dy = event.localY - handle[3];
-        var ax = handle[2] - handle[0], ay = handle[3] - handle[1];
-        if (dx * dx + dy * dy <= 144 && ax * ax + ay * ay > 4) {
-          offsetDragAxis = [ax, ay];
-          offsetDragDistance = offsetDraft.distance;
-          navigationPointer = event.pointerId;
-          navigationMode = 9;
-          pointerStartX = event.x;
-          pointerStartY = event.y;
-          event.capturePointer();
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        // Blank canvas dismisses this modal preview without starting an engineering drag.
-        if (pick(event.localX, event.localY) == "scene") {
-          cancelPresentationOffsetEdit();
-          var tree = selectionTree;
-          if (tree != null) tree.selectKey("scene");
-          else scene.select("scene");
-          host.requestFrame();
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      updateHover(event.localX, event.localY);
-      var slotPick = extrusionPick;
-      if (event.button == 0 && slotPick != null && editingEnabled()) {
-        fitCameraClipRange();
-        var ray = camera.screenRay(event.localX, event.localY, Math.max(1.0, viewportWidth),
-          Math.max(1.0, viewportHeight));
-        var view = pickView(null);
-        var hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-          ray.directionZ);
-        if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelExtrusionPick();
-        host.requestFrame();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.button == 0 && matePick != null) {
-        pickMateFace(hoveredObjectId, hoveredFaceIndex);
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      final part = scene.part;
-      if (event.button == 0 && editingEnabled() && (part?.overlaySketch != null || scene.hasActiveSketchEdit())) {
-        final space = part?.overlaySketch?.space ?? scene.sketchSpace();
-        final at = space == null ? null
-          : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
-          viewportHeight);
-        if (at == null) return;
-        final now = std.time.Clock.unixTime();
-        final clicks = now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
-          && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
-          && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS ? 2 : 1;
-        sketchLastPressTime = clicks == 2 ? -1.0 : now;
-        sketchLastPressX = event.localX;
-        sketchLastPressY = event.localY;
-        sketchPointerX = event.localX;
-        sketchPointerY = event.localY;
-        // A glyph or a dimension's label is not geometry: a click selects its constraint, a double click on a dimension types over its
-        // value, and dragging a dimension's label moves it.
-        final tool = scene.sketchToolName();
-        final pickLabels = tool == null || tool == "select" || tool == "dimension";
-        var label = pickLabels ? sketchOverlay.constraintAt(event.localX, event.localY) : null;
-        if (label != null) {
-          var dimension = sketchOverlay.isDimensionAt(event.localX, event.localY);
-          if (clicks == 2 && dimension) {
-            scene.sketchBeginDimensionEdit(label);
-            sketchDragRevision++;
-          } else if (scene.hasActiveSketchEdit()) {
-            scene.sketchSelectConstraint(label, event.modifiers.contains(UiModifier.Shift));
-            if (dimension) {
-              labelDragId = label;
-              labelDragStart = at;
-              labelDragOrigin = scene.sketchLabelOffset(label);
-              navigationPointer = event.pointerId;
-              navigationMode = 6;
-              pointerX = event.x;
-              pointerY = event.y;
-              event.capturePointer();
-            }
-          }
-          event.preventDefault();
-          event.stopPropagation();
-          host.requestFrame();
-          return;
-        }
-        if (scene.sketchEditingDimension() != null) scene.sketchKey("Escape");
-        if (scene.hasActiveSketchEdit()) {
-          scene.sketchSetGrid(gridSnapEnabled, gridStep);
-          pickSourceEdge(event);
-          scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
-            event.modifiers.contains(UiModifier.Control), clicks);
-          sketchGesture = true;
-          sketchDragRevision++;
-          navigationPointer = event.pointerId;
-          navigationMode = 4;
-          pointerX = event.x;
-          pointerY = event.y;
-          event.capturePointer();
-          event.preventDefault();
-          event.stopPropagation();
-          host.requestFrame();
-          return;
-        }
-      }
-      navigationPointer = event.pointerId;
-      navigationMode = 7; // Selection without camera movement.
-      pressLocalX = event.localX;
-      pressLocalY = event.localY;
-      pressButton = event.button;
-      pressObjectId = event.button == 0 ? pick(event.localX, event.localY) : "scene";
-      dragAttempted = false;
-      pointerX = event.x;
-      pointerY = event.y;
-      pointerStartX = event.x;
-      pointerStartY = event.y;
-      pointerMoved = false;
-      event.capturePointer();
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    node.on(UiEventKind.PointerMove, (event:UiEvent) -> {
-      cursorInside = true;
-      cursorX = event.localX;
-      cursorY = event.localY;
-      if (navigationPointer == null) {
-        if (scene.hasActiveSketchEdit()) sketchMove(event);
-        else updateHover(event.localX, event.localY);
-        return;
-      }
-      if (event.pointerId != navigationPointer) return;
-      if (navigationMode == PARAMETER_DRAG) {
-        pointerX = event.x;
-        pointerY = event.y;
-        final tool = parameters;
-        if (tool != null && editingEnabled()) tool.move(pointerX - pointerStartX, pointerY - pointerStartY);
-        parameterRevision++;
-        host.requestFrame();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (navigationMode == 9) {
-        if (!editingEnabled()) {
-          finishPresentationOffsetEdit(false);
-          navigationPointer = null;
-          navigationMode = 0;
-          event.releasePointer();
-          return;
-        }
-        var ax = offsetDragAxis[0], ay = offsetDragAxis[1];
-        var distance = offsetDragDistance + ((event.x - pointerStartX)
-          * ax + (event.y - pointerStartY) * ay) / (ax * ax + ay * ay) * offsetHandleLength / presentationScale;
-        previewPresentationOffset(Math.max(0, Math.min(1e9, distance)));
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      var deltaX = event.x - pointerX, deltaY = event.y - pointerY;
-      pointerX = event.x;
-      pointerY = event.y;
-      if (Math.abs(event.x - pointerStartX) >= 3.0 || Math.abs(event.y - pointerStartY) >= 3.0) pointerMoved = true;
-      if (navigationMode == 7
-        && pointerMoved && !dragAttempted && pressButton == 0 && editingEnabled() && pressObjectId != "scene") {
-        dragAttempted = true;
-        selectAt(pressLocalX, pressLocalY);
-        objectDrag = PerspectiveSceneDrag.begin(scene,
-          camera,
-          pressObjectId,
-          pressLocalX,
-          pressLocalY,
-          viewportWidth,
-          viewportHeight,
-          gridSnapEnabled,
-          gridStep);
-        if (objectDrag != null) navigationMode = 3;
-        else if (beginAssemblyDrag(pressLocalX, pressLocalY)) navigationMode = 5;
-      }
-      if (navigationMode == 1) {
-        var pivot = orbitPivot;
-        if (pivot == null) camera.orbit(deltaX, deltaY);
-        else camera.orbitAround(deltaX, deltaY, pivot[0], pivot[1], pivot[2]);
-      } else if (navigationMode == 8) {
-        flyFast = event.modifiers.contains(UiModifier.Shift);
-        camera.look(deltaX, deltaY);
-      } else if (navigationMode == 2) camera.pan(deltaX * inspectionLensScale(),
-        deltaY * inspectionLensScale(),
-        viewportHeight);
-      else if (objectDrag != null) objectDrag.update(camera, event.localX, event.localY, viewportWidth, viewportHeight);
-      else if (navigationMode == 5 && assemblyDrag != null) {
-        // Joints with detents click to a position unless Alt is held.
-        assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
-        updateAssemblyDrag(event.localX, event.localY);
-      } else if (navigationMode == 4 && sketchGesture) {
-        sketchPointerX = event.localX;
-        sketchPointerY = event.localY;
-        sketchMove(event);
-      } else if (navigationMode == 6 && labelDragId != null) {
-        dragLabel(event.localX, event.localY);
-      }
-      if (navigationMode == 1 || navigationMode == 2 || navigationMode == 8) host.requestFrame();
-      // Hover follows the cursor only when nothing is being dragged: under a drag the part being moved is the subject, and
-      // whatever slides beneath the cursor must not flicker or cost a pick per move.
-      if (navigationMode == 1 || navigationMode == 2 || navigationMode == 3 || navigationMode == 4
-        || navigationMode == 5 || navigationMode == 6 || navigationMode == 8 || navigationMode == 9) clearHover();
-      else updateHover(event.localX, event.localY);
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    node.on(UiEventKind.HoverEnter, (event:UiEvent) -> {
-      cursorInside = true;
-      cursorX = event.localX;
-      cursorY = event.localY;
-      if (navigationPointer == null) updateHover(event.localX, event.localY);
-    });
-    node.on(UiEventKind.HoverLeave, _ -> {
-      cursorInside = false;
-      if (navigationPointer == null) clearHover();
-    });
-    var finish = (event:UiEvent) -> {
-      if (navigationPointer == null || event.pointerId != navigationPointer) return;
-      var wasOrbiting = orbiting();
-      var contextClick = event.kind == UiEventKind.PointerUp && flying() && !pointerMoved && contextMenuAvailable();
-      if (navigationMode == PARAMETER_DRAG) {
-        final tool = parameters;
-        final accept = event.kind == UiEventKind.PointerUp && editingEnabled();
-        if (accept && tool != null) tool.move(event.x - pointerStartX, event.y - pointerStartY);
-        finishParameter(accept);
-      } else if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
-      else if (navigationMode == 3 && objectDrag != null) {
-        if (event.kind == UiEventKind.PointerUp) objectDrag.commit();
-        else objectDrag.cancel();
-        objectDrag = null;
-      } else if (navigationMode == 4 && sketchGesture) {
-        sketchPointerX = event.localX;
-        sketchPointerY = event.localY;
-        endSketchGesture(event.kind == UiEventKind.PointerUp);
-      } else if (navigationMode == 6) {
-        if (event.kind == UiEventKind.PointerUp && labelDragId != null) dragLabel(event.localX, event.localY);
-        else if (labelDragId != null) scene.sketchSetLabelOffset(labelDragId, labelDragOrigin[0], labelDragOrigin[1]);
-        labelDragId = null;
-        labelDragStart = null;
-      } else if (navigationMode == 5 && assemblyDrag != null) {
-        if (event.kind == UiEventKind.PointerUp) {
-          assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
-          updateAssemblyDrag(event.localX, event.localY);
-          var activeDrag = assemblyDrag;
-          if (activeDrag != null) activeDrag.commit();
-        } else assemblyDrag.cancel();
-        assemblyDrag = null;
-        assemblyDragRevision++;
-      } else if (event.kind == UiEventKind.PointerUp
-        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY,
-        event.modifiers.contains(UiModifier.Control));
-      else lastPartClick = null;
-      navigationPointer = null;
-      navigationMode = 0;
-      clearFlyKeys();
-      if (wasOrbiting) host.requestFrame();
-      if (event.kind == UiEventKind.PointerUp) updateHover(event.localX, event.localY);
-      else clearHover();
-      event.releasePointer();
-      event.preventDefault();
-      event.stopPropagation();
-      var openMenu = onContextMenu;
-      if (contextClick && openMenu != null) {
-        // The menu's commands act on the selected object, so the click selects what is under it first. In a part
-        // document a pick can feed the feature being edited, so there the selection stays.
-        if (scene.part == null) selectAt(event.localX, event.localY);
-        openMenu(event.x, event.y);
-      }
-    };
-    node.on(UiEventKind.PointerUp, finish);
-    node.on(UiEventKind.PointerCancel, finish);
-    node.on(UiEventKind.Scroll, (event:UiEvent) -> {
-      if (navigationPointer == null && touchpadNavigation(event)) return;
-      if (readOnly) {
-        if (navigationPointer == null) inspectionScroll(event);
-        else {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-        return;
-      }
-      if (navigationPointer != null) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      var ray = camera.screenRay(event.localX, event.localY, viewportWidth, viewportHeight);
-      var view = pickView(displayPoses());
-      var hit = scene.pickHitRayWithView(view,
-        ray.originX,
-        ray.originY,
-        ray.originZ,
-        ray.directionX,
-        ray.directionY,
-        ray.directionZ);
-      var anchor = hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z) ? [
-        hit.x,
-        hit.y,
-        hit.z
-      ] : camera.cursorAnchor(event.localX,
-        event.localY,
-        viewportWidth,
-        viewportHeight);
-      camera.zoomAt(event.deltaY, anchor[0], anchor[1], anchor[2]);
-      host.requestFrame();
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    node.on(UiEventKind.KeyUp, (event:UiEvent) -> {
-      if (!visibilityKey(event)) flyKey(event, false);
-    });
-    node.on(UiEventKind.KeyRepeat, (event:UiEvent) -> {
-      if (!visibilityKey(event)) flyKey(event, true);
-    });
-    node.on(UiEventKind.Blur, _ -> {
-      clearFlyKeys();
-    });
-    node.on(UiEventKind.FocusLost, _ -> {
-      clearFlyKeys();
-    });
-    node.on(UiEventKind.KeyDown, (event:UiEvent) -> {
-      if (event.key == UiKey.Escape && extrusionPick != null) {
-        cancelExtrusionPick();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (visibilityKey(event)) return;
-      if (flying() && event.key == UiKey.Escape) {
-        clearFlyKeys();
-        event.cancelPointerCapture();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (flyKey(event, true)) return;
-      if (editingEnabled() && scene.hasActiveSketchEdit()) {
-        var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
-        if (name != null && scene.sketchInput(name)) {
-          if (name == "Escape" && sketchGesture) {
-            sketchGesture = false;
-            navigationPointer = null;
-            navigationMode = 0;
-            event.releasePointer();
-          }
-          sketchDragRevision++;
-          event.preventDefault();
-          event.stopPropagation();
-          host.requestFrame();
-          return;
-        }
-      }
-      if (event.key == UiKey.Escape && matePick != null && navigationPointer == null) {
-        matePick = null;
-        matePickRevision++;
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
-      }
-      if (event.key == UiKey.Escape && assemblyDrag != null) {
-        assemblyDrag.cancel();
-        assemblyDrag = null;
-        assemblyDragRevision++;
-        navigationPointer = null;
-        navigationMode = 0;
-        event.releasePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
-      }
-      if (event.key != UiKey.Escape || objectDrag == null) return;
-      objectDrag.cancel();
-      objectDrag = null;
-      navigationPointer = null;
-      navigationMode = 0;
-      event.releasePointer();
-      event.preventDefault();
-      event.stopPropagation();
-    });
-  }
-
-  function visibilityKey(event:UiEvent):Bool {
-    if (event.key != UiKey.Space || !event.modifiers.isEmpty() || flying() || scene.hasActiveSketchEdit()) return false;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.kind == UiEventKind.KeyDown && navigationPointer == null && matePick == null && editingEnabled()) {
-      var tree = selectionTree;
-      if (tree != null) {
-        if (tree.selectionKey() != "scene") tree.toggleVisibility(tree.selectionKey());
-      } else if (scene.selectedId != "scene") app.editor.SceneVisibility.toggle(scene,
-        scene.selectedId,
-        [scene.selectedId],
-        false);
-      clearHover();
-      host.requestFrame();
-    }
-    return true;
-  }
 
   /**
    * Turns the view to face the sketch plane (looking along its negative normal), keeping what the view is centred on in the plane and the
@@ -2377,44 +1482,6 @@ class EditorPerspectiveViewport implements View implements Observable implements
     sketchDragRevision++;
     host.requestFrame();
     return true;
-  }
-
-  /** Moves the dragged dimension label with the pointer: its offset is where it started plus how far the pointer has gone in the sketch. */
-  function dragLabel(localX:Float, localY:Float):Void {
-    var space = scene.sketchSpace();
-    var start = labelDragStart;
-    var id = labelDragId;
-    if (space == null || start == null || id == null) return;
-    var at = app.editor.SketchViewportInput.toSketch(space, camera, localX, localY, viewportWidth, viewportHeight);
-    if (at == null) return;
-    scene.sketchSetLabelOffset(id, labelDragOrigin[0] + at.x - start.x, labelDragOrigin[1] + at.y - start.y);
-    host.requestFrame();
-  }
-
-  function pickSourceEdge(event:UiEvent):Bool {
-    final tool = scene.sketchProjectionTool();
-    if (tool == null) return false;
-    if (tool.pick(event.localX, event.localY, v -> camera.project(v.x, v.y, v.z, viewportWidth, viewportHeight))) {
-      sketchDragRevision++;
-      host.requestFrame();
-    }
-    return true;
-  }
-
-  /** A pointer move over the sketch (with or without a button): the active tool sees it, for its rubber band and snapping. */
-  function sketchMove(event:UiEvent):Void {
-    if (pickSourceEdge(event)) return;
-    var space = scene.sketchSpace();
-    var at = space == null ? null
-      : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
-      viewportHeight);
-    if (at == null) return;
-    sketchPointerX = event.localX;
-    sketchPointerY = event.localY;
-    scene.sketchSetGrid(gridSnapEnabled, gridStep);
-    scene.sketchPointer(1, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
-      event.modifiers.contains(UiModifier.Control));
-    host.requestFrame();
   }
 
   static function defaultStyle():LayoutStyle {
