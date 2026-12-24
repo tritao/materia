@@ -2,6 +2,58 @@
  "kit": "archkit",
  "packages": [
   {
+   "name": "(top level)",
+   "types": [
+    {
+     "name": "BuildingIfc",
+     "kind": "class",
+     "file": "aec/archkit/ifc/src/BuildingIfc.hx",
+     "doc": "IFC projection of the native architectural wall model and its catalog parts.",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(live:LiveModel, ?resolved:ResolvedFraming):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FabricationIssue",
+     "kind": "class",
+     "file": "aec/archkit/ifc/src/FabricationIssue.hx",
+     "doc": "Publish the complete issue from one accepted building snapshot.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(live:LiveModel, destination:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Main",
+     "kind": "module",
+     "file": "aec/archkit/ifc/src/Main.hx",
+     "fields": [
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(path:String, text:String):Void",
+       "static": true
+      },
+      {
+       "name": "main",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "archkit",
    "types": [
     {
@@ -1103,6 +1155,21 @@
        "name": "new",
        "kind": "method",
        "signature": "(servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:String, partition:String, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+      }
+     ]
+    },
+    {
+     "name": "CabinetEdit",
+     "kind": "class",
+     "file": "aec/archkit/src/CabinetEdit.hx",
+     "doc": "Edits the run of base cabinets that a standalone wall carries.",
+     "fields": [
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(plan:Plan, wallId:String, count:Int, side:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Puts a run of `count` standard base cabinets on the `side` (\"positive\" or \"negative\") of the wall `wallId`, at the\nfirst place clear of doors and low windows. A wall holds one run, so an existing one takes the new count and side\nand keeps its ID, name and, where it still fits, its place."
       }
      ]
     },

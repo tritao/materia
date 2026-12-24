@@ -3721,6 +3721,13 @@
        "static": true
       },
       {
+       "name": "footprint",
+       "kind": "method",
+       "signature": "(level:Storey):Result<Array<Array<Corner>>, String>",
+       "static": true,
+       "doc": "Exposed centrelines of every room on a level, polygon rooms first."
+      },
+      {
        "name": "offset",
        "kind": "method",
        "signature": "(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String>",
@@ -3729,7 +3736,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(rooms:Array<PolygonRoom>, margin:Float, width:Float):Result<PolygonMat, String>",
+       "signature": "(level:Storey, margin:Float, width:Float):Result<PolygonMat, String>",
        "static": true
       },
       {
@@ -4005,6 +4012,20 @@
        "kind": "method",
        "signature": "(path:Array<Corner>, x:Float, y:Float):Bool",
        "static": true
+      },
+      {
+       "name": "clip",
+       "kind": "method",
+       "signature": "(path:Array<Corner>, west:Float, south:Float, east:Float, north:Float):Array<Corner>",
+       "static": true,
+       "doc": "The part of a path inside an axis-aligned rectangle. A concave path keeps its area, with coincident edges along\nthe rectangle between separate pieces."
+      },
+      {
+       "name": "overlaps",
+       "kind": "method",
+       "signature": "(path:Array<Corner>, west:Float, south:Float, east:Float, north:Float):Bool",
+       "static": true,
+       "doc": "Whether a path and a rectangle share more than an edge."
       },
       {
        "name": "create",
