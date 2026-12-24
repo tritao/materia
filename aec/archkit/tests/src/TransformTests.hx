@@ -250,3 +250,38 @@ function layout():Plan {
   Expect.that(new PlanTransform(level, ids, 0, 1000, true, "", 0, "", 3, plan).apply(plan).isErr());
   Expect.equal(level.spaces.length, 2);
 }
+
+@:test function copiedRoomNames():Void {
+  final plan = layout(), ids = ["a1", "a2"];
+  function labels(result:Plan):String return [for (room in result.levels[0].spaces) room.label].join(",");
+  final once = new PlanTransform(plan.levels[0], ids, 0, 4000, true, "").apply(plan).unwrap();
+  Expect.equal(labels(once), "Kitchen,Dining,Kitchen copy,Dining copy");
+  final twice = new PlanTransform(once.levels[0], ids, 0, 8000, true, "").apply(once).unwrap();
+  Expect.equal(labels(twice), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
+  final row = new PlanTransform(plan.levels[0], ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
+  Expect.equal(labels(row), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
+  final moved = new PlanTransform(plan.levels[0], ids, 0, 500, false, "").apply(plan).unwrap();
+  Expect.equal(labels(moved), "Kitchen,Dining");
+  final outline = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final polygons = new PlanTransform(outline.levels[0], ["a1"], 8000, 0, true, "").apply(outline).unwrap()
+    .levels[0].polygons;
+  Expect.equal(polygons[1].label, polygons[0].label + " copy");
+}
+
+@:test function enclosureAboveARoom():Void {
+  final ground = archkit.Authoring.room(archkit.Authoring.template("Empty").unwrap(), "10", 1000, 1000, 6000,
+    4000).unwrap();
+  var plan = archkit.Authoring.storey(ground, "10", false).unwrap();
+  final upper = plan.levels[1].id;
+  final corners = [{x: 1000, y: 1000}, {x: 5000, y: 1000}, {x: 5000, y: 4000}, {x: 1000, y: 4000}];
+  for (i in 0...corners.length) {
+    final a = corners[i], b = corners[(i + 1) % corners.length];
+    plan = archkit.Authoring.wall(plan, upper, a.x, a.y, b.x, b.y, "e1").unwrap();
+  }
+  Expect.equal(plan.levels[1].walls.filter(w -> w.independent()).length, 4);
+  Expect.equal(plan.levels[1].spaces.length, 0);
+  final named = archkit.Authoring.promote(plan, upper, 3000, 2500, "Studio").unwrap();
+  Expect.equal(named.levels[1].spaces.length, 1);
+  Expect.equal(named.levels[1].spaces[0].label, "Studio");
+  Expect.that(archkit.Authoring.wall(ground, "10", 1000, 1000, 5000, 1000, "e1").isErr());
+}

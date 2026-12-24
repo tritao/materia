@@ -9,7 +9,8 @@ import terrainkit.Earthworks;
 class TerrainComparison {
   public static function existing():Color return Color.rgba(0.28, 0.52, 0.21, 1);
   public static function proposed():Color return Color.rgba(0.75, 0.35, 0.12, 1);
-  public static function cut(alpha:Float):Color return Color.rgba(0.91, 0.33, 0.14, alpha);
+  /** Dark enough for the legend's swatch to stand out from the light theme's toolbar, by 3 to 1 at least. */
+  public static function cut(alpha:Float):Color return Color.rgba(0.87, 0.30, 0.12, alpha);
   public static function fill(alpha:Float):Color return Color.rgba(0.09, 0.48, 0.88, alpha);
 
   public static function draw(canvas:Canvas, frame:DrawingFrame, work:Earthworks, ?alongX:Bool, offset:Float = 0):Void {

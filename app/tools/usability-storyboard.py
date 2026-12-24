@@ -28,6 +28,7 @@ OUTPUT = ROOT / "app/build/usability-storyboard"
 LUG = ROOT / "core/cadkit/examples/lug.part.hxd"
 APARTMENT = ROOT / "aec/archkit/examples/apartment.hxd"
 LGS_BUILDING = ROOT / "aec/framingkit/examples/roof-to-foundation.hxd"
+SITE_DRAINAGE = ROOT / "aec/archkit/examples/site-drainage.hxd"
 PICKING_STATION = ROOT / "manufacturing/machinekit/examples/picking-station/materia.project.hxd"
 BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxd"
 FOAM_CUTTER = ROOT / "manufacturing/machinekit/examples/foam-cutter/materia.project.hxd"
@@ -76,6 +77,9 @@ EXTENDED_SHOTS = (
     # Steel studs, floor joists and roof cassettes, with the 3D view's framing colours in both themes.
     Shot("bim-lgs-wide", 1600, 1000, document=LGS_BUILDING, needs_objects=True),
     Shot("bim-lgs-dark", 1600, 1000, ("--dark",), document=LGS_BUILDING, needs_objects=True),
+    # A raft on sloping ground: contours on the plan and the surveyed surface in 3D.
+    Shot("bim-terrain-wide", 1600, 1000, document=SITE_DRAINAGE, needs_objects=True),
+    Shot("bim-terrain-dark", 1600, 1000, ("--dark",), document=SITE_DRAINAGE, needs_objects=True),
     Shot("inspection-camera", 1600, 1000, ("--simulate", "--inspection-camera"), document=EXTRUSION_FRAME,
          needs_objects=True),
     Shot("worker-sim", 1600, 1000, ("--worker-demo=rack-to-table",), needs_objects=True),

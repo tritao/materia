@@ -15,8 +15,8 @@ before fixing. Paths are relative to `app/src/` unless they start with `haxeon/`
 the editor. Wave 10 also made the `BimModelEditor` toolbar wrap and its tree and inspector
 stretch to a narrow pane. The new `bimAndTelemetryBasics` journey covers the Spatial and Types
 trees and Telemetry. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings
-across 123 frames. No journey covers the plan or Code yet, so the
-P0-1 to P0-6 fixes have none. Wave 15 did the click-to-error half of P1-11; the rest of Code is in
+across 123 frames. No journey covered the plan or Code then; the BIM usability suite below now does.
+Wave 15 did the click-to-error half of P1-11; the rest of Code is in
 [USABILITY_CODE.md](USABILITY_CODE.md). Descriptions, line numbers and "Today" predictions say how the
 code was at the audit.
 
@@ -35,6 +35,40 @@ code was at the audit.
 
 The `bimBeginnerWorkflow` journey goes through all of this from the Start page and audits every step at 1600x1000 and
 900x720. It stops at the Door tool and does not place the door, so B1 is still only partly covered.
+
+**BIM usability suite: updated 2026-12-24.** Nine journeys in `UsabilitySuite` cover BIM: the panel basics and eight
+building scenarios. They audit their steps at 1600x1000 and 900x720.
+
+| Journey | What it covers |
+|---|---|
+| `bimAndTelemetryBasics` | The demo's Spatial and Types trees, a window's own and type values, and Telemetry |
+| `bimBeginnerWorkflow` | A first building from the Start page: a preset room, its warning, a second level and a drawing set |
+| `bimOpeningsJourney` | Doors and windows, a swing conflict turned from the warnings, and a shared door type |
+| `bimStructureWorkflow` | Columns and a beam, an upper level, its roof, a stair and the foundations |
+| `bimLgsJourney` | Light-gauge steel framing: studs, fasteners, schedules and a previewed automatic layout |
+| `bimRenovationJourney` | Split, merge, extend, move and copy rooms; a polygon room; walls that become a room |
+| `bimTerrainJourney` | Placing on a slope, grading, platforms, a retaining wall and drainage |
+| `bimCabinetryJourney` | A run of base cabinets: its panels, a refused length, its place and side, and the schedules |
+| `bimDeliverablesJourney` | Schedules, sheets, and Code broken, mended and edited |
+
+File import and export are in none of them, because the suite has no system dialogs.
+
+The renovation journey's three observations are now fixed and checked:
+
+- **Escape** leaves a plan tool while a ribbon button or a toolbar field has the focus. An open popover or list, and a
+  typed dimension, still take the key first.
+- **Copies** of a room are named after it: "Room 1 copy", then "Room 1 copy 2".
+- **Partition** and **Extend** say that they work on rectangular rooms when the level has only polygon rooms.
+
+Enter in Transform's ΔX and ΔY fields now applies the transform too.
+
+**Backlog:**
+
+- **Cabinetry BOQ quantities.** Quantities counts the wall that carries a cabinet run but not its cabinets. List the
+  cabinets and their panels, with sizes, materials and counts, in the schedules and the CSV export.
+- **Undo can change the level on the plan.** When Undo removes the selected element, the selection falls back to the
+  scene's first object (`EditorScene.reconcileRecords`), and the plan follows it to that object's level. The next
+  drawing then lands on the wrong level. The renovation journey chooses its level again to get past this.
 
 **Two different things are called BIM:**
 

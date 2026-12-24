@@ -167,8 +167,9 @@ class SheetInspector {
       new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true)))
     ]);
     final status = editor.message != "" ? editor.message : settings.exported;
+    // A saved file's path has no spaces to break at.
     if (status != "") rows.push(new Keyed("message",
-      new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+      new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }

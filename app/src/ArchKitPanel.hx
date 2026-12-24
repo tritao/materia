@@ -188,14 +188,35 @@ class ArchKitPanel {
     return style;
   }
 
-  /** Escape closes the display options or the building's warnings before it reaches the tool behind them. */
-  static function popoverKeys(state:ArchitectureSession):RootModifier
-    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+  /**
+   * Escape closes the display options or the building's warnings before it reaches the tool behind them. What neither
+   * the plan nor the focused control uses leaves the tool, so a ribbon button or a field can have the focus.
+   */
+  static function escapeKeys(state:ArchitectureSession):RootModifier {
+    function closeFirst(event:UiEvent):Void {
       if (event.key != UiKey.Escape || !(state.displayMenuOpen || state.checksOpen)) return;
       state.closePopovers();
       event.preventDefault();
       event.stopPropagation();
-    }, UiEventPhase.Capture);
+    }
+    function leave(event:UiEvent):Void {
+      if (event.key != UiKey.Escape || event.defaultPrevented || state.tool == "Select") return;
+      leaveTool(state);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    return new RootModifier()
+      .on(UiEventKind.KeyDown, closeFirst, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, leave);
+  }
+
+  /** Cancels the terrain edit in progress, as Escape in the plan does, or else returns to Select. */
+  static function leaveTool(state:ArchitectureSession):Void {
+    if (state.controlData != null) state.showControls(null);
+    else if (state.drainEdit != null || state.editingEdges || state.lineIndex != -2 || state.ringIndex >= 0)
+      state.beginSurveyPath(-2);
+    else state.setTool("Select");
+  }
 
   static function sizeField(key:String, label:String, placeholder:String, size:SizeInput, style:LayoutStyle,
       tokens:ThemeTokens):Array<Keyed> {
@@ -211,13 +232,16 @@ class ArchKitPanel {
   static function missing(state:ArchitectureSession, tool:String):Null<String> {
     final level = state.plan.levels[state.floorIndex];
     final walls = level.walls.length > 0, rooms = level.spaces.length;
+    final onlyPolygons = rooms == 0 && level.polygons.length > 0;
     return switch tool {
       case "Stair": state.floorIndex + 1 < state.plan.levels.length ? null : "Stairs need a level above this one.";
       case "Polygon": rooms == 0 && !walls ? null
         : "Polygon rooms need a level without rectangular rooms or walls.";
-      case "Partition": rooms > 0 ? null : "Draw a room first. Partition splits one in two.";
+      case "Partition": rooms > 0 ? null : onlyPolygons ? "Partition works on rectangular rooms."
+        : "Draw a room first. Partition splits one in two.";
       case "Merge": rooms > 1 ? null : "Merge needs two adjacent rooms on this level.";
-      case "Extend": rooms > 0 ? null : "Draw a room first. Extend adds to its edge.";
+      case "Extend": rooms > 0 ? null : onlyPolygons ? "Extend works on rectangular rooms."
+        : "Draw a room first. Extend adds to its edge.";
       case "Door", "Window": walls || level.polygons.length > 0 ? null : "Draw a room or wall to place this in.";
       case "Balcony", "Terrace": walls ? null : "Draw a room first. This attaches to its exterior wall.";
       case "Split", "Join": walls ? null : "Draw a wall first.";
@@ -368,7 +392,7 @@ class ArchKitPanel {
               "Move, copy or mirror rooms and standalone walls · R rotates · Enter applies · Esc cancels"),
             item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
             item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
-            item("Extend", "Extend", IconName.ArrowRight, "Extend a room or wall"),
+            item("Extend", "Extend", IconName.ArrowRight, "Extend a room"),
             item("Split", "Split", IconName.Sliders, "Split a wall"),
             item("Join", "Join", IconName.Magnet, "Join walls"),
             item("Promote", "Promote", IconName.Building, "Promote enclosed walls to a room"),
@@ -970,13 +994,13 @@ class ArchKitPanel {
         group.resetDistance();
         group.dx = v;
         changed();
-      }, selectStyle(84), "X offset in mm")));
+      }, selectStyle(84), "X offset in mm", onSubmit: _ -> group.apply(state))));
       contextControls.push(new Keyed("offsetY", new Text("ΔY")));
       contextControls.push(new Keyed("groupY", new TextField(group.dy, v -> {
         group.resetDistance();
         group.dy = v;
         changed();
-      }, selectStyle(84), "Y offset in mm")));
+      }, selectStyle(84), "Y offset in mm", onSubmit: _ -> group.apply(state))));
       contextControls.push(new Keyed("unit", new Text("mm")));
       contextControls.push(new Keyed("resetGroup", new Button("Clear", null, () -> {
         state.groupEdit = new TransformSelection();
@@ -1451,7 +1475,7 @@ class ArchKitPanel {
         0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
     }
     rows.push(new Keyed("canvas", new SizedBox(new Stack(layers), LayoutAxis.grow(), LayoutAxis.grow())));
-    return popoverKeys(state).modify(new Column(rows, style));
+    return escapeKeys(state).modify(new Column(rows, style));
   }
 
   static function railingControls(rows:Array<Keyed>, state:ArchitectureSession, selected:Null<bimkit.core.Stair>,

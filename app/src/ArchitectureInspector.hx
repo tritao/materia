@@ -11,6 +11,18 @@ import std.expression.Value;
 class ArchitectureInspector {
   static inline var FOUNDATIONS = "Foundations";
 
+  /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
+  static function drainageSummary(kind:String):String return switch kind {
+    case "disconnected": "Not connected";
+    case "trappedPipe": "Pipe to low point";
+    case "trapped": "Trapped runoff";
+    case "crossing": "Crosses building";
+    case "foundation": "Enters foundation";
+    case "channelFoundation": "Cuts foundation";
+    case "channelBuilding": "Enters building";
+    default: "Check drainage";
+  }
+
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final scalar:std.expression.Value = switch value {
       case Float(n): Number(n,
@@ -280,6 +292,7 @@ class ArchitectureInspector {
             case "steelBase": ["none", "floor", "foundation", "strip", "raft"];
             case "steelRivet": ["R48", "R40"];
             case "steelFlangeSide": ["negative", "positive"];
+            case "side" if (block.kind == "baseRun"): ["negative", "positive"];
             case "steelBrace": ["none", "rising", "falling", "cross"];
             case "steelAssembly" if (block.field(name) != null): framingkit.SteelAssembly.names();
             case "lining" if (block.kind == "ceiling"): ["gypsum", "mgo", "none"];
@@ -534,9 +547,10 @@ class ArchitectureInspector {
           options));
       }
     }
-    function reading(key:String, label:String, text:String, ?category:String):Void {
+    function reading(key:String, label:String, text:String, ?category:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = category ?? "Floor measurements",
+        description = description,
         readOnly = true,
         recordHistory = false
       };
@@ -664,8 +678,11 @@ class ArchitectureInspector {
           reading("preview.cut", "Channel cut",
             Math.fround((building.earthworks?.channelM3 ?? 0) * 1000) / 1000 + " m³", group);
         reading("preview.count", "Warnings", '${building.drainageIssues.length}', group);
-        for (i in 0...building.drainageIssues.length)
-          reading("preview.issue." + i, "Warning " + (i + 1), building.drainageIssues[i].message, group);
+        // The value is the short answer; the description wraps, so it holds the whole sentence.
+        for (i in 0...building.drainageIssues.length) {
+          final issue = building.drainageIssues[i];
+          reading("preview.issue." + i, "Warning " + (i + 1), drainageSummary(issue.kind), group, issue.message);
+        }
       }
       return result;
     }
@@ -809,7 +826,7 @@ class ArchitectureInspector {
         reading("site.lows", "Low points", '${flow.lows.length}', "Site drainage");
         reading("site.trapped", "Trapped catchment", area(flow.trappedM2), "Site drainage");
         reading("site.channels", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", "Site drainage");
-        if (marker != null) reading("site.drainId", "Selected point ID", state.surveyPoint, "Site drainage");
+        if (marker != null) reading("site.drainId", "Point ID", state.surveyPoint, "Site drainage");
       }
       final work = plan.building.earthworks;
       if (source.cutChannels)

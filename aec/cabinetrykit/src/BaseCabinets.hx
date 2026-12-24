@@ -1,6 +1,7 @@
 package cabinetrykit;
 
 import bimkit.core.Building;
+import bimkit.core.CabinetRun;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallContribution;
@@ -37,11 +38,11 @@ class BaseCabinets implements WallContribution {
     final start = run.along - wall.startTrim;
     final span = run.count * 1.0 * WIDTH;
     if (run.count < 1 || start < 0 || start + span > wall.span() || HEIGHT > storey.clearHeight)
-      throw new Exception('Base run #${run.id} does not fit its host wall');
+      throw new Exception('${name(run)} does not fit its host wall');
     for (opening in wall.openings) {
       final x = opening.along - wall.startTrim;
       if (opening.sill < HEIGHT && x < start + span && x + opening.width > start)
-        throw new Exception('Base run #${run.id} intersects opening #${opening.id}');
+        throw new Exception('${name(run)} intersects opening #${opening.id}');
     }
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
@@ -50,6 +51,9 @@ class BaseCabinets implements WallContribution {
     }
     return result;
   }
+
+  /** The run as its author named it, or by its ID when it has no name. */
+  static function name(run:CabinetRun):String return run.label == "" ? 'Base run #${run.id}' : run.label;
 
   /** A single standard cabinet in local coordinates for independent cut schedules. */
   public static function standardParts(id:String, label:String):Array<CabinetPart> {

@@ -105,6 +105,22 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       }
     }
 
+    /** Groups the panels of a wall's base run by cabinet; `attachDerived` then leaves them where they are. */
+    function cabinetParts(wall:Wall, parent:String, path:String):Void {
+      final run = wall.cabinetRun, ids = derivedByHost.get(wall.id);
+      if (run == null || ids == null) return;
+      final prefix = "hxd:" + wall.id + ":derived:" + run.id + "/cabinet/";
+      for (id in ids) {
+        if (!id.startsWith(prefix)) continue;
+        final rest = id.substr(prefix.length), slash = rest.indexOf("/");
+        if (slash <= 0) continue;
+        final number = rest.substr(0, slash), name = "Cabinet " + number;
+        final group = "arch:cabinet:" + run.id + ":" + number;
+        ensureGroup(group, name, path + "/" + name, parent, "Cabinet", IconName.Hierarchy);
+        attach(id, group, derivedLeafLabel(id));
+      }
+    }
+
     function roomParts(room:String, parent:String, path:String):Void {
       final ids = derivedByHost.get(room);
       if (ids == null) return;
@@ -246,6 +262,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
               default: null;
             });
           }
+          cabinetParts(wall, wallParent, spacePath + "/" + wallLabel);
           attachDerived(wall.id, wallParent, null);
         }
       }
@@ -282,6 +299,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
             default: null;
           });
         }
+        cabinetParts(wall, wallParent, storey.label + "/" + wall.label);
         attachDerived(wall.id, wallParent, null);
       }
     }

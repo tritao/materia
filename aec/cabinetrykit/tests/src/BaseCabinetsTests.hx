@@ -47,11 +47,11 @@ function jsonText(value:JsonValue):String return switch value {
 
 @:test function rejectsRunBeyondHost():Void {
   final moved = example().setLength("c1", "along", 900).unwrap();
-  final rejected = try {
+  final reason = try {
     BaseCabinets.cutList(moved.building);
-    false;
-  } catch (_:Exception) true;
-  Expect.equal(rejected, true);
+    "";
+  } catch (error:Exception) error.message;
+  Expect.equal(reason, "Kitchen base run does not fit its host wall");
 }
 
 @:test function independentCabinetUsesWallRunBlanks():Void {
