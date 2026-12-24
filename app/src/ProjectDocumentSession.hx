@@ -308,11 +308,35 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     })?.path;
   }
 
+  /** Resolve existing aliases and, for a deleted file, aliases of its parent directory. */
+  static function designLocation(file:String):String {
+    final target = std.fs.Path.of(file);
+    return switch std.fs.Files.canonical(target) {
+      case Ok(resolved): resolved.toString();
+      case Err(_):
+        final folder = target.parent();
+        if (folder == null) return target.toString();
+        switch std.fs.Files.canonical(folder) {
+          case Ok(parent): parent.join(target.name()).toString();
+          case Err(_): target.toString();
+        }
+    };
+  }
+
   /** Refuses a save that would replace, or build on, text this document has not read. */
   function checkSavedFiles(absolute:String):Void {
     final current = path;
     // Save As leaves the current file alone, but a variant still depends on the files below it.
-    final changed = changedOnDisk(current == null || current == absolute ? [] : [current]);
+    final skipped:Array<String> = [];
+    if (current != null && current != absolute) {
+      final destination = designLocation(absolute);
+      if (destination != designLocation(current)) skipped.push(current);
+      final layers = variant;
+      if (layers != null) for (layer in layers.layers)
+        if (layer.path != current && designLocation(layer.path) == destination)
+        throw new Exception("Choose a different file. This variant depends on " + layer.path);
+    }
+    final changed = changedOnDisk(skipped);
     if (changed == null) return;
     throw new Exception('${std.fs.Path.of(changed).name()} was changed or deleted on disk. '
       + (changed != current ? "This variant builds on it. Reopen the variant before saving."

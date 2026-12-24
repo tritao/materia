@@ -722,13 +722,16 @@ class DesignProjectTests {
     Files.writeText(path, external).unwrap();
     check(refused(session) && refused(session, path) && session.isDirty() && session.document.canUndo
       && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
+    final alias = path.substr(0, path.lastIndexOf("/") + 1) + "./" + std.fs.Path.of(path).name();
+    check(refused(session, alias) && Files.readText(path).unwrap() == external, "Save As bypassed the conflict");
     final reloaded = new app.ProjectDocumentSession(null, false);
     defer reloaded.dispose();
     reloaded.restoreLiveState(session.liveState());
     check(reloaded.isDirty() && refused(reloaded) && Files.readText(path).unwrap() == external,
       "Live reload forgot the text of " + path);
     Files.delete(path).unwrap();
-    check(refused(session) && session.isDirty() && Files.readText(path).isErr(), "Save restored a deleted " + path);
+    check(refused(session) && refused(session, alias) && session.isDirty() && Files.readText(path).isErr(),
+      "Save restored a deleted " + path);
     Files.writeText(path, external).unwrap();
     session.save(copy);
     check(!session.isDirty() && session.path == copy && Files.readText(copy).unwrap() != saved
