@@ -1,6 +1,7 @@
 import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
+import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 
 /** Every command accepts a complete house or a variant of one. */
@@ -82,6 +83,12 @@ function main():Void {
       case Ok(summary): println(summary);
       case Err(message): throw new Exception(message);
     }
+    return;
+  }
+  if (args.length > 0 && args[0] == "--shop-panels") {
+    if (args.length != 2) throw new Exception("Usage: --shop-panels building.hxon");
+    final frame = new framingkit.ResolvedFraming(loadHouse(args[1]).building);
+    print(ShopPanel.csv(ShopPanel.all(frame).unwrap(), new framingkit.ShopPanels.LorryLimits()));
     return;
   }
   if (args.length > 0 && args[0] == "--deck-raft") {

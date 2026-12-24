@@ -224,8 +224,16 @@ internal class Construction {
           total += (t).toInt();
         }
         final link = materials.get(l.material);
-        layers.push(link == null ? new Layer(layerId, l.header.labels[0], t, l.face)
-          : new Layer(layerId, link.definition.name, t, l.face, link.definition, link.ref.origin));
+        if (l.fitted != "site"
+          && l.fitted != "workshop") return Err('Layer #$layerId is fitted at "site" or "workshop"');
+        final workshop = l.fitted == "workshop";
+        if (workshop && l.face != "exterior" && l.face != "opening")
+          return Err('Workshop layer #$layerId needs an exterior or opening face of a Custom steel assembly');
+        final setback:Float = try Plan.mm(l.jointSetback, layerId);
+        if (setback != 0 && (l.face != "exterior" || !workshop))
+          return Err('Joint setback on layer #$layerId needs an exterior workshop layer');
+        layers.push(link == null ? new Layer(layerId, l.header.labels[0], t, l.face, workshop:, jointSetback: setback)
+          : new Layer(layerId, link.definition.name, t, l.face, link.definition, link.ref.origin, workshop, setback));
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);

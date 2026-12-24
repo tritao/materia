@@ -556,6 +556,8 @@ schema "Building" {
     labels = 1
     field "material" { type = "String" default = "" }
     field "thickness" { type = "quantity:length" }
+    field "fitted" { type = "String" default = "site" }
+    field "jointSetback" { type = "quantity:length" default = 0mm }
   }
   block "deck" {
     labels = 1

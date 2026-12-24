@@ -2819,9 +2819,23 @@
        "final": true
       },
       {
+       "name": "workshop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fitted to the wall panel before delivery. Other layers go on at the site."
+      },
+      {
+       "name": "jointSetback",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far a workshop layer stops short of a panel joint. A strip closes the gap on site."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project)"
+       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project, workshop:Bool = false, jointSetback:Float = 0)"
       }
      ]
     },

@@ -46,7 +46,7 @@ Purlin and beam rates come from CYPE's Portuguese price generator for [cold-form
 1. An engineer must size the purlins, beams and posts, and check uplift, twisting and roof bracing. The lattice roof braced the walls in ways this model does not replace.
 2. The beams and posts put point loads on the wall frames. Those walls may need extra studs.
 3. Connections, packers, hangers and the cuts through the roof rim are not modelled. The assembly manual and fixing lists cover the walls only.
-4. Hold the steel quote request until the roof is chosen, or ask for both.
+4. The [steel quote request](PATAIAS-RFQ.md) asks for both roofs. Choose after the prices arrive.
 
 The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
 

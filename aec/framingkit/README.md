@@ -964,7 +964,25 @@ The left panel is identified by the wall ID plus `/start`. The right panel
 uses the authored break ID. Top and bottom tracks split at
 the break, and each panel gets its own end stud and connection machining.
 A break needs room for the end studs and the framing around any opening.
-The division applies to the steel frame. Sheathing follows the wall assembly.
+The division applies to the steel frame. Boards run across it unless their
+layer is fitted in the workshop.
+
+A layer of a `Custom` steel assembly can be fitted before delivery:
+
+```hxon
+layer "EPS" #cb3 { face = "exterior" thickness = 80mm fitted = "workshop" jointSetback = 100mm }
+```
+
+Exterior and opening layers accept `fitted = "workshop"`. The default is
+`"site"`. A workshop layer ends at each panel break and where two walls meet in
+line. `jointSetback` holds an exterior layer back from both sides of that joint.
+The strip that closes the gap, and the returns around corners, stay on site.
+The total area does not change.
+
+`ShopPanel.all` lists each panel with its size, steel and workshop layer weight,
+balance point, openings, anchors and position on a lorry. `OVERSIZE` means that
+no upright, leaning or turned position meets `LorryLimits`. Doors and windows
+are listed but not weighed. See the [panel house](HOUSING-M3-PANELS.md).
 
 Retained members use the same component IDs. The new end studs and right-hand
 track segments use IDs derived from the break ID, so moving a break preserves

@@ -691,6 +691,8 @@ struct LayerInput {
   public final material:String;
   public final header:BlockHeader;
   public final thickness:Quantity;
+  public final fitted:String;
+  public final jointSetback:Quantity;
 }
 
 struct DeckInput {

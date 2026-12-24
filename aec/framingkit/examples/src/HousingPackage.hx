@@ -3,6 +3,7 @@ import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
 import archkit.SheetExport;
+import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -50,6 +51,8 @@ class HousingPackage {
       new PackageFile("connection-audit.csv", "Checks on steel connections",
         new framingkit.ConnectionAudit(framing).csv()),
       new PackageFile("raft-edge.csv", "Base support over the raft", framingkit.DeckRaftReview.csv(building)),
+      new PackageFile("wall-panels.csv", "Weight, balance point, contents and transport position of each wall panel",
+        ShopPanel.csv(try ShopPanel.all(framing), new framingkit.ShopPanels.LorryLimits())),
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),

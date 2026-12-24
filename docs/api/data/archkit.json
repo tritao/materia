@@ -3593,9 +3593,21 @@
        "final": true
       },
       {
+       "name": "fitted",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "jointSetback",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(face:String, material:String, header:BlockHeader, thickness:Quantity)"
+       "signature": "(face:String, material:String, header:BlockHeader, thickness:Quantity, fitted:String, jointSetback:Quantity)"
       }
      ]
     },

@@ -17,6 +17,12 @@ struct SheathingPiece {
 
   public final rise:Float = 0;
   public final source:Null<Layer> = null;
+  /** Closes the gap a workshop layer leaves beside a panel joint. */
+  public final closing:Bool = false;
+
+  /** Corner returns cross the joint between two walls, so they always wait for the site. */
+  public function inWorkshop():Bool
+    return source != null && source.workshop && !closing && face != "wrap-face" && face != "wrap-return";
 
   public function area():Float return component.width * (component.height - Math.abs(rise) / 2) * component.depth
     / thickness;
@@ -113,13 +119,32 @@ class WallSheathing {
       final trim = exterior ? 0.0 : wall.independent() ? -width : core;
       final left = startWrap > 0 ? startWrap + trim : 0.0;
       final right = wall.span() - (endWrap > 0 ? endWrap + trim : 0.0);
+      final joints:Array<Float> = [];
+      if (layer.workshop && exterior) {
+        final seam = wall.panelBreak;
+        if (seam != null) joints.push(seam.along - wall.startTrim);
+        // Walls in line meet edge to edge. A corner is closed by its wrap instead.
+        if (startNode.kind != Corner && startNode.kind != FreeEnd) joints.push(0);
+        if (endNode.kind != Corner && endNode.kind != FreeEnd) joints.push(wall.span());
+      }
+      final stops:Array<Float> = [];
+      for (x in joints) {
+        if (layer.jointSetback == 0) stops.push(x);
+        else {
+          stops.push(x - layer.jointSetback);
+          stops.push(x + layer.jointSetback);
+        }
+      }
+      stops.sort((a, b) -> std.Comparison.compare(a, b));
       for (band in 0...bands.length - 1) {
         final bottom = bands[band], top = bands[band + 1];
         if (top <= bottom) continue;
         var start = left;
         var part = 0;
-        function span(end:Float):Void {
+        function boards(end:Float):Void {
           final length = end - start;
+          final middle = (start + end) / 2;
+          final closing = joints.exists(x -> Math.abs(middle - x) < layer.jointSetback);
           if (length <= 0) return;
           final full = Math.floor(length / 1200);
           final remainder = length - full * 1200;
@@ -130,9 +155,14 @@ class WallSheathing {
             final id = 'sheathing/${layer.id}/$band/${part++}';
             final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
               panelWidth, top - bottom, layer.thickness, offset:);
-            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer));
+            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer,
+              closing:));
             start += panelWidth;
           }
+        }
+        function span(end:Float):Void {
+          for (x in stops) if (x > start && x < end) boards(x);
+          boards(end);
         }
         for (cut in cuts) {
           if (cut.bottom >= top || cut.top <= bottom) continue;
