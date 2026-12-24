@@ -15,6 +15,9 @@ class FoamCutterHeating {
   /** Assumed free-air loss per metre, W/(m K); replaced by calibration when measured. */
   public static inline var LOSS_PER_METRE:Float = 0.06;
 
+  /** How far a tower may leave a corner to keep the wire moving, metres; also the CV distance set in Mach3. */
+  public static inline var CORNER_TOLERANCE:Float = 0.00005;
+
   public static function plant(cutter:FoamCutter):WireSupplyPlant {
     var specs = [for (i in 0...cutter.wires.length) {
       var wire = cutter.wires[i];
@@ -135,7 +138,8 @@ class FoamCutterHeating {
           fullScaleS: 1000.0,
           fullScaleWatts: thermal.maxVolts * thermal.maxVolts / resistance,
           powerScale: "voltage",
-          dwellPSeconds: 1.0
+          dwellPSeconds: 1.0,
+          cvTolerance: CORNER_TOLERANCE
         }};
   }
 

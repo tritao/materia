@@ -149,7 +149,7 @@ class FoamJob {
       if (cursor.a.distanceTo(to.a) <= 1e-12 && cursor.b.distanceTo(to.b) <= 1e-12) return;
       var geometry = Ruled(Line(cursor.a, to.a), Line(cursor.b, to.b));
       clearance(geometry, heated);
-      pending.push(Move(kind, geometry, heated ? settings.feed : 0, 0, source));
+      pending.push(Move(kind, geometry, heated ? settings.feed : 0, heated ? settings.blend : 0, source));
       cursor = to;
     }
     var height = Math.max(safeHeight, Math.max(frame.point(current.a).z, frame.point(current.b).z));
@@ -173,7 +173,7 @@ class FoamJob {
     pending.push(Dwell(settings.warmupSeconds, source));
     move(Cut, first, true);
     for (geometry in curves) {
-      pending.push(Move(Cut, geometry, settings.feed, 0, source));
+      pending.push(Move(Cut, geometry, settings.feed, settings.blend, source));
       cursor = RuledGeometry.pointsAt(geometry, RuledGeometry.length(geometry));
     }
     move(Cut, outsideEnd, true);

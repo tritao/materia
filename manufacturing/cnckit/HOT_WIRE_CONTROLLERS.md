@@ -188,16 +188,16 @@ G54–G59 offsets are four-vectors set on `HotWireSettings`. Import resolves
 them into machine points; G53 omits them. Unsupported geometry or controller
 commands produce line diagnostics, and the refused line changes neither
 modal state nor output operations. The RS274 families support G0/G1, G4, G20/G21,
-G90/G91, G93/G94, G53, G54–G59, G61, M3/M5, M0/M1 and M2/M30. Arc import,
-G92, homing and blending commands are refused until their complete paired
-semantics are implemented. Marlin uses the separate subset documented above.
+G90/G91, G93/G94, G53, G54–G59, M3/M5, M0/M1 and M2/M30. Mach3/LinuxCNC also
+take G61/G64 (see "Corners" below). Arc import, G92 and homing commands are
+refused until their complete paired semantics are implemented. Marlin uses the separate subset documented above.
 
 ## Export API
 
 `HotWireWriter.write(program, controller, initialFourAxes, options)` emits
 millimetres, absolute coordinates and an initial M5. The RS274 families use
 G54/G93; Marlin uses the per-chord F contract above. Mach3/LinuxCNC
-select G61; grblHAL/FluidNC use the explicit motion flushes above. Supply
+start in G61; grblHAL/FluidNC use the explicit motion flushes above. Supply
 the actual four tower coordinates at the program's first point; a path that
 does not begin there, or has a later discontinuity, is refused. The post adds
 no approach. Authored setup origins and machine moves resolve into physical
@@ -223,10 +223,27 @@ the requested geometry/power/time closely enough. Every G1 has its own
 inverse-time F; each chord retains its share of the original nominal
 station-curve duration. G0 retains the controller's rapid semantics.
 
+### Corners
+
+A hot wire that stops melts a pocket as wide as the material's largest kerf,
+so a faceted curve cut with an exact stop at every facet is scalloped. A
+move's `tolerance` is how far either tower may leave the corner at its end to
+keep moving, and each family gets the strongest mode it can honour:
+
+- LinuxCNC takes it in the program: `G64 P<mm>`.
+- Mach3's G64 has no P word. Its corner tolerance is the "CV Dist Tolerance"
+  of the machine's own configuration, declared as `HotWireSettings.cvTolerance`.
+  The post selects G64 only where that distance is within the move's tolerance.
+  Enter the same value in Mach3's general configuration, or it is not honoured.
+- grblHAL, FluidNC and Marlin state no bounded corner error, so every motion
+  still drains the planner.
+
+Rapids and moves with a zero tolerance are G61. The import carries the same
+tolerance back into the program, and playback rounds the corners within it.
+
 G61 or explicit planner flushes make this a geometrically bounded post. Sampled curves can
 take longer after acceleration limits and chord-boundary stops; G93 alone
-does not promise elapsed execution time. Controller-qualified continuous
-blending remains separate. In the shared wire lowering, the configured
+does not promise elapsed execution time. In the shared wire lowering, the configured
 rapid speed now caps the physical guides, independent of whether the IR
 describes material faces or tower planes. Cutting feeds retain their stated
 station-speed semantics.

@@ -6500,7 +6500,7 @@
      "name": "SceneArtifactCodec",
      "kind": "class",
      "file": "core/projectkit/src/materia/project/SceneArtifactCodec.hx",
-     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v52 (`@:wire MessagePack` metadata + raw streams).",
+     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams).",
      "fields": [
       {
        "name": "MAX_VERTICES",
@@ -8165,6 +8165,11 @@
        "name": "axisLetters",
        "kind": "var",
        "signature": ":Array<String>"
+      },
+      {
+       "name": "cvTolerance",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "dwellPSeconds",

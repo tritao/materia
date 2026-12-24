@@ -23,7 +23,7 @@ import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.wire.MessagePack;
 
-/** Encoding, decoding, and content digesting for `SceneArtifact` v52 (`@:wire MessagePack` metadata + raw streams). */
+/** Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams). */
 @:allow(materia.project)
 class SceneArtifactCodec {
   public static inline var MAX_VERTICES:Int = 2000000;

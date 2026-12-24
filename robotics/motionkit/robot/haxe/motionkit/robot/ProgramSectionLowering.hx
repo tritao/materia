@@ -428,7 +428,7 @@ class ProgramSectionLowering {
         // A custom factory may depend on the individual chunk, so keep calling it there.
         var currentTiming = compiler.timing;
         var mergeProof = currentTiming != null && compiler.mergeSegmentsSeconds > 0
-          && compiler.mergeBudgetForMotion == null && (compiler.solver is AxisKinematics)
+          && compiler.mergeBudgetForMotion == null && PathMergeBudget.supports(compiler.solver)
           ? new PathMergeBudget(compiler.solver,
           currentTiming,
           section.path,

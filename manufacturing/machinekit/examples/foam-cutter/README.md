@@ -28,6 +28,9 @@ home/limit switches, drag chains with coupled half-speed folds, and an interlock
   - Mains feeds the `WireSupply` transformer (0–70 V, 15 A) in strict series through `isolator` →
     `contactor` → `regulator`. The contactor coil is held by `controller/output1` through the surface-mounted
     `EmergencyStopBox` carrying `machinekit.hmi.EmergencyStop`.
+  - Foam jobs may round corners by `FoamCutterHeating.CORNER_TOLERANCE` (0.05 mm) so that the wire keeps moving over
+    a faceted curve; a wire at rest melts a 3 mm wide pocket. On a real Mach3 the same distance has to be set as
+    "CV Dist Tolerance" (see [HOT_WIRE_CONTROLLERS.md](../../../cnckit/HOT_WIRE_CONTROLLERS.md)).
   - Mach3-style homing: `x`/`u` home at the low end and `y`/`v` at the top end via `AxisSwitchRole.HomeAndLimit`,
     with dedicated far-end `Limit` switches sharing one cam flag per axis.
 

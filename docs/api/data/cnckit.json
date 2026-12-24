@@ -2496,9 +2496,16 @@
        "final": true
       },
       {
+       "name": "cvTolerance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its\nG64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings)"
+       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings, ?cvTolerance:Float)"
       },
       {
        "name": "axisLetters",

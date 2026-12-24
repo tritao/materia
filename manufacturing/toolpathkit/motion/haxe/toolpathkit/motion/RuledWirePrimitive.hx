@@ -1,5 +1,6 @@
 package toolpathkit.motion;
 
+import motionkit.math.QuinticPolynomial;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseDerivatives;
 import motionkit.path.PoseWaypoint;
@@ -11,16 +12,16 @@ import toolpathkit.path.RuledGeometry;
 import toolpathkit.setup.WireFrame;
 
 /** Retains exact paired curves and their physical station coordinates.
-    Common distance measures the faster face; this primitive never blends
-    one face independently of the other. */
+    Common distance measures the faster face. `WireCornerBlender` rounds the
+    corner between two of these, both faces together. */
 class RuledWirePrimitive implements RuledPathPrimitive {
   public final geometry:PathGeometry;
   public final frame:WireFrame;
   public final origin:Vec3;
   public final feed:Float;
   public final processContext:Null<WireMotionContext>;
-  final positionTolerance:Float;
-  final orientationTolerance:Float;
+  public final positionTolerance:Float;
+  public final orientationTolerance:Float;
   final spanLength:Float;
 
   public function new(geometry:PathGeometry, frame:WireFrame, origin:Vec3, feed:Float,
@@ -52,6 +53,26 @@ class RuledWirePrimitive implements RuledPathPrimitive {
     case Ruled(Line(_, _), Line(_, _)): true;
     case _: false;
   };
+  /** The part of a straight move between two distances along it. */
+  public function slice(from:Float, to:Float):RuledWirePrimitive {
+    if (from == 0 && to == spanLength) return this;
+    if (!stationsLinear() || !(from < to)) throw "Only a straight wire move can be cut to a shorter one";
+    var a = RuledGeometry.pointsAt(geometry, from), b = RuledGeometry.pointsAt(geometry, to);
+    return new RuledWirePrimitive(Ruled(Line(a.a, b.a), Line(a.b, b.b)), frame, origin, feed, positionTolerance,
+      orientationTolerance, processContext);
+  }
+
+  public function stationErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
+    if (!stationsLinear()) return Math.POSITIVE_INFINITY;
+    var a = stationCoordinatesAt(from), b = stationCoordinatesAt(to);
+    return stationHull(control, [for (axis in 0...6)[for (i in 0...6) a[axis] + (b[axis] - a[axis]) * i / 5]]);
+  }
+
+  /** How far apart two quintics can be at either station: that of their control points. */
+  public static function stationHull(a:Array<Array<Float>>, b:Array<Array<Float>>):Float
+    return Math.max(QuinticPolynomial.differenceBound(a.slice(0, 3), b.slice(0, 3)),
+      QuinticPolynomial.differenceBound(a.slice(3), b.slice(3)));
+
   public function startWaypoint():PoseWaypoint return waypointAt(0);
   public function endWaypoint():PoseWaypoint return waypointAt(spanLength);
 
@@ -78,8 +99,16 @@ class RuledWirePrimitive implements RuledPathPrimitive {
     return [p.x, p.y, p.z];
   }
 
-  public function waypointAt(distance:Float):PoseWaypoint {
-    var p = stationCoordinatesAt(distance), w = unit([p[3] - p[0], p[4] - p[1], p[5] - p[2]]);
+  public function waypointAt(distance:Float):PoseWaypoint
+    return stationWaypoint(stationCoordinatesAt(distance), positionTolerance, orientationTolerance);
+
+  public function derivativesAt(distance:Float):PoseDerivatives
+    return stationDerivatives(stationCoordinatesAt(distance), stationRatesAt(distance), stationSecondAt(distance));
+
+  /** The pose of a wire through two station points: at A, with tool Z towards B. */
+  public static function stationWaypoint(p:Array<Float>, positionTolerance:Float,
+      orientationTolerance:Float):PoseWaypoint {
+    var w = unit([p[3] - p[0], p[4] - p[1], p[5] - p[2]]);
     var qw = 1 + w[2], qx = -w[1], qy = w[0], norm = Math.sqrt(qw * qw + qx * qx + qy * qy);
     var pose = norm == 0 ? new Transform3(p[0], p[1], p[2], 1, 0, 0, 0) : new Transform3(p[0],
       p[1],
@@ -91,8 +120,8 @@ class RuledWirePrimitive implements RuledPathPrimitive {
     return new PoseWaypoint(pose, positionTolerance, orientationTolerance);
   }
 
-  public function derivativesAt(distance:Float):PoseDerivatives {
-    var p = stationCoordinatesAt(distance), first = stationRatesAt(distance), second = stationSecondAt(distance);
+  /** Derivatives of that pose, from the station points' first and second derivatives. */
+  public static function stationDerivatives(p:Array<Float>, first:Array<Float>, second:Array<Float>):PoseDerivatives {
     var d = [for (i in 0...3) p[i + 3] - p[i]], d1 = [for (i in 0...3) first[i + 3] - first[i]];
     var d2 = [for (i in 0...3) second[i + 3] - second[i]], size = Math.sqrt(dot(d, d)), w = unit(d);
     var lengthRate = dot(w, d1), w1 = [for (i in 0...3)(d1[i] - w[i] * lengthRate) / size];

@@ -84,7 +84,8 @@ class WireCutConfiguration {
     frame = new WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1), left.y, right.y);
     var set = new WireBinding(geometry, axes).installedSet(frame);
     post = new HotWireSettings(Mach3, left, right, settings.fullScaleS, settings.fullScaleWatts,
-      settings.dwellPSeconds, settings.axisLetters, set, settings.powerScale == "voltage" ? Voltage : Power);
+      settings.dwellPSeconds, settings.axisLetters, set, settings.powerScale == "voltage" ? Voltage : Power,
+      cvTolerance: settings.cvTolerance > 0 ? settings.cvTolerance : null);
     for (i in 0...6) post.setWorkOffset(54 + i, settings.workOffsets[i]);
   }
 
@@ -102,7 +103,7 @@ class WireCutConfiguration {
 
   public function newController():CncController {
     var settings = new HotWireSettings(Mach3, post.left, post.right, post.fullScaleS, post.fullScaleWatts,
-      post.dwellPSeconds, post.axisLetters().copy(), post.wires, post.powerScale);
+      post.dwellPSeconds, post.axisLetters().copy(), post.wires, post.powerScale, cvTolerance: post.cvTolerance);
     for (i in 0...6) settings.setWorkOffset(54 + i, post.workOffset(54 + i).copy());
     return new CncController(HotWire, null, null, settings);
   }

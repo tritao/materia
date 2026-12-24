@@ -23,6 +23,11 @@ class HotWireSettings {
   public final dwellPSeconds:Float;
   public final grblDwellMillis:Int;
   public final marlin:Null<MarlinFoamSettings>;
+  /**
+    How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its
+    G64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop.
+  **/
+  public final cvTolerance:Null<Float>;
   final letters:Array<String>;
   final offsets:Map<Int, Array<Float>> = new Map();
 
@@ -36,7 +41,8 @@ class HotWireSettings {
       ?wires:WireSet,
       powerScale:HotWirePowerScale = Voltage,
       grblDwellMillis:Int = 50,
-      ?marlin:MarlinFoamSettings) {
+      ?marlin:MarlinFoamSettings,
+      ?cvTolerance:Float) {
     for (value in [left.x, left.y, left.z, right.x, right.y, right.z, fullScaleS, fullScaleWatts, dwellPSeconds])
       if (!Math.isFinite(value)) throw "Hot-wire controller settings must be finite";
     if (left.y >= right.y || fullScaleS <= 0 || fullScaleWatts <= 0 || dwellPSeconds <= 0)
@@ -44,6 +50,9 @@ class HotWireSettings {
     if ((flavour == MarlinFoam) != (marlin != null)) throw "Marlin foam requires explicit firmware settings";
     if (marlin != null && marlin.startupS > fullScaleS) throw "Marlin startup S exceeds the configured output range";
     this.marlin = marlin;
+    if (cvTolerance != null && (flavour != Mach3 || !Math.isFinite(cvTolerance) || cvTolerance <= 0))
+      throw "Only Mach3 has a configured CV distance tolerance, and it must be positive";
+    this.cvTolerance = cvTolerance;
     if (flavour == MarlinFoam && dwellPSeconds != 0.001) throw "Marlin G4 P uses milliseconds";
     if (flavour != Mach3 && flavour != MarlinFoam && dwellPSeconds != 1)
       throw "This controller's G4 P uses seconds";
