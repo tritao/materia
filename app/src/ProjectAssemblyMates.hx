@@ -62,8 +62,9 @@ class ProjectAssemblyMates {
   }
 
   public function encode():String {
-    var record:AssemblyMateOverlayRecord = {connectors: connectors, mates: mates};
-    if (joints.length > 0) record.joints = joints;
+    var record:AssemblyMateOverlayRecord = joints.length > 0
+      ? {connectors: connectors, mates: mates, joints: joints}
+      : {connectors: connectors, mates: mates};
     return JsonWire.encode(record);
   }
 
@@ -89,7 +90,23 @@ class ProjectAssemblyMates {
     if (mates.length > 0) {
       var all = copy.mates == null ? [] : copy.mates.copy();
       for (mate in mates) all.push(mate);
-      copy.mates = all;
+      copy = {
+        schemaVersion: copy.schemaVersion,
+        id: copy.id,
+        lengthUnit: copy.lengthUnit,
+        definitions: copy.definitions,
+        occurrences: copy.occurrences,
+        joints: copy.joints,
+        couplings: copy.couplings,
+        assemblies: copy.assemblies,
+        exposedConnectors: copy.exposedConnectors,
+        mates: all,
+        actuators: copy.actuators,
+        encoders: copy.encoders,
+        elasticNetworks: copy.elasticNetworks,
+        sensors: copy.sensors,
+        switches: copy.switches
+      };
     }
     AssemblyDefinitionCodec.validate(copy);
     GeometricConnectors.checkMates(copy);

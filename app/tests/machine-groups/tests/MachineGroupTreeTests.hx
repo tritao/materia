@@ -18,11 +18,12 @@ class MachineGroupTreeTests {
     checks++;
     if (!ok) throw message;
   }
-  static function records(machine:MachineAssembly):Array<SceneObjectData> return [for (member in machine.components()) {
-    id: "project:" + member.id, label: member.id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0,
-    width: 1.0, height: 1.0, depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0,
-    red: 0.5, green: 0.5, blue: 0.5, visible: true
-  }];
+  static function records(machine:MachineAssembly):Array<SceneObjectData> return [for (member in machine.components())
+    new SceneObjectData {
+      id = "project:" + member.id, label = member.id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
+      width = 1.0, height = 1.0, depth = 1.0, collisionEnabled = false, dynamicBody = false, mass = 1.0,
+      red = 0.5, green = 0.5, blue = 0.5, visible = true
+    }];
   static function isolatedRoundTrip(scene:EditorScene, definition:materia.assembly.AssemblyDefinition,
       members:Array<String>, label:String):Void {
     var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));

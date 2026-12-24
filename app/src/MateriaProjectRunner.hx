@@ -365,7 +365,7 @@ class MateriaProjectRunner {
   static function mergeProjectSettings(artifact:materia.project.SceneArtifact.SceneArtifactData,
       manifest:ProjectGenerator,
       selected:Null<app.ProjectVariants.ProjectVariant>,
-      motion:Null<JsonObject>):Void {
+      motion:Null<JsonObject>):materia.project.SceneArtifact.SceneArtifactData {
     var parts = [for (id in manifest.dynamicParts) id];
     var tracksField = motion == null ? null : motion.field("tracks");
     var tracks = tracksField == null || tracksField.match(JsonValue.Null) ? JsonValue.List([]) : tracksField;
@@ -375,12 +375,36 @@ class MateriaProjectRunner {
       motions: tracks
     });
     var settings = artifact.project;
-    if (settings == null) artifact.project = resolved;
-    else {
-      settings.variant = resolved.variant;
-      settings.dynamicParts = resolved.dynamicParts;
-      settings.motions = resolved.motions;
-    }
+    var project:materia.project.SceneArtifact.SceneArtifactProject = settings == null ? resolved : {
+      sources: settings.sources,
+      histories: settings.histories,
+      navigation: settings.navigation,
+      variant: resolved.variant,
+      dynamicParts: resolved.dynamicParts,
+      motions: resolved.motions
+    };
+    return {
+      sheets: artifact.sheets,
+      lengthUnit: artifact.lengthUnit,
+      metresPerUnit: artifact.metresPerUnit,
+      parts: artifact.parts,
+      assemblyDefinition: artifact.assemblyDefinition,
+      assemblyState: artifact.assemblyState,
+      presentation: artifact.presentation,
+      recipeDocument: artifact.recipeDocument,
+      recipeDiagnostics: artifact.recipeDiagnostics,
+      machining: artifact.machining,
+      mobileBase: artifact.mobileBase,
+      missions: artifact.missions,
+      robotTools: artifact.robotTools,
+      robotSensors: artifact.robotSensors,
+      machineMotion: artifact.machineMotion,
+      controllers: artifact.controllers,
+      signals: artifact.signals,
+      project: project,
+      printing: artifact.printing,
+      wireCutting: artifact.wireCutting
+    };
   }
 
   /** Resolves source-only runtime settings into a self-contained downloadable artifact. */
@@ -390,7 +414,7 @@ class MateriaProjectRunner {
     var manifest = ProjectVariants.parse(FileAccess.readText(path));
     var selected = ProjectVariants.selected(manifest, variantId);
     var motion = motionDocument(path, manifest);
-    mergeProjectSettings(artifact, manifest, selected, motion);
+    artifact = mergeProjectSettings(artifact, manifest, selected, motion);
     if (artifact.machining != null && artifact.machining.programFile
       != null) throw "Use exportArtifactBundle for a project with an external machining program";
     return SceneArtifact.encode(artifact);
@@ -413,7 +437,7 @@ class MateriaProjectRunner {
       var manifest = ProjectVariants.parse(FileAccess.readText(path));
       var selected = ProjectVariants.selected(manifest, variantId);
       var motion = motionDocument(path, manifest);
-      mergeProjectSettings(artifact, manifest, selected, motion);
+      artifact = mergeProjectSettings(artifact, manifest, selected, motion);
       files.set("preview.mtrg", SceneArtifact.encode(artifact));
     } else files.set("preview.mtrg", exportArtifact(path, variantId));
     return files;
@@ -565,29 +589,29 @@ class MateriaProjectRunner {
     var objects:Array<SceneObjectData> = [];
     var byId:Map<String, SceneObjectData> = new Map();
     for (source in generated.objects) {
-      var copy:SceneObjectData = {
-        id: source.id,
-        label: source.label,
-        type: source.type,
-        x: source.x,
-        y: source.y,
-        z: source.z,
-        width: source.width,
-        height: source.height,
-        depth: source.depth,
-        collisionEnabled: source.collisionEnabled,
-        dynamicBody: source.dynamicBody,
-        mass: source.mass,
-        red: source.red,
-        green: source.green,
-        blue: source.blue,
-        appearance: source.appearance,
-        materialId: source.materialId,
-        visible: source.visible,
-        rotation: source.rotation == null ? null : source.rotation.copy(),
-        cadGraph: source.cadGraph,
-        meshSnapshot: source.meshSnapshot,
-        sketchDraft: source.sketchDraft
+      var copy = new SceneObjectData {
+        id = source.id,
+        label = source.label,
+        type = source.type,
+        x = source.x,
+        y = source.y,
+        z = source.z,
+        width = source.width,
+        height = source.height,
+        depth = source.depth,
+        collisionEnabled = source.collisionEnabled,
+        dynamicBody = source.dynamicBody,
+        mass = source.mass,
+        red = source.red,
+        green = source.green,
+        blue = source.blue,
+        appearance = source.appearance,
+        materialId = source.materialId,
+        visible = source.visible,
+        rotation = source.rotation == null ? null : source.rotation.copy(),
+        cadGraph = source.cadGraph,
+        meshSnapshot = source.meshSnapshot,
+        sketchDraft = source.sketchDraft
       };
       objects.push(copy);
       byId.set(copy.id, copy);
@@ -604,35 +628,35 @@ class MateriaProjectRunner {
       item.z = worldCenter.z * generated.metresPerUnit;
       item.rotation = [pose.qx, pose.qy, pose.qz, pose.qw];
     }
-    return {
-      objects: objects,
-      partNumbers: generated.partNumbers,
-      sourceMap: generated.sourceMap,
-      navigation: generated.navigation,
-      presentation: generated.presentation,
-      presentationGeometryFingerprint: generated.presentationGeometryFingerprint,
-      projectVariant: generated.projectVariant,
-      geometryBySnapshot: generated.geometryBySnapshot,
-      assemblyDefinition: state.definition,
-      assemblyState: state.record(),
-      assemblyModel: state.model,
-      localCentersByDefinition: generated.localCentersByDefinition,
-      faceDescriptorsByDefinition: generated.faceDescriptorsByDefinition,
-      metresPerUnit: generated.metresPerUnit,
-      physical: generated.physical,
-      recipeDocument: generated.recipeDocument,
-      recipeDiagnostics: generated.recipeDiagnostics,
-      robotMotions: generated.robotMotions,
-      cncJob: generated.cncJob,
-      mobileBase: generated.mobileBase,
-      missions: generated.missions,
-      robotTools: generated.robotTools,
-      robotSensors: generated.robotSensors,
-      machineMotion: generated.machineMotion,
-      controllers: generated.controllers,
-      signals: generated.signals,
-      sheets: generated.sheets,
-      printJob: generated.printJob
+    return new GeneratedAssemblyScene {
+      objects,
+      partNumbers = generated.partNumbers,
+      sourceMap = generated.sourceMap,
+      navigation = generated.navigation,
+      presentation = generated.presentation,
+      presentationGeometryFingerprint = generated.presentationGeometryFingerprint,
+      projectVariant = generated.projectVariant,
+      geometryBySnapshot = generated.geometryBySnapshot,
+      assemblyDefinition = state.definition,
+      assemblyState = state.record(),
+      assemblyModel = state.model,
+      localCentersByDefinition = generated.localCentersByDefinition,
+      faceDescriptorsByDefinition = generated.faceDescriptorsByDefinition,
+      metresPerUnit = generated.metresPerUnit,
+      physical = generated.physical,
+      recipeDocument = generated.recipeDocument,
+      recipeDiagnostics = generated.recipeDiagnostics,
+      robotMotions = generated.robotMotions,
+      cncJob = generated.cncJob,
+      mobileBase = generated.mobileBase,
+      missions = generated.missions,
+      robotTools = generated.robotTools,
+      robotSensors = generated.robotSensors,
+      machineMotion = generated.machineMotion,
+      controllers = generated.controllers,
+      signals = generated.signals,
+      sheets = generated.sheets,
+      printJob = generated.printJob
     };
   }
 

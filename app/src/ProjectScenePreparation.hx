@@ -8,11 +8,21 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 /** Portable render and physics preparation; owns no files or native geometry handles. */
 class ProjectScenePreparation {
   /** Authored mass is artifact data, independent of cached mesh and hull preparation. */
-  public static function restoreAuthoredMass(source:SceneArtifactPart, physical:AssemblyPhysicalPart):Void {
-    physical.physicalMassKg = source.physicalMassKg;
-    physical.physicalMassDeclared = source.physicalMassDeclared;
-    physical.physicalInertiaKgM2 = source.physicalInertiaKgM2 == null ? null : source.physicalInertiaKgM2.copy();
-  }
+  public static function restoreAuthoredMass(source:SceneArtifactPart,
+      physical:AssemblyPhysicalPart):AssemblyPhysicalPart return {
+        id: physical.id,
+        materialId: physical.materialId,
+        volume: physical.volume,
+        centerOfMass: physical.centerOfMass,
+        inertia: physical.inertia,
+        density: physical.density,
+        physicalMassKg: source.physicalMassKg,
+        physicalMassDeclared: source.physicalMassDeclared,
+        physicalInertiaKgM2: source.physicalInertiaKgM2 == null ? null : source.physicalInertiaKgM2.copy(),
+        collisionHull: physical.collisionHull,
+        collisionWarning: physical.collisionWarning,
+        collisionErrorRatio: physical.collisionErrorRatio
+      };
 
   /** Target meshes are comparison data, not physical bodies; used on host and browser worker. */
   public static function components(artifact:materia.project.SceneArtifact.SceneArtifactData):Array<SceneArtifactPart> {
@@ -57,7 +67,7 @@ class ProjectScenePreparation {
         density: component.materialDensity
           == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity
       };
-      restoreAuthoredMass(component, physical);
+      physical = restoreAuthoredMass(component, physical);
       physicsSeconds += std.time.Clock.unixTime() - physicsStarted;
       prepared.push({id: component.id, geometry: geometry, physical: physical});
     }

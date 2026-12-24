@@ -84,10 +84,11 @@ import std.bytes.Bytes;
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
     var generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
-    var members:Array<app.SceneObjectData> = [for (i in 0...2) {
-      id: 'post$i', label: 'Post $i',
-      type: "cad-preview", x: i * 0.1, y: 0.0, z: 0.0, width: 0.04, height: 0.8, depth: 0.04, collisionEnabled: false,
-      dynamicBody: false, mass: 1.0, red: 0.7, green: 0.7, blue: 0.7, visible: true, meshSnapshot: "profile"
+    var members:Array<app.SceneObjectData> = [for (i in 0...2) new app.SceneObjectData {
+      id = 'post$i', label = 'Post $i',
+      type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
+      collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
+      meshSnapshot = "profile"
     }];
     var loaded = new EditorScene(members, null, null, generated);
     check(data.strokeSegments.length == features, "Batch loading applies the initial Feature mode");
@@ -101,31 +102,31 @@ import std.bytes.Bytes;
     var later = cast(app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001), CadGeometryData);
     generated.set("later", later);
     var first = members[0];
-    var next:app.SceneObjectData = {
-      id: "later",
-      label: first.label,
-      type: first.type,
-      x: first.x,
-      y: first.y,
-      z: first.z,
-      width: first.width,
-      height: first.height,
-      depth: first.depth,
-      collisionEnabled: first.collisionEnabled,
-      dynamicBody: first.dynamicBody,
-      mass: first.mass,
-      red: first.red,
-      green: first.green,
-      blue: first.blue,
-      appearance: first.appearance,
-      materialId: first.materialId,
-      visible: first.visible,
-      hiddenBy: first.hiddenBy,
-      rotation: first.rotation,
-      cadGraph: first.cadGraph,
-      meshSnapshot: "later",
-      sketchDraft: first.sketchDraft,
-      worker: first.worker
+    var next = new app.SceneObjectData {
+      id = "later",
+      label = first.label,
+      type = first.type,
+      x = first.x,
+      y = first.y,
+      z = first.z,
+      width = first.width,
+      height = first.height,
+      depth = first.depth,
+      collisionEnabled = first.collisionEnabled,
+      dynamicBody = first.dynamicBody,
+      mass = first.mass,
+      red = first.red,
+      green = first.green,
+      blue = first.blue,
+      appearance = first.appearance,
+      materialId = first.materialId,
+      visible = first.visible,
+      hiddenBy = first.hiddenBy,
+      rotation = first.rotation,
+      cadGraph = first.cadGraph,
+      meshSnapshot = "later",
+      sketchDraft = first.sketchDraft,
+      worker = first.worker
     };
     loaded.addObjects([next]);
     check(later.strokeSegments.length == 0, "A later batch inherits the active Shaded mode");

@@ -51,24 +51,24 @@ class ServiceRouteGeometry {
   }
 
   static function record(id:String, label:String, type:String, key:Null<String>, x:Float, y:Float, z:Float, width:Float,
-      height:Float, depth:Float, color:Int):SceneObjectData return {
-        id: id,
-        label: label,
-        type: type,
-        meshSnapshot: key,
-        x: x / 1000,
-        y: y / 1000,
-        z: z / 1000,
-        width: width / 1000,
-        height: height / 1000,
-        depth: depth / 1000,
-        red: ((color >> 16) & 255) / 255,
-        green: ((color >> 8) & 255) / 255,
-        blue: (color & 255) / 255,
-        visible: true,
-        mass: 0.0,
-        dynamicBody: false,
-        collisionEnabled: false
+      height:Float, depth:Float, color:Int):SceneObjectData return new SceneObjectData {
+        id,
+        label,
+        type,
+        meshSnapshot = key,
+        x = x / 1000,
+        y = y / 1000,
+        z = z / 1000,
+        width = width / 1000,
+        height = height / 1000,
+        depth = depth / 1000,
+        red = ((color >> 16) & 255) / 255,
+        green = ((color >> 8) & 255) / 255,
+        blue = (color & 255) / 255,
+        visible = true,
+        mass = 0.0,
+        dynamicBody = false,
+        collisionEnabled = false
       };
 
   /** The box around a tube with flat ends. */

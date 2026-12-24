@@ -195,24 +195,24 @@ class ArchitectureGeometry {
       };
       next.set(id, item);
       meshes.set(item.key, item.mesh);
-      records.push({
-        id: "hxon:" + id,
-        label: label,
-        type: "cad-preview",
-        meshSnapshot: item.key,
-        x: item.center[0] / 1000,
-        y: item.center[1] / 1000,
-        z: item.center[2] / 1000,
-        width: item.size[0],
-        height: item.size[1],
-        depth: item.size[2],
-        red: ((color >> 16) & 255) / 255,
-        green: ((color >> 8) & 255) / 255,
-        blue: (color & 255) / 255,
-        visible: visible,
-        mass: 0.0,
-        dynamicBody: false,
-        collisionEnabled: false
+      records.push(new SceneObjectData {
+        id = "hxon:" + id,
+        label,
+        type = "cad-preview",
+        meshSnapshot = item.key,
+        x = item.center[0] / 1000,
+        y = item.center[1] / 1000,
+        z = item.center[2] / 1000,
+        width = item.size[0],
+        height = item.size[1],
+        depth = item.size[2],
+        red = ((color >> 16) & 255) / 255,
+        green = ((color >> 8) & 255) / 255,
+        blue = (color & 255) / 255,
+        visible,
+        mass = 0.0,
+        dynamicBody = false,
+        collisionEnabled = false
       });
     }
     final site = building.terrain;
@@ -221,48 +221,48 @@ class ArchitectureGeometry {
       if (soil == null || soil.faces.length > 0) {
         final item = terrainMesh(site, building.earthworks);
         meshes.set(item.key, item.mesh);
-        records.push({
-          id: "hxon:" + site.id,
-          label: building.earthworks?.label() ?? "Existing terrain",
-          type: "cad-preview",
-          meshSnapshot: item.key,
-          x: item.center[0] / 1000,
-          y: item.center[1] / 1000,
-          z: item.center[2] / 1000,
-          width: item.size[0],
-          height: item.size[1],
-          depth: item.size[2],
-          red: 0.51,
-          green: 0.64,
-          blue: 0.39,
-          visible: true,
-          mass: 0.0,
-          dynamicBody: false,
-          collisionEnabled: false
+        records.push(new SceneObjectData {
+          id = "hxon:" + site.id,
+          label = building.earthworks?.label() ?? "Existing terrain",
+          type = "cad-preview",
+          meshSnapshot = item.key,
+          x = item.center[0] / 1000,
+          y = item.center[1] / 1000,
+          z = item.center[2] / 1000,
+          width = item.size[0],
+          height = item.size[1],
+          depth = item.size[2],
+          red = 0.51,
+          green = 0.64,
+          blue = 0.39,
+          visible = true,
+          mass = 0.0,
+          dynamicBody = false,
+          collisionEnabled = false
         });
       }
       final formation = building.earthworks;
       if (formation != null && formation.wallFaces.length > 0) {
         final wall = terrainMesh(site, formation, true);
         meshes.set(wall.key, wall.mesh);
-        records.push({
-          id: "hxon:" + site.id + ":derived:retaining",
-          label: "Retaining walls",
-          type: "cad-preview",
-          meshSnapshot: wall.key,
-          x: wall.center[0] / 1000,
-          y: wall.center[1] / 1000,
-          z: wall.center[2] / 1000,
-          width: wall.size[0],
-          height: wall.size[1],
-          depth: wall.size[2],
-          red: 0.41,
-          green: 0.46,
-          blue: 0.53,
-          visible: true,
-          mass: 0.0,
-          dynamicBody: false,
-          collisionEnabled: false
+        records.push(new SceneObjectData {
+          id = "hxon:" + site.id + ":derived:retaining",
+          label = "Retaining walls",
+          type = "cad-preview",
+          meshSnapshot = wall.key,
+          x = wall.center[0] / 1000,
+          y = wall.center[1] / 1000,
+          z = wall.center[2] / 1000,
+          width = wall.size[0],
+          height = wall.size[1],
+          depth = wall.size[2],
+          red = 0.41,
+          green = 0.46,
+          blue = 0.53,
+          visible = true,
+          mass = 0.0,
+          dynamicBody = false,
+          collisionEnabled = false
         });
       }
     }
@@ -336,14 +336,14 @@ class ArchitectureGeometry {
             nextSections.set(key, mesh);
             meshes.set(key, mesh);
           }
-          records.push({
-            id: "hxon:" + r.spec.id + ":derived:" + prefix + id,
-            label: r.spec.label + " / Cassette " + unit.index + " / " + label,
-            type: "cad-preview", meshSnapshot: key,
-            x: center.x / 1000, y: center.y / 1000, z: center.z / 1000,
-            width: size.x / 1000, height: size.y / 1000, depth: size.z / 1000,
-            red: eps ? 0.90 : 0.53, green: eps ? 0.87 : 0.62, blue: eps ? 0.79 : 0.67,
-            visible: true, mass: 0, dynamicBody: false, collisionEnabled: false
+          records.push(new SceneObjectData {
+            id = "hxon:" + r.spec.id + ":derived:" + prefix + id,
+            label = r.spec.label + " / Cassette " + unit.index + " / " + label,
+            type = "cad-preview", meshSnapshot = key,
+            x = center.x / 1000, y = center.y / 1000, z = center.z / 1000,
+            width = size.x / 1000, height = size.y / 1000, depth = size.z / 1000,
+            red = eps ? 0.90 : 0.53, green = eps ? 0.87 : 0.62, blue = eps ? 0.79 : 0.67,
+            visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
           });
         }
         for (entry in unit.schedule) {
@@ -382,16 +382,16 @@ class ArchitectureGeometry {
       final mesh = sectionCache.get(key) ?? CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, center);
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
-      records.push({
-        id: roofSteelId(steel, p),
-        label: steel.roof.spec.label + " / " + p.label + " / " + p.section.profile,
-        type: "cad-preview", meshSnapshot: key,
-        x: center[0] / 1000, y: center[1] / 1000, z: center[2] / 1000,
-        width: (high.get_x() - low.get_x()) / 1000,
-        height: (high.get_y() - low.get_y()) / 1000,
-        depth: (high.get_z() - low.get_z()) / 1000,
-        red: 0.53, green: 0.62, blue: 0.67,
-        visible: true, mass: 0, dynamicBody: false, collisionEnabled: false
+      records.push(new SceneObjectData {
+        id = roofSteelId(steel, p),
+        label = steel.roof.spec.label + " / " + p.label + " / " + p.section.profile,
+        type = "cad-preview", meshSnapshot = key,
+        x = center[0] / 1000, y = center[1] / 1000, z = center[2] / 1000,
+        width = (high.get_x() - low.get_x()) / 1000,
+        height = (high.get_y() - low.get_y()) / 1000,
+        depth = (high.get_z() - low.get_z()) / 1000,
+        red = 0.53, green = 0.62, blue = 0.67,
+        visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
       });
     }
     for (pad in building.pads) add(pad.id, pad.column.label + " / pad footing", 0x969da4,
@@ -479,24 +479,24 @@ class ArchitectureGeometry {
           nextSections.set(key, mesh);
           meshes.set(key, mesh);
         }
-        records.push({
-          id: id,
-          label: label,
-          type: "cad-preview",
-          meshSnapshot: key,
-          x: x / 1000,
-          y: y / 1000,
-          z: z / 1000,
-          width: width / 1000,
-          height: depth / 1000,
-          depth: height / 1000,
-          red: 0.54,
-          green: 0.62,
-          blue: 0.67,
-          visible: true,
-          mass: 0,
-          dynamicBody: false,
-          collisionEnabled: false
+        records.push(new SceneObjectData {
+          id,
+          label,
+          type = "cad-preview",
+          meshSnapshot = key,
+          x = x / 1000,
+          y = y / 1000,
+          z = z / 1000,
+          width = width / 1000,
+          height = depth / 1000,
+          depth = height / 1000,
+          red = 0.54,
+          green = 0.62,
+          blue = 0.67,
+          visible = true,
+          mass = 0,
+          dynamicBody = false,
+          collisionEnabled = false
         });
       }
       if (connected != null) for (a in connected.anchors) if (a.run.storey.id == l.id) {
@@ -582,16 +582,16 @@ class ArchitectureGeometry {
         if (resolvedFloor != null) for (piece in resolvedFloor.finishes) {
           final c = piece.component;
           final wool = piece.face == "insulation";
-          records.push({
-            id: "hxon:" + panel.id + ":derived:" + c.id, label: panel.space.label + " / " + piece.material,
-            type: "rectangle",
-            x: (p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
-            y: (p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
-            z: (panel.base(l.elevation) + c.offset) / 1000,
-            width: (panel.turned ? c.height : c.width) / 1000, height: (panel.turned ? c.width : c.height) / 1000,
-            depth: c.depth / 1000,
-            red: wool ? 0.79 : 0.91, green: wool ? 0.69 : 0.88, blue: wool ? 0.43 : 0.82,
-            visible: true, mass: 0, dynamicBody: false, collisionEnabled: false
+          records.push(new SceneObjectData {
+            id = "hxon:" + panel.id + ":derived:" + c.id, label = panel.space.label + " / " + piece.material,
+            type = "rectangle",
+            x = (p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
+            y = (p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
+            z = (panel.base(l.elevation) + c.offset) / 1000,
+            width = (panel.turned ? c.height : c.width) / 1000, height = (panel.turned ? c.width : c.height) / 1000,
+            depth = c.depth / 1000,
+            red = wool ? 0.79 : 0.91, green = wool ? 0.69 : 0.88, blue = wool ? 0.43 : 0.82,
+            visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
           });
         }
         final floorSchedule = resolvedFloor == null ? framingkit.FloorFraming.machining(panel) : resolvedFloor.schedule;
@@ -606,20 +606,20 @@ class ArchitectureGeometry {
             nextSections.set(key, mesh);
             meshes.set(key, mesh);
           }
-          records.push({
-            id: "hxon:" + panel.id + ":derived:" + item.id,
-            label: panel.space.label + " / " + item.label,
-            type: "cad-preview", meshSnapshot: key,
-            x: (panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
+          records.push(new SceneObjectData {
+            id = "hxon:" + panel.id + ":derived:" + item.id,
+            label = panel.space.label + " / " + item.label,
+            type = "cad-preview", meshSnapshot = key,
+            x = (panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
               / 1000,
-            y: (panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
+            y = (panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
               / 1000,
-            z: (panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2)) / 1000,
-            width: (panel.turned ? item.height : member.extentX()) / 1000,
-            height: (panel.turned ? member.extentX() : lattice ? item.depth : item.height) / 1000,
-            depth: (lattice ? member.extentZ() : item.depth) / 1000,
-            red: 0.53, green: 0.62, blue: 0.67, visible: true,
-            mass: 0, dynamicBody: false, collisionEnabled: false
+            z = (panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2)) / 1000,
+            width = (panel.turned ? item.height : member.extentX()) / 1000,
+            height = (panel.turned ? member.extentX() : lattice ? item.depth : item.height) / 1000,
+            depth = (lattice ? member.extentZ() : item.depth) / 1000,
+            red = 0.53, green = 0.62, blue = 0.67, visible = true,
+            mass = 0, dynamicBody = false, collisionEnabled = false
           });
         }
       }
@@ -711,24 +711,24 @@ class ArchitectureGeometry {
           }
           final along = item.along + item.width / 2;
           final color = skinColors.get(item.id);
-          records.push({
-            id: "hxon:" + w.id + ":derived:" + item.id,
-            label: w.label + " / " + item.label,
-            type: meshKey == null ? "rectangle" : "cad-preview",
-            meshSnapshot: meshKey,
-            x: (w.vertical ? w.x - item.offset : w.left() + along) / 1000,
-            y: (w.vertical ? w.bottom() + along : w.y + item.offset) / 1000,
-            z: (l.elevation + item.base + item.height / 2) / 1000,
-            width: (w.vertical ? item.depth : item.width) / 1000,
-            height: (w.vertical ? item.width : item.depth) / 1000,
-            depth: item.height / 1000,
-            red: color != null ? (color >> 16 & 255) / 255 : section == null ? 0.78 : 0.53,
-            green: color != null ? (color >> 8 & 255) / 255 : section == null ? 0.66 : 0.62,
-            blue: color != null ? (color & 255) / 255 : section == null ? 0.50 : 0.67,
-            visible: true,
-            mass: 0,
-            dynamicBody: false,
-            collisionEnabled: false
+          records.push(new SceneObjectData {
+            id = "hxon:" + w.id + ":derived:" + item.id,
+            label = w.label + " / " + item.label,
+            type = meshKey == null ? "rectangle" : "cad-preview",
+            meshSnapshot = meshKey,
+            x = (w.vertical ? w.x - item.offset : w.left() + along) / 1000,
+            y = (w.vertical ? w.bottom() + along : w.y + item.offset) / 1000,
+            z = (l.elevation + item.base + item.height / 2) / 1000,
+            width = (w.vertical ? item.depth : item.width) / 1000,
+            height = (w.vertical ? item.width : item.depth) / 1000,
+            depth = item.height / 1000,
+            red = color != null ? (color >> 16 & 255) / 255 : section == null ? 0.78 : 0.53,
+            green = color != null ? (color >> 8 & 255) / 255 : section == null ? 0.66 : 0.62,
+            blue = color != null ? (color & 255) / 255 : section == null ? 0.50 : 0.67,
+            visible = true,
+            mass = 0,
+            dynamicBody = false,
+            collisionEnabled = false
           });
         }
         addOpenings(w.openings, w.assembly.thickness);

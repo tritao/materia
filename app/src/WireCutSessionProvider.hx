@@ -10,10 +10,15 @@ import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
 
-private typedef PendingWire = {
-  var robotId:String;
-  var job:WireCutJob;
-  var robot:Null<AssemblyRobot>;
+private class PendingWire {
+  public final robotId:String;
+  public final job:WireCutJob;
+  public var robot:Null<AssemblyRobot> = null;
+
+  public function new(robotId:String, job:WireCutJob) {
+    this.robotId = robotId;
+    this.job = job;
+  }
 }
 
 /** Runs the project's hot-wire cutting job on the controller that owns it, once its stock bodies exist. */
@@ -43,7 +48,7 @@ class WireCutSessionProvider implements SessionProvider {
     if (job == null || !controller.owns(job.specification.program.controllerId)) return;
     build.claim(controller.robotId, SessionClaimKind.WireCutting);
     build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
-    build.put(PENDING, {robotId: controller.robotId, job: job, robot: null});
+    build.put(PENDING, new PendingWire(controller.robotId, job));
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {

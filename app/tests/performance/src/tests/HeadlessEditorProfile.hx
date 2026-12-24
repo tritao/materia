@@ -1100,23 +1100,23 @@ private typedef InputProbe = {
     var records:Array<SceneObjectData> = [];
     for (index in 0...10000) {
       var moving = index < 500;
-      records.push({
-        id: "stress-" + index,
-        label: "Stress object " + index,
-        type: "rectangle",
-        x: (index % 100) * 0.15,
-        y: (index / 100).toInt() * 0.15,
-        z: 0.0,
-        width: 0.1,
-        height: 0.1,
-        depth: 0.1,
-        collisionEnabled: true,
-        dynamicBody: moving,
-        mass: 1.0,
-        red: 0.3,
-        green: 0.5,
-        blue: 0.7,
-        visible: true
+      records.push(new SceneObjectData {
+        id = "stress-" + index,
+        label = "Stress object " + index,
+        type = "rectangle",
+        x = (index % 100) * 0.15,
+        y = (index / 100).toInt() * 0.15,
+        z = 0.0,
+        width = 0.1,
+        height = 0.1,
+        depth = 0.1,
+        collisionEnabled = true,
+        dynamicBody = moving,
+        mass = 1.0,
+        red = 0.3,
+        green = 0.5,
+        blue = 0.7,
+        visible = true
       });
     }
     started = std.time.Clock.unixTime();

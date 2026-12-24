@@ -232,7 +232,26 @@ class SheetCuttingTests {
     var requirement = inventory.requirement("req-a");
     var partRevision = requirement.partRevision, revision = requirement.revision;
     inventory.editRequirement("req-a", item -> {
-      item.blankWidth += 0.1;
+      id: item.id,
+      revision: item.revision,
+      partId: item.partId,
+      partRevision: item.partRevision,
+      quantity: item.quantity,
+      materialId: item.materialId,
+      lengthUnit: item.lengthUnit,
+      thickness: item.thickness,
+      thicknessToleranceMinus: item.thicknessToleranceMinus,
+      thicknessTolerancePlus: item.thicknessTolerancePlus,
+      blankWidth: item.blankWidth + 0.1,
+      blankHeight: item.blankHeight,
+      widthToleranceMinus: item.widthToleranceMinus,
+      widthTolerancePlus: item.widthTolerancePlus,
+      heightToleranceMinus: item.heightToleranceMinus,
+      heightTolerancePlus: item.heightTolerancePlus,
+      allowedRotations: item.allowedRotations,
+      directionConstraint: item.directionConstraint,
+      shape: item.shape,
+      allowedAngles: item.allowedAngles
     });
     var edited = inventory.requirement("req-a");
     check(edited.revision == revision + 1, "editing a blank requirement advances the requirement revision");
@@ -323,14 +342,35 @@ class SheetCuttingTests {
     function saved():SheetInventory return SheetInventory.open(path);
     try {
       check(inventory.undoLabel() == null && inventory.redoLabel() == null, "a new inventory has nothing to undo");
-      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.01, "slider:kerf");
-      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.02, "slider:kerf");
+      function withKerf(plan:SheetCutPlan, value:Float):SheetCutPlan return {
+        schemaVersion: plan.schemaVersion,
+        id: plan.id,
+        revision: plan.revision,
+        stockSpecId: plan.stockSpecId,
+        stockSpecRevision: plan.stockSpecRevision,
+        stockSpecFingerprint: plan.stockSpecFingerprint,
+        lengthUnit: plan.lengthUnit,
+        kerf: value,
+        edgeMargin: plan.edgeMargin,
+        requirements: plan.requirements,
+        placements: plan.placements,
+        cuts: plan.cuts,
+        retainedRegionIds: plan.retainedRegionIds,
+        layout: plan.layout,
+        batchId: plan.batchId,
+        sheetIndex: plan.sheetIndex,
+        nestGap: plan.nestGap,
+        freePlacements: plan.freePlacements,
+        remnants: plan.remnants
+      };
+      inventory.editPlan("plan-one", plan -> withKerf(plan, kerf + 0.01), "slider:kerf");
+      inventory.editPlan("plan-one", plan -> withKerf(plan, kerf + 0.02), "slider:kerf");
       inventory.undo();
       near(saved().plan("plan-one").kerf, kerf, "one undo takes back a whole drag and saves it");
       check(inventory.undoLabel() == null, "a drag is one undo step");
       inventory.redo();
       near(saved().plan("plan-one").kerf, kerf + 0.02, "redo restores and saves the last value of the drag");
-      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.03, "slider:kerf");
+      inventory.editPlan("plan-one", plan -> withKerf(plan, kerf + 0.03), "slider:kerf");
       inventory.undo();
       near(inventory.plan("plan-one").kerf, kerf + 0.02, "a drag after redo is a step of its own");
       inventory.undo();

@@ -14,9 +14,14 @@ typedef ScriptMaterialization = {
   var backend:Int;
   var timestep:Float;
 }
-private typedef ScriptSettings = {
-  var backend:Int;
-  var timestep:Float;
+private class ScriptSettings {
+  public var backend:Int;
+  public var timestep:Float;
+
+  public function new(backend:Int, timestep:Float) {
+    this.backend = backend;
+    this.timestep = timestep;
+  }
 }
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
@@ -100,7 +105,7 @@ class ScriptOwnership implements std.Disposable {
     var sensors = new SensorConfiguration(source.records(), document);
     try {
       var objects = cloneObjects();
-      var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
+      var settings = new ScriptSettings(baseline.backend, baseline.timestep);
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
       if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
@@ -287,7 +292,7 @@ class ScriptOwnership implements std.Disposable {
       if (source == null) throw "Script baseline sensors are unavailable";
       sensors = new SensorConfiguration(source.records());
       var objects = cloneObjects();
-      var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
+      var settings = new ScriptSettings(baseline.backend, baseline.timestep);
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
     } catch (error:Exception) {
@@ -301,7 +306,7 @@ class ScriptOwnership implements std.Disposable {
     var sensors = new SensorConfiguration(source.records());
     defer sensors.dispose();
     var objects = cloneObjects();
-    var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
+    var settings = new ScriptSettings(baseline.backend, baseline.timestep);
     applyOverrides(sensors, objects, settings);
     validateSensors(sensors);
     if (staleOverrides.indexOf(changedKey) >= 0) throw "Unknown override target or property: " + changedKey;

@@ -89,9 +89,9 @@ jobs:
           git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
               'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only throw-non-exception,unbound-local --no-server --workspace materia.workspace.toml
-      # Guards against a field written in place on an anonymous typedef, which is a lookup by name, in the kits' sources: make the
-      # type a class, or build a new value. The app and the machines still write such fields.
+      # Guards against a field written in place on an anonymous typedef, which is a lookup by name, in the kits', machines', tools'
+      # and app's sources: make the type a class, or build a new value.
       - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
-              ':!*/tests/*' ':!*/examples/*' \
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only no-typedef-mutation --no-server --workspace materia.workspace.toml

@@ -45,23 +45,23 @@ class ViewportAnnotationsTests {
 
   static function run(events:EventPump):Int {
     var scene = new EditorScene([
-      {
-        id: "occluder",
-        label: "Enclosure",
-        type: "rectangle",
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-        width: 1.0,
-        height: 1.0,
-        depth: 1.0,
-        collisionEnabled: false,
-        dynamicBody: false,
-        mass: 1.0,
-        red: 0.5,
-        green: 0.5,
-        blue: 0.5,
-        visible: true
+      new app.SceneObjectData {
+        id = "occluder",
+        label = "Enclosure",
+        type = "rectangle",
+        x = 0.0,
+        y = 0.0,
+        z = 0.0,
+        width = 1.0,
+        height = 1.0,
+        depth = 1.0,
+        collisionEnabled = false,
+        dynamicBody = false,
+        mass = 1.0,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true
       }
     ]);
     var fonts = FontCollection.create();

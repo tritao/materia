@@ -112,12 +112,11 @@ class SheetInventory implements Observable {
   }
 
   /** Persist a manual layout edit and advance its plan revision. Edits in a row with one `coalesceKey` undo together. */
-  public function editPlan(planId:String, edit:SheetCutPlan->Void, ?coalesceKey:String):Void {
+  public function editPlan(planId:String, edit:SheetCutPlan->SheetCutPlan, ?coalesceKey:String):Void {
     var next = cloneRecord(record), index = -1;
     for (i in 0...next.plans.length) if (next.plans[i].id == planId) index = i;
     if (index < 0) throw 'Unknown sheet cut plan "$planId"';
-    var selected:SheetCutPlan = next.plans[index];
-    edit(selected);
+    var selected:SheetCutPlan = edit(next.plans[index]);
     next.plans[index] = withPlan(selected,
       selected.revision + 1,
       selected.stockSpecRevision,
@@ -127,12 +126,12 @@ class SheetInventory implements Observable {
   }
 
   /** Persist changed part requirements. Existing plan fingerprints then report as stale. */
-  public function editRequirement(requirementId:String, edit:SheetPartRequirement->Void, ?coalesceKey:String):Void {
+  public function editRequirement(requirementId:String, edit:SheetPartRequirement->SheetPartRequirement,
+      ?coalesceKey:String):Void {
     var next = cloneRecord(record), index = -1;
     for (i in 0...next.requirements.length) if (next.requirements[i].id == requirementId) index = i;
     if (index < 0) throw 'Unknown sheet part requirement "$requirementId"';
-    var selected:SheetPartRequirement = next.requirements[index];
-    edit(selected);
+    var selected:SheetPartRequirement = edit(next.requirements[index]);
     next.requirements[index] = withRequirementRevision(selected, selected.revision + 1);
     commit(next, 'Edit $requirementId', coalesceKey);
   }

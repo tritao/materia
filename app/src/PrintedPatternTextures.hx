@@ -10,19 +10,23 @@ import visionkit.MarkerDetector;
 typedef PatternTexture = {width:Int, height:Int, pixels:Bytes};
 
 /** One printed face being laid out: its mesh vertices, their face coordinates (mm) and its texture region. */
-private typedef PrintedFace = {
-  pattern:SceneArtifactPrintedPattern,
-  vertices:Array<Int>,
-  u:Array<Float>,
-  v:Array<Float>,
-  u0:Float,
-  v0:Float,
-  u1:Float,
-  v1:Float,
-  x:Int,
-  width:Int,
-  height:Int
-};
+private class PrintedFace {
+  public final pattern:SceneArtifactPrintedPattern;
+  public final vertices:Array<Int> = [];
+  public final u:Array<Float> = [];
+  public final v:Array<Float> = [];
+  public var u0:Float = Math.POSITIVE_INFINITY;
+  public var v0:Float = Math.POSITIVE_INFINITY;
+  public var u1:Float = Math.NEGATIVE_INFINITY;
+  public var v1:Float = Math.NEGATIVE_INFINITY;
+  public var x:Int = 0;
+  public var width:Int = 0;
+  public var height:Int = 0;
+
+  public function new(pattern:SceneArtifactPrintedPattern) {
+    this.pattern = pattern;
+  }
+}
 
 /** A part's printed faces as texture coordinates for its mesh, one per vertex (float32 u, v), and their texture. */
 typedef PrintedSurface = {texcoords:Bytes, texture:PatternTexture};
@@ -51,19 +55,7 @@ class PrintedPatternTextures {
       var ax = [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy + qz * qw), 2 * (qx * qz - qy * qw)];
       var ay = [2 * (qx * qy - qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz + qx * qw)];
       var az = [2 * (qx * qz + qy * qw), 2 * (qy * qz - qx * qw), 1 - 2 * (qx * qx + qy * qy)];
-      var face:PrintedFace = {
-        pattern: pattern,
-        vertices: [],
-        u: [],
-        v: [],
-        u0: Math.POSITIVE_INFINITY,
-        v0: Math.POSITIVE_INFINITY,
-        u1: Math.NEGATIVE_INFINITY,
-        v1: Math.NEGATIVE_INFINITY,
-        x: 0,
-        width: 0,
-        height: 0
-      };
+      var face = new PrintedFace(pattern);
       for (index in 0...count) {
         var dx = part.vertices.getDouble(index * 24) - t[0],
           dy = part.vertices.getDouble(index * 24 + 8) - t[1],

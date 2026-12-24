@@ -19,8 +19,22 @@ private typedef StudGrip = {
   camera:PerspectiveCamera, width:Float, height:Float
 }
 
-private typedef StudDrag = {
-  grip:StudGrip, base:Plan, preview:Plan, value:Int, valid:Bool, revision:Int
+private class StudDrag {
+  public final grip:StudGrip;
+  public final base:Plan;
+  public var preview:Plan;
+  public var value:Int;
+  public var valid:Bool;
+  public final revision:Int;
+
+  public function new(grip:StudGrip, base:Plan, revision:Int) {
+    this.grip = grip;
+    this.base = base;
+    this.preview = base;
+    this.value = grip.initial;
+    this.valid = true;
+    this.revision = revision;
+  }
 }
 
 /** Project the pointer onto the baseline through the stud centre. All positions
@@ -95,7 +109,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     final g = selected(camera, width, height);
     if (g == null || Math.abs(x - g.px) > 47 || Math.abs(y - g.py) > 14) return false;
-    drag = {grip: g, base: state.plan, preview: state.plan, value: g.initial, valid: true, revision: camera.revision};
+    drag = new StudDrag(g, state.plan, camera.revision);
     return true;
   }
 

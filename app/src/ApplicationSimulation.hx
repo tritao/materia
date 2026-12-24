@@ -1423,14 +1423,23 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (physics != null) for (pose in physics.poses) switch pose.kind {
       case SimulationPresentationSnapshot.ROBOT_BASE:
         if (pose.robotIndex < robots.length) {
-          robots[pose.robotIndex].position = pose.position;
-          robots[pose.robotIndex].rotation = pose.rotation;
+          var current = robots[pose.robotIndex];
+          robots[pose.robotIndex] = {
+            id: current.id,
+            position: pose.position,
+            rotation: pose.rotation,
+            sensors: current.sensors,
+            links: current.links
+          };
         }
       case SimulationPresentationSnapshot.ROBOT_LINK:
         if (pose.robotIndex < robots.length && pose.linkIndex < robots[pose.robotIndex].links.length) {
           var link = robots[pose.robotIndex].links[pose.linkIndex];
-          link.position = pose.position;
-          link.rotation = pose.rotation;
+          robots[pose.robotIndex].links[pose.linkIndex] = {
+            id: link.id,
+            position: pose.position,
+            rotation: pose.rotation
+          };
         }
       default:
     }

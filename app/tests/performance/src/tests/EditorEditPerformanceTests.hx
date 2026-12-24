@@ -13,23 +13,23 @@ import nativekit.scene.SceneView;
 
   public static function main():Int {
     var records:Array<SceneObjectData> = [];
-    for (index in 0...1000) records.push({
-      id: "object-" + index,
-      label: "Object " + index,
-      type: "rectangle",
-      x: index * 2.0,
-      y: 0.0,
-      z: 0.0,
-      width: 1.0,
-      height: 1.0,
-      depth: 1.0,
-      collisionEnabled: true,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.2,
-      green: 0.4,
-      blue: 0.6,
-      visible: true
+    for (index in 0...1000) records.push(new SceneObjectData {
+      id = "object-" + index,
+      label = "Object " + index,
+      type = "rectangle",
+      x = index * 2.0,
+      y = 0.0,
+      z = 0.0,
+      width = 1.0,
+      height = 1.0,
+      depth = 1.0,
+      collisionEnabled = true,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.2,
+      green = 0.4,
+      blue = 0.6,
+      visible = true
     });
     var scene = new EditorScene(records);
     var renderer = SceneRenderer.createHeadless();

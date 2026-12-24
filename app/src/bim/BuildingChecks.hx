@@ -72,7 +72,7 @@ class BuildingChecks {
       final key = host(issue) + "/" + issue.code;
       final group = groups.get(key);
       if (group == null) groups.set(key, {first: i, count: 1});
-      else group.count++;
+      else groups.set(key, {first: group.first, count: group.count + 1});
     }
     return [for (key => group in groups) {
       final issue = issues[group.first];

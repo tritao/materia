@@ -59,7 +59,8 @@ class PartHistories {
     var document = entry.open().document;
     var rows = new Map<Int, cadkit.parametric.TimelineModel.TimelineRow>();
     for (row in TimelineModel.of(document)) rows.set(row.id, row);
-    for (feature in map.features) {
+    for (i in 0...map.features.length) {
+      var feature = map.features[i];
       if (feature.occurrence != occurrence) continue;
       var original = entry.original.get(feature.id);
       if (original == null) {
@@ -72,16 +73,25 @@ class PartHistories {
         case Err(_): null;
       });
       var row = id == null ? null : rows.get(id);
+      var nextLabel:String;
+      var nextFaces:Array<Int>;
       if (document.rollbackIndex < 0) {
-        feature.label = original.label;
-        feature.faces = original.faces;
+        nextLabel = original.label;
+        nextFaces = original.faces;
       } else if (row != null && !row.rolledBack) {
-        feature.label = original.label;
-        feature.faces = row.faces;
+        nextLabel = original.label;
+        nextFaces = row.faces;
       } else {
-        feature.label = "Rolled back · " + original.label;
-        feature.faces = [];
+        nextLabel = "Rolled back · " + original.label;
+        nextFaces = [];
       }
+      map.features[i] = {
+        id: feature.id,
+        label: nextLabel,
+        occurrence: feature.occurrence,
+        faces: nextFaces,
+        whole: feature.whole
+      };
     }
   }
 }

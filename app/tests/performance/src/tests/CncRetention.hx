@@ -35,10 +35,10 @@ import tests.HeadlessEditorProfile.Target;
         acceleration: 1,
         jerk: {maximum: 100, source: "retention fixture assumption"}
       });
-    var data:Array<app.SceneObjectData> = [for (id in ids) {
-      id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0,
-      width: 0.01, height: 0.01, depth: 0.01, collisionEnabled: false, dynamicBody: false,
-      mass: 0.001, red: 0.5, green: 0.5, blue: 0.5, visible: true
+    var data:Array<app.SceneObjectData> = [for (id in ids) new app.SceneObjectData {
+      id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
+      width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
+      mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true
     }];
     var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 1,

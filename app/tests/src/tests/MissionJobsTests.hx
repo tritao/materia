@@ -81,17 +81,17 @@ import materia.project.CanonicalJson;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
-    var generated:GeneratedAssemblyScene = {
-      objects: editor.scene.records(),
-      geometryBySnapshot: new Map(),
-      assemblyDefinition: null,
-      assemblyState: null,
-      localCentersByDefinition: new Map(),
-      metresPerUnit: 1.0,
-      physical: {metresPerUnit: 1.0, parts: []},
-      recipeDocument: null,
-      projectVariant: "single-seam",
-      missions: null
+    var generated = new GeneratedAssemblyScene {
+      objects = editor.scene.records(),
+      geometryBySnapshot = new Map(),
+      assemblyDefinition = null,
+      assemblyState = null,
+      localCentersByDefinition = new Map(),
+      metresPerUnit = 1.0,
+      physical = {metresPerUnit: 1.0, parts: []},
+      recipeDocument = null,
+      projectVariant = "single-seam",
+      missions = null
     };
     editor.session.openGeneratedProject(generated, source);
     editor.documentChanged();

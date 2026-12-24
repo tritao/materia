@@ -449,15 +449,16 @@ class AssemblyRobotBuilder {
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
     var virtualBinding:Null<robotkit.device.DeviceBinding> = null;
     var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
-    if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(converted.model);
+    var robotModel = converted.model;
+    if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(robotModel);
     else if (printJob != null) {
       // The printer's heaters run on the device. Its board has no switch inputs for a CoreXY (a switch joint driven by
       // two motors), so the machine is referenced where its initial pose has it, and its home switches are not wired.
-      converted.model.switches.truncate(0);
-      var binding = robotkit.device.DeviceBinding.bind(converted.model,
-        robotkit.device.DeviceLayout.forActuators(converted.model),
+      robotModel.switches.truncate(0);
+      var binding = robotkit.device.DeviceBinding.bind(robotModel,
+        robotkit.device.DeviceLayout.forActuators(robotModel),
         printJob.controller.stepTickHz);
-      converted.model = binding.model;
+      robotModel = binding.model;
       virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
@@ -466,10 +467,10 @@ class AssemblyRobotBuilder {
     } else if (wireJob != null) {
       var controllerSpec = wireJob.program.controller;
       if (controllerSpec == null) throw "Wire job needs its controller step rate";
-      var binding = robotkit.device.DeviceBinding.bind(converted.model,
-        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+      var binding = robotkit.device.DeviceBinding.bind(robotModel,
+        robotkit.device.DeviceLayout.withSwitchInputs(robotModel),
         controllerSpec.stepTickHz);
-      converted.model = binding.model;
+      robotModel = binding.model;
       virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
@@ -477,10 +478,10 @@ class AssemblyRobotBuilder {
       device.baud = PROGRAM_LINK_BAUD;
     } else if (machine != null && machine.virtualDevice == true) {
       // Each home or limit switch is read by the board beside its motor, as on the machine.
-      var binding = robotkit.device.DeviceBinding.bind(converted.model,
-        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+      var binding = robotkit.device.DeviceBinding.bind(robotModel,
+        robotkit.device.DeviceLayout.withSwitchInputs(robotModel),
         40000);
-      converted.model = binding.model;
+      robotModel = binding.model;
       virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
@@ -488,17 +489,17 @@ class AssemblyRobotBuilder {
       device.baud = PROGRAM_LINK_BAUD;
     }
     if (wireJob != null || (machine != null
-      && (machine.program != null || machine.pressBrake != null))) converted.model.materializeLimits(true);
+      && (machine.program != null || machine.pressBrake != null))) robotModel.materializeLimits(true);
     if (virtualWelder || virtualNutrunner) {
       // The device's braking bound is the same arm-program policy, rather than an invented motor acceleration.
-      for (joint in converted.model.joints) {
+      for (joint in robotModel.joints) {
         var acceleration = joint.limits.maxAcceleration;
         joint.limits.maxAcceleration = acceleration == null ? MissionPlayer.ARM_ACCELERATION : Math.min(acceleration,
           MissionPlayer.ARM_ACCELERATION);
       }
     }
     var hobbing = machine == null ? null : machine.hobbing;
-    if (hobbing != null) for (actuator in converted.model.actuators) switch actuator.transmission {
+    if (hobbing != null) for (actuator in robotModel.actuators) switch actuator.transmission {
       case SimpleTransmission(id, _, _) if (id == hobbing.axes[5]):
         var drive = actuator.drive == null ? null : actuator.drive.servo();
         if (drive == null) throw "Hobbing table needs a servo drive";
@@ -513,7 +514,7 @@ class AssemblyRobotBuilder {
         });
       case _:
     }
-    var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, revision);
+    var blueprint = RobotRuntimeCompiler.compile(robotModel, converted.profile, revision);
     // Published CNC clocks use the 1 ms owner cadence. The ordinary TOPP-RA
     // printer uses the simulation owner cadence (10 ms), including serial prefill.
     // Hobbing retains its explicitly configured table controller cadence below.
@@ -526,14 +527,14 @@ class AssemblyRobotBuilder {
     if (channels != null) for (channel in channels) blueprint.addChannel(channel);
     if (hobbing != null) {
       if (control != null) throw "Hobbing currently needs a single assembly controller";
-      var index = [for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id == hobbing.axes[5]) i];
+      var index = [for (i in 0...robotModel.joints.length) if (robotModel.joints[i].id == hobbing.axes[5]) i];
       if (index.length != 1) throw "Hobbing table joint is missing";
       blueprint.addChannel(robotkit.execution.GearEvents.declaration(index[0]));
       blueprint.ownerPeriodNs = std.Int64.ofInt(Math.round(1e9 / hobbing.controllerHz));
     }
     var guardPolicy = machine == null ? null : machine.enclosureGuard;
     if (guardPolicy != null) {
-      var door = [for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id
+      var door = [for (i in 0...robotModel.joints.length) if (robotModel.joints[i].id
         == guardPolicy.doorJoint) i];
       if (door.length != 1) throw "Enclosure door actuator joint is missing";
       blueprint.processModelJoints.push(door[0]);
@@ -547,7 +548,7 @@ class AssemblyRobotBuilder {
       if (driver != null) {
         for (name in [driver.feedJoint, driver.spindleJoint]) {
           var index = -1;
-          for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id == name) index = i;
+          for (i in 0...robotModel.joints.length) if (robotModel.joints[i].id == name) index = i;
           if (index < 0) throw 'Screwdriver process joint "$name" is absent';
           blueprint.processModelJoints.push(index);
         }
@@ -665,7 +666,7 @@ class AssemblyRobotBuilder {
       null,
       null,
       true,
-      simulationExcludes(converted.model, simulationShapes),
+      simulationExcludes(robotModel, simulationShapes),
       restContactGroup);
     if (virtualBinding != null && virtualBinding.inputs.length > 0) {
       var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
@@ -679,7 +680,7 @@ class AssemblyRobotBuilder {
     var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = offsetJob
       != null ? offsetJob.powerUpSideOffsets : ownerProgram == null ? null : ownerProgram.powerUpSideOffsets;
     if (ownerProgram != null && ownerProgram.toolChanger != null) {
-      var joints = [for (joint in converted.model.joints) joint.id];
+      var joints = [for (joint in robotModel.joints) joint.id];
       if (authored != null) authored = [for (entry in authored) if (joints.indexOf(entry.joint) >= 0) entry];
       if (sideOffsets != null) sideOffsets = [
         for (entry in sideOffsets) if ([for (contact in blueprint.switches) if (contact.id == entry.homeSwitch)
@@ -706,9 +707,9 @@ class AssemblyRobotBuilder {
     var robot = new SimulatedRobot(AssemblyRobot.idFor(assembly,
       control == null || session.controllers.length == 1 ? null : control.id),
       runtime,
-      converted.model.name,
-      [for (link in converted.model.links) link.id],
-      [for (joint in converted.model.joints) joint.id]);
+      robotModel.name,
+      [for (link in robotModel.links) link.id],
+      [for (joint in robotModel.joints) joint.id]);
     // A wheeled assembly's chassis rolls by the wheel rates the robot applies each tick, whoever commands them.
     var mobile:Null<MobileBase> = null;
     if (converted.profile.mobileBase != null) {
@@ -731,7 +732,7 @@ class AssemblyRobotBuilder {
       if (center == null) throw 'Assembly part "${occurrence.definition}" has no preview center';
       if (placed == null) throw 'Assembly occurrence "${occurrence.id}" has no simulated link '
         + '(controller=${control == null ? "all" : control.id}, controllers=${session.controllers.length}, '
-        + 'robot=${converted.model.name}, owned joints=${ownedJoints == null ? "all" : ownedJoints.join(",")})';
+        + 'robot=${robotModel.name}, owned joints=${ownedJoints == null ? "all" : ownedJoints.join(",")})';
       parts.push({
         id: ProjectSceneId.of(occurrence.id),
         robotIndex: robotIndex,
@@ -746,10 +747,10 @@ class AssemblyRobotBuilder {
       heaterSetups);
     return new AssemblyRobot(robot,
       runtime,
-      converted.model,
+      robotModel,
       blueprint,
       parts,
-      cadbridge.AssemblySimulationBridge.shapes(converted.model),
+      cadbridge.AssemblySimulationBridge.shapes(robotModel),
       warnings,
       mobile,
       toolFrames,

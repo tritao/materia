@@ -1178,7 +1178,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     _ = requireMateDefinition();
     var state = assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
-    var mate:AssemblyMate = {
+    var mate:AssemblyMate = value == null ? {
       id: overlay.freshId(kind + "-"),
       kind: kind,
       first: first,
@@ -1186,8 +1186,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       second: second,
       secondConnector: secondConnector,
       axis: new AssemblyVector(0, 0, 1)
+    } : {
+      id: overlay.freshId(kind + "-"),
+      kind: kind,
+      first: first,
+      firstConnector: firstConnector,
+      second: second,
+      secondConnector: secondConnector,
+      axis: new AssemblyVector(0, 0, 1),
+      value: value
     };
-    if (value != null) mate.value = value;
     var after = overlay.withMate(mate), generated = generatedAssemblyDefinition;
     if (generated == null) throw "This project has no assembly to mate";
     var solved = after.solve(generated, state.record());
@@ -1428,9 +1436,15 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.Procedure =
-      PresentationCopies.procedure(procedure);
-    copy.source = Authored;
+    var copied = PresentationCopies.procedure(procedure);
+    var copy:materia.presentation.AssemblyPresentation.Procedure = {
+      id: copied.id,
+      label: copied.label,
+      kind: copied.kind,
+      start: copied.start,
+      steps: copied.steps,
+      source: Authored
+    };
     var found = false;
     for (index in 0...next.procedures.length) if (next.procedures[index].id == copy.id) {
       next.procedures[index] = copy;
@@ -1454,12 +1468,24 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var prior = authoredPresentation;
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset =
-      PresentationCopies.explodeOffset(offset);
-    copy.source = Authored;
-    next.explode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
+    var copied = PresentationCopies.explodeOffset(offset);
+    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset = {
+      select: copied.select,
+      direction: copied.direction,
+      distance: copied.distance,
+      stage: copied.stage,
+      source: Authored
+    };
+    var nextExplode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
-    next.explode.push(copy);
+    nextExplode.push(copy);
+    next = {
+      schemaVersion: next.schemaVersion,
+      definition: next.definition,
+      views: next.views,
+      explode: nextExplode,
+      procedures: next.procedures
+    };
     var merged = PresentationEdits.merge(definition, generatedPresentation, next), previous = presentation;
     document.apply(new EditOperation("Edit explode offset " + copy.select.occurrence, () -> {
       authoredPresentation = next;
@@ -2023,15 +2049,15 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var record:ProjectSceneRecord = {
       version: 2,
       reference: relativeReference(destination, reference),
+      variantId: projectVariant,
       overrides: overrides,
       removed: removed,
       instances: instances,
       assemblyState: savedAssemblyState,
-      assemblyDependentJoints: savedDependentJoints()
+      presentation: authoredPresentation == null ? null : PresentationEdits.encode(authoredPresentation),
+      assemblyDependentJoints: savedDependentJoints(),
+      assemblyMates: assemblyMates.isEmpty() ? null : assemblyMates.encode()
     };
-    if (projectVariant != null) record.variantId = projectVariant;
-    if (!assemblyMates.isEmpty()) record.assemblyMates = assemblyMates.encode();
-    if (authoredPresentation != null) record.presentation = PresentationEdits.encode(authoredPresentation);
     return {record: record, authored: authored};
   }
 
@@ -2259,11 +2285,23 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         candidate.green = expectFloat(color[1]);
         candidate.blue = expectFloat(color[2]);
       case "visual.finish":
-        appearance.finish = expectString(raw);
+        candidate.appearance = {
+          finish: expectString(raw),
+          metallic: appearance.metallic,
+          roughness: appearance.roughness
+        };
       case "visual.metallic":
-        appearance.metallic = expectFloat(raw);
+        candidate.appearance = {
+          finish: appearance.finish,
+          metallic: expectFloat(raw),
+          roughness: appearance.roughness
+        };
       case "visual.roughness":
-        appearance.roughness = expectFloat(raw);
+        candidate.appearance = {
+          finish: appearance.finish,
+          metallic: appearance.metallic,
+          roughness: expectFloat(raw)
+        };
       case "label":
         candidate.label = expectString(raw);
       case "x":
@@ -2340,34 +2378,34 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return result;
   }
 
-  static function withoutMesh(item:SceneObjectData):SceneObjectData return {
-    id: item.id,
-    type: item.type,
-    label: item.label,
-    x: item.x,
-    y: item.y,
-    z: item.z,
-    width: item.width,
-    height: item.height,
-    depth: item.depth,
-    collisionEnabled: item.collisionEnabled,
-    dynamicBody: item.dynamicBody,
-    mass: item.mass,
-    red: item.red,
-    green: item.green,
-    blue: item.blue,
-    appearance: item.appearance == null ? Appearances.neutral() : {
+  static function withoutMesh(item:SceneObjectData):SceneObjectData return new SceneObjectData {
+    id = item.id,
+    type = item.type,
+    label = item.label,
+    x = item.x,
+    y = item.y,
+    z = item.z,
+    width = item.width,
+    height = item.height,
+    depth = item.depth,
+    collisionEnabled = item.collisionEnabled,
+    dynamicBody = item.dynamicBody,
+    mass = item.mass,
+    red = item.red,
+    green = item.green,
+    blue = item.blue,
+    appearance = item.appearance == null ? Appearances.neutral() : {
       finish: item.appearance.finish,
       metallic: item.appearance.metallic,
       roughness: item.appearance.roughness
     },
-    materialId: item.materialId,
-    visible: item.visible,
-    hiddenBy: app.editor.SceneVisibility.masks(item.hiddenBy),
-    rotation: item.rotation == null ? null : item.rotation.copy(),
-    cadGraph: null,
-    meshSnapshot: null,
-    sketchDraft: null
+    materialId = item.materialId,
+    visible = item.visible,
+    hiddenBy = app.editor.SceneVisibility.masks(item.hiddenBy),
+    rotation = item.rotation == null ? null : item.rotation.copy(),
+    cadGraph = null,
+    meshSnapshot = null,
+    sketchDraft = null
   };
 
   static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {

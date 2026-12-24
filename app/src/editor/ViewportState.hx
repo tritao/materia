@@ -81,38 +81,56 @@ class ViewportStates {
     if (data == null || data.string("format") != FORMAT) throw 'Viewport state format must be $FORMAT';
     var target = data.array("target");
     if (target == null || target.length != 3) throw "Viewport state target needs three coordinates";
-    var state:ViewportState = {
-      format: FORMAT,
-      target: [for (value in target) number(value, "target")],
-      yaw: number(data.field("yaw"), "yaw"),
-      pitch: number(data.field("pitch"), "pitch"),
-      distance: number(data.field("distance"), "distance"),
-      width: number(data.field("width"), "width"),
-      height: number(data.field("height"), "height"),
-      inspectionZoom: number(data.field("inspectionZoom"), "inspectionZoom")
-    };
-    if (!(state.distance > 0.0) || !(state.width >= 1.0) || !(state.height >= 1.0))
+    var distance = number(data.field("distance"), "distance");
+    var width = number(data.field("width"), "width");
+    var height = number(data.field("height"), "height");
+    if (!(distance > 0.0) || !(width >= 1.0) || !(height >= 1.0))
       throw "Viewport state needs a positive distance and size";
     var project = string(data, "project"), variant = string(data, "variant"), document = string(data, "document");
-    if (project != null) state.project = project;
-    if (variant != null) state.variant = variant;
-    if (document != null) state.document = document;
     var cursor = data.object("presentation");
+    var recorded:Null<ViewportPresentationState> = null;
     if (cursor != null) {
       var view = string(cursor, "view");
       if (view == null) throw "Viewport state presentation needs a view";
-      var recorded:ViewportPresentationState = {
+      recorded = {
         view: view,
         explode: number(cursor.field("explode"), "presentation.explode"),
+        procedure: string(cursor, "procedure"),
         step: number(cursor.field("step"), "presentation.step").toInt(),
         progress: number(cursor.field("progress"), "presentation.progress")
       };
-      var procedure = string(cursor, "procedure");
-      if (procedure != null) recorded.procedure = procedure;
-      state.presentation = recorded;
     }
-    return state;
+    return {
+      format: FORMAT,
+      project: project,
+      variant: variant,
+      document: document,
+      target: [for (value in target) number(value, "target")],
+      yaw: number(data.field("yaw"), "yaw"),
+      pitch: number(data.field("pitch"), "pitch"),
+      distance: distance,
+      width: width,
+      height: height,
+      inspectionZoom: number(data.field("inspectionZoom"), "inspectionZoom"),
+      presentation: recorded
+    };
   }
+
+  public static function withSource(state:ViewportState, project:Null<String>, variant:Null<String>,
+      document:Null<String>):ViewportState return {
+        format: state.format,
+        project: project,
+        variant: variant,
+        document: document,
+        target: state.target,
+        yaw: state.yaw,
+        pitch: state.pitch,
+        distance: state.distance,
+        width: state.width,
+        height: state.height,
+        inspectionZoom: state.inspectionZoom,
+        presentation: state.presentation
+      };
 
   static function number(value:Null<JsonValue>, name:String):Float {
     var result = value == null ? null : value.asNumber();

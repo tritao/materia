@@ -40,11 +40,10 @@ import haxeon.ui.properties.PropertyValue;
       if (viewport == null) return;
       // Replay with app/tests/performance/haxeon.toml -- --depth-capture --state=FILE to inspect this view's depth.
       var state = viewport.viewState(), session = app.session;
-      if (session.projectReference != null) {
-        state.project = session.projectReference;
-        var variant = session.projectVariant;
-        if (variant != null) state.variant = variant;
-      } else if (session.path != null) state.document = session.path;
+      if (session.projectReference != null)
+        state = ViewportState.ViewportStates.withSource(state, session.projectReference, session.projectVariant, null);
+      else if (session.path != null)
+        state = ViewportState.ViewportStates.withSource(state, null, null, session.path);
       app.ui.clipboard.writeText(ViewportState.ViewportStates.encode(state));
       app.log("View state copied");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));

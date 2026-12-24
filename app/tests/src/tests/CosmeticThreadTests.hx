@@ -201,24 +201,24 @@ import std.reactive.Effect;
         "ball profile survives artifact round trip");
       var generated:Map<String, GeometryData> = [];
       generated.set("ball-race", cad);
-      var scene = new EditorScene([{
-        id: "ball",
-        label: "Ball screw",
-        type: "cad-preview",
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-        width: 0.016,
-        height: 0.016,
-        depth: length / 1000,
-        collisionEnabled: false,
-        dynamicBody: false,
-        mass: 1.0,
-        red: 0.7,
-        green: 0.7,
-        blue: 0.7,
-        visible: true,
-        meshSnapshot: "ball-race"
+      var scene = new EditorScene([new SceneObjectData {
+        id = "ball",
+        label = "Ball screw",
+        type = "cad-preview",
+        x = 0.0,
+        y = 0.0,
+        z = 0.0,
+        width = 0.016,
+        height = 0.016,
+        depth = length / 1000,
+        collisionEnabled = false,
+        dynamicBody = false,
+        mass = 1.0,
+        red = 0.7,
+        green = 0.7,
+        blue = 0.7,
+        visible = true,
+        meshSnapshot = "ball-race"
       }],
         null,
         null,
@@ -322,24 +322,24 @@ import std.reactive.Effect;
     var geometry = cylinder(20);
     var generated:Map<String, GeometryData> = [];
     generated.set("thread-mesh", geometry);
-    var objects:Array<SceneObjectData> = [{
-      id: "thread",
-      label: "Thread",
-      type: "cad-preview",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 0.005,
-      height: 0.005,
-      depth: 0.03,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.7,
-      green: 0.7,
-      blue: 0.7,
-      visible: true,
-      meshSnapshot: "thread-mesh"
+    var objects:Array<SceneObjectData> = [new SceneObjectData {
+      id = "thread",
+      label = "Thread",
+      type = "cad-preview",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 0.005,
+      height = 0.005,
+      depth = 0.03,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.7,
+      green = 0.7,
+      blue = 0.7,
+      visible = true,
+      meshSnapshot = "thread-mesh"
     }];
     TestEventRuntime.withEvents(events -> paintsWithoutPublishing(new EditorScene(objects, null, null, generated),
       events));

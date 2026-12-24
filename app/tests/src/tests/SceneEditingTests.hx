@@ -174,24 +174,24 @@ import tests.UiQuery.PaintMark;
       "generated artifact retains surface finish");
   }
   static function componentFinishReset():Void {
-    var source:app.SceneObjectData = {
-      id: "project:bearing",
-      label: "Bearing",
-      type: "rectangle",
-      x: 0,
-      y: 0,
-      z: 0,
-      width: 1,
-      height: 1,
-      depth: 1,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1,
-      red: 0.6,
-      green: 0.62,
-      blue: 0.64,
-      appearance: Appearances.bearingSteel(),
-      visible: true
+    var source = new app.SceneObjectData {
+      id = "project:bearing",
+      label = "Bearing",
+      type = "rectangle",
+      x = 0,
+      y = 0,
+      z = 0,
+      width = 1,
+      height = 1,
+      depth = 1,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1,
+      red = 0.6,
+      green = 0.62,
+      blue = 0.64,
+      appearance = Appearances.bearingSteel(),
+      visible = true
     };
     var scene = new EditorScene([source]);
     scene.configureComponentFinishes([source]);
@@ -372,23 +372,23 @@ import tests.UiQuery.PaintMark;
       600) == null,
       "perspective line clipping rejects segments behind the camera");
     var boxes:Array<app.SceneObjectData> = [];
-    for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) boxes.push({
-      id: entry.id,
-      label: entry.id,
-      type: "rectangle",
-      x: centerRay.originX + centerRay.directionX * entry.distance,
-      y: centerRay.originY + centerRay.directionY * entry.distance,
-      z: centerRay.originZ + centerRay.directionZ * entry.distance,
-      width: 0.5,
-      height: 0.5,
-      depth: 0.5,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true,
-      collisionEnabled: true,
-      dynamicBody: false,
-      mass: 1.0
+    for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) boxes.push(new app.SceneObjectData {
+      id = entry.id,
+      label = entry.id,
+      type = "rectangle",
+      x = centerRay.originX + centerRay.directionX * entry.distance,
+      y = centerRay.originY + centerRay.directionY * entry.distance,
+      z = centerRay.originZ + centerRay.directionZ * entry.distance,
+      width = 0.5,
+      height = 0.5,
+      depth = 0.5,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true,
+      collisionEnabled = true,
+      dynamicBody = false,
+      mass = 1.0
     });
     var stacked = new EditorScene(boxes);
     check(EditorPerspectiveViewport.pickScene(stacked, camera, 800, 600, 400, 300) == "near",
@@ -426,23 +426,23 @@ import tests.UiQuery.PaintMark;
   }
 
   static function assemblyOccurrenceDragging():Void {
-    var scene = new EditorScene([{
-      id: "project:motor",
-      label: "Motor",
-      type: "rectangle",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 1.0,
-      height: 1.0,
-      depth: 0.2,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0
+    var scene = new EditorScene([new app.SceneObjectData {
+      id = "project:motor",
+      label = "Motor",
+      type = "rectangle",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 1.0,
+      height = 1.0,
+      depth = 0.2,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0
     }]);
     scene.configureAssemblyOccurrences(["motor"], null);
     check(!scene.canMoveObject("project:motor"), "joint-driven occurrence cannot move directly");
@@ -1642,24 +1642,24 @@ import tests.UiQuery.PaintMark;
     geometry.setBounds(-0.1, -0.1, 0.0, 0.1, 0.1, 0.0);
     var generated = new Map<String, GeometryData>();
     generated.set("preview-mesh", geometry);
-    var data:Array<app.SceneObjectData> = [{
-      id: "preview",
-      label: "Preview",
-      type: "cad-preview",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 0.2,
-      height: 0.2,
-      depth: 0.001,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.4,
-      green: 0.6,
-      blue: 0.8,
-      visible: true,
-      meshSnapshot: "preview-mesh"
+    var data:Array<app.SceneObjectData> = [new app.SceneObjectData {
+      id = "preview",
+      label = "Preview",
+      type = "cad-preview",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 0.2,
+      height = 0.2,
+      depth = 0.001,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.4,
+      green = 0.6,
+      blue = 0.8,
+      visible = true,
+      meshSnapshot = "preview-mesh"
     }];
     return new EditorScene(data, null, null, generated);
   }

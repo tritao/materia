@@ -40,23 +40,23 @@ import nativekit.scene.SceneView;
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
-    var scene = new EditorScene([{
-      id: "part",
-      label: "Part",
-      type: "rectangle",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 0.2,
-      height: 0.2,
-      depth: 0.4,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true
+    var scene = new EditorScene([new app.SceneObjectData {
+      id = "part",
+      label = "Part",
+      type = "rectangle",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 0.2,
+      height = 0.2,
+      depth = 0.4,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true
     }]);
     var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("section-test", scene, host, fill()), ui = new UiContext();
@@ -177,23 +177,23 @@ import nativekit.scene.SceneView;
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
   public static function run(events:haxeon.platform.event.EventPump):Void {
-    var scene = new EditorScene([{
-      id: "target",
-      label: "Target",
-      type: "rectangle",
-      x: 0.3,
-      y: -0.2,
-      z: 0.0,
-      width: 0.2,
-      height: 0.2,
-      depth: 0.2,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true
+    var scene = new EditorScene([new app.SceneObjectData {
+      id = "target",
+      label = "Target",
+      type = "rectangle",
+      x = 0.3,
+      y = -0.2,
+      z = 0.0,
+      width = 0.2,
+      height = 0.2,
+      depth = 0.2,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true
     }]);
     var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();

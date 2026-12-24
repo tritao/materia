@@ -501,23 +501,23 @@ import std.wire.JsonWire;
   }
 
   static function noPresentationPicking(host:haxeon.ui.host.UiHostContext):Void {
-    var scene = new app.EditorScene([{
-      id: "plain",
-      label: "Plain",
-      type: "rectangle",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 0.2,
-      height: 0.2,
-      depth: 0.2,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true
+    var scene = new app.EditorScene([new app.SceneObjectData {
+      id = "plain",
+      label = "Plain",
+      type = "rectangle",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 0.2,
+      height = 0.2,
+      depth = 0.2,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true
     }]);
     var viewport = new EditorPerspectiveViewport("plain-test", scene, host);
     viewport.preparePresentationFrame();

@@ -1631,24 +1631,24 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var fileName = std.fs.Path.of(path).name();
     var extension = fileName.lastIndexOf(".");
     var sourceName = supplier != null ? supplier.name : extension <= 0 ? fileName : fileName.substr(0, extension);
-    data.push({
-      id: id,
-      label: sourceName,
-      type: "cad-step",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: dimensions.width,
-      height: dimensions.height,
-      depth: dimensions.depth,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.72,
-      green: 0.74,
-      blue: 0.78,
-      visible: true,
-      cadGraph: graph
+    data.push(new SceneObjectData {
+      id,
+      label = sourceName,
+      type = "cad-step",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.72,
+      green = 0.74,
+      blue = 0.78,
+      visible = true,
+      cadGraph = graph
     });
     return changeObjects("Import STEP", data, id);
   }
@@ -1674,25 +1674,25 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       dimensions = model.sceneDimensions();
     }
     var data = records(), id = allocateId("extrusion");
-    data.push({
-      id: id,
-      label: component.designation,
-      type: app.editor.ExtrusionObjectKind.KIND,
-      x: Millimetres.of(pose.x).toMetres().value,
-      y: Millimetres.of(pose.y).toMetres().value,
-      z: Millimetres.of(pose.z).toMetres().value,
-      rotation: [pose.qx, pose.qy, pose.qz, pose.qw],
-      width: dimensions.width,
-      height: dimensions.height,
-      depth: dimensions.depth,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.68,
-      green: 0.71,
-      blue: 0.76,
-      visible: true,
-      cadGraph: graph
+    data.push(new SceneObjectData {
+      id,
+      label = component.designation,
+      type = app.editor.ExtrusionObjectKind.KIND,
+      x = Millimetres.of(pose.x).toMetres().value,
+      y = Millimetres.of(pose.y).toMetres().value,
+      z = Millimetres.of(pose.z).toMetres().value,
+      rotation = [pose.qx, pose.qy, pose.qz, pose.qw],
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.68,
+      green = 0.71,
+      blue = 0.76,
+      visible = true,
+      cadGraph = graph
     });
     return changeObjects("Insert extrusion library part", data, id);
   }
@@ -1707,24 +1707,24 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       dimensions = imported.sceneDimensions();
     }
     var data = records(), id = allocateId("supplier-hardware");
-    data.push({
-      id: id,
-      label: machinekit.catalog.MotedisCatalog.product(productId).name,
-      type: app.editor.ExtrusionObjectKind.KIND,
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: dimensions.width,
-      height: dimensions.height,
-      depth: dimensions.depth,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.68,
-      green: 0.71,
-      blue: 0.76,
-      visible: true,
-      cadGraph: graph
+    data.push(new SceneObjectData {
+      id,
+      label = machinekit.catalog.MotedisCatalog.product(productId).name,
+      type = app.editor.ExtrusionObjectKind.KIND,
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = dimensions.width,
+      height = dimensions.height,
+      depth = dimensions.depth,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.68,
+      green = 0.71,
+      blue = 0.76,
+      visible = true,
+      cadGraph = graph
     });
     return changeObjects("Import verified supplier hardware", data, id);
   }

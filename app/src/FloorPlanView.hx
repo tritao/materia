@@ -49,17 +49,7 @@ class FloorPlanState implements Observable implements Disposable {
     boxIds = [];
   }
 
-  public var groupDrag:Null<{
-    vector:archkit.DraftVector,
-    targets:archkit.TransformSnap,
-    selection:TransformSelection,
-    id:String,
-    x:Float,
-    y:Float,
-    scale:Float,
-    remove:Bool,
-    moved:Bool
-  }>;
+  public var groupDrag:Null<FloorGroupDrag>;
   public var draftPointer:Null<{x:Float, y:Float}>;
   public var hover:Null<PlanCreation>;
   public var placement:Null<PlanOpening>;
@@ -365,18 +355,15 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         if (!remove) group.toggle(id);
         editor.reportPreviewError("");
         group.resetDistance();
-        state.groupDrag = {
-          vector: new archkit.DraftVector(),
-          targets: new archkit.TransformSnap(level, group.ids, group.copy, group.mirror, group.turns, group.alignment,
-            group.array ? editor.plan : null),
-          selection: group,
-          id: id,
-          x: event.x,
-          y: event.y,
-          scale: frame.view.scale,
-          remove: remove,
-          moved: false
-        };
+        state.groupDrag = new FloorGroupDrag(new archkit.DraftVector(),
+          new archkit.TransformSnap(level, group.ids, group.copy, group.mirror, group.turns, group.alignment,
+          group.array ? editor.plan : null),
+          group,
+          id,
+          event.x,
+          event.y,
+          frame.view.scale,
+          remove);
         event.capturePointer();
         return;
       }
@@ -1103,5 +1090,29 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       surface.label(canvas, fonts, cut.error == "" ? cut.plane(at) + "   ·   Click to cut" : cut.error,
         width / 2, height - 14, width - 8, cut.error == "" ? t.accent : t.danger);
     }
+  }
+}
+
+private class FloorGroupDrag {
+  public final vector:archkit.DraftVector;
+  public final targets:archkit.TransformSnap;
+  public final selection:TransformSelection;
+  public final id:String;
+  public final x:Float;
+  public final y:Float;
+  public final scale:Float;
+  public final remove:Bool;
+  public var moved:Bool = false;
+
+  public function new(vector:archkit.DraftVector, targets:archkit.TransformSnap, selection:TransformSelection,
+      id:String, x:Float, y:Float, scale:Float, remove:Bool) {
+    this.vector = vector;
+    this.targets = targets;
+    this.selection = selection;
+    this.id = id;
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.remove = remove;
   }
 }

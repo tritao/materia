@@ -164,8 +164,8 @@ class QuantityPanel {
   /** The runs of base cabinets, and the panels to cut for all of them. */
   static function cabinetRows(editor:ArchitectureSession, scene:EditorScene, rows:Array<Keyed>,
       text:(String, String) -> Void):Void {
-    final sizes:Array<{label:String, count:Int}> = [];
-    final boards:Array<{label:String, m2:Float}> = [];
+    final sizes:Array<PanelCount> = [];
+    final boards:Array<BoardArea> = [];
     final runs:Array<Keyed> = [];
     var cabinets = 0, panels = 0;
     for (storey in editor.plan.building.storeys) for (wall in storey.walls) {
@@ -186,13 +186,13 @@ class QuantityPanel {
         final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
           + number(part.thickness) + " mm";
         final size = sizes.find(s -> s.label == label);
-        if (size == null) sizes.push({label: label, count: 1});
+        if (size == null) sizes.push(new PanelCount(label, 1));
         else size.count++;
         final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
           + " mm";
         final area = part.length * part.width / 1e6;
         final board = boards.find(b -> b.label == stock);
-        if (board == null) boards.push({label: stock, m2: area});
+        if (board == null) boards.push(new BoardArea(stock, area));
         else board.m2 += area;
       }
     }
@@ -646,5 +646,25 @@ class QuantityPanel {
       }
     }
     return new ScrollView(new Column(rows, stack), viewport);
+  }
+}
+
+private class PanelCount {
+  public final label:String;
+  public var count:Int;
+
+  public function new(label:String, count:Int) {
+    this.label = label;
+    this.count = count;
+  }
+}
+
+private class BoardArea {
+  public final label:String;
+  public var m2:Float;
+
+  public function new(label:String, m2:Float) {
+    this.label = label;
+    this.m2 = m2;
   }
 }

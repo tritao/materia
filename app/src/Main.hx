@@ -3037,10 +3037,35 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }) || procedure.id == "") {
       var index = 1;
       while (controller.record.procedures.filter(p -> p.id == "procedure-" + index).length > 0) index++;
-      procedure.id = "procedure-" + index;
-      procedure.source = Authored;
-      for (step in procedure.steps) for (member in materia.presentation.StepMotions.members(step.action))
-        member.motion.evidence = Illustrative;
+      function illustrativeMotion(motion:materia.presentation.AssemblyPresentation
+        .PresentationMotion):materia.presentation.AssemblyPresentation.PresentationMotion
+        return {path: motion.path, evidence: Illustrative};
+      function illustrativeAction(action:materia.presentation.AssemblyPresentation.StepAction):materia.presentation
+        .AssemblyPresentation.StepAction
+        return switch (action) {
+          case Remove(s, m): Remove(s, illustrativeMotion(m));
+          case Install(s, m): Install(s, illustrativeMotion(m));
+          case RemoveGroup(members):
+            RemoveGroup([for (member in members) {select: member.select, motion: illustrativeMotion(member.motion)}]);
+          case InstallGroup(members):
+            InstallGroup([for (member in members) {select: member.select, motion: illustrativeMotion(member.motion)}]);
+          case SetJoints(_) | Note: action;
+        };
+      procedure = {
+        id: "procedure-" + index,
+        label: procedure.label,
+        kind: procedure.kind,
+        start: procedure.start,
+        steps: [for (step in procedure.steps) {
+          id: step.id,
+          title: step.title,
+          instruction: step.instruction,
+          view: step.view,
+          highlight: step.highlight,
+          action: illustrativeAction(step.action)
+        }],
+        source: Authored
+      };
     }
     var direction = new AssemblyVector(0, 0, 1),
       distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / session.assemblyUnitMetres();

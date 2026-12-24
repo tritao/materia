@@ -74,7 +74,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   final environment:WireCutEnvironment;
   final simulation:Simulation;
   final blueprint:MotionSystemBlueprint;
-  final bindingRef:{value:ToolpathMotionBinding};
+  final bindingRef:BindingRef;
   var binding:ToolpathMotionBinding;
   var authored:Null<ToolpathProgram> = null;
   var initial:Array<Float> = [];
@@ -118,13 +118,13 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     var initialMachine = localConfig.newMachine(rapid);
     var initialBinding = new ToolpathMotionBinding(initialMachine, localBlueprint);
     initialBinding.compiler.planCheck = new PlanCheck(model, [for (joint in model.joints) joint.id], localCheck);
-    var localBindingRef = {value: initialBinding};
+    var localBindingRef = new BindingRef(initialBinding);
     var localAxisJoints = [for (i in 0...model.joints.length) i];
     var robotIndex = robot.parts[0].robotIndex;
     var localEncoders = new EncoderMonitor(model, [for (_ in model.joints) 0.0]);
     var localSlip = new StepperSlip(robot.robot.description().couplings, jointMap,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    var inputRef:{fn:String->Null<EventValue>} = {fn: _ -> null};
+    var inputRef = new InputRef(_ -> null);
     var makeMotion = () -> {
       var revision = robot.runtime.snapshot();
       var next = new ToolpathMotionBinding(localConfig.newMachine(rapid), localBlueprint,
@@ -532,5 +532,21 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     wireVisuals.dispose();
     stockVisuals.dispose();
     cutting.dispose();
+  }
+}
+
+private class BindingRef {
+  public var value:ToolpathMotionBinding;
+
+  public function new(value:ToolpathMotionBinding) {
+    this.value = value;
+  }
+}
+
+private class InputRef {
+  public var fn:String->Null<EventValue>;
+
+  public function new(fn:String->Null<EventValue>) {
+    this.fn = fn;
   }
 }

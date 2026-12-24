@@ -60,24 +60,24 @@ import haxeon.ui.properties.PropertyValue;
 
   public function createDefaultRecord(id:String):SceneObjectData {
     var bounds = boundsFor(DEFAULT_ASSET);
-    return {
-      id: id,
-      label: "Worker",
-      type: KIND,
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: bounds[3] - bounds[0],
-      height: bounds[4] - bounds[1],
-      depth: bounds[5] - bounds[2],
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.7,
-      green: 0.7,
-      blue: 0.7,
-      visible: true,
-      worker: {asset: DEFAULT_ASSET, job: '{"version":1,"loop":false,"steps":[]}', zones: []}
+    return new SceneObjectData {
+      id,
+      label = "Worker",
+      type = KIND,
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = bounds[3] - bounds[0],
+      height = bounds[4] - bounds[1],
+      depth = bounds[5] - bounds[2],
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.7,
+      green = 0.7,
+      blue = 0.7,
+      visible = true,
+      worker = {asset: DEFAULT_ASSET, job: '{"version":1,"loop":false,"steps":[]}', zones: []}
     };
   }
 

@@ -252,15 +252,15 @@ class SceneCodec {
     var record:ProjectSceneRecord = {
       version: version.toInt(),
       reference: reference,
+      variantId: variantId,
       overrides: overrideRecords,
       removed: removedIds,
       instances: instanceRecords,
       assemblyState: assemblyState,
-      assemblyDependentJoints: assemblyDependentJoints
+      presentation: presentation,
+      assemblyDependentJoints: assemblyDependentJoints,
+      assemblyMates: assemblyMates
     };
-    if (variantId != null) record.variantId = variantId;
-    if (assemblyMates != null) record.assemblyMates = assemblyMates;
-    if (presentation != null) record.presentation = presentation;
     return record;
   }
 
@@ -478,31 +478,31 @@ class SceneCodec {
         var draft = SketchDraftCodec.decode(sketchDraft);
         if (draft.featureIndex < 0 && kind != "cad-part") throw "new sketch drafts require a generic CAD part";
       }
-      result.push({
-        id: id,
-        label: stringField(value, "label"),
-        type: kind,
-        x: bounded(value, "x", -1000000, 1000000),
-        y: bounded(value, "y", -1000000, 1000000),
-        z: kind == "human-worker" ? 0.0 : bounded(value, "z", -1000000, 1000000),
-        width: bounded(value, "width", 0.000001, 1000000),
-        height: bounded(value, "height", 0.000001, 1000000),
-        depth: optionalBounded(value, "depth", 0.000001, 1000000, 0.1),
-        collisionEnabled: kind == "human-worker" ? false : collisionEnabled,
-        dynamicBody: kind == "human-worker" ? false : dynamicBody,
-        mass: optionalBounded(value, "mass", 0.000001, 1000000, 1.0),
-        red: color[0],
-        green: color[1],
-        blue: color[2],
-        appearance: appearance,
-        materialId: materialId,
-        visible: visibleValue,
-        hiddenBy: optionalTextArray(value, "hiddenBy", 256),
-        rotation: kind == "human-worker" ? workerYawRotation(optionalRotation(value)) : optionalRotation(value),
-        cadGraph: cadGraph,
-        meshSnapshot: meshSnapshot,
-        sketchDraft: sketchDraft,
-        worker: worker
+      result.push(new SceneObjectData {
+        id,
+        label = stringField(value, "label"),
+        type = kind,
+        x = bounded(value, "x", -1000000, 1000000),
+        y = bounded(value, "y", -1000000, 1000000),
+        z = kind == "human-worker" ? 0.0 : bounded(value, "z", -1000000, 1000000),
+        width = bounded(value, "width", 0.000001, 1000000),
+        height = bounded(value, "height", 0.000001, 1000000),
+        depth = optionalBounded(value, "depth", 0.000001, 1000000, 0.1),
+        collisionEnabled = kind == "human-worker" ? false : collisionEnabled,
+        dynamicBody = kind == "human-worker" ? false : dynamicBody,
+        mass = optionalBounded(value, "mass", 0.000001, 1000000, 1.0),
+        red = color[0],
+        green = color[1],
+        blue = color[2],
+        appearance,
+        materialId,
+        visible = visibleValue,
+        hiddenBy = optionalTextArray(value, "hiddenBy", 256),
+        rotation = kind == "human-worker" ? workerYawRotation(optionalRotation(value)) : optionalRotation(value),
+        cadGraph,
+        meshSnapshot,
+        sketchDraft,
+        worker
       });
     }
     return result;

@@ -11,13 +11,17 @@ import nativekit.scene.Transform;
 import processkit.session.AssemblyRobot;
 import std.Int64;
 
-private typedef WirePieceView = {
-  final piece:WireStock;
-  final nodes:Map<Int, NodeId>;
-  final geometry:Map<Int, Geometry>;
-  var count:Int;
-  var pose:Array<Float>;
-  var shown:Bool;
+private class WirePieceView {
+  public final piece:WireStock;
+  public final nodes:Map<Int, NodeId> = new Map();
+  public final geometry:Map<Int, Geometry> = new Map();
+  public var count:Int = 0;
+  public var pose:Array<Float> = [];
+  public var shown:Bool = false;
+
+  public function new(piece:WireStock) {
+    this.piece = piece;
+  }
 }
 
 private typedef WireStockDisplay = {
@@ -74,7 +78,7 @@ class WireStockVisuals implements std.Disposable {
         break;
       }
       if (view == null) {
-        view = {piece: piece, nodes: new Map(), geometry: new Map(), count: 0, pose: [], shown: false};
+        view = new WirePieceView(piece);
         pieces.push(view);
         // A newly released component needs its first mesh immediately, rather
         // than waiting for the next periodic refresh of existing pieces.

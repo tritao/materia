@@ -186,9 +186,14 @@ class EditorPerspectiveViewport implements View implements Observable implements
       source: Authored
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
-      && !offset.select.subtree) draft =
-      PresentationCopies.explodeOffset(offset);
-    draft.source = Authored;
+      && !offset.select.subtree) draft = PresentationCopies.explodeOffset(offset);
+    draft = {
+      select: draft.select,
+      direction: draft.direction,
+      distance: draft.distance,
+      stage: draft.stage,
+      source: Authored
+    };
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
     offsetDraft = draft;
@@ -227,12 +232,26 @@ class EditorPerspectiveViewport implements View implements Observable implements
   function previewPresentationOffset(distance:Float):Void {
     var original = offsetOriginal, draft = offsetDraft;
     if (original == null || draft == null) return;
-    draft.distance = distance;
-    var record:AssemblyPresentation =
-      PresentationCopies.presentation(original.record);
-    record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
-      || offset.select.subtree != draft.select.subtree) offset];
-    record.explode.push(PresentationCopies.explodeOffset(draft));
+    var updatedDraft:ExplodeOffset = {
+      select: draft.select,
+      direction: draft.direction,
+      distance: distance,
+      stage: draft.stage,
+      source: draft.source
+    };
+    offsetDraft = updatedDraft;
+    var copied = PresentationCopies.presentation(original.record);
+    var nextExplode = [for (offset in copied.explode) if (offset.select.occurrence != updatedDraft.select.occurrence
+      || offset.select.subtree != updatedDraft.select.subtree) offset];
+    nextExplode.push(PresentationCopies.explodeOffset(updatedDraft));
+    var record:AssemblyPresentation = {
+      schemaVersion: copied.schemaVersion,
+      definition: copied.definition,
+      defaultView: copied.defaultView,
+      views: copied.views,
+      explode: nextExplode,
+      procedures: copied.procedures
+    };
     var next = new PresentationController(original.definition, record);
     next.retainCursor(original);
     next.selectProcedure(null);
@@ -1868,7 +1887,19 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
   /** This viewport's camera, size, lens and presentation cursor; the host adds what is open. */
   public function viewState():app.editor.ViewportState {
-    var state:app.editor.ViewportState = {
+    var controller = presentation;
+    var recorded:Null<app.editor.ViewportState.ViewportPresentationState> = null;
+    if (controller != null) {
+      var cursor = controller.cursor;
+      recorded = {
+        view: cursor.view,
+        explode: cursor.explode,
+        procedure: cursor.procedure,
+        step: cursor.step,
+        progress: cursor.progress
+      };
+    }
+    return {
       format: app.editor.ViewportState.ViewportStates.FORMAT,
       target: [camera.targetX, camera.targetY, camera.targetZ],
       yaw: camera.yaw,
@@ -1876,21 +1907,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       distance: camera.distance,
       width: viewportWidth,
       height: viewportHeight,
-      inspectionZoom: inspectionZoom
+      inspectionZoom: inspectionZoom,
+      presentation: recorded
     };
-    var controller = presentation;
-    if (controller != null) {
-      var cursor = controller.cursor;
-      var recorded:app.editor.ViewportState.ViewportPresentationState = {
-        view: cursor.view,
-        explode: cursor.explode,
-        step: cursor.step,
-        progress: cursor.progress
-      };
-      if (cursor.procedure != null) recorded.procedure = cursor.procedure;
-      state.presentation = recorded;
-    }
-    return state;
   }
 
   /**

@@ -97,28 +97,28 @@ typedef SceneRecordChange = {
     if (source == null) return false;
     var id = allocateId(owner);
     var cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
-    data.push({
-      id: id,
-      label: source.label + " copy",
-      type: source.type,
-      x: Math.min(1000000, source.x + 0.25),
-      y: Math.min(1000000, source.y + 0.25),
-      z: source.z,
-      width: source.width,
-      height: source.height,
-      red: source.red,
-      green: source.green,
-      blue: source.blue,
-      appearance: source.appearance,
-      visible: source.visible,
-      depth: source.depth,
-      collisionEnabled: source.collisionEnabled,
-      dynamicBody: source.dynamicBody,
-      mass: source.mass,
-      cadGraph: cadGraph,
-      meshSnapshot: source.meshSnapshot,
-      rotation: source.rotation,
-      worker: source.worker
+    data.push(new SceneObjectData {
+      id,
+      label = source.label + " copy",
+      type = source.type,
+      x = Math.min(1000000, source.x + 0.25),
+      y = Math.min(1000000, source.y + 0.25),
+      z = source.z,
+      width = source.width,
+      height = source.height,
+      red = source.red,
+      green = source.green,
+      blue = source.blue,
+      appearance = source.appearance,
+      visible = source.visible,
+      depth = source.depth,
+      collisionEnabled = source.collisionEnabled,
+      dynamicBody = source.dynamicBody,
+      mass = source.mass,
+      cadGraph,
+      meshSnapshot = source.meshSnapshot,
+      rotation = source.rotation,
+      worker = source.worker
     });
     return changeObjects(owner, "Duplicate object", data, id);
   }
@@ -257,30 +257,30 @@ typedef SceneRecordChange = {
   public function records():Array<SceneObjectData> {
     var result:Array<SceneObjectData> = [];
     for (item in objects) {
-      result.push({
-        id: item.id,
-        label: item.label,
-        type: item.kind,
-        x: item.x,
-        y: item.y,
-        z: item.z,
-        width: item.width,
-        height: item.height,
-        depth: item.depth,
-        collisionEnabled: item.collisionEnabled,
-        dynamicBody: item.dynamicBody,
-        mass: item.mass,
-        red: item.red,
-        green: item.green,
-        blue: item.blue,
-        appearance: item.appearance,
-        materialId: item.materialId,
-        visible: item.visible,
-        hiddenBy: SceneVisibility.masks(item.hiddenBy),
-        cadGraph: item.cadGraph,
-        meshSnapshot: item.meshSnapshot,
-        rotation: item.rotation,
-        worker: item.worker
+      result.push(new SceneObjectData {
+        id = item.id,
+        label = item.label,
+        type = item.kind,
+        x = item.x,
+        y = item.y,
+        z = item.z,
+        width = item.width,
+        height = item.height,
+        depth = item.depth,
+        collisionEnabled = item.collisionEnabled,
+        dynamicBody = item.dynamicBody,
+        mass = item.mass,
+        red = item.red,
+        green = item.green,
+        blue = item.blue,
+        appearance = item.appearance,
+        materialId = item.materialId,
+        visible = item.visible,
+        hiddenBy = SceneVisibility.masks(item.hiddenBy),
+        cadGraph = item.cadGraph,
+        meshSnapshot = item.meshSnapshot,
+        rotation = item.rotation,
+        worker = item.worker
       });
     }
     return result;
@@ -335,29 +335,29 @@ typedef SceneRecordChange = {
   }
 
   public static function recordForObject(item:EditorSceneObject):SceneObjectData {
-    return {
-      id: item.id,
-      label: item.label,
-      type: item.kind,
-      x: item.x,
-      y: item.y,
-      z: item.z,
-      width: item.width,
-      height: item.height,
-      depth: item.depth,
-      collisionEnabled: item.collisionEnabled,
-      dynamicBody: item.dynamicBody,
-      mass: item.mass,
-      red: item.red,
-      green: item.green,
-      blue: item.blue,
-      appearance: item.appearance,
-      visible: item.visible,
-      hiddenBy: SceneVisibility.masks(item.hiddenBy),
-      cadGraph: item.cadGraph,
-      meshSnapshot: item.meshSnapshot,
-      rotation: item.rotation,
-      worker: item.worker
+    return new SceneObjectData {
+      id = item.id,
+      label = item.label,
+      type = item.kind,
+      x = item.x,
+      y = item.y,
+      z = item.z,
+      width = item.width,
+      height = item.height,
+      depth = item.depth,
+      collisionEnabled = item.collisionEnabled,
+      dynamicBody = item.dynamicBody,
+      mass = item.mass,
+      red = item.red,
+      green = item.green,
+      blue = item.blue,
+      appearance = item.appearance,
+      visible = item.visible,
+      hiddenBy = SceneVisibility.masks(item.hiddenBy),
+      cadGraph = item.cadGraph,
+      meshSnapshot = item.meshSnapshot,
+      rotation = item.rotation,
+      worker = item.worker
     };
   }
 
