@@ -73,6 +73,16 @@ private class FlatBuilder {
   };
 }
 
+/** Where a flattened component occurrence was authored. A revision-local lookup result, never saved. */
+typedef AssemblyOccurrenceSource = {
+  /** The `assemblies` entry that owns the occurrence; null for the root assembly. */
+  var assembly:Null<String>;
+  /** The occurrence ID inside its owner. */
+  var occurrence:String;
+  /** The component definition ID inside its owner. */
+  var definition:String;
+}
+
 /** Expands reusable assembly occurrences into the flat mechanical solver schema. */
 class AssemblyDefinitionFlattener {
   /** Maps a saved subassembly root pose to the roots of its flattened members. */
@@ -114,20 +124,53 @@ class AssemblyDefinitionFlattener {
     };
   }
 
+  /**
+   * The authored source of the component occurrence at a flattened `path`, read from the accepted definition the
+   * path was flattened from. Repeated uses of one part share `(assembly, definition)`; equal definition IDs in
+   * different assemblies do not.
+   *
+   * Null when `path` names no component occurrence: a missing, partial or empty segment, or a subassembly
+   * occurrence, which has members instead of a source part. Group folders (`groupPath`) are presentation labels
+   * and never part of a path.
+   *
+   * A definition without nested assemblies owns its IDs as written, so they are matched whole, "/" included.
+   * Flattened output therefore resolves to itself: pass the original definition to recover nested sources.
+   */
+  public static function sourceOf(source:AssemblyDefinition, path:String):Null<AssemblyOccurrenceSource> {
+    var chain = occurrenceChain(source, path);
+    if (chain == null) return null;
+    var leaf = chain[chain.length - 1];
+    return leaf.assembly != null ? null : {
+      assembly: chain.length == 1 ? null : chain[chain.length - 2].assembly,
+      occurrence: leaf.id,
+      definition: leaf.definition
+    };
+  }
+
   static function assemblyPose(source:AssemblyDefinition, path:String):Null<AssemblyFrame> {
+    var chain = occurrenceChain(source, path);
+    if (chain == null || chain[chain.length - 1].assembly == null) return null;
+    var pose = AssemblyFrames.identity();
+    for (occurrence in chain) pose = AssemblyFrames.compose(pose, occurrence.initialPose);
+    return pose;
+  }
+
+  /** The authored occurrences along `path`, outermost first, or null when a segment is missing. */
+  static function occurrenceChain(source:AssemblyDefinition, path:String):Null<Array<AssemblyComponentOccurrence>> {
     var library = new Map<String, AssemblySubdefinition>();
     var assemblies = source.assemblies;
     if (assemblies != null) for (entry in assemblies) library.set(entry.id, entry);
-    var members = source.occurrences, pose = AssemblyFrames.identity();
-    var segments = path.split("/");
+    var segments = assemblies == null || assemblies.length == 0 ? [path] : path.split("/");
+    var members = source.occurrences;
+    var chain:Array<AssemblyComponentOccurrence> = [];
     for (index in 0...segments.length) {
       var found:Null<AssemblyComponentOccurrence> = null;
       for (member in members) if (member.id == segments[index]) found = member;
-      var assemblyId = found == null ? null : found.assembly;
-      if (found == null || assemblyId == null) return null;
-      pose = AssemblyFrames.compose(pose, found.initialPose);
-      if (index == segments.length - 1) return pose;
-      var next = library.get(assemblyId);
+      if (found == null) return null;
+      chain.push(found);
+      if (index == segments.length - 1) return chain;
+      var assemblyId = found.assembly;
+      var next = assemblyId == null ? null : library.get(assemblyId);
       if (next == null) return null;
       members = next.occurrences;
     }
