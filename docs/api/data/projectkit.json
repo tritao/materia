@@ -12934,8 +12934,28 @@
      "name": "DocumentVariant",
      "kind": "class",
      "file": "core/projectkit/authoring/src/DocumentVariant.hx",
-     "doc": "A small file that starts from another HXON document and changes identified blocks.\nIt knows nothing about the kind of document. The owning kit validates the composed text\nexactly as it validates a document written by hand.",
+     "doc": "A small file that starts from another HXON document and changes identified blocks, together with the files it builds on.\nIt knows nothing about the kind of document. The owning kit validates the composed text exactly as it validates a document\nwritten by hand.\n\n`base` names a complete document or another variant. `overlays` lists more variants of the same document, applied in that order.\nA file overrides the files it builds on. Files that do not build on each other must not contradict each other.",
      "fields": [
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "From the complete document to the variant itself."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The composed document."
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(get, never):VariantLayer",
+       "doc": "The file that takes the edits."
+      },
       {
        "name": "open",
        "kind": "method",
@@ -12944,18 +12964,49 @@
        "doc": "Read a document, composing it first when the file is a variant."
       },
       {
-       "name": "baseOf",
+       "name": "load",
        "kind": "method",
-       "signature": "(source:String):Result<Null<String>, String>",
+       "signature": "(path:String, ?read:(String) -> Result<String, String>):Result<Null<DocumentVariant>, String>",
        "static": true,
-       "doc": "The base file a variant names, or null for an ordinary document."
+       "doc": "The variant in a file with everything it builds on, or null for an ordinary document."
+      },
+      {
+       "name": "sourcesOf",
+       "kind": "method",
+       "signature": "(source:String):Result<Null<Array<String>>, String>",
+       "static": true,
+       "doc": "The files a variant names, its base first, or null for an ordinary document."
       },
       {
        "name": "compose",
        "kind": "method",
        "signature": "(variant:String, base:String):Result<String, String>",
        "static": true,
-       "doc": "Apply the changes in file order. Every target must still exist in the base."
+       "doc": "Apply one variant to the text of its complete base, without files."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the document is made of, from the complete document up."
+      },
+      {
+       "name": "explain",
+       "kind": "method",
+       "signature": "(problem:String):String",
+       "doc": "Name the file behind a problem that was found in the composed text, by its position or by the first block it names."
+      },
+      {
+       "name": "revise",
+       "kind": "method",
+       "signature": "(edited:String):Result<DocumentVariant, String>",
+       "doc": "The variant after an edit of its composed text. Only the active file changes, and what the edit leaves alone keeps its\ncomments and layout there. The files below stay as they are. An edit that a variant cannot state is refused."
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(path:String):Result<DocumentVariant, String>",
+       "doc": "The same variant, to be written beside the files it builds on."
       }
      ]
     },
@@ -12973,6 +13024,11 @@
        "name": "link",
        "kind": "var",
        "signature": ":ProjectLink"
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<DocumentVariant>"
       }
      ]
     },
@@ -13355,9 +13411,35 @@
        "final": true
       },
       {
+       "name": "defaults",
+       "kind": "var",
+       "signature": ":Array<VariantBlock>",
+       "final": true,
+       "doc": "The `defaults KIND` blocks directly inside."
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":VariantLayer",
+       "final": true,
+       "doc": "The file that wrote the block as a whole."
+      },
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "The files that added or removed blocks directly inside."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(source:String, block:Block)"
+       "signature": "(layer:VariantLayer, block:Block)"
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(name:String):Null<VariantField>"
       },
       {
        "name": "assign",
@@ -13371,9 +13453,28 @@
        "doc": "The list that holds the identified block, and its position there."
       },
       {
-       "name": "write",
+       "name": "find",
        "kind": "method",
-       "signature": "(out:StringBuilder, indent:String):Void"
+       "signature": "(target:String):Null<VariantBlock>",
+       "doc": "The identified block, which can be this one."
+      },
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The IDs of the block and of every block inside."
+      },
+      {
+       "name": "stranger",
+       "kind": "method",
+       "signature": "(reader:VariantLayer):Null<VariantLayer>",
+       "doc": "A file that wrote something here and that `reader` does not build on."
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(other:VariantBlock):Bool",
+       "doc": "Whether both blocks say the same. Only blocks of one kind have an order among them."
       }
      ]
     },
@@ -13395,9 +13496,60 @@
        "final": true
       },
       {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":VariantLayer",
+       "final": true,
+       "doc": "The file the value is from."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, text:String)"
+       "signature": "(name:String, text:String, layer:VariantLayer)"
+      }
+     ]
+    },
+    {
+     "name": "VariantLayer",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/DocumentVariant.hx",
+     "doc": "One file of a variant's stack: the complete document at the bottom, or a variant that changes the layers below it.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "below",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "What the file changes, the complete document first. Empty for that document itself."
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The title in the file."
+      },
+      {
+       "name": "fileName",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "buildsOn",
+       "kind": "method",
+       "signature": "(other:VariantLayer):Bool",
+       "doc": "Whether the file was written knowing `other`, so that its changes take precedence over the ones there."
       }
      ]
     }

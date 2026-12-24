@@ -47,11 +47,224 @@ function rejects(text:String, reason:String):Void switch change(text) {
   rejects('move "4" {}', "Unknown change");
 }
 
-@:test function variantNamesOneCompleteBase():Void {
-  Expect.that(DocumentVariant.baseOf(base).unwrap() == null);
-  Expect.equal(DocumentVariant.baseOf('variant "A" { base = "lug.part.hxon" }').unwrap() ?? "", "lug.part.hxon");
-  Expect.that(DocumentVariant.baseOf('variant "A" { base = "../lug.part.hxon" }').isErr());
-  Expect.that(DocumentVariant.baseOf('variant "A" { }').isErr());
+@:test function variantNamesItsSources():Void {
+  function sources(text:String):Result<Null<Array<String>>, String> return DocumentVariant.sourcesOf(text);
+  Expect.that(sources(base).unwrap() == null);
+  Expect.equal(sources('variant "A" { base = "lug.part.hxon" }').unwrap()?.join(",") ?? "", "lug.part.hxon");
+  Expect.equal(sources('variant "A" { base = "a.hxon" overlays = ["b.hxon", "c.hxon"] }').unwrap()?.join(",") ?? "",
+    "a.hxon,b.hxon,c.hxon");
+  for (wrong in [
+    'base = "../lug.part.hxon"',
+    '',
+    'base = "a.hxon" note = "x"',
+    'base = "a.hxon" overlays = "b.hxon"',
+    'base = "a.hxon" overlays = [1]',
+    'base = "a.hxon" overlays = ["/b.hxon"]',
+    'base = "a.hxon" overlays = ["a.hxon"]'
+  ]) Expect.that(sources('variant "A" { $wrong }').isErr());
   final nested = 'variant "B" { base = "a.hxon" }';
   Expect.that(DocumentVariant.compose(nested, nested).isErr());
+}
+
+/** A house in the style of Casa Pátio, with a roof variant and a workshop variant that know nothing of each other. */
+final house = [
+  "house.hxon"
+    => 'Building "Casa" #1 {
+  level "Ground" #10 {
+    height = 3m
+    wall "North" #b1 { thickness = 100mm }
+    wall "Workshop" #b2 { thickness = 100mm lining = "gypsum" }
+    ceiling "Workshop" #c1 { elevation = 2600mm board "West" #c2 { x = 0mm } board "East" #c3 { x = 3m } }
+  }
+  roof "House" #f9 { thickness = 250mm pattern = "WARREN" }
+  servicePoint "Bend" #ad1 { z = 2900mm }
+}',
+  "z-roof.hxon"
+    => '// Fewer, heavier members.
+variant "Z purlin roof" {
+  base = "house.hxon"
+  set "f9" { thickness = 150mm pattern = "" } // No lattice.
+  add "f9" { purlins "Z" #ff1 { lines = 3 } }
+  set "ad1" { z = 3100mm }
+}',
+  "panels.hxon"
+    => 'variant "Workshop panels" {
+  base = "house.hxon"
+  set "b2" { lining = "osb" }
+  replace { board "West" #c2 { x = 10mm } }
+  add "10" { panel "Bench wall" #d1 { width = 1200mm } }
+}',
+  "both.hxon"
+    => 'variant "Z roof and workshop" {
+  base = "house.hxon"
+  overlays = ["z-roof.hxon", "panels.hxon"]
+  set "b1" { thickness = 120mm }
+}'
+];
+
+/** Reads the house files, with some replaced or added. */
+function files(?changed:Map<String, String>):String->Result<String, String> return path -> {
+  final name = path.split("/").pop() ?? "";
+  final text = changed?.get(name) ?? house.get(name);
+  return text == null ? Err('Missing $name') : Ok(text);
+}
+
+function stack(name:String, ?changed:Map<String, String>):DocumentVariant
+  return DocumentVariant.load("houses/" + name, files(changed)).unwrap() ?? throw new Exception("Expected a variant");
+
+function failure(name:String, changed:Map<String, String>):String
+  return problem(DocumentVariant.load("houses/" + name, files(changed)));
+
+function problem<T>(result:Result<T, String>):String return switch result {
+  case Ok(_): "";
+  case Err(error): error;
+};
+
+function value(source:String, id:String, field:String):String
+  return Document.parse(source).unwrap().byId(id)?.field(field)?.text() ?? "";
+
+@:test function siblingVariantsComposeInOrder():Void {
+  final both = stack("both.hxon"), text = both.source;
+  Expect.equal(Document.parse(text).unwrap().roots[0].labels[0], "Casa · Z roof and workshop");
+  Expect.equal(both.summary(), "Casa + Z purlin roof + Workshop panels + Z roof and workshop");
+  Expect.equal([for (layer in both.layers) layer.fileName()].join(","), "house.hxon,z-roof.hxon,panels.hxon,both.hxon");
+  Expect.equal(value(text, "f9", "thickness"), "150mm");
+  Expect.equal(value(text, "ff1", "lines"), "3");
+  Expect.equal(value(text, "b2", "lining"), '"osb"');
+  Expect.equal(value(text, "c2", "x"), "10mm");
+  Expect.equal(value(text, "d1", "width"), "1200mm");
+  Expect.equal(value(text, "b1", "thickness"), "120mm");
+  Expect.that(DocumentVariant.load("houses/house.hxon", files()).unwrap() == null);
+}
+
+@:test function variantsChainAndTheLaterFileWins():Void {
+  final low = 'variant "Low roof" { base = "z-roof.hxon" set "f9" { thickness = 120mm } remove "ff1" {} }';
+  final chain = stack("low.hxon", ["low.hxon" => low]);
+  Expect.equal(value(chain.source, "f9", "thickness"), "120mm");
+  Expect.equal(value(chain.source, "ad1", "z"), "3100mm");
+  Expect.that(Document.parse(chain.source).unwrap().byId("ff1") == null);
+  // An overlay may itself be a chain. The files it shares with the base are read and applied once.
+  final top = 'variant "Top" { base = "z-roof.hxon" overlays = ["panels.hxon", "low.hxon"] }';
+  final whole = stack("top.hxon", ["low.hxon" => low, "top.hxon" => top]);
+  Expect.equal(whole.layers.length, 5);
+  Expect.equal(value(whole.source, "f9", "thickness"), "120mm");
+}
+
+@:test function siblingVariantsMustAgree():Void {
+  function clash(panels:String, ?own:String):String return failure("both.hxon", [
+    "panels.hxon" => 'variant "P" { base = "house.hxon" $panels }',
+    "both.hxon" => 'variant "Both" { base = "house.hxon" overlays = ["z-roof.hxon", "panels.hxon"] ${own ?? ""} }'
+  ]);
+  final values = clash('set "f9" { thickness = 180mm }');
+  for (part in ["both.hxon", "f9.thickness", "z-roof.hxon", "150mm", "panels.hxon", "180mm"])
+    Expect.that(values.contains(part));
+  // The file that combines them decides, and equal values are no conflict.
+  Expect.equal(clash('set "f9" { thickness = 180mm }', 'set "f9" { thickness = 160mm }'), "");
+  Expect.equal(clash('set "f9" { thickness = 150mm }'), "");
+  for (change in [
+    'remove "f9" {}',
+    'replace { roof "Flat" #f9 { thickness = 1mm } }',
+    'set "ff1" { lines = 4 }',
+    'add "f9" { purlins "Other" #ff1 { lines = 2 } }'
+  ]) {
+    final error = clash(change);
+    Expect.that(error.contains("panels.hxon: ") && error.contains("z-roof.hxon"));
+  }
+  // Both may remove or replace a block in the same way.
+  final remove = 'variant "R" { base = "house.hxon" remove "ad1" {} replace { board "West" #c2 { x = 5mm } } }';
+  Expect.equal(failure("both.hxon", ["z-roof.hxon" => remove, "panels.hxon" => remove]), "");
+  Expect.that(failure("both.hxon", ["z-roof.hxon" => remove, "panels.hxon" => remove.replace("5mm", "6mm")])
+    .contains("Cannot replace #c2"));
+}
+
+@:test function stacksNameTheFileAtFault():Void {
+  Expect.that(failure("both.hxon", ["z-roof.hxon" => 'variant "Z" { base = "house.hxon" set "zz" { x = 1 } }'])
+    .startsWith("houses/z-roof.hxon: Cannot set #zz"));
+  Expect.that(failure("both.hxon", ["panels.hxon" => 'variant "P" { base = '])
+    .startsWith("houses/panels.hxon: Line 1"));
+  Expect.that(failure("both.hxon", ["panels.hxon" => 'Building "Other" #1 { }']).contains("not a variant"));
+  Expect.that(failure("both.hxon", [
+    "panels.hxon" => 'variant "P" { base = "other.hxon" }',
+    "other.hxon" => 'Building "Other" #1 { }'
+  ]).contains("changes other.hxon, not house.hxon"));
+  Expect.that(failure("z-roof.hxon", ["house.hxon" => 'variant "Loop" { base = "z-roof.hxon" }'])
+    .contains("cannot build on itself"));
+  // Problems that a kit finds in the composed text lead back to the file as well.
+  final both = stack("both.hxon"), text = both.source;
+  final offset = text.split("lines = 3")[0].byteLength();
+  Expect.that(both.explain('Line 9, column 1 (byte $offset): bad').endsWith("(from z-roof.hxon)"));
+  Expect.that(both.explain("Unknown lining on #b2").endsWith("(from panels.hxon)"));
+  Expect.equal(both.explain("Something about #c3"), "Something about #c3");
+}
+
+@:test function documentDefaultsStay():Void {
+  final text = stack("z-roof.hxon", [
+    "house.hxon" => 'defaults roof { slope = 30 }\n' + (house.get("house.hxon") ?? "")
+  ]).source;
+  Expect.equal(Document.parse(text).unwrap().byId("f9")?.inherited("slope")?.text() ?? "", "30");
+}
+
+/** Edit the composed text of a variant, and expect the edit in the active file only. */
+function edit(from:DocumentVariant, change:String->String):DocumentVariant {
+  final edited = change(from.source), next = from.revise(edited).unwrap();
+  Expect.that(edited != from.source);
+  for (i in 0...from.layers.length - 1) Expect.that(next.layers[i] == from.layers[i]);
+  // What is written composes to the edited document again.
+  final name = next.active.fileName();
+  final loaded = stack(name, [name => next.active.document.source]);
+  Expect.equal(loaded.source, next.source);
+  return next;
+}
+
+@:test function editsReturnToTheVariant():Void {
+  final roof = stack("z-roof.hxon");
+  function text(of:DocumentVariant):String return of.active.document.source;
+  Expect.equal(text(roof.revise(roof.source).unwrap()), house.get("z-roof.hxon") ?? "");
+  // A value the variant already sets changes in place, and its comments stay.
+  final thick = edit(roof, s -> s.replace("150mm", "160mm"));
+  Expect.equal(text(thick), (house.get("z-roof.hxon") ?? "").replace("150mm", "160mm"));
+  Expect.equal(text(edit(thick, s -> s.replace("160mm", "150mm"))), house.get("z-roof.hxon") ?? "");
+  // A block the variant added changes there.
+  Expect.that(text(edit(roof, s -> s.replace("lines = 3", "lines = 4"))).contains('#ff1 { lines = 4 }'));
+  // A value of the base becomes a change, and leaves again with it.
+  final tall = edit(roof, s -> s.replace("height = 3m", "height = 3200mm"));
+  Expect.that(text(tall).contains('set "10" { height = 3200mm }'));
+  Expect.equal(text(edit(tall, s -> s.replace("height = 3200mm", "height = 3m"))), house.get("z-roof.hxon") ?? "");
+}
+
+@:test function structuralEditsReturnToTheVariant():Void {
+  final both = stack("both.hxon");
+  function text(of:DocumentVariant):String return of.active.document.source;
+  function without(source:String, from:String, to:String):String {
+    final parts = source.split(from);
+    return parts[0] + parts[1].split(to).slice(1).join(to);
+  }
+  final gone = edit(both, s -> without(s, '    wall "North"', "    }\n"));
+  Expect.that(text(gone).contains('remove "b1" {}') && !text(gone).contains('set "b1"'));
+  final added = edit(both, s -> s.replace('  roof "House"', '  door "New" #e1 { width = 900mm }\n  roof "House"'));
+  Expect.that(text(added).contains('add "1" {') && text(added).contains('door "New" #e1'));
+  final widened = edit(added, s -> s.replace("900mm", "800mm"));
+  Expect.that(text(widened).contains("800mm") && !text(widened).contains('set "e1"'));
+  // Removing what the variant itself added leaves nothing behind.
+  Expect.equal(text(edit(added, s -> without(s, '  door "New"', "  }\n"))).trim(), text(both).trim());
+  // A renamed block is written whole, and an inserted one keeps its place among its kind.
+  Expect.that(text(edit(both, s -> s.replace('"North"', '"Street"'))).contains("replace {"));
+  final between = edit(both,
+    s -> s.replace('      board "East"', '      board "Middle" #c4 { x = 1m }\n      board "East"'));
+  final boards = Document.parse(between.source).unwrap().byId("c1")?.children ?? [];
+  Expect.equal([for (b in boards) b.id].join(","), "c2,c4,c3");
+  // A block can move to another parent.
+  final moved = edit(both, s -> without(s, '      board "East"', "      }\n")
+    .replace('    panel "Bench wall" #d1 {\n', '    panel "Bench wall" #d1 {\n      board "East" #c3 { x = 3m }\n'));
+  Expect.that(text(moved).contains('remove "c3" {}'));
+}
+
+@:test function editsOutsideTheVariantAreRefused():Void {
+  final both = stack("both.hxon");
+  Expect.that(problem(both.revise(both.source.replace('"Casa', '"Villa'))).contains("house.hxon"));
+  Expect.that(both.revise('Building "Casa').isErr());
+  Expect.that(problem(both.at("houses/house.hxon")).contains("would lose"));
+  Expect.that(both.at("houses/z-roof.hxon").isErr());
+  Expect.that(problem(both.at("elsewhere/both.hxon")).contains("houses"));
+  Expect.equal(both.at("houses/copy.hxon").unwrap().active.path, "houses/copy.hxon");
 }

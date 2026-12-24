@@ -81,9 +81,34 @@ variant "Long arm" {
 | `add "id" { … }` | Append blocks inside the named block. |
 | `remove "id" {}` | Delete the block and everything inside it. |
 
-Changes apply in file order. A change stops with an error if its target is not in the base, so an edited base cannot silently drop part of a variant. Setting the same value twice is also an error. The base must be a complete document, given relative to the variant file. There are no conditions, formulas across files or variants of variants.
+Changes apply in file order. A change stops with an error if its target is not in the base, so an edited base cannot silently drop part of a variant. Setting the same value twice is also an error. There are no conditions or formulas across files.
 
-`DocumentVariant.open(path)` returns the text of either kind of file. `DocumentVariant.compose(variant, base)` does the same from text. The result is an ordinary document whose title carries both names. Pass it to the kit's own parser, which checks it like any other design. See the [Z purlin roof](../../../aec/framingkit/examples/housing-t2-m3-z-roof.hxon) for a house. The app cannot open variants yet. The `variant` blocks of a generator project below are unrelated. They pass options to code.
+### Stacks
+
+`base` names a complete document or another variant. `overlays` lists more variants of the same document. Both are paths relative to the variant file, without `..`.
+
+```hcl
+variant "Shop-built, Z roof" {
+  base = "house.hxon"
+  overlays = ["z-roof.hxon", "workshop-panels.hxon"]
+  set "f9" { thickness = 150mm }
+}
+```
+
+The files apply in order: the complete document, the overlays as listed, then the variant's own changes. Each file is read once, even when two overlays share a base.
+
+- A file overrides every file it builds on. In a chain, the variant on top has the last word.
+- Overlays that do not build on each other must agree. Different values for one field are an error that names both files, unless the combining variant sets that field itself. Equal changes are not a conflict.
+- One overlay cannot remove or replace a block that another one edits. Make one the base of the other to give them an order.
+
+
+`DocumentVariant.open(path)` returns the text of either kind of file. The result is an ordinary document whose title carries the names of the complete document and of the variant. Pass it to the kit's own parser, which checks it like any other design. `DocumentVariant.load(path)` also gives the `layers`. Pass a parser's error to `explain`, which adds the file that the mistake is from. See the [Z purlin roof](../../../aec/framingkit/examples/housing-t2-m3-z-roof.hxon) for a house.
+
+### Editing a variant
+
+`revise(edited)` takes the changed text of the composed document and returns the variant with those changes in its own file. The files below never change. Comments and layout stay where the edit does not touch them. It refuses an edit that the file cannot state, such as a new title for the base. `at(path)` gives the same variant another file name in the same folder, and refuses the name of a file it builds on.
+
+The app and the MCP server open a variant like any other document and save it this way. A linked document of a project can be a variant too. The `variant` blocks of a generator project below are unrelated. They pass options to code.
 
 ## Generator projects
 

@@ -234,3 +234,19 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(reopened.documents[1].link.id, updated.documents[1].link.id);
   rejects(ProjectFiles.edit(path, updated.source, change), "Duplicate");
 }
+
+@:test function linkedVariant():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxon"), base = temp.path.join("lug.part.hxon");
+  final wide = temp.path.join("wide.part.hxon");
+  Files.writeText(base, 'part "Lug" { hole "Pin" #a1 { width = 4mm } }').unwrap();
+  Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "a1" { width = 9mm } }').unwrap();
+  final created = ProjectFiles.create(path, "Studio", "Wide lug", "wide.part.hxon").unwrap();
+  final item = ProjectFiles.open(path).unwrap().documents[0];
+  Expect.that(item.link.kind.match(Part));
+  Expect.equal(item.document.byId("a1")?.field("width")?.text() ?? "", "9mm");
+  Expect.equal(item.variant?.summary() ?? "", "Lug + Wide");
+  Expect.equal([for (layer in item.variant?.layers ?? []) layer.path].join(","), '$base,$wide');
+  Files.remove(base).unwrap();
+  rejects(ProjectFiles.reopen(path, created.source, item.link.id), "lug.part.hxon");
+}
