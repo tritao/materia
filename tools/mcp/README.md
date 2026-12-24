@@ -28,6 +28,10 @@ Changes live in the server's memory until a save command writes them, and it rep
   and never to a file it builds on. `project.save` to an `.assembly.json` file writes the whole composed assembly.
 - `cnc.save_gcode` writes the open program as LinuxCNC G-code, with its canned cycles and cutter compensation worked out.
 
+A `tools/call` with a `progressToken` in its `_meta` gets `notifications/progress` messages before its answer from the commands
+that can run long: `simulation.step` counts ticks, and `stock.cut_program` moves. Each sends at most a hundred. A program that
+calls the handlers itself passes a `ProgressReporter`, which gets typed events.
+
 An edit of an assembly opened from HXON needs a `#id` on the source block it changes. A scene takes new occurrences only of
 components it has geometry for. The simulation is a simplified one without contacts, for diagnosis only.
 

@@ -138,9 +138,10 @@ interface SimulationCommandService {
   @:readOnly @:name("simulation.inspect_body")
   function inspectBody(request:BodyRequest):Result<SimulatedBody, SimulationCommandError>;
 
-  /** Advances the simulation by whole ticks. */
+  /** Advances the simulation by whole ticks, which are its progress. */
   @:mutating @:name("simulation.step")
-  function step(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError>;
+  function step(request:StepSimulationRequest,
+      ?progress:ProgressReporter):Result<SimulationState, SimulationCommandError>;
 
   /** Returns every body to where it was added, at rest, and the clock to zero. */
   @:mutating @:name("simulation.reset")

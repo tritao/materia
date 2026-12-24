@@ -138,10 +138,10 @@ interface StockCommandService {
 
   /**
    * Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what
-   * touched the stock that should not have. Moves before the first tool change cut nothing.
+   * touched the stock that should not have. Moves before the first tool change cut nothing. Its progress is in moves.
    */
   @:mutating @:name("stock.cut_program")
-  function cutProgram():Result<ProgramCutReport, StockCommandError>;
+  function cutProgram(?progress:ProgressReporter):Result<ProgramCutReport, StockCommandError>;
 
   /** Compares what is left of the stock with the open CAD part. */
   @:readOnly @:name("stock.compare_part")

@@ -2,6 +2,7 @@ package stockkit.commands;
 
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
+import std.rpc.ServiceDispatch.ProgressReporter;
 import stockkit.commands.StockCommandService;
 import toolpathkit.path.ToolpathProgram;
 
@@ -49,6 +50,8 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
   /** The most rays a stock may have: a comparison reads each of them. */
   static inline final MAX_RAYS = 2000000.0;
   static inline final LISTED_CONTACTS = 100;
+  /** The most reports of progress one cut makes. */
+  static inline final MAX_REPORTS = 100;
   /** Cubic metres of contact that are only a move ending at a surface. */
   static inline final CONTACT_VOLUME = 1e-12;
 
@@ -94,7 +97,7 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
 
   public function inspect():Result<StockSummary, StockCommandError> return Ok(summarize(try current()));
 
-  public function cutProgram():Result<ProgramCutReport, StockCommandError> {
+  public function cutProgram(?progress:ProgressReporter):Result<ProgramCutReport, StockCommandError> {
     final block = try current(), stock = block.stock, program = beside.program();
     if (program == null) return Err(StockCommandError("no_program", "Open a CNC program first"));
     final moves = try attempt("invalid_program", () -> CutMoves.fromProgram(program));
@@ -102,7 +105,7 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
       return Err(StockCommandError("nothing_to_cut", "The program moves no tool: load one with M6 before its moves"));
     final before = stock.snapshot();
     defer before.dispose();
-    final cut = switch attempt("cut_failed", () -> stock.cut(moves)) {
+    final cut = switch attempt("cut_failed", () -> cutMoves(stock, moves, progress)) {
       case Ok(report): report;
       case Err(error):
         stock.restore(before);
@@ -123,6 +126,18 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
     byNumber.sort((a, b) -> a.tool - b.tool);
     return Ok(ProgramCutReport(moves.length, cubicMillimetres(cut.removedVolume()), byNumber, contacts.length,
       contacts.slice(0, LISTED_CONTACTS), summarize(block)));
+  }
+
+  /** Cuts the moves in batches when someone hears of the progress: the material left is the same as in one. */
+  static function cutMoves(stock:Stock, moves:Array<CutMove>, ?progress:ProgressReporter):CutReport {
+    if (progress == null || !progress.isObserved()) return stock.cut(moves);
+    final outcomes:Array<MoveOutcome> = [], batch = Math.ceil(moves.length / MAX_REPORTS);
+    while (outcomes.length < moves.length) {
+      final next = moves.slice(outcomes.length, outcomes.length + batch);
+      for (outcome in stock.cut(next).moves) outcomes.push(outcome);
+      progress.report(outcomes.length, moves.length, 'line ${next[next.length - 1].provenance.line}');
+    }
+    return new CutReport(outcomes);
   }
 
   public function comparePart(request:ComparePartRequest):Result<PartComparison, StockCommandError> {

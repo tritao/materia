@@ -2,6 +2,7 @@ package materia.commands;
 
 import std.json.JsonValue;
 import std.rpc.ServiceDispatch.DispatchError;
+import std.rpc.ServiceDispatch.ProgressEvent;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /**
@@ -27,10 +28,13 @@ class CommandRegistry {
 
   /**
    * Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which
-   * calls nothing, and `HandlerError` for the command's own refusal.
+   * calls nothing, and `HandlerError` for the command's own refusal. `listener` hears, during the call, what a command that takes
+   * a `ProgressReporter` reports.
    */
-  public function dispatchJson(name:String, args:JsonValue):Result<JsonValue, DispatchError> {
+  public function dispatchJson(name:String, args:JsonValue,
+      escaping ?listener:ProgressEvent->Void):Result<JsonValue, DispatchError> {
     final command = find(name);
-    return command == null ? Err(InvalidArgs('Unknown command "$name"')) : command.invokeJson(args);
+    if (command == null) return Err(InvalidArgs('Unknown command "$name"'));
+    return listener == null ? command.invokeJson(args) : command.invokeWithProgress(args, listener);
   }
 }
