@@ -134,15 +134,15 @@
     "files": [
       {
         "id": "hobber-bed",
-        "stepSha256": "42f4357b32323903295dfb4062a08be4167bbcdddcba447b5bf8e8ad86bc2728",
-        "stepBytes": 6782863,
-        "compressedBytes": 994255
+        "stepSha256": "2ab4f44f5a73feb760d273edcf0c1600e08a72b6c57d0775c197478f48fbce60",
+        "stepBytes": 6782927,
+        "compressedBytes": 994404
       },
       {
         "id": "hobber-column",
-        "stepSha256": "f554ea943f69e200a4470295ca8d0a9a3046e1be0b7cb194ee45c873672c0b00",
-        "stepBytes": 3746385,
-        "compressedBytes": 556552
+        "stepSha256": "ea4590b4bc57709d5688d6af71fb21f35e39dfb38c91f183223ed52c4b8783dd",
+        "stepBytes": 3747842,
+        "compressedBytes": 557395
       }
     ],
     "aggregateCorrection": {
@@ -176,7 +176,6 @@
     },
     "machineDesignRefresh": {
       "status": "Regression baseline of the committed November 2026 machine design, not a new geometry approval. The casting freeze gate in machines/flexspline-hobber/docs/FRAME_PLAN.md stays open.",
-      "openFinding": "CastingAggregateReview reports 12 failing hobber-column locations: 5-6 mm of resin between the head recesses and the sole, rail and lifting steel, where the 2026-10-28 aggregate decision asks for 10 mm. It also reports 4 plinth locations: the wall between the X drive channel and the work well is 20.5 mm, where the decision asks for 25 mm, since the channel front moved 5.5 mm.",
       "previousFiles": [
         {
           "id": "hobber-bed",
@@ -198,6 +197,35 @@
         "Column: the Z drive stands off the A axis housing, so the head recess on its side stops at the spine's front face and opens 4 mm wider, and the drive seat narrows and moves with the screw (dc60e5cf20, 9a4c74099b, 6211853f8c)",
         "Column: four corner sole pads replace the rear sole plate (25f7ca1276)",
         "Column: the cast-in anchors are resized to M5 for the new insert set; the lifting plates sit nearer the rails behind the smaller anchor heads"
+      ]
+    },
+    "aggregateLandCorrection": {
+      "status": "Restores the 2026-10-28 aggregate decision, unchanged: 25 mm walls and 10 mm of resin over cast-in steel. A regression baseline like machineDesignRefresh, not a casting release.",
+      "resolvedFindings": [
+        "Plinth, 4 locations: 20.5 mm of wall between the X drive channel and the work well, now 25 mm",
+        "Column, 12 locations: 5-6 mm of resin between the head recesses and the sole, rail and lifting steel, now at least 10 mm"
+      ],
+      "verification": "CastingAggregateReview reports 0 failing locations on the mill base, mill column, hobber plinth and hobber column. HobberSourceTests checks both lands on the source design.",
+      "previousFiles": [
+        {
+          "id": "hobber-bed",
+          "stepSha256": "42f4357b32323903295dfb4062a08be4167bbcdddcba447b5bf8e8ad86bc2728",
+          "stepBytes": 6782863,
+          "compressedBytes": 994255
+        },
+        {
+          "id": "hobber-column",
+          "stepSha256": "f554ea943f69e200a4470295ca8d0a9a3046e1be0b7cb194ee45c873672c0b00",
+          "stepBytes": 3746385,
+          "compressedBytes": 556552
+        }
+      ],
+      "changes": [
+        "Bed: the X drive channel opens 10 mm in front of the drive seat instead of 12.5, 2 mm in front of the chip covers' feet; the floating support, its bar and rib and the drive seat stay",
+        "Bed: the work well's rear wall moves 2 mm forward (396 mm wide, was 398), 5 mm behind the chip tray's skirt; its front wall, the tray and the table seat stay",
+        "Bed: the two added plinth lifting plates move 0.007 mm in X with the casting's centre of mass, which places them",
+        "Column: the drive side's head recess is sized from the ground bars that carry the Z drive (70 mm at most), not the 80 mm pads they replaced, so it opens to 120 mm like the other side; the bar keeps 4 mm to its wall",
+        "Column: the front-left sole pad starts 10 mm from the recess instead of 5 (60 mm wide, was 65), with its bolt line unmoved; the anchors of both front sole pads are laid out again"
       ]
     }
   }

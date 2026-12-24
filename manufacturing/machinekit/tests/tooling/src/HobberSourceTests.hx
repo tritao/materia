@@ -58,6 +58,49 @@ import materia.assembly.AssemblyFrames as F;
     }
   }
 
+  /**
+   * The aggregate rules on the design's own boxes, before any mold is planned: the wall between the plinth's X drive channel
+   * and work well, and the resin between the column's head recesses and the steel cast in beside them. `CastingAggregateReview`
+   * certifies both on the exact castings.
+   */
+  static function aggregateLands():Void {
+    function cavities(kind:String):Array<materia.casting.CastingCavities.FinishedCastingCavity> {
+      var values = HobberSkeleton.reference().foundationBodyValues(kind);
+      return CastingCavities.derive(materia.casting.CastingEnvelope.build(values.number("width"),
+        values.number("depth"), values.number("height")), CastingPatterns.decode(values.token("features")));
+    }
+    function limitsOf(cavity:materia.casting.CastingCavities.FinishedCastingCavity):Array<Float>
+      return BoxAlgebra.limits(CastingCavities.boxes(cavity)[0]);
+    var bed = cavities("bed");
+    var channel = limitsOf(bed.filter(cavity -> cavity.featureId == "X-drive-channel")[0]),
+      well = limitsOf(bed.filter(cavity -> cavity.featureId == "work-well")[0]);
+    var wall = channel[0] - well[3];
+    check(wall >= HobberCastingPockets.WALL - 1e-7,
+      "The X drive channel leaves " + wall + " mm of wall to the work well, less than " + HobberCastingPockets.WALL);
+    var column = new MineralCastColumn(HobberSkeleton.reference()), measured = 0;
+    for (row in column.insertLocations()) {
+      // The drive seat opens into the recess; the others are buried beside it.
+      if (row.purpose == materia.casting.InsertSpec.InsertRole.DriveMount) continue;
+      var box = materia.casting.CastingRegionBounds.box(Placed({solid: Insert(row.part.bodySpec()), pose: row.pose}));
+      if (box == null) throw "Column insert has no exact box: " + row.id;
+      var steel = BoxAlgebra.limits(box);
+      for (cavity in cavities("column")) {
+        var recess = limitsOf(cavity), squared = 0.0;
+        for (axis in 0...3) {
+          var gap = Math.max(0.0, Math.max(recess[axis] - steel[axis + 3], steel[axis] - recess[axis + 3]));
+          squared += gap * gap;
+        }
+        measured++;
+        var cover = Math.sqrt(squared);
+        check(cover >= MineralCastBed.SOURCE_STEEL_COVER_MM - 1e-7,
+          cavity.featureId + " leaves " + cover + " mm of resin over " + row.id + ", less than "
+          + MineralCastBed.SOURCE_STEEL_COVER_MM);
+      }
+    }
+    // Four soles, two rail seats and two lifting plates against three recesses.
+    check(measured == 24, "Every buried column insert is measured against every head recess: " + measured);
+  }
+
   static function foundationIntent():Void {
     var selections = std.process.Environment.arguments().indexOf("--column-only") >= 0
       ? [HobberMoldSetup.HobberMoldCasting.Column]
@@ -246,6 +289,7 @@ import materia.assembly.AssemblyFrames as F;
     if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "HobberSourceTests")) return;
     bodyIntent();
     println("Hobber source cavity intent passed");
+    aggregateLands();
     foundationIntent();
     println('HobberSourceTests: $assertions assertions passed');
   }

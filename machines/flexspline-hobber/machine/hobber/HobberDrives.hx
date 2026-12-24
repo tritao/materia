@@ -291,30 +291,37 @@ class HobberDrives {
     var thickness = (p[0] - top.x) * n[0] + (p[1] - top.y) * n[1] + (p[2] - top.z) * n[2];
     return Math.round(thickness * 1000) / 1000;
   }
-  public static function barBounds(d:HobberDriveAxis, support:String):Array<Float> {
-    var ni = 0, ai = 0;
-    for (i in 0...3) {
-      if (Math.abs(d.axis.normal[i]) > 0.5) ni = i;
-      if (Math.abs(d.axis.direction[i]) > 0.5) ai = i;
+  /** Width of the ground bar under one support, across the screw: its tapped seat holes + 3 diameters, up to 5 mm. */
+  public static function barWidth(d:HobberDriveAxis, support:String):Float {
+    var ci = 0;
+    for (i in 0...3) if (Math.abs(d.axis.normal[i]) <= 0.5 && Math.abs(d.axis.direction[i]) <= 0.5) ci = i;
+    var lo = 1e9, hi = -1e9, diameter = 0.0;
+    for (h in seatRouteHoles(d, support)) if (h.kind == "tapped") {
+      lo = Math.min(lo, h.position[ci]);
+      hi = Math.max(hi, h.position[ci]);
+      diameter = Math.max(diameter, h.nominal);
     }
-    var ci = 3 - ni - ai, holes = seatRouteHoles(d, support).filter(h -> h.kind == "tapped");
-    var alo = 1e9, ahi = -1e9, clo = 1e9, chi = -1e9, diameter = 0.0;
+    return Math.ceil((hi - lo + 3 * diameter) / 5) * 5;
+  }
+
+  public static function barBounds(d:HobberDriveAxis, support:String):Array<Float> {
+    var ai = 0;
+    for (i in 0...3) if (Math.abs(d.axis.direction[i]) > 0.5) ai = i;
+    var holes = seatRouteHoles(d, support).filter(h -> h.kind == "tapped");
+    var alo = 1e9, ahi = -1e9, diameter = 0.0;
     for (h in holes) {
       alo = Math.min(alo, h.position[ai]);
       ahi = Math.max(ahi, h.position[ai]);
-      clo = Math.min(clo, h.position[ci]);
-      chi = Math.max(chi, h.position[ci]);
       diameter = Math.max(diameter, h.nominal);
     }
-    var width = Math.ceil((chi - clo + 3 * diameter) / 5) * 5,
-      length = Math.ceil((ahi - alo + 3 * diameter) / 5) * 5;
+    var length = Math.ceil((ahi - alo + 3 * diameter) / 5) * 5;
     if (support == "floating") {
       var face = d.drive.floating.mountingFace();
       if (face == null) throw "Floating support needs a declared bearing face";
       // Cover the declared foot contact extent as well as the bolt-edge lands.
       length = Math.ceil(Math.max(length, Math.max(d.drive.floating.length, face.height)) / 5) * 5;
     }
-    return padBounds(d, support, width, barThickness(d), (length - (ahi - alo)) / 2);
+    return padBounds(d, support, barWidth(d, support), barThickness(d), (length - (ahi - alo)) / 2);
   }
   public static function barMember(axis:String,
       support:String):String return axis + "drive" + (support == "fixed" ? "Fixed" : "Floating") + "Bar";

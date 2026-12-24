@@ -308,7 +308,8 @@ class HobberSkeleton {
 
   /** Keep four ground rectangles on resin-backed corner lands; the front pair
    * clear the same source recess that clears the actuator. Dimensions are
-   * derived from the casting, rail centres, M8 edge/pitch and running gap. */
+   * derived from the casting, rail centres, M8 edge/pitch, the resin cover to
+   * the recess and the running gap. */
   public function columnSolePads():Array<ColumnSolePad> {
     var screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M8");
     if (screw == null) throw "Column sole screw unavailable";
@@ -324,7 +325,7 @@ class HobberSkeleton {
     var centreX = zSeatFaceNativeX + zSpineFrontColumnY;
     var out:Array<ColumnSolePad> = [];
     for (front in [true, false]) for (side in [-1, 1]) {
-      var inner = front ? Math.ceil((columnRecessOuter(side) + HobberScales.RUNNING_CLEARANCE) / 5) * 5
+      var inner = front ? Math.ceil((columnRecessOuter(side) + MineralCastBed.SOURCE_STEEL_COVER_MM) / 5) * 5
         : 2 * columnRailCentre - outer;
       var cx = centreX + (front ? -1 : 1) * (depth - length) / 2;
       var y0 = side < 0 ? -outer : inner;
@@ -353,7 +354,9 @@ class HobberSkeleton {
 
   function columnRecessOuter(side:Int):Float {
     var driveSide = zAxisY() < 0 ? -1 : 1;
-    var driveOuter = Math.abs(zAxisY()) + HobberDrives.PAD_WIDTH / 2 + MineralCastColumn.DRIVE_RECESS_CLEARANCE;
+    var drive = HobberDrives.z(this);
+    var barWidth = Math.max(HobberDrives.barWidth(drive, "fixed"), HobberDrives.barWidth(drive, "floating"));
+    var driveOuter = Math.abs(zAxisY()) + barWidth / 2 + MineralCastColumn.DRIVE_RECESS_CLEARANCE;
     return side == driveSide ? Math.max(driveOuter,
       MineralCastColumn.COLUMN_HEAD_WIDTH / 2) : MineralCastColumn.COLUMN_HEAD_WIDTH / 2;
   }
@@ -651,7 +654,7 @@ class HobberSkeleton {
       // describe its U-shaped recess without cutting it and retaining a boss.
       var headRear = MineralCastColumn.COLUMN_HEAD_CENTRE_Y + MineralCastColumn.COLUMN_HEAD_DEPTH / 2;
       // The Z screw stands off the A axis housing on one side (the derived Z offset), its pads against the spine's front: the recess on that
-      // side stops at the spine's front face, like the centre one, and opens to `MineralCastColumn.DRIVE_RECESS_CLEARANCE` past the pads' outer edge.
+      // side stops at the spine's front face, like the centre one, and opens at least `MineralCastColumn.DRIVE_RECESS_CLEARANCE` past the ground bars' outer edge.
       var driveSide = zAxisY() < 0 ? -1 : 1;
       for (side in [-1, 1]) {
         var drive = side == driveSide;
