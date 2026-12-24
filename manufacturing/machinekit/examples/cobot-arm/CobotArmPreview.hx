@@ -8,6 +8,7 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.ComponentDetail;
+import machinekit.component.PartRecordings;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.modeling.AssemblyModel;
@@ -335,11 +336,8 @@ class CobotArmChecks {
         blocked.close();
         if (blockedVolume > 1e-3) throw "Cable entry port must open into the internal duct";
       }
-      var access = link.atService(CobotArmLink.roundedPlate(link.serviceLength - 20,
-        link.serviceWidth - 20,
-        CobotArmLink.WALL + 1,
-        1,
-        -CobotArmLink.WALL - 0.5));
+      var access = PartRecordings.evaluate(b -> b.placeFrame(CobotArmLink.recordRoundedPlate(b, link.serviceLength - 20,
+        link.serviceWidth - 20, CobotArmLink.WALL + 1, 1, -CobotArmLink.WALL - 0.5), link.serviceFrame));
       // The opening's centre can be reached from outside with the cover removed.
       blocked = shell.intersect(access);
       access.close();

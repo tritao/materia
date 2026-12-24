@@ -1,7 +1,9 @@
 package machinekit.transmission;
 
+import cadkit.modeling.Plane;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -53,76 +55,55 @@ class HelicalRack extends AssumedCatalogComponent {
       ], ["meshStiffness"], ["backlash"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(recordBar(b), "Rack");
+
+  /** The whole rack recorded in `b`, for a part drawn over it. */
+  public function recordBar(b:DocumentBuilder):Feature {
     // Bound OCCT wire validation cost at full-sheet lengths. Whole-pitch pieces
     // meet on square faces with identical tooth phase; their volumes do not overlap.
-    var total = parameterCount("teeth");
-    if (total > 80) return Solids.building([], parts -> {
-      var prototype = new HelicalRack(values().setInteger("teeth",
-        80)).geometry(detail);
-      parts.push(prototype);
-      var copies:Array<Part> = [];
-      var offset = 0, span = 0;
-      while (offset < total) {
-        var count = Math.min(80, total - offset).toInt();
-        var piece = count == 80 ? prototype : new HelicalRack(values().setInteger("teeth", count)).geometry(detail);
-        if (piece != prototype) parts.push(piece);
-        // Copies of one prototype carry a name of their place along the rack, so their faces do not collide.
-        var placed = Solids.named(piece.translated(new Vector(0, 0, offset * Math.PI * transverseModule())),
-          "span" + (++span));
-        parts.push(placed);
-        copies.push(placed);
-        offset += count;
-      }
-      // One bar: the whole-pitch pieces meet on square faces, so fusing them is cheap and leaves a single solid.
-      return Part.fuseAll(copies);
-    });
-    // Skew a transverse rack profile, then trim ends square for whole-pitch joints.
+    var total = parameterCount("teeth"), pitch = Math.PI * transverseModule();
+    if (total <= SPAN) return recordTeeth(b, total);
+    var pieces:Array<Feature> = [], offset = 0;
+    while (offset < total) {
+      // Each span is lofted on its own rather than copied from the first, so that its faces have names of their own.
+      var count = Math.min(SPAN, total - offset).toInt();
+      pieces.push(b.label(b.translate(recordTeeth(b, count), 0, 0, offset * pitch), 'Span ${pieces.length + 1}'));
+      offset += count;
+    }
+    // One bar: the whole-pitch pieces meet on square faces, so fusing them is cheap and leaves a single solid.
+    return b.unionAll(pieces);
+  }
+
+  /** The most teeth lofted as one piece. */
+  static inline var SPAN:Int = 80;
+
+  /** `count` teeth from z = 0: a transverse rack profile skewed across the face, its ends trimmed square for whole-pitch joints. */
+  function recordTeeth(b:DocumentBuilder, count:Int):Feature {
     var p = Math.PI * transverseModule(),
       add = n("normalModule"),
       ded = 1.25 * add,
       bottom = -ded - n("barHeight"),
       slope = Math.tan(transversePressureAngle());
-    var count = parameterCount("teeth"), extra = Math.ceil(n("faceWidth") * Math.tan(n("helixAngle")) / p) + 1;
-    var sections:Array<cadkit.modeling.Curve> = [];
-    try {
-      for (side in 0...2) {
-        var x = side * n("faceWidth"),
-          shift = (parameterToken("hand") == "right" ? 1 : -1) * x * Math.tan(n("helixAngle"));
-        var pts = [new Vector(x, bottom, -extra * p + shift), new Vector(x, -ded, -extra * p + shift)];
-        for (k in -extra...count + extra) {
-          var center = (k + 0.5) * p + shift, half = p / 4 - n("backlash") / 2;
-          pts.push(new Vector(x, -ded, center - half - ded * slope));
-          pts.push(new Vector(x, add, center - half + add * slope));
-          pts.push(new Vector(x, add, center + half - add * slope));
-          pts.push(new Vector(x, -ded, center + half + ded * slope));
-        }
-        pts.push(new Vector(x, -ded, (count + extra) * p + shift));
-        pts.push(new Vector(x, bottom, (count + extra) * p + shift));
-        sections.push(cadkit.modeling.Curve.polyline(pts, true));
+    var extra = Math.ceil(n("faceWidth") * Math.tan(n("helixAngle")) / p) + 1;
+    var sections:Array<Feature> = [for (side in 0...2) {
+      var x = side * n("faceWidth"),
+        shift = (parameterToken("hand") == "right" ? 1 : -1) * x * Math.tan(n("helixAngle"));
+      // In the plane across the rack at `x`: up the teeth (y), then along the rack (z).
+      var points = [new Vector(bottom, -extra * p + shift), new Vector(-ded, -extra * p + shift)];
+      for (k in -extra...count + extra) {
+        var center = (k + 0.5) * p + shift, half = p / 4 - n("backlash") / 2;
+        points.push(new Vector(-ded, center - half - ded * slope));
+        points.push(new Vector(add, center - half + add * slope));
+        points.push(new Vector(add, center + half - add * slope));
+        points.push(new Vector(-ded, center + half + ded * slope));
       }
-      var raw = Part.loft(sections, true);
-      for (section in sections) section.close();
-      sections = [];
-      var clip = Part.box(n("faceWidth"), add - bottom, length(), Min, Min, Min),
-        placed = clip.translated(new Vector(0,
-          bottom,
-          0));
-      clip.close();
-      var result:Part;
-      {
-        defer {
-          raw.close();
-          placed.close();
-        }
-        result = raw.intersect(placed);
-      }
-      return Solids.named(result, "square-ended-helical-rack");
-    } catch (error:Exception) {
-      for (section in sections) section.close();
-      throw error;
-    }
-
+      points.push(new Vector(-ded, (count + extra) * p + shift));
+      points.push(new Vector(bottom, (count + extra) * p + shift));
+      b.polygon(points, new Plane(new Vector(x, 0, 0), Vector.Y(), Vector.X()));
+    }];
+    var trim = b.boxBetween(0, n("faceWidth"), bottom, add, 0, count * p);
+    return b.label(b.intersect(b.label(b.loft(sections, true), "Skewed teeth"), trim), "Square-ended teeth");
   }
   public function transverseModule():Float return n("normalModule") / Math.cos(n("helixAngle"));
   public function transversePressureAngle():Float return Math.atan(Math.tan(n("pressureAngle"))

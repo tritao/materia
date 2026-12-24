@@ -6,7 +6,7 @@ import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 
@@ -293,7 +293,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     maxY: height / 2
   };
 
-  /** What `geometry(length)` builds, recorded in `b`: the nominal section, or its section variant when that records. */
+  /** The body of `geometry(length)`, recorded in `b`: the nominal section, or its section variant when that records. */
   public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     var variant = sectionVariant;
@@ -302,6 +302,11 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
         throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
       return variant.record(b, length);
     }
+    return recordNominal(b, length);
+  }
+
+  function recordNominal(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     var half = size / 2, halfHeight = height / 2;
     var body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
@@ -325,40 +330,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   }
 
   /** Simplified shared layout; source section variants retain their own cavities and curved details. */
-  public function nominalGeometry(length:Float):Part {
-    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
-    var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {
-      var half = size / 2, halfHeight = height / 2;
-      var body = Part.prism([
-        new Vector(-half, -halfHeight),
-        new Vector(half, -halfHeight),
-        new Vector(half, halfHeight),
-        new Vector(-half, halfHeight),
-      ],
-        0,
-        length);
-      tracked.push(body);
-      var tools:Array<Part> = [];
-      var boreIndex = 0;
-      for (p in borePositions) {
-        var bore = Solids.named(Part.cylinderAlong(boreDiameter / 2, new Vector(p.x, p.y, -0.1), Vector.Z(),
-          length + 0.2), "bore" + (++boreIndex));
-        tracked.push(bore);
-        tools.push(bore);
-      }
-      for (face in 0...4) for (k => offset in faceSlots[face]) {
-        // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
-        var tool = Solids.named(Part.prism(slotPoints(face, offset), -0.1, length + 0.1),
-          "slot" + face + "." + (k + 1));
-        tracked.push(tool);
-        tools.push(tool);
-      }
-      var result = Solids.cut(body, tools);
-      tracked.push(result);
-      return result;
-    });
-  }
+  public function nominalGeometry(length:Float):Part return PartRecordings.evaluate(b -> recordNominal(b, length));
 
   /** Depth actually removed by geometry(), including its corner-web allowance. Hardware fit
 	 * must use this value rather than the nominal catalog slotDepth. Faces rotate from +X. */

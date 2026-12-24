@@ -1,15 +1,18 @@
 package machinekit.robotics;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Generic robot-side changer half with bridged air and signal channels. */
@@ -72,20 +75,26 @@ class ToolChangerMaster extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The body with its coupling boss on the tool side and an air port on its rim for each channel. Envelope detail is the cylinder, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope || thickness < 6) return Part.cylinderSpan(diameter / 2, 0, thickness);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope || thickness < 6) return disc(b);
     var r = diameter / 2, rim = Math.max(1.0, thickness - 3);
-    var shape = Solids.union([
-      Solids.named(Part.cylinderSpan(r, 0, rim), "body"),
-      Solids.named(Part.cylinderSpan(0.6 * r, rim - 0.01, thickness), "coupling-boss")
-    ]);
-    return Solids.cut(shape, [for (i in 0...airChannels) {
-      var angle = 2 * Math.PI * i / airChannels, dir = new cadkit.modeling.Vector(Math.cos(angle), Math.sin(angle), 0);
-      Solids.named(Part.cylinderAlong(1.5,
-        new cadkit.modeling.Vector(dir.x * (r - 6), dir.y * (r - 6), 0.4 * thickness), dir, 6.1),
-        "air-port" + (i + 1));
-    }]);
+    var body = b.label(b.unionAll([
+      b.label(b.cylinderZ(r, 0, rim), "Body"),
+      b.label(b.cylinderZ(0.6 * r, rim - 0.01, thickness), "Coupling boss")
+    ]), "Changer half");
+    return b.label(b.cutAll(body, airPorts(b, airChannels, r, 0.4 * thickness)), "Air ports");
   }
 
-  override public function massGeometry():Null<Part> return Part.cylinderSpan(diameter / 2, 0, thickness);
+  /** A blind radial port in the rim of a changer half of radius `r` for each air channel, `z` up. */
+  public static function airPorts(b:DocumentBuilder, channels:Int, r:Float, z:Float):Array<Feature>
+    return [for (i in 0...channels) {
+      var angle = 2 * Math.PI * i / channels;
+      b.label(b.cylinderAlong(new Vector(0, 0, z), new Vector(Math.cos(angle), Math.sin(angle), 0), 1.5, r - 6,
+        r + 0.1), 'Air port ${i + 1}');
+    }];
+
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(disc);
+
+  /** The changer half as a plain disc. */
+  function disc(b:DocumentBuilder):Feature return b.label(b.cylinderZ(diameter / 2, 0, thickness), "Envelope");
 }

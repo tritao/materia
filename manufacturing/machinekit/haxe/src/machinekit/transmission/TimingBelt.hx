@@ -1,14 +1,15 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materialkit.ValueBasis;
 import std.collections.ReadonlyArray;
 
@@ -531,12 +532,12 @@ class TimingBelt extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var left = outline(thickness / 2), right = outline(-thickness / 2);
     var outer = Math.abs(area(left)) >= Math.abs(area(right)) ? left : right;
     var inner = outer == left ? right : left;
-    return Solids.cut(Solids.named(Part.prism(outer, 0, width), "outer"),
-      [Solids.named(Part.prism(inner, -0.1, width + 0.1), "inner")]);
+    var core = b.extrude(b.polygon(inner, Plane.XY().offset(-0.1)), width + 0.2);
+    return b.label(b.cutAll(b.label(b.extrude(b.polygon(outer), width), "Outside"), [core], ["Inside"]), "Belt");
   }
 
   /** The pitch line offset `offset` to the left of the way the belt travels, as a polygon. */

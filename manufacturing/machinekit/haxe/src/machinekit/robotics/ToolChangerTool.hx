@@ -1,15 +1,17 @@
 package machinekit.robotics;
 
 import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Generic tool-side changer half with bridged air and signal channels. */
@@ -69,18 +71,16 @@ class ToolChangerTool extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The body with the recess its master's coupling boss locks into, and an air port on its rim for each channel. Envelope detail is the cylinder, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope || thickness < 6) return Part.cylinderSpan(diameter / 2, 0, thickness);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope || thickness < 6) return disc(b);
     var r = diameter / 2;
-    var shape = Solids.cut(Solids.named(Part.cylinderSpan(r, 0, thickness), "body"),
-      [Solids.named(Part.cylinderSpan(0.6 * r + 0.2, -0.1, Math.min(3.0, thickness - 1)), "coupling-recess")]);
-    return Solids.cut(shape, [for (i in 0...airChannels) {
-      var angle = 2 * Math.PI * i / airChannels, dir = new cadkit.modeling.Vector(Math.cos(angle), Math.sin(angle), 0);
-      Solids.named(Part.cylinderAlong(1.5,
-        new cadkit.modeling.Vector(dir.x * (r - 6), dir.y * (r - 6), 0.4 * thickness), dir, 6.1),
-        "air-port" + (i + 1));
-    }]);
+    var recess = b.label(b.cylinderZ(0.6 * r + 0.2, -0.1, Math.min(3.0, thickness - 1)), "Coupling recess");
+    var body = b.label(b.cutAll(b.label(b.cylinderZ(r, 0, thickness), "Body"), [recess]), "Changer half");
+    return b.label(b.cutAll(body, ToolChangerMaster.airPorts(b, airChannels, r, 0.4 * thickness)), "Air ports");
   }
 
-  override public function massGeometry():Null<Part> return Part.cylinderSpan(diameter / 2, 0, thickness);
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(disc);
+
+  /** The changer half as a plain disc. */
+  function disc(b:DocumentBuilder):Feature return b.label(b.cylinderZ(diameter / 2, 0, thickness), "Envelope");
 }

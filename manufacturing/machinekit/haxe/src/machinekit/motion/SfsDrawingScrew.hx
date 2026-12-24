@@ -1,5 +1,6 @@
 package machinekit.motion;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -42,18 +43,17 @@ class SfsDrawingScrew extends LeadScrew {
     addConnector("raceShoulder", Mount, materia.assembly.AssemblyFrames.axial(0, 0, fixedEnd));
     addConnector("floatingSeat", Axis, materia.assembly.AssemblyFrames.axial(0, 0, length - floatingBearing));
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var d = journalDiameter, l = totalLength, ring = FLOAT_MARGIN;
-    return Solids.union([
-      Solids.named(Part.cylinderSpan(COUPLING_DIAMETER / 2, 0, COUPLING_LENGTH), "coupling-end"),
-      Solids.named(Part.cylinderSpan(LOCK_ROOT / 2, COUPLING_LENGTH, COUPLING_LENGTH + LOCK_LENGTH),
-        "lock-thread-root"),
-      Solids.named(Part.cylinderSpan(d / 2, COUPLING_LENGTH + LOCK_LENGTH, fixedEnd), "fixed-journal"),
-      Solids.named(Part.cylinderSpan(thread.screwDiameter / 2, fixedEnd, l - floatingEnd), "race"),
-      Solids.named(Part.cylinderSpan(d / 2, l - floatingEnd, l - ring + 1.2), "floating-journal"),
-      Solids.named(Part.cylinderSpan(d / 2 - 0.6, l - ring + 1.2, l - ring + 2.4), "ring-groove"),
-      Solids.named(Part.cylinderSpan(d / 2, l - ring + 2.4, l), "tip")
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var journal = journalDiameter / 2, l = totalLength, ring = l - FLOAT_MARGIN;
+    return b.label(LeadScrew.turnedSections([
+      {r: COUPLING_DIAMETER / 2, z1: COUPLING_LENGTH, name: "coupling-end"},
+      {r: LOCK_ROOT / 2, z1: COUPLING_LENGTH + LOCK_LENGTH, name: "lock-thread-root"},
+      {r: journal, z1: fixedEnd, name: "fixed-journal"},
+      {r: thread.screwDiameter / 2, z1: l - floatingEnd, name: "race"},
+      {r: journal, z1: ring + 1.2, name: "floating-journal"},
+      {r: journal - 0.6, z1: ring + 2.4, name: "ring-groove"},
+      {r: journal, z1: l, name: "tip"}
+    ]).turned(b), "Turned screw");
   }
   public static function drawingRecipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.sfs-drawing-screw", [

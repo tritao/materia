@@ -12,7 +12,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MountingHoles;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.component.ToolSpec;
 import machinekit.motion.ErobActuatorData as D;
 import machinekit.motion.ErobActuatorData.ErobInput;
@@ -422,8 +422,8 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   public function mountingCutout(pocketDepth:Float = 8, runningGap:Float = 1, pilotClearance:Float = 0.4,
       depth:Float = 0, ?outputClearance:Float):Part
-    return Solids.union([for (c in cutoutCylinders(pocketDepth, runningGap, pilotClearance, depth, outputClearance))
-      Solids.named(Part.cylinderSpan(c.radius, c.z0, c.z1, c.x, c.y), c.name)]);
+    return PartRecordings.evaluate(b -> b.unionAll(recordMountingCutout(b, AssemblyFrames.identity(), pocketDepth,
+      runningGap, pilotClearance, depth, outputClearance)));
 
   /** The same cylinders recorded in a host's recording, the actuator at `pose` in the host's frame; labelled by name. */
   public function recordMountingCutout(b:cadkit.parametric.recording.DocumentBuilder, pose:AssemblyFrame,

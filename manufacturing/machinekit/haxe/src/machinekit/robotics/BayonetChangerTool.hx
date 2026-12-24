@@ -1,8 +1,9 @@
 package machinekit.robotics;
 
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -110,8 +111,6 @@ class BayonetChangerTool extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Part.cylinderSpan(spec.envelopeDiameterMm / 2,
-    0,
-    spec.lengthMm);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(spec.envelopeDiameterMm / 2, 0, spec.lengthMm), "Envelope");
 }

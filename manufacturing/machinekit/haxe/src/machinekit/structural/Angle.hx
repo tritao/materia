@@ -3,6 +3,7 @@ package machinekit.structural;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.Dimension;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 
 /** L-section angle iron, extruded along local +Z from z=0 to z=`length`. The outer corner sits
@@ -31,10 +32,7 @@ class Angle implements FrameAssembly.RecordedProfile {
     return b.label(b.extrude(b.polygon(section()), length), "Angle");
   }
 
-  public function geometry(length:Float):Part {
-    if (!(length > 0)) throw "Angle needs a positive length";
-    return Part.prism(section(), 0, length);
-  }
+  public function geometry(length:Float):Part return PartRecordings.evaluate(b -> record(b, length));
 
   /** The section, in its plane's x/y. */
   function section():Array<Vector> {

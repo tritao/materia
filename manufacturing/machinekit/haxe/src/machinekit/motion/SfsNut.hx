@@ -1,5 +1,6 @@
 package machinekit.motion;
-import cadkit.modeling.*;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.motion.SfsFamilyData.SfsNutReference;
@@ -30,29 +31,18 @@ class SfsNut extends LeadScrewNut {
     x: boltCircleDiameter / 2 * Math.cos(a * Math.PI / 180),
     y: boltCircleDiameter / 2 * Math.sin(a * Math.PI / 180)
   }];
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = super.geometry(detail), s = spec;
-    return Solids.building([body], owned -> {
-      var tools:Array<Part> = [];
-      for (side in [-1, 1]) {
-        var raw = Part.box(s.flange, s.flange * 2, s.thickness + 0.2),
-          flat = Solids.named(raw.translated(new Vector(0, side * (s.flats / 2 + s.flange), -0.1)),
-            side < 0 ? "flat-neg" : "flat-pos");
-        raw.close();
-        owned.push(flat);
-        tools.push(flat);
-      }
-      if (detail != Envelope) {
-        var i = 0;
-        for (p in boltPattern()) {
-          var hole = Solids.named(Part.cylinderSpan(s.hole / 2, -0.1, s.thickness + 0.1, p.x, p.y),
-            'flange-hole-${i++}');
-          owned.push(hole);
-          tools.push(hole);
-        }
-      }
-      return Solids.cut(body, tools);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = super.record(b, detail), s = spec;
+    if (body == null) return null;
+    var tools:Array<Feature> = [], flat = s.flats / 2;
+    for (side in [-1, 1]) {
+      var y0 = side < 0 ? -flat - 2 * s.flange : flat;
+      tools.push(b.label(b.boxBetween(-s.flange / 2, s.flange / 2, y0, y0 + 2 * s.flange, -0.1, s.thickness + 0.1),
+        side < 0 ? "Flat -Y" : "Flat +Y"));
+    }
+    if (detail != Envelope) for (k => p in boltPattern())
+      tools.push(b.label(b.cylinderZ(s.hole / 2, -0.1, s.thickness + 0.1, p.x, p.y), 'Flange hole ${k + 1}'));
+    return b.label(b.cutAll(body, tools), "Flange flats and holes");
   }
   public static function familyRecipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.sfs-nut",

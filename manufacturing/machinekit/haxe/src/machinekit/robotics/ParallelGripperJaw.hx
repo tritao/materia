@@ -1,14 +1,13 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** One moving carriage. The second jaw uses the same part and the mirrored
@@ -83,13 +82,11 @@ class ParallelGripperJaw extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var foot = footSpan();
-    return Solids.building([], parts -> {
-      parts.push(Solids.named(Part.box(spec.jawWidth, spec.bodyDepth, spec.jawHeight), "jaw"));
-      parts.push(Solids.named(Part.box(foot.max - foot.min, spec.bodyDepth, ParallelGripperSpec.GUIDE_TONGUE_HEIGHT)
-        .translated(new Vector((foot.min + foot.max) / 2, 0, -ParallelGripperSpec.GUIDE_TONGUE_HEIGHT)), "guide-foot"));
-      return Solids.union(parts);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var foot = footSpan(), x = spec.jawWidth / 2, y = spec.bodyDepth / 2;
+    return b.label(b.unionAll([
+      b.label(b.boxBetween(-x, x, -y, y, 0, spec.jawHeight), "Jaw"),
+      b.label(b.boxBetween(foot.min, foot.max, -y, y, -ParallelGripperSpec.GUIDE_TONGUE_HEIGHT, 0), "Guide foot")
+    ]), "Carriage");
   }
 }
