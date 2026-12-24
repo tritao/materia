@@ -79,9 +79,5 @@ part "Mounting Plate" #a001 {
   }
 
   // Final fused solid
-  boolean "Combined Plate" #0501 {
-    operation = "fuse"
-    first = #0304
-    second = #0402
-  }
+  boolean "Combined Plate" #0501 { operation = "fuse" first = #0304 second = #0402 }
 }
