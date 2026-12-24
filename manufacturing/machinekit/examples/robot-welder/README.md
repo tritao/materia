@@ -18,8 +18,8 @@ The scene's mission welds the whole weldment (`machinekit.welding.WeldingMission
 have, as one `weld` step per run of seams that meet end to end (the plate's two sides, and each tube post's four sides as one
 closed run), in an order that spares the torch air travel and turning, so adding a member adds its seams. If a declared joint
 has no seam, a seam is not a fillet, or the arm cannot reach or weld one clear of the cell, the check fails naming the seam:
-the cell's own CAD is ours to fix. `materia.seam.project.hxd` is the same cell with a mission of one seam (the plate's
-T-joint) and `materia.post.project.hxd` one that welds the four sides of a tube post as one step (a path of four
+the cell's own CAD is ours to fix. `materia.seam.project.hxon` is the same cell with a mission of one seam (the plate's
+T-joint) and `materia.post.project.hxon` one that welds the four sides of a tube post as one step (a path of four
 segments). A weld step is relative to the workpiece's reference member, so it follows the workpiece where it stands. When the
 simulation runs, the arm plans each weld (the torch's roll, and how it comes in and leaves, reachable and clear of the work),
 strikes the arc and waits for it, travels the seam at the speed that deposits the leg the weldment asks for, fills the
@@ -51,7 +51,7 @@ Open it from the editor's Start page, or check it alone with
 
 ## Jobs in Materia
 
-`materia.project.hxd` exposes five presets of the shared stationary cell: Complete
+`materia.project.hxon` exposes five presets of the shared stationary cell: Complete
 weldment, Single seam, Tube post, Woven seam (7 mm), and Three-pass seam (10 mm).
 The Start cards open this project with a job selected. Use the job selector in the
 viewport or Mission panel to change it before simulation; stop simulation before

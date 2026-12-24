@@ -1,6 +1,6 @@
 # Casa Pátio · M3 with a Z purlin roof
 
-[Variant file](examples/housing-t2-m3-z-roof.hxd) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxd) · [Savings review](HOUSING-M3-SAVINGS.md)
+[Variant file](examples/housing-t2-m3-z-roof.hxon) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxon) · [Savings review](HOUSING-M3-SAVINGS.md)
 
 **This roof saves about €5,900 with a hired crew, or €2,100 if the team assembles the frame.** It replaces 604 light roof members with 8 purlin pieces, 2 beams, 6 posts and 12 ceiling carriers. The rooms, walls, panels and roof slope stay the same. An engineer has not checked it.
 
@@ -46,18 +46,18 @@ Purlin and beam rates come from CYPE's Portuguese price generator for [cold-form
 1. An engineer must size the purlins, beams and posts, and check uplift, twisting and roof bracing. The lattice roof braced the walls in ways this model does not replace.
 2. The beams and posts put point loads on the wall frames. Those walls may need extra studs.
 3. Connections, packers, hangers and the cuts through the roof rim are not modelled. The assembly manual and fixing lists cover the walls only.
-4. Hold the steel quote request until the roof is chosen, or ask for both.
+4. The [steel quote request](PATAIAS-RFQ.md) asks for both roofs. Choose after the prices arrive.
 
 The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
 
 ## Reproduce
 
 ```sh
-base="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
-house="$PWD/aec/framingkit/examples/housing-t2-m3-z-roof.hxd"
+base="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2-m3-z-roof.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- "$house" z-roof.ifc
 ```
 
-`roof-steel.csv` in the package lists every purlin, beam, post and carrier. The [variant format](../../core/projectkit/authoring/README.md#document-variants) works for any HXD design.
+`roof-steel.csv` in the package lists every purlin, beam, post and carrier. The [variant format](../../core/projectkit/authoring/README.md#document-variants) works for any HXON design.

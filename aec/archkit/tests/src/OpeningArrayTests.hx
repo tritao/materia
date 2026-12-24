@@ -12,7 +12,7 @@ import std.test.Expect;
 }
 
 @:test function typedOpeningArray():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final wall = base.levels[0].walls.find(w -> w.owner == "a2" && w.face == "north");
   if (wall == null) throw new Exception("Missing north wall");
   final window = OpeningSpec.resolve(base, false, "e5").unwrap();

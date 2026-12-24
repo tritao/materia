@@ -59,8 +59,8 @@ class PlanCertification {
         && pending.geometryClearance
         && (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_CLEARANCE") #end)
         == "1") {
-        if ((curve.clearanceProof is JointCurveClearance)) {
-          var proof = cast(curve.clearanceProof, JointCurveClearance);
+        final proof = curve.clearanceProof as? JointCurveClearance;
+        if (proof != null) {
           proof.auditTrajectory(curve, pending.trajectory, pending.taskSampleDistances);
         }
       }
@@ -120,10 +120,10 @@ class PlanCertification {
         && pending.geometryRefined && geometryCurve != null && pending.authoredPolyline == null
         && (context.timing is StreamingPathTimingBackend) && context.projection == null && context.motorSpace == null) {
         var arm:Null<robotkit.manipulation.KinematicGroup> = null;
-        if ((context.solver is ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
-        else if ((context.solver is EaikKinematics)) arm = cast(context.solver, EaikKinematics).manipulator;
+        if (context.solver is ManipulatorKinematics) arm = context.solver.manipulator;
+        else if (context.solver is EaikKinematics) arm = context.solver.manipulator;
         if (arm != null) {
-          var nativeTiming = cast(context.timing, StreamingPathTimingBackend);
+          final nativeTiming = context.timing;
           taskProof = JointCurveTask.prove(arm,
             geometryPath,
             geometryCurve,
@@ -212,8 +212,7 @@ class PlanCertification {
           shaped,
           context.retimingBudget);
         try {
-          if (history != null && (owned is PathExecutionContext)) cast(owned,
-            PathExecutionContext).attachCheckHistory(history);
+          if (history != null && (owned is PathExecutionContext)) owned.attachCheckHistory(history);
           completedPlan.attachContext(owned);
         } catch (error:Exception) {
           owned.dispose();
@@ -394,7 +393,7 @@ class PlanCertification {
       var primitiveIndex = path.indexAfter(distance), primitive = path.primitives[primitiveIndex];
       if ((primitive is RuledPathPrimitive)) {
         if (!(context.solver is RuledKinematics)) throw "Wire certification needs both physical station points";
-        var wire = cast(primitive, RuledPathPrimitive), kinematics = cast(context.solver, RuledKinematics);
+        var wire = primitive, kinematics = context.solver;
         var problem = kinematics.ruledProblem(positions);
         if (problem != null) throw 'Motion program op $index wire state at $time seconds: $problem';
         var local = Math.max(0.0, Math.min(primitive.length(), distance - path.startOf(primitiveIndex)));

@@ -5,7 +5,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 import std.test.Expect;
 
-function example():Plan return Plan.load(Embed.text("../../examples/wall.hxd")).unwrap();
+function example():Plan return Plan.load(Embed.text("../../examples/wall.hxon")).unwrap();
 
 function jsonText(value:JsonValue):String return switch value {
   case Text(s): s;
@@ -136,9 +136,9 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
 }
 
 @:test function matchesAuthoredServiceRunsAndChamfersAcrossEdits():Void {
-  checkAuthoredPreset(Embed.text("../../examples/authored-machining.hxd"),
+  checkAuthoredPreset(Embed.text("../../examples/authored-machining.hxon"),
     Embed.text("../fixtures/freecad-authored.json"), "C90S41");
-  checkAuthoredPreset(Embed.text("../../examples/wide-machining.hxd"),
+  checkAuthoredPreset(Embed.text("../../examples/wide-machining.hxon"),
     Embed.text("../fixtures/freecad-authored-c150.json"), "C150S41");
 }
 
@@ -206,7 +206,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 }
 
 @:test function rejectsIncompatiblePresetSelections():Void {
-  final source = Embed.text("../../examples/wide-machining.hxd");
+  final source = Embed.text("../../examples/wide-machining.hxon");
   for (test in [
     {source: source.replace('"C150S41"', '"unknown"'), message: "Unknown steel framing preset"},
     {source: source.replace("150mm", "90mm"), message: "too small for C150S41 framing"},
@@ -225,7 +225,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 }
 
 @:test function canChamferOnlyOneEnd():Void {
-  final source = Embed.text("../../examples/authored-machining.hxd");
+  final source = Embed.text("../../examples/authored-machining.hxon");
   for (end in ["start", "end"]) {
     final plan = Plan.load(source.replace('end = "both"', 'end = "$end"')).unwrap();
     final storey = plan.levels[0];
@@ -240,7 +240,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 }
 
 @:test function teeBranchExtendsToHostPresetCore():Void {
-  final source = Embed.text("../fixtures/junctions.hxd")
+  final source = Embed.text("../fixtures/junctions.hxon")
     .replace("140mm", "200mm")
     .replace('partition "Tee through wall" #b1 {', 'partition "Tee through wall" #b1 { steelPreset = "C150S41"');
   final level = Plan.load(source).unwrap().levels[0];
@@ -252,7 +252,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 }
 
 @:test function matchesFreeCadCornerAndTee():Void {
-  final before = Plan.load(Embed.text("../fixtures/junctions.hxd")).unwrap();
+  final before = Plan.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
   final edited = archkit.WallEdit.move(before, "b2", 1900).unwrap();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-junctions.json")).unwrap().asList()
     ?? throw new Exception("Expected array");

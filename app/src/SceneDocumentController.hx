@@ -98,7 +98,7 @@ import std.Observable;
 
   /** Let the tab host stage the root before replacing any document. */
   public function tryOpenProject(path:String):Bool {
-    if (!path.endsWith(".project.hxd")) return false;
+    if (!path.endsWith(".project.hxon")) return false;
     try {
       final selection = DesignProject.inspect(path);
       if (selection == null) return false;
@@ -115,7 +115,7 @@ import std.Observable;
   function openAccepted(path:String, install:(ProjectDocumentSession -> Void) -> Void):Void {
     try {
       if (tryOpenProject(path)) return;
-      if (path.endsWith(".hxd") && !path.endsWith(".project.hxd")) {
+      if (path.endsWith(".hxon") && !path.endsWith(".project.hxon")) {
         install(target -> target.open(path));
         installed();
         return;
@@ -131,7 +131,7 @@ import std.Observable;
         }
         return;
       }
-      if (path.endsWith(".project.hxd")) {
+      if (path.endsWith(".project.hxon")) {
         final manifest = new ProjectManifestSnapshot(path);
         trustReference = manifest.describe();
         trustedOpen = () -> {
@@ -338,7 +338,7 @@ import std.Observable;
     choosing = true;
     changed();
     final suggestion = !save || session.path != null ? session.path
-      : session.architecture != null ? "Untitled.hxd" : session.scene.part != null ? "Untitled.part.hxd" : null;
+      : session.architecture != null ? "Untitled.hxon" : session.scene.part != null ? "Untitled.part.hxon" : null;
     try choosePath(save, suggestion, (path, message) -> {
       choosing = false;
       if (message != null) {

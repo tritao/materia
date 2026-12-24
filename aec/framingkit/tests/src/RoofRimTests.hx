@@ -10,7 +10,7 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function rimJoinsTheWallHeadToThePanel():Void {
-  final roof = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap().building.roofs[0];
+  final roof = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.roofs[0];
   final parts = roof.trim.filter(p -> p.id.contains(":derived:rim-"));
   Expect.equal(parts.length, 2);
   // Finished faces are 11149 x 8749 mm apart. Rings sit 6 mm behind them.
@@ -30,7 +30,7 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function warmRoofStaysAboveTheDewPoint():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   final rows = moisture(source);
   Expect.equal(rows.length, 3);
   for (row in rows) Expect.equal(row[11], "OK");
@@ -50,9 +50,9 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function rimRejectsUnsupportedRoofs():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   Expect.that(Plan.load(source.replace('rimAssembly = "de6"', 'rimAssembly = "missing"')).isErr());
   Expect.that(Plan.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
-  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap()).unwrap();
+  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("roof_rim_m2"), 0.0);
 }

@@ -9,9 +9,9 @@ import std.test.Expect;
 
 @:test function containmentSavingsKeepDevicesAndCircuits():Void {
   final models = [
-    Embed.text("../../examples/housing-t2-k2.hxd"),
-    Embed.text("../../examples/housing-t2-m1.hxd"),
-    Embed.text("../../examples/housing-t2-m2.hxd")
+    Embed.text("../../examples/housing-t2-k2.hxon"),
+    Embed.text("../../examples/housing-t2-m1.hxon"),
+    Embed.text("../../examples/housing-t2-m2.hxon")
   ];
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final devices = ElectricalLayout.csv(Plan.load(models[0]).unwrap());

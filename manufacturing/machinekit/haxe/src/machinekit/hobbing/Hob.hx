@@ -1,5 +1,8 @@
 package machinekit.hobbing;
 
+import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
 import gearkit.*;
 import machinekit.motion.PrecisionErrors;
@@ -137,22 +140,38 @@ class Hob extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
-    var solid = detail != Envelope && values().boolean("detailed");
-    var body = solid ? HobSolid.build(this) : ComponentEnvelopes.annular(values());
+  /** The plain hob, its teeth filled to the outside diameter; the detailed solid is not recorded (`geometry`). */
+  override public function record(b:DocumentBuilder,
+      detail:ComponentDetail):Null<Feature> return values().boolean("detailed")
+    ? null : recordEnvelope(b);
+
+  function recordEnvelope(b:DocumentBuilder):Feature {
+    var body = ComponentEnvelopes.recordAnnular(b, values());
+    return parameterNumber("faceKeyWidth") == 0 ? body : b.label(b.cutAll(body, [recordFaceKey(b)], ["Face key"]),
+      "Keyed body");
+  }
+
+  /** End-face key, outside the plain centring bore; one slot, as specified for
+      the hob purchase. Width/depth are assumed pending the tool maker's sheet. */
+  function recordFaceKey(b:DocumentBuilder):Feature {
+    var half = parameterNumber("faceKeyWidth") / 2;
+    return b.boxBetween(0, parameterNumber("outside") / 2, -half, half, -0.1, parameterNumber("faceKeyDepth"));
+  }
+
+  /** The recorded hob, or for a detailed one its toothed solid: thousands of unnamed faces from the generating cutter
+      (`HobSolid`), which no recorded step describes. */
+  override public function geometry(detail:ComponentDetail = Preview):Part {
+    if (isRecorded()) return super.geometry(detail);
+    if (detail == Envelope) return PartRecordings.evaluate(recordEnvelope);
+    var body = HobSolid.build(this);
     if (parameterNumber("faceKeyWidth") == 0) return body;
-    // End-face key, outside the plain centring bore; one slot, as specified for
-    // the hob purchase. Width/depth are assumed pending the tool maker's sheet.
-    var box = cadkit.modeling.Part.box(parameterNumber("outside") / 2, parameterNumber("faceKeyWidth"),
-      parameterNumber("faceKeyDepth") + 0.1),
-      key = box.translated(new cadkit.modeling.Vector(parameterNumber("outside") / 4, 0, -0.1));
-    box.close();
+    defer body.close();
     // The detailed solid carries no names (HobSolid); its slot cut stays unnamed with it.
-    if (solid) {
-      var bare = key.withoutNames();
-      key.close();
-      key = bare;
-    }
-    return Solids.cut(body, [key]);
+    var key = PartRecordings.evaluate(recordFaceKey);
+    defer key.close();
+    var bare = key.withoutNames();
+    defer bare.close();
+    var keyed = body.subtractAll([bare]);
+    return keyed;
   }
 }

@@ -174,7 +174,7 @@ class ToolChangeTransaction {
     if (Int64.compare(timestampNs, Int64.ofInt(0)) < 0) throw "Tool change event time must be non-negative";
     var previous = previousEventNs;
     if (previous != null && Int64.compare(timestampNs,
-      cast(previous, Int64)) < 0) throw "Tool change event time moved backwards";
+      previous) < 0) throw "Tool change event time moved backwards";
   }
 
   function observationAt(timestampNs:Int64, expectedClock:String):ChangerLockObservation {
@@ -195,7 +195,7 @@ class ToolChangeTransaction {
       observed.sourceTimestampNs), maximumObservationAgeNs) > 0) throw "Changer lock/tool identity feedback is stale";
     var previous = previousObservationNs;
     if (previous != null && Int64.compare(observed.sourceTimestampNs,
-      cast(previous, Int64)) < 0) throw "Changer feedback time moved backwards during tool change";
+      previous) < 0) throw "Changer feedback time moved backwards during tool change";
     previousObservationNs = observed.sourceTimestampNs;
     return observed;
   }

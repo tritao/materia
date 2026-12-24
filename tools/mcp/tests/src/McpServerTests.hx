@@ -42,7 +42,7 @@ private class TextOutput implements Writer {
 
 @:test function servesEveryKitLineByLine():Void {
   final session = new McpSession(null, null,
-    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
   final output = new TextOutput();
@@ -60,7 +60,7 @@ private class TextOutput implements Writer {
   Expect.equal(lines[4], "");
   Expect.that(lines[0].contains('"serverInfo":{"name":"materia"'));
   for (name in [
-    "project.compile_assembly_hxd",
+    "project.compile_assembly_hxon",
     "arch.resize_room",
     "cad.add_box",
     "assembly.set_mate",
@@ -90,6 +90,15 @@ function refusal(server:McpProtocol, name:String, args:String = "{}"):String {
   return error?.field("code")?.asText() ?? "";
 }
 
+/** Why a command refuses. */
+function problem(server:McpProtocol, name:String, args:String):String {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final result = Json.parse(answer ?? "").unwrap().field("result");
+  Expect.that(result?.field("isError")?.asBool() == true);
+  return result?.field("content")?.at(0)?.field("text")?.asText() ?? "";
+}
+
 function project(server:McpProtocol, field:String):Int
   return call(server, "project.summarize_scene").field(field)?.asInteger()?.toInt() ?? -1;
 
@@ -107,7 +116,7 @@ function height(server:McpProtocol, occurrence:String):Float
   Expect.equal(refusal(server, "assembly.list_occurrences"), "no_assembly");
   _ = call(server, "assembly.new_assembly", '{"id":"stack"}');
   Expect.equal(project(server, "occurrences"), 0);
-  final path = '${directory.path}/stack.assembly.hxd';
+  final path = '${directory.path}/stack.assembly.hxon';
   Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "empty_assembly");
 
   _ = call(server, "assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
@@ -153,8 +162,8 @@ function height(server:McpProtocol, occurrence:String):Float
 @:test function assemblyCommandsEditTheOpenProjectFile():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final path = '${directory.path}/bracket.assembly.hxd';
-  Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxd")).unwrap();
+  final path = '${directory.path}/bracket.assembly.hxon';
+  Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon")).unwrap();
   final session = new McpSession(openProject(path).unwrap());
   defer session.dispose();
   final server = session.protocol();
@@ -163,11 +172,11 @@ function height(server:McpProtocol, occurrence:String):Float
   _ = call(server, "assembly.remove_mate", '{"mate":"sensor_seat"}');
   Expect.equal(project(server, "occurrences"), 5);
   Expect.equal(project(server, "mates"), 0);
-  final source = call(server, "project.read_assembly_hxd").field("source")?.asText() ?? "";
+  final source = call(server, "project.read_assembly_hxon").field("source")?.asText() ?? "";
   Expect.that(source.contains("// primary carriage travel") && source.contains("z = 50mm"));
 
   // A source compiled through the project is what the assembly commands then edit.
-  _ = call(server, "project.compile_assembly_hxd", '{"source":${Json.print(Text(source))}}');
+  _ = call(server, "project.compile_assembly_hxon", '{"source":${Json.print(Text(source))}}');
   Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
   _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
   final again = new McpSession(openProject(path).unwrap());
@@ -180,7 +189,7 @@ function height(server:McpProtocol, occurrence:String):Float
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
   final session = new McpSession(null, null,
-    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
   function part(of:McpProtocol):Null<JsonValue> return call(of, "project.inspect_session").field("part");
@@ -197,16 +206,48 @@ function height(server:McpProtocol, occurrence:String):Float
     '{"name":${wide?.field("name")?.toString()},"value":50,"feature":${box.field("id")?.toString()}}');
   Expect.near(width(server), 50, 1e-4);
 
-  final path = '${directory.path}/box.json', building = '${directory.path}/stack.hxd';
+  final path = '${directory.path}/box.json', building = '${directory.path}/stack.hxon';
   _ = call(server, "cad.save_document", '{"path":"$path"}');
   Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
-  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap());
+  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap()?.plan);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
-  Expect.that((call(again.protocol(), "arch.read_hxd").field("source")?.asText() ?? "")
-    == (call(server, "arch.read_hxd").field("source")?.asText() ?? "-"));
+  Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
+    == (call(server, "arch.read_hxon").field("source")?.asText() ?? "-"));
+}
+
+@:test function aVariantIsSavedIntoItsOwnFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final base = '${directory.path}/stack.hxon',
+    wide = '${directory.path}/wide.hxon',
+    copy = '${directory.path}/copy.hxon';
+  final house = Embed.text("../../../../aec/archkit/examples/stack.hxon");
+  Files.writeText(base, house).unwrap();
+  Files.writeText(wide,
+    'variant "Wide" {\n  base = "stack.hxon"\n  // Room for a table.\n  set "a0" { width = 4300mm }\n  set "b0" { x = 4300mm }\n}\n')
+    .unwrap();
+  final opened = openPlan(wide).unwrap();
+  final session = new McpSession(null, null, opened?.plan, opened?.variant);
+  defer session.dispose();
+  final server = session.protocol();
+  _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
+  // A lower layer is never written, even when the client asks to overwrite.
+  Expect.that(problem(server, "arch.save_plan",
+    '{"path":"$base","overwrite":true}').contains("would lose that document"));
+  _ = call(server, "arch.save_plan", '{"path":"$wide","overwrite":true}');
+  Expect.equal(Files.readText(base).unwrap(), house);
+  final saved = Files.readText(wide).unwrap();
+  Expect.that(saved.contains("4500mm") && saved.contains("// Room for a table.") && !saved.contains("Building"));
+  // Another name gives a second variant of the same building.
+  _ = call(server, "arch.save_plan", '{"path":"$copy"}');
+  Expect.equal(Files.readText(copy).unwrap(), saved);
+  Expect.equal(openPlan(copy).unwrap()?.plan?.binding?.document?.source ?? "",
+    openPlan(wide).unwrap()?.plan?.binding?.document?.source ?? "-");
+  _ = call(server, "arch.apply_hxon", '{"source":${JsonValue.Text(house).toString()}}');
+  Expect.that(problem(server, "arch.save_plan", '{"path":"$wide","overwrite":true}').contains("stack.hxon"));
 }
 
 @:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {

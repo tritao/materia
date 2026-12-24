@@ -175,11 +175,9 @@ class MillXYStageIntegrity {
   */
   static function checkedRunningPair(axis:MillXYStage,
       blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
-    var block = axis.component(blockId), railComponent = axis.component(railId);
-    if (!(block is machinekit.motion.LinearRailBlock) || !(railComponent is machinekit.motion.LinearRail)) return false;
-    var carriage = cast(block, machinekit.motion.LinearRailBlock),
-      rail = cast(railComponent,
-        machinekit.motion.LinearRail);
+    final carriage = axis.component(blockId) as? machinekit.motion.LinearRailBlock,
+      rail = axis.component(railId) as? machinekit.motion.LinearRail;
+    if (carriage == null || rail == null) return false;
     if (carriage.drawing != machinekit.motion.LinearRailBlock.SUPPLIER || carriage.spec.rail != rail.spec.rail
       || !machinekit.motion.LinearRail.hasMeasuredSection(rail.spec)) return false;
     var railPose = axis.zeroPose(railId), blockPose = axis.zeroPose(blockId);
@@ -198,7 +196,7 @@ class MillXYStageIntegrity {
       materia.assembly.AssemblyFrames.compose(railPose,
       materia.assembly.AssemblyFrames.translation(0, 0, relative.z - 100)));
     raw.close();
-    var detailed = cache.posed(block, blockPose);
+    var detailed = cache.posed(carriage, blockPose);
     {
       defer {
         detailed.close();

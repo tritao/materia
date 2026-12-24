@@ -11,6 +11,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The compilation unit cache stays off, and has to be turned off: unset, it is on. No command here gains from it. Without a compile
+# server the project's own compile is not given the cache (Haxeon passes it `--unit-input` without `--unit-cache`), so a build
+# compiles every library as a unit, reads none back, and the app's bytecode takes 97 s instead of 38 s, warm or cold. `check`,
+# `lint` and `doc` neither read nor write it. A compile server does read it, and is slower with it too. Measure again when Haxeon
+# changes that.
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"
@@ -84,6 +89,24 @@ jobs:
           cargo clippy --locked --workspace --all-targets -- -D warnings
           # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it.
           cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- -D warnings
+      # The firmware crates are outside the host workspace, each with its own Cargo.lock. Every supported chip is checked here,
+      # so a change to pendant_core, operator_link or device_protocol that breaks a firmware fails before anyone flashes it.
+      - name: Check MCU firmware crates
+        run: |
+          set -euo pipefail
+          rustup target add thumbv7em-none-eabihf thumbv8m.main-none-eabihf
+          check_firmware() {
+            cargo check --locked --manifest-path "$@"
+            cargo clippy --locked --manifest-path "$@" -- -D warnings
+          }
+          pendant=manufacturing/machinekit/pendant_firmware/Cargo.toml
+          nucleo=robotics/robotkit/device_protocol/boards/nucleo-g474re/Cargo.toml
+          cargo fmt --manifest-path "$pendant" --all -- --check
+          cargo fmt --manifest-path "$nucleo" --all -- --check
+          # The pendant's features each select a chip, so exactly one is enabled at a time.
+          check_firmware "$pendant" --target thumbv7em-none-eabihf --features nucleo-g474
+          check_firmware "$pendant" --target thumbv8m.main-none-eabihf --features h503
+          check_firmware "$nucleo" --target thumbv7em-none-eabihf
 
   native-ctest:
     name: Fast native C++ CTest suites
@@ -136,7 +159,9 @@ jobs:
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev libssl-dev zlib1g-dev
+          # GTK, Xvfb and Mesa's software OpenGL are for scene_interaction_gpu, which draws in a window.
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev libssl-dev zlib1g-dev \
+            pkg-config libgtk-3-dev xvfb libgl1-mesa-dri
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
       - name: Build and test trajectorykit
         run: |
@@ -192,11 +217,11 @@ jobs:
             nativekit_scene_foundation_tests nativekit_scene_transaction_tests nativekit_scene_versioned_state_tests \
             nativekit_scene_concurrency_tests nativekit_scene_c_api_tests \
             nativekit_scene_benchmark nativekit_scene_snapshot_benchmark nativekit_scene_scale_benchmark \
-            nativekit_scene_interaction_tests \
+            nativekit_scene_interaction_tests nativekit_scene_interaction_gpu_tests \
             nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
-            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
+            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
       - name: Build and test simkit/sim_mujoco
         run: |
           cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -281,7 +306,8 @@ jobs:
               robotics/motionkit/native/vendor/eaik
               core/kinematicskit/native/vendor/proxsuite
           - shard: scene-sim-sensor
-            apt_packages: ninja-build ccache libgl-dev
+            # GTK, Xvfb and Mesa's software OpenGL are for scene_interaction_gpu, which draws in a window.
+            apt_packages: ninja-build ccache libgl-dev pkg-config libgtk-3-dev xvfb libgl1-mesa-dri
             submodules: >-
               haxeon
               robotics/robotkit/vendor/mcap
@@ -491,11 +517,11 @@ jobs:
             nativekit_scene_foundation_tests nativekit_scene_transaction_tests nativekit_scene_versioned_state_tests \
             nativekit_scene_concurrency_tests nativekit_scene_c_api_tests \
             nativekit_scene_benchmark nativekit_scene_snapshot_benchmark nativekit_scene_scale_benchmark \
-            nativekit_scene_interaction_tests \
+            nativekit_scene_interaction_tests nativekit_scene_interaction_gpu_tests \
             nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
-            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
+            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
@@ -557,6 +583,89 @@ jobs:
           UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
             ctest --test-dir build/ci-asan/simkit-mujoco --output-on-failure --parallel "$(nproc)" \
               -R '^sim_mujoco'
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
+
+  # Its own job, so that CadKit is tested whatever happens to the other kits and only it waits for OCCT.
+  cadkit-ctest:
+    name: CadKit C++ CTest suite (Release, ASan + UBSan)
+    runs-on: ubuntu-latest
+    # Compiling OCCT takes most of the time, and only happens when its cache is empty.
+    timeout-minutes: 180
+    env:
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "500M"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache ccache (CadKit)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-cadkit-
+      - name: Install build tools
+        run: |
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache
+          CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
+      # The same path and key as in app-usability, so both jobs share one cached OCCT.
+      - name: Locate CadKit's OCCT
+        id: native
+        run: |
+          set -euo pipefail
+          export MATERIA_CACHE_DIR="$RUNNER_TEMP/materia-cache"
+          occt=$(core/cadkit/scripts/build-occt-prefix.sh --print-prefix)
+          echo "occt=$occt" >> "$GITHUB_OUTPUT"
+          {
+            echo "MATERIA_CACHE_DIR=$MATERIA_CACHE_DIR"
+            echo "CADKIT_OCCT_DIR=$occt"
+          } >> "$GITHUB_ENV"
+      - name: Restore CadKit's OCCT
+        id: cadkit-occt
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/cadkit/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+      - name: Build CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        run: core/cadkit/scripts/build-occt-prefix.sh
+      - name: Save CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: ${{ steps.cadkit-occt.outputs.cache-primary-key }}
+      - name: Build and test cadkit
+        id: release
+        run: |
+          cmake -S core/cadkit -B build/ci/cadkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DCADKIT_BUILD_TESTS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/ci/cadkit --parallel "$(nproc)"
+          ctest --test-dir build/ci/cadkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test cadkit (ASan+UBSan)
+        if: ${{ !cancelled() && steps.release.outcome != 'skipped' }}
+        env:
+          SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+          SAN_LINK_FLAGS: "-fsanitize=address,undefined"
+          ASAN_OPTIONS: "detect_leaks=1"
+          UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+        run: |
+          # OCCT itself is the same uninstrumented release build. Its NCollection_IncAllocator packs list nodes without
+          # aligning them, which its inline header code reports here; suppress only alignment, and only in OCCT's headers.
+          echo "alignment:include/opencascade/" > /tmp/occt_ubsan.supp
+          cmake -S core/cadkit -B build/ci-asan/cadkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCADKIT_BUILD_TESTS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS"
+          cmake --build build/ci-asan/cadkit --parallel "$(nproc)"
+          UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/occt_ubsan.supp" \
+            ctest --test-dir build/ci-asan/cadkit --output-on-failure --parallel "$(nproc)"
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats

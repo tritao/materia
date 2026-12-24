@@ -151,9 +151,10 @@ class ContactRegistrationRunner {
   }
   function beginStage(request:ContactProbeRequest):Void {
     var stage = sequence.activeStage();
-    if (stage == null || startJoints == null) throw "Contact registration stage has no checked entry";
+    final start = startJoints;
+    if (stage == null || start == null) throw "Contact registration stage has no checked entry";
     var entry = stage.entryJoints;
-    var target:Array<Float> = entry == null ? startJoints.copy() : entry;
+    var target:Array<Float> = entry == null ? start.copy() : entry;
     var snapshot = probe.motion.robot.snapshot();
     var current = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
     if (target.length != current.length) throw "Contact registration entry has the wrong joint count";

@@ -5,7 +5,7 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 @:test function namedMaterialSchedule():Void {
-  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxon")).unwrap();
   final saved = MaterialSchedules.create(plan, "Roof layers",
     new QuantityQuery(level: "10", category: Roofs, assembly: "e2")).unwrap();
   final restored = Plan.load(saved.binding.document.source).unwrap();
@@ -23,7 +23,7 @@ import std.test.Expect;
 }
 
 @:test function scheduleColumnsAndValidation():Void {
-  final source = Embed.text("../../examples/materials.hxd");
+  final source = Embed.text("../../examples/materials.hxon");
   final plan = Plan.load(source).unwrap();
   final roof = plan.binding.value.schedule[0];
   final summary = new QuantitySchedule(plan.building).summarize(MaterialSchedules.query(roof));
@@ -41,7 +41,7 @@ import std.test.Expect;
 }
 
 @:test function scheduleFollowsModel():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final saved = MaterialSchedules.create(plan, 'Deck "A"',
     new QuantityQuery(category: Slabs, material: "project:f7")).unwrap();
   final edited = saved.setLength("a1", "width", 9000).unwrap();

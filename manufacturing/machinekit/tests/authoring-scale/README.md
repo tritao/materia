@@ -13,13 +13,13 @@ The defaults are 100 and 1,000 occurrences. Supply sizes of six or more after th
 
 ## Workload
 
-[AuthoringScale](src/AuthoringScale.hx) generates an HXD grid from the [motor mount](../authoring/motor-mount.hxd). Each mount has one motor, one plate, four screws and five fixed mates. Spare screws fill the remaining slots. A 1,000-part run has 166 mounts, four spares and 830 mates.
+[AuthoringScale](src/AuthoringScale.hx) generates an HXON grid from the [motor mount](../authoring/motor-mount.hxon). Each mount has one motor, one plate, four screws and five fixed mates. Spare screws fill the remaining slots. A 1,000-part run has 166 mounts, four spares and 830 mates.
 
 - The shared edit changes plate thickness from 6 to 8 mm. The screw formula changes every screw from 10 to 12 mm.
 - `--local` changes the first motor to a compatible shorter model. With multiple mounts the original model remains in use, adding one definition and one BOM line.
 - `--replay` times another projection of the same edited snapshot after its validated graph has been consumed. The original CAD is closed first so both attempts have one live document alongside the new one. The benchmark checks the replayed output too. This measures rebuilding from an accepted snapshot without the editor history machinery.
 
-Load includes parsing and validation. Project creates the initial CAD document. Edit changes the HXD snapshot and validates the candidate. Regenerate projects the candidate while the first CAD document remains live for rollback. Add edit and regenerate for the time to stage a change. The benchmark excludes desktop rendering and history publication.
+Load includes parsing and validation. Project creates the initial CAD document. Edit changes the HXON snapshot and validates the candidate. Regenerate projects the candidate while the first CAD document remains live for rollback. Add edit and regenerate for the time to stage a change. The benchmark excludes desktop rendering and history publication.
 
 Verify and reverify run separately. They check unique occurrence IDs, member and relationship counts, motor models, plate thicknesses, screw lengths, mounted tip depths and BOM quantities. Each check reports the CAD definition count and actual definition evaluations for that document. Process peak RSS includes the runtime and native libraries. Total elapsed time also includes contract compilation, input generation, checks and teardown.
 
@@ -81,7 +81,7 @@ A temporary wall-clock trace of the original shared 1,000-part path measured the
 | Write CAD document | — | 3319 | — | 4170 |
 | Whole call | 6079 | 6901 | 6504 | 8423 |
 
-[MachineAssembly.solvedPoses](../../haxe/src/machinekit/assembly/MachineAssembly.hx) previously encoded and decoded the entire flat definition before constructing a state. The state took another snapshot through JSON. The first copy alone exceeded the default 16 MiB [writer limit](../../../haxeon/stdlib/std/wire/JsonWireWriter.hx) on the 4,096-part fixture, whose HXD source is 569,101 bytes.
+[MachineAssembly.solvedPoses](../../haxe/src/machinekit/assembly/MachineAssembly.hx) previously encoded and decoded the entire flat definition before constructing a state. The state took another snapshot through JSON. The first copy alone exceeded the default 16 MiB [writer limit](../../../haxeon/stdlib/std/wire/JsonWireWriter.hx) on the 4,096-part fixture, whose HXON source is 569,101 bytes.
 
 [CompiledAssembly.solveDefaultPoses](../../../cadkit/haxe/src/cadkit/modeling/CompiledAssembly.hx) now validates a read-only view, checks closures and returns computed world frames. The model and state stay local to the call. Reusable states still snapshot caller-owned data. Explicitly supplied states and transport limits are unchanged.
 

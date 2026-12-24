@@ -42,29 +42,20 @@ class ToolingFabricationExport {
         lengthMm: null,
         diameterMm: null
       };
-    if ((component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw = cast(component, machinekit.standard.SocketHeadCapScrew);
-      return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
-    }
-    if ((component is machinekit.standard.HexFlangeBolt)) {
-      var bolt = cast(component, machinekit.standard.HexFlangeBolt);
-      return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
-    }
-    if ((component is machinekit.standard.FlatWasher)) {
-      var washer = cast(component, machinekit.standard.FlatWasher);
-      return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
-    }
-    if ((component is machinekit.standard.HexNut)) {
-      var nut = cast(component, machinekit.standard.HexNut);
-      return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
-    }
-    if ((component is machinekit.standard.SocketSetScrew)) {
-      var plug = cast(component, machinekit.standard.SocketSetScrew);
-      return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
-    }
-    if ((component is machinekit.standard.ThreadedRod)) {
-      var rod = cast(component, machinekit.standard.ThreadedRod);
-      return {classification: SupportedHardware, lengthMm: rod.length, diameterMm: rod.thread.majorDiameter};
+    switch component {
+      case screw is machinekit.standard.SocketHeadCapScrew:
+        return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
+      case bolt is machinekit.standard.HexFlangeBolt:
+        return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
+      case washer is machinekit.standard.FlatWasher:
+        return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
+      case nut is machinekit.standard.HexNut:
+        return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
+      case plug is machinekit.standard.SocketSetScrew:
+        return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
+      case rod is machinekit.standard.ThreadedRod:
+        return {classification: SupportedHardware, lengthMm: rod.length, diameterMm: rod.thread.majorDiameter};
+      case _:
     }
     if ((component is ToolingPin)) return {
       classification: SupportedHardware,

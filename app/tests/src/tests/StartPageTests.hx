@@ -74,7 +74,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     if (benchEntry == null) throw "Bench mill entry is missing";
     switch benchEntry.kind {
       case Project(path):
-        check(path.endsWith("materia.bench.project.hxd"), "bench mill card opens its own project");
+        check(path.endsWith("materia.bench.project.hxon"), "bench mill card opens its own project");
       default:
         throw "Bench mill must open a source project";
     }
@@ -86,7 +86,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
       "hobber is directly accessible under Gear cutting");
     var hobber = ExampleCatalog.find("flexspline-hobber");
-    check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxd").isOk(),
+    check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxon").isOk(),
       "hobber project exists");
     browser.selectCategory("Foam cutting");
     var foam = browser.filtered(all);
@@ -94,7 +94,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "foam cutter is directly accessible under Foam cutting");
     var foamEntry = ExampleCatalog.find("foam-cutter");
     check(foamEntry != null
-      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").isOk(),
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").isOk(),
       "foam cutter project exists");
     browser.selectCategory("CAD & design");
     var cad = browser.filtered(all);
@@ -102,7 +102,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "cabinet assembly is directly accessible under CAD & design");
     var cabinetEntry = ExampleCatalog.find("cabinet-assembly");
     check(cabinetEntry != null
-      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxd").isOk(),
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon").isOk(),
       "cabinet assembly project exists");
     browser.selectCategory("All");
 
@@ -179,7 +179,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     // Loading feedback belongs to the editor, even when the Start tab is closed.
     editor.workspace.close("start");
-    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxd");
+    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxon");
     check(!editor.workspace.isOpen("start"), "opening a project preserves workspace tabs");
     var pending = new PendingExampleLoadJob();
     editor.startJob = pending;
@@ -219,7 +219,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "failure stays visible without Start");
     click(editor, frame, "Dismiss");
     check(editor.projectLoadingFailure() == null, "global error is dismissible");
-    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxd");
+    editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.hxon");
     click(editor, frame, "Cancel");
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");

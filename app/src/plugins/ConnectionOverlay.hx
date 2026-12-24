@@ -46,12 +46,12 @@ class ConnectionOverlay {
 
   public static function sceneId(key:String):String {
     final slash = key.indexOf("/");
-    return "hxd:" + (slash < 0 ? key : key.substr(0, slash) + ":derived:" + key.substr(slash + 1));
+    return "hxon:" + (slash < 0 ? key : key.substr(0, slash) + ":derived:" + key.substr(slash + 1));
   }
 
   public static function selected(scene:EditorScene):String {
     final id = scene.selectedId;
-    return id.startsWith("hxd:") ? id.substr(4).replace(":derived:", "/") : "";
+    return id.startsWith("hxon:") ? id.substr("hxon:".length).replace(":derived:", "/") : "";
   }
 
   public function target(f:AuditFinding):String {

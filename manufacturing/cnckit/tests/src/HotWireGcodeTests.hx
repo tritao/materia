@@ -6,6 +6,7 @@ import cnckit.hotwire.HotWireSettings;
 import spatialkit.Vec3;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 
 class HotWireGcodeTests {
   static var checks = 0;
@@ -117,6 +118,27 @@ class HotWireGcodeTests {
     rejected("G4 P-1", mach, "duration", 1);
     rejected("G2 X10 I5 F600", mach, "G2", 1);
     rejected("G64", linux, "G64", 1);
+    rejected("G64 P0", linux, "positive", 1);
+    rejected("G64", mach, "CV distance tolerance", 1);
+    function blends(program:ToolpathProgram):Array<Float> {
+      var found:Array<Float> = [];
+      for (op in program.ops) if (op is Move(_, _, _, blend, _)) found.push(blend);
+      return found;
+    }
+    var rounded = blends(good("G21 G90 G64 P0.05 G93 G1 X10 U10 F60\nX20 U20 F60\nG0 X30 U30\nG61 G1 X40 U40 F60",
+      linux)
+      .program);
+    check(rounded.length == 4, "G64 keeps every move");
+    near(rounded[0], 0.00005, "LinuxCNC G64 P is a corner tolerance");
+    near(rounded[1], 0.00005, "G64 is modal");
+    near(rounded[2], 0, "rapids stop exactly");
+    near(rounded[3], 0, "G61 restores exact stops");
+    near(blends(good("G20 G90 G64 P0.002 G93 G1 X1 U1 F60", linux).program)[0], 0.0000508,
+      "G64 P uses the block's units");
+    var constant = new HotWireSettings(Mach3, mach.left, mach.right, 1000, 100, 1, cvTolerance: 0.0001);
+    near(blends(good("G21 G90 G64 G93 G1 X10 Z10 F60", constant).program)[0], 0.0001,
+      "Mach3 G64 has its configured CV distance tolerance");
+    rejected("G64 P0.05", constant, "Only LinuxCNC", 1);
     rejected("M30\nG0 X10", mach, "after M2/M30", 2);
     rejected("G94 G1 X1" + zeros(200) + " F600", mach, "geometry", 1);
     for (flavour in [GrblHal, FluidNc]) {

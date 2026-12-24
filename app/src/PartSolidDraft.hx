@@ -1,9 +1,9 @@
 package app;
 
-import cadkit.parametric.DocumentHxd;
-import cadkit.parametric.DocumentHxd.HxdTimelineStep;
+import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.DocumentHxon.HxonTimelineStep;
 import cadkit.parametric.Feature;
-import cadkit.parametric.HxdFaceSupport;
+import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.ParameterKind;
@@ -63,7 +63,7 @@ class SolidDimension implements std.Observable {
   }
 }
 
-/** Inputs are restricted to earlier active steps. Preserve untouched HXD references and expressions. */
+/** Inputs are restricted to earlier active steps. Preserve untouched HXON references and expressions. */
 class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.PartFeatureInput {
   public final id:String;
   public final kind:String;
@@ -88,13 +88,13 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
 
   public static function needsFace(kind:String):Bool return kind == "shell" || kind == "draft";
 
-  public static function isPath(doc:DocumentHxd, id:String):Bool {
+  public static function isPath(doc:DocumentHxon, id:String):Bool {
     final feature = doc.featureByBlockId(id);
     return feature is cadkit.parametric.features.ConstrainedSketchFeature
-      && cast(feature, cadkit.parametric.features.ConstrainedSketchFeature).openPath;
+      && feature.openPath;
   }
 
-  public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String,
+  public static function inputs(doc:DocumentHxon, steps:Array<HxonTimelineStep>, kind:String,
       ?until:String):Array<SolidOption> {
     final result:Array<SolidOption> = [];
     for (step in steps) {
@@ -110,8 +110,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     return result;
   }
 
-  public function new(session:HxdDocumentSession, steps:Array<HxdTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String, String>, ?preferred:String, ?support:HxdFaceSupport, ?edgeSource:HxdTimelineStep) {
+  public function new(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, id:String, kind:String,
+      ?create:String->Result<String, String>, ?preferred:String, ?support:HxonFaceSupport,
+      ?edgeSource:HxonTimelineStep) {
     this.id = id;
     this.kind = kind;
     this.create = create;
@@ -171,7 +172,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     if (kind == "boolean") {
       if (options.length < 2) throw new Exception("Choose two earlier solids with persistent IDs");
-      final operation:Null<BooleanFeature> = feature is BooleanFeature ? cast(feature, BooleanFeature) : null;
+      final operation = feature as? BooleanFeature;
       final output = doc.document.outputFeature();
       final target = options.find(item -> item.value == preferred)
         ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 2];
@@ -272,7 +273,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind != "revolve" || options.length == 0) throw new Exception("Choose a profile with a persistent ID");
-    final rev:Null<RevolveFeature> = feature is RevolveFeature ? cast(feature, RevolveFeature) : null;
+    final rev = feature as? RevolveFeature;
     final initial = options.find(item -> item.value == preferred) ?? options[options.length - 1];
     choice("source", "Profile", options, rev == null ? initial.value : reference(rev.source));
     var origin = [0.0, 0.0, 0.0];
@@ -309,9 +310,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public static function validAngle(radians:Float):Bool
     return Math.isFinite(radians) && radians != 0 && Math.abs(radians) <= 2 * Math.PI;
 
-  public function candidate(doc:DocumentHxd):Result<String, String> {
+  public function candidate(doc:DocumentHxon):Result<String, String> {
     final insert = create;
-    var next = doc.hxd;
+    var next = doc.hxon;
     final fields:Array<String> = [];
     if (kind == "boolean" && choices[0].value == choices[1].value) return Err("Choose distinct target and tool solids");
     final literal = sections?.change();
@@ -332,7 +333,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     for (field in dimensions) {
       if (insert == null && field.original == field.text) continue;
-      if (!field.editable) return Err("Edit the driving expression in HXD");
+      if (!field.editable) return Err("Edit the driving expression in HXON");
       final input = DimensionInput.parse(field.text, field.type, doc.part.length_unit);
       if (!input.ok || input.name != null
         || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
@@ -353,13 +354,13 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     return insert == null ? Ok(next.source) : insert(fields.join(" "));
   }
 
-  public function validate(doc:DocumentHxd):Void {
+  public function validate(doc:DocumentHxon):Void {
     final feature = doc.featureByBlockId(id) ?? throw new Exception("Missing solid feature");
     final shape = feature.currentShape() ?? throw new Exception("Missing result");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
       || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
-    if (feature is BooleanFeature) {
-      final operation = cast(feature, BooleanFeature);
+    final operation = feature as? BooleanFeature;
+    if (operation != null) {
       final target = operation.first.currentShape() ?? throw new Exception("Missing target");
       if (operation.operation.match(Cut)
         && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");

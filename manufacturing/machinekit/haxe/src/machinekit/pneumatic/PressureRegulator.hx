@@ -1,13 +1,13 @@
 package machinekit.pneumatic;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement.ProcurementCodec;
-import machinekit.component.Solids;
 import machinekit.fluid.PressureSource;
 
 /**
@@ -40,8 +40,9 @@ class PressureRegulator extends MachineComponent implements PressureSource {
 
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return Solids.named(Part.box(50, 50, 90), "body");
+  override public function record(b:DocumentBuilder,
+      detail:ComponentDetail):Null<Feature> return b.label(b.boxBetween(-25, 25,
+    -25, 25, 0, 90), "Body");
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.pneumatic.pressure-regulator", [

@@ -6,7 +6,7 @@ import archkit.ServiceLayout;
 import std.test.Expect;
 
 @:test function wetCoreSharesWaterBranchesAndOneWasteOutlet():Void {
-  final house = Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxd")).unwrap();
+  final house = Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap();
   final runs = ServiceLayout.resolve(house).unwrap();
   Expect.equal(runs.length, 136);
   for (system in ["hot", "cold"]) {
@@ -25,8 +25,8 @@ import std.test.Expect;
 }
 
 @:test function wetCoreIsolatesSupplyAndWasteCosts():Void {
-  final base = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2.hxd")).unwrap()).unwrap();
-  final wet = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxd")).unwrap()).unwrap();
+  final base = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap()).unwrap();
+  final wet = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
   for (key in base.keys) if (![
     "hot_m",
     "cold_m",

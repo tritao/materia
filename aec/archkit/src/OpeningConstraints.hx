@@ -4,7 +4,7 @@ import archkit.BuildingInput.LockInput;
 import std.schema.Binding;
 
 /** Resolve positions against the proposed baseline before checking trims and
-    collisions. Only literal offsets are writable. Loading HXD never solves. */
+    collisions. Only literal offsets are writable. Loading HXON never solves. */
 internal class OpeningConstraints {
   final base:Plan;
   final binding:Binding<BuildingInput>;

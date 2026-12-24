@@ -276,7 +276,7 @@ class RecipeDocument {
     return prepared ?? RecipeAssembly.build(this, model);
   }
 
-  /** Caller owns the export. No changes to it flow back into the HXD source. */
+  /** Caller owns the export. No changes to it flow back into the HXON source. */
   public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document, String> {
     if (!binding.mixed && MachineKitRecipes.typeOrNull(binding.recipe.id) != binding.recipe)
       return Err(report(issues,

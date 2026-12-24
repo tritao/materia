@@ -55,12 +55,11 @@ class PublishedPathRestart {
         var plan = sources[index];
         if (plan == null
           || index > 0 && sources[index - 1].endsAtRest) throw "Held restart cannot cross an authored rest boundary";
-        var owned = plan.retainContext();
-        if (owned == null || !(owned is PathExecutionContext)) {
+        final owned = plan.retainContext(), context = owned as? PathExecutionContext;
+        if (context == null) {
           if (owned != null) owned.dispose();
           throw "Held restart needs materialized path progress";
         }
-        var context = cast(owned, PathExecutionContext);
         contexts.push(context);
         var first = contexts[0];
         if (context.path != first.path

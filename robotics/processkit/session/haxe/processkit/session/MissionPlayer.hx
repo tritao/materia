@@ -659,8 +659,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var activeSkill = runner.activeSkill();
     runner.cancel();
     interruptedScrewSkill = code == RobotCellAlarm.EmergencyStop
-      && mission.steps[stepIndex].kind == "screw" && (activeSkill is robotkit.skill.ResumableSkill) && cast(activeSkill,
-      robotkit.skill.ResumableSkill).canResume() ? cast(activeSkill, robotkit.skill.ResumableSkill) : null;
+      && mission.steps[stepIndex].kind == "screw" && activeSkill is robotkit.skill.ResumableSkill
+      && activeSkill.canResume() ? activeSkill : null;
     signals.deenergize();
     if (welding != null) welding.releaseLaser();
   }

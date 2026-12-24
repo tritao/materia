@@ -115,6 +115,52 @@ class WireBindingTests {
     if (failure != null) check(failure.diagnostic.code == code, 'Expected $code, got ${failure.toString()}');
   }
 
+  /** A wire that stops at every facet of a curve melts a full-width pocket there. A corner tolerance keeps it moving. */
+  function facetedCurve(blueprint:MotionSystemBlueprint, setup:Setup):Void {
+    var facets = 24, start = [0.0, 0.1, 0.0, 0.1], material = HotWireMaterial.eps();
+    function height(i:Int):Float return 0.1 + 0.03 * Math.sin(Math.PI * i / facets);
+    function cut(tolerance:Float):{widest:Float, steady:Float, seconds:Float, segments:Int} {
+      var ops = [
+        ToolpathOp.Heat("wire", HeatSetpoint.Power(25.0), false, Provenance.cam(0)),
+        ToolpathOp.Dwell(0.15, Provenance.cam(1))
+      ];
+      for (i in 0...facets) ops.push(ToolpathOp.Move(MoveKind.Cut,
+        lineMove(0.4 * i / facets, height(i), 0.4 * (i + 1) / facets, height(i + 1)), 0.02, tolerance,
+        Provenance.cam(2 + i)));
+      ops.push(ToolpathOp.Heat("wire", HeatSetpoint.Power(0.0), false, Provenance.cam(2 + facets)));
+      var machine = wireMachine(wireKinematics()), binding = new ToolpathMotionBinding(machine, blueprint);
+      var wire = machine.wire;
+      if (wire == null) throw "missing wire binding";
+      var detailed = binding.compileDetailed(new ToolpathProgram(ops, new ToolLibrary(), [setup]), start,
+        Int64.ofInt(300));
+      defer detailed.compiled.dispose();
+      var widest = 0.0, kerfs:Array<Float> = [];
+      for (sample in WireKerfForecast.sample(detailed.compiled, cast(binding.solver, WireAxisKinematics), wire,
+        detailed.sourceMap, material, _ -> [25.0], 0.005, 100000, start)) {
+        // The wire speeds up from rest and stops outside the stock.
+        if (sample.source.line < 7 || sample.source.line > facets - 4) continue;
+        kerfs.push(sample.wires[0].span.maxKerf);
+        widest = Math.max(widest, sample.wires[0].span.maxKerf);
+      }
+      std.Comparison.sort(kerfs);
+      var seconds = 0.0, segments = 0;
+      for (block in detailed.compiled.blocks) for (plan in block.plans) {
+        seconds += plan.durationSeconds;
+        segments += plan.segments().length;
+      }
+      return {widest: widest, steady: kerfs[kerfs.length >> 1], seconds: seconds,
+        segments: segments};
+    }
+    var stopping = cut(0.0), moving = cut(0.00005);
+    near(stopping.widest, material.maxKerf, "a stopped wire melts the material's largest kerf", 1e-9);
+    check(moving.widest < moving.steady * 1.05,
+      'a rounded facet keeps its kerf: ${moving.widest} m against ${moving.steady} m');
+    near(moving.steady, stopping.steady, "rounding does not change the steady kerf", 1e-5);
+    check(moving.seconds < stopping.seconds, "a wire that does not stop is no slower");
+    check(moving.segments * blueprint.ownerPeriodSeconds() < 2 * moving.seconds,
+      'rounded corners stay within the robot link: ${moving.segments} segments in ${moving.seconds} s');
+  }
+
   public function run():Void {
     assertions = 0;
     var blueprint = wireBlueprint();
@@ -248,6 +294,7 @@ class WireBindingTests {
     check(multiObs.length >= 3 && multiObs[0].wires.length == 2, "multi-wire kerf forecast reports both wires");
     multiDetailed.compiled.dispose();
 
+    facetedCurve(blueprint, setup);
     println('Wire binding tests passed ($assertions assertions)');
   }
 }

@@ -6,7 +6,7 @@ import std.test.Shards;
 class SheetPressIntegrationTests {
   public static function main():Void {
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/core/cadkit/examples/modeling/materia.project.hxd").isOk()) {
+    while (!std.fs.Files.metadata(root + "/core/cadkit/examples/modeling/materia.project.hxon").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });

@@ -38,7 +38,7 @@ function perimeterLevel(body:String):bimkit.core.Storey {
   Expect.equal(loops[0].signedArea, 20000000.0);
   Expect.that(loops[1].courtyard());
   Expect.equal(loops[1].signedArea, -6000000.0);
-  final house = Plan.load(Embed.text("../../examples/house.hxd")).unwrap();
+  final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
   for (storey in house.levels) {
     final actual = storey.perimeters().unwrap();
     Expect.equal(actual.length, 1);

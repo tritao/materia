@@ -249,7 +249,7 @@ class ExtrusionBrowser implements Observable {
     if (model == null) throw "Select an extrusion accessory";
     var part = model.component();
     if (!(part is ExtrusionAccessory)) throw "Select an extrusion accessory";
-    existingAccessory = cast(part, ExtrusionAccessory);
+    existingAccessory = part;
     mountExistingId = id;
     mountTarget = "";
     mountEnabled = true;

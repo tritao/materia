@@ -223,7 +223,7 @@ struct LevelInput {
   public final space:Array<SpaceInput>;
 }
 
-/** HXD input contract. Physical and topological invariants are checked by Plan. */
+/** HXON input contract. Physical and topological invariants are checked by Plan. */
 struct DoorTypeInput {
   public final operation:String;
   public final lintelHeight:Quantity;
@@ -388,9 +388,19 @@ struct ServicePointInput {
   public final header:BlockHeader;
   public final level:String;
   public final fixture:String;
+  public final wall:String;
+  public final space:String;
+  public final from:String;
   public final x:Quantity;
   public final y:Quantity;
-  public final z:Quantity;
+  public final z:Null<Quantity>;
+  public final along:Null<Quantity>;
+  public final offset:Null<Quantity>;
+  public final height:Null<Quantity>;
+  public final drop:Null<Quantity>;
+  public final dx:Null<Quantity>;
+  public final dy:Null<Quantity>;
+  public final dz:Null<Quantity>;
 }
 
 struct ServiceRunInput {
@@ -681,6 +691,10 @@ struct LayerInput {
   public final material:String;
   public final header:BlockHeader;
   public final thickness:Quantity;
+  public final fitted:String;
+  public final jointSetback:Quantity;
+  public final workshopBase:Quantity;
+  public final workshopTop:Quantity;
 }
 
 struct DeckInput {
@@ -818,6 +832,7 @@ struct DoorInput {
   public final lintelBearing:Quantity;
   public final bracketPitch:Quantity;
   public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final frameFinish:String;
   public final handle:String;
@@ -850,6 +865,7 @@ struct WindowInput {
   public final lintelBearing:Quantity;
   public final bracketPitch:Quantity;
   public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final sillThickness:Quantity;
   public final sillProjection:Quantity;

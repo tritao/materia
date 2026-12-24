@@ -288,7 +288,7 @@ be rebound.
 | Panel tab | Middle-click | Close the panel, if it can be closed | `haxeon/packages/ui/src/widgets/controls/Tabs.hx` |
 | Command palette | Up, Down | Move between enabled commands | `haxeon/packages/ui/src/widgets/commands/CommandPalette.hx` |
 | Console | Ctrl+C | Copy the selected text | the Console's text area |
-| Code | Ctrl+Enter | Apply the text | `app/src/HxdCodePanel.hx` |
+| Code | Ctrl+Enter | Apply the text | `app/src/HxonCodePanel.hx` |
 | Code | Ctrl+click a reference | Jump to what it names | same |
 | Machine panel | Shift while dragging | One-tenth sensitivity | `app/src/editor/MachineControlPanel.hx` |
 | Machine panel, on an axis | Arrows, Shift+arrows, Page Up and Page Down | Step; step finely; step far | same |

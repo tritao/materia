@@ -1,8 +1,6 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 
 /** Assumed M4 wrist interface. A shallow annular locating shoulder stays outside
  * the installed gearhead; six holes share the remaining housing annulus. The
@@ -27,45 +25,10 @@ class CobotWristMount {
       0)];
   }
 
-  /** In the joint's CAD frame; rotor is the +Z end, stator is z=0. */
-  public static function housingCuts(module:CobotJoint, rotor:Bool, clocking:Float = 0):Array<Part> {
-    var face = rotor ? module.length : 0;
-    var low = rotor ? face - PILOT_DEPTH - PILOT_CLEARANCE : -0.1;
-    var high = rotor ? face + 0.1 : PILOT_DEPTH + PILOT_CLEARANCE;
-    var cuts = [Solids.named(Part.cylinderSpan(pilotRadius(module) + PILOT_CLEARANCE, low, high),
-      rotor ? "rotor-pilot-seat" : "stator-pilot-seat")];
-    var index = 0;
-    // Nominal threaded-hole envelopes. Thread flanks are semantic, as on
-    // SocketHeadCapScrew; leave 0.1 mm radial clearance to its major diameter.
-    for (point in points(module, clocking)) cuts.push(Solids.named(Part.cylinderSpan(2.1,
-      rotor ? face - ENGAGEMENT - 0.5 : -0.1,
-      rotor ? face + 0.1 : ENGAGEMENT + 0.5,
-      point.x,
-      point.y),
-      (rotor ? "rotor-M4-" : "stator-M4-") + index++));
-    return cuts;
-  }
-
-  /** Axisymmetric bearing/output recess in the fixed housing. The rotating
-	 * flange is a separate member; a bolt pattern must never be cut in a stator
-	 * and then expected to follow the driven joint.
-	 */
-  public static function rotorPocket(module:CobotJoint):Array<Part> {
-    var outer = module.diameter / 2 - 2.3;
-    return [
-      Solids.named(Part.cylinderSpan(outer, module.length - 4.2, module.length + 0.1), "rotor-face-pocket"),
-      Solids.named(Solids.cut(Part.cylinderSpan(outer, module.length - 8.2, module.length + 0.1),
-        [Part.cylinderSpan(module.pocketDiameter / 2 + 0.3, module.length - 8.3, module.length + 0.2)]),
-        "rotor-bearing-pocket")
-    ];
-  }
-
-  /** The mating hub's annular locating lip, in a frame pointing into the module. */
-  public static function pilot(module:CobotJoint):Part return Solids.cut(Part.cylinderSpan(pilotRadius(module), 0,
-    PILOT_DEPTH),
-    [Part.cylinderSpan(module.pocketDiameter / 2 + 0.5, -0.1, PILOT_DEPTH + 0.1)]);
-
-  /** What `pilot` builds, recorded in `b` with its base at (`x`, `y`, `z`). */
+  /**
+   * The mating hub's annular locating lip, recorded in `b` with its base at (`x`, `y`, `z`), rising towards the module it
+   * locates in.
+   */
   public static function recordPilot(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, x:Float, y:Float,
       z:Float):cadkit.parametric.Feature {
     var lip = b.cylinderZ(pilotRadius(module), z, z + PILOT_DEPTH, x, y);
@@ -73,7 +36,11 @@ class CobotWristMount {
       ["Pilot bore"]), "Pilot");
   }
 
-  /** What `housingCuts` cuts, moved `dz` along Z, as tools recorded in `b` and their labels. */
+  /**
+   * The pilot seat and the mounting holes cut in a module's housing, in the joint's CAD frame (the rotor is its +Z end, the
+   * stator z = 0) moved `dz` along Z: tools recorded in `b`, and their labels. The holes are nominal threaded-hole
+   * envelopes; thread flanks are semantic, as on SocketHeadCapScrew, and leave 0.1 mm radial clearance to the major diameter.
+   */
   public static function recordHousingCuts(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, rotor:Bool,
       clocking:Float = 0,
       dz:Float = 0):{
@@ -93,5 +60,20 @@ class CobotWristMount {
       labels.push('$side M4 ${k + 1}');
     }
     return {tools: tools, labels: labels};
+  }
+
+  /** Axisymmetric bearing/output recess in the fixed housing. The rotating
+	 * flange is a separate member; a bolt pattern must never be cut in a stator
+	 * and then expected to follow the driven joint.
+	 */
+  public static function recordRotorPocket(b:cadkit.parametric.recording.DocumentBuilder,
+      module:CobotJoint):Array<cadkit.parametric.Feature> {
+    var outer = module.diameter / 2 - 2.3, top = module.length + 0.1;
+    return [
+      b.label(b.cylinderZ(outer, module.length - 4.2, top), "Rotor face pocket"),
+      b.label(b.cutAll(b.cylinderZ(outer, module.length - 8.2, top),
+        [b.cylinderZ(module.pocketDiameter / 2 + 0.3, module.length - 8.3, top + 0.1)], ["Hub"]),
+        "Rotor bearing pocket")
+    ];
   }
 }

@@ -93,7 +93,7 @@ internal class MissionTimedSkill implements robotkit.skill.ResumableSkill {
       true;
     case _:
       false;
-  }) && (inner is robotkit.skill.ResumableSkill) && cast(inner, robotkit.skill.ResumableSkill).canResume();
+  }) && inner is robotkit.skill.ResumableSkill && inner.canResume();
 
   public function start():Void {
     elapsed = 0.0;

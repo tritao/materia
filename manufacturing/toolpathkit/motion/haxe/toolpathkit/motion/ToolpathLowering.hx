@@ -42,8 +42,9 @@ class ToolpathLowering {
   var sourceMap:ToolpathSourceMap = new ToolpathSourceMap();
   var diagnostics:Array<ToolpathDiagnostic> = [];
   var pending:Array<PathPrimitive> = [];
-  var pendingWire:Array<PosePrimitive> = [];
+  var pendingWire:Array<RuledWirePrimitive> = [];
   var wireSpans:Array<Provenance> = [];
+  var wireTolerances:Array<Float> = [];
   var pendingSpans:Array<Provenance> = [];
   var pendingTolerances:Array<Float> = [];
   var pendingSpeeds:Array<Float> = [];
@@ -94,6 +95,7 @@ class ToolpathLowering {
     diagnostics = [];
     pendingWire = [];
     wireSpans = [];
+    wireTolerances = [];
     pending = [];
     pendingSpans = [];
     pendingTolerances = [];
@@ -113,10 +115,11 @@ class ToolpathLowering {
       var op = ops[opIndex];
       activeWireContext = wireContexts == null ? null : wireContexts.get(opIndex);
       switch op {
-        case Move(_, Ruled(_, _), _, _, span):
+        case Move(kind, Ruled(_, _), _, blend, span):
           var wireMove = wireMoves == null ? null : wireMoves.get(opIndex);
           if (machine.wire == null || wireMove == null) throw "Ruled paths need a projected wire motion binding";
-          addWire(wireMove, span);
+          // Travel keeps its exact stops, as a mill's rapids do.
+          addWire(wireMove, kind == Rapid || kind == Link || kind == Retract ? 0.0 : blend, span);
         case SetSetup(_, _):
           flush();
         case MachineMove(_, _, _, _, _):
@@ -322,10 +325,12 @@ class ToolpathLowering {
     pendingBlend = Math.max(pendingBlend, blend);
   }
 
-  function addWire(primitive:RuledWirePrimitive, span:Provenance):Void {
+  function addWire(primitive:RuledWirePrimitive, blend:Float, span:Provenance):Void {
     if (pending.length > 0) throw "A motion binding cannot mix point and wire geometry";
+    if (!Math.isFinite(blend) || blend < 0.0) throw "toolpath move needs a nonnegative finite tolerance";
     pendingWire.push(primitive);
     wireSpans.push(span);
+    wireTolerances.push(blend);
     if (pendingWire.length == 1 && queuedEvents.length > 0) {
       pendingEvents = [for (event in queuedEvents) {
         boundary: 0, channel: event.channel, value: event.value, span: event.span, wire: event.wire
@@ -335,22 +340,34 @@ class ToolpathLowering {
   }
 
   function flushWire():Void {
-    var path = new PosePath(machine.frameId, pendingWire), speed = 0.0;
-    for (primitive in pendingWire) speed = Math.max(speed, primitive.speedLimit());
-    var events:Array<PathEvent> = [], opIndex = motionOps.length;
-    for (i in 0...pendingWire.length) {
-      var primitive = cast(pendingWire[i], RuledWirePrimitive);
-      sourceMap.add(opIndex, path.startOf(i), i + 1 == pendingWire.length ? path.length() : path.startOf(i + 1),
-        wireSpans[i], primitive.processContext);
+    // Output changes where two moves meet, so that corner is reached exactly.
+    var tolerances = [for (i in 0...pendingWire.length - 1) Math.min(wireTolerances[i], wireTolerances[i + 1])];
+    for (event in pendingEvents)
+      if (event.boundary > 0 && event.boundary < pendingWire.length) tolerances[event.boundary - 1] = 0.0;
+    var rounded = WireCornerBlender.round(pendingWire, tolerances, machine.maxBlendTurnAngleRadians);
+    for (index in rounded.stops) {
+      diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", wireSpans[index],
+        "wire corner cannot be rounded within its tolerance: exact stop"));
+      count("wire corner");
     }
+    var path = new PosePath(machine.frameId, [for (primitive in rounded.primitives) primitive]), speed = 0.0;
+    for (primitive in pendingWire) speed = Math.max(speed, primitive.speedLimit());
+    // Rounding keeps distances along the authored moves.
+    var starts = [0.0];
+    for (primitive in pendingWire) starts.push(starts[starts.length - 1] + primitive.length());
+    starts[pendingWire.length] = path.length();
+    var events:Array<PathEvent> = [], opIndex = motionOps.length;
+    for (i in 0...pendingWire.length)
+      sourceMap.add(opIndex, starts[i], starts[i + 1], wireSpans[i], pendingWire[i].processContext);
     for (event in pendingEvents) {
-      var distance = event.boundary == pendingWire.length ? path.length() : path.startOf(event.boundary);
+      var distance = starts[event.boundary];
       events.push(new PathEvent(distance, event.channel, event.value));
       sourceMap.add(opIndex, distance, distance, event.span);
     }
     motionOps.push(MotionOp.FollowPath(path, machine.frameId, speed, events));
     pendingWire = [];
     wireSpans = [];
+    wireTolerances = [];
     pendingEvents = [];
   }
 

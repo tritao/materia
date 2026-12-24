@@ -368,8 +368,7 @@ class MachineKitRecipes {
 
   static function recipeInstances(document:cadkit.parametric.Document):Map<String, InstanceElement> {
     var result = new Map<String, InstanceElement>();
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    for (instance in document.allElements()) if (instance is InstanceElement) {
       if (!isRecipe(document.definition(instance.definitionId).recipe)) continue;
       var property = instance.property("machinekit.occurrence");
       var id:String = property == null ? instance.name : cast(property.value, String);

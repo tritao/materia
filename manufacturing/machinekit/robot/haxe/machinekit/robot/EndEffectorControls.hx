@@ -154,114 +154,108 @@ class EndEffectorControls {
       != null) hasExplicitVacuumValve = true;
     for (member in configuration.components()) for (facet in member.component.facets()) {
       var name = '$prefix/${member.id}';
-      if ((facet is GripFacet)) {
-        var grip = cast(facet, GripFacet);
-        if (grip.openPort == grip.closePort) throw "Ambiguous gripper runtime ports";
-        requireInlet(configuration, member.id, grip.openPort, [PortKind.Pneumatic, PortKind.Signal]);
-        requireInlet(configuration, member.id, grip.closePort, [PortKind.Pneumatic, PortKind.Signal]);
-        controls.push(Gripper('$name.close', member.id, grip.openPort, grip.closePort));
-        var owners = [for (occurrence in occurrences) if (occurrence.id == member.id) occurrence];
-        if (owners.length != 1) throw "Gripper contact lost its CAD occurrence";
-        var scope = owners[0].includePath == null ? "" : owners[0].includePath;
-        var pads = [for (pad in grip.padMembers) scope.length == 0 ? pad : scope + "/" + pad];
-        var envelope = [for (occurrence in occurrences) if ((occurrence.includePath
-          == null ? "" : occurrence.includePath) == scope) occurrence.id];
-        for (pad in pads) if (envelope.indexOf(pad) < 0) throw 'Gripper has no CAD contact member "$pad"';
-        var sensorParts:Array<String> = [];
-        if (prefix != null && prefix.length > 0) sensorParts.push(prefix);
-        if (scope.length > 0) sensorParts.push(scope);
-        sensorParts.push(grip.graspSensor);
-        grippers.push({
-          member: member.id,
-          connector: grip.contactConnector,
-          sensor: sensorParts.join("/"),
-          padMembers: pads,
-          envelopeMembers: envelope,
-          minimumPartWidthMm: grip.minimumPartWidthMm,
-          nominalPartWidthMm: grip.nominalPartWidthMm,
-          maximumPartWidthMm: grip.maximumPartWidthMm,
-          fingerLengthMm: grip.fingerLengthMm,
-          fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
-          fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
-        });
-      } else if ((facet is machinekit.pneumatic.VacuumActuatorFacet)) {
-        var actuator = cast(facet, machinekit.pneumatic.VacuumActuatorFacet);
-        if (hasExplicitVacuumValve) continue;
-        if (hasVacuum) throw "Ambiguous vacuum runtime ports";
-        requireInlet(configuration, member.id, actuator.inletPort, [PortKind.Pneumatic, PortKind.Signal]);
-        controls.push(Vacuum('$name.enable', member.id, actuator.inletPort));
-        hasVacuum = true;
-      } else if ((facet is machinekit.pneumatic.VacuumValveFacet)) {
-        var valve = cast(facet, machinekit.pneumatic.VacuumValveFacet);
-        if (hasVacuum) throw "Ambiguous vacuum runtime ports";
-        requireInlet(configuration, member.id, valve.controlPort, [PortKind.Signal]);
-        controls.push(Vacuum('$name.enable', member.id, valve.controlPort));
-        hasVacuum = true;
-      } else if ((facet is ChangerLockFacet)) {
-        var lock = cast(facet, ChangerLockFacet);
-        if (hasLock) throw "Ambiguous changer-lock runtime ports";
-        requireInlet(configuration, member.id, lock.inletPort, [PortKind.Pneumatic]);
-        controls.push(Lock('$name.lock', member.id, lock.inletPort));
-        hasLock = true;
-      } else if ((facet is machinekit.pneumatic.VacuumPressureSensorFacet)) {
-        var sensor = cast(facet, machinekit.pneumatic.VacuumPressureSensorFacet);
-        if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
-        requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
-        var signal = member.component.port(sensor.signalPort);
-        if (signal.role != PortRole.Supply
-          || signal.kind != PortKind.Signal) throw 'Pressure sensor "$name" needs a signal supply';
-        sensorId = '$name.${sensor.signalPort}';
-      } else if ((facet is machinekit.pneumatic.SuctionFacet)) {
-        var suction = cast(facet, machinekit.pneumatic.SuctionFacet);
-        suctions.push({member: member.id, connector: suction.contactConnector});
-      } else if ((facet is machinekit.screwdriving.ScrewdriverFacet)) {
-        var driver = cast(facet, machinekit.screwdriving.ScrewdriverFacet);
-        requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);
-        if (drivers.length > 0) throw "Ambiguous screwdriver runtime ports";
-        var bitMembers = [for (candidate in configuration.components()) if (candidate.component
-          == driver.bit) candidate.id];
-        if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
-        var scope = name.substr(0, name.lastIndexOf("/") + 1);
-        controls.push(Driver('$name.drive',
-          '$name.direction',
-          '$name.program',
-          '$name.vacuum',
-          member.id,
-          driver.controlPort));
-        drivers.push({
-          member: member.id,
-          channel: '$name.drive',
-          directionChannel: '$name.direction',
-          programChannel: '$name.program',
-          vacuumChannel: '$name.vacuum',
-          sensor: '$name.screwdriver',
-          controlPort: driver.controlPort,
-          tcpConnector: driver.tcpConnector,
-          bitMember: bitMembers[0],
-          feedJoint: scope + driver.feedJoint,
-          spindleJoint: scope + driver.spindleJoint,
-          strokeEncoder: scope + driver.strokeEncoder,
-          bit: driver.bit.driveData(),
-          maxTorque: driver.maxTorque,
-          maxSpeed: driver.maxSpeed,
-          strokeMm: driver.strokeMm,
-          springRate: driver.springRate
-        });
-      } else if ((facet is machinekit.welding.ArcTorchFacet)) {
-        var torch = cast(facet, machinekit.welding.ArcTorchFacet);
-        requireInlet(configuration, member.id, torch.controlPort, [PortKind.Signal]);
-        if (arcs.length > 0) throw "Ambiguous arc torch runtime ports";
-        controls.push(Arc('$name.arc', member.id, torch.controlPort));
-        arcs.push({
-          member: member.id,
-          channel: '$name.arc',
-          wireSpeedChannel: '$name.wire_speed',
-          voltageChannel: '$name.voltage',
-          sensor: '$name.weld',
-          controlPort: torch.controlPort,
-          tcpConnector: torch.tcpConnector,
-          stickoutMm: torch.stickoutMm
-        });
+      switch facet {
+        case grip is GripFacet:
+          if (grip.openPort == grip.closePort) throw "Ambiguous gripper runtime ports";
+          requireInlet(configuration, member.id, grip.openPort, [PortKind.Pneumatic, PortKind.Signal]);
+          requireInlet(configuration, member.id, grip.closePort, [PortKind.Pneumatic, PortKind.Signal]);
+          controls.push(Gripper('$name.close', member.id, grip.openPort, grip.closePort));
+          var owners = [for (occurrence in occurrences) if (occurrence.id == member.id) occurrence];
+          if (owners.length != 1) throw "Gripper contact lost its CAD occurrence";
+          var scope = owners[0].includePath == null ? "" : owners[0].includePath;
+          var pads = [for (pad in grip.padMembers) scope.length == 0 ? pad : scope + "/" + pad];
+          var envelope = [for (occurrence in occurrences) if ((occurrence.includePath
+            == null ? "" : occurrence.includePath) == scope) occurrence.id];
+          for (pad in pads) if (envelope.indexOf(pad) < 0) throw 'Gripper has no CAD contact member "$pad"';
+          var sensorParts:Array<String> = [];
+          if (prefix != null && prefix.length > 0) sensorParts.push(prefix);
+          if (scope.length > 0) sensorParts.push(scope);
+          sensorParts.push(grip.graspSensor);
+          grippers.push({
+            member: member.id,
+            connector: grip.contactConnector,
+            sensor: sensorParts.join("/"),
+            padMembers: pads,
+            envelopeMembers: envelope,
+            minimumPartWidthMm: grip.minimumPartWidthMm,
+            nominalPartWidthMm: grip.nominalPartWidthMm,
+            maximumPartWidthMm: grip.maximumPartWidthMm,
+            fingerLengthMm: grip.fingerLengthMm,
+            fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
+            fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
+          });
+        case actuator is machinekit.pneumatic.VacuumActuatorFacet:
+          if (hasExplicitVacuumValve) continue;
+          if (hasVacuum) throw "Ambiguous vacuum runtime ports";
+          requireInlet(configuration, member.id, actuator.inletPort, [PortKind.Pneumatic, PortKind.Signal]);
+          controls.push(Vacuum('$name.enable', member.id, actuator.inletPort));
+          hasVacuum = true;
+        case valve is machinekit.pneumatic.VacuumValveFacet:
+          if (hasVacuum) throw "Ambiguous vacuum runtime ports";
+          requireInlet(configuration, member.id, valve.controlPort, [PortKind.Signal]);
+          controls.push(Vacuum('$name.enable', member.id, valve.controlPort));
+          hasVacuum = true;
+        case lock is ChangerLockFacet:
+          if (hasLock) throw "Ambiguous changer-lock runtime ports";
+          requireInlet(configuration, member.id, lock.inletPort, [PortKind.Pneumatic]);
+          controls.push(Lock('$name.lock', member.id, lock.inletPort));
+          hasLock = true;
+        case sensor is machinekit.pneumatic.VacuumPressureSensorFacet:
+          if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
+          requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
+          var signal = member.component.port(sensor.signalPort);
+          if (signal.role != PortRole.Supply
+            || signal.kind != PortKind.Signal) throw 'Pressure sensor "$name" needs a signal supply';
+          sensorId = '$name.${sensor.signalPort}';
+        case suction is machinekit.pneumatic.SuctionFacet:
+          suctions.push({member: member.id, connector: suction.contactConnector});
+        case driver is machinekit.screwdriving.ScrewdriverFacet:
+          requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);
+          if (drivers.length > 0) throw "Ambiguous screwdriver runtime ports";
+          var bitMembers = [for (candidate in configuration.components()) if (candidate.component
+            == driver.bit) candidate.id];
+          if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
+          var scope = name.substr(0, name.lastIndexOf("/") + 1);
+          controls.push(Driver('$name.drive',
+            '$name.direction',
+            '$name.program',
+            '$name.vacuum',
+            member.id,
+            driver.controlPort));
+          drivers.push({
+            member: member.id,
+            channel: '$name.drive',
+            directionChannel: '$name.direction',
+            programChannel: '$name.program',
+            vacuumChannel: '$name.vacuum',
+            sensor: '$name.screwdriver',
+            controlPort: driver.controlPort,
+            tcpConnector: driver.tcpConnector,
+            bitMember: bitMembers[0],
+            feedJoint: scope + driver.feedJoint,
+            spindleJoint: scope + driver.spindleJoint,
+            strokeEncoder: scope + driver.strokeEncoder,
+            bit: driver.bit.driveData(),
+            maxTorque: driver.maxTorque,
+            maxSpeed: driver.maxSpeed,
+            strokeMm: driver.strokeMm,
+            springRate: driver.springRate
+          });
+        case torch is machinekit.welding.ArcTorchFacet:
+          requireInlet(configuration, member.id, torch.controlPort, [PortKind.Signal]);
+          if (arcs.length > 0) throw "Ambiguous arc torch runtime ports";
+          controls.push(Arc('$name.arc', member.id, torch.controlPort));
+          arcs.push({
+            member: member.id,
+            channel: '$name.arc',
+            wireSpeedChannel: '$name.wire_speed',
+            voltageChannel: '$name.voltage',
+            sensor: '$name.weld',
+            controlPort: torch.controlPort,
+            tcpConnector: torch.tcpConnector,
+            stickoutMm: torch.stickoutMm
+          });
+        case _:
       }
     }
     if (sensorId != null && !hasVacuum) throw "Vacuum pressure sensor has no bound vacuum actuator";

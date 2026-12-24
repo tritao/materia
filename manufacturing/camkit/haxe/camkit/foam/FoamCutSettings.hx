@@ -16,6 +16,9 @@ class FoamCutSettings {
   public final kerfB:Float;
   public final clearance:Float;
   public final tolerance:Float;
+  /** How far the wire may round a cut's corners to keep moving, metres. A stopped hot wire melts a pocket
+      as wide as the material's largest kerf. Zero stops at every corner. */
+  public final blend:Float;
   public final maxSegments:Int;
   public final maxCalculations:Int;
 
@@ -24,12 +27,12 @@ class FoamCutSettings {
 
   public function new(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float,
       clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, ?kerfField:FoamKerfField,
-      maxCalculations:Int = 1000000) {
+      maxCalculations:Int = 1000000, blend:Float = 0) {
     if (!Math.isFinite(feed) || feed <= 0 || !Math.isFinite(power) || power <= 0 || !Math.isFinite(wireDiameter)
       || wireDiameter <= 0 || !Math.isFinite(warmupSeconds) || warmupSeconds <= 0 || !Math.isFinite(clearance)
       || !Math.isFinite(tolerance) || tolerance <= 0 || clearance <= wireDiameter / 2 + tolerance || maxSegments < 1
-      || maxCalculations < 1) {
-      throw "Foam cutting needs positive feed, power, wire diameter, preheat time and tolerance, with clearance beyond the wire radius";
+      || maxCalculations < 1 || !Math.isFinite(blend) || blend < 0) {
+      throw "Foam cutting needs positive feed, power, wire diameter, preheat time and tolerance, a nonnegative corner blend, and clearance beyond the wire radius";
     }
     this.feed = feed;
     this.power = power;
@@ -49,6 +52,7 @@ class FoamCutSettings {
     }
     this.clearance = clearance;
     this.tolerance = tolerance;
+    this.blend = blend;
     this.maxSegments = maxSegments;
     this.maxCalculations = maxCalculations;
     if (clearance <= radius() + tolerance) {
@@ -73,8 +77,8 @@ class FoamCutSettings {
 
   public static function forMaterial(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField,
       clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000,
-      maxCalculations:Int = 1000000):FoamCutSettings {
+      maxCalculations:Int = 1000000, blend:Float = 0):FoamCutSettings {
     return new FoamCutSettings(feed, power, field.wireDiameter, warmupSeconds, null, null, clearance, tolerance,
-      maxSegments, field, maxCalculations);
+      maxSegments, field, maxCalculations, blend);
   }
 }

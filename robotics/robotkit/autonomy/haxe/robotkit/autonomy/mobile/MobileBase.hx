@@ -75,8 +75,8 @@ class MobileBase {
       config.maxLinearAcceleration,
       config.maxAngularAcceleration),
       footprint);
-    if ((drive is DifferentialDrive)) {
-      var differential = cast(drive, DifferentialDrive);
+    final differential = drive as? DifferentialDrive;
+    if (differential != null) {
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
       if (left != null || right != null) result.velocityEnvelope =

@@ -4,7 +4,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function blockingRespectsOpeningsAndPanels():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -35,7 +35,7 @@ import std.test.Expect;
 }
 
 @:test function blockingEditsPreserveBayIdentityAndRejectConflicts():Void {
-  final src = Embed.text("../../examples/wall-blocking.hxd");
+  final src = Embed.text("../../examples/wall-blocking.hxon");
   for (bad in [
     src.replace("1000mm steelBlock", "35mm steelBlock"),
     src.replace("1500mm", "20mm"),
@@ -43,7 +43,7 @@ import std.test.Expect;
     src.replace("1000mm steelBlock", "880mm steelBlock")
   ])
     Expect.equal(Plan.load(bad).isErr(), true);
-  final service = Embed.text("../../examples/authored-machining.hxd").replace('assembly = "e1"',
+  final service = Embed.text("../../examples/authored-machining.hxon").replace('assembly = "e1"',
     'assembly = "e1" steelBlockHeight = 1400mm');
   Expect.equal(Plan.load(service).isErr(), true);
   final plan = Plan.load(src).unwrap();

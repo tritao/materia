@@ -61,16 +61,16 @@ class MachineAssemblyDocuments {
   }
 
   public static function describeDocument(assembly:MachineAssembly):MachineDocumentRecord {
-    if ((assembly is EndEffectorSet)) {
-      var set = cast(assembly, EndEffectorSet);
+    final set = assembly as? EndEffectorSet;
+    if (set != null) {
       var description = set.describeSet();
       return {
         assembly: description.base.assembly,
         kind: MachineDocumentKind.EffectorSet(description.base.endEffector, description.changer, description.tools)
       };
     }
-    if ((assembly is EndEffector)) {
-      var effector = cast(assembly, EndEffector);
+    final effector = assembly as? EndEffector;
+    if (effector != null) {
       var description = effector.describeEndEffector();
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
     }

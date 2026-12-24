@@ -153,13 +153,13 @@ class PolicySpec {
 
   // ---- Loading & JSON ---------------------------------------------------
 
-  /** Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`. */
+  /** Load a policy specification from disk, dispatching `.hxon` (Haxeon Document) and `.json`. */
   public static function load(path:String):PolicySpec {
     final text = switch std.fs.Files.readText(path) {
       case Ok(content): content;
       case Err(error): throw new Exception('policy spec: could not read $path: ${error.describe()}');
     };
-    if (path.toLowerCase().endsWith(".hxd")) return switch PolicySpecHxd.parse(text) {
+    if (path.toLowerCase().endsWith(".hxon")) return switch PolicySpecHxon.parse(text) {
       case Ok(document): document.spec;
       case Err(error): throw new Exception('policy spec $path: $error');
     };

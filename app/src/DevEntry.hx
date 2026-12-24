@@ -5,6 +5,7 @@ import materia.project.JsonText;
 
 /** Short-call entry points for a development host that owns the loaded module. */
 class DevEntry {
+  @:processWide("the one session the development host drives, all from its own thread")
   static var session:Null<Main.EditorSession>;
 
   public static function main():Void {}

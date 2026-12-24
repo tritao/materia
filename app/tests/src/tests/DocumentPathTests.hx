@@ -52,27 +52,27 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(UiQuery.visible(button(root, "Close no-guards-mechanical-preview.mtrg (Ctrl+W)")),
       "the only document's tab has a close button");
 
-    editor.session.path = "/home/user/work/foam-cutter/materia.project.hxd";
+    editor.session.path = "/home/user/work/foam-cutter/materia.project.hxon";
     root = bar(1600);
-    check(UiQuery.visible(button(root, "Close foam-cutter/materia.project.hxd (Ctrl+W)")),
+    check(UiQuery.visible(button(root, "Close foam-cutter/materia.project.hxon (Ctrl+W)")),
       "the only tab of a project names the project's folder");
 
-    editor.session.path = "/home/user/saved/frame.part.hxd";
+    editor.session.path = "/home/user/saved/frame.part.hxon";
     editor.openNewTab();
-    editor.session.path = "/home/user/other/frame.part.hxd";
+    editor.session.path = "/home/user/other/frame.part.hxon";
     editor.openNewTab();
-    editor.session.path = "/home/user/other/lid.part.hxd";
+    editor.session.path = "/home/user/other/lid.part.hxon";
     root = bar(1600);
-    for (title in ["saved/frame.part.hxd", "other/frame.part.hxd", "lid.part.hxd"])
+    for (title in ["saved/frame.part.hxon", "other/frame.part.hxon", "lid.part.hxon"])
       check(shown(find(root, title)) == title, 'tab "$title" is told from the others');
-    check(button(root, "/home/user/other/lid.part.hxd").semantics != null, "a saved tab is named by its path");
+    check(button(root, "/home/user/other/lid.part.hxon").semantics != null, "a saved tab is named by its path");
     check(editor.session.document.apply(new haxeon.ui.editing.EditHistory.EditOperation("Edit", () -> {}, () -> {})),
       "edit the document");
-    _ = button(bar(1600), "/home/user/other/lid.part.hxd (unsaved)");
+    _ = button(bar(1600), "/home/user/other/lid.part.hxon (unsaved)");
 
     for (i in 0...5) {
       editor.openNewTab();
-      editor.session.path = '/home/user/long/a-very-long-name-that-cannot-be-shown-whole-in-a-tab-$i.part.hxd';
+      editor.session.path = '/home/user/long/a-very-long-name-that-cannot-be-shown-whole-in-a-tab-$i.part.hxon';
     }
     for (width in [1600.0, 1000.0, 600.0]) {
       root = bar(width);

@@ -326,12 +326,12 @@ class ProgramCompiler {
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
-    if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast(solver, RuledKinematics));
-    if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast(solver, AxisKinematics));
+    if (solver is RuledKinematics) return new RuledJointPathPlanner(solver);
+    if (solver is AxisKinematics) return new AxisJointPathPlanner(solver);
     if ((solver is EaikKinematics))
       return StructuredJointPathPlanner.forGroup(solver.manipulator);
-    if ((solver is ManipulatorKinematics)) {
-      var adapter = cast(solver, ManipulatorKinematics);
+    final adapter = solver as? ManipulatorKinematics;
+    if (adapter != null) {
       // A seven-joint arm keeps its swivel resolver until the ladder has a
       // swivel coordinate. Any other group with external axes, or a six-axis
       // arm, plans its redundancy through the ladder.
@@ -487,9 +487,8 @@ class ProgramCompiler {
 
   function resetClearanceScene():Void {
     if (clearanceEvents.length == 0 || jointPathPlanner == null) return;
-    var world = jointPathPlanner.clearanceWorld();
-    if (world != null && (world is robotkit.manipulation.ClearanceScene)) {
-      var scene = cast(world, robotkit.manipulation.ClearanceScene);
+    final scene = jointPathPlanner.clearanceWorld() as? robotkit.manipulation.ClearanceScene;
+    if (scene != null) {
       scene.reset();
     }
   }

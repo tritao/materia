@@ -2,7 +2,7 @@
 
 This study records M2. Use the [M3 review package](HOUSING-M3-PACKAGE.md) for the current house.
 
-[Generate the manual, labels and wall guide](#regenerate) · [Assembly sequence and kit checklist](examples/housing-assembly.md) · [Receiving register](examples/housing-kit-list.csv) · [House model](examples/housing-t2-m2.hxd)
+[Generate the manual, labels and wall guide](#regenerate) · [Assembly sequence and kit checklist](examples/housing-assembly.md) · [Receiving register](examples/housing-kit-list.csv) · [House model](examples/housing-t2-m2.hxon)
 
 This review uses loose machined members. The 100 kits organise 817 pieces of steel for receiving and staging. A kit groups parts for the same host, subassembly and delivery group. It has no structural meaning. The model retains the original eave-seat arrangement from the [manufacturing study](HOUSING-MANUFACTURING.md).
 
@@ -70,7 +70,7 @@ Read dimensions in mm. Along starts at the trimmed wall origin and increases alo
 Run from the Materia root. Use identical inputs for all outputs. The label page works without a network connection. The production study describes the [stock and delivery options](HOUSING-PRODUCTION.md).
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m2.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m2.hxon"
 out=aec/framingkit/build/housing/assembly
 mkdir -p "$out"
 set -- revision=M2-A01 kitKg=50 kitCount=24 kitSpan=6000 deck=12000 payload=3000
@@ -85,4 +85,4 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --house-fixings "
 
 Use Print manual in the house guide or Print all in the wall guide to save an A3 landscape PDF with browser headers and footers disabled.
 
-The revision defaults to DRAFT. Use up to 16 letters, numbers, dots, underscores or hyphens. The launcher accepts other framed HXD models. Review the support references and stage order for each project, particularly mixed floor and wall systems.
+The revision defaults to DRAFT. Use up to 16 letters, numbers, dots, underscores or hyphens. The launcher accepts other framed HXON models. Review the support references and stage order for each project, particularly mixed floor and wall systems.

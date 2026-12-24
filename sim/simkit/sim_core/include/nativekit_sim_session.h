@@ -16,7 +16,7 @@ extern "C" {
  *
  * The session borrows its world and scene; destroy the session before them.
  * While the session is hosted (from its first tick or start until stop or
- * reset), the world belongs to the session's physics owner thread, and the
+ * reset), the world belongs to the session's physics host, and the
  * session's calls may come from any thread; it serializes them against ticks.
  * While it is not hosted, calls that touch the world must come from the
  * world's owner thread, as direct world calls must.
@@ -46,7 +46,7 @@ typedef struct nksim_session_desc {
 typedef struct nksim_session_status {
     uint32_t struct_size NK_STRUCT_SIZE;
     uint32_t running NK_BOOL32; /**< A realtime owner loop is ticking. */
-    uint32_t hosted NK_BOOL32; /**< The physics owner thread holds the world. */
+    uint32_t hosted NK_BOOL32; /**< The physics host holds the world. */
     /** Set by the first tick or start; topology participants add before it. */
     uint32_t sealed NK_BOOL32;
     uint64_t step_index;

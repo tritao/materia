@@ -17,6 +17,12 @@ struct SheathingPiece {
 
   public final rise:Float = 0;
   public final source:Null<Layer> = null;
+  /** Closes an open strip that a workshop layer leaves for the site. */
+  public final closing:Bool = false;
+
+  /** Corner returns cross the joint between two walls, so they always wait for the site. */
+  public function inWorkshop():Bool
+    return source != null && source.workshop && !closing && face != "wrap-face" && face != "wrap-return";
 
   public function area():Float return component.width * (component.height - Math.abs(rise) / 2) * component.depth
     / thickness;
@@ -45,13 +51,32 @@ class WallSheathing {
     final result = faces(wall, storey, network, head);
     final cavity = wall.assembly.cavity;
     if (cavity != null) WallInfill.append(result, wall, cavity, heightAtPeak(wall, storey, head),
-      SteelFraming.members(wall, storey, network, head, true), head);
+      SteelFraming.members(wall, storey, network, head, true),
+      joints(wall, cavity, (network ?? storey.wallNetwork()).along(wall.id)), head);
     return result;
   }
 
   public static function heightAtPeak(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float
     return head == null ? 1.0 * storey.clearHeight
       : Math.max(head.ridgeHeight, Math.max(head.start, head.at(wall.span())));
+
+  /** Stations where a workshop layer stops. Inside, that includes every place where another wall is fixed. */
+  public static function joints(wall:Wall, layer:Layer, junctions:Array<WallJunction>):Array<Float> {
+    final result:Array<Float> = [];
+    if (!layer.workshop) return result;
+    final seam = wall.panelBreak;
+    if (seam != null) result.push(seam.along - wall.startTrim);
+    final exterior = layer.face == "exterior";
+    for (i => node in junctions) {
+      final end = i == 0 || i == junctions.length - 1;
+      // Outside, walls in line meet edge to edge. A corner is closed by its wrap and a branch stays inside.
+      if (node.kind == FreeEnd || exterior && (!end || node.kind == Corner)) continue;
+      // The through wall at a corner runs past the steel it is fixed to.
+      final station = (wall.vertical ? node.y - wall.y : node.x - wall.x) - wall.startTrim;
+      result.push(Math.max(0, Math.min(wall.span(), station)));
+    }
+    return result;
+  }
 
   public static function faces(wall:Wall, storey:Storey, ?network:WallNetwork,
       ?head:SteelRoofHead):Array<SheathingPiece> {
@@ -113,13 +138,27 @@ class WallSheathing {
       final trim = exterior ? 0.0 : wall.independent() ? -width : core;
       final left = startWrap > 0 ? startWrap + trim : 0.0;
       final right = wall.span() - (endWrap > 0 ? endWrap + trim : 0.0);
-      for (band in 0...bands.length - 1) {
-        final bottom = bands[band], top = bands[band + 1];
+      final joints = joints(wall, layer, junctions);
+      final stops:Array<Float> = [];
+      for (x in joints) {
+        if (layer.jointSetback == 0) stops.push(x);
+        else {
+          stops.push(x - layer.jointSetback);
+          stops.push(x + layer.jointSetback);
+        }
+      }
+      stops.sort((a, b) -> std.Comparison.compare(a, b));
+      final rows = bands.copy();
+      for (z in [layer.workshopBase, layer.workshopTop]) if (z > 0 && z < height) rows.push(z);
+      rows.sort((a, b) -> std.Comparison.compare(a, b));
+      for (band in 0...rows.length - 1) {
+        final bottom = rows[band], top = rows[band + 1];
         if (top <= bottom) continue;
         var start = left;
         var part = 0;
-        function span(end:Float):Void {
+        function boards(end:Float):Void {
           final length = end - start;
+          final closing = layer.waits(joints, (start + end) / 2, (bottom + top) / 2);
           if (length <= 0) return;
           final full = Math.floor(length / 1200);
           final remainder = length - full * 1200;
@@ -130,9 +169,14 @@ class WallSheathing {
             final id = 'sheathing/${layer.id}/$band/${part++}';
             final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
               panelWidth, top - bottom, layer.thickness, offset:);
-            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer));
+            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer,
+              closing:));
             start += panelWidth;
           }
+        }
+        function span(end:Float):Void {
+          for (x in stops) if (x > start && x < end) boards(x);
+          boards(end);
         }
         for (cut in cuts) {
           if (cut.bottom >= top || cut.top <= bottom) continue;

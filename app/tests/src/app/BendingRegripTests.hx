@@ -18,7 +18,7 @@ class BendingRegripTests {
   }
 
   public static function run(root:String, ?support:SceneArtifactPlace):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest),
       original = generated.missions == null ? null : generated.missions[0];
     if (original == null || original.steps.length != 5) throw "Regrip test needs the current generated cell mission";

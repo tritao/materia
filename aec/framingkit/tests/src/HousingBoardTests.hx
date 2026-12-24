@@ -14,7 +14,7 @@ import std.test.Expect;
 }
 
 @:test function w1BoardsConserveAreasAndKeepCutsSeparate():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-w1.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-w1.hxon")).unwrap();
   final rows = HousingBoards.csv(plan).unwrap().trim().split("\n");
   rows.shift();
   Expect.equal(rows.length, 824);

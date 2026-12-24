@@ -83,13 +83,13 @@ class RoofEdit {
 
   public static function setPitch(plan:Plan, id:String, end:bimkit.core.RoofEnd, pitch:Null<Int>):Result<Plan, String> {
     if (pitch != null && pitch <= 0) return Err("Edge pitch must be positive");
-    if (!pitchEditable(plan, id, end)) return Err("Edit the pitch expression in HXD");
+    if (!pitchEditable(plan, id, end)) return Err("Edit the pitch expression in HXON");
     return setEdge(plan, id, end, pitch, "pitch", "slope", "Slope", end.slope?.id, "");
   }
 
   public static function setOverhang(plan:Plan, id:String, end:bimkit.core.RoofEnd, mm:Null<Int>):Result<Plan, String> {
     if (mm != null && mm < 0) return Err("Edge overhang must be non-negative");
-    if (!overhangEditable(plan, id, end)) return Err("Edit the overhang expression in HXD");
+    if (!overhangEditable(plan, id, end)) return Err("Edit the overhang expression in HXON");
     return setEdge(plan, id, end, mm, "overhang", "eave", "Eave", end.eave?.id, "mm");
   }
 

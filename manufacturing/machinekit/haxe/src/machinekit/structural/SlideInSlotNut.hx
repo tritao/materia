@@ -1,13 +1,15 @@
 package machinekit.structural;
 
 import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 
@@ -44,33 +46,22 @@ class SlideInSlotNut extends MachineComponent {
     addConnector("thread", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   /** Unperforated conservative envelope for interference checks. Caller owns it. */
-  public function fitEnvelope():Part return Solids.building([], owned -> {
-    var base = Part.box(width,
-      length,
-      height - ridgeHeight,
-      Center,
-      Center,
-      Max);
-    owned.push(base);
-    var shifted = Solids.named(base.translated(new cadkit.modeling.Vector(0, 0, -ridgeHeight)), "base");
-    owned.push(shifted);
-    base.close();
-    var ridge = Solids.named(Part.box(ridgeWidth, length, ridgeHeight, Center, Center, Max), "ridge");
-    owned.push(ridge);
-    return Solids.union([shifted, ridge]);
-  });
+  public function fitEnvelope():Part return PartRecordings.evaluate(body);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return fitEnvelope();
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var nut = body(b);
+    if (detail == Envelope) return nut;
     var screw = SocketHeadCapScrew.metric(size, 10);
-    return Solids.building([], owned -> {
-      var body = fitEnvelope();
-      owned.push(body);
-      var hole = Solids.named(TSlotTableParts.threadBore(screw.diameter / 2, -height - 0.1, 0.1, screw.thread.mating()),
-        "thread");
-      owned.push(hole);
-      return Solids.cut(body, [hole]);
-    });
+    return b.label(b.cutAll(nut, [TSlotTableParts.threadBore(b, screw.diameter / 2, -height - 0.1, 0.1,
+      screw.thread.mating())], ["Thread"]), "Tapped nut");
+  }
+  /** The base in the undercut and the ridge in the slot, without the thread. */
+  function body(b:DocumentBuilder):Feature {
+    var x = width / 2, y = length / 2, ridge = ridgeWidth / 2;
+    return b.label(b.unionAll([
+      b.label(b.boxBetween(-x, x, -y, y, -height, -ridgeHeight), "Base"),
+      b.label(b.boxBetween(-ridge, ridge, -y, y, -ridgeHeight, 0), "Ridge")
+    ]), "Body");
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.structural.slide-in-slot-nut",

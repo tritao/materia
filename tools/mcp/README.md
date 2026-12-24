@@ -4,8 +4,8 @@ Offers the commands of these services to an MCP client over standard input and o
 
 | Commands | Service | Reads its changes back with |
 | --- | --- | --- |
-| `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxd`, `project.save` |
-| `arch.*` | `archkit.ArchCommandService` | `arch.read_hxd`, `arch.save_plan` |
+| `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
+| `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_document`, `cad.save_document`, `cad.export_step` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
@@ -18,14 +18,16 @@ changes at once and share one undo history. `project.inspect_session` reports ev
 
 Changes live in the server's memory until a save command writes them, and it replaces a file only with `overwrite`:
 
-- `project.save` writes a scene as `.mtrg`. Any other assembly becomes `.assembly.hxd`, where an edit changes only the
-  fields it is about and keeps the comments and formulas of the rest, or the bare definition as `.assembly.json`. New HXD
+- `project.save` writes a scene as `.mtrg`. Any other assembly becomes `.assembly.hxon`, where an edit changes only the
+  fields it is about and keeps the comments and formulas of the rest, or the bare definition as `.assembly.json`. New HXON
   source holds components, occurrences and mates; an assembly opened from a definition that has more, such as joints, is
   saved as `.assembly.json`. The result's `leftOut` says what the format cannot hold.
 - `cad.save_document` writes the part and `arch.save_plan` the plan. `--project`, `--part` and `--building` open these files.
+  `--building` also opens a [variant](../../core/projectkit/authoring/README.md#document-variants). `arch.save_plan` then
+  writes the changes to a variant file in the same folder, and never to a file it builds on.
 - `cnc.save_gcode` writes the open program as LinuxCNC G-code, with its canned cycles and cutter compensation worked out.
 
-An edit of an assembly opened from HXD needs a `#id` on the source block it changes. A scene takes new occurrences only of
+An edit of an assembly opened from HXON needs a `#id` on the source block it changes. A scene takes new occurrences only of
 components it has geometry for. The simulation is a simplified one without contacts, for diagnosis only.
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
@@ -45,7 +47,7 @@ Arguments that do not fit a tool's schema are answered with the JSON-RPC error `
 result with `isError`, whose `structuredContent.error` has the stable `code` and the `message`.
 
 ```sh
-haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/archkit/examples/stack.hxd"
+haxeon/scripts/haxeon run --project tools/mcp -- --building "$PWD/aec/archkit/examples/stack.hxon"
 ```
 
 An MCP client can start the server with that command: the program reads the command's own input, and the build reports its
@@ -54,7 +56,7 @@ the server once and give the client the program instead:
 
 ```sh
 haxeon/scripts/haxeon build --project tools/mcp
-haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/examples/stack.hxd
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/examples/stack.hxon
 ```
 
 `haxeon run` starts the server in `tools/mcp`, so give it absolute paths. `--help`, after the `--` of `haxeon run`, lists

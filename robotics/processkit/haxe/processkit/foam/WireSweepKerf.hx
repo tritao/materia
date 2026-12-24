@@ -90,10 +90,12 @@ class WireSweepKerf {
       var width = bound.max - bound.min;
       var sGain = 2 * width - sSum;
       var tGain = 2 * width - tSum;
-      var splitS = if (Math.max(sGain, tGain) < 0.05 * width) s1 - s0 >= t1 - t0
+      // Neither helps yet where the wire turns about a point in the foam: the kerf goes from its largest at the pivot
+      // to its smallest within a short stretch, and both halves still hold that stretch or none of it.
+      var splitS = if (Math.max(sGain, tGain) < 0.05 * width) variesAlongWire(s0, s1, t0, t1)
         else if (sSum < tSum) true
         else if (tSum < sSum) false
-        else s1 - s0 >= t1 - t0;
+        else variesAlongWire(s0, s1, t0, t1);
       if (splitS) {
         visit(s0, sm, t0, t1, depth + 1);
         visit(sm, s1, t0, t1, depth + 1);
@@ -104,6 +106,16 @@ class WireSweepKerf {
     }
     visit(sMin, sMax, 0, 1, 0);
     return result;
+  }
+
+  /** Whether the cutting velocity changes more along this part of the wire than over this part of the time. */
+  function variesAlongWire(s0:Float, s1:Float, t0:Float, t1:Float):Bool {
+    var along = 0.0, over = 0.0;
+    for (t in [t0, t1])
+      along = Math.max(along, norm(cross(velocityChange, [for (i in 0...3) d[i] + t * change[i]])));
+    for (s in [s0, s1])
+      over = Math.max(over, norm(cross([for (i in 0...3) velocity[i] + s * velocityChange[i]], change)));
+    return along * (s1 - s0) >= over * (t1 - t0);
   }
 
   /** The point on the measured bilinear surface, in the observation frame. */

@@ -281,7 +281,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       && visible(app.editor.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
   }
 
-  /** The HXD source of the open part as last accepted, to compare in checks only. */
+  /** The HXON source of the open part as last accepted, to compare in checks only. */
   public function partSource():String {
     var part = app.scene.part;
     if (part == null) throw "The open document is not a part";

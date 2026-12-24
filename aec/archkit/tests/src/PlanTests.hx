@@ -3,7 +3,7 @@ import archkit.Preview;
 import bimkit.core.Storey;
 import std.test.Expect;
 
-function sample():Plan return Plan.load(Embed.text("../../examples/house.hxd")).unwrap();
+function sample():Plan return Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
 
 function single(body:String):String return 'Building "Test" #1 { level "Ground" #2 { elevation=0m height=3m $body } }';
 
@@ -276,7 +276,7 @@ function joined(body:String):String {
   final fixed = Plan.load(single('space "A" #a { use="lab" width=2m + 2m depth=5m }')).unwrap();
   Expect.that(archkit.RoomResize.move(fixed, "a", East, 4500).isErr());
   Expect.that(archkit.RoomResize.move(plan, "a1", East, 3000).isErr());
-  Expect.equal(plan.binding.document.source, Embed.text("../../examples/house.hxd"));
+  Expect.equal(plan.binding.document.source, Embed.text("../../examples/house.hxon"));
 }
 
 @:test function resizePreservesContact():Void {
@@ -498,7 +498,7 @@ function joined(body:String):String {
 }
 
 @:test function steppedFootprint():Void {
-  final studio = Plan.load(Embed.text("../../examples/studio.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/studio.hxon")).unwrap();
   final grown = studio.setLength("a1", "depth", 3500).unwrap();
   Expect.equal(grown.levels[0].spaces[0].parts[1].y, 3500);
   Expect.equal(grown.areaM2(), 25.0);
@@ -537,7 +537,7 @@ function joined(body:String):String {
 }
 
 @:test function wallEnclosure():Void {
-  final source = Embed.text("../../examples/enclosure.hxd");
+  final source = Embed.text("../../examples/enclosure.hxon");
   final plan = Plan.load(source).unwrap();
   final face = plan.enclosures(0)[0];
   Expect.that(face.areaM2 == 22 && face.perimeterM == 22);
@@ -558,7 +558,7 @@ function joined(body:String):String {
 }
 
 @:test function editIndependentWalls():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final moved = archkit.WallEdit.move(plan, "a1", 300).unwrap();
   Expect.equal(moved.levels[0].walls[1].openings[0].along, 600);
   Expect.equal(moved.levels[0].wallNetwork().junctions.length, 6);
@@ -575,7 +575,7 @@ function joined(body:String):String {
 }
 
 @:test function constrainedWallEdits():Void {
-  final raw = Embed.text("../../examples/enclosure.hxd");
+  final raw = Embed.text("../../examples/enclosure.hxon");
   final plan = Plan.load(raw).unwrap();
   final linked = Plan.load(raw.replace("startX = 6000mm startY = 0mm",
     "startX = partition.id_a1.endX startY = 0mm")).unwrap();
@@ -600,7 +600,7 @@ function joined(body:String):String {
 }
 
 @:test function wallSeamsAndSource():Void {
-  final raw = Embed.text("../../examples/enclosure.hxd");
+  final raw = Embed.text("../../examples/enclosure.hxon");
   final source = raw.replace("along = 3600mm", "along = 3.6m")
     .replace("width = 900mm height = 2100mm", "width = window.id_a8.width - 300mm height = 2100mm")
     .replace("sill = 900mm }", "sill = 900mm /* } façade */\n      }");
@@ -623,7 +623,7 @@ function joined(body:String):String {
 }
 
 @:test function detectedEnclosureLifecycle():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final open = archkit.Authoring.remove(plan, "a5").unwrap();
   Expect.equal(open.enclosures(0).length, 0);
   final divided = archkit.Authoring.wall(plan, "10", 3000, 0, 3000, 3000, "e1").unwrap();
@@ -672,7 +672,7 @@ function joined(body:String):String {
 }
 
 @:test function promoteEnclosure():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 1000, 3000, "Café", "public").unwrap();
   final room = named.levels[0].spaces[0];
   Expect.that(room.label == "Café" && room.use == "public" && named.followsWalls(room.id));
@@ -699,7 +699,7 @@ function joined(body:String):String {
 }
 
 @:test function subdividePromotedRoom():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 2500, 1000, "West").unwrap();
   final divided = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
   final rooms = divided.levels[0].spaces;
@@ -723,7 +723,7 @@ function joined(body:String):String {
 }
 
 @:test function divideAcrossRoomPoint():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 3000, 1000, "Café", "public").unwrap();
   final cut = archkit.Authoring.wall(named, "10", 3000, 3000, 3000, 0, "e1").unwrap();
   final rooms = cut.levels[0].spaces;
@@ -738,7 +738,7 @@ function joined(body:String):String {
 }
 
 @:test function horizontalRoomPartition():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 1200, 1000, "North").unwrap();
   final room = named.levels[0].spaces[0];
   final divided = archkit.Authoring.partition(named, room.id, false, 600, 3000).unwrap();
@@ -752,7 +752,7 @@ function joined(body:String):String {
 }
 
 @:test function roomPointExpressions():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final source = archkit.Authoring.promote(plan, "10", 2500, 1000, "West").unwrap().binding.document.source;
   final fixed = Plan.load(source.replace("x = 2500mm", "x = 2m + 500mm")).unwrap();
   final cut = archkit.Authoring.wall(fixed, "10", 3000, 0, 3000, 3000, "e1").unwrap();
@@ -765,7 +765,7 @@ function joined(body:String):String {
 }
 
 @:test function clearFloorMeasures():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final measure = plan.enclosureMeasure(plan.levels[0], plan.enclosures(0)[0]);
   Expect.that(measure.areaM2 == 18.79 && measure.perimeterM == 20.8);
   final span = measure.clear;
@@ -823,7 +823,7 @@ function joined(body:String):String {
 }
 
 @:test function clearDimensionDivider():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final width = archkit.ClearDimension.bind(plan, 0, null, true).unwrap();
   Expect.that(width.length == 5700 && width.preferred == East);
   final expanded = width.setLength(6000).unwrap();
@@ -867,7 +867,7 @@ function joined(body:String):String {
   Expect.equal(next.levels[0].spaces[0].width, 3211);
   Expect.that(width.setLength(Math.NaN).isErr() && width.setLength(6000.5).isErr());
   Expect.that(archkit.ClearDimension.bind(plan, 0, "missing", false).isErr());
-  final shell = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final depth = archkit.ClearDimension.bind(shell, 0, null, false).unwrap();
   Expect.that(depth.length == 2700 && depth.setLength(3200).unwrap().levels[0].walls[2].y == 3500);
 }
@@ -914,7 +914,7 @@ function joined(body:String):String {
 }
 
 @:test function wallRoomLock():Void {
-  final shell = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   Expect.that(archkit.DimensionLock.set(archkit.ClearDimension.bind(shell, 0, null, true).unwrap(), true).isErr());
   final named = archkit.Authoring.promote(shell, "10", 1200, 1000, "Study").unwrap();
   final split = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
@@ -948,7 +948,7 @@ function joined(body:String):String {
 }
 
 @:test function lockRejectsExposedContinuation():Void {
-  final shell = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final clear = archkit.Authoring.remove(shell, "a7").unwrap();
   final named = archkit.Authoring.promote(clear, "10", 4000, 1000, "Study").unwrap();
   final divided = archkit.Authoring.wall(named, "10", 2000, 0, 2000, 3000, "e1").unwrap();
@@ -1108,7 +1108,7 @@ function stacked():Plan {
 }
 
 @:test function galleryColumns():Void {
-  final plan = Plan.load(Embed.text("../../examples/frame.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/frame.hxon")).unwrap();
   Expect.equal(plan.building.columns.length, 6);
   Expect.equal(plan.building.columns[0].height, 6400);
   Expect.equal(Preview.svg(plan).split('id="column-').length - 1, 12);
@@ -1118,7 +1118,7 @@ function stacked():Plan {
 }
 
 @:test function framing():Void {
-  final gallery = Plan.load(Embed.text("../../examples/frame.hxd")).unwrap();
+  final gallery = Plan.load(Embed.text("../../examples/frame.hxon")).unwrap();
   final p = archkit.Authoring.beam(gallery, "10", "c2", "c1", 300, 450).unwrap();
   final b = p.building.beams[0];
   Expect.that(b.span == 5100 && b.left == 700 && b.south == 350 && b.bottom == 2950);
@@ -1141,7 +1141,7 @@ function stacked():Plan {
 }
 
 @:test function pavilion():Void {
-  final plan = Plan.load(Embed.text("../../examples/framing.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/framing.hxon")).unwrap();
   final revised = plan.setLength("c2", "x", 5500).unwrap();
   final beams = revised.building.beams;
   Expect.that(beams.length == 7 && beams[0].span == 4600 && beams[1].span == 3600);
@@ -1152,7 +1152,7 @@ function stacked():Plan {
 }
 
 @:test function pavilionSection():Void {
-  final plan = Plan.load(Embed.text("../../examples/framing.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/framing.hxon")).unwrap();
   final cut = new bimkit.core.Section(plan.building, true, 500);
   Expect.that(cut.bottom == -250 && cut.top == 6600 && cut.left == 0 && cut.right == 10000);
   Expect.that(cut.pick(500, 3000) == "c1" && cut.pick(2000, 3000) == "b1" && cut.pick(2000, 2900) == null);
@@ -1162,7 +1162,7 @@ function stacked():Plan {
   final moved = plan.setLength("c2", "x", 5500).unwrap();
   Expect.that(new bimkit.core.Section(moved.building, false, 5000).pick(3000, 3000) == null);
   Expect.that(new bimkit.core.Section(moved.building, false, 5500).pick(3000, 3000) == "b6");
-  final gallery = Plan.load(Embed.text("../../examples/frame.hxd")).unwrap();
+  final gallery = Plan.load(Embed.text("../../examples/frame.hxon")).unwrap();
   final multi = new bimkit.core.Section(gallery.building, true, 500);
   Expect.that(multi.pick(500, 3500) == "c1" && multi.pick(500, 6400) == "slab-a2");
 }
@@ -1177,7 +1177,7 @@ function stacked():Plan {
   Expect.that(flipped.warnings(flipped.levels[0]).get("d1") == null);
   final blocked = archkit.Authoring.column(plan, "10", "10", 4000, 0, 200, 200).unwrap();
   Expect.that(blocked.warnings(blocked.levels[0]).get("d2") != null);
-  final enclosure = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final enclosure = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final near = archkit.Authoring.opening(enclosure, "a6", "door", 200, 1400, 2100).unwrap();
   Expect.that(near.warnings(near.levels[0]).get("a7") != null);
   final away = archkit.Authoring.flipDoor(near, "a7", false).unwrap();
@@ -1203,7 +1203,7 @@ function stacked():Plan {
 }
 
 @:test function accessThroughPartition():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(base, "10", 2500, 1000, "West").unwrap();
   final divided = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
   final ground = divided.levels[0];
@@ -1218,7 +1218,7 @@ function stacked():Plan {
 }
 
 @:test function wallAndOpeningLocks():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final fixed = archkit.DimensionLock.pin(base, 0, "a1", "length", true).unwrap();
   final pinned = archkit.DimensionLock.pin(fixed, 0, "a7", "offset", true).unwrap();
   final reopened = Plan.load(pinned.binding.document.source).unwrap();
@@ -1237,7 +1237,7 @@ function stacked():Plan {
 }
 
 @:test function straightStair():Void {
-  final source = Embed.text("../../examples/stair.hxd");
+  final source = Embed.text("../../examples/stair.hxon");
   final plan = Plan.load(source).unwrap();
   final stair = plan.building.stairs[0];
   Expect.that(stair.count == 17 && stair.strips[0].going == 280 && stair.riser * stair.count == 3000);
@@ -1273,8 +1273,8 @@ function stacked():Plan {
 }
 
 @:test function turningStairs():Void {
-  final l = Plan.load(Embed.text("../../examples/stair-l.hxd")).unwrap();
-  final u = Plan.load(Embed.text("../../examples/stair-u.hxd")).unwrap();
+  final l = Plan.load(Embed.text("../../examples/stair-l.hxon")).unwrap();
+  final u = Plan.load(Embed.text("../../examples/stair-u.hxon")).unwrap();
   for (plan in [l, u]) {
     final s = plan.building.stairs[0];
     final first = s.strips[0], landing = s.strips[1], last = s.strips[2];
@@ -1323,7 +1323,7 @@ function stacked():Plan {
 }
 
 @:test function detailedStairs():Void {
-  final source = Embed.text("../../examples/stair-winder.hxd");
+  final source = Embed.text("../../examples/stair-winder.hxon");
   final plan = Plan.load(source).unwrap();
   final s = plan.building.stairs[0];
   Expect.that(s.count == 17 && s.strips[0].steps == 7 && s.strips[1].steps == 3 && s.strips[2].steps == 6);
@@ -1363,7 +1363,7 @@ function stacked():Plan {
 }
 
 @:test function openStairTurns():Void {
-  final base = Plan.load(Embed.text("../../examples/stair-balanced.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/stair-balanced.hxon")).unwrap();
   final empty = archkit.Authoring.remove(base, "c1").unwrap();
   for (direction in ["east", "west", "north", "south"]) for (layout in ["l-left", "l-right", "u-left", "u-right"])
     for (n in [0, 2, 3, 4]) {
@@ -1411,7 +1411,7 @@ function stacked():Plan {
       Expect.that(Math.abs(area - expected) < 0.001);
     }
   }
-  final deep = Plan.load(Embed.text("../../examples/stair-l.hxd")
+  final deep = Plan.load(Embed.text("../../examples/stair-l.hxon")
     .replace("layout =", "stringerWidth = 60mm landingDepth = 1350mm treadThickness = 35mm layout =")).unwrap();
   final stair = deep.building.stairs[0];
   final deck = stair.pieces.find(p -> p.role == "landing");
@@ -1422,7 +1422,7 @@ function stacked():Plan {
 }
 
 @:test function balancedWinders():Void {
-  final source = Embed.text("../../examples/stair-balanced.hxd");
+  final source = Embed.text("../../examples/stair-balanced.hxon");
   final plan = Plan.load(source).unwrap();
   final s = plan.building.stairs[0];
   final turn = s.strips[1];
@@ -1451,7 +1451,7 @@ function stacked():Plan {
     for (a in stair.footprint) for (b in stair.footprint) if (a != b) Expect.that(!a.overlaps(b));
     for (panel in current.levels[1].slabs) for (o in stair.openings) Expect.that(!panel.part.overlaps(o));
   }
-  final flat = Plan.load(Embed.text("../../examples/stair-l.hxd").replace('layout =',
+  final flat = Plan.load(Embed.text("../../examples/stair-l.hxon").replace('layout =',
     'landingDepth = 1350mm layout =')).unwrap();
   final landing = flat.building.stairs[0];
   Expect.that(landing.strips[1].run == 1350 && landing.strips[2].part.x == 5390);
@@ -1460,7 +1460,7 @@ function stacked():Plan {
 }
 
 @:test function stairHandrailJoints():Void {
-  final plan = Plan.load(Embed.text("../../examples/stair-guard.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/stair-guard.hxon")).unwrap();
   final empty = archkit.Authoring.remove(plan, "c1").unwrap();
   for (layout in ["l-left", "l-right", "u-left", "u-right"]) for (direction in ["east", "south", "west", "north"])
     for (winders in [0, 2, 3, 4]) {
@@ -1515,7 +1515,7 @@ function stacked():Plan {
 }
 
 @:test function sharedGlassGuards():Void {
-  final plan = Plan.load(Embed.text("../../examples/stair-guard.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/stair-guard.hxon")).unwrap();
   final stair = plan.building.stairs[0];
   final flight = stair.strips[2];
   final t = stair.spec.railing.railThickness;
@@ -1570,7 +1570,7 @@ function stacked():Plan {
 }
 
 @:test function stairGuards():Void {
-  final source = Embed.text("../../examples/stair-guard.hxd");
+  final source = Embed.text("../../examples/stair-guard.hxon");
   final plan = Plan.load(source).unwrap();
   final stair = plan.building.stairs[0];
   Expect.that(stair.guards.length > 2 && stair.groups.contains(":derived:glass"));
@@ -1624,7 +1624,7 @@ function stacked():Plan {
 }
 
 @:test function framedOpenings():Void {
-  final studio = Plan.load(Embed.text("../../examples/openings.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/openings.hxon")).unwrap();
   Expect.that(studio.levels[0].walls[0].openings[1].mullions == 2);
   final plan = sample();
   final door = plan.levels[0].walls[0].openings[0];
@@ -1641,7 +1641,7 @@ function stacked():Plan {
 }
 
 @:test function openingOperations():Void {
-  final studio = Plan.load(Embed.text("../../examples/openings.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/openings.hxon")).unwrap();
   final front = studio.levels[0].walls[0].openings[0];
   Expect.that(front.swings(1).length == 2 && front.swingRadius() == 740);
   Expect.that(Preview.svg(studio).split("stroke-dasharray=\"4 2\"").length == 3);
@@ -1654,7 +1654,7 @@ function stacked():Plan {
 }
 
 @:test function windowModesAndFinishes():Void {
-  final studio = Plan.load(Embed.text("../../examples/openings.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/openings.hxon")).unwrap();
   final wall = studio.levels[0].walls.find(w -> w.id == "c4");
   if (wall == null) throw new Exception("Missing courtyard wall");
   final turn = wall.openings[0], tilt = wall.openings[1];

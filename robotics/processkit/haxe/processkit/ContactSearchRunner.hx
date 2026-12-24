@@ -60,7 +60,7 @@ class ContactSearchRunner {
     if (stopped) return;
     var snapshot = servo.robot.snapshot();
     var now = snapshot.sourceTimestampNs;
-    if (snapshot.sourceClockId == sourceClock && previous != null && now == cast(previous, Int64)) return;
+    if (snapshot.sourceClockId == sourceClock && previous != null && now == previous) return;
     previous = now;
     try {
       if (snapshot.sourceClockId != sourceClock) throw "Contact search joint clock changed epoch";
@@ -91,8 +91,8 @@ class ContactSearchRunner {
         }
         stopDeadline = now + Int64.fromFloat((brakeSeconds + 2.0) * 1e9);
       }
-      if (stopDeadline != null && now > cast(stopDeadline,
-        Int64)) throw "Contact search did not reach observed rest within its braking bound";
+      if (stopDeadline != null
+        && now > stopDeadline) throw "Contact search did not reach observed rest within its braking bound";
       var tick = servo.update();
       var observedRest = !snapshot.trajectoryActive;
       for (index in servo.manipulator.jointIndices()) if (Math.abs(snapshot.velocities.get(index))

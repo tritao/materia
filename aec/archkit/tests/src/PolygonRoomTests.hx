@@ -3,7 +3,7 @@ import archkit.PlanDrawing;
 import std.test.Expect;
 
 @:test function polygonRoom():Void {
-  final source = Embed.text("../../examples/polygon-room.hxd");
+  final source = Embed.text("../../examples/polygon-room.hxon");
   final plan = Plan.load(source).unwrap();
   final level = plan.levels[0], room = level.polygons[0];
   Expect.equal(plan.areaM2(), 33.0);
@@ -54,7 +54,7 @@ import std.test.Expect;
 }
 
 @:test function sharedWall():Void {
-  final source = Embed.text("../../examples/shared-angled-wall.hxd");
+  final source = Embed.text("../../examples/shared-angled-wall.hxon");
   final plan = Plan.load(source).unwrap();
   final rooms = plan.levels[0].polygons;
   Expect.equal(rooms[0].parts.length + rooms[1].parts.length, 9);
@@ -81,14 +81,14 @@ import std.test.Expect;
   Expect.that(archkit.Authoring.opening(plan, "c4", "window", 1400, 900, 1200, 900).isErr());
   final second = archkit.Authoring.storey(plan, "10", true).unwrap();
   Expect.equal(second.levels[1].polygons[0].parts[2].openings.length, 1);
-  final single = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final single = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final glazed = archkit.Authoring.opening(single, "b3", "window", 500, 1200, 1200, 900).unwrap();
   final moved = glazed.setLength("b4", "x", 4000).unwrap();
   Expect.equal(moved.levels[0].polygons[0].parts[3].openings[0].along, 500);
 }
 
 @:test function polygonNetwork():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final level = plan.levels[0];
   Expect.equal(plan.areaM2(), 84.5);
   Expect.equal(level.openingHosts().length, 12);
@@ -137,7 +137,7 @@ import std.test.Expect;
 }
 
 @:test function rotatePolygonHost():Void {
-  final source = Embed.text("../../examples/polygon-network.hxd");
+  final source = Embed.text("../../examples/polygon-network.hxon");
   final base = Plan.load(source).unwrap();
   final rotated = base.setLength("b2", "x", 5600).unwrap();
   final saved = Plan.load(rotated.binding.document.source).unwrap();
@@ -183,7 +183,7 @@ import std.test.Expect;
 }
 
 @:test function polygonAngle():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final rotated = plan.setWallAngle("b2", 85).unwrap();
   final saved = Plan.load(rotated.binding.document.source).unwrap();
   final rooms = saved.levels[0].polygons;
@@ -203,7 +203,7 @@ import std.test.Expect;
   // At 85 degrees the divider would meet the host inside door D02.
   Expect.that(plan.setWallAngle("c3", 85).isErr());
   Expect.that(plan.setWallAngle("c3", 0.001).isErr());
-  Expect.equal(plan.binding.document.source, Embed.text("../../examples/polygon-network.hxd"));
+  Expect.equal(plan.binding.document.source, Embed.text("../../examples/polygon-network.hxon"));
   final straight = plan.setWallAngle("c3", 90).unwrap();
   Expect.equal(straight.levels[0].polygons[1].corners[3].x, 5000.0);
   Expect.equal(straight.levels[0].polygons[1].corners[3].y, 2500.0);
@@ -234,7 +234,7 @@ import std.test.Expect;
 }
 
 @:test function persistentPolygonAngle():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final locked = base.lockWallAngle("b2", true).unwrap();
   final source = locked.binding.document.source;
   Expect.that(source.contains("angleLock = 90"));
@@ -259,7 +259,7 @@ import std.test.Expect;
 }
 
 @:test function polygonLockChain():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final locked = plan.lockWallAngle("b2", true).unwrap().lockWallAngle("b3", true).unwrap();
   final moved = locked.setLength("b2", "x", 7500).unwrap();
   final room = moved.levels[0].polygons[0];
@@ -273,7 +273,7 @@ import std.test.Expect;
 }
 
 @:test function lockedDivider():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final locked = plan.lockWallAngle("c3", true).unwrap();
   final changed = locked.setLength("c3", "y", 2800).unwrap();
   final studio = changed.levels[0].polygons[1];
@@ -285,7 +285,7 @@ import std.test.Expect;
 }
 
 @:test function polygonWallLength():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final locked = plan.lockWallAngle("b2", true).unwrap();
   final longer = locked.setWallLength("b2", 7500).unwrap();
   final saved = Plan.load(longer.binding.document.source).unwrap();
@@ -303,14 +303,14 @@ import std.test.Expect;
   for (n in [0.0, -100.0, 7500.1, 7501.0, 5100.0, Math.NaN])
     Expect.that(locked.setWallLength("b2", n).isErr());
   Expect.that(plan.setWallLength("a1", 6000).isErr());
-  final angled = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final angled = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final diagonal = angled.setWallLength("b3", 3500).unwrap().levels[0].polygons[0];
   Expect.equal(Math.round(diagonal.parts[3].length()), 3500);
   Expect.equal(new archkit.PolygonAngle(diagonal, diagonal.parts[3]).shown(), 135.0);
 }
 
 @:test function resizeBranch():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final result = plan.setWallLength("c3", 6250).unwrap();
   final rooms = result.levels[0].polygons;
   Expect.equal(rooms[1].parts[3].length(), 6250.0);
@@ -326,7 +326,7 @@ import std.test.Expect;
 }
 
 @:test function persistentPolygonLength():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final locked = base.lockWallLength("b2", true).unwrap();
   final source = locked.binding.document.source;
   Expect.that(source.contains("lengthLock = 7000mm"));
@@ -357,7 +357,7 @@ import std.test.Expect;
 }
 
 @:test function lockedLengthRotation():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final locked = base.lockWallLength("b2", true).unwrap();
   final rotated = locked.setWallAngle("b2", 80).unwrap();
   final room = rotated.levels[0].polygons[0];
@@ -373,7 +373,7 @@ import std.test.Expect;
 }
 
 @:test function lockedBranchLength():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final locked = base.lockWallLength("c3", true).unwrap();
   final moved = locked.setLength("c3", "y", 2800).unwrap();
   final studio = moved.levels[0].polygons[1];
@@ -384,7 +384,7 @@ import std.test.Expect;
 }
 
 @:test function dragPolygonJunction():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-network.hxon")).unwrap();
   final moved = plan.movePolygonCorner("b2", 5600, 400).unwrap();
   final rooms = Plan.load(moved.binding.document.source).unwrap().levels[0].polygons;
   Expect.equal(rooms[1].corners[0].x, 5600.0);
@@ -401,7 +401,7 @@ import std.test.Expect;
 }
 
 @:test function dragLockedPolygonCorner():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final locked = plan.lockWallLength("b2", true).unwrap();
   final end = locked.movePolygonCorner("b3", 5500, 2000).unwrap().levels[0].polygons[0].corners[2];
   Expect.equal(end.x, 5200.0);
@@ -416,7 +416,7 @@ import std.test.Expect;
 }
 
 @:test function polygonFloorAssembly():Void {
-  final source = Embed.text("../../examples/polygon-floor.hxd");
+  final source = Embed.text("../../examples/polygon-floor.hxon");
   final plan = Plan.load(source).unwrap();
   final slab = plan.levels[0].polygons[0].parts[0];
   Expect.equal(archkit.AssemblyEdit.current(plan, "a1"), "e8");
@@ -440,8 +440,8 @@ import std.test.Expect;
 }
 
 @:test function sharedPolygonFloorQuantities():Void {
-  final source = Embed.text("../../examples/polygon-network.hxd");
-  final example = Embed.text("../../examples/polygon-floor.hxd");
+  final source = Embed.text("../../examples/polygon-network.hxon");
+  final example = Embed.text("../../examples/polygon-floor.hxon");
   final base = Plan.load(source.replace('  level "Ground"',
     example.substring(example.indexOf("  material"), example.indexOf("  level")) + '  level "Ground"')).unwrap();
   final slabs = new bimkit.core.QuantityQuery(category: Slabs);
@@ -459,7 +459,7 @@ import std.test.Expect;
 }
 
 @:test function polygonPointerSnaps():Void {
-  final level = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap().levels[0];
+  final level = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap().levels[0];
   final mid = archkit.PolygonSnap.pick(level, 6002, 4001, 1, 100);
   Expect.equal(mid.label, "Midpoint");
   Expect.that(mid.x == 6000 && mid.y == 4000);

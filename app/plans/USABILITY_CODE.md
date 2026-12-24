@@ -1,6 +1,6 @@
 # Usability: Code, project browser, materials, catalogs and sheets
 
-Scope: the **Code** panel and HXD sessions, document tabs, the project browser, project
+Scope: the **Code** panel and HXON sessions, document tabs, the project browser, project
 variants, the extrusion library and Motedis catalog, the material library, drawing sheets, and
 the sheet cutting plan. General basics are in [USABILITY_BASICS.md](USABILITY_BASICS.md), the
 building plan in [USABILITY_BIM.md](USABILITY_BIM.md), and running variants and CNC jobs in
@@ -22,7 +22,7 @@ at the audit.
 
 | Panel | What it edits | Where it is stored |
 |---|---|---|
-| `SheetInspector` | Drawing sheets of a building | The `.hxd` text, with undo |
+| `SheetInspector` | Drawing sheets of a building | The `.hxon` text, with undo |
 | `SheetWorkflowPanel` | Stock sheets and cutting plans | A `.sheet.json` file beside the project; since wave 14 with its own undo |
 
 ## Summary
@@ -38,7 +38,7 @@ at the audit.
 | P0-7 | After a cancelled or failed load, the variant list names the wrong variant | Variants | Done |
 | P1-1 | Valid restored text is reported as "Draft has errors" | Code | Done |
 | P1-2 | Code has almost no keyboard support, and errors do not lead to the line | Code | Partly done (click-to-error, highlight, Ctrl+Enter, separate hover line; find/F12/auto-indent open) |
-| P1-3 | Parts and assemblies have no Code panel, but messages send users to HXD | Code | Partly done (messages name the file; read-only Code panel still open) |
+| P1-3 | Parts and assemblies have no Code panel, but messages send users to HXON | Code | Partly done (messages name the file; read-only Code panel still open) |
 | P1-4 | Tabs do not tell files with the same name apart, and can overflow | Tabs | Partly done (parent folders, unsaved name/tooltip, 200 px cap; overflow menu open) |
 | P1-5 | The last document cannot be closed | Tabs | Done |
 | P1-6 | During a simulation, Documents ignores clicks and tabs stop the run | Browser, tabs | Done |
@@ -107,7 +107,7 @@ at the audit.
 
 - **Now:** the panel looks for the project path plus `.sheet.json`
   (`editor/SheetWorkflowPanel.hx:36`). For the picking station that is
-  `materia.project.hxd.sheet.json`, the name its README also uses. The tracked file is still
+  `materia.project.hxon.sheet.json`, the name its README also uses. The tracked file is still
   `materia.project.json.sheet.json`. When the file is missing, the panel returns nothing (`37`).
 - **Effect:** the only sheet example in the repository shows no panel. Other projects show no
   sign that the feature exists, and there is no command to create a plan. When present, the
@@ -153,19 +153,19 @@ at the audit.
 **P1-1. Restored text is called an error.** Text brought back by Undo or Redo is checked but not
 applied. If valid, its message is "choose Apply to use the restored text"
 (`ArchitectureSession.hx:707-712`), stored as `draftError`. The toolbar says "Draft has errors"
-for any unapplied text (`HxdCodePanel.hx:152`), and the message adds "Fix it in Code"
+for any unapplied text (`HxonCodePanel.hx:152`), and the message adds "Fix it in Code"
 (`ArchitectureSession.hx:32-33`). *Fix:* a separate "Restored, not applied" state, and errors in
-the danger colour (the message has no colour now, `HxdCodePanel.hx:163-165`).
+the danger colour (the message has no colour now, `HxonCodePanel.hx:163-165`).
 
 **P1-2. Code editing and keyboard.**
 - Errors start with a line and column, but are not links and leave no mark in the text
-  (`HxdCodePanel.hx:162-165`; BIM P1-11).
+  (`HxonCodePanel.hx:162-165`; BIM P1-11).
 - No find, replace or go to line was found in the panel or its text field.
 - Following a reference needs Ctrl-click (`173-189`). There is no key for it.
 - Tab moves focus instead of indenting: `TextField` does not handle it, so the dispatcher moves
   on (`haxeon/packages/ui/src/core/EventDispatcher.hx:426-428`). Enter does not keep the
   indentation (`haxeon/packages/ui/src/widgets/text/TextField.hx:930`).
-- Hover text replaces the status (`HxdCodePanel.hx:155`), hiding "Checking changes…".
+- Hover text replaces the status (`HxonCodePanel.hx:155`), hiding "Checking changes…".
 
 *Fix:* a clickable error with a mark in the gutter, Ctrl+F, F12 for references, automatic
 indentation, and a separate line for hover text. If Tab indents, keep a documented way out for
@@ -173,16 +173,16 @@ keyboard users. Add Ctrl+Enter for **Apply**, and name both shortcuts in tooltip
 *Partly done:* the error is a link and its line is highlighted, Ctrl+Enter applies, and hover text
 has its own line. Open: find, F12 and automatic indentation.
 
-**P1-3. No Code for parts and assemblies.** `HxdDocumentSession` holds text for all three kinds
-(`HxdDocumentSession.hx:101-111`), but only the building domain registers a Code panel
-(`editor/ArchitectureDomain.hx:24-27`). Dimension errors say "Use HXD to author named
-dimensions" and "Edit the driving expression instead" (`HxdDocumentSession.hx:527`, `531`),
+**P1-3. No Code for parts and assemblies.** `HxonDocumentSession` holds text for all three kinds
+(`HxonDocumentSession.hx:101-111`), but only the building domain registers a Code panel
+(`editor/ArchitectureDomain.hx:24-27`). Dimension errors say "Use HXON to author named
+dimensions" and "Edit the driving expression instead" (`HxonDocumentSession.hx:527`, `531`),
 which the editor gives no place to do. *Fix:* start with a read-only Code panel for parts and
 assemblies that follows the selection. Until then, name the file to edit in the message.
 *Partly done:* the messages name the file. Open: the Code panel.
 
 **P1-4. Tab labels and overflow.**
-- The title is only the file name (`editor/DocumentTabBar.hx:59`), so two `frame.part.hxd` files
+- The title is only the file name (`editor/DocumentTabBar.hx:59`), so two `frame.part.hxon` files
   look the same until hovered.
 - The unsaved mark is a 6 px dot with no name or tooltip (`77-80`). The tab's accessible name is
   its path, without the state (`74`).
@@ -272,7 +272,7 @@ registering, use the file chooser, and copy the BOM to the clipboard.
 ## 3. P2: polish
 
 - **Prompt text.** `session.label()` includes " *" (`ProjectDocumentSession.hx:1688-1691`), so the
-  prompt reads "Save changes to house.hxd * before continuing?" (`Main.hx:3902`). An "Untitled 2"
+  prompt reads "Save changes to house.hxon * before continuing?" (`Main.hx:3902`). An "Untitled 2"
   tab is just "Untitled" there.
 - **Stock planner.** Offcuts are typed as `profile:length:quantity; …`
   (`ExtrusionLibraryPanel.hx:228`), and errors do not say which entry is wrong

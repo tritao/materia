@@ -68,10 +68,10 @@ class CanonicalJson {
     if (value == null) return JsonValue.Null;
     if ((value is JsonValue)) return value;
     if ((value is JsonObject)) return JsonValue.Object(value);
-    if ((value is Bool)) return JsonValue.Bool(cast(value, Bool));
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast(value, Int)));
-    if ((value is Float)) return JsonValue.Number(cast(value, Float));
-    if ((value is String)) return JsonValue.Text(cast(value, String));
+    if (value is Bool) return JsonValue.Bool(value);
+    if (value is Int) return JsonValue.Integer(Int64.ofInt(value));
+    if (value is Float) return JsonValue.Number(value);
+    if (value is String) return JsonValue.Text(value);
     if ((value is Array)) return JsonValue.List([for (item in cast(value, Array<Any>))
       toJsonValue(item)]);
     if (runtime.DynamicAccess.isFunction(value)) throw "A function has no JSON form";

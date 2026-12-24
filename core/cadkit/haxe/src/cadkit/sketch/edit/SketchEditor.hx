@@ -498,7 +498,7 @@ class SketchEditor implements std.Disposable {
 
   public function preview():SketchPreview {
     var result = activeTool.preview();
-    if (activeTool is PatternTool) result.pattern = cast(activeTool, PatternTool).placements(this);
+    if (activeTool is PatternTool) result.pattern = activeTool.placements(this);
     return result;
   }
 

@@ -135,11 +135,11 @@ class MotorPlate extends MachineComponent {
     ? LeadshineServo.model(model) : NemaStepper.model(model);
 
   function motorModel():Null<String> {
-    if ((motor is NemaStepper)) {
-      var stepper = cast(motor, NemaStepper);
+    final stepper = motor as? NemaStepper;
+    if (stepper != null) {
       return stepper.componentType() == NemaStepper.namedRecipeType() ? stepper.variant.designation : null;
     }
-    if ((motor is LeadshineServo)) return cast(motor, LeadshineServo).rating.designation;
+    if (motor is LeadshineServo) return motor.rating.designation;
     return null;
   }
 

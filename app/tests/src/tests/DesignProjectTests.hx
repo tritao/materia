@@ -13,17 +13,17 @@ class DesignProjectTests {
   public static function run():Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
-    final manifest = directory + "/sample.project.hxd";
-    final source = Embed.text("../../../../examples.project.hxd")
-      .replace("aec/archkit/examples/house.hxd", "house.hxd")
-      .replace("manufacturing/machinekit/tests/authoring/motor-mount.hxd", "motor.hxd")
-      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd");
+    final manifest = directory + "/sample.project.hxon";
+    final source = Embed.text("../../../../examples.project.hxon")
+      .replace("aec/archkit/examples/house.hxon", "house.hxon")
+      .replace("manufacturing/machinekit/tests/authoring/motor-mount.hxon", "motor.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon");
     Files.writeText(manifest, source).unwrap();
-    Files.writeText(directory + "/house.hxd", Embed.text("../../../../aec/archkit/examples/house.hxd")).unwrap();
-    Files.writeText(directory + "/motor.hxd",
-      Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd")).unwrap();
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
-    final partPath = directory + "/lug.part.hxd";
+    Files.writeText(directory + "/house.hxon", Embed.text("../../../../aec/archkit/examples/house.hxon")).unwrap();
+    Files.writeText(directory + "/motor.hxon",
+      Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon")).unwrap();
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final partPath = directory + "/lug.part.hxon";
     Files.writeText(partPath, lug).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
@@ -36,7 +36,7 @@ class DesignProjectTests {
     final building = editor.session;
     final project = building.designProject ?? throw new Exception("Missing project");
     final editing = building.architecture ?? throw new Exception("Wrong root");
-    check(building.path == directory + "/house.hxd" && editor.workspace.isOpen("design-documents"), "Missing browser");
+    check(building.path == directory + "/house.hxon" && editor.workspace.isOpen("design-documents"), "Missing browser");
     editor.submit(frame);
     editing.input("Building {");
     editor.openProjectLink(project, project.links[1]);
@@ -83,8 +83,8 @@ class DesignProjectTests {
     check(reloaded.links[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
-    check(reloaded.relativeSource(partPath) == "lug.part.hxd"
-      && reloaded.relativeSource(directory + "-other/lug.part.hxd") == null, "Incorrect chooser boundary");
+    check(reloaded.relativeSource(partPath) == "lug.part.hxon"
+      && reloaded.relativeSource(directory + "-other/lug.part.hxon") == null, "Incorrect chooser boundary");
     editor.editProject(reloaded, reloaded.links[0], RenameLink("a1", "New building"));
     check(reloaded.links[0].label == "New building" && reloaded.links[0].id == "a1", "Rename changed identity");
     editor.openProjectLink(reloaded, reloaded.links[1]);
@@ -92,7 +92,7 @@ class DesignProjectTests {
     check(editor.session == assembly && assembly.designProject == null && assembly.mechanical != null
       && reloaded.links.length == 2, "Unlink discarded the open assembly");
     editor.switchTab(0);
-    editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.hxd"));
+    editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.hxon"));
     check(reloaded.links.length == 3 && reloaded.links[2].label == "Motor", "Relink failed");
     editor.openProjectLink(reloaded, reloaded.links[2]);
     check(editor.session == assembly && assembly.designProject == reloaded && editor.openTabs.length == 2,
@@ -127,15 +127,15 @@ class DesignProjectTests {
     editor.showStartPage();
     editor.createProject(destination, Existing(partPath));
     final created = editor.session.designProject ?? throw new Exception("Missing created project");
-    check(created.name == "Workshop" && created.path == destination + ".project.hxd"
-      && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxd"
+    check(created.name == "Workshop" && created.path == destination + ".project.hxon"
+      && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxon"
       && editor.session.path == partPath && !editor.workspace.isOpen("start"), "Wrong new project");
-    editor.createProject(created.path, Existing(directory + "/house.hxd"));
+    editor.createProject(created.path, Existing(directory + "/house.hxon"));
     check(editor.documents.error != null && editor.session.designProject == created, "Overwrote a project");
     editor.documents.dismissError();
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = "Starter " + kind;
-      final target = directory + "/" + title + ".project.hxd";
+      final target = directory + "/" + title + ".project.hxon";
       editor.createProject(target, Template(kind));
       editor.submit(frame);
       final starter = editor.session.designProject ?? throw new Exception("Missing template " + title);

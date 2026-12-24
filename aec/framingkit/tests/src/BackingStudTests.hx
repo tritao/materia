@@ -6,7 +6,7 @@ import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import std.test.Expect;
 
-function backingSource():String return Embed.text("../../examples/backing-stud.hxd");
+function backingSource():String return Embed.text("../../examples/backing-stud.hxon");
 
 @:test function backingStudMovesWithoutReschedulingGeneratedStuds():Void {
   final before = Plan.load(backingSource()).unwrap();

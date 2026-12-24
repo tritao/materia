@@ -50,14 +50,17 @@ class Bt30SpindleMotor extends ServoMotor {
   override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
     if (!Math.isFinite(minOffset)
       || !Math.isFinite(maxOffset) || minOffset > maxOffset) throw "Invalid motor axial envelope";
-    var parts = [
-      Part.cylinderSpan(rating.bodyDiameter / 2, -rating.bodyLength + minOffset, maxOffset),
-      Part.box(110, 110, 10 + maxOffset - minOffset).translated(new Vector(0, 0, -10 + minOffset)),
-      Part.cylinderSpan(20, minOffset, 2 + maxOffset)
-    ];
-    if (includeShaft) parts.push(Part.cylinderSpan(rating.shaftDiameter / 2,
-      minOffset, rating.shaftLength + maxOffset));
-    return Solids.union(parts);
+    var side = 110 / 2;
+    return PartRecordings.evaluate(b -> {
+      var parts:Array<Feature> = [
+        b.label(b.cylinderZ(rating.bodyDiameter / 2, -rating.bodyLength + minOffset, maxOffset), "Body"),
+        b.label(b.boxBetween(-side, side, -side, side, -10 + minOffset, maxOffset), "Flange"),
+        b.label(b.cylinderZ(20, minOffset, 2 + maxOffset), "Pilot")
+      ];
+      if (includeShaft) parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
+        rating.shaftLength + maxOffset), "Shaft"));
+      b.unionAll(parts);
+    });
   }
 
   /**

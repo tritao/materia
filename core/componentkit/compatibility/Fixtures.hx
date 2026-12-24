@@ -3,15 +3,15 @@ import componentkit.TypeFamily;
 import std.document.Document;
 import std.expression.Units;
 import std.schema.BlockHeader;
-import std.schema.HxdSession;
+import std.schema.HxonSession;
 import std.schema.Quantity;
 import std.schema.Schema;
 import std.test.Expect;
 
 @:test function windowPin():Void {
-  final source = Embed.text("../window-hosts.hxd");
+  final source = Embed.text("../window-hosts.hxon");
   final doc = Document.parse(source).unwrap();
-  Expect.that(Schema.parse(Embed.text("../building.schema.hxd")).isOk());
+  Expect.that(Schema.parse(Embed.text("../building.schema.hxon")).isOk());
   final inherited = doc.byId("d1") ?? throw new Exception("Missing window");
   final pinned = doc.byId("d2") ?? throw new Exception("Missing pinned window");
   Expect.that(inherited.field("width") == null && pinned.field("width") != null);
@@ -22,7 +22,7 @@ import std.test.Expect;
 }
 
 @:test function motorFormula():Void {
-  final source = Embed.text("../motor-mount.hxd");
+  final source = Embed.text("../motor-mount.hxon");
   final doc = Document.parse(source).unwrap();
   final plate = doc.byId("a2") ?? throw new Exception("Missing plate type");
   Expect.that(source.contains("thickness = 6mm") && source.contains("plate.id_c2.thickness + 4mm"));
@@ -74,7 +74,7 @@ struct BuildingFixture {
   final contract = new ComponentContract(family, bound, _ -> "mm",
     _ -> new componentkit.ComponentContract.ParameterHints());
   final source = 'Building #1 { windowType "Studio" #e3 { width = 1600mm } window "Light" #d1 { type = "e3" } }';
-  final session = HxdSession.open<BuildingFixture>(source, bound, Units.metricMm(), ComponentContract.path).unwrap();
+  final session = HxonSession.open<BuildingFixture>(source, bound, Units.metricMm(), ComponentContract.path).unwrap();
   defer session.dispose();
   function width() {
     final binding = session.document.binding;

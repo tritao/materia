@@ -106,8 +106,8 @@ class DefinitionInput implements Observable {
         if (!(value is String)) throw new ParametricError("text input requires a string: " + name);
       case TypedProperty.TypeToken:
         var allowed = allowedValues;
-        if (!(value is String) || allowed == null || allowed.indexOf(cast(value,
-          String)) < 0) throw new ParametricError("token is outside allowed values: " + name);
+        if (!(value is String) || allowed == null
+          || allowed.indexOf(value) < 0) throw new ParametricError("token is outside allowed values: " + name);
     }
     return value;
   }

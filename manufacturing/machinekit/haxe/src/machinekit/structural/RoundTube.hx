@@ -2,7 +2,7 @@ package machinekit.structural;
 
 import cadkit.modeling.Part;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 
 /** Round hollow structural tube, extruded along local +Z from z=0 to z=`length`. */
@@ -29,11 +29,7 @@ class RoundTube implements FrameAssembly.RecordedProfile {
       length + 0.1)], ["Bore"]), "Hollow tube");
   }
 
-  public function geometry(length:Float):Part {
-    if (!(length > 0)) throw "Round tube needs a positive length";
-    return Solids.cut(Part.cylinderSpan(outerDiameter / 2, 0, length),
-      [Part.cylinderSpan(outerDiameter / 2 - wall, -0.1, length + 0.1)]);
-  }
+  public function geometry(length:Float):Part return PartRecordings.evaluate(b -> record(b, length));
 
   /** A round tube's polar moment. */
   public function torsionConstant():Float {

@@ -3089,6 +3089,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Both station trajectories are straight, including a stationary side."
+      },
+      {
+       "name": "stationErrorBound",
+       "kind": "method",
+       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Float",
+       "doc": "Continuous bound on how far either station of a quintic is from this primitive on [from,to], metres. Controls are\nsix rows of six Bernstein ordinates, in the order of the coordinates. Infinity means no proof."
       }
      ]
     },
@@ -9872,7 +9878,7 @@
      "name": "PathMergeBudget",
      "kind": "class",
      "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathMergeBudget.hx",
-     "doc": "Spend only the Cartesian path allowance not already used by geometry and native lowering.",
+     "doc": "Spend only the path allowance not already used by geometry and native lowering: the tool point's on Cartesian axes,\nand on a wire machine that of whichever station is further off.",
      "fields": [
       {
        "name": "budget",
@@ -9882,14 +9888,21 @@
        "doc": "One immutable section's proof, including a proved absence of remaining budget."
       },
       {
+       "name": "supports",
+       "kind": "method",
+       "signature": "(solver:KinematicsSolver):Bool",
+       "static": true,
+       "doc": "Whether a machine's axes map a joint error to a bounded tool error, whatever its position."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(solver:AxisKinematics, timing:PathTimingBackend, path:PosePath, curve:JointPathSamples, seconds:Float, projection:Null<CouplingProjection>)"
+       "signature": "(solver:KinematicsSolver, timing:PathTimingBackend, path:PosePath, curve:JointPathSamples, seconds:Float, projection:Null<CouplingProjection>)"
       },
       {
        "name": "derive",
        "kind": "method",
-       "signature": "(solver:AxisKinematics, timing:PathTimingBackend, pending:PendingMotion, seconds:Float, projection:Null<CouplingProjection>):Null<MergeErrorBudget>",
+       "signature": "(solver:KinematicsSolver, timing:PathTimingBackend, pending:PendingMotion, seconds:Float, projection:Null<CouplingProjection>):Null<MergeErrorBudget>",
        "static": true
       }
      ]

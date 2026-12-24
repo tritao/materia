@@ -111,7 +111,7 @@ class ArchitectureInspector {
     if (state.drainEdit != null || state.tool == "Terrain" || state.tool == "Place") return null;
     final plan = state.plan;
     var id = ArchitectureGeometry.sourceId(selected), label = "Name";
-    if (!selected.startsWith("hxd:")) {
+    if (!selected.startsWith("hxon:")) {
       final room = state.code.localRoom;
       id = room == "" ? plan.levels[state.floorIndex].id : room;
       label = room == "" ? "Level name" : "Room name";
@@ -578,7 +578,7 @@ class ArchitectureInspector {
     function reading(key:String, label:String, text:String, ?category:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = category ?? "Floor measurements",
-        description = description,
+        description,
         readOnly = true,
         recordHistory = false
       };
@@ -912,7 +912,7 @@ class ArchitectureInspector {
       return result;
     }
     final raft = plan.building.raft;
-    if (raft != null && (id == raft.spec.level || !selected.startsWith("hxd:"))) {
+    if (raft != null && (id == raft.spec.level || !selected.startsWith("hxon:"))) {
       reading("raft.area", "Footprint", area(raft.area / 1e6), "Raft foundation");
       reading("raft.volume", "Concrete", Math.round(raft.volume() / 1e6) / 1000 + " m³", "Raft foundation");
       if (id == raft.spec.level) {
@@ -921,7 +921,7 @@ class ArchitectureInspector {
       }
     }
     final foundation = plan.building.foundation;
-    if (foundation != null && (id == foundation.spec.level || !selected.startsWith("hxd:"))) {
+    if (foundation != null && (id == foundation.spec.level || !selected.startsWith("hxon:"))) {
       if (foundation.spec.axis != "off") {
         reading("strip.base", "Lowest base", foundation.bottom + " mm", "Strip foundation");
         reading("strip.risers", "Step faces", '${foundation.risers.length}', "Strip foundation");

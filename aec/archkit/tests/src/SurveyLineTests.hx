@@ -6,7 +6,7 @@ import terrainkit.Terrain;
 function measured(plan:Plan):Terrain return plan.building.terrain ?? throw new Exception("Missing survey");
 
 function linePlan(text:String):Plan {
-  return Survey.importText(Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap(), text).unwrap();
+  return Survey.importText(Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap(), text).unwrap();
 }
 
 @:test function plotBoundary():Void {
@@ -56,7 +56,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function ridgePlot():Void {
-  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/ridge-plot.hxon")).unwrap();
   final site = measured(plan);
   Expect.equal(site.boundary.length, 10);
   Expect.equal(site.areaM2, 157.0);
@@ -71,7 +71,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function civilLinework():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   function vertex(x:Int, y:Int):String return '0\nVERTEX\n70\n32\n10\n$x\n20\n$y\n30\n0\n';
   final dxf = "0\nSECTION\n2\nENTITIES\n0\nPOLYLINE\n8\nBOUNDARY\n70\n9\n"
     + vertex(0, 0) + vertex(6, 0) + vertex(6, 4) + vertex(0, 4) + "0\nSEQEND\n0\nPOLYLINE\n8\nBREAKLINE\n70\n8\n"
@@ -119,7 +119,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function dxfRecipe():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final text = Embed.text("../../examples/mapped-survey.dxf");
   final data = archkit.SurveyImport.read(building, text, "/private/site.dxf").unwrap();
   final layers = (data.drawing ?? throw new Exception("No DXF")).layers;
@@ -168,7 +168,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function dxfBenchmark():Void {
-  final plan = Plan.load(Embed.text("../../examples/mapped-survey.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/mapped-survey.hxon")).unwrap();
   final text = Embed.text("../../examples/mapped-survey.dxf");
   final same = archkit.SurveyImport.read(plan, text, "mapped-survey.dxf").unwrap();
   same.refresh();
@@ -187,7 +187,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function landSurfaceSelection():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final xml = Embed.text("../../examples/surfaces.landxml");
   final review = archkit.SurveyImport.read(building, xml, "/private/surfaces.landxml").unwrap();
   Expect.equal(review.surfaces.length, 2);
@@ -233,7 +233,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function landSurfaceExclusions():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final ring =
     '<SourceData><Boundaries><Boundary bndType="hide"><PntList3D>4 4 100 4 6 100 6 6 100 6 4 100 4 4 100</PntList3D></Boundary></Boundaries></SourceData>';
   final xml = Embed.text("../../examples/surfaces.landxml").replace('name="Existing">',
@@ -286,7 +286,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function landReimport():Void {
-  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxon")).unwrap();
   final xml = Embed.text("../../examples/surfaces.landxml");
   final same = archkit.SurveyImport.read(plan, xml, "surfaces.landxml").unwrap();
   same.refresh();
@@ -298,7 +298,7 @@ function linePlan(text:String):Plan {
   final reordered = xml.replace("Existing", "Second").replace("Proposed", "Existing");
   final restore = archkit.SurveyImport.read(plan, reordered, "surfaces.landxml").unwrap();
   Expect.equal(restore.rows.length, 4);
-  final dxf = Plan.load(Embed.text("../../examples/mapped-survey.hxd")).unwrap();
+  final dxf = Plan.load(Embed.text("../../examples/mapped-survey.hxon")).unwrap();
   final switched = archkit.SurveyImport.read(dxf, xml, "surfaces.landxml").unwrap();
   switched.chooseSurface("Existing");
   final updated = Survey.prepare(switched).unwrap().binding.value.terrain[0];
@@ -309,7 +309,7 @@ function linePlan(text:String):Plan {
 }
 
 @:test function independentSurveyControls():Void {
-  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxon")).unwrap();
   final source = plan.binding.document.source;
   final data = archkit.SurveyImport.read(plan, Embed.text("../../examples/land-controls.csv"), "check.csv",
     true).unwrap();

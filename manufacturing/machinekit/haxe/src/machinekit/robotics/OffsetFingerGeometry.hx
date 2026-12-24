@@ -2,18 +2,15 @@ package machinekit.robotics;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 
 /** Geometry for OffsetGripperFinger; coordinates are the shared closed-jaw interface frame. */
 class OffsetFingerGeometry {
   public static final CENTRE_X = OffsetFingerSpec.CENTRE_X;
   public static final CENTRE_Z = OffsetFingerSpec.CENTRE_Z;
   public static final MOUNT_Y = OffsetFingerSpec.MOUNT_Y;
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(x1 - x0, y1 - y0, z1 - z0, Min, Min, Min);
-    var result = raw.translated(new Vector(x0, y0, z0));
-    raw.close();
-    return result;
-  }
+  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part
+    return PartRecordings.evaluate(b -> b.boxBetween(x0, x1, y0, y1, z0, z1));
   public static function blank():Part return box(CENTRE_X - 30, CENTRE_X + 30, 30, 90, CENTRE_Z - 10, CENTRE_Z + 10);
   public static function contact(left:Bool):Part {
     var b = collisionBoxes(left)[2];

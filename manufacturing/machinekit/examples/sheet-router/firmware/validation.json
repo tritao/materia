@@ -15,8 +15,8 @@
   },
   "sourceSha256": {
     "robotics/robotkit/device_protocol/boards/router.rs": "8315737f386090e373e7ee9c82fcea503906aa5f1adcb8c64f2f7663ecd12e43",
-    "robotics/robotkit/device_protocol/boards/nucleo-g474re/src/router_profile.rs": "8c9ae31b2bea1e7862e5507016237fbe6d092e9a09e54fad28d6cb39de177e6e",
-    "robotics/robotkit/device_protocol/boards/nucleo-g474re/src/router_hal.rs": "15487d3716b8a7c04ab4a024cc0929dd80e6fa9f959ffaa5baf9e4cc358c33a6"
+    "robotics/robotkit/device_protocol/boards/nucleo-g474re/src/router_profile.rs": "7ff3f1e965ea808d645916876931782b6dd09fed5486a91ada79d0b0bcbd961e",
+    "robotics/robotkit/device_protocol/boards/nucleo-g474re/src/router_hal.rs": "04768458c5a6a5cab96bb23ba4bb479556522341d69331898135a71c10c315da"
   },
   "hardwareStatus": "SR18 pending; physical outputs remain virtual in bench image",
   "unfilteredIntegrationSuite": "Not claimed: pre-existing f32/f64 mismatches in tests/step_generator.rs and tests/virtual_board.rs"

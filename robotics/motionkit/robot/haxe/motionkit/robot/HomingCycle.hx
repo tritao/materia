@@ -247,9 +247,7 @@ class HomingCycle implements HomingProcedure {
   }
 
   function controlsReady():Bool {
-    if (sides == null || !(sides is robotkit.runtime.HomingControlReadiness)) return true;
-    var asynchronous = cast(sides, robotkit.runtime.HomingControlReadiness);
-    return asynchronous.controlsReady();
+    return (sides as? robotkit.runtime.HomingControlReadiness)?.controlsReady() ?? true;
   }
 
   function startSeeking(axis:HomingAxis, observation:HomingObservation):Void {
@@ -278,8 +276,8 @@ class HomingCycle implements HomingProcedure {
 
   function releaseSides():Void {
     if (sides == null) return;
-    if ((sides is robotkit.runtime.HomingCancellation)) {
-      var cancellation = cast(sides, robotkit.runtime.HomingCancellation);
+    final cancellation = sides as? robotkit.runtime.HomingCancellation;
+    if (cancellation != null) {
       cancellation.cancelSquaring();
     } else sides.endSquaring();
   }

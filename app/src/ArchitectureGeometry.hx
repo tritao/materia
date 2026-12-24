@@ -41,10 +41,10 @@ class ArchitectureGeometry {
   public function new(workbenches:WorkbenchRegistry) this.workbenches = workbenches;
 
   public static function roofSteelId(steel:framingkit.PurlinRoof, part:framingkit.PurlinRoof.RoofSteelPart):String
-    return "hxd:" + steel.roof.spec.id + ":derived:steel/" + part.id;
+    return "hxon:" + steel.roof.spec.id + ":derived:steel/" + part.id;
 
   public static function sourceId(sceneId:String):String {
-    final id = sceneId.substr(4);
+    final id = sceneId.substr("hxon:".length);
     final separator = id.indexOf(":derived:");
     return separator < 0 ? id : id.substr(0, separator);
   }
@@ -194,7 +194,7 @@ class ArchitectureGeometry {
       next.set(id, item);
       meshes.set(item.key, item.mesh);
       records.push({
-        id: "hxd:" + id,
+        id: "hxon:" + id,
         label: label,
         type: "cad-preview",
         meshSnapshot: item.key,
@@ -220,7 +220,7 @@ class ArchitectureGeometry {
         final item = terrainMesh(site, building.earthworks);
         meshes.set(item.key, item.mesh);
         records.push({
-          id: "hxd:" + site.id,
+          id: "hxon:" + site.id,
           label: building.earthworks?.label() ?? "Existing terrain",
           type: "cad-preview",
           meshSnapshot: item.key,
@@ -244,7 +244,7 @@ class ArchitectureGeometry {
         final wall = terrainMesh(site, formation, true);
         meshes.set(wall.key, wall.mesh);
         records.push({
-          id: "hxd:" + site.id + ":derived:retaining",
+          id: "hxon:" + site.id + ":derived:retaining",
           label: "Retaining walls",
           type: "cad-preview",
           meshSnapshot: wall.key,
@@ -335,7 +335,7 @@ class ArchitectureGeometry {
             meshes.set(key, mesh);
           }
           records.push({
-            id: "hxd:" + r.spec.id + ":derived:" + prefix + id,
+            id: "hxon:" + r.spec.id + ":derived:" + prefix + id,
             label: r.spec.label + " / Cassette " + unit.index + " / " + label,
             type: "cad-preview", meshSnapshot: key,
             x: center.x / 1000, y: center.y / 1000, z: center.z / 1000,
@@ -403,7 +403,7 @@ class ArchitectureGeometry {
       final supportId = direct.id;
       final holes = connected.anchors.filter(a -> a.supportId == supportId);
       if (holes.length > 0) {
-        final host = records.find(r -> r.id == "hxd:" + supportId) ?? throw new Exception("Missing concrete host");
+        final host = records.find(r -> r.id == "hxon:" + supportId) ?? throw new Exception("Missing concrete host");
         final key = "drilled/" + direct.key + "/" + [for (a in holes) a.x + "/" + a.y].join(";");
         var mesh = sectionCache.get(key);
         if (mesh == null) {
@@ -499,7 +499,8 @@ class ArchitectureGeometry {
       }
       if (connected != null) for (a in connected.anchors) if (a.run.storey.id == l.id) {
         final size = a.concrete() ? 24 : 9;
-        baseMesh("hxd:" + a.run.wall.id + ":derived:" + a.id.substr(a.run.wall.id.length + 1), a.description(), a.key(),
+        baseMesh("hxon:" + a.run.wall.id + ":derived:" + a.id.substr(a.run.wall.id.length + 1), a.description(),
+          a.key(),
           () -> AnchorGeometry.hardware(a), a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3));
       }
       if (connected != null && connected.dowels.length > 0) {
@@ -509,7 +510,7 @@ class ArchitectureGeometry {
           if (pins.length == 0) return;
           final key = "joint/" + [box.west, box.south, box.bottom, box.east, box.north,
             box.top].join("/") + "/" + [for (p in pins) p.key()].join(";");
-          baseMesh("hxd:" + id + ":derived:drilled/" + index, label, key, () -> JointGeometry.drilled(box, pins),
+          baseMesh("hxon:" + id + ":derived:drilled/" + index, label, key, () -> JointGeometry.drilled(box, pins),
             box.west, box.south, box.bottom, box.east - box.west, box.north - box.south, box.top - box.bottom);
         }
         for (c in building.columns) if (c.base == l.id) body(c.id, "Drilled column", JointGeometry.column(c), 0);
@@ -517,7 +518,7 @@ class ArchitectureGeometry {
           for (i in 0...pad.parts.length) body(pad.id, "Drilled footing", pad.parts[i], i);
         for (p in connected.dowels) if (building.columns.exists(c -> c.id == p.host && c.base == l.id)
           || building.beams.exists(b -> b.spec.id == p.host && b.spec.level == l.id))
-          baseMesh("hxd:" + p.host + ":derived:" + p.id.substr(p.host.length + 1), framingkit.ConcreteJoint.label,
+          baseMesh("hxon:" + p.host + ":derived:" + p.id.substr(p.host.length + 1), framingkit.ConcreteJoint.label,
           "dowel/" + p.axis, () -> JointGeometry.dowel(p), p.x, p.y, p.z,
           p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16);
       }
@@ -527,7 +528,7 @@ class ArchitectureGeometry {
         final joints = connected.dowels.filter(p -> p.host == b.spec.id);
         final key = "bearing-beam/" + [for (p in joints) p.key()].join(";") + "/" + [b.sizeX(), b.sizeY(),
           b.spec.depth].join("/") + "/" + [for (a in fixings)(a.x - b.left) + "/" + (a.y - b.south)].join(";");
-        baseMesh("hxd:" + b.spec.id + ":derived:drilled", "Drilled beam", key,
+        baseMesh("hxon:" + b.spec.id + ":derived:drilled", "Drilled beam", key,
           () -> JointGeometry.drilled(JointGeometry.bounds(b), joints, b, fixings),
           b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
       }
@@ -541,7 +542,7 @@ class ArchitectureGeometry {
         if (concrete) {
           final key = "foundation/" + [p.width, p.depth,
             panel.thickness].join("/") + "/" + [for (a in anchors)(a.x - p.x) + "/" + (a.y - p.y)].join(";");
-          baseMesh("hxd:" + panel.id + ":derived:foundation", "Drilled slab", key,
+          baseMesh("hxon:" + panel.id + ":derived:foundation", "Drilled slab", key,
             () -> AnchorGeometry.drilled(panel, anchors),
             p.x, p.y, panel.base(l.elevation), p.width, p.depth, panel.thickness);
         }
@@ -553,18 +554,19 @@ class ArchitectureGeometry {
           final depth = panel.floorFoundation;
           final key = "floor-concrete/" + [p.width, p.depth,
             depth].join("/") + "/" + [for (a in bolts) a.x + "/" + a.y].join(";");
-          baseMesh("hxd:" + panel.id + ":derived:concrete", "Floor foundation", key,
+          baseMesh("hxon:" + panel.id + ":derived:concrete", "Floor foundation", key,
             () -> AnchorGeometry.floorBase(foundationFloor), p.x, p.y, bearing - bolts[0].gap - depth, p.width, p.depth,
             depth);
-          for (a in bolts) baseMesh("hxd:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1), a.description(),
+          for (a in bolts) baseMesh("hxon:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1),
+            a.description(),
             a.key(),
             () -> AnchorGeometry.floorBolt(a), p.x + a.x, p.y + a.y, bearing, 30, 30, a.grip() + 10);
         }
         if (connected != null) for (a in connected.bearings) if (a.spec.frame == panel.id)
-          baseMesh("hxd:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1), a.description(), a.key(),
+          baseMesh("hxon:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1), a.description(), a.key(),
           () -> AnchorGeometry.bearing(a), a.x, a.y, a.z, 24, 24, a.grip() + 24);
         if (resolvedFloor != null) for (pin in resolvedFloor.rivets) {
-          baseMesh("hxd:" + panel.id + ":derived:" + pin.id.substr(panel.id.length + 1),
+          baseMesh("hxon:" + panel.id + ":derived:" + pin.id.substr(panel.id.length + 1),
             pin.secondHost != "" ? "Bay rivet" : pin.recessed ? "Flange rivet" : "Lattice rivet",
             "floor/" + panel.turned + "/" + pin.dx + "/" + pin.key() + "/" + pin.dy + "/" + pin.dz, () -> {
               final stock = CassetteGeometry.rivet(pin);
@@ -579,7 +581,7 @@ class ArchitectureGeometry {
           final c = piece.component;
           final wool = piece.face == "insulation";
           records.push({
-            id: "hxd:" + panel.id + ":derived:" + c.id, label: panel.space.label + " / " + piece.material,
+            id: "hxon:" + panel.id + ":derived:" + c.id, label: panel.space.label + " / " + piece.material,
             type: "rectangle",
             x: (p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
             y: (p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
@@ -603,7 +605,7 @@ class ArchitectureGeometry {
             meshes.set(key, mesh);
           }
           records.push({
-            id: "hxd:" + panel.id + ":derived:" + item.id,
+            id: "hxon:" + panel.id + ":derived:" + item.id,
             label: panel.space.label + " / " + item.label,
             type: "cad-preview", meshSnapshot: key,
             x: (panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
@@ -630,7 +632,7 @@ class ArchitectureGeometry {
           final axes = CassetteGeometry.rivetAxes(pin);
           function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
             return w.vertical ? new cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
-          baseMesh("hxd:" + w.id + ":derived:" + pin.id.substr(w.id.length + 1),
+          baseMesh("hxon:" + w.id + ":derived:" + pin.id.substr(w.id.length + 1),
             pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
             ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
             ? "Wall junction rivet" : pin.dx == 0 ? "Flange rivet" : "Panel rivet",
@@ -708,7 +710,7 @@ class ArchitectureGeometry {
           final along = item.along + item.width / 2;
           final color = skinColors.get(item.id);
           records.push({
-            id: "hxd:" + w.id + ":derived:" + item.id,
+            id: "hxon:" + w.id + ":derived:" + item.id,
             label: w.label + " / " + item.label,
             type: meshKey == null ? "rectangle" : "cad-preview",
             meshSnapshot: meshKey,

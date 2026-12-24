@@ -95,6 +95,7 @@ class ScrewdrivingOnePreview {
       wireCutting: scene.wireCutting
     };
     scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
+    flat = scene.assemblyDefinition ?? throw new Exception("Drive-one scene lost its assembly");
     var updatedOccurrences = [for (item in flat.occurrences) {
       if (item.id == job.screw)({
         id: item.id,

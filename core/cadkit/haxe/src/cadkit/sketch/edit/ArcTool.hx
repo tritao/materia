@@ -65,7 +65,7 @@ class ArcTool implements SketchHudTool {
       while (sweep <= 0) sweep += 2 * Math.PI;
       while (sweep > 2 * Math.PI) sweep -= 2 * Math.PI;
       return [new HudField("sweep", "Sweep", ParameterKind.Angle,
-        (lockedSweep != null ? cast(lockedSweep, Float) : sweep) * 180 / Math.PI, lockedSweep != null)];
+        (lockedSweep ?? sweep) * 180 / Math.PI, lockedSweep != null)];
     }
     return [];
   }

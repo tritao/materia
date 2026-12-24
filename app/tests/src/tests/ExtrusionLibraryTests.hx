@@ -841,8 +841,8 @@ class ExtrusionLibraryTests {
     check(open.isDirty() && open.scene.objects.length == objects, "The unsaved document keeps its work");
     reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path));
 
-    var house = folder + "/house.hxd";
-    Files.writeText(house, Files.readText(TestPaths.of("aec/archkit/examples/house.hxd")).unwrap()).unwrap();
+    var house = folder + "/house.hxon";
+    Files.writeText(house, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
     check(editor.session.architecture != null, "The building opened");
     var reason = ExtrusionLibraryPanel.lockReason(editor);

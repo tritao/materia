@@ -110,7 +110,8 @@ class ResolvedFraming {
       if (cavity != null) {
         final head = SteelRoofHead.resolve(building, run.wall, run.storey);
         WallInfill.append(run.sheathing, run.wall, cavity, WallSheathing.heightAtPeak(run.wall, run.storey, head),
-          run.schedule.map(e -> e.member), head);
+          run.schedule.map(e -> e.member),
+          WallSheathing.joints(run.wall, cavity, run.junctions), head);
       }
     }
     for (floor in floors) FlangeConnections.apply(floor.panel.id, floor.schedule, floor.rivets);

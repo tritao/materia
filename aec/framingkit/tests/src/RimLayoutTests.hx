@@ -5,7 +5,7 @@ import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/split-rim.hxd");
+function source():String return Embed.text("../../examples/split-rim.hxon");
 function auto(text:String):SteelLayout {
   final bare = text.replace(' floorProfile = "C90S41"',
     '').split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
@@ -53,7 +53,7 @@ function auto(text:String):SteelLayout {
 }
 
 @:test function splitBeams():Void {
-  final text = Embed.text("../../examples/split-beam-rim.hxd");
+  final text = Embed.text("../../examples/split-beam-rim.hxon");
   final frame = new ResolvedFraming(Plan.load(text).unwrap().building);
   final bare = text.replace(' floorProfile = "C90S41" joistAxis = "x"',
     '').split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
@@ -108,7 +108,7 @@ function auto(text:String):SteelLayout {
 }
 
 @:test function repairPreview():Void {
-  final text = Embed.text("../../examples/rim-repair.hxd");
+  final text = Embed.text("../../examples/rim-repair.hxon");
   final base = Plan.load(text).unwrap();
   final settings = new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", "y");
   final original = SteelLayout.preview(base, settings).unwrap();
@@ -141,7 +141,7 @@ function auto(text:String):SteelLayout {
   Expect.equal(SteelLayout.preview(fixed, opts).isErr(), true);
   Expect.equal(fixed.levels[1].frameFixings.length, 3);
   Expect.equal(base.levels[1].frameFixings.length, 0);
-  final reversed = Embed.text("../../examples/split-beam-rim.hxd").replace("y = 2000mm width = 300mm depth = 300mm",
+  final reversed = Embed.text("../../examples/split-beam-rim.hxon").replace("y = 2000mm width = 300mm depth = 300mm",
     "y = 2000mm width = 300mm depth = 600mm")
     .split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
   final plan = Plan.load(reversed).unwrap();

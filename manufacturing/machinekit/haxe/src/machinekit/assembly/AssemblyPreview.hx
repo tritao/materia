@@ -214,7 +214,11 @@ class AssemblyPreview {
           && detail == ComponentDetail.Preview ? entry.component.recordedHistory() : null;
         if (history != null) {
           histories.push({occurrence: entry.id, document: history.document});
-          historyOf.set(definitionId, history);
+          // A display mesh is not divided into the solid's faces, so its steps have none to point at.
+          historyOf.set(definitionId, rendered.faceRanges.length > 0 ? history : {
+            document: history.document,
+            steps: [for (step in history.steps) {id: step.id, label: step.label, faces: []}]
+          });
         }
       }
       definitionByOccurrence.set(entry.id, definitionId);

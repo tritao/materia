@@ -4,8 +4,10 @@ import framingkit.geometry.WallInterference;
 import std.test.Expect;
 
 @:test function clearWallIntersections():Void {
-  for (source in [Embed.text("../../../examples/junction-foundation.hxd"),
-    Embed.text("../../../examples/four-way.hxd")]) {
+  for (source in [
+    Embed.text("../../../examples/junction-foundation.hxon"),
+    Embed.text("../../../examples/four-way.hxon")
+  ]) {
     final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
     final hits = WallInterference.check(frame, [for (run in frame.walls) run.wall.id => run.wall.assembly.id]);
     Expect.equal([for (hit in hits) hit.detail()].join(", "), "");
@@ -13,7 +15,7 @@ import std.test.Expect;
 }
 
 @:test function nestedTrackIntersections():Void {
-  final plan = Plan.load(Embed.text("../../../examples/automatic-walls.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/automatic-walls.hxon")).unwrap();
   final rules = new archkit.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
   final layout = archkit.SteelLayout.preview(plan, rules, WallInterference.check).unwrap();
   Expect.equal([for (hit in layout.clashes) hit.detail()].join(", "), "");
@@ -24,7 +26,7 @@ import std.test.Expect;
 
 @:test function displacedPinIntersections():Void {
   final frame =
-    new ResolvedFraming(Plan.load(Embed.text("../../../examples/junction-foundation.hxd")).unwrap().building);
+    new ResolvedFraming(Plan.load(Embed.text("../../../examples/junction-foundation.hxon")).unwrap().building);
   for (id in ["a3", "a4"]) {
     final branch = frame.walls.find(r -> r.wall.id == id) ?? throw new Exception("Missing return");
     final pin = branch.rivets.find(p -> p.secondHost == "a2") ?? throw new Exception("Missing pin");

@@ -25,7 +25,7 @@ import std.test.Expect;
 }
 
 @:test function liveScheduleOnPaper():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final page = Sheets.compose(plan, "f6a").unwrap();
   Expect.equal(page.problem(), "");
   Expect.that(page.pick(225, 26) == page.views[1]);

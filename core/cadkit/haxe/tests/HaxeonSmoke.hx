@@ -113,7 +113,7 @@ class HaxeonSmoke {
       {name: "RelationshipSmoke", run: RelationshipSmoke.run},
       {name: "ElementSmoke", run: ElementSmoke.run},
       {name: "ModelingSmoke", run: ModelingSmoke.run},
-      {name: "DocumentHxdTests", run: DocumentHxdTests.run},
+      {name: "DocumentHxonTests", run: DocumentHxonTests.run},
       {name: "DocumentCodecResultSmoke", run: DocumentCodecResultSmoke.run},
       {name: "DocumentModelingSmoke", run: DocumentModelingSmoke.run},
       {name: "RecordingBuilderSmoke", run: RecordingBuilderSmoke.run},

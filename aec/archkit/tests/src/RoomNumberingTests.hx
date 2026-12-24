@@ -4,7 +4,7 @@ import archkit.RoomSchedule.RoomQuery;
 import std.test.Expect;
 
 @:test function previewRoomNumbers():Void {
-  final source = Embed.text("../../examples/rooms.hxd")
+  final source = Embed.text("../../examples/rooms.hxon")
     .replace('number = "G01" ', '').replace('"G02"', '"g01"').replace('"G03"', '" G01 "')
     .replace('number = "101"', 'number = ""').replace('use = "service"', 'use = "room"');
   final plan = Plan.load(source).unwrap();
@@ -28,7 +28,7 @@ import std.test.Expect;
 }
 
 @:test function numberExpressions():Void {
-  final source = Embed.text("../../examples/rooms.hxd")
+  final source = Embed.text("../../examples/rooms.hxon")
     .replace('number = "G01"', 'number = ""').replace('number = "G02"', 'number = space.id_a1.number');
   final plan = Plan.load(source).unwrap();
   final preview = new RoomNumbering(plan, new RoomQuery());
@@ -39,7 +39,7 @@ import std.test.Expect;
 }
 
 @:test function numberBasementAndGround():Void {
-  final source = Embed.text("../../examples/rooms.hxd")
+  final source = Embed.text("../../examples/rooms.hxon")
     .replace("elevation = 0m", "elevation = -3.2m").replace("elevation = 3.2m", "elevation = 0m")
     .replace('number = "G02" ', '').replace('number = "101" ', '').replace('number = "102" ', '');
   final plan = Plan.load(source).unwrap();

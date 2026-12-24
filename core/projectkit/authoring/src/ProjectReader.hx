@@ -14,17 +14,17 @@ import std.schema.Schema;
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
-  static final schema = switch Schema.parse(Embed.text("../project.schema.hxd")) {
+  static final schema = switch Schema.parse(Embed.text("../project.schema.hxon")) {
     case Ok(parsed): parsed;
-    case Err(error): throw new Exception('Invalid project.schema.hxd: $error');
+    case Err(error): throw new Exception('Invalid project.schema.hxon: $error');
   };
 
   public static function parse(path:String, source:String):Result<ProjectModel, String> {
-    if (!path.endsWith(".project.hxd")) return Err("Expected .project.hxd: " + path);
-    return parseHxd(source).mapErr(e -> path + ": " + e);
+    if (!path.endsWith(".project.hxon")) return Err("Expected .project.hxon: " + path);
+    return parseHxon(source).mapErr(e -> path + ": " + e);
   }
 
-  public static function parseHxd(source:String):Result<ProjectModel, String> {
+  public static function parseHxon(source:String):Result<ProjectModel, String> {
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     return fromDocument(doc);
   }
@@ -66,7 +66,7 @@ class ProjectReader {
         default: return Err('Document #$id has unknown kind "$kind"');
       };
       _ = try checkSource(source).mapErr(e -> 'Document #$id $e');
-      if (source.endsWith(".part.hxd") != (linkKind == Part))
+      if (source.endsWith(".part.hxon") != (linkKind == Part))
         return Err('Document #$id has an invalid $kind filename: $source');
       if (paths.exists(source)) return Err('Duplicate source "$source" for #${paths.get(source)} and #$id');
       paths.set(source, id);
@@ -81,7 +81,7 @@ class ProjectReader {
     if (source.contains("\\") || source.contains(":")
       || source.split("/").exists(p -> p == "" || p == "." || p == ".."))
       return Err('requires a project-relative source: $source');
-    if (!source.endsWith(".hxd") || source.endsWith(".project.hxd") || source.endsWith(".schema.hxd"))
+    if (!source.endsWith(".hxon") || source.endsWith(".project.hxon") || source.endsWith(".schema.hxon"))
       return Err('has an invalid filename: $source');
     return Ok();
   }
@@ -157,7 +157,7 @@ class ProjectReader {
   }
 
   public static function parseGenerator(source:String):Result<ProjectGenerator, String> {
-    final project = try parseHxd(source);
+    final project = try parseHxon(source);
     return switch project.content {
       case Generator(build): Ok(build);
       case Documents(_, _): Err("Expected a generator project, found a document project");

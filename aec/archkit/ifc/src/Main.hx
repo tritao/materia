@@ -15,9 +15,9 @@ function main():Void {
   final fabrication = args[0] == "--fabrication";
   final audit = args[0] == "--audit";
   if (fabrication || audit) args.shift();
-  if (args.length != 2 || !args[0].endsWith(".hxd")
+  if (args.length != 2 || !args[0].endsWith(".hxon")
     || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc"))
-    throw new Exception("Expected building.hxd output.ifc, --audit building.hxd report.csv or --fabrication building.hxd issue.zip");
+    throw new Exception("Expected building.hxon output.ifc, --audit building.hxon report.csv or --fabrication building.hxon issue.zip");
   final source = switch DocumentVariant.open(args[0]) {
     case Ok(text): text;
     case Err(error): throw new Exception(error);

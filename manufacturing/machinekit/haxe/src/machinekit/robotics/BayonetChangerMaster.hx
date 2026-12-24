@@ -1,8 +1,9 @@
 package machinekit.robotics;
 
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -114,7 +115,8 @@ class BayonetChangerMaster extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(spec.widthMm,
-    spec.depthMm,
-    spec.lengthMm);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var x = spec.widthMm / 2, y = spec.depthMm / 2;
+    return b.label(b.boxBetween(-x, x, -y, y, 0, spec.lengthMm), "Envelope");
+  }
 }

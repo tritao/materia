@@ -3,7 +3,7 @@ import archkit.SteelLayout;
 import archkit.SteelLayout.SteelRules;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/automatic-roof.hxd");
+function source():String return Embed.text("../../examples/automatic-roof.hxon");
 function settings():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", roofPattern: "WARREN");
 function onlyRoof():SteelRules return new SteelRules("", "", "", roofPattern: "WARREN");
 function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.preview(Plan.load(text).unwrap(),
@@ -38,7 +38,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 }
 
 @:test function roofOnly():Void {
-  final text = Embed.text("../../examples/roof-to-foundation.hxd")
+  final text = Embed.text("../../examples/roof-to-foundation.hxon")
     .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
   final opts = onlyRoof();
   final p = layout(text, opts);
@@ -83,7 +83,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 }
 
 @:test function monoRoofBothAxesAndSigns():Void {
-  final text = Embed.text("../../examples/mono-roof.hxd")
+  final text = Embed.text("../../examples/mono-roof.hxon")
     .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
   for (axis in ["x", "y"]) for (pitch in [20, -20]) {
     final input = text.replace("pitch = 20", "pitch = " + pitch);
@@ -120,7 +120,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 }
 
 @:test function automaticMonoHeads():Void {
-  final p = layout(Embed.text("../../examples/automatic-mono.hxd"), settings());
+  final p = layout(Embed.text("../../examples/automatic-mono.hxon"), settings());
   Expect.equal(p.supports.roofs.length, 1);
   Expect.equal(p.audit.errors + p.audit.reviews, 0);
   final heads = p.frame.walls.filter(w -> w.schedule.exists(e -> e.member.trackSlope != 0));
@@ -129,7 +129,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 }
 
 @:test function monoRequiresIndependentEaves():Void {
-  final text = Embed.text("../../examples/mono-roof.hxd")
+  final text = Embed.text("../../examples/mono-roof.hxon")
     .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
   for (face in ["south", "north"]) {
     final wall = 'face = "' + face + '"';
@@ -143,7 +143,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 }
 
 @:test function monoOverhangRows():Void {
-  final text = Embed.text("../../examples/mono-roof.hxd").replace("overhang = 200mm", "overhang = 900mm");
+  final text = Embed.text("../../examples/mono-roof.hxon").replace("overhang = 200mm", "overhang = 900mm");
   final frame = new framingkit.ResolvedFraming(Plan.load(text).unwrap().building);
   final unit = frame.cassettes[0];
   for (tail in ["tail1", "high-tail1"])

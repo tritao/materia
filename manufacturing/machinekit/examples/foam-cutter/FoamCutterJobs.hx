@@ -81,7 +81,8 @@ class FoamCutterJobs {
     var watts = volts * volts / resistance, preheat = FoamCutterHeating.preheatSeconds(cutter, watts);
     var field = new FoamKerfField(material, heat.cuttingPowerPerLength(FoamCutter.WORKING_CELSIUS),
       cutter.wires[0].spec.diameter / 1000);
-    var settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, margin, 0.00005);
+    var settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, margin, 0.00005,
+      blend: FoamCutterHeating.CORNER_TOLERANCE);
     // Playback references its axes before submission. Use the actual wired
     // datum (vertical homes are at the top), not zero or the preview pose.
     var initial = home(cutter);
@@ -96,7 +97,7 @@ class FoamCutterJobs {
     var installed = new WireBinding(cutter.wireSetKinematics(FoamCutter.WORKING_CELSIUS, left.y, right.y));
     var post = new HotWireSettings(Mach3, p(left.x / 1000, left.y / 1000, left.z / 1000),
       p(right.x / 1000, right.y / 1000, right.z / 1000), 1000, heater.maxVolts * heater.maxVolts / resistance, 1,
-      null, installed.installedSet(towerFrame), Voltage);
+      null, installed.installedSet(towerFrame), Voltage, cvTolerance: FoamCutterHeating.CORNER_TOLERANCE);
     var controller = new CncController(HotWire, null, null, post);
     var code = HotWireWriter.write(authored, controller, initial,
       new HotWirePostSettings(0.00001, 100000, 0.5, 0.000001, 0.1));

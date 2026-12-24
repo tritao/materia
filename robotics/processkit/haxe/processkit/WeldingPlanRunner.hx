@@ -435,9 +435,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
             chosen = selected;
             chosenIndex = direction.index;
           }
-          if (best == null || selected.cost < cast(best,
-            processkit.WeldPathProblem.WeldPathSelection).cost || selected.cost == cast(best,
-            processkit.WeldPathProblem.WeldPathSelection).cost && direction.index < bestIndex) {
+          if (best == null || selected.cost < best.cost || selected.cost == best.cost && direction.index < bestIndex) {
             best = selected;
             bestIndex = direction.index;
           }
@@ -477,7 +475,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       if (best != null) break;
     }
     if (best == null) throw 'Cannot select either weld travel direction: ${reasons.join("; ")}';
-    return cast(best, processkit.WeldPathProblem.WeldPathSelection);
+    return best;
   }
 
   /** Execute a global selection without running the legacy roll/entry search.

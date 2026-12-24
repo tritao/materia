@@ -3,7 +3,9 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 
 /** One-piece cup blank, open/toothed end at Z=0, closed end above it.
     Tooth band and bore use the existing work datum; dimensions are assumed.
@@ -60,22 +62,15 @@ class FlexsplineCupBlank extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var tip = parameterNumber("outside") / 2,
       body = parameterNumber("bodyOutside") / 2,
       inner = parameterNumber("bore") / 2,
       band = parameterNumber("bandWidth"),
       height = parameterNumber("height"),
       end = parameterNumber("endThickness");
-    return Part.revolve([
-      {r: inner, z: 0.0},
-      {r: tip, z: 0.0},
-      {r: tip, z: band},
-      {r: body, z: band},
-      {r: body, z: height},
-      {r: 0.0, z: height},
-      {r: 0.0, z: height - end},
-      {r: inner, z: height - end}
-    ]);
+    return b.label(new Outline(inner, 0).line(tip, 0).to("tooth-band", tip, band).line(body, band)
+      .to("body", body, height).line(0, height).line(0, height - end).line(inner, height - end).close("bore")
+      .turned(b), "Cup blank");
   }
 }

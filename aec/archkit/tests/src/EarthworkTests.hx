@@ -10,7 +10,7 @@ function closeVolume(actual:Float, expected:Float):Void {
 }
 
 @:test function gradeSlope():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 2\n10 10 2\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   // 10 x 10 m, varying from -1 to +1 m. Each wedge is 5 x 10 x 0.5 m.
@@ -46,7 +46,7 @@ function dig(source:String):Plan {
 }
 
 @:test function overlappingExcavationBases():Void {
-  final plan = dig(Embed.text("../../examples/pad-footings.hxd"));
+  final plan = dig(Embed.text("../../examples/pad-footings.hxon"));
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   // Two 2 x 2 m bases overlap by 1 m². Ground is at -300 mm.
   final shallow = new Excavation(0, 0, 2000, 2000, -800);
@@ -60,7 +60,7 @@ function dig(source:String):Plan {
 }
 
 @:test function foundationEarthworks():Void {
-  final raft = dig(Embed.text("../../examples/raft-foundation.hxd"));
+  final raft = dig(Embed.text("../../examples/raft-foundation.hxon"));
   final work = raft.building.earthworks ?? throw new Exception("Missing raft excavation");
   // Ground Z -300, raft seat -450, downstand -750, perimeter 600 mm wide.
   closeVolume(work.cutM3, 8.4 * 5.4 * 0.15 + (8.4 * 5.4 - 7.2 * 4.2) * 0.3);
@@ -81,10 +81,10 @@ function dig(source:String):Plan {
   closeVolume(result.fillM3, (12 * 9 - 9 * 6) * 0.1);
   final lower = Authoring.foundationOption(roundTrip, site.id, "gradeLevel", Number(-400, "length")).unwrap();
   Expect.that(lower.building.earthworks?.fillM3 == 0);
-  final strip = dig(Embed.text("../../examples/strip-foundations.hxd")).building;
+  final strip = dig(Embed.text("../../examples/strip-foundations.hxon")).building;
   final base = strip.foundation ?? throw new Exception("Missing strips");
   closeVolume(strip.earthworks?.cutM3 ?? -1, base.area * (-300 - base.top + base.spec.depth) / 1e9);
-  final pads = dig(Embed.text("../../examples/pad-footings.hxd")).building;
+  final pads = dig(Embed.text("../../examples/pad-footings.hxon")).building;
   var total = 0.0;
   for (p in pads.pads) {
     final r = p.footprint;
@@ -94,7 +94,7 @@ function dig(source:String):Plan {
 }
 
 @:test function hillsideBalance():Void {
-  final plan = Plan.load(Embed.text("../../examples/earthworks.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/earthworks.hxon")).unwrap();
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   final work = plan.building.earthworks ?? throw new Exception("Missing formation");
   // Cross-check the signed balance independently, with the original survey
@@ -115,7 +115,7 @@ function dig(source:String):Plan {
 }
 
 @:test function gradingPlatform():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   // A 2 x 2 m platform at the centre of a flat 10 x 10 m survey.
@@ -158,7 +158,7 @@ function dig(source:String):Plan {
 }
 
 @:test function terraceControls():Void {
-  final plan = Plan.load(Embed.text("../../examples/terrace.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/terrace.hxon")).unwrap();
   final work = plan.building.earthworks ?? throw new Exception("Missing terrace");
   closeVolume(work.wallLength, 35.6);
   closeVolume(work.wallM3, work.wallM2 * 0.25);
@@ -181,7 +181,7 @@ function dig(source:String):Plan {
 }
 
 @:test function polygonFormation():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   function spec(text:String, slope:Float = 0):terrainkit.Grading
@@ -211,7 +211,7 @@ function dig(source:String):Plan {
 }
 
 @:test function platformRingEdits():Void {
-  final plan = Plan.load(Embed.text("../../examples/garden-terrace.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/garden-terrace.hxon")).unwrap();
   function area(p:Plan):Float return (p.building.earthworks ?? throw new Exception("No grading")).platformM2;
   closeVolume(area(plan), 11 * 7.6 + 5.7 * 1.7 - 2.6 * 1.2);
   final filled = Survey.setPlatformRing(plan, 1, []).unwrap();
@@ -238,7 +238,7 @@ function dig(source:String):Plan {
 }
 
 @:test function exclusionSection():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   final rings = "0,0 6000,0 6000,4000 0,4000; 1000,1000 2000,1000 2000,3000 1000,3000; "
@@ -260,7 +260,7 @@ function dig(source:String):Plan {
 }
 
 @:test function polygonEdgeTreatments():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   function spec(text:String, edge:String, width:Float = 200):terrainkit.Grading
@@ -294,7 +294,7 @@ function dig(source:String):Plan {
 }
 
 @:test function gardenEdgeControls():Void {
-  final plan = Plan.load(Embed.text("../../examples/garden-terrace.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/garden-terrace.hxon")).unwrap();
   final walls = Authoring.foundationOption(plan, "e7", "platformEdge", Text("retained")).unwrap();
   final retained = walls.building.earthworks ?? throw new Exception("Missing garden walls");
   closeVolume(retained.wallLength, 11 + 7.6 + 4.8 + Math.sqrt(1 + 1.7 * 1.7) + 5.2 + 9.3 + 7.6);
@@ -308,7 +308,7 @@ function dig(source:String):Plan {
 }
 
 @:test function independentPlatformEdges():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   function work(text:String, fallback:String):Earthworks {
@@ -340,7 +340,7 @@ function dig(source:String):Plan {
 }
 
 @:test function mixedTerraceEdits():Void {
-  final plan = Plan.load(Embed.text("../../examples/mixed-terrace.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/mixed-terrace.hxon")).unwrap();
   function walls(p:Plan):Float return (p.building.earthworks ?? throw new Exception("Missing terrace")).wallLength;
   closeVolume(walls(plan), 18.6);
   final bed = Survey.setPlatformEdge(plan, 8, "vertical", true).unwrap();
@@ -361,7 +361,7 @@ function dig(source:String):Plan {
 }
 
 @:test function multipleFormations():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   function square(x:Float, edge:String):terrainkit.Grading
@@ -409,7 +409,7 @@ function dig(source:String):Plan {
 }
 
 @:test function terracePlatforms():Void {
-  final plan = Plan.load(Embed.text("../../examples/hillside-terraces.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/hillside-terraces.hxon")).unwrap();
   function work(p:Plan):Earthworks return p.building.earthworks ?? throw new Exception("Missing platforms");
   final earth = work(plan);
   Expect.equal(earth.platforms.length, 3);
@@ -447,7 +447,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function stagedRaft():Void {
-  final raft = dig(Embed.text("../../examples/raft-foundation.hxd"));
+  final raft = dig(Embed.text("../../examples/raft-foundation.hxon"));
   final site = raft.building.terrain ?? throw new Exception("Missing terrain");
   function work(p:Plan):Earthworks return p.building.earthworks ?? throw new Exception("Missing stages");
   function report(p:Plan):terrainkit.Earthworks.StageVolumes
@@ -485,15 +485,15 @@ function exposedArea(work:Earthworks):Float {
   closeVolume(s.backfillM3, digVolume + 9 * 6 * 0.1 - s.foundationM3);
   closeVolume(s.placedM3(), s.backfillM3 + s.formationFillM3);
   closeVolume(work(raised).balanceM3(), s.foundationM3 - 12 * 9 * 0.1);
-  final strip = dig(Embed.text("../../examples/strip-foundations.hxd"));
+  final strip = dig(Embed.text("../../examples/strip-foundations.hxon"));
   closeVolume(report(strip).backfillM3, 0);
-  final pads = dig(Embed.text("../../examples/pad-footings.hxd"));
+  final pads = dig(Embed.text("../../examples/pad-footings.hxon"));
   // Central pedestal occupies only 500 x 500 mm for the upper 200 mm.
   closeVolume(report(pads).backfillM3, (1.6 * 1.2 - 0.5 * 0.5) * 0.2);
 }
 
 @:test function measuredBackfill():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 2\n10 10 2\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   // A 1 m deep footing crosses a 2 m rise. The measured half-height
@@ -518,7 +518,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function stagedTerraces():Void {
-  final plan = Plan.load(Embed.text("../../examples/hillside-terraces.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/hillside-terraces.hxon")).unwrap();
   final open = Authoring.foundationOption(plan, "e7", "excavate", Boolean(true)).unwrap();
   final restored = Authoring.foundationOption(open, "e7", "earthworkStage", Text("finished")).unwrap();
   final result = restored.building.earthworks ?? throw new Exception("Missing grade");
@@ -532,7 +532,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function polygonExcavation():Void {
-  final source = Embed.text("../../examples/polygon-excavation.hxd");
+  final source = Embed.text("../../examples/polygon-excavation.hxon");
   final plan = Plan.load(source).unwrap();
   function work(p:Plan):Earthworks return p.building.earthworks ?? throw new Exception("Missing trench");
   function stages(p:Plan):terrainkit.Earthworks.StageVolumes
@@ -569,7 +569,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function polygonExcavationSurvey():Void {
-  final source = Embed.text("../../examples/polygon-excavation.hxd");
+  final source = Embed.text("../../examples/polygon-excavation.hxon");
   function work(text:String):Earthworks
     return Plan.load(text).unwrap().building.earthworks ?? throw new Exception("Missing trench");
   function slopes(west:Int, east:Int):terrainkit.Earthworks.StageVolumes {
@@ -611,7 +611,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function retainingBases():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
   function spec(depth:Float, toe:Float, heel:Float):terrainkit.Grading
@@ -649,7 +649,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function retainingBaseSection():Void {
-  final plan = Plan.load(Embed.text("../../examples/retaining-base.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/retaining-base.hxon")).unwrap();
   final cut = new bimkit.core.Orthographic(plan.building, Cut(true, 2500));
   final walls = cut.faces.filter(f -> f.id == "e7:derived:retaining");
   Expect.equal(walls.length, 2);
@@ -662,7 +662,7 @@ function exposedArea(work:Earthworks):Float {
 }
 
 @:test function terrainComparison():Void {
-  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final imported = Survey.importText(building, "0 0 0\n10 0 2\n10 10 2\n0 10 0").unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing survey");
   final work = Earthworks.create(site, [], 0).unwrap();
@@ -682,7 +682,7 @@ function exposedArea(work:Earthworks):Float {
     closeVolume(section, 2.5);
     closeVolume(section * 10, cut ? work.cutM3 : work.fillM3);
   }
-  final flat = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final flat = Plan.load(Embed.text("../../examples/land-surfaces.hxon")).unwrap();
   final ground = flat.building.terrain ?? throw new Exception("Missing ground");
   final unchanged = Earthworks.create(ground, [], -200).unwrap();
   Expect.that(unchanged.cutZones.length == 0 && unchanged.fillZones.length == 0);

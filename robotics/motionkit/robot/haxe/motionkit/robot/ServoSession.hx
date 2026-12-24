@@ -208,7 +208,7 @@ class ServoSession implements std.Disposable {
     if (atRest && velocityControlActive) {
       var holdSubmittedAt = positionHoldSubmittedAt;
       if (holdSubmittedAt != null) {
-        if (now > cast(holdSubmittedAt, Int64) && measuredAtRest(snapshot)) {
+        if (now > holdSubmittedAt && measuredAtRest(snapshot)) {
           velocityControlActive = false;
           positionHoldSubmittedAt = null;
           return new ServoTick(commanded.copy(), true, true, step);

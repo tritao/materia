@@ -11,7 +11,7 @@ import std.test.Expect;
 function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 
 @:test function raftSupportsTracksBelowEditableFloor():Void {
-  final source = Embed.text("../../examples/housing-t2.hxd");
+  final source = Embed.text("../../examples/housing-t2.hxon");
   // Only 27 mm remains above the ceiling assembly at the working floor height.
   Expect.that(Plan.load(source.replace('#aa3 { thickness = 80mm', '#aa3 { thickness = 108mm')).isErr());
   for (extra in [0, 20]) {
@@ -61,7 +61,7 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 }
 
 @:test function roomCoursesReconcileWithArchitecturalSchedules():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final b = plan.building, totals = new QuantitySchedule(b);
   final floor = totals.summarize(new QuantityQuery(category: Finishes, assembly: "aa1"));
   Expect.equal(floor.rows.length, 5);
@@ -82,7 +82,7 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 }
 
 @:test function raftDetailUsesHighWindowOnlyAboveTheClippedView():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   function cut(text:String):String return RaftDetail.svg(new ResolvedFraming(Plan.load(text).unwrap().building), "b7");
   final svg = cut(source);
   Expect.that(svg.contains("Below window") && svg.contains("b7/base/bottom-track-end/2"));

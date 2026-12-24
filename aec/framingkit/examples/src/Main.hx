@@ -1,6 +1,7 @@
 import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
+import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 
 /** Every command accepts a complete house or a variant of one. */
@@ -23,9 +24,9 @@ function productionLimits(options:Array<String>):framingkit.ProductionPlan.Produ
 }
 
 function assembly(args:Array<String>):Void {
-  if (args.length < 2) throw new Exception("Usage: --assembly|--kit-list|--kit-labels building.hxd [key=value ...]");
+  if (args.length < 2) throw new Exception("Usage: --assembly|--kit-list|--kit-labels building.hxon [key=value ...]");
   final guide = args[0] == "--wall-guide" || args[0] == "--wall-fixings";
-  if (guide && args.length < 3) throw new Exception("Expected building.hxd wall_id [key=value ...]");
+  if (guide && args.length < 3) throw new Exception("Expected building.hxon wall_id [key=value ...]");
   final prod:Array<String> = [];
   final opts:Map<String, String> = [];
   for (arg in args.slice(guide ? 3 : 2)) {
@@ -59,33 +60,39 @@ function assembly(args:Array<String>):Void {
 function main():Void {
   final args = std.process.Environment.arguments();
   if (args.length > 0 && args[0] == "--installation") {
-    if (args.length != 2) throw new Exception("Usage: --installation building.hxd");
+    if (args.length != 2) throw new Exception("Usage: --installation building.hxon");
     final plan = loadHouse(args[1]);
     print(framingkit.OpeningInstallation.csv(plan.building));
     return;
   }
   if (args.length > 0 && args[0] == "--rainwater") {
-    if (args.length != 2) throw new Exception("Usage: --rainwater building.hxd");
+    if (args.length != 2) throw new Exception("Usage: --rainwater building.hxon");
     final plan = loadHouse(args[1]);
     print(archkit.RainwaterReview.csv(plan).unwrap());
     return;
   }
   if (args.length > 0 && args[0] == "--roof-moisture") {
-    if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxd");
+    if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxon");
     final plan = loadHouse(args[1]);
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
     return;
   }
   if (args.length > 0 && args[0] == "--package") {
-    if (args.length != 3) throw new Exception("Usage: --package building.hxd output-directory");
+    if (args.length != 3) throw new Exception("Usage: --package building.hxon output-directory");
     switch HousingPackage.write(args[1], args[2]) {
       case Ok(summary): println(summary);
       case Err(message): throw new Exception(message);
     }
     return;
   }
+  if (args.length > 0 && args[0] == "--shop-panels") {
+    if (args.length != 2) throw new Exception("Usage: --shop-panels building.hxon");
+    final frame = new framingkit.ResolvedFraming(loadHouse(args[1]).building);
+    print(ShopPanel.csv(ShopPanel.all(frame).unwrap(), new framingkit.ShopPanels.LorryLimits()));
+    return;
+  }
   if (args.length > 0 && args[0] == "--deck-raft") {
-    if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxd");
+    if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxon");
     final plan = loadHouse(args[1]);
     print(framingkit.DeckRaftReview.csv(plan.building));
     return;
@@ -104,7 +111,7 @@ function main():Void {
     return;
   }
   if (args.length > 0 && ["--production", "--batch-plan"].contains(args[0])) {
-    if (args.length < 2) throw new Exception("Usage: --production|--batch-plan building.hxd [key=value ...]");
+    if (args.length < 2) throw new Exception("Usage: --production|--batch-plan building.hxon [key=value ...]");
     final limits = productionLimits(args.slice(2));
     final building = loadHouse(args[1]).building;
     final audit = framingkit.ManufacturingAudit.resolve(new framingkit.ResolvedFraming(building));
@@ -114,7 +121,7 @@ function main():Void {
   }
   if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation"].contains(args[0])) {
     if (args.length != 2 && args.length != 3)
-      throw new Exception("Usage: --manufacturing|--part-register|--standardisation building.hxd [window_mm]");
+      throw new Exception("Usage: --manufacturing|--part-register|--standardisation building.hxon [window_mm]");
     final plan = loadHouse(args[1]);
     final window = args.length == 3 ? Float.parse(args[2]).unwrap() : 15.0;
     final frame = new framingkit.ResolvedFraming(plan.building);
@@ -131,7 +138,7 @@ function main():Void {
     final custom = args.length > 0 && args[0] == "--prices";
     if (custom) args.shift();
     if (args.length < (custom ? 2 : 1) || args.length > (custom ? 3 : 2))
-      throw new Exception("Usage: --costs [--prices catalogue.tsv] baseline.hxd [variant.hxd]");
+      throw new Exception("Usage: --costs [--prices catalogue.tsv] baseline.hxon [variant.hxon]");
     final prices = HousingPrices.parse(custom
       ? std.fs.Files.readText(args.shift() ?? "").unwrap() : HousingPrices.defaults()).unwrap();
     function load(path:String):HousingMeasures return HousingMeasures.read(loadHouse(path)).unwrap();
@@ -148,15 +155,16 @@ function main():Void {
   final containment = args.remove("--containment");
   final electrical = args.remove("--electrical");
   final services = args.remove("--services");
+  final clashes = args.remove("--service-clashes");
   final lots = args.remove("--opening-lots");
   final openings = args.remove("--openings");
   final detail = args.remove("--base-detail");
   final machining = args.remove("--machining");
   final takeoff = args.remove("--takeoff");
   if (detail && (args.length != 2 || machining || takeoff))
-    throw new Exception("Usage: --base-detail wall-id building.hxd");
+    throw new Exception("Usage: --base-detail wall-id building.hxon");
   final wall = detail ? args.shift() : "";
-  final plan = args.length == 0 ? archkit.Plan.load(Embed.text("../wall.hxd")).unwrap() : loadHouse(args[0]);
+  final plan = args.length == 0 ? archkit.Plan.load(Embed.text("../wall.hxon")).unwrap() : loadHouse(args[0]);
   if (fitout) {
     print(new archkit.HousingFitout(plan.building).csv().unwrap());
     return;
@@ -185,6 +193,10 @@ function main():Void {
   }
   if (electrical) {
     print(archkit.ElectricalLayout.csv(plan));
+    return;
+  }
+  if (clashes) {
+    print(archkit.ServiceReview.clashCsv(plan).unwrap());
     return;
   }
   if (services) {

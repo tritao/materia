@@ -94,7 +94,7 @@ struct PlanOpening {
         return new PlanOpening(wall, along, width, drag.problem, drag.snap, []);
       default: return null;
     }
-    for (wall in level.walls) for (cut in wall.openings) if (id == "hxd:" + cut.id)
+    for (wall in level.walls) for (cut in wall.openings) if (id == "hxon:" + cut.id)
       return new PlanOpening(wall, cut.along, cut.width, "", null, []);
     return null;
   }

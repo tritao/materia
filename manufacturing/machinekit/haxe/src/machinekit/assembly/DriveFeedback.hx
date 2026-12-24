@@ -51,8 +51,7 @@ class DriveFeedback {
       if (!driveFound) throw 'Switch "${contact.id}" has no movable drive joint "${contact.driveJoint}"';
     }
     var member = flat.member(contact.part);
-    if (!(member is machinekit.motion.SwitchPart)) throw 'Part "${contact.part}" is not a switch';
-    var source = cast(member, machinekit.motion.SwitchPart);
+    var source = member as? machinekit.motion.SwitchPart ?? throw 'Part "${contact.part}" is not a switch';
     var connector = source.tripConnector();
     var hysteresis = source.switchHysteresis();
     var repeatability = source.switchRepeatability();

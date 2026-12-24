@@ -153,6 +153,7 @@ import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 class Main {
   public static inline var DEFAULT_WINDOW_WIDTH:Int = 1600;
   public static inline var DEFAULT_WINDOW_HEIGHT:Int = 1000;
+  @:processWide("the one editor a development host keeps across reloads, on the editor's thread")
   static var liveEditor:Null<ReferenceEditorApp>;
 
   public static function liveState():String {
@@ -779,6 +780,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
 class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable implements std.Disposable {
+  @:processWide("always empty: the answer without collisions, which its readers only list")
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 38.0;
@@ -997,7 +999,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (chooser == null || documents.blocked() || simulation.isActive()) return;
     final current = session;
     final dialogs:SceneFileDialogs = chooser;
-    dialogs.chooseImport("Choose the startup HXD building, assembly or part", (design, error) -> {
+    dialogs.chooseImport("Choose the startup HXON building, assembly or part", (design, error) -> {
       if (current != session || documents.blocked() || simulation.isActive()) return;
       if (error != null) {
         documents.fail(error);
@@ -1020,7 +1022,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final chooser = files;
     if (chooser == null || documents.blocked() || simulation.isActive()) return;
     final current = session;
-    chooser.chooseExport("Create project and startup design", name + ".project.hxd", (destination, failure) -> {
+    chooser.chooseExport("Create project and startup design", name + ".project.hxon", (destination, failure) -> {
       if (current != session || documents.blocked() || simulation.isActive()) return;
       if (failure != null) documents.fail(failure);
       else if (destination != null) createProject(destination, Template(kind));
@@ -1446,7 +1448,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     thumbnails = new app.editor.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
     appearance = new EditorAppearance(theme != null ? theme : savedThemeFor(preferences));
-    if (fonts != null) HxdCodePanel.loadFont(fonts);
+    if (fonts != null) HxonCodePanel.loadFont(fonts);
     ui = new UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
@@ -3046,7 +3048,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function statusRuntimeLabel():String {
     var preview = kinematicPreview;
     if (preview != null) return "Kinematic · " + preview.cursor.status();
-    if (session.architecture != null) return "Building";
+    final layers = session.variant;
+    // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
+    final stack = layers == null ? "" : shortenLabel(layers.summary(), viewportWidth >= 900.0 ? 72 : 28);
+    if (session.architecture != null) return stack == "" ? "Building" : "Building · " + stack;
+    if (stack != "") return "Variant · " + stack;
     var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
     var worldLabel = switch (world.status()) {

@@ -328,7 +328,7 @@ class MillCasting extends MachineComponent {
     }
   }
 
-  /** An axis-aligned box `w` x `d` x `h`, centred on (x, y) and rising from z (as `Part.box(...).translated(...)`). */
+  /** An axis-aligned box `w` x `d` x `h`, centred on (x, y) and rising from z. */
   static function slab(b:DocumentBuilder, w:Float, d:Float, h:Float, x:Float = 0, y:Float = 0, z:Float = 0):Feature
     return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
 

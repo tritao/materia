@@ -9,6 +9,7 @@ import app.MachineControlModel.MachineControlAxis;
  */
 class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   /** Joints already reported as missing: controls are made anew for every frame, and one message is enough. */
+  @:processWide("joints already warned about, one message a run, on the editor's thread")
   static final reported:Map<String, Bool> = [];
 
   final axes:Map<String, MachineControlAxis> = [];

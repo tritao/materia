@@ -4,7 +4,7 @@ import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
 
-function assemblyExample():Plan return Plan.load(Embed.text("../../examples/wall-assemblies.hxd")).unwrap();
+function assemblyExample():Plan return Plan.load(Embed.text("../../examples/wall-assemblies.hxon")).unwrap();
 
 function rounded(value:Float):Float return Math.ffloor(value * 1000 + 0.5) / 1000;
 
@@ -16,7 +16,7 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
   return '$role|$profile|${rounded(length)}|${rounded(along)}|${rounded(elevation)}|$flipped';
 
 @:test function matchesFreeCadAssembliesAcrossOpeningAndWallEdits():Void {
-  final source = Embed.text("../../examples/wall-assemblies.hxd");
+  final source = Embed.text("../../examples/wall-assemblies.hxon");
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-assemblies.json")).unwrap().asList()
     ?? throw new Exception("Expected array");
   for (entry in fixtures) {
@@ -121,7 +121,7 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
 }
 
 @:test function layeredAssemblySelectsMatchingCorePreset():Void {
-  final source = Embed.text("../../examples/wall-assemblies.hxd")
+  final source = Embed.text("../../examples/wall-assemblies.hxon")
     .replace('steelAssembly = "InteriorGypsumBothSides"',
     'steelAssembly = "InteriorGypsumBothSides" steelCore = 150mm');
   final plan = Plan.load(source).unwrap();
@@ -132,7 +132,7 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
 }
 
 @:test function matchesFreeCadCapsWrapsAndMovingTee():Void {
-  final before = Plan.load(Embed.text("../../examples/wall-returns.hxd")).unwrap();
+  final before = Plan.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
   final moved = archkit.WallEdit.move(before, "d2", 2400).unwrap();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-returns.json")).unwrap().asList()
     ?? throw new Exception("Expected array");
@@ -187,7 +187,7 @@ function finishKey(material:String, bounds:Array<Float>, volume:Float):String
   return material.toUpperCase() + "|" + bounds.map(rounded).join(",") + "|" + Math.ffloor(volume + 0.5);
 
 @:test function interiorTeeLeavesExteriorLayersContinuous():Void {
-  final source = Embed.text("../../examples/wall-returns.hxd")
+  final source = Embed.text("../../examples/wall-returns.hxon")
     .replace("startX = 1500mm startY = 7500mm endX = 1500mm endY = 9500mm",
     "startX = 1500mm startY = 9500mm endX = 1500mm endY = 11500mm");
   final plan = Plan.load(source).unwrap();

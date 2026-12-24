@@ -4,7 +4,7 @@ import archkit.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/automatic-perimeter.hxd");
+function source():String return Embed.text("../../examples/automatic-perimeter.hxon");
 function layout(text:String):SteelLayout {
   final plan = Plan.load(text).unwrap();
   return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();

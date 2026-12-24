@@ -20,8 +20,7 @@ class FoundationSizing {
         part = new MineralCasting(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
       } else if ((part is CastInsert)) {
-        var steel = cast(part, CastInsert);
-        part = new CastInsert(steel.values().copy().setToken("buildStage",
+        part = new CastInsert(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
       }
       raw.addComponent(member.id, part, poses.get(member.id));

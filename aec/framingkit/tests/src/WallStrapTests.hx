@@ -4,7 +4,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function pairedWallStrapsFollowStudsAndHardware():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-bracing.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -31,7 +31,7 @@ import std.test.Expect;
 }
 
 @:test function rejectUnsupportedStripsBeforeAcceptingEdit():Void {
-  final src = Embed.text("../../examples/wall-bracing.hxd");
+  final src = Embed.text("../../examples/wall-bracing.hxon");
   for (bad in [
     src.replace('"cross"', '"random"'),
     src.replace("1400mm", "20mm"),

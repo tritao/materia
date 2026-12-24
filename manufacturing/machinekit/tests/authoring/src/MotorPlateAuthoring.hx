@@ -93,7 +93,7 @@ class MotorPlateAuthoring {
   static function authoredPlates():Void {
     final recipe = MotorPlate.recipeType();
     final binding = RecipeContract.compile(recipe).unwrap();
-    final source = Embed.text("../motor-plates.hxd");
+    final source = Embed.text("../motor-plates.hxon");
     final original = RecipeDocument.load(binding, source).unwrap();
     check(original.inspect("a1", "thickness").unwrap().source.match(SchemaDefault), "Expected recipe default");
     check(original.inspect("c1", "margin").unwrap().formula, "Inherited formula not reported");
@@ -143,7 +143,7 @@ class MotorPlateAuthoring {
 
     // A regenerated export must ignore mutations made to a previous CAD copy.
     right.setOverride("thickness", 7);
-    check(next.values("c2").unwrap().number("thickness") == 6, "CAD changed the HXD source");
+    check(next.values("c2").unwrap().number("thickness") == 6, "CAD changed the HXON source");
     final restored = next.project().unwrap();
     defer restored.close();
     verifyPlate(occurrence(restored, "c2"), 6);
@@ -158,7 +158,7 @@ class MotorPlateAuthoring {
     check(MachineKitDocuments.bom(rebuilt).lines().length == 1, "Reset did not merge BOM lines");
     check(original.document.source == source && next.values("c2").unwrap().number("thickness") == 6,
       "Candidate mutated an earlier snapshot");
-    println("HXD MotorPlate projection passed");
+    println("HXON MotorPlate projection passed");
   }
 
   static function verifyStack(doc:Document, lower:Float, upper:Float):Void {
@@ -198,7 +198,7 @@ class MotorPlateAuthoring {
 
   static function plateStack():Void {
     final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
-    final source = Embed.text("../plate-stack.hxd");
+    final source = Embed.text("../plate-stack.hxon");
     final initial = RecipeDocument.load(binding, source).unwrap();
     check(RecipeDocument.load(binding, source.replace('"bolt1"', '"missing"')).isErr(), "Unknown connector accepted");
     check(RecipeDocument.load(binding, source.replace('child = "c2"', 'child = "ff"')).isErr(),
@@ -218,7 +218,7 @@ class MotorPlateAuthoring {
       "Unique member lost its authored type");
     final changed = unique.edit("a1", ["thickness" => Number(8, "length")]).unwrap();
     scoped var scratch = std.fs.TempDir.create("recipe-stack-").unwrap();
-    final path:String = scratch.path.join("assembly.hxd");
+    final path:String = scratch.path.join("assembly.hxon");
     final cache:String = scratch.path.join("generated.json");
     std.fs.Files.writeText(path, changed.document.source).unwrap();
     {
@@ -237,7 +237,7 @@ class MotorPlateAuthoring {
     final restored = fresh.project().unwrap();
     defer restored.close();
     verifyStack(restored, 8, 6);
-    println("HXD fixed assembly regenerated after cache deletion");
+    println("HXON fixed assembly regenerated after cache deletion");
   }
 
   public static function main():Void {

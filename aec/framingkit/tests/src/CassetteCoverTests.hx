@@ -10,7 +10,7 @@ import std.test.Expect;
 function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 
 @:test function coveredCassetteGeometry():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   final units = RoofCassette.resolve(roof, plan.building);
   final factor = Math.sqrt(1.04);
@@ -44,7 +44,7 @@ function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 }
 
 @:test function changingCoverPreservesCassetteDepth():Void {
-  final base = Plan.load(Embed.text("../../examples/cassettes.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/cassettes.hxon")).unwrap();
   final added = AssemblyEdit.create(base, "Cover", "Board", 18).unwrap();
   final key = added.binding.value.assembly[0].header.id ?? "";
   final assigned = AssemblyEdit.assign(added, "c1", key).unwrap();

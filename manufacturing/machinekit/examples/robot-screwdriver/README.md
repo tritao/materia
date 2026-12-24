@@ -8,19 +8,19 @@ identified screws, with distinct replacement supplies and a reject bin.
 
 The examples in this directory are:
 
-- `materia.project.hxd`: equipment and idle tool feedback.
-- `materia.drive.project.hxd`: one qualified M6 fastening.
-- `materia.assembly.project.hxd`: all four flange fastenings with recovery.
-- `materia.registered.project.hxd`: six touch measurements locate the flange
+- `materia.project.hxon`: equipment and idle tool feedback.
+- `materia.drive.project.hxon`: one qualified M6 fastening.
+- `materia.assembly.project.hxon`: all four flange fastenings with recovery.
+- `materia.registered.project.hxon`: six touch measurements locate the flange
   from CAD reference faces before the four named fastenings run.
-- `materia.force-search.project.hxd`: a commissioned force/spiral profile
+- `materia.force-search.project.hxon`: a commissioned force/spiral profile
   searches for screw entry after the CAD-derived approach.
-- `materia.staged.project.hxd`: snug, then final tightening of installed screws.
-- `materia.feeder.project.hxd`: a bowl and buffered track replenish one pickup
+- `materia.staged.project.hxon`: snug, then final tightening of installed screws.
+- `materia.feeder.project.hxon`: a bowl and buffered track replenish one pickup
   nest for all four primary screws. Replacement presenters remain separate.
-- `materia.blow-feed.project.hxd`: tube-to-tool delivery for the four CAD
+- `materia.blow-feed.project.hxon`: tube-to-tool delivery for the four CAD
   fastenings, with metering, an air pulse and measured receipt at the tool.
-- `materia.threads.project.hxd` and `materia.fastenings.project.hxd`: cosmetic
+- `materia.threads.project.hxon` and `materia.fastenings.project.hxon`: cosmetic
   threads and CAD fastening discovery.
 - `haxeon.drawing.json`: exports section, end and screw-side SVG drawing views
   from the same CAD artifact and named thread data.
@@ -70,9 +70,9 @@ plan. Integration checks after rebasing onto the latest local main also pass.
 
 ## Two-arm pick, place and fasten cell
 
-`materia.pick-place.project.hxd` loads a plate and an unfitted flange housing
+`materia.pick-place.project.hxon` loads a plate and an unfitted flange housing
 from sensed trays, fastens the four screws, and unloads the retained assembly
-to the outfeed pocket. `materia.housing-handling.project.hxd` is the earlier
+to the outfeed pocket. `materia.housing-handling.project.hxon` is the earlier
 commissioning stage with the plate fixed in its fixture. The housing uses the
 same bearing-derived CAD and screw pattern; its bearing is fitted at a later
 station.

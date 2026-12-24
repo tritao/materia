@@ -5,7 +5,7 @@ import framingkit.SteelFraming;
 import std.test.Expect;
 
 @:test function nestedTrackUsesClearanceInsteadOfSwage():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/sections.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/sections.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -19,13 +19,13 @@ import std.test.Expect;
 }
 
 @:test function rejectWrongStudForTrack():Void {
-  final source = Embed.text("../../examples/sections.hxd");
+  final source = Embed.text("../../examples/sections.hxon");
   for (name in ["C90S41", "U153S41"])
     Expect.equal(Plan.load(source.replace('"C150S41"', '"$name"')).isErr(), true);
 }
 
 @:test function layeredCoreSelectsNestedTracks():Void {
-  final source = Embed.text("../../examples/wall.hxd")
+  final source = Embed.text("../../examples/wall.hxon")
     .replace('wallContribution = "lgs-90"', 'steelAssembly = "InteriorGypsumBothSides"')
     .replace('layer "Core" #e11 { thickness = 90mm }', 'steelCore = 153mm');
   final wall = Plan.load(source).unwrap().levels[0].walls[0];
@@ -34,7 +34,7 @@ import std.test.Expect;
 }
 
 @:test function portugueseWallPairsAndPilot():Void {
-  final source = Embed.text("../../examples/housing-t2.hxd");
+  final source = Embed.text("../../examples/housing-t2.hxon");
   final plan = Plan.load(source).unwrap();
   final walls = plan.levels[0].walls;
   for (wall in walls) {

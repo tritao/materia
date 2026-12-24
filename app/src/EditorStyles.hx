@@ -26,7 +26,7 @@ class EditorStyles {
   /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */
   public static final ConsoleLog = new StyleClass("console-log");
 
-  public static final HxdSource = new StyleClass("hxd-source");
+  public static final HxonSource = new StyleClass("hxon-source");
 
   /** Borderless label button inside a document tab container. */
   public static final DocTabLabel = new StyleClass("doc-tab-label");
@@ -34,6 +34,7 @@ class EditorStyles {
   /** Compact close button inside a document tab container. */
   public static final DocTabClose = new StyleClass("doc-tab-close");
 
+  @:processWide("the one application sheet, made on the editor's thread and never changed after")
   static var built:Null<StyleSheet> = null;
 
   /** The editor's application sheet, its rules made on first use, in cascade order. */
@@ -71,7 +72,7 @@ class EditorStyles {
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
       StyleValue.borderWidth(0.0)
     ]);
-    sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, HxdSource), [
+    sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, HxonSource), [
       StyleValue.borderWidth(0.0)
     ]);
     sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel), [

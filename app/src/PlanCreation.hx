@@ -9,7 +9,7 @@ import archkit.PlanDrawing;
 import haxeon.ui.Rect;
 import std.Observable;
 
-/** Capture the input and camera at press time. Resolve the HXD edit only on release. */
+/** Capture the input and camera at press time. Resolve the HXON edit only on release. */
 class PlanCreation implements Observable {
   public final base:Plan;
   public final frame:PlanFrame;
@@ -241,7 +241,7 @@ class PlanCreation implements Observable {
     if (tool == "Wall") {
       final length = wallDistance();
       if (length < 0) return Err("Enter a positive length in mm");
-      if (assembly == "") return Err("Define a wall assembly in HXD first");
+      if (assembly == "") return Err("Define a wall assembly in HXON first");
       if (length > 0 && Math.abs(x * 1.0 - startX) + Math.abs(y * 1.0 - startY) != length)
         return Err("Wall endpoint outside the coordinate range");
       return Authoring.wall(base, frame.level.id, startX, startY, x, y, assembly);

@@ -4,7 +4,7 @@ Bom dia,
 
 Estamos a estudar uma moradia térrea para arrendamento de longa duração na zona de Pataias, concelho de Alcobaça. Tem 84,82 m² úteis, dois quartos, uma casa de banho e lavandaria. A estrutura é em aço leve e ainda não escolhemos o terreno.
 
-Podem orçamentar um ou mais dos cinco lotes abaixo? Pedimos fornecimento, instalação e ensaios discriminados. Digam que cálculos ou projetos faltam.
+Podem orçamentar um ou mais dos seis lotes abaixo? Pedimos fornecimento, instalação e ensaios discriminados. Digam que cálculos ou projetos faltam.
 
 Anexamos a planta A101, as folhas M101, M102, E101 e E102, os mapas `services.csv`, `electrical.csv` e `rainwater.csv` e as zonas reservadas `housing-m3-zones.csv`. Os comprimentos vêm do modelo e não incluem desperdício nem ligações.
 
@@ -68,6 +68,25 @@ Tubo de 110 mm com 13,9 m, dois ralos abertos no pé dos tubos de queda e duas c
 | 2 · Completa | Unidades de ar condicionado na sala e nos dois quartos, com aquecimento elétrico na casa de banho |
 
 Para comparar, usem 10,3 °C como temperatura média do mês mais frio, paredes com 80 mm de EPS e lã mineral no interior, painel de cobertura de 80 mm e vidro duplo. Indiquem as cargas por divisão, potência, consumo anual estimado, ruído, condensados, posição da unidade exterior e manutenção anual.
+
+## Lote F · Instalações preparadas em oficina, como alternativa
+
+As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Queremos comparar este método com a instalação corrente em obra. Anexamos `panel-plugs.csv` e `wall-panels.csv`.
+
+| Elemento | Quantidade |
+|---|---:|
+| Descidas elétricas nos painéis | 34 |
+| Descidas de telecomunicações nos painéis | 3 |
+| Luzes e ventiladores suspensos do teto | 10 |
+| Quadros técnicos de água, na casa de banho e na lavandaria | 2 |
+| Uniões de água previstas no estudo | 9 |
+| Ligações de esgoto aos tubos deixados na laje | 5 |
+
+1. Cotem as descidas elétricas com **fichas de instalação** (por exemplo, Wieland GST ou WAGO WINSTA) e, em alternativa, com **caixas de derivação** acessíveis acima do teto.
+2. Confirmem se o sistema de fichas é aceite para ligações fixas, a corrente admissível em cada circuito, a codificação e as condições de acesso. As cargas maiores, como placa e aquecimento de água, podem precisar de outra solução.
+3. Cotem os dois quadros técnicos já ensaiados à pressão. Todas as uniões devem ficar visíveis ou acessíveis, sem uniões dentro de paredes fechadas.
+4. Indiquem a tolerância dos esgotos na laje e o acoplamento que permite corrigir pequenos desvios.
+5. Indiquem quem ensaia em oficina, quem volta a ensaiar em obra e quem certifica a instalação completa.
 
 ## Em todas as propostas
 

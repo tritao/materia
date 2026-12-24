@@ -47,11 +47,10 @@ class CadExtrusionModel extends CadImportedModel {
     var marker = owner.property(HARDWARE);
     if (marker == null) throw "Supplier hardware marker is missing";
     var id = cast(marker.value, String), product = supplierProduct();
-    if (product == null || product.id != id || document.featureCount() != 1
-      || !(document.featureAt(0) is cadkit.parametric.features.ImportedShapeFeature)
-      || document.outputFeature() != document.featureAt(0) || !document.featureAt(0).active)
+    final source = document.featureCount() == 1
+      ? document.featureAt(0) as? cadkit.parametric.features.ImportedShapeFeature : null;
+    if (product == null || product.id != id || source == null || document.outputFeature() != source || !source.active)
       throw "Verified supplier hardware graph or identity was changed";
-    var source = cast(document.featureAt(0), cadkit.parametric.features.ImportedShapeFeature);
     var cached = hardwareCache;
     if (cached == null || cached.productId != id || cached.stepText != source.stepText) {
       cached = new machinekit.extrusion.SupplierHardware(id, source.stepText);
@@ -104,9 +103,9 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   public function instance():InstanceElement {
-    var instances = [for (element in document.allElements()) if (element.kind == "instance") element];
+    var instances = [for (element in document.allElements()) if (element is InstanceElement) element];
     if (instances.length != 1) throw "Extrusion object requires exactly one component occurrence";
-    return cast(instances[0], InstanceElement);
+    return instances[0];
   }
 
   static inline var SLOT_MATE = "machinekit.extrusion.slot-mate";

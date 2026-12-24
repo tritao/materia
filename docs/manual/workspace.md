@@ -168,7 +168,7 @@ With the tree focused: Up and Down move the selection, Left and Right collapse
 and expand, Home, End, Page Up and Page Down jump, F2 renames, and Space shows
 or hides the selected row.
 
-**In a part document** (`.part.hxd`) the panel is headed **PART** and starts with
+**In a part document** (`.part.hxon`) the panel is headed **PART** and starts with
 the tree of the part's features. The modelling tools for the current sketch or
 face are below it, under **PART TOOLS**. In a short panel the tools scroll and the
 tree keeps at least three rows. Messages about a sketch or a refused edit appear
@@ -182,7 +182,7 @@ visibility still works. The Inspector shows the same hint and button.
 
 What it shows depends on the document:
 
-- **A building** (`.hxd`): its floor plans, views, sheets and schedules, library and
+- **A building** (`.hxon`): its floor plans, views, sheets and schedules, library and
   source, under the heading **Documents**. Click an entry to open it.
 - **A scene**: the building model's **Spatial** and **Types** trees with the selected
   object's or type's properties. Use the toolbar's Undo and Redo for changes made
@@ -194,10 +194,11 @@ What it shows depends on the document:
 Only for buildings. **2D Plan** draws and edits the open floor plan and the other
 drawing views.
 
-**Code** is the building's HXD text. What you type is checked as you go, and changes
-the building when you choose **Apply** (Ctrl+Enter). **Revert** drops it. The panel
-says whether the text is in sync, being checked, not applied or in error. Click an
-error to go to its line. Ctrl+click a reference to jump to what it names.
+**Code** is the building's HXON text. What you type is checked as you go, and changes
+the building when you choose **Apply** (Ctrl+Enter). **Revert** drops it. **Format**
+lays the text out the standard way, and Apply then takes it over. The panel says whether
+the text is in sync, being checked, not applied or in error. Click an error to go to its
+line. Ctrl+click a reference to jump to what it names.
 
 ### 3D
 

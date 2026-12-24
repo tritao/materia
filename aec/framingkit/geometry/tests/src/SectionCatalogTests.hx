@@ -18,11 +18,11 @@ import std.test.Expect;
 }
 
 @:test function catalogMembersAndPinsDoNotOverlap():Void {
-  checkWallSolids(Embed.text("../../../examples/sections.hxd"));
+  checkWallSolids(Embed.text("../../../examples/sections.hxon"));
 }
 
 @:test function flushTrackWithoutSpacer():Void {
-  checkWallSolids(Embed.text("../../../examples/wall.hxd")
+  checkWallSolids(Embed.text("../../../examples/wall.hxon")
     .replace('wallContribution = "lgs-90"',
     'steelAssembly = "InteriorGypsumBothSides" steelPreset = "FERMAC-LSF02" steelTrack = "FERMAC-LSF01"')
     .replace('layer "Core" #e11 { thickness = 90mm }', 'steelCore = 93mm'));

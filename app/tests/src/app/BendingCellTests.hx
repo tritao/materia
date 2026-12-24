@@ -15,7 +15,7 @@ import std.fs.Path;
 class BendingCellTests {
   public static function main():Void {
     var root = Files.workingDirectory().toString();
-    while (!Files.metadata(root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd").isOk()) {
+    while (!Files.metadata(root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon").isOk()) {
       var parent = ({var _p = Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
@@ -27,7 +27,7 @@ class BendingCellTests {
   }
 
   public static function run(root:String, ?job:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, job);
     BendingPreparedStockTests.run(root, generated);
     runGenerated(root, generated);
@@ -35,7 +35,7 @@ class BendingCellTests {
 
   /** Replay an immutable generated artifact while authoring the next reference part. */
   public static function runGenerated(root:String, generated:GeneratedAssemblyScene):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
     var plan = generated.missions == null ? null : generated.missions[0];
     if (plan == null) throw "Bending cell has no generated mission";
     var expectedSteps = plan.steps.length, expectedBends = 0, expectedClamps = 0;

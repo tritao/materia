@@ -11,7 +11,9 @@ pub struct Board;
 
 #[cfg(feature = "nucleo-g474")]
 impl Board {
-    pub fn new() -> Self { Board }
+    pub fn new() -> Self {
+        Board
+    }
 
     pub fn read(&mut self, _now_ms: u32) -> Inputs {
         Inputs { position: 3, step: 1, wheel_enable: true, chain_closed: true, ..Inputs::default() }
@@ -29,10 +31,10 @@ mod h503 {
     use embassy_stm32::i2c::{self, I2c};
     use embassy_stm32::mode::Blocking;
     use embassy_stm32::peripherals::{I2C1, PB12, PB13, SPI1, TIM2};
-    use embassy_stm32::Peri;
     use embassy_stm32::spi::{self, Spi};
     use embassy_stm32::time::Hertz;
     use embassy_stm32::timer::qei::{self, Qei};
+    use embassy_stm32::Peri;
     use pendant_core::hardware::{self, SelectorState};
     use pendant_core::screen::{Framebuffer, WIDTH};
     use pendant_core::{DisplayPower, Inputs, PendantCore};
@@ -43,9 +45,13 @@ mod h503 {
     const SCREEN_PERIOD_MS: u32 = 20;
 
     /// A key or sense input; the pull-ups are on the board.
-    fn input(pin: Peri<'static, impl embassy_stm32::gpio::Pin>) -> Input<'static> { Input::new(pin, Pull::None) }
+    fn input(pin: Peri<'static, impl embassy_stm32::gpio::Pin>) -> Input<'static> {
+        Input::new(pin, Pull::None)
+    }
 
-    fn led(pin: Peri<'static, impl embassy_stm32::gpio::Pin>) -> Output<'static> { Output::new(pin, Level::Low, Speed::Low) }
+    fn led(pin: Peri<'static, impl embassy_stm32::gpio::Pin>) -> Output<'static> {
+        Output::new(pin, Level::Low, Speed::Low)
+    }
 
     pub struct Board {
         wheel: Qei<'static, TIM2>,
@@ -135,7 +141,9 @@ mod h503 {
             }
             let mut keys = 0u8;
             for (bit, key) in self.keys.iter().enumerate() {
-                if key.is_low() { keys |= 1 << bit }
+                if key.is_low() {
+                    keys |= 1 << bit
+                }
             }
             Inputs {
                 wheel_counts: self.wheel.count(),
@@ -193,7 +201,9 @@ mod h503 {
                 let sent = self.oled.blocking_write(hardware::OLED_ADDRESS, &command).is_ok()
                     && self.oled.blocking_write(hardware::OLED_ADDRESS, &data).is_ok();
                 // A failed write leaves the page stale, so it is sent again on the next call.
-                if sent { self.stale &= !(1 << page) }
+                if sent {
+                    self.stale &= !(1 << page)
+                }
             }
         }
     }

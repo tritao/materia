@@ -5,7 +5,7 @@ import framingkit.WallSheathing;
 import std.test.Expect;
 
 @:test function expandSteelPresetAndEditLayers():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-catalog.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap();
   final custom = AssemblyEdit.customize(plan, "e1").unwrap();
   final wall = custom.levels[0].walls[0];
   Expect.equal(wall.assembly.thickness, 186.7);
@@ -31,7 +31,7 @@ import std.test.Expect;
 }
 
 @:test function sharedPilotLayersSurviveCaptureAndVariants():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   for (mm in [60, 80, 100]) {
     final variant = AssemblyEdit.edit(plan, "cb3", "Continuous insulation", mm).unwrap();
     final level = variant.levels[0];

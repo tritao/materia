@@ -1,6 +1,6 @@
 package app;
 
-import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
 
@@ -17,7 +17,7 @@ class PartHoleDraft implements std.Observable implements app.PartFeatureDraft.Pa
   final originalMode:String;
   final create:Null<String->Result<String, String>>;
 
-  public function new(session:HxdDocumentSession, id:String, ?create:String->Result<String, String>, x:Float = 0,
+  public function new(session:HxonDocumentSession, id:String, ?create:String->Result<String, String>, x:Float = 0,
       y:Float = 0) {
     final doc = session.partDocument ?? throw new Exception("Missing part");
     final tool = create == null ? doc.holeByBlockId(id) : null;
@@ -60,13 +60,13 @@ class PartHoleDraft implements std.Observable implements app.PartFeatureDraft.Pa
     default: true;
   };
 
-  public function candidate(doc:DocumentHxd):Result<String, String> {
+  public function candidate(doc:DocumentHxon):Result<String, String> {
     if (style != "plain" && style != "counterbore" && style != "countersink") return Err("Unknown hole style");
     if (mode != "blind" && mode != "through-all") return Err("Unknown hole depth mode");
     if ((!styleEditable && style != originalStyle) || (!modeEditable && mode != originalMode))
-      return Err("Edit the driving expression in HXD");
+      return Err("Edit the driving expression in HXON");
     final insert = create;
-    var next = doc.hxd;
+    var next = doc.hxon;
     final values = ['style = "$style"', 'mode = "$mode"'];
     if (insert == null) {
       if (mode != originalMode) next = try next.setField(id, "mode", '"$mode"');

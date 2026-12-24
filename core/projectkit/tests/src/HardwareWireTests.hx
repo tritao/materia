@@ -18,8 +18,8 @@ import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.expression.Units;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
-import std.schema.HxdPath;
+import std.schema.Hxon;
+import std.schema.HxonPath;
 import std.schema.Schema;
 import std.wire.JsonWire;
 import std.wire.MessagePack;
@@ -33,7 +33,7 @@ private typedef SpatialUnitsWireRecord = {
   @:id(5) @:optional var clearance:Null<Millimetres>;
 }
 
-private struct SpatialUnitsHxdBlock {
+private struct SpatialUnitsHxonBlock {
   public final header:BlockHeader;
   public final span:Metres;
   public final heading:Radians;
@@ -232,7 +232,7 @@ class HardwareWireTests {
     var respBin = MessagePack.decode<SurfaceResponseSpec>(MessagePack.encode(resp)).unwrap();
     check(JsonWire.encode(respBin) == respJson, "SurfaceResponseSpec round-trips byte-for-byte");
 
-    // 10. Scalar unit abstracts (Metres, Millimetres, Radians, Degrees) in @:wire and Hxd.bind<T>
+    // 10. Scalar unit abstracts (Metres, Millimetres, Radians, Degrees) in @:wire and Hxon.bind<T>
     var unitsRec:SpatialUnitsWireRecord = {
       span: Metres.of(1.25),
       thickness: Millimetres.of(12.5),
@@ -254,15 +254,15 @@ class HardwareWireTests {
       Schema.parse('schema "part" {\n  block "part" {\n    labels = 1\n    field "span" { type = "quantity:length" }\n    field "heading" { type = "quantity:angle" }\n    field "clearance" {\n      type = "quantity:length"\n      required = false\n    }\n  }\n}\n')
       .unwrap();
     var boundUnits =
-      Hxd.bind<SpatialUnitsHxdBlock>('part "Rail" #a1 {\n  span = 1250mm\n  heading = 90deg\n  clearance = 2mm\n}\n',
+      Hxon.bind<SpatialUnitsHxonBlock>('part "Rail" #a1 {\n  span = 1250mm\n  heading = 90deg\n  clearance = 2mm\n}\n',
       unitSchema,
       Units.si(),
-      HxdPath.blockPath).unwrap();
+      HxonPath.blockPath).unwrap();
     check(Math.abs(boundUnits.value.span.value - 1.25) < 1e-12
       && Math.abs(boundUnits.value.heading.value - Math.PI / 2) < 1e-12
       && boundUnits.value.clearance != null
       && Math.abs(boundUnits.value.clearance.value - 0.002) < 1e-12,
-      "Hxd.bind<T> binds quantity fields directly into Metres/Radians/Millimetres scalar abstracts");
+      "Hxon.bind<T> binds quantity fields directly into Metres/Radians/Millimetres scalar abstracts");
 
     println('Hardware wire specs passed ($assertions assertions)');
   }

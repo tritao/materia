@@ -26,7 +26,7 @@ class TighteningSupplyFacet implements ComponentFacet {
   public function describe():String return 'tightening supply ${programs.join("/")} $controlInterface';
 
   public static function of(component:MachineComponent):Null<TighteningSupplyFacet> {
-    for (facet in component.facets()) if ((facet is TighteningSupplyFacet)) return cast(facet, TighteningSupplyFacet);
+    for (facet in component.facets()) if (facet is TighteningSupplyFacet) return facet;
     return null;
   }
 }

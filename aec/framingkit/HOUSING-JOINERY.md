@@ -6,10 +6,10 @@
 
 | Editable model | Exterior finish and window operation | Window panes | Modelled glass | Test package | Test house |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [W1](examples/housing-t2-w1.hxd) | Graphite, tilt-and-turn | 5 | 4.438 m² | €9,333 | €125,555.43 |
-| [O1](examples/housing-t2-o1.hxd) | White, tilt-and-turn | 5 | 4.438 m² | €8,994 | €125,216.43 |
-| [O2](examples/housing-t2-o2.hxd) | White, side-hung casements | 5 | 4.438 m² | €8,814 | €125,036.43 |
-| [O3](examples/housing-t2-o3.hxd) | O1 with sliding W02 | 6 | 4.389 m² | €9,068 | €125,290.43 |
+| [W1](examples/housing-t2-w1.hxon) | Graphite, tilt-and-turn | 5 | 4.438 m² | €9,333 | €125,555.43 |
+| [O1](examples/housing-t2-o1.hxon) | White, tilt-and-turn | 5 | 4.438 m² | €8,994 | €125,216.43 |
+| [O2](examples/housing-t2-o2.hxon) | White, side-hung casements | 5 | 4.438 m² | €8,814 | €125,036.43 |
+| [O3](examples/housing-t2-o3.hxon) | O1 with sliding W02 | 6 | 4.389 m² | €9,068 | €125,290.43 |
 
 ## What is already standard
 
@@ -23,18 +23,18 @@ W1 uses PT22 at €525/m² over 6.12 m² of nominal window openings, PT23 at €
 
 The calculator's test offers assign €721 per repeated white tilt-and-turn window, €676 per large casement, €795 for the kitchen slider and €270 for privacy glazing. They allow €1,250 for D01, €1,950 for D02 and €200 per metre of hood, with interior rates unchanged. The €339 difference from W1 to O1 includes €59 for windows, €100 for exterior doors and €180 for hoods. It cannot be attributed to colour alone. O2 gives up tilt for another €180 in this example. O3 costs €74 more than O1 and loses 0.048661 m² of glass at W02.
 
-Enter complete gross unit prices, then save the price breakdown and a separate Materia TSV for each selected offer. Use **Quantities → Compare costs · Pataias → Load rates** with the corresponding HXD. Export the cost totals separately. Both sides of a single Materia comparison use the same rates. Recalculate the effective rates after any changes to geometry or quantities. The example uses W1 elsewhere with no envelope, groundworks or wet-core credits.
+Enter complete gross unit prices, then save the price breakdown and a separate Materia TSV for each selected offer. Use **Quantities → Compare costs · Pataias → Load rates** with the corresponding HXON. Export the cost totals separately. Both sides of a single Materia comparison use the same rates. Recalculate the effective rates after any changes to geometry or quantities. The example uses W1 elsewhere with no envelope, groundworks or wet-core credits.
 
 ## Review and verification
 
-The figures measure closed window pane faces, excluding the glazed terrace door. Nominal opening area and 24 mm glazing allowance stay constant. Neither determines daylight, ventilation, thermal or solar performance. Request declared product data, confirm the feasibility of a single wide sash, and review access, bedroom ventilation, weather seals, cleaning, replacement hardware and actual site orientation. The IFC check covers closed geometry. Frame colours and hardware choices are specified in the HXD and schedules.
+The figures measure closed window pane faces, excluding the glazed terrace door. Nominal opening area and 24 mm glazing allowance stay constant. Neither determines daylight, ventilation, thermal or solar performance. Request declared product data, confirm the feasibility of a single wide sash, and review access, bedroom ventilation, weather seals, cleaning, replacement hardware and actual site orientation. The IFC check covers closed geometry. Frame colours and hardware choices are specified in the HXON and schedules.
 
 All variants keep the W1 frame. Each connection audit matches 817 members and 1,874 matched fasteners. The review package includes A101 and A501 in each eight-sheet set, individual opening and grouped quotation CSVs, plus the test rates and cost exports. O3 adjusts the A501 window section scale to accommodate the longer type label.
 
 Regenerate both schedules from the Materia root. The grouped report separates hoods and keeps the individual marks for matching against the full schedule.
 
 ```sh
-house=framingkit/examples/housing-t2-o1.hxd
+house=framingkit/examples/housing-t2-o1.hxon
 haxeon/scripts/haxeon run --project framingkit/examples -- --openings "$house" > openings.csv
 haxeon/scripts/haxeon run --project framingkit/examples -- --opening-lots "$house" > lots.csv
 python3 archkit/ifc/tests/fixtures/verify_housing_openings.py issue.zip openings.csv lots.csv

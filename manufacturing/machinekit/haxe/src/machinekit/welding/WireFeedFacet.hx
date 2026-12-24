@@ -26,7 +26,7 @@ class WireFeedFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<WireFeedFacet> {
-    for (facet in component.facets()) if ((facet is WireFeedFacet)) return cast(facet, WireFeedFacet);
+    for (facet in component.facets()) if (facet is WireFeedFacet) return facet;
     return null;
   }
 }

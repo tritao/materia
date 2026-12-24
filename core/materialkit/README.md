@@ -14,4 +14,4 @@ final mass = MaterialProperties.massKg(plywood, 1.0 * 1200 * 600 * 18);
 
 The physical record carries density in kg/m³. Volumes passed to `massKg` are in mm³. Visual base color is normalized sRGB. `MaterialProperties.basic` maps packed RGB and density to a dielectric material with roughness 0.65 and uses the supplied name as the specification. It leaves engineering data unspecified. Sheet, mechanical and router properties are optional. Consumers must check for the properties they need.
 
-ProjectKit keeps the original `materia.project.MaterialDef` imports and the `MaterialLibrary` API, including its project-specific appearance adapter. ArchKit owns HXD authoring and layer links. BIM layers use the same material records directly. Scene rendering and process-specific calculations stay with their respective kits.
+ProjectKit keeps the original `materia.project.MaterialDef` imports and the `MaterialLibrary` API, including its project-specific appearance adapter. ArchKit owns HXON authoring and layer links. BIM layers use the same material records directly. Scene rendering and process-specific calculations stay with their respective kits.

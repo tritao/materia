@@ -52,7 +52,7 @@ class EditorWorkspaceLayout {
   public static function syncDrawingPanels(workspace:DockWorkspaceModel, enabled:Bool):Void {
     if (!enabled) {
       workspace.close("floor-plan");
-      workspace.close("hxd-source");
+      workspace.close("hxon-source");
       return;
     }
     if (!workspace.isOpen("floor-plan")) workspace.setRoot(withPlan(workspace.root));
@@ -62,8 +62,8 @@ class EditorWorkspaceLayout {
   public static function withPlan(node:DockNode):DockNode {
     if (!node.contains("perspective") || node.contains("floor-plan")) return node;
     // Reopening the plan must leave a previously undocked Code panel in place.
-    final drawing = node.contains("hxd-source") ? DockNode.Panel("floor-plan")
-      : DockNode.Tabs(["floor-plan", "hxd-source"], "floor-plan");
+    final drawing = node.contains("hxon-source") ? DockNode.Panel("floor-plan")
+      : DockNode.Tabs(["floor-plan", "hxon-source"], "floor-plan");
     return splitPerspective(node, drawing);
   }
 

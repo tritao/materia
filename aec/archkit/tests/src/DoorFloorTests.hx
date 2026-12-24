@@ -11,7 +11,7 @@ function entrance(plan:Plan, id:String):Opening {
 }
 
 @:test function doorOnFinishedFloor():Void {
-  final source = Embed.text("../../examples/room-finishes.hxd");
+  final source = Embed.text("../../examples/room-finishes.hxon");
   final plan = Plan.load(source).unwrap();
   Expect.equal(entrance(plan, "b2").sill, 90);
   Expect.equal(entrance(plan, "b2").floorStep, 0);
@@ -33,7 +33,7 @@ function entrance(plan:Plan, id:String):Opening {
 }
 
 @:test function thresholdPocketDepth():Void {
-  final source = Embed.text("../../examples/room-finishes.hxd").replace('door "Entrance" #b2 {',
+  final source = Embed.text("../../examples/room-finishes.hxon").replace('door "Entrance" #b2 {',
     'door "Entrance" #b2 { threshold = "recessed" thresholdThickness = 20mm thresholdRecess = 5mm');
   final plan = Plan.load(source).unwrap();
   final door = entrance(plan, "b2");
@@ -50,7 +50,7 @@ function entrance(plan:Plan, id:String):Opening {
 }
 
 @:test function angledDoorStep():Void {
-  final source = Embed.text("../../examples/shared-angled-wall.hxd")
+  final source = Embed.text("../../examples/shared-angled-wall.hxon")
     .replace('level "Ground"', 'assembly "Tiles" #e0 { layer "Tile" #e1 { thickness = 12mm } } level "Ground"')
     .replace('polygonRoom "Workshop" #a2 {', 'polygonRoom "Workshop" #a2 { floorFinish = "e0"');
   final plan = Plan.load(source).unwrap();
@@ -65,7 +65,7 @@ function entrance(plan:Plan, id:String):Opening {
 }
 
 @:test function enclosedRoomDoorFloor():Void {
-  final source = Embed.text("../../examples/enclosure.hxd").replace('slab = 200mm',
+  final source = Embed.text("../../examples/enclosure.hxon").replace('slab = 200mm',
     'slab = 200mm room "Hall" #f1 { x = 1m y = 1m floorFinish = "e1" }');
   final plan = Plan.load(source).unwrap();
   Expect.equal(entrance(plan, "a7").sill, 120);

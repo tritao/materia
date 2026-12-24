@@ -5,7 +5,7 @@ import archkit.Schedules;
 import std.test.Expect;
 
 @:test function scheduledRooms():Void {
-  final plan = Plan.load(Embed.text("../../examples/rooms.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/rooms.hxon")).unwrap();
   final result = new RoomSchedule(plan, new RoomQuery());
   Expect.equal(result.count, 6);
   Expect.equal(result.lines.length, 8);
@@ -32,7 +32,7 @@ import std.test.Expect;
 }
 
 @:test function roomScheduleOperations():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final saved = Schedules.saveRooms(plan, "", "Studios", new RoomQuery(use: "work")).unwrap();
   final item = saved.binding.value.schedule[1];
   final id = item.header.id ?? "";
@@ -50,7 +50,7 @@ import std.test.Expect;
 }
 
 @:test function editRoomDetails():Void {
-  final plan = Plan.load(Embed.text("../../examples/rooms.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/rooms.hxon")).unwrap();
   final edited = archkit.RoomDetails.edit(plan, "b2", "Review", " M02 ", "studio").unwrap();
   final loaded = Plan.load(edited.binding.document.source).unwrap();
   final result = new RoomSchedule(loaded, new RoomQuery(use: "studio", groupBy: "none"));
@@ -63,7 +63,7 @@ import std.test.Expect;
   Expect.equal(plan.roomNumber("b2"), "102");
   Expect.that(archkit.RoomDetails.edit(plan, "a1", "", "1", "studio").isErr());
   Expect.that(archkit.RoomDetails.edit(plan, "10", "Room", "1", "studio").isErr());
-  final original = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final original = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final added = archkit.RoomDetails.edit(original, "a1", "Office", "001", "work").unwrap();
   Expect.equal(added.roomTag("a1", "Office"), "001 - Office");
   final cleared = archkit.RoomDetails.edit(added, "a1", "Office", "", "work").unwrap();
@@ -71,7 +71,7 @@ import std.test.Expect;
 }
 
 @:test function editWallDefinedRoomAndProtectExpressions():Void {
-  final shell = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(shell, "10", 1000, 3000, "Café", "public").unwrap();
   final id = named.levels[0].spaces[0].id;
   final edited = archkit.RoomDetails.edit(named, id, "Dining", "D01", "service").unwrap();
@@ -81,7 +81,7 @@ import std.test.Expect;
   Expect.equal(schedule.lines[0].number, "D01");
   Expect.equal(schedule.lines[0].use, "service");
 
-  final source = Embed.text("../../examples/rooms.hxd").replace('use = "studio" x = 4m',
+  final source = Embed.text("../../examples/rooms.hxon").replace('use = "studio" x = 4m',
     'use = space.id_a1.use x = 4m');
   final plan = Plan.load(source).unwrap();
   Expect.that(archkit.RoomDetails.edit(plan, "a2", "Changed", "X", "private").isErr());

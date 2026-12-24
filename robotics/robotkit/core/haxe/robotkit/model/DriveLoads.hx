@@ -91,9 +91,10 @@ class AxisLoad {
     var resolution = 0.0;
     for (motor in motors) {
       var actuator = motor.actuator;
+      final microsteps = actuator.microsteps;
       if (actuator.fullStepsPerRevolution > 0.0
-        && actuator.microsteps != null && actuator.microsteps > 0) resolution = Math.max(resolution,
-        2.0 * Math.PI / (actuator.fullStepsPerRevolution * actuator.microsteps * Math.abs(motor.ratio)));
+        && microsteps != null && microsteps > 0) resolution = Math.max(resolution,
+        2.0 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(motor.ratio)));
     }
     return resolution;
   }

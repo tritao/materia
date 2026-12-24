@@ -11,8 +11,8 @@ class ConfigurationConstraint {
   public function new(solver:KinematicsSolver, configuration:SixAxisConfiguration) {
     if (configuration == null) throw "Configuration constraint requires a pin";
     var resolved:AnalyticIk;
-    if ((solver is ManipulatorKinematics)) resolved = BranchIk.of(cast(solver, ManipulatorKinematics).manipulator);
-    else if ((solver is EaikKinematics)) resolved = cast(solver, EaikKinematics);
+    if (solver is ManipulatorKinematics) resolved = BranchIk.of(solver.manipulator);
+    else if (solver is EaikKinematics) resolved = solver;
     else throw "Configuration pin requires compiled labelled six-axis kinematics";
     if (resolved.family() != "EAIK") throw "Configuration pin requires a labelled six-axis geometric backend";
     backend = resolved;

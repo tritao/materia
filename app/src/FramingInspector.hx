@@ -31,7 +31,7 @@ class FramingInspector {
     return new framingkit.ConnectionAudit(resolved(state));
 
   static function host(state:ArchitectureSession, selected:String):Null<{wall:Wall, storey:Storey}> {
-    if (!selected.startsWith("hxd:")) return null;
+    if (!selected.startsWith("hxon:")) return null;
     final id = ArchitectureGeometry.sourceId(selected);
     for (storey in state.plan.building.storeys)
       for (wall in storey.walls)
@@ -130,7 +130,7 @@ class FramingInspector {
       function note(key:String, label:String, value:String, description:String):Void {
         final options = new PropertyDescriptorOptions {
           category = "Connection audit",
-          description = description,
+          description,
           readOnly = true,
           recordHistory = false
         };
@@ -209,7 +209,7 @@ class FramingInspector {
     function append(key:String, label:String, value:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = "Steel machining",
-        description = description,
+        description,
         readOnly = true,
         recordHistory = false
       };
@@ -223,7 +223,7 @@ class FramingInspector {
     }
     if (entry == null) {
       if (parent == null) return;
-      final key = selected.substr(4).replace(":derived:", "/");
+      final key = selected.substr("hxon:".length).replace(":derived:", "/");
       final row = resolved(state).walls.find(r -> r.wall.id == parent.wall.id);
       if (row == null) return;
       final pin = row.rivets.find(p -> p.id == key);
@@ -284,7 +284,7 @@ class FramingInspector {
     function export(key:String, text:String, label:String, filename:String, csv:bimkit.core.Building->String):Void {
       actions.push(new Keyed(key, new Button(text, null, () -> {
         if (state.draft != state.accepted) {
-          state.reportFramingStatus("Apply the HXD draft before exporting.");
+          state.reportFramingStatus("Apply the HXON draft before exporting.");
           return;
         }
         final plan = state.plan;

@@ -47,19 +47,19 @@ class SceneFileDialogs implements std.Disposable {
   }
 
   public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
-    if (save && current != null && current.endsWith(".hxd") && !current.endsWith(".part.hxd")) {
-      chooseResource(true, "Save building", "Untitled.hxd", current, complete);
+    if (save && current != null && current.endsWith(".hxon") && !current.endsWith(".part.hxon")) {
+      chooseResource(true, "Save building", "Untitled.hxon", current, complete);
       return;
     }
-    final part = current != null && current.endsWith(".part.hxd");
-    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXD design",
-      save ? (part ? "Untitled.part.hxd" : "Untitled.materia") : null, current, complete);
+    final part = current != null && current.endsWith(".part.hxon");
+    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXON design",
+      save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete);
   }
 
   public function chooseProjectDestination(design:std.fs.Path, complete:Null<String>->Null<String>->Void):Void {
     final folder = design.parent();
     chooseResource(true, "Create project in the design folder or a parent folder",
-      DesignProject.designName(design) + ".project.hxd", folder == null ? null : folder.toString(), complete);
+      DesignProject.designName(design) + ".project.hxon", folder == null ? null : folder.toString(), complete);
   }
 
   public function chooseExport(title:String,

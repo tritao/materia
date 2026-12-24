@@ -85,7 +85,7 @@ class TrajectoryClearanceProof {
     this.contactAt = contactAt;
     this.neighbourhood = neighbourhood;
     this.depthLimit = depthLimit;
-    ranges = (trajectory is Trajectory) ? new JointRangeBound(cast(trajectory, Trajectory)) : null;
+    ranges = trajectory is Trajectory ? new JointRangeBound(trajectory) : null;
   }
 
   /**
@@ -112,7 +112,7 @@ class TrajectoryClearanceProof {
     var scene:Null<ClearanceScene> = null;
     if (changes.length > 0) {
       if (!(world is ClearanceScene)) throw "Clearance events need a world that replays changes (a ClearanceScene)";
-      scene = cast(world, ClearanceScene);
+      scene = world;
     }
     var duration = trajectory.duration();
     var bounds = [0.0];

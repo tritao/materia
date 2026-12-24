@@ -11,6 +11,13 @@
      "doc": "A labeled block. Identity is independent of its labels.",
      "fields": [
       {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
+       "final": true,
+       "doc": "The file the block is written in, which edits to it change."
+      },
+      {
        "name": "start",
        "kind": "var",
        "signature": ":Int",
@@ -32,13 +39,15 @@
        "name": "id",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
+       "final": true,
+       "doc": "The ID after `#`. A block nothing refers to needs none."
       },
       {
        "name": "children",
        "kind": "var",
        "signature": ":Array<Block>",
-       "final": true
+       "final": true,
+       "doc": "Nested blocks, those of imported files at the place of their `import`."
       },
       {
        "name": "fields",
@@ -47,9 +56,55 @@
        "final": true
       },
       {
+       "name": "defaults",
+       "kind": "var",
+       "signature": ":Array<Block>",
+       "final": true,
+       "doc": "The `defaults KIND { ... }` blocks directly inside, each with the kind it applies to as its `kind`."
+      },
+      {
        "name": "field",
        "kind": "method",
-       "signature": "(name:String):Null<Field>"
+       "signature": "(name:String):Null<Field>",
+       "doc": "The field written in this block."
+      },
+      {
+       "name": "inherited",
+       "kind": "method",
+       "signature": "(name:String):Null<Field>",
+       "doc": "The field the nearest `defaults` block around this one gives its kind, whether or not the block has its own."
+      }
+     ]
+    },
+    {
+     "name": "BlockReference",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/BlockReference.hx",
+     "doc": "A `#id` token in an expression, `#` included in its half-open byte range. Quoted IDs and colors are strings, not references.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       }
      ]
     },
@@ -57,13 +112,21 @@
      "name": "Document",
      "kind": "class",
      "file": "haxeon/packages/document/src/Document.hx",
-     "doc": "A parsed source snapshot. Keep the old snapshot to undo a successful edit.",
+     "doc": "A parsed source snapshot. Keep the old snapshot to undo a successful edit.\n\nWith imports it holds the blocks of several files as one tree. Each block, field and reference names its file, and an edit\nchanges the file its target is written in: save `files`, not only `source`.",
      "fields": [
       {
        "name": "source",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The text of the main file."
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":Array<SourceFile>",
+       "final": true,
+       "doc": "The main file, then those it imports in the order they were found."
       },
       {
        "name": "roots",
@@ -72,15 +135,67 @@
        "final": true
       },
       {
+       "name": "imports",
+       "kind": "var",
+       "signature": ":Array<Import>",
+       "final": true,
+       "doc": "Every `import` directive of the files."
+      },
+      {
+       "name": "references",
+       "kind": "var",
+       "signature": ":Array<BlockReference>",
+       "final": true,
+       "doc": "Every `#id` value of the files, for highlighting, navigation and renaming. Block headers are not in it."
+      },
+      {
        "name": "parse",
        "kind": "method",
        "signature": "(source:String):Result<Document, Problem>",
-       "static": true
+       "static": true,
+       "doc": "Parse one file. Its `import` directives are listed in `imports` but bring nothing in, so a document of only imports has no\nroots; `parseWithImports` reads them."
+      },
+      {
+       "name": "parseWithImports",
+       "kind": "method",
+       "signature": "(source:String, resolve:ImportResolver, path:String = \"\"):Result<Document, Problem>",
+       "static": true,
+       "doc": "Parse a document and the files it imports, as one tree. `resolve` supplies each file's text and may be called again by later\nedits that add an import. `path` is the document's own, from which the paths of imports continue."
       },
       {
        "name": "byId",
        "kind": "method",
        "signature": "(id:String):Null<Block>"
+      },
+      {
+       "name": "referencesTo",
+       "kind": "method",
+       "signature": "(id:String):Array<BlockReference>",
+       "doc": "The `#id` values naming a block. Quoted IDs are not among them."
+      },
+      {
+       "name": "referenceAt",
+       "kind": "method",
+       "signature": "(file:SourceFile, offset:Int):Null<BlockReference>",
+       "doc": "The `#id` value covering a byte offset of a file. `byId` with its ID leads to the definition."
+      },
+      {
+       "name": "unresolvedImport",
+       "kind": "method",
+       "signature": "():Null<Import>",
+       "doc": "An import this document lists without its content, because it was parsed with `parse`."
+      },
+      {
+       "name": "withSource",
+       "kind": "method",
+       "signature": "(text:String):Result<Document, Problem>",
+       "doc": "The same document with a new main text, its imported files as they are in this snapshot."
+      },
+      {
+       "name": "sameText",
+       "kind": "method",
+       "signature": "(other:Document):Bool",
+       "doc": "Whether both snapshots hold the same files with the same text."
       },
       {
        "name": "swapSiblings",
@@ -98,7 +213,7 @@
        "name": "format",
        "kind": "method",
        "signature": "():Result<Document, Problem>",
-       "doc": "Normalize indentation of blocks and fields without rewriting expressions or comments."
+       "doc": "Rewrite every file in the canonical layout: a block of up to three short fields and no comment on one line, any other with one\nitem a line, two spaces deeper. Comments, the spelling of expressions and single blank lines stay. Formatting again changes\nnothing."
       },
       {
        "name": "restructure",
@@ -110,7 +225,7 @@
        "name": "setField",
        "kind": "method",
        "signature": "(block:Block, name:String, text:String, ?replace:String):Result<Document, Problem>",
-       "doc": "Set a field on an identified block, optionally replacing a different key.\nKeep the original spacing and comments between the key and its value."
+       "doc": "Set a field on a current block, optionally replacing a different key.\nKeep the original spacing and comments between the key and its value."
       },
       {
        "name": "removeField",
@@ -130,7 +245,7 @@
      "name": "Field",
      "kind": "class",
      "file": "haxeon/packages/document/src/Field.hx",
-     "doc": "One expression and its half-open byte range in the original document.",
+     "doc": "One expression and its half-open byte range in its file.",
      "fields": [
       {
        "name": "name",
@@ -142,6 +257,58 @@
        "name": "expression",
        "kind": "var",
        "signature": ":Expression",
+       "final": true
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "keyStart",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The start of the name."
+      },
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The expression as written."
+      }
+     ]
+    },
+    {
+     "name": "Import",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/Import.hx",
+     "doc": "An `import \"relative/path.hxon\"` directive and its half-open byte range.",
+     "fields": [
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The path as written, relative to the importing file."
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
        "final": true
       },
       {
@@ -159,10 +326,17 @@
      ]
     },
     {
+     "name": "ImportResolver",
+     "kind": "typedef",
+     "file": "haxeon/packages/document/src/ImportResolver.hx",
+     "alias": "(String) -> Result<String, String>",
+     "doc": "Finds the text of an imported file, or says why it cannot. `path` is normalized and relative to the directory of the main\ndocument (or continues the main document's own path, when it was parsed with one), so a host can use it as a key as it is."
+    },
+    {
      "name": "Problem",
      "kind": "class",
      "file": "haxeon/packages/document/src/Problem.hx",
-     "doc": "Byte offset into the input, or the replacement expression for an invalid edit.",
+     "doc": "What is wrong with a source, or with the replacement expression of an invalid edit, and the bytes it is about.",
      "fields": [
       {
        "name": "offset",
@@ -177,16 +351,56 @@
        "final": true
       },
       {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Byte length of the offending token, zero where something is missing."
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":Null<SourceFile>",
+       "final": true,
+       "doc": "The file `offset` is in, when known."
+      },
+      {
        "name": "describe",
        "kind": "method",
        "signature": "(source:String):String",
-       "doc": "A one-based line and Unicode code-point column in the source that produced this problem."
+       "doc": "A one-based line and Unicode code-point column, in the problem's own file when it is known, otherwise in `source`."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(offset:Int, message:String)",
-       "doc": "Byte offset into the input, or the replacement expression for an invalid edit."
+       "signature": "(offset:Int, message:String, length:Int = 0, file:Null<SourceFile> = null)",
+       "doc": "What is wrong with a source, or with the replacement expression of an invalid edit, and the bytes it is about."
+      }
+     ]
+    },
+    {
+     "name": "SourceFile",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/SourceFile.hx",
+     "doc": "One file of a document snapshot. `path` is what the import resolver was given, relative to the main document, and empty for\na main document parsed without one. Every snapshot has files of its own, so a block's file also tells which snapshot it is from.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "defaultBlocks",
+       "kind": "method",
+       "signature": "():Array<Block>",
+       "doc": "The `defaults KIND { ... }` blocks at the top level of the file."
       }
      ]
     },
@@ -194,7 +408,7 @@
      "name": "StructureEdit",
      "kind": "enum",
      "file": "haxeon/packages/document/src/StructureEdit.hx",
-     "doc": "All handles belong to the same snapshot. Inserted source uses the final reference names.",
+     "doc": "All handles belong to the same snapshot. Inserted source uses the final reference names and IDs.",
      "fields": [
       {
        "name": "Insert",
@@ -216,6 +430,12 @@
        "name": "Rename",
        "kind": "case",
        "signature": "(block:Block, labelIndex:Int, label:String)"
+      },
+      {
+       "name": "Identify",
+       "kind": "case",
+       "signature": "(block:Block, id:String)",
+       "doc": "Give a block an ID, or replace the one it has together with every `#id` reference to it."
       }
      ]
     }

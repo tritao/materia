@@ -45,7 +45,7 @@ class WireCamPlayerTests {
   /** The canonical project gate uses the same selectable entries as the app. */
   public static function project(root:String):Void {
     var manifest =
-      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
+      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").unwrap().toString();
     for (name in ["star", "wing"]) play(name, MateriaProjectRunner.loadProject(manifest, null, null, name));
   }
 
@@ -103,6 +103,31 @@ class WireCamPlayerTests {
       new JsonField("leftover", floats(map.leftover)),
       new JsonField("gouge", floats(map.gouge))
     ]));
+  }
+
+  /**
+   * How well the finished part matches its CAD target. A wire that stops in the foam melts to its largest kerf, so
+   * a stop at every facet of the wing removes over 130 cm3 of it, up to 1.9 mm deep. Volumes are measured along all
+   * three axes. Depth is measured vertically: rays along the other two graze these shapes for centimetres.
+   */
+  static function checkFit(name:String, comparisons:Array<StockComparison>):Void {
+    var limits = switch name {
+      case "wing": {gougeCm3: 9.0, gougeMm: 0.5};
+      case "star": {gougeCm3: 4.0, gougeMm: 0.1};
+      case _: throw 'CAM part $name has no accuracy limits';
+    };
+    var vertical = 0;
+    for (comparison in comparisons) {
+      var axis = '${comparison.grid.axis}', gouge = comparison.gougeVolume() * 1e6;
+      check(gouge <= limits.gougeCm3, '$name is gouged by $gouge cm3 along $axis, more than ${limits.gougeCm3}');
+      var leftover = comparison.leftoverVolume() * 1e6;
+      check(leftover <= 0.25, '$name keeps $leftover cm3 of foam outside its target along $axis');
+      if (comparison.grid.axis != StockAxis.Z) continue;
+      vertical++;
+      var depth = comparison.deepestGouge() * 1000;
+      check(depth <= limits.gougeMm, '$name is gouged $depth mm deep, more than ${limits.gougeMm}');
+    }
+    check(vertical == 1, name + " is compared with its target vertically");
   }
 
   static function play(name:String, generated:GeneratedAssemblyScene):Void {
@@ -197,6 +222,7 @@ class WireCamPlayerTests {
       ]));
       Files.writeText(destination, Json.print(payload) + "\n").unwrap();
     }
+    checkFit(name, [for (comparison in comparisons) comparison]);
     check(Math.isFinite(elapsed) && fixed > 0 && Math.abs(elapsed - fixed) / fixed <= 0.01,
       '$name execution $elapsed differs from fixed plan $fixed by more than 1%');
     if (Environment.variable("WIRE_PERFORMANCE_GATE") == "1")

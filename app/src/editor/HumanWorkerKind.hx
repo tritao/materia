@@ -26,6 +26,7 @@ import haxeon.ui.properties.PropertyValue;
   public static inline var KIND = "human-worker";
   /** The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet. */
   public static inline var DEFAULT_ASSET = "sim/animkit/assets/quaternius/worker-ual.glb";
+  @:processWide("the step picked in each worker's inspector, on the editor's thread")
   static final selectedStep:Map<String, Int> = new Map();
 
   public function new() {}

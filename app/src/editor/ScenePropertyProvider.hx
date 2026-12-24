@@ -91,9 +91,9 @@ import materia.project.MaterialLibrary;
     for (property in kindProperties) result.push(property);
     scene.appendSheetProperties(result, id, prefix);
     var selectedFeature = scene.selectedCadFeature(id);
-    if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
-      var extrusion = cast(selectedFeature, ExtrudeFeature);
-      if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
+    if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
+      if (selectedFeature.amount != null) result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(),
+        prefix));
     }
     if (selectedFeature != null && selectedFeature.active
       && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,

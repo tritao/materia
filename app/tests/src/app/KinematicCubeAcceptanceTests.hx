@@ -11,7 +11,7 @@ import std.Int64;
 class KinematicCubeAcceptanceTests {
   public static function run(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/cube/materia.project.hxd").unwrap()
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/cube/materia.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false);

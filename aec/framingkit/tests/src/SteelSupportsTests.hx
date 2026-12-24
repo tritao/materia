@@ -4,7 +4,7 @@ import archkit.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function sample():String return Embed.text("../../examples/automatic-walls.hxd");
+function sample():String return Embed.text("../../examples/automatic-walls.hxon");
 
 @:test function automaticBases():Void {
   final plan = Plan.load(sample()).unwrap();
@@ -46,7 +46,7 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxd")
 }
 
 @:test function floorAttachmentProposals():Void {
-  final input = Embed.text("../../examples/wall-floor.hxd")
+  final input = Embed.text("../../examples/wall-floor.hxon")
     .replace('wallContribution = "lgs-90"', 'wallContribution = "lgs-90" steelPreset = "C90S41"')
     .replace(' steelBase = "floor"', '');
   for (s in [input, input.replace("south", "west").replace("north", "east")]) {
@@ -83,7 +83,7 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxd")
 }
 
 @:test function implicitFloorWallsAndExistingBases():Void {
-  final input = Embed.text("../../examples/wall-floor.hxd")
+  final input = Embed.text("../../examples/wall-floor.hxon")
     .replace('wallContribution = "lgs-90"', 'wallContribution = "lgs-90" steelPreset = "C90S41"')
     .replace('exterior = "e0"', 'exterior = "e1"');
   final plan = Plan.load(input).unwrap();

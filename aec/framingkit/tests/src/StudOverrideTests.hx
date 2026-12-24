@@ -6,7 +6,7 @@ import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import std.test.Expect;
 
-function overrideSource():String return Embed.text("../../examples/stud-overrides.hxd");
+function overrideSource():String return Embed.text("../../examples/stud-overrides.hxon");
 
 function withoutOverrides(source:String):String return source.substring(0,
   source.indexOf('      moveStud')) + "    }\n  }\n}\n";

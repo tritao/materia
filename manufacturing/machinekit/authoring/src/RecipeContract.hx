@@ -116,7 +116,7 @@ class RecipeContract {
   public static function compile(recipe:ComponentType, ?validation:AssemblyValidation):Result<RecipeContract, String>
     return build(["component" => recipe], false, validation);
 
-  /** Aliases are host-defined HXD identifiers. A document must pin each used
+  /** Aliases are host-defined HXON identifiers. A document must pin each used
       alias to its generator ID and version before any recipe runs. */
   public static function compileAssembly(recipes:Map<String, ComponentType>,
       ?validation:AssemblyValidation):Result<RecipeContract, String>

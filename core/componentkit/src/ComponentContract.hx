@@ -10,7 +10,7 @@ import std.expression.Value;
 import std.json.Json;
 import std.schema.Schema;
 
-/** Domain metadata absent from a structural HXD field rule. */
+/** Domain metadata absent from a structural HXON field rule. */
 struct ParameterHints {
   public final choices:Array<String> = [];
   public final minimum:Null<Float> = null;
@@ -41,7 +41,7 @@ struct ParameterState {
   public final canReset:Bool;
 }
 
-/** One family in an HXD schema. The host owns the binding and transaction. */
+/** One family in an HXON schema. The host owns the binding and transaction. */
 class ComponentContract {
   public final family:TypeFamily;
   public final schema:Schema;

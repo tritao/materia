@@ -5,8 +5,8 @@ import framingkit.WallSheathing;
 import std.test.Expect;
 
 @:test function baseSupportsAndMatchingOperations():Void {
-  final floor = Embed.text("../../examples/wall-floor.hxd");
-  final slab = Embed.text("../../examples/foundation.hxd");
+  final floor = Embed.text("../../examples/wall-floor.hxon");
+  final slab = Embed.text("../../examples/foundation.hxon");
   for (input in [
     floor,
     floor.replace("south", "west").replace("north", "east"),

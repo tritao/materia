@@ -8,9 +8,9 @@ import std.test.Expect;
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-k1.hxd"),
-    Embed.text("../../examples/housing-t2-k2.hxd")
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-k1.hxon"),
+    Embed.text("../../examples/housing-t2-k2.hxon")
   ];
   for (i in 0...models.length) {
     final plan = Plan.load(models[i]).unwrap();
@@ -40,7 +40,7 @@ import std.test.Expect;
 }
 
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
-  final source = Embed.text("../../examples/housing-t2-k2.hxd");
+  final source = Embed.text("../../examples/housing-t2-k2.hxon");
   final plan = Plan.load(source.replace("x = 2489mm y = 3541mm", "x = 2529mm y = 3541mm")).unwrap();
   Expect.that(new HousingFitout(plan.building).csv().isErr());
 }

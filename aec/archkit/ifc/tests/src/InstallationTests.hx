@@ -3,7 +3,7 @@ import bimkit.geometry.LiveModel;
 import std.test.Expect;
 
 @:test function installationBelongsToTheFillingAndRetainsItsBody():Void {
-  final plan = Plan.load(Embed.text("../fixtures/installation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../fixtures/installation.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
   final lines = BuildingIfc.encode(live).split("\n");

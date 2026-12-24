@@ -3,16 +3,16 @@
 Headless CAD core with a C ABI and OCCT underneath. NativeKit and Haxeon are
 integration layers above `cadkit-core`; they are not core dependencies.
 
-## HXD parts
+## HXON parts
 
-The [reducer](examples/transition.part.hxd) lofts ordered sections.
-The [ring](examples/swept-ring.part.hxd) sweeps a section around a guide.
+The [reducer](examples/transition.part.hxon) lofts ordered sections.
+The [ring](examples/swept-ring.part.hxon) sweeps a section around a guide.
 Both use existing sketch or profile IDs directly. Each loft section and
 each closed guide must have one boundary. For a picked path, `path` names
 the supporting solid and `edge_name` identifies the edge, with optional
 `edge_geometry` for a geometry check. Both operations produce one solid.
 
-The [bent tube](examples/bent-tube.part.hxd) uses a single annular section
+The [bent tube](examples/bent-tube.part.hxon) uses a single annular section
 and a planar line–arc–line guide. Set `open_path = true` on a `constrained`
 sketch to produce a wire. The default remains a closed profile. A path
 must have two distinct ends, no branches and no disconnected components
@@ -21,8 +21,8 @@ defining entity's direction. Connected entities may be authored out of
 order or reversed. Each guide edge retains its sketch entity ID for face
 naming. A sweep requires tangent joins along an open path.
 
-Open the [mounting plate](examples/mounting-plate.part.hxd) or [pivot lug](examples/lug.part.hxd) with
-`cadkit.parametric.DocumentHxd.parse(source)`. Both use the [generated part contract](schemas/parametric.schema.hxd).
+Open the [mounting plate](examples/mounting-plate.part.hxon) or [pivot lug](examples/lug.part.hxon) with
+`cadkit.parametric.DocumentHxon.parse(source)`. Both use the [generated part contract](schemas/parametric.schema.hxon).
 The lug uses a `constrained` feature. Points, entities and constraints carry persistent IDs.
 Line and arc endpoints refer to point IDs within that sketch. An arc also names a center point
 and defaults to counterclockwise travel. This matches the authored model in `SketchEditor`.
@@ -35,10 +35,10 @@ while ordinary feature parameters can still use incremental recomputation.
 ### Attaching a sketch to a face
 
 A constrained sketch can use a solid feature as its workplane support.
-For example, append this sketch to the [two-sketch lug](examples/two-sketch-lug.part.hxd)
+For example, append this sketch to the [two-sketch lug](examples/two-sketch-lug.part.hxon)
 inside the part block.
 
-```hxd
+```hxon
 constrained "Face sketch 1" #f1 {
   support = "b3"
   face_axis = [0, 0, 1]
@@ -56,10 +56,10 @@ face. Omit the fixed `plane`, `x`, `y` and `z` fields for attached sketches.
 ### Pad and pocket
 
 An `extrude` with `operation = "pad"` or `operation = "pocket"` takes its
-target and normal from the face sketch. In the [face sketch lug](examples/face-sketch-lug.part.hxd),
+target and normal from the face sketch. In the [face sketch lug](examples/face-sketch-lug.part.hxon),
 add this block inside the part and change the part's explicit output to `"b4"`.
 
-```hxd
+```hxon
 extrude "Pad 4" #b4 { source = "f1" operation = "pad" amount = 5mm }
 ```
 
@@ -70,7 +70,7 @@ to `operation = "new"` and continue to create a separate solid.
 
 ### Shell and draft
 
-The [drafted tray](examples/drafted-tray.part.hxd) combines two named face
+The [drafted tray](examples/drafted-tray.part.hxon) combines two named face
 operations. Each stores the source solid ID, a `face_name` and the expected
 outward normal in `face_axis`. A changed reference stops regeneration.
 
@@ -82,11 +82,11 @@ outward normal in `face_axis`. A changed reference stops regeneration.
 
 The programmatic builder exposes `draft(source, selection, pull, offset, angle)`
 and `shell(source, thickness, selection)`. Both use the same CadKit features
-and history as HXD.
+and history as HXON.
 
 ### Solid patterns and mirror
 
-The [bolt-circle part](examples/bolt-circle.part.hxd) uses a circular pattern
+The [bolt-circle part](examples/bolt-circle.part.hxon) uses a circular pattern
 as a boolean cutter. The same operations work inside a body. They compile
 to CadKit's existing LinearPatternFeature, PolarPatternFeature and MirrorFeature.
 
@@ -116,18 +116,18 @@ final rounded = builder.fillet(body, radius, picks.recipe());
 ```
 
 Every pick must resolve uniquely and pass its own curve check. If two names
-resolve to the same edge, the operation fails. The [HXD example](../app/README.md#finishing-an-edge)
+resolve to the same edge, the operation fails. The [HXON example](../app/README.md#finishing-an-edge)
 uses one `edge` child per member of a fillet or chamfer. Each child has its own
 ID so the editor can replace one pick while preserving the others.
 
 ### Projecting an edge into a sketch
 
-The [projected-edge lug](examples/projected-edge-lug.part.hxd) measures the drill center
+The [projected-edge lug](examples/projected-edge-lug.part.hxon) measures the drill center
 from the extruded outline. Inside a `constrained` block, select exactly one edge
 using the same filters as a fillet. Here the minimum along X + Z distinguishes
 the bottom left edge from the top left edge.
 
-```hxd
+```hxon
 projectEdge #e1 {
   source = "b1"
   edge_geometry = "line"
@@ -143,10 +143,10 @@ The projected curve is construction geometry. Lines and arcs expose endpoints
 point `.r`. CadKit generates and fixes these points. Only the selector and
 user-authored constraints belong in the file.
 
-For interactive authoring, `HxdEdgeProjection` tests geometric extrema against
+For interactive authoring, `HxonEdgeProjection` tests geometric extrema against
 the picked edge on its source solid. It accepts a query only when the single
 match is that edge. The draft keeps the generated geometry for snapping and
-solving. `HxdSketchPatch` writes the query for each surviving selection and
+solving. `HxonSketchPatch` writes the query for each surviving selection and
 checks that the reloaded sketch agrees with the draft.
 
 For a face pick, `ExternalProjection.withOutline` lends all boundary edges

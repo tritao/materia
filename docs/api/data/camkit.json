@@ -2539,6 +2539,13 @@
        "final": true
       },
       {
+       "name": "blend",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far the wire may round a cut's corners to keep moving, metres. A stopped hot wire melts a pocket\nas wide as the material's largest kerf. Zero stops at every corner."
+      },
+      {
        "name": "maxSegments",
        "kind": "var",
        "signature": ":Int",
@@ -2560,7 +2567,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, ?kerfField:FoamKerfField, maxCalculations:Int = 1000000)"
+       "signature": "(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, ?kerfField:FoamKerfField, maxCalculations:Int = 1000000, blend:Float = 0)"
       },
       {
        "name": "radius",
@@ -2576,7 +2583,7 @@
       {
        "name": "forMaterial",
        "kind": "method",
-       "signature": "(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000):FoamCutSettings",
+       "signature": "(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000, blend:Float = 0):FoamCutSettings",
        "static": true
       }
      ]

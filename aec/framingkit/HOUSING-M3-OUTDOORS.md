@@ -1,6 +1,6 @@
 # Casa Pátio · M3-D01 exterior floors
 
-[Generate the exterior and installation sections](#reproduce) · [Editable house](examples/housing-t2-m3.hxd) · [Levels](examples/housing-m3-d01-levels.csv) · [Quantities](examples/housing-m3-d01-outdoor-parts.csv) · [Raft checks](examples/housing-m3-d01-deck-raft.csv) · [Costs](examples/housing-m3-d01-costs.csv)
+[Generate the exterior and installation sections](#reproduce) · [Editable house](examples/housing-t2-m3.hxon) · [Levels](examples/housing-m3-d01-levels.csv) · [Quantities](examples/housing-m3-d01-outdoor-parts.csv) · [Raft checks](examples/housing-m3-d01-deck-raft.csv) · [Costs](examples/housing-m3-d01-costs.csv)
 
 The Pataias study assumes a 2% fall away from both doors. Rain can run off the outer edge. There is no channel at the façade. The ground slider compares a hypothetical elevation with the two edges. It does not change the IFC or simulate runoff.
 
@@ -30,7 +30,7 @@ The IFC export on this branch used the output null checks from `620a6f553` in `L
 Follow [M3 regeneration](HOUSING-M3.md#regenerate) for the IFC and opening schedule. Use IfcOpenShell, NumPy and Shapely 2 for the sections.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 for report in deck-raft costs installation; do
   "$hx" run --project aec/framingkit/examples -- --"$report" "$house" > "$out/$report.csv"
 done

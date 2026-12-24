@@ -82,37 +82,24 @@ class ProfileMember extends MachineComponent {
 
   override public function componentType():Null<ComponentType> {
     if ((profile is DrawingExtrusionProfile)) return drawingRecipeType();
-    if ((profile is TSlotExtrusion)) {
-      var slot = cast(profile, TSlotExtrusion);
-      if (portableSlot(slot)) return tslotRecipeType();
-    }
-    return null;
+    return profile is TSlotExtrusion && portableSlot(profile) ? tslotRecipeType() : null;
   }
 
   static function hasPortableRecipe(profile:StructuralProfile):Bool {
     if ((profile is DrawingExtrusionProfile)) return true;
-    if ((profile is TSlotExtrusion)) {
-      var slot = cast(profile, TSlotExtrusion);
-      return portableSlot(slot);
-    }
-    return false;
+    return profile is TSlotExtrusion && portableSlot(profile);
   }
 
   override public function values():ComponentValues {
     var values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
-    if ((profile is DrawingExtrusionProfile)) {
-      var drawing = cast(profile, DrawingExtrusionProfile);
-      return values.setToken("section", drawing.sectionText());
-    }
-    if ((profile is TSlotExtrusion)) {
-      var slot = cast(profile, TSlotExtrusion);
-      if (portableSlot(slot)) {
-        var systemId = slot.systemId;
-        if (systemId == null) throw "Structural profile has no portable recipe";
-        values.setToken("system", systemId).setNumber("width", slot.size).setNumber("height", slot.height);
-        var drawing = slot.drawingSection();
-        return drawing == null ? values.setUnset("section") : values.setToken("section", drawing.sectionText());
-      }
+    if (profile is DrawingExtrusionProfile) return values.setToken("section", profile.sectionText());
+    final slot = profile as? TSlotExtrusion;
+    if (slot != null && portableSlot(slot)) {
+      var systemId = slot.systemId;
+      if (systemId == null) throw "Structural profile has no portable recipe";
+      values.setToken("system", systemId).setNumber("width", slot.size).setNumber("height", slot.height);
+      var drawing = slot.drawingSection();
+      return drawing == null ? values.setUnset("section") : values.setToken("section", drawing.sectionText());
     }
     throw "Structural profile has no portable recipe";
   }

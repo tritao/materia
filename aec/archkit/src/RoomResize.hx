@@ -72,7 +72,7 @@ class RoomResize {
   }
 
   // A direct alias to another room's same dimension has an unambiguous driver.
-  // Arithmetic expressions are evaluated by HXD and checked against the requested edge below.
+  // Arithmetic expressions are evaluated by HXON and checked against the requested edge below.
   static function literalOwner(plan:Plan, id:String, name:String, localOnly:Bool):Null<Block> {
     var block = plan.binding.document.byId(id);
     while (block != null) {

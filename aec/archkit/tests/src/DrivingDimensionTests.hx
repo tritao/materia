@@ -6,7 +6,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function persistentJambGap():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final locked = OpeningAlignment.gap(base, "a8", "a7", 1200).unwrap();
   Expect.equal(locked.levels[0].walls[0].openings[1].along, 3200);
   final reopened = Plan.load(locked.binding.document.source).unwrap();
@@ -27,7 +27,7 @@ import std.test.Expect;
 }
 
 @:test function copyAndChainJambGaps():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final gap = OpeningAlignment.gap(base, "d6", "d5", 1200).unwrap();
   final linked = OpeningAlignment.link(gap, "d5", "d2").unwrap();
   final moved = linked.setLength("d2", "along", 2200).unwrap();
@@ -40,7 +40,7 @@ import std.test.Expect;
 }
 
 @:test function signedStoreyOffsets():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final linked = OpeningAlignment.link(base, "d6", "d4").unwrap();
   final key = linked.constraints().entries("d6")[0].id;
   final shifted = DrivingDimension.setOffset(linked, key, -250).unwrap();
@@ -55,7 +55,7 @@ import std.test.Expect;
 }
 
 @:test function roomEdgeOffset():Void {
-  final base = Plan.load(Embed.text("../../examples/stack.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/stack.hxon")).unwrap();
   final linked = Alignment.link(base, "a1", North, "a0", North).unwrap();
   final key = linked.constraints().entries("a1")[0].id;
   final shifted = DrivingDimension.setOffset(linked, key, -300).unwrap();
@@ -67,7 +67,7 @@ import std.test.Expect;
 }
 
 @:test function clearWallDimension():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final linked = archkit.WallDistance.capture(base, "a4", "a6").unwrap();
   final entry = linked.constraints().entries("a4")[0];
   Expect.equal(entry.offset ?? 0.0, 1700.0);
@@ -88,7 +88,7 @@ import std.test.Expect;
 }
 
 @:test function reverseWallDimension():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final linked = archkit.WallDistance.capture(base, "a1", "a3").unwrap();
   final key = linked.constraints().entries("a1")[0].id;
   final changed = DrivingDimension.setOffset(linked, key, 2900).unwrap();
@@ -101,7 +101,7 @@ import std.test.Expect;
 }
 
 @:test function drivingDimensionFixture():Void {
-  final plan = Plan.load(Embed.text("../../examples/driving-dimensions.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/driving-dimensions.hxon")).unwrap();
   final adjusted = DrivingDimension.setOffset(plan, "b1", 1200).unwrap();
   final moved = adjusted.setLength("a7", "along", 1200).unwrap();
   Expect.equal(moved.levels[0].walls[0].openings[1].along, 3300);

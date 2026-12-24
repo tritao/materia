@@ -1,13 +1,13 @@
 # Casa Pátio cost comparisons
 
-The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 77 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
+The [editable house](examples/housing-t2.hxon) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 77 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
 
 ## Compare in Materia
 
 1. Open a copy of the T2 and select **Quantities → Compare costs · Pataias**. The first accepted model becomes the session baseline.
-2. Select **Back to plan**, change the house and reopen **Quantities**. The panel compares the accepted geometry with the pinned snapshot. Use **Load baseline** to compare against another saved HXD without replacing the open design. **Replace baseline** pins the current geometry.
+2. Select **Back to plan**, change the house and reopen **Quantities**. The panel compares the accepted geometry with the pinned snapshot. Use **Load baseline** to compare against another saved HXON without replacing the open design. **Replace baseline** pins the current geometry.
 3. Choose **Save rate template** to write the default TSV. Edit a copy and select **Load rates**. The same prices apply to both sides. A failed import keeps the previous catalogue.
-4. Choose **Export costs** to save quantities, gross line costs and changes in CSV. Negative deltas indicate reductions. Save each design as its own HXD and keep the TSV with the comparison. Baseline selection and imported rates last for the editor session.
+4. Choose **Export costs** to save quantities, gross line costs and changes in CSV. Negative deltas indicate reductions. Save each design as its own HXON and keep the TSV with the comparison. Baseline selection and imported rates last for the editor session.
 
 The [M3 savings review](HOUSING-M3-SAVINGS.md) covers reduced VAT and possible cuts.
 
@@ -34,13 +34,13 @@ The services split preserves the original lot budgets to the cent at baseline. P
 
 ## Reproduce the worked comparison
 
-Run from the Materia repository root. The command accepts either one HXD for a baseline report, or two in baseline and current order. Omit the prices flag to use the embedded rates.
+Run from the Materia repository root. The command accepts either one HXON for a baseline report, or two in baseline and current order. Omit the prices flag to use the embedded rates.
 
 ```sh
-house=framingkit/examples/housing-t2.hxd
+house=framingkit/examples/housing-t2.hxon
 out=$(mktemp -d)
-sed 's/width = 1200mm height = 1200mm sill = 1050mm/width = 1000mm height = 1200mm sill = 1050mm/;s/width = 3600mm depth = 2400mm surface/width = 3600mm depth = 1800mm surface/' "$house" > "$out/compact.hxd"
-haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices archkit/catalogs/pataias-pt.tsv "$house" "$out/compact.hxd" > "$out/comparison.csv"
+sed 's/width = 1200mm height = 1200mm sill = 1050mm/width = 1000mm height = 1200mm sill = 1050mm/;s/width = 3600mm depth = 2400mm surface/width = 3600mm depth = 1800mm surface/' "$house" > "$out/compact.hxon"
+haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices archkit/catalogs/pataias-pt.tsv "$house" "$out/compact.hxon" > "$out/comparison.csv"
 ```
 
 The [worked comparison](examples/housing-comparison.csv) changes the four standard windows and reduces terrace depth from 2.4 m to 1.8 m. It is a sensitivity test. Keep the original design pending daylight, access, framing and service review.

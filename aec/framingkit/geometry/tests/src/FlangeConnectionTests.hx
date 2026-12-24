@@ -8,7 +8,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function flushFlangeRivetsFitOnlyWithSeats():Void {
-  final src = Embed.text("../../../examples/floor.hxd");
+  final src = Embed.text("../../../examples/floor.hxon");
   for (input in [src, src.replace("C90S41", "C150S41")]) {
     final floor = new ResolvedFraming(Plan.load(input).unwrap().building).floors[0];
     for (name in ["rim/start", "rim/end"]) {
@@ -46,7 +46,7 @@ import std.test.Expect;
 }
 
 @:test function rakingTrackAndStudShareTheSameBore():Void {
-  final src = Embed.text("../../../examples/sloped-wall.hxd");
+  final src = Embed.text("../../../examples/sloped-wall.hxon");
   for (input in [src, src.replace("pitch = 20", "pitch = -20")]) {
     final wall = new ResolvedFraming(Plan.load(input).unwrap().building).walls[0];
     final pin = wall.rivets.find(r -> r.first == "top-track" && r.second == "end-start/stud/1")
@@ -70,7 +70,7 @@ import std.test.Expect;
 }
 
 @:test function panelRivetNeedsBothWebHoles():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/panel-break.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/panel-break.hxon")).unwrap().building);
   final run = frame.walls[0];
   final pin = run.rivets.find(p -> p.dx == 1) ?? throw new Exception("Missing panel fixing");
   final stock = CassetteGeometry.rivet(pin);
@@ -101,7 +101,7 @@ import std.test.Expect;
 }
 
 @:test function shiftedHeaderSeat():Void {
-  final src = Embed.text("../../../examples/automatic-storeys.hxd");
+  final src = Embed.text("../../../examples/automatic-storeys.hxon");
   for (input in [
     src,
     src.replace('face = "south"', 'face = "south" assembly = "c2" steelFlangeSide = "positive" steelRivet = "R40"')

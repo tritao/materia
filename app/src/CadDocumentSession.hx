@@ -110,7 +110,7 @@ class CadDocumentSession {
     ensureOpen();
     var candidate = document.featureAt(featureIndex);
     if (!(candidate is ConstrainedSketchFeature)) throw "selected CAD feature is not a constrained sketch";
-    return new CadSketchEditSession(this, cast(candidate, ConstrainedSketchFeature), draft);
+    return new CadSketchEditSession(this, candidate, draft);
   }
 
   /** Start an unattached sketch draft; no feature exists until a valid profile is applied. */

@@ -206,7 +206,7 @@ class SketchEditController implements Observable {
 
   public function projectionTool():Null<ProjectGeometryTool> {
     final tool = editor()?.tool();
-    return tool is ProjectGeometryTool ? cast(tool, ProjectGeometryTool) : null;
+    return tool as? ProjectGeometryTool;
   }
 
   public function supportsTool(name:String):Bool {
@@ -236,17 +236,17 @@ class SketchEditController implements Observable {
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
     final tool = editor()?.tool();
-    if (tool is ContourTool) return cast(tool, ContourTool).removal;
+    if (tool is ContourTool) return tool.removal;
     return null;
   }
 
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
-    if (tool is ProjectGeometryTool) message = cast(tool, ProjectGeometryTool).message;
-    if (tool is ContourTool) message = cast(tool, ContourTool).message;
-    if (tool is SketchOperationTool) message = cast(tool, SketchOperationTool).lastResult?.message ?? "";
-    if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
-    if (tool is MoveTool) message = cast(tool, MoveTool).message;
+    if (tool is ProjectGeometryTool) message = tool.message;
+    if (tool is ContourTool) message = tool.message;
+    if (tool is SketchOperationTool) message = tool.lastResult?.message ?? "";
+    if (tool is DimensionTool) message = tool.message;
+    if (tool is MoveTool) message = tool.message;
   }
 
   /** Makes the tool of a keymap action ("tool:line") active; false for an action that is not a tool or outside sketch edit. */
@@ -615,7 +615,7 @@ class SketchEditController implements Observable {
     if (draft == null) return null;
     final current = draft.editor;
     final tool = current.tool();
-    if (tool is MoveTool) return cast(tool, MoveTool).pose() ?? current.solution();
+    if (tool is MoveTool) return tool.pose() ?? current.solution();
     return current.solution();
   }
 

@@ -1,7 +1,10 @@
 package machinekit.transmission;
 
+import cadkit.modeling.Plane;
+import cadkit.parametric.Feature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -51,50 +54,27 @@ class HelicalPinion extends AssumedCatalogComponent {
       ], [], ["backlash"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Solids.named(Part.cylinder(pitchDiameter() / 2 + n("normalModule"), n("faceWidth")),
-      "pinion-envelope");
-    var sections:Array<cadkit.modeling.Curve> = [];
-    try {
-      // A single tooth has a unique root edge. Lofting the complete periodic
-      // outline lets OCCT re-index equivalent wire starts and alter the helix.
-      // A smooth loft through the twisted sections makes each flank one helical face.
-      var wire = toothOutline().close();
-      var count = 7;
-      {
-        defer wire.close();
-        for (i in 0...count) {
-          var z = n("faceWidth") * i / (count - 1),
-            a = handSign() * 2 * z * Math.tan(n("helixAngle")) / pitchDiameter();
-          sections.push(wire.placed(ToothOutline.at(z, a)));
-        }
-      }
-      var tooth = Part.loft(sections, false);
-      for (section in sections) section.close();
-      sections = [];
-      var body = Solids.building([tooth], owned -> {
-        var pieces:Array<Part> = [Solids.named(Part.cylinder(rootDiameter() / 2, n("faceWidth")),
-          "pinion-core")];
-        owned.push(pieces[0]);
-        for (i in 0...parameterCount("teeth")) {
-          var angle = 2 * Math.PI * i / parameterCount("teeth");
-          var placed = tooth.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new Vector(0, 0, 0),
-            new Vector(Math.cos(angle), Math.sin(angle), 0),
-            new Vector(0, 0, 1))));
-          placed = Solids.named(placed, "tooth-" + i);
-          pieces.push(placed);
-          owned.push(placed);
-        }
-        return Solids.union(pieces);
-      });
-      return n("bore") == 0 ? body : Solids.cut(body,
-        [Solids.named(Part.cylinderSpan(n("bore") / 2, -1, n("faceWidth") + 1), "shaft-bore")]);
-    } catch (error:Exception) {
-      for (section in sections) section.close();
-      throw error;
-    }
-
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var face = n("faceWidth"), count = parameterCount("teeth");
+    if (detail == Envelope) return b.label(b.cylinderZ(pitchDiameter() / 2 + n("normalModule"), 0, face), "Envelope");
+    // Each tooth is lofted on its own. One tooth has a unique root edge: lofting the complete periodic outline lets OCCT
+    // re-index equivalent wire starts and alter the helix. Lofting it where it stands, rather than copying the first, gives
+    // its faces names of their own. A smooth loft through the twisted sections makes each flank one helical face.
+    var edges = toothOutline(), stations = 7, twist = handSign() * 2 * Math.tan(n("helixAngle")) / pitchDiameter();
+    var pieces:Array<Feature> = [b.label(b.cylinderZ(rootDiameter() / 2, 0, face), "Core")];
+    for (tooth in 0...count) pieces.push(b.label(b.loft([for (i in 0...stations) {
+      var z = face * i / (stations - 1);
+      b.profile(edges, turned(z, 2 * Math.PI * tooth / count + z * twist));
+    }]), 'Tooth ${tooth + 1}'));
+    var body = b.label(b.unionAll(pieces), "Teeth");
+    return n("bore") == 0 ? body : b.label(b.cutAll(body, [b.cylinderZ(n("bore") / 2, -1, face + 1)], ["Shaft bore"]),
+      "Bored pinion");
   }
+
+  /** The plane across the axis at height `z`, turned by `angle` radians about +Z. */
+  static function turned(z:Float, angle:Float):Plane
+    return new Plane(new Vector(0, 0, z), new Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z());
+
   public function handSign():Int return parameterToken("hand") == "right" ? 1 : -1;
   public function transverseModule():Float return n("normalModule") / Math.cos(n("helixAngle"));
   public function transversePressureAngle():Float return Math.atan(Math.tan(n("pressureAngle"))
@@ -122,7 +102,7 @@ class HelicalPinion extends AssumedCatalogComponent {
    * Tooth 0's transverse outline: spline flanks through the involute, a tip arc on the outside circle, and a
    * root closed by chords inside the core it is united with.
    */
-  function toothOutline():ToothOutline {
+  function toothOutline():Array<ProfileEdge> {
     var r = pitchDiameter() / 2,
       a = transversePressureAngle(),
       rb = r * Math.cos(a),
@@ -142,14 +122,20 @@ class HelicalPinion extends AssumedCatalogComponent {
       var rr = ra - (ra - start) * j / 6, aa = half - involute(rr, rb) + invPitch;
       new Vector(rr * Math.cos(aa), rr * Math.sin(aa));
     }];
-    var result = new ToothOutline();
+    // The arc's ends are the flanks' own angles, so the pieces join end to start.
+    var axis = new Vector(0, 0, 0), tip = Math.atan2(left[0].y, left[0].x);
+    var result:Array<ProfileEdge> = [
+      Named("right", Spline(right)),
+      Named("tip", Arc(axis, ra, -tip, tip, false)),
+      Named("left", Spline(left))
+    ];
     if (rf < start - 1e-10) {
       var rootA = new Vector(rf * Math.cos(-rootAngle), rf * Math.sin(-rootAngle));
       var rootB = new Vector(rf * Math.cos(rootAngle), rf * Math.sin(rootAngle));
-      result.line(rootA, right[0]).spline(right).arc(right[6], new Vector(ra, 0), left[0]).spline(left).line(left[6],
-        rootB).line(rootB,
-        rootA);
-    } else result.spline(right).arc(right[6], new Vector(ra, 0), left[0]).spline(left).line(left[6], right[0]);
+      result.push(Named("root-left", Straight(left[6], rootB)));
+      result.push(Named("root", Straight(rootB, rootA)));
+      result.push(Named("root-right", Straight(rootA, right[0])));
+    } else result.push(Named("root", Straight(left[6], right[0])));
     return result;
   }
   static function involute(r:Float, rb:Float):Float {

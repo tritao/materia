@@ -1,7 +1,8 @@
 package machinekit.standard;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -32,7 +33,7 @@ class FinePitchNut extends MachineComponent {
     addConnector("back", Face, AssemblyFrames.axial(0, 0, height));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var thread = new ThreadSpec('M${Dimension.format(diameter)}x${Dimension.format(pitch)}',
       diameter,
       pitch,
@@ -40,7 +41,7 @@ class FinePitchNut extends MachineComponent {
       RightHand,
       true);
     return HexNut.custom({size: thread.designation, diameter: diameter, acrossFlats: acrossFlats, height: height},
-      thread).geometry(detail);
+      thread).record(b, detail);
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.standard.fine-pitch-nut",

@@ -224,6 +224,62 @@ void offset_spans(const Motion &m, double reach, double c, std::vector<double> &
     }
 }
 
+/**
+ * A stretch [t0, t1] of a straight motion over which the disc meeting a level ray changes radius evenly, from r0 to r1:
+ * a cylindrical or conical flank passing the ray's height.
+ */
+struct RampStretch {
+    double t0, t1, r0, r1;
+
+    /**
+     * The interval of x swept over the line y = c, with the parameters giving its ends; false when the discs miss it.
+     * A disc meets the line while its half chord w = sqrt((r - e)(r + e)) exists, e being the line's offset from the
+     * centre. Both factors are linear in t, which bounds the meeting poses directly and makes w concave: x - w has one
+     * minimum and x + w one maximum, each at an end or where its slope vanishes.
+     */
+    bool sweep(const Motion &m, double c, double &t_lo, double &lo, double &t_hi, double &hi) const {
+        const double dt = t1 - t0, dx = m.p1[0] - m.p0[0], dy = m.p1[1] - m.p0[1], dr = (r1 - r0) / dt;
+        auto x = [&](double t) { return m.p0[0] + t * dx; };
+        auto e = [&](double t) { return c - (m.p0[1] + t * dy); };
+        auto r = [&](double t) { return dr == 0 ? r0 : r0 + (t - t0) * dr; };
+        auto w = [&](double t) {
+            const double radius = std::max(0.0, r(t)), offset = e(t);
+            return std::sqrt(std::max(0.0, radius * radius - offset * offset));
+        };
+        double a = t0, b = t1;
+        for (double side : {-1.0, 1.0}) {
+            const double f0 = r(t0) + side * e(t0), f1 = r(t1) + side * e(t1);
+            if (f0 < 0 && f1 < 0) return false;
+            if (f0 < 0) a = std::max(a, std::min(t1, t0 + dt * (f0 / (f0 - f1))));
+            else if (f1 < 0) b = std::min(b, std::max(t0, t0 + dt * (f0 / (f0 - f1))));
+        }
+        if (a > b) return false;
+        // The end of the interval on `side` of the centres, where side * x + w is greatest.
+        auto end = [&](double side, double &at) {
+            // The sign of the slope of side * x + w.
+            auto slope = [&](double t) { return side * dx * w(t) + r(t) * dr + e(t) * dy; };
+            if (slope(a) <= 0) at = a;
+            else if (slope(b) >= 0) at = b;
+            else if (dr == 0) {
+                // The point whose normal is square to the motion.
+                const double offset = -side * std::copysign(r0, dy) * dx / std::hypot(dx, dy);
+                at = std::max(a, std::min(b, (c - offset - m.p0[1]) / dy));
+            } else {
+                double rising = a, falling = b;
+                for (int i = 0; i < 100; ++i) {
+                    at = 0.5 * (rising + falling);
+                    if (at == rising || at == falling) break;
+                    (slope(at) > 0 ? rising : falling) = at;
+                }
+            }
+            return x(at) + side * w(at);
+        };
+        lo = end(-1, t_lo);
+        hi = end(1, t_hi);
+        return true;
+    }
+};
+
 /** Minimum of f on [a, b]: n samples, then golden section around each sampled local minimum. */
 template <typename F>
 double scan_minimum(F &&f, double a, double b, int n, double &at) {
@@ -755,6 +811,30 @@ void SweptVolume::along_x(const Motion &m, double across, double z, std::vector<
         const double a = breaks[k], b = breaks[k + 1];
         double mid = height(0.5 * (a + b));
         if (mid < profile_.base() || mid > profile_.height()) continue;
+        if (!m.arc) {
+            // A machine's measured motion is never quite level, so nearly every segment a simulation cuts is a ramp:
+            // straight flanks are worth their closed form.
+            const Section *section = nullptr;
+            const double radius = profile_.section_radius(mid, &section);
+            const bool flank = section && section->z1 > section->z0 && section->radius_at(mid) == radius;
+            if (!(flank && section->arc)) {
+                RampStretch stretch;
+                stretch.t0 = a;
+                stretch.t1 = b;
+                stretch.r0 = flank ? section->radius_at(height(a)) : radius;
+                stretch.r1 = flank ? section->radius_at(height(b)) : radius;
+                double t_lo, t_hi, lo, hi;
+                if (stretch.sweep(m, across, t_lo, lo, t_hi, hi)) add(lo, t_lo, height(t_lo), hi, t_hi, height(t_hi));
+                // Where the profile steps, the pose at the step has the wider disc.
+                for (double t : {a, b}) {
+                    if (!(profile_.section_radius(height(t)) > (t == a ? stretch.r0 : stretch.r1))) continue;
+                    double px;
+                    const double w = reach(t, px);
+                    add(px - w, t, height(t), px + w, t, height(t));
+                }
+                continue;
+            }
+        }
         const int n = samples(a, b);
         ts.resize(n + 1);
         fs.resize(n + 1);

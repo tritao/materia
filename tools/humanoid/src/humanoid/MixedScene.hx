@@ -37,6 +37,7 @@ class MixedScene {
   static inline var TIMESTEP = 0.01;
   static inline var SUBSTEPS = 5;
   static inline var TICKS = 300;
+  @:processWide("counts the failed checks of this program, which runs once on one thread")
   static var failures = 0;
 
   static function arm():RobotRuntimeBlueprint {

@@ -1,6 +1,6 @@
 package app;
 
-import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
 import std.expression.Units;
@@ -12,14 +12,14 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
   public private(set) var text:String;
   public final label:String;
   public final kind:String;
-  public final picks:Null<cadkit.parametric.HxdEdgePicks>;
+  public final picks:Null<cadkit.parametric.HxonEdgePicks>;
   final field:String;
   final create:Null<Float->Result<String, String>>;
   public private(set) var reversed:Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>,
-      ?edges:cadkit.parametric.HxdEdgePicks) {
+  public function new(session:HxonDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>,
+      ?edges:cadkit.parametric.HxonEdgePicks) {
     this.kind = kind;
     this.id = id;
     this.create = create;
@@ -34,18 +34,18 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
     var reverse = false;
     var reversible = false;
     final model = session.partDocument;
-    picks = create == null && model != null ? cadkit.parametric.HxdEdgePicks.existing(model, id) : edges;
+    picks = create == null && model != null ? cadkit.parametric.HxonEdgePicks.existing(model, id) : edges;
     if (create == null) {
       final doc = session.partDocument ?? throw new Exception("Missing part");
       final block = doc.blockById(id) ?? throw new Exception("Assign a persistent feature ID first");
       final row = session.inspectorRow(id, field);
-      if (row == null || !row.isEditableLiteral) throw new Exception("Edit the driving expression in HXD");
+      if (row == null || !row.isEditableLiteral) throw new Exception("Edit the driving expression in HXON");
       amount = switch row.evaluatedValue {
         case Number(value, dimension) if (dimension == Units.LENGTH): value;
         default: throw new Exception("Expected a length");
       };
       final feature = doc.featureByBlockId(id);
-      final standalone:Null<ExtrudeFeature> = feature is ExtrudeFeature ? cast(feature, ExtrudeFeature) : null;
+      final standalone = feature as? ExtrudeFeature;
       final direction = block.field("reversed");
       reverse = standalone != null && standalone.reversed;
       reversible = standalone != null && !standalone.symmetric
@@ -63,7 +63,7 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
     reversed = reverse;
   }
 
-  public function candidate(doc:DocumentHxd):Result<String, String> {
+  public function candidate(doc:DocumentHxon):Result<String, String> {
     final reverse = reversed;
     if (!canReverse && reverse != originalDirection) return Err("This feature has a fixed direction");
     final input = DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length, doc.part.length_unit);
@@ -71,7 +71,7 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
       return Err("Enter a positive " + label.toLowerCase());
     final insert = create;
     if (insert != null) return insert(input.canonical);
-    var next = doc.hxd;
+    var next = doc.hxon;
     if (input.canonical != originalAmount) next = try next.editField(id, field, Units.lengthMm(input.canonical));
     if (reverse != originalDirection) next = try next.setField(id, "reversed", reverse ? "true" : "false");
     return picks == null ? Ok(next.source) : picks.update(next, id);

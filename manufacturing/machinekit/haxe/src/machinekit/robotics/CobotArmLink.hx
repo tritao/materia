@@ -1,12 +1,9 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -127,133 +124,19 @@ class CobotArmLink extends MachineComponent {
 
   public function radiusAt(t:Float):Float return inputRadius - 0.5 + (outputRadius - inputRadius) * t;
 
-  /** Consume a solid in the service-cover frame. */
-  public function atService(part:Part):Part {
-    var m = AssemblyFrames.toRotationMatrix(serviceFrame);
-    defer part.close();
-    var out = part.placed(new Location(new Plane(new Vector(serviceFrame.x, serviceFrame.y, serviceFrame.z),
-      new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8]))));
-    return out;
-  }
-
-  function flattenTop(part:Part, y:Float):Part {
-    var clip = Part.box(span * 4, span * 4, span * 4);
-    var placed = clip.placed(new Location(new Plane(new Vector(0, y, 0), Vector.X(), Vector.Y())));
-    clip.close();
-    return Solids.cut(part, [placed]);
-  }
-
-  function bridge(inset:Float):Part {
-    // Analytic conical faces keep both shell walls well conditioned where
-    // the bridge meets the spherical end transitions and flat service land.
-    // Overlap the end transitions axially instead of ending the cone exactly
-    // at their equators, where coincident circular edges make fragile booleans.
-    var overlap = 1.0, slope = (outputRadius - inputRadius) / bridgeLength;
-    var taper = Part.revolve([
-      {r: 0.0, z: 0.0},
-      {r: inputRadius - 0.5 - inset - slope * overlap, z: 0.0},
-      {r: outputRadius - 0.5 - inset + slope * overlap, z: bridgeLength + 2 * overlap},
-      {r: 0.0, z: bridgeLength + 2 * overlap}
-    ]);
-    defer taper.close();
-    var result = taper.placed(new Location(new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)),
-      Vector.Y(),
-      bridgeAxis)));
-    return flattenTop(result, faceY - inset);
-  }
-
-  function endPieces(inset:Float):Array<Part> {
-    var r0 = inputRadius - inset, r1 = outputRadius - inset;
-    var parts = [
-      Part.cylinderSpan(r0, inset == 0 ? 0 : CAP, CAP + inputRadius),
-      Part.cylinderSpan(r1, end.z, inset == 0 ? seat.z : seat.z - CAP, end.x)
-    ];
-    parts.push(Part.cylinderAlong(r0, new Vector(0, 0, CAP + inputRadius), Vector.X().scale(-1), -bridgeStart.x));
-    parts.push(Part.cylinderAlong(r1, end, Vector.X(), bridgeEnd.x - end.x));
-    // Each turn needs both an outer rounding and its matching inner cavity.
-    // Intersecting two hollow cylinders alone leaves the outer quadrant open
-    // even though their remaining walls form one connected solid.
-    for (pair in [
-      {p: bridgeStart, r: r0},
-      {p: bridgeEnd, r: r1},
-      {p: new Vector(0, 0, CAP + inputRadius), r: r0},
-      {p: end, r: r1}
-    ]) {
-      var ball = Part.sphere(pair.r);
-      parts.push(ball.translated(pair.p));
-      ball.close();
-    }
-    return parts;
-  }
-
-  /** Preserve the end-transition construction order. Balanced unions of the
-   * tangent end pieces can leave overlapping solids in OCCT even when the
-   * compound reports valid topology.
-   */
-  static function joined(parts:Array<Part>):Part {
-    var result:Null<Part> = null;
-    try {
-      var acc = parts[0];
-      result = acc;
-      for (i in 1...parts.length) {
-        var next = acc.combine(parts[i]);
-        acc.close();
-        parts[i].close();
-        acc = next;
-        result = acc;
-      }
-      return acc;
-    } catch (error:Exception) {
-      if (result != null && !result.shape.isClosed()) result.close();
-      for (part in parts) if (!part.shape.isClosed()) part.close();
-      throw error;
-    }
-  }
-
-
-  public static function roundedPlate(length:Float, width:Float, height:Float, radius:Float, z:Float):Part {
-    var parts = [Part.box(length - 2 * radius, width, height), Part.box(length, width - 2 * radius, height)];
-    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(Part.cylinderSpan(radius,
-      0,
-      height,
-      x * (length / 2 - radius),
-      y * (width / 2 - radius)));
-    var plate = joined(parts);
-    defer plate.close();
-    var placed = plate.translated(new Vector(0, 0, z));
-    return placed;
-  }
-
-  /** Convex construction pieces cover every added feature before holes are cut. */
-  function outerPieces():Array<Part> {
-    var pieces = endPieces(0);
-    pieces.push(bridge(0));
-    pieces.push(Part.cylinderSpan(inputPad, 0, CAP));
-    pieces.push(Part.cylinderSpan(outputPad, seat.z - CAP, seat.z, seat.x));
-    var pilot = CobotWristMount.pilot(input);
-    pieces.push(pilot.translated(new Vector(0, 0, -CobotWristMount.PILOT_DEPTH)));
-    pilot.close();
-    pilot = CobotWristMount.pilot(output);
-    pieces.push(pilot.translated(new Vector(seat.x, 0, seat.z)));
-    pilot.close();
-    return pieces;
-  }
-
+  /** The convex hulls of the pieces the link is built from, every added feature included, before holes are cut. */
   function collisionPieces():Array<Array<Float>> {
-    var pieces = outerPieces(), hulls:Array<Array<Float>> = [];
-    // These bosses are added after hollowing in geometry(), so include them too.
-    for (p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) pieces.push(atService(Part.cylinderSpan(3.5,
-      -9,
-      0,
-      p.x,
-      p.y)));
+    var hulls:Array<Array<Float>> = [], pieces:Array<cadkit.parametric.Feature> = [];
+    var document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
+      pieces = recordOuterPieces(b).concat(recordCoverBosses(b));
+      b.output(b.unionAll(pieces));
+    });
     {
-      defer {
-        for (piece in pieces) piece.close();
-      }
+      defer document.close();
       for (index in 0...pieces.length) {
-        var mesh = pieces[index].shape.tessellate(0.03), vertices = mesh.vertices;
+        var shape = pieces[index].currentShape();
+        if (shape == null) throw "Arm link collision piece was not evaluated";
+        var mesh = shape.tessellate(0.03), vertices = mesh.vertices;
         // A world-axis DOP around a long oblique taper can fill tens of mm
         // outside the shell. Construct that piece in its longitudinal frame.
         if (index == 8) {
@@ -303,10 +186,7 @@ class CobotArmLink extends MachineComponent {
     var ends = recordEndPieces(b, WALL);
     ends.push(recordBridge(b, WALL));
     body = b.label(b.cutAll(body, [recordJoined(b, ends)], ["Duct"]), "Hollow body");
-    var bosses = [body];
-    for (k => p in CobotLinkCover.boltPoints(serviceLength, serviceWidth))
-      bosses.push(b.label(b.placeFrame(b.cylinderZ(3.5, -9, 0, p.x, p.y), serviceFrame), 'Cover boss ${k + 1}'));
-    body = recordJoined(b, bosses);
+    body = recordJoined(b, [body].concat(recordCoverBosses(b)));
     var cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16,
       serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1), serviceFrame)];
     var labels = ["Service opening"];
@@ -333,7 +213,12 @@ class CobotArmLink extends MachineComponent {
     return b.label(b.cutAll(b.label(body, "Body and bosses"), cuts, labels), "Arm link");
   }
 
-  /** `outerPieces`, recorded in `b`. */
+  /** The bosses inside the bridge that the service cover's screws thread into. */
+  function recordCoverBosses(b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature>
+    return [for (k => p in CobotLinkCover.boltPoints(serviceLength, serviceWidth))
+      b.label(b.placeFrame(b.cylinderZ(3.5, -9, 0, p.x, p.y), serviceFrame), 'Cover boss ${k + 1}')];
+
+  /** Convex construction pieces, covering every added feature before holes are cut. */
   function recordOuterPieces(b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
     var pieces = recordEndPieces(b, 0);
     pieces.push(recordBridge(b, 0));
@@ -344,7 +229,7 @@ class CobotArmLink extends MachineComponent {
     return pieces;
   }
 
-  /** `endPieces`, recorded in `b`. */
+  /** The legs along both joint axes, the turns into the bridge and the balls that round each turn, `inset` in from the outside. */
   function recordEndPieces(b:cadkit.parametric.recording.DocumentBuilder,
       inset:Float):Array<cadkit.parametric.Feature> {
     var r0 = inputRadius - inset, r1 = outputRadius - inset, inputTurn = new Vector(0, 0, CAP + inputRadius);
@@ -355,12 +240,18 @@ class CobotArmLink extends MachineComponent {
       b.cylinderAlong(end, Vector.X(), r1, 0, bridgeEnd.x - end.x)
     ];
     // Each turn needs both an outer rounding and its matching inner cavity.
+    // Intersecting two hollow cylinders alone leaves the outer quadrant open
+    // even though their remaining walls form one connected solid.
     for (pair in [{p: bridgeStart, r: r0}, {p: bridgeEnd, r: r1}, {p: inputTurn, r: r0}, {p: end, r: r1}])
       parts.push(b.sphere(pair.p, pair.r));
     return parts;
   }
 
-  /** `bridge`, recorded in `b`. */
+  /**
+   * The tapered bridge with its flat service land, `inset` in from the outside. Analytic conical faces keep both shell walls
+   * well conditioned where the bridge meets the spherical end transitions and the land; it overlaps the end transitions
+   * axially, because ending exactly at their equators leaves coincident circular edges that make fragile booleans.
+   */
   function recordBridge(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):cadkit.parametric.Feature {
     var overlap = 1.0, slope = (outputRadius - inputRadius) / bridgeLength, top = bridgeLength + 2 * overlap;
     var taper = new cadkit.parametric.recording.Outline(0, 0).line(inputRadius - 0.5 - inset - slope * overlap, 0)
@@ -370,7 +261,10 @@ class CobotArmLink extends MachineComponent {
     return b.cutAll(placed, [b.boxBetween(-size, size, y, y + 2 * size, -size, size)], ["Service flat"]);
   }
 
-  /** `joined`, recorded in `b`: the pieces fused one at a time, in order. */
+  /**
+   * The pieces fused one at a time, in order. Balanced unions of the tangent end pieces can leave overlapping solids in OCCT
+   * even when the compound reports valid topology.
+   */
   static function recordJoined(b:cadkit.parametric.recording.DocumentBuilder,
       parts:Array<cadkit.parametric.Feature>):cadkit.parametric.Feature {
     var result = parts[0];
@@ -378,7 +272,7 @@ class CobotArmLink extends MachineComponent {
     return result;
   }
 
-  /** `roundedPlate`, recorded in `b`. */
+  /** A plate with rounded corners, centred on the Z axis, its underside at `z`. */
   public static function recordRoundedPlate(b:cadkit.parametric.recording.DocumentBuilder, length:Float, width:Float,
       height:Float, radius:Float, z:Float):cadkit.parametric.Feature {
     var parts:Array<cadkit.parametric.Feature> = [

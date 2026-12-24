@@ -10,7 +10,7 @@ function closeFinish(actual:Float, expected:Float):Void {
 }
 
 @:test function roomFinishLayers():Void {
-  final plan = Plan.load(Embed.text("../../examples/room-finishes.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/room-finishes.hxon")).unwrap();
   final level = plan.levels[0];
   final wood = plan.roomMeasure(level, level.spaces[0]).areaM2;
   final tile = plan.roomMeasure(level, level.spaces[1]).areaM2;
@@ -39,7 +39,7 @@ function closeFinish(actual:Float, expected:Float):Void {
 }
 
 @:test function angledFloorFinish():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-floor.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-floor.hxon")).unwrap();
   final next = AssemblyEdit.assignFinish(plan, "a1", "e8").unwrap();
   final room = next.levels[0].polygons[0];
   final data = new QuantitySchedule(next.building);
@@ -49,7 +49,7 @@ function closeFinish(actual:Float, expected:Float):Void {
 }
 
 @:test function preserveRoomFinish():Void {
-  final plan = Plan.load(Embed.text("../../examples/room-finishes.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/room-finishes.hxon")).unwrap();
   final copy = archkit.Authoring.storey(plan, "10", true).unwrap();
   Expect.equal(AssemblyEdit.users(copy, "e1"), 2);
   Expect.equal(AssemblyEdit.users(copy, "e2"), 2);
@@ -60,7 +60,7 @@ function closeFinish(actual:Float, expected:Float):Void {
 }
 
 @:test function stairFinishCoverage():Void {
-  final plan = Plan.load(Embed.text("../../examples/stair.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/stair.hxon")).unwrap();
   final next = AssemblyEdit.assignFinish(plan, "a2", "e0").unwrap();
   final level = next.levels[1];
   final clear = next.roomMeasure(level, level.spaces[0]).areaM2;

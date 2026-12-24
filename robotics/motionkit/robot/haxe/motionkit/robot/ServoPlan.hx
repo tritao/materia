@@ -87,12 +87,12 @@ class ServoPlan {
     velocityLimits = [];
     for (k in 0...indices.length) {
       var bound = manipulator.group.limitsOf(k);
-      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : cast(bound.velocity, Float);
+      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : bound.velocity;
       if (options.velocityLimits != null) speed = Math.min(speed, options.velocityLimits[k]);
       velocityLimits.push(speed);
       var limit = bound.maxAcceleration;
       if (options.accelerationLimits != null) limit = limit == null
-        ? options.accelerationLimits[k] : Math.min(cast(limit, Float),
+        ? options.accelerationLimits[k] : Math.min(limit,
         options.accelerationLimits[k]);
       if (limit == null || !(limit > 0.0)) throw 'Servo plans need an acceleration limit on arm joint $k';
       accelerationLimits.push(0.999 * limit);

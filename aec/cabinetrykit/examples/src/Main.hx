@@ -1,7 +1,7 @@
 function main():Void {
   final args = std.process.Environment.arguments();
   final housing = args.remove("--housing-cuts");
-  final source = args.length == 0 ? Embed.text("../kitchen.hxd") : std.fs.Files.readText(args[0]).unwrap();
+  final source = args.length == 0 ? Embed.text("../kitchen.hxon") : std.fs.Files.readText(args[0]).unwrap();
   final building = archkit.Plan.load(source).unwrap().building;
   if (housing) {
     final fit = new archkit.HousingFitout(building);

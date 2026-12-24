@@ -81,10 +81,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     bodyUpper = [for (dof in 0...model.dofCount()) model.dofUpper[dof]];
     for (d in 0...build.bodies.length) if (build.bodies[d]
       != d) throw "A collision planner space needs a world built from its description alone";
-    rigidWorld = (build.world is collisionkit.RigidMotionCollisionWorld)
-      ? cast(build.world, collisionkit.RigidMotionCollisionWorld) : null;
-    relativeWorld = (build.world is collisionkit.RelativeMotionCollisionWorld)
-      ? cast(build.world, collisionkit.RelativeMotionCollisionWorld) : null;
+    rigidWorld = build.world as? collisionkit.RigidMotionCollisionWorld;
+    relativeWorld = build.world as? collisionkit.RelativeMotionCollisionWorld;
     rigidGroups = [for (_ in 0...build.bodies.length) 0];
     var fixedGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
     var all = bodies.all();

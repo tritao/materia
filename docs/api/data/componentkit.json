@@ -8,7 +8,7 @@
      "name": "ComponentContract",
      "kind": "class",
      "file": "core/componentkit/src/ComponentContract.hx",
-     "doc": "One family in an HXD schema. The host owns the binding and transaction.",
+     "doc": "One family in an HXON schema. The host owns the binding and transaction.",
      "fields": [
       {
        "name": "family",
@@ -149,7 +149,7 @@
      "name": "ParameterHints",
      "kind": "class",
      "file": "core/componentkit/src/ComponentContract.hx",
-     "doc": "Domain metadata absent from a structural HXD field rule.",
+     "doc": "Domain metadata absent from a structural HXON field rule.",
      "fields": [
       {
        "name": "choices",
@@ -179,7 +179,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(choices:Array<String> = [], minimum:Null<Float> = null, maximum:Null<Float> = null, catalog:Bool = false)",
-       "doc": "Domain metadata absent from a structural HXD field rule."
+       "doc": "Domain metadata absent from a structural HXON field rule."
       }
      ]
     },
@@ -323,7 +323,7 @@
      "name": "TypeFamily",
      "kind": "class",
      "file": "core/componentkit/src/TypeFamily.hx",
-     "doc": "A flat HXD definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication.",
+     "doc": "A flat HXON definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication.",
      "fields": [
       {
        "name": "definition",
@@ -396,7 +396,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(definition:String, instance:String, field:String = \"type\")",
-       "doc": "A flat HXD definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication."
+       "doc": "A flat HXON definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication."
       }
      ]
     },

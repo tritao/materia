@@ -94,9 +94,9 @@ class UsabilitySuite {
   static final MACHINE_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0], [960.0, 720.0], [900.0, 720.0]];
 
   /** The building the Code, Materials and extrusion lock steps work on, always as a copy. */
-  static inline var BUILDING = "aec/archkit/examples/apartment.hxd";
+  static inline var BUILDING = "aec/archkit/examples/apartment.hxon";
   /** The cutting plan of the picking station example, always read from a copy beside a temporary project. */
-  static inline var CUTTING_PLAN = "manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json";
+  static inline var CUTTING_PLAN = "manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json";
 
   /** The accessible names of the plan's Room tool and of the button between the simple tools and all of them. */
   static inline var ROOM_TOOL = "Drag to draw a room · Esc returns to Select";
@@ -591,7 +591,7 @@ class UsabilitySuite {
 
   /** Finds a part's dimensions, changes them in a large and a small window, undoes, redoes and saves the copy. */
   function cadPartInspectAndEdit():Void {
-    var example = PARTS + "lug.part.hxd";
+    var example = PARTS + "lug.part.hxon";
     var untouched = readRepository(example);
     var editor = launchPart(example);
     var original = editor.partSource();
@@ -629,7 +629,7 @@ class UsabilitySuite {
 
   /** Steps through a part's history without changing it, then has a feature refused, suppressed and restored. */
   function cadPartHistoryAndRecovery():Void {
-    var editor = launchPart(PARTS + "two-sketch-lug.part.hxd");
+    var editor = launchPart(PARTS + "two-sketch-lug.part.hxon");
     var original = editor.partSource();
     var features = [
       "1. Outline (constrained)",
@@ -678,7 +678,7 @@ class UsabilitySuite {
 
   /** Opens a part whose bends lost the edge they follow: it says what to repair, and is never saved half broken. */
   function cadPartBrokenReference():Void {
-    var editor = launchPart(PARTS + "tube-elbow.part.hxd", source -> source.replace("hxd-b1:side", "hxd-dead:side"));
+    var editor = launchPart(PARTS + "tube-elbow.part.hxon", source -> source.replace("hxon-b1:side", "hxon-dead:side"));
     var broken = editor.partSource();
     for (size in PART_WINDOWS) {
       var at = resizePart(editor, size);
@@ -735,7 +735,7 @@ class UsabilitySuite {
 
   /** Delete refuses a feature that another one uses, naming it, and removes an unused one in a single undo step. */
   function deleteFeatures():Void {
-    var editor = launchPart(PARTS + "two-sketch-lug.part.hxd");
+    var editor = launchPart(PARTS + "two-sketch-lug.part.hxon");
     var original = editor.partSource();
     var features = editor.timelineSteps();
     check(features.length == 5, "the part opens with its five features, got " + features.join(" | "));
@@ -764,7 +764,7 @@ class UsabilitySuite {
 
   /** Looks through a part's sketch and leaves it, then leaves and applies a feature's form from the keyboard. */
   function cadSketchAndFeatureKeyboard():Void {
-    var editor = launchPart(PARTS + "lug.part.hxd");
+    var editor = launchPart(PARTS + "lug.part.hxon");
     var original = editor.partSource();
     for (size in PART_WINDOWS) {
       var at = resizePart(editor, size);
@@ -1630,20 +1630,20 @@ class UsabilitySuite {
   /**
    * Breaks and repairs a building's Code, edits a material, and tells tabs apart and closes them all.
    *
-   * The demo's building is a BIM model, which has no Code or materials, so this opens a project of two HXD buildings.
+   * The demo's building is a BIM model, which has no Code or materials, so this opens a project of two HXON buildings.
    */
   function codeTabsAndMaterials():Void {
-    var folder = newFolder(), project = folder + "/homes.project.hxd", source = readRepository(BUILDING);
+    var folder = newFolder(), project = folder + "/homes.project.hxon", source = readRepository(BUILDING);
     for (name in ["north", "south"]) {
       std.fs.Files.createDirectory(folder + "/" + name).unwrap();
-      std.fs.Files.writeText(folder + "/" + name + "/home.hxd", source).unwrap();
+      std.fs.Files.writeText(folder + "/" + name + "/home.hxon", source).unwrap();
     }
     std.fs.Files.writeText(project, [
       'project "Homes" {',
       '  version = 1',
       '  root = "a1"',
-      '  document "North" #a1 { kind = "building" source = "north/home.hxd" }',
-      '  document "South" #b1 { kind = "building" source = "south/home.hxd" }',
+      '  document "North" #a1 { kind = "building" source = "north/home.hxon" }',
+      '  document "South" #b1 { kind = "building" source = "south/home.hxon" }',
       '}'
     ].join("\n")).unwrap();
     var editor = launchDocument(folder, project);
@@ -1660,7 +1660,7 @@ class UsabilitySuite {
 
   /** An error is shown and leads to its line; Undo removes it, and valid text brought back waits without an error. */
   function repairCode(editor:UiDriver, at:String):Void {
-    var code = "HXD source", accepted = editor.fieldValue(code);
+    var code = "HXON source", accepted = editor.fieldValue(code);
     check(editor.visible("In sync", AccessibilityRole.Text) && !editor.enabled("Apply", AccessibilityRole.Button),
       "unchanged Code has nothing to apply" + at);
     step("code" + at);
@@ -1697,7 +1697,7 @@ class UsabilitySuite {
     // Code applies valid text by itself 0.4 s after the last key. On a machine so busy that this comes before the
     // Undo, there is no unapplied text to bring back, so it is typed again.
     for (_ in 0...5) {
-      editor.replaceText("HXD source", text);
+      editor.replaceText("HXON source", text);
       editor.click("Undo", AccessibilityRole.Button);
       editor.click("Redo", AccessibilityRole.Button);
       if (!editor.visible("In sync", AccessibilityRole.Text)) break;
@@ -1705,7 +1705,7 @@ class UsabilitySuite {
     }
     check(editor.visible("Restored, not applied", AccessibilityRole.Text) && !editor.visible("Draft has errors"),
       "text that Redo brings back waits without an error" + at);
-    check(editor.fieldValue("HXD source") == text && editor.enabled("Apply", AccessibilityRole.Button),
+    check(editor.fieldValue("HXON source") == text && editor.enabled("Apply", AccessibilityRole.Button),
       "the text is back and can be applied" + at);
     step("restored text" + at);
   }
@@ -1767,8 +1767,8 @@ class UsabilitySuite {
 
   /** Two files of one name show their folders, and closing the last tab leads to the Start page. */
   function closeEveryTab(editor:UiDriver, folder:String):Void {
-    var alone = "Close home.hxd (Ctrl+W)", north = "Close north/home.hxd (Ctrl+W)";
-    var south = "Close south/home.hxd (Ctrl+W)";
+    var alone = "Close home.hxon (Ctrl+W)", north = "Close north/home.hxon (Ctrl+W)";
+    var south = "Close south/home.hxon (Ctrl+W)";
     check(editor.visible(alone, AccessibilityRole.Button), "one tab goes by its file name");
     editor.click("Documents", AccessibilityRole.Tab);
     step("documents");
@@ -1777,7 +1777,7 @@ class UsabilitySuite {
       "two files of one name show their folders");
     editor.click("Code", AccessibilityRole.Tab);
     step("second building");
-    editor.click(app.editor.DocumentTabBar.compactPath(folder + "/north/home.hxd"), AccessibilityRole.Button);
+    editor.click(app.editor.DocumentTabBar.compactPath(folder + "/north/home.hxon"), AccessibilityRole.Button);
     check(editor.isOn("Code", AccessibilityRole.Tab) && editor.visible(north, AccessibilityRole.Button),
       "the first building is still open");
     step("two tabs");

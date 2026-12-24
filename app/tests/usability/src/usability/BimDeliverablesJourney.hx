@@ -7,7 +7,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 /**
  * What a finished building is handed over as: schedules of its materials, rooms, doors and windows, one of them saved
- * and placed on a sheet beside the floor plan, and the HXD text behind it all, which is broken, mended and edited while
+ * and placed on a sheet beside the floor plan, and the HXON text behind it all, which is broken, mended and edited while
  * the plan stays as it was. Every step is audited at both window sizes.
  *
  * The CSV and PDF exports are not here: they ask for a file in the system's dialog, which this suite has no window for.
@@ -16,7 +16,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 class BimDeliverablesJourney {
   static inline var PLAN = "2D floor plan";
   static inline var VIEW = "Document view";
-  static inline var CODE = "HXD source";
+  static inline var CODE = "HXON source";
 
   static inline var SCHEDULE = "Schedule";
   static inline var SAVED = "Door schedule";
@@ -45,7 +45,7 @@ class BimDeliverablesJourney {
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var folder = suite.newFolder(), path = folder + "/apartment.hxd";
+    var folder = suite.newFolder(), path = folder + "/apartment.hxon";
     std.fs.Files.writeText(path, UsabilitySuite.readRepository(UsabilitySuite.BUILDING)).unwrap();
     var journey = new BimDeliverablesJourney(suite, suite.launchDocument(folder, path));
     journey.openBuilding();

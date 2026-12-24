@@ -153,6 +153,12 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
+  static function inWorkshop(fitted:String, id:String):Result<Bool, String> return switch fitted {
+    case "site": Ok(false);
+    case "workshop": Ok(true);
+    default: Err('#$id is fitted at "site" or "workshop"');
+  }
+
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
       solver:Null<OpeningConstraints>, inside:Int = 1):Result<Array<Opening>, String> {
     if (solver != null) _ = try solver.prepare(length, doors, windows);
@@ -176,7 +182,7 @@ internal class Construction {
         d.casingMaterial, d.thresholdMaterial),
         shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
         installationGap: try Plan.mm(d.installationGap, id),
-        bracketPitch: try Plan.mm(d.bracketPitch, id)));
+        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: try inWorkshop(d.fitted, id)));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -193,7 +199,7 @@ internal class Construction {
         materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
         shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
         installationGap: try Plan.mm(w.installationGap, id),
-        bracketPitch: try Plan.mm(w.bracketPitch, id)));
+        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: try inWorkshop(w.fitted, id)));
     }
     return Ok(result);
   }
@@ -224,8 +230,16 @@ internal class Construction {
           total += (t).toInt();
         }
         final link = materials.get(l.material);
-        layers.push(link == null ? new Layer(layerId, l.header.labels[0], t, l.face)
-          : new Layer(layerId, link.definition.name, t, l.face, link.definition, link.ref.origin));
+        final workshop = try inWorkshop(l.fitted, layerId);
+        if (workshop && l.face == "") return Err('Workshop layer #$layerId needs a face of a Custom steel assembly');
+        final setback:Float = try Plan.mm(l.jointSetback, layerId);
+        final base:Float = try Plan.mm(l.workshopBase, layerId), top:Float = try Plan.mm(l.workshopTop, layerId);
+        if ((setback != 0 || base != 0 || top != 0) && (!workshop || l.face == "opening"))
+          return Err('Open strips on layer #$layerId need a workshop layer that is not an opening return');
+        if (top != 0 && top <= base) return Err('Layer #$layerId has no height left for the workshop');
+        final definition = link?.definition;
+        layers.push(new Layer(layerId, definition?.name ?? l.header.labels[0], t, l.face, definition,
+          link?.ref?.origin ?? Project, workshop, setback, base, top));
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);
@@ -371,7 +385,7 @@ internal class Construction {
           backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
           bracing: straps, bearing:, steelTrack:, studSpacing:), definition));
       }
-      // Normalize only the physical baseline. HXD retains the authored direction.
+      // Normalize only the physical baseline. HXON retains the authored direction.
       for (p in level.partitions) {
         final key = try Plan.identity(p.header);
         final assembly = assemblies.get(p.assembly);

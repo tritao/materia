@@ -3,7 +3,9 @@ import machinekit.assembly.OccurrenceNames;
 
 /** Naming coverage independent of strict BOM/procurement and geometry-integrity failures. */
 class OccurrenceNamesAudit {
+  @:processWide("counts for this program's summary, on its one thread")
   static var checked = 0;
+  @:processWide("counts for this program's summary, on its one thread")
   static var occurrences = 0;
   static function check(name:String, machine:MachineAssembly, failures:Array<String>):Void {
     checked++;

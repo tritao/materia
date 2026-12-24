@@ -1,10 +1,10 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Passive power/data passage. Two logical services share each physical connector.
@@ -130,7 +130,7 @@ class ToolServiceModule extends MachineComponent {
       var used = false;
       for (node in path) if (node == entry.id + "/powerIn") used = true;
       if (!used || entry.id == instance) continue;
-      var module = cast(entry.component, ToolServiceModule);
+      final module = entry.component;
       if (module.spec.key() != spec.key()
         || module.spec.pins != spec.pins) throw "Tool service path has incompatible electrical contracts";
       if (module.outlets != 1) throw "Nested branched tool junctions need an explicit branch load model";
@@ -174,26 +174,26 @@ class ToolServiceModule extends MachineComponent {
     outlets).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts = [Solids.named(Part.box(width, depth, height), "body")];
-    parts.push(Solids.named(Part.cylinderAlong(6, new Vector(-width / 2 - 8, 0, 10), Vector.X(), 9), "inlet"));
-    for (i in 1...outlets + 1) parts.push(Solids.named(Part.cylinderAlong(6,
-      new Vector(width / 2 - 1, outlets == 1 ? 0 : (i == 1 ? -11 : 11), 10),
-      Vector.X(),
-      9), "outlet" + i));
-    var tools:Array<Part> = [];
-    var bolt = 0;
-    for (x in [-10.0, 10.0]) for (y in [-9.0, 9.0]) {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var x = width / 2;
+    // The centres of the outlets across the module's outlet face.
+    var outletYs = outlets == 1 ? [0.0] : [-11.0, 11.0];
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-x, x, -depth / 2, depth / 2, 0, height), "Body"),
+      b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 6, -x - 8, -x + 1), "Inlet")
+    ];
+    for (k => y in outletYs) parts.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 6, x - 1, x + 8),
+      'Outlet ${k + 1}'));
+    var tools:Array<Feature> = [], bolt = 0;
+    for (bx in [-10.0, 10.0]) for (by in [-9.0, 9.0]) {
       bolt++;
-      tools.push(Solids.named(Part.cylinderSpan(1.7, -1, height + 1, x, y), "bolt" + bolt));
-      tools.push(Solids.named(Part.cylinderSpan(3, 14, height + 1, x, y), "counterbore" + bolt));
+      tools.push(b.label(b.cylinderZ(1.7, -1, height + 1, bx, by), 'Bolt $bolt'));
+      tools.push(b.label(b.cylinderZ(3, 14, height + 1, bx, by), 'Counterbore $bolt'));
     }
     // Visible connector bores distinguish socket envelopes from solid cable ends.
-    tools.push(Solids.named(Part.cylinderAlong(4, new Vector(-width / 2 - 8.1, 0, 10), Vector.X(), 5), "inlet-bore"));
-    for (i in 1...outlets + 1) tools.push(Solids.named(Part.cylinderAlong(4,
-      new Vector(width / 2 + 3, outlets == 1 ? 0 : (i == 1 ? -11 : 11), 10),
-      Vector.X(),
-      5.1), "outlet-bore" + i));
-    return Solids.cut(Solids.union(parts), tools);
+    tools.push(b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 4, -x - 8.1, -x - 3.1), "Inlet bore"));
+    for (k => y in outletYs) tools.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 4, x + 3, x + 8.1),
+      'Outlet ${k + 1} bore'));
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Module"), tools), "Drilled module");
   }
 }

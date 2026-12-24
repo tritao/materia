@@ -66,7 +66,7 @@ class BeltResonanceCalibration {
     for (belt in belts) {
       if (parts.exists(belt)) throw "Calibration belt group contains duplicates";
       for (member in assembly.components()) if (member.id == belt && (member.component is TimingBelt)) parts.set(belt,
-        cast(member.component, TimingBelt));
+        member.component);
       if (!parts.exists(belt)) throw 'Unknown local timing belt "$belt"';
       for (coupling in model.couplings) {
         var relation = assembly.transmissionFor(coupling.id);

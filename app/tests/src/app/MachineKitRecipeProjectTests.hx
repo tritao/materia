@@ -227,7 +227,7 @@ class MachineKitRecipeProjectTests {
   }
 
   public static function main():Int {
-    var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxd");
+    var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxon");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(Present.of(generated.recipeDocument));

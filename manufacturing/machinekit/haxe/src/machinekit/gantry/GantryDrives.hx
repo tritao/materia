@@ -29,8 +29,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class GantryDrives {
   public static function driverPart(gantry:Gantry, part:MachineComponent):MotorDriver {
     var spec = gantry.spec;
-    if ((part is NemaStepper)) {
-      var motor = cast(part, NemaStepper), rating = motor.rating();
+    final motor = part as? NemaStepper;
+    if (motor != null) {
+      final rating = motor.rating();
       if (rating == null) throw "Gantry stepper needs rated drive data";
       var family = rating.ratedCurrent <= 2 && spec.supplyVoltage.volts() <= 29 ? "GENERIC-TMC2209" : "GENERIC-DM542";
       return new MotorDriver(family,
@@ -422,15 +423,16 @@ class GantryDrives {
           rackMount = built.mount;
         } else {
           var host = gantry.component(fixed), hostWidth:Float, hostHeight:Float;
-          if ((host is GantryExtrusion)) {
-            var p = cast(host, GantryExtrusion);
-            hostWidth = p.profile.size;
-            hostHeight = p.profile.height;
-          } else if ((host is machinekit.structural.RectTubeMember)) {
-            var p = cast(host, machinekit.structural.RectTubeMember);
-            hostWidth = p.profile.width;
-            hostHeight = p.profile.height;
-          } else throw "Rack gantry requires an explicitly dimensioned structural host";
+          switch host {
+            case p is GantryExtrusion:
+              hostWidth = p.profile.size;
+              hostHeight = p.profile.height;
+            case p is machinekit.structural.RectTubeMember:
+              hostWidth = p.profile.width;
+              hostHeight = p.profile.height;
+            case _:
+              throw "Rack gantry requires an explicitly dimensioned structural host";
+          }
           rackMount = machinekit.structural.SimpleRackMount.build(gantry,
             "rackSupport" + suffix,
             axis,

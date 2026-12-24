@@ -1,6 +1,6 @@
 # Usability: BIM, floor plan and Code
 
-Scope: editing `.hxd` buildings in **2D Plan**, **Code**, the Inspector and 3D, and the
+Scope: editing `.hxon` buildings in **2D Plan**, **Code**, the Inspector and 3D, and the
 **BIM** panel. General editor basics are in [USABILITY_BASICS.md](USABILITY_BASICS.md),
 CAD parts in [USABILITY_CAD.md](USABILITY_CAD.md).
 
@@ -74,13 +74,13 @@ Enter in Transform's ΔX and ΔY fields now applies the transform too.
 
 | Open document | What the BIM panel shows | Source of truth |
 |---|---|---|
-| `.hxd` building | Project browser: floor plans, views, sheets, library, source (`Main.hx:2885`, `editor/ArchitectureDomain.hx:109-229`) | HXD text, through `ArchitectureSession` |
+| `.hxon` building | Project browser: floor plans, views, sheets, library, source (`Main.hx:2885`, `editor/ArchitectureDomain.hx:109-229`) | HXON text, through `ArchitectureSession` |
 | Scene document | `BimModelEditor`: Spatial and Types trees with an inspector (`Main.hx:2890`) | `session.bim` |
-| `.part.hxd` | One line: "BIM editing is available in scene documents." (`Main.hx:2889`) | None |
+| `.part.hxon` | One line: "BIM editing is available in scene documents." (`Main.hx:2889`) | None |
 
 Since wave 15 the building's list is headed **Documents**, although its dock tab still says BIM.
 
-The Spatial and Types trees are therefore never shown for an HXD building, although the
+The Spatial and Types trees are therefore never shown for an HXON building, although the
 building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 
 ## Summary
@@ -104,7 +104,7 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 | P1-8 | Room size fields stay set and affect later drags | Done |
 | P1-9 | Section, Elevation, Sheet and Quantities hide the plan's navigation | Done |
 | P1-10 | Toolbars and split panes are tight at narrow widths | Partly done |
-| P1-11 | Code errors are plain text, and every edit is called "Edit HXD" | Partly done |
+| P1-11 | Code errors are plain text, and every edit is called "Edit HXON" | Partly done |
 | P1-12 | Library panels and the Display popover stay open over the user's work | Done |
 | P1-13 | Levels cannot be renamed outside Code | Done |
 | P1-14 | `ARCHKIT.md` names controls that no longer exist | Done |
@@ -131,12 +131,12 @@ Restored text is checked, but waits for **Apply**.
 ### P0-2. Clicking in the plan replaces or erases the Code error
 
 - **Now:** parse errors, tool errors and status all share `ArchitectureSession.message` (`:18`).
-  - With an invalid draft, `create()` overwrites it with "Resolve or revert the HXD draft
+  - With an invalid draft, `create()` overwrites it with "Resolve or revert the HXON draft
     first." (`:344-348`). Clicking with most drawing tools gets there
     (`FloorPlanView.hx:546-548`).
   - Polygon clicks call `reportPreviewError("")`, which erases it (`FloorPlanView.hx:391-394`,
     `ArchitectureSession.hx:567`). `beginSurveyPath` clears it as well (`:197`).
-- **Effect:** Code says "Draft has errors" (`HxdCodePanel.hx:152`) but shows no reason, or
+- **Effect:** Code says "Draft has errors" (`HxonCodePanel.hx:152`) but shows no reason, or
   shows advice instead of the error. Only Apply or more typing brings the reason back.
 - **Fix:** store `draftError` separately. Code always shows it; tool messages never touch it.
 - **Done when:** the original error stays in Code until the draft changes.
@@ -153,7 +153,7 @@ clears only when the draft changes.
 - **Effect:** closing with an invalid draft offers Save, Discard and Cancel. Save always fails
   with a "Scene document error" dialog (`Main.hx:3859-3862`) and the close is abandoned.
   Discard also loses valid edits accepted since the last save.
-- **Fix:** treat an invalid HXD draft as an unfinished edit, with **Go to error**, **Save last
+- **Fix:** treat an invalid HXON draft as an unfinished edit, with **Go to error**, **Save last
   valid version** and **Discard**. The second must say that the draft text will be dropped.
 - **Done when:** every choice offered can succeed, and valid work can be kept.
 
@@ -166,10 +166,10 @@ Leftover: the prompt has no **Go to error**, although the error in Code itself i
 ### P0-4. Code has a second undo history (*trace*)
 
 - **Now:** the Code field handles Ctrl+Z itself (`haxeon/packages/ui/src/widgets/text/TextField.hx:904-912`),
-  and `HxdCodePanel.hx:204-225` does not set `historyManagedExternally`. The undone text goes
+  and `HxonCodePanel.hx:204-225` does not set `historyManagedExternally`. The undone text goes
   back through `state.input` and, 0.4 s later, is committed as a new document edit
   (`ArchitectureSession.hx:536-558`, `625-632`).
-- **Effect:** Ctrl+Z in Code adds an "Edit HXD" entry instead of removing one, and clears the
+- **Effect:** Ctrl+Z in Code adds an "Edit HXON" entry instead of removing one, and clears the
   document's redo entries. Undo in the toolbar can then bring back what the user just undid.
   After a plan edit, the field has no history, so Ctrl+Z in Code does nothing.
 - **Fix:** let the field undo only within an unapplied draft. When the draft matches the
@@ -187,7 +187,7 @@ Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y act on the document (`ArchKitPanel.codeKeys`).
 - **Effect:** select a wall or door, press Delete, and nothing happens or explains why. The only
   general route is **Modify → Remove**, a mode in which the next click deletes whatever is under
   it (`PlanCreation.hx:328-340`), ignoring the selection.
-- **Fix:** for a selected HXD element, Delete calls `Authoring.remove` through `create`. Add
+- **Fix:** for a selected HXON element, Delete calls `Authoring.remove` through `create`. Add
   Delete to the Inspector and context menu. Report refusals in the plan.
 - **Done when:** select, Delete, Undo works in the plan, 3D and Hierarchy.
 
@@ -236,7 +236,7 @@ text.
 (`Main.hx:201`, `1338`). Both trees are then blank beside "Select a BIM object or type."
 (`BimModelEditor.hx:166`), with nothing to select. The panel has only Spatial, Types, Undo and
 Redo (`:103-109`). *Fix:* explain what the panel is for and offer **New building** and **Open
-HXD**. In the empty 2D Plan ("Open an HXD building to view a plan.", `ArchKitPanel.hx:585`),
+HXON**. In the empty 2D Plan ("Open an HXON building to view a plan.", `ArchKitPanel.hx:585`),
 offer the same buttons.
 
 **Status: Done.** With nothing to list, the panel says what it is for and offers **Go to Start page**
@@ -337,8 +337,8 @@ other drawing views wraps too. Open: the BIM inspector is still 220 px high in a
 context rows have no height cap.
 
 **P1-11. Code feedback.** The error is plain text with no click-to-locate
-(`HxdCodePanel.hx:162-165`) and no mark in the source. Every change, from any panel, is recorded
-as "Edit HXD" (`ArchitectureSession.hx:628`), and each 0.4 s pause in typing valid code adds one.
+(`HxonCodePanel.hx:162-165`) and no mark in the source. Every change, from any panel, is recorded
+as "Edit HXON" (`ArchitectureSession.hx:628`), and each 0.4 s pause in typing valid code adds one.
 *Fix:* underline the error and jump to it, name edits ("Move wall", "Edit code"), and merge
 consecutive Code edits.
 
@@ -382,7 +382,7 @@ prediction from the code, not a test result.
 ### Harness work needed first
 
 1. **Open a building.** Add `UiDriver.openBuilding`, like `openPart` (`UiDriver.hx:63`), which
-   copies the example first. Use `aec/archkit/examples/house.hxd` and `empty.hxd`.
+   copies the example first. Use `aec/archkit/examples/house.hxon` and `empty.hxon`.
 2. **Point at the plan.** Add `clickPlan(x, y)` and `dragPlan(x0, y0, x1, y1)` in model mm,
    converted with the plan's own `PlanFrame`. They must send ordinary pointer events and never
    call `ArchitectureSession` directly.
@@ -408,7 +408,7 @@ tree and **Standard Window** in Types, and reads their values, at both sizes.
 
 ### B2. `bimDimensionTyping`: set an exact size
 
-1. Open `house.hxd` and select **Living** in the plan.
+1. Open `house.hxon` and select **Living** in the plan.
 2. Click its width dimension, type `6500`, press Enter. Expect `width` = 6500 mm and one undo step.
 3. Click it again, type `6000`, then click empty space. Expect 6000 mm.
 4. Select the **Front** door, click its offset, type `1.2m`, press Enter. Expect `along` = 1200 mm.
@@ -418,7 +418,7 @@ tree and **Standard Window** in Types, and reads their values, at both sizes.
 
 ### B3. `bimCodeRecovery`: break the code and recover
 
-1. Open `house.hxd`. Change Living's width in the Inspector so that history exists.
+1. Open `house.hxon`. Change Living's width in the Inspector so that history exists.
 2. In Code, delete a closing brace and wait for the check. Expect "Draft has errors" with a reason.
 3. In 2D Plan, choose **Room** and click. Expect Code to show the same reason.
 4. Press Undo in the toolbar. Expect the step 1 edit kept and the draft recoverable.
@@ -430,7 +430,7 @@ tree and **Standard Window** in Types, and reads their values, at both sizes.
 
 ### B4. `bimSyncAndViews`: one selection and history across panels
 
-1. Open `house.hxd`. Select the **Front** door in Hierarchy. Expect the Inspector to show it and
+1. Open `house.hxon`. Select the **Front** door in Hierarchy. Expect the Inspector to show it and
    Code to reveal its block.
 2. Change its width in the Inspector. Expect the source to match.
 3. Undo with Code focused, then redo from the toolbar. Expect the old width, then the new one.

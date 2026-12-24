@@ -99,7 +99,7 @@ class PlanSnaps {
         if (line == origin) continue;
         final witness = (horizontal ? wall.y : wall.x) + wall.length / 2;
         if (origin != null) result.add(line, witness, Centre);
-        // HXD lengths must resolve to integral millimetres.
+        // HXON lengths must resolve to integral millimetres.
         final low = line - wall.faceDepth(horizontal);
         final high = line + wall.faceDepth(!horizontal);
         if (low == Math.ffloor(low)) result.add(low, witness, Face);

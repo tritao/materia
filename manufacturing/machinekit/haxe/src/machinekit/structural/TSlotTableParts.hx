@@ -1,26 +1,20 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 import machinekit.component.ProcurementIntent;
-import machinekit.component.Solids;
 import machinekit.structural.TSlotTable.TableTopMount;
 
 /** Shared primitives for the generator; all sizes are mm. */
 class TSlotTableParts {
-  public static function threadBore(radius:Float, from:Float, to:Float, thread:ThreadSpec):Part {
-    var raw = Solids.named(Part.cylinderSpan(radius, from, to), "bore");
-    defer raw.close();
-    var result = new Part(Threads.attach(raw.shape, "bore:cyl.side", thread, AxisMinimum));
-    return result;
-  }
+  /** A bore on the Z axis with its thread on the wall, as a tool recorded in `b`. */
+  public static function threadBore(b:DocumentBuilder, radius:Float, from:Float, to:Float, thread:ThreadSpec):Feature
+    return b.thread(b.cylinderZ(radius, from, to), "cyl.side", thread, AxisMinimum);
 }
 
 /** Local X extends away from the leg, Z=0 touches the rail underside. */
@@ -62,18 +56,14 @@ class TableSlotNut extends MachineComponent {
     addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var screw = hardware.screwSpec();
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var screw = hardware.screwSpec(),
+      x = hardware.nutLength / 2,
+      y = hardware.nutWidth / 2,
+      top = hardware.nutThickness;
     var thread = machinekit.standard.FastenerThreads.metric(screw.diameter, screw.pitch).mating();
-    return Solids.building([], owned -> {
-      var body = Part.box(hardware.nutLength,
-        hardware.nutWidth,
-        hardware.nutThickness);
-      owned.push(body);
-      var bore = TSlotTableParts.threadBore(screw.diameter / 2, -0.1, hardware.nutThickness + 0.1, thread);
-      owned.push(bore);
-      return Solids.cut(body, [bore]);
-    });
+    return b.label(b.cutAll(b.label(b.boxBetween(-x, x, -y, y, 0, top), "Body"),
+      [TSlotTableParts.threadBore(b, screw.diameter / 2, -0.1, top + 0.1, thread)], ["Thread"]), "Tapped nut");
   }
 }
 
@@ -139,19 +129,15 @@ class TableExtrusion extends MachineComponent {
     addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.box(profile.size, profile.height, length);
-    if (foot == null) return profile.geometry(length);
-    var footHardware = cast(foot, TSlotTableHardware);
-    return Solids.building([], owned -> {
-      var body = profile.geometry(length);
-      owned.push(body);
-      var foot = footHardware.footSpec();
-      var thread = machinekit.standard.FastenerThreads.metric(foot.diameter, foot.pitch).mating();
-      var bore = TSlotTableParts.threadBore(foot.tapDrill / 2, -0.1, footHardware.footEngagement + 2, thread);
-      owned.push(bore);
-      return Solids.cut(body, [bore]);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.boxBetween(-profile.size / 2, profile.size / 2, -profile.height / 2,
+      profile.height / 2, 0, length), "Envelope");
+    var body = profile.record(b, length), hardware = foot;
+    if (hardware == null) return body;
+    var screw = hardware.footSpec();
+    var thread = machinekit.standard.FastenerThreads.metric(screw.diameter, screw.pitch).mating();
+    return b.label(b.cutAll(body, [TSlotTableParts.threadBore(b, screw.tapDrill / 2, -0.1, hardware.footEngagement + 2,
+      thread)], ["Foot thread"]), "Tapped post");
   }
 }
 

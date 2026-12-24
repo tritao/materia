@@ -135,7 +135,7 @@ class EncoderMonitor {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);
         }
-        return STEPPER_BOUND_STEPS * 2.0 * Math.PI / cast(drive, StepperDrive).fullStepsPerRevolution / ratio;
+        return STEPPER_BOUND_STEPS * 2.0 * Math.PI / drive.fullStepsPerRevolution / ratio;
       }
     }
     return DEFAULT_BOUND_COUNTS * encoder.resolution();
@@ -170,7 +170,7 @@ class EncoderMonitor {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);
         }
-        steps = Math.abs(error) * ratio / (2.0 * Math.PI / cast(drive, StepperDrive).fullStepsPerRevolution);
+        steps = Math.abs(error) * ratio / (2.0 * Math.PI / drive.fullStepsPerRevolution);
       }
       findings.push(new EncoderFinding(stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
         encoder.id,

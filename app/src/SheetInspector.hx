@@ -28,7 +28,7 @@ class SheetInspector {
     }
     final id = all ? null : editor.sheets.active;
     if (editor.draft != editor.accepted) {
-      editor.reportSheetStatus("Apply or revert the HXD draft before exporting");
+      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
     }
     // The file must show what the form shows.

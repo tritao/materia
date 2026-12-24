@@ -888,10 +888,8 @@ class BimDocument implements Observable implements std.Disposable {
       wall.height;
     }
     for (relationship in allRelationships()) {
-      var element = cad.element(relationship.openingId);
-      if (element.kind
-        != "instance") throw new BimError("hosted opening is not an instance: " + relationship.openingId.value);
-      var opening = cast(element, InstanceElement);
+      final opening = cad.element(relationship.openingId) as? InstanceElement
+        ?? throw new BimError("hosted opening is not an instance: " + relationship.openingId.value);
       validateOpening(opening, wallRole(relationship.wallId), relationship);
     }
   }

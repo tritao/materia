@@ -2,7 +2,7 @@ import archkit.NamedSection;
 import archkit.Plan;
 import std.test.Expect;
 
-function sectionModel():Plan return Plan.load(Embed.text("../../examples/framing.hxd")).unwrap();
+function sectionModel():Plan return Plan.load(Embed.text("../../examples/framing.hxon")).unwrap();
 
 @:test function sectionLifecycle():Void {
   final base = sectionModel();

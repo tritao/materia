@@ -10,7 +10,7 @@ import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
 
-/** Opt-in host for one HXD recipe project. History retains only authoring snapshots. */
+/** Opt-in host for one HXON recipe project. History retains only authoring snapshots. */
 class RecipeProject {
   public final document:EditorDocument;
   public private(set) var current:RecipeProjection;
@@ -72,8 +72,7 @@ class RecipeProjection {
   function new(source:RecipeDocument, cad:Document) {
     this.source = source;
     this.cad = cad;
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
+    for (instance in cad.allElements()) if (instance is InstanceElement) {
       final property = instance.property(RecipeDocument.occurrenceProperty)
         ?? throw new Exception("Missing occurrence");
       final id = cast(property.value, String);

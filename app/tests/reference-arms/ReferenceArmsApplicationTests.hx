@@ -162,7 +162,7 @@ class ReferenceArmsApplicationTests {
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
-      var generated = ProjectSourceLoader.load(root + "/materia.project.hxd", null, null, id);
+      var generated = ProjectSourceLoader.load(root + "/materia.project.hxon", null, null, id);
       var manifest = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links = manifest.array("links") ?? throw 'Manifest of $id has no links',
@@ -231,7 +231,7 @@ class ReferenceArmsApplicationTests {
     }
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
-      var generated = ProjectSourceLoader.load(root + "/comparison.project.hxd", null, null, mounting);
+      var generated = ProjectSourceLoader.load(root + "/comparison.project.hxon", null, null, mounting);
       check(generated.objects.length == 137 && generated.projectVariant == mounting,
         "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");

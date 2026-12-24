@@ -8,7 +8,7 @@ import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
 
-function latticeSource():String return Embed.text("../../examples/lattice.hxd");
+function latticeSource():String return Embed.text("../../examples/lattice.hxon");
 
 @:test function latticeJoistsMatchFreeCADGeometryCutsAndStock():Void {
   final captures = Json.parse(Embed.text("../fixtures/freecad-joists.json")).unwrap().asList()

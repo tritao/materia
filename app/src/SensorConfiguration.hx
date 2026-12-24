@@ -384,8 +384,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
 
   static function asObject(value:Null<Any>):Null<JsonObject> {
     if (value == null) return null;
-    if ((value is JsonObject)) return cast(value, JsonObject);
-    if ((value is JsonValue)) return cast(value, JsonValue).asObject();
+    if (value is JsonObject) return value;
+    if (value is JsonValue) return value.asObject();
     return cadkit.parametric.DocumentCodec.toJsonValue(value).asObject();
   }
 

@@ -67,7 +67,7 @@ typedef ExampleEntry = {
       description: ["Slot profiles, brackets and nuts", "with editable component recipes"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon")
     },
     {
       id: "cabinet-assembly",
@@ -75,7 +75,7 @@ typedef ExampleEntry = {
       description: ["Populated control backplate, parts kit", "and finished cabinet concept"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon")
     },
     {
       id: "picking-station",
@@ -83,7 +83,7 @@ typedef ExampleEntry = {
       description: ["A generated cell with an", "order workflow in the Inspector"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/picking-station/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/picking-station/materia.project.hxon")
     },
     {
       id: "motor-shaft-bearings",
@@ -91,7 +91,7 @@ typedef ExampleEntry = {
       description: ["Standard parts assembled", "from MachineKit generators"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/materia.project.hxon")
     },
     {
       id: "robot-arm",
@@ -99,7 +99,7 @@ typedef ExampleEntry = {
       description: ["A generated arm on a pedestal:", "press Play to run its pick motion"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-arm/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-arm/materia.project.hxon")
     },
     {
       id: "reference-arms",
@@ -107,7 +107,7 @@ typedef ExampleEntry = {
       description: ["22 official robot descriptions", "with selectable model jobs"],
       tag: "Local assets · run preparation first",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/reference-arms/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/reference-arms/materia.project.hxon")
     },
     {
       id: "arm-comparison",
@@ -115,7 +115,7 @@ typedef ExampleEntry = {
       description: ["Our arm alongside UR5e and FR5", "with a common tool and task"],
       tag: "Floor, wall and ceiling views",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/reference-arms/comparison.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/reference-arms/comparison.project.hxon")
     },
     {
       id: "cobot-reach500",
@@ -123,7 +123,7 @@ typedef ExampleEntry = {
       description: ["3 kg payload size class", "running a six-joint motion loop"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxon")
     },
     {
       id: "cobot-reach850",
@@ -131,7 +131,7 @@ typedef ExampleEntry = {
       description: ["5 kg payload size class", "running a six-joint motion loop"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.project.hxon")
     },
     {
       id: "cobot-reach900",
@@ -139,7 +139,7 @@ typedef ExampleEntry = {
       description: ["16 kg payload size class", "running a six-joint motion loop"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxon")
     },
     {
       id: "cobot-reach1300",
@@ -147,7 +147,7 @@ typedef ExampleEntry = {
       description: ["12.5 kg payload size class", "running a six-joint motion loop"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxon")
     },
     {
       id: "flexspline-hobber",
@@ -155,7 +155,7 @@ typedef ExampleEntry = {
       description: ["Six-axis precision hobbing machine", "with cast-in steel mounting inserts"],
       tag: "Editable project",
       category: ExampleCategory.GearCutting,
-      kind: Project("machines/flexspline-hobber/materia.project.hxd")
+      kind: Project("machines/flexspline-hobber/materia.project.hxon")
     },
     {
       id: "mill",
@@ -163,7 +163,7 @@ typedef ExampleEntry = {
       description: ["Small and Compact VMC configurations", "with a bearing-block machining mission"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.project.hxon")
     },
     {
       id: "bench-mill",
@@ -171,7 +171,7 @@ typedef ExampleEntry = {
       description: ["Open and enclosed servo bench mills", "machining a bearing block"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")
     },
     {
       id: "enclosed-bench-mill",
@@ -179,7 +179,7 @@ typedef ExampleEntry = {
       description: ["A mill enclosure, sliding door", "and preset pneumatic vise"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon")
     },
     {
       id: "gantry-picker",
@@ -187,7 +187,7 @@ typedef ExampleEntry = {
       description: ["A Cartesian suction gantry", "moves six cartons onto a pallet"],
       tag: "Interactive simulation",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/gantry-picker/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/gantry-picker/materia.project.hxon")
     },
     {
       id: "tending-controllers",
@@ -195,7 +195,7 @@ typedef ExampleEntry = {
       description: ["A mill and cobot with separate", "wired controllers and cell I/O"],
       tag: "Simulation · first build ~30 s",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon")
     },
     {
       id: "machine-tending",
@@ -203,7 +203,7 @@ typedef ExampleEntry = {
       description: ["A cobot loads and unloads the mill", "through four unattended cuts"],
       tag: "Simulation · first build ~30 s",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.project.hxon")
     },
     {
       id: "sheet-router",
@@ -211,7 +211,7 @@ typedef ExampleEntry = {
       description: ["1600 × 2600 mm vacuum bed", "Servo gantry and eight-pocket ATC rack"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/sheet-router/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/sheet-router/materia.project.hxon")
     },
     {
       id: "cnc-router",
@@ -219,7 +219,7 @@ typedef ExampleEntry = {
       description: ["A generated three-axis gantry", "router with stock on its bed"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/cnc-router/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/cnc-router/materia.project.hxon")
     },
     {
       id: "press-brake",
@@ -227,7 +227,7 @@ typedef ExampleEntry = {
       description: ["A hydraulic press brake", "with a simulated empty stroke"],
       tag: "Project · first build ~30 s",
       category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxon")
     },
     {
       id: "printer",
@@ -235,7 +235,7 @@ typedef ExampleEntry = {
       description: ["A generated CoreXY printer with a", "heated bed and a geared extruder"],
       tag: "Editable project",
       category: ExampleCategory.Printing3d,
-      kind: Project("manufacturing/machinekit/examples/printer/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/printer/materia.project.hxon")
     },
     {
       id: "foam-cutter",
@@ -243,7 +243,7 @@ typedef ExampleEntry = {
       description: ["A 4-axis EPS cutter: two side units", "move the ends of heated wires"],
       tag: "Editable project",
       category: ExampleCategory.FoamCutting,
-      kind: Project("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon")
     },
     {
       id: "mobile-base",
@@ -251,7 +251,7 @@ typedef ExampleEntry = {
       description: ["A generated differential-drive", "robot base with a lidar"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/mobile-base/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/mobile-base/materia.project.hxon")
     },
     {
       id: "robot-screwdriver",
@@ -259,7 +259,7 @@ typedef ExampleEntry = {
       description: ["Tighten four CAD fastenings in cross order", "with a reject bin and replacement supplies"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon")
     },
     {
       id: "robot-screw-registration",
@@ -267,7 +267,7 @@ typedef ExampleEntry = {
       description: ["Probe CAD reference surfaces at the tool TCP", "then fasten from the measured work placement"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxon")
     },
     {
       id: "robot-screw-feeder",
@@ -275,7 +275,7 @@ typedef ExampleEntry = {
       description: ["A buffered bowl supply replenishes one", "sensed pickup nest for four CAD fastenings"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxon")
     },
     {
       id: "robot-screw-blow-feed",
@@ -283,7 +283,7 @@ typedef ExampleEntry = {
       description: ["Meter screws into a sensed tool nosepiece", "then tighten CAD fastenings without nest pickup"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxon")
     },
     {
       id: "robot-pick-place-fasten",
@@ -291,7 +291,7 @@ typedef ExampleEntry = {
       description: ["Two robot arms assemble a flange housing", "from sensed infeed trays to the outfeed"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxon")
     },
     {
       id: "robot-welder",
@@ -300,7 +300,7 @@ typedef ExampleEntry = {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       variantId: "complete",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
     },
     {
       id: "robot-welder-seam",
@@ -309,7 +309,7 @@ typedef ExampleEntry = {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       variantId: "single-seam",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
     },
     {
       id: "robot-welder-post",
@@ -318,7 +318,7 @@ typedef ExampleEntry = {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       variantId: "tube-post",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
     },
     {
       id: "robot-welder-weave",
@@ -327,7 +327,7 @@ typedef ExampleEntry = {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       variantId: "woven-seam",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
     },
     {
       id: "robot-welder-multipass",
@@ -336,7 +336,7 @@ typedef ExampleEntry = {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       variantId: "multipass",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
     },
     {
       id: "mobile-robot-welder",
@@ -344,7 +344,7 @@ typedef ExampleEntry = {
       description: ["A mobile welding cell", "with an arm and torch"],
       tag: "Editable project",
       category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxon")
     },
     {
       id: "mobile-welding-mission",
@@ -352,7 +352,7 @@ typedef ExampleEntry = {
       description: ["A planned welding mission", "from mobile work stations"],
       tag: "Editable project",
       category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon")
     },
     {
       id: "gantry-welder",
@@ -360,7 +360,7 @@ typedef ExampleEntry = {
       description: ["A Cartesian gantry", "carrying a welding torch"],
       tag: "Editable project",
       category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/gantry-welder/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/gantry-welder/materia.project.hxon")
     },
     {
       id: "track-welder",
@@ -368,7 +368,7 @@ typedef ExampleEntry = {
       description: ["An arm on a linear track", "with coordinated welding motion"],
       tag: "Editable project",
       category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/track-arm/materia.welder.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/track-arm/materia.welder.project.hxon")
     },
     {
       id: "overhead-arm",
@@ -376,7 +376,7 @@ typedef ExampleEntry = {
       description: ["An inverted industrial arm", "on three external axes"],
       tag: "Editable project",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/overhead-arm/materia.project.hxd")
+      kind: Project("manufacturing/machinekit/examples/overhead-arm/materia.project.hxon")
     },
     {
       id: "cad-modeling",
@@ -384,7 +384,7 @@ typedef ExampleEntry = {
       description: ["Parametric sketches, extrusions", "and features in CadKit"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("core/cadkit/examples/modeling/materia.project.hxd")
+      kind: Project("core/cadkit/examples/modeling/materia.project.hxon")
     },
     {
       id: "two-robot",

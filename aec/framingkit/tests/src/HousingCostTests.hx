@@ -19,7 +19,7 @@ import std.test.Expect;
 }
 
 @:test function pataiasComparisonMeasuresBothSnapshots():Void {
-  final source = Embed.text("../../examples/housing-t2.hxd");
+  final source = Embed.text("../../examples/housing-t2.hxon");
   final baseline = HousingMeasures.read(Plan.load(source).unwrap()).unwrap();
   final variant = HousingMeasures.read(Plan.load(source.replace("width = 1200mm height = 1200mm sill = 1050mm",
     "width = 1000mm height = 1200mm sill = 1050mm")

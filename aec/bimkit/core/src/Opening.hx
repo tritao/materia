@@ -35,6 +35,8 @@ struct Opening {
   public final panelThickness:Int = 0;
   public final installationGap:Int = 0;
   public final bracketPitch:Int = 0;
+  /** Installed in its wall panel before delivery. */
+  public final workshop:Bool = false;
 
   /** Lined aperture used for steel, sheathing and insulation only. Keep the product dimensions nominal. */
   public function framingCut():Opening {
@@ -54,7 +56,7 @@ struct Opening {
     return new Opening(id, label, kind, offset, width, height, base, frameWidth, mullions, transoms,
       operation, openPercent, frameFinish, hinge, openingMode, inside, handle, frameDepth, framePosition,
       setback, lintelHeight, lintelBearing, sillThickness, sillProjection, trim, steelReinforced, materials, step,
-      shadeProjection, panelThickness, installationGap, bracketPitch);
+      shadeProjection, panelThickness, installationGap, bracketPitch, workshop);
 
   // The portion of the threshold above the slab cuts the wall. Only the
   // remainder reaches the structural slab below the storey datum.

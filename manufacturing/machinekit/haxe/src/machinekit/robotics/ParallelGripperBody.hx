@@ -1,7 +1,7 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -10,7 +10,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -120,33 +119,19 @@ class ParallelGripperBody extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var clearance = ParallelGripperSpec.HOUSING_SIDE_CLEARANCE;
     var guideZ = spec.bodyLength - spec.jawHeight;
     var reliefZ = guideZ - ParallelGripperSpec.GUIDE_TONGUE_HEIGHT;
     var innerHalf = spec.openJawCentre() - spec.jawTravel() - spec.jawWidth / 2 - spec.guideTongueReach() - clearance;
     if (reliefZ <= 0 || innerHalf <= 0) throw "Gripper housing needs room for its swept jaw reliefs";
-    var body = Solids.named(Part.box(spec.bodyWidth, spec.bodyDepth, spec.bodyLength), "housing");
-    var notchHeight = spec.bodyLength - reliefZ + clearance;
-    var notchDepth = spec.bodyDepth + 2 * clearance;
-    var leftMin = -spec.openJawCentre() - spec.jawWidth / 2 - spec.guideTongueReach() - clearance;
-    var leftMax = -spec.openJawCentre() + spec.jawTravel() + spec.jawWidth / 2 + spec.guideTongueReach() + clearance;
-    var rightMin = -leftMax, rightMax = -leftMin;
-    // Give each boolean operand its design role before cutting. The housing's
-    // broad faces split around the two reliefs; unique feature tags keep those
-    // resulting names strong instead of relying on boolean input ordinals.
-    return Solids.building([
-      body,
-      Solids.named(Part.box(leftMax - leftMin, notchDepth, notchHeight).translated(new Vector((leftMin + leftMax) / 2,
-        0,
-        reliefZ)),
-        "left-jaw-relief"),
-      Solids.named(Part.box(rightMax - rightMin, notchDepth,
-        notchHeight).translated(new Vector((rightMin + rightMax) / 2,
-        0,
-        reliefZ)),
-        "right-jaw-relief")
-    ],
-      parts -> Solids.cut(parts[0], [parts[1], parts[2]]));
+    var x = spec.bodyWidth / 2, y = spec.bodyDepth / 2, top = spec.bodyLength + clearance;
+    var outerHalf = spec.openJawCentre() + spec.jawWidth / 2 + spec.guideTongueReach() + clearance;
+    function relief(x0:Float, x1:Float, label:String):Feature
+      return b.label(b.boxBetween(x0, x1, -y - clearance, y + clearance, reliefZ, top), label);
+    return b.label(b.cutAll(b.label(b.boxBetween(-x, x, -y, y, 0, spec.bodyLength), "Housing"), [
+      relief(-outerHalf, -innerHalf, "Left jaw relief"),
+      relief(innerHalf, outerHalf, "Right jaw relief")
+    ]), "Relieved housing");
   }
 }

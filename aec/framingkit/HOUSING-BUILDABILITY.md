@@ -2,7 +2,7 @@
 
 **Decision — retain M2 for coordination and enquiries. Hold the full steel order, site work and fabrication release.** Start by resolving the wet core and the supplier process. The two decisions affect both the foundation set-out and the kit price.
 
-[Open decision tracker](examples/housing-release-review.csv) · [Editable model](examples/housing-t2-m2.hxd) · [Measured exceptions and checks](examples/housing-buildability.csv) · [Assembly manual](HOUSING-ASSEMBLY.md#regenerate) · [Service study](HOUSING-SERVICES.md)
+[Open decision tracker](examples/housing-release-review.csv) · [Editable model](examples/housing-t2-m2.hxon) · [Measured exceptions and checks](examples/housing-buildability.csv) · [Assembly manual](HOUSING-ASSEMBLY.md#regenerate) · [Service study](HOUSING-SERVICES.md)
 
 This review uses the M2 study geometry and M2-A01 kit labels. It covers the scheduled structure, service lines, fit-out footprints and estimate. The study has no selected plot, supplier or approved engineering package. An open item means evidence is still needed. It does not imply a failed regulation or a confirmed physical collision.
 
@@ -48,7 +48,7 @@ Run from the Materia root with Python 3.11+, IfcOpenShell, NumPy and the Haxeon 
 
 ```sh
 set -eu
-house="$PWD/aec/framingkit/examples/housing-t2-m2.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m2.hxon"
 out=$(mktemp -d)
 echo "$out"
 hx=haxeon/scripts/haxeon

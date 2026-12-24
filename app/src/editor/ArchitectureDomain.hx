@@ -7,7 +7,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
-/** Architecture (.hxd) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
+/** Architecture (.hxon) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
 class ArchitectureDomain implements EditorDomain {
   public function new() {}
 
@@ -21,10 +21,10 @@ class ArchitectureDomain implements EditorDomain {
       getSession:Void->ProjectDocumentSession,
       files:Null<SceneFileDialogs>):Void {
     workspace.register(new DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
-    workspace.register(new DockPanelDescriptor("hxd-source", "Code", true, true, IconName.Terminal));
+    workspace.register(new DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
     contents.push(DockPanelContent.observing("floor-plan",
       context -> ArchKitPanel.plan(getSession(), files, context.theme.tokens)));
-    contents.push(DockPanelContent.observing("hxd-source", _ -> ArchKitPanel.build(getSession(), true)));
+    contents.push(DockPanelContent.observing("hxon-source", _ -> ArchKitPanel.build(getSession(), true)));
   }
 
   public function syncLayout(workspace:DockWorkspaceModel,
@@ -210,20 +210,37 @@ class ArchitectureDomain implements EditorDomain {
     // 5. Source
     final sourceItems:Array<ProjectBrowserItem> = [
       {
-        id: "source-hxd",
+        id: "source-hxon",
         label: session.label() + " (Code)",
         icon: IconName.Terminal,
         active: false,
-        onSelect: () -> openPanel("hxd-source")
+        onSelect: () -> openPanel("hxon-source")
       }
     ];
 
-    return [
+    // 6. The files of a variant, the complete building first
+    final sections:Array<ProjectBrowserSection> = [];
+    final layers = session.variant;
+    if (layers != null) sections.push({id: "sec-variant", title: "VARIANT", items: [for (layer in layers.layers) {
+      final own = layer == layers.active;
+      {
+        id: "variant-" + layer.fileName(),
+        label: layer.label() + " (" + layer.fileName() + ")",
+        icon: own ? IconName.Sliders : IconName.Building,
+        active: own,
+        badge: own ? "Edits go here" : "Read-only",
+        hint: layer.path,
+        blocked: own ? null : '${layer.path}. Open this file to change it',
+        onSelect: () -> openPanel("hxon-source")
+      };
+    }]});
+
+    return sections.concat([
       {id: "sec-floors", title: "FLOOR PLANS", items: floorItems},
       {id: "sec-views", title: "VIEWS", items: viewItems},
       {id: "sec-docs", title: "SHEETS & SCHEDULES", items: docItems},
       {id: "sec-lib", title: "LIBRARY", items: libItems},
       {id: "sec-source", title: "SOURCE", items: sourceItems}
-    ];
+    ]);
   }
 }

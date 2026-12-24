@@ -8,7 +8,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function reinforcedJambsAndTracksHaveClearBearingAndDrilledWebs():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/reinforced.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/reinforced.hxon")).unwrap().building);
   final run = frame.walls[0];
   final check = new SolidInterference();
   defer check.close();

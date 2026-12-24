@@ -205,7 +205,7 @@ class CandidateProblem {
     family = backend.family();
     externalJoints = (backend is CartesianAnalyticIk)
       ? [] : [for (i in 0...group.group.count()) if (group.external[i]) i];
-    var fallback:Null<NumericBranchIk> = (backend is NumericBranchIk) ? cast(backend, NumericBranchIk) : null;
+    var fallback = backend as? NumericBranchIk;
     diagnostic = fallback == null ? null : fallback.diagnostic;
     var cart:Null<CartesianCandidateSampler> = (backend is CartesianAnalyticIk)
       ? new CartesianCandidateSampler(group) : null;
@@ -226,8 +226,7 @@ class CandidateProblem {
         new std.json.JsonField("pinnedStart", std.json.JsonValue.Bool(pinnedStart)),
         new std.json.JsonField("configuration",
           settings.configuration == null
-          ? std.json.JsonValue.Null : std.json.JsonValue.Text(cast(settings.configuration,
-          SixAxisConfiguration).label()))
+          ? std.json.JsonValue.Null : std.json.JsonValue.Text(settings.configuration.label()))
       ]))));
     samples = [];
     externalCells = [];

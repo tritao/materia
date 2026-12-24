@@ -7,7 +7,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 function model():ResolvedFraming {
-  return new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap().building);
+  return new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
 }
 
 @:test function kitRegisterReconcilesAndKeepsSubassemblies():Void {

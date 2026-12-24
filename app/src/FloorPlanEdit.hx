@@ -142,7 +142,7 @@ class PlanPreview implements haxeon.ui.animation.Animation {
   }
 }
 
-/** Speculative HXD edits always start at the pressed snapshot. Only confirmation publishes. */
+/** Speculative HXON edits always start at the pressed snapshot. Only confirmation publishes. */
 class FloorPlanEdit implements Observable {
   public final base:Plan;
   public final feature:PlanFeature;

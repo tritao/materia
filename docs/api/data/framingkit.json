@@ -2093,6 +2093,55 @@
      ]
     },
     {
+     "name": "LorryLimits",
+     "kind": "class",
+     "file": "aec/framingkit/src/ShopPanels.hx",
+     "doc": "Common road limits for an ordinary lorry. The haulier confirms the real vehicle and rack.",
+     "fields": [
+      {
+       "name": "deck",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tilt",
+       "kind": "method",
+       "signature": "(stand:Float, along:Float, thickness:Float):Null<Int>",
+       "doc": "Leaning angle from upright, or null when this edge cannot stand on the deck."
+      },
+      {
+       "name": "carry",
+       "kind": "method",
+       "signature": "(length:Float, height:Float, thickness:Float):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(deck:Float = 1100, height:Float = 4000, width:Float = 2550, length:Float = 13600)",
+       "doc": "Common road limits for an ordinary lorry. The haulier confirms the real vehicle and rack."
+      }
+     ]
+    },
+    {
      "name": "MachiningOperation",
      "kind": "class",
      "file": "aec/framingkit/src/FramingMachining.hx",
@@ -4189,6 +4238,19 @@
        "final": true
       },
       {
+       "name": "closing",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Closes an open strip that a workshop layer leaves for the site."
+      },
+      {
+       "name": "inWorkshop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Corner returns cross the joint between two walls, so they always wait for the site."
+      },
+      {
        "name": "area",
        "kind": "method",
        "signature": "():Float"
@@ -4202,7 +4264,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(component:WallComponent, material:String, thickness:Float, face:String, rise:Float = 0, source:Null<Layer> = null)"
+       "signature": "(component:WallComponent, material:String, thickness:Float, face:String, rise:Float = 0, source:Null<Layer> = null, closing:Bool = false)"
       }
      ]
     },
@@ -4270,6 +4332,155 @@
        "name": "new",
        "kind": "method",
        "signature": "(points:Array<SectionPoint>, bevel:Float, blank:Float, fold:Float = 0, gauge:Float = 0)"
+      }
+     ]
+    },
+    {
+     "name": "ShopPanel",
+     "kind": "class",
+     "file": "aec/framingkit/src/ShopPanels.hx",
+     "doc": "One wall frame with the layers, doors and windows fitted before delivery.",
+     "fields": [
+      {
+       "name": "openingWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Planning weight of a double glazed window or entrance door, in kg per m². The supplier replaces it."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":ResolvedWallFraming",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "glazing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "balanceX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Balance point from the left end and the underside, seen as the wall is drawn."
+      },
+      {
+       "name": "balanceZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Array<Opening>",
+       "final": true
+      },
+      {
+       "name": "closingOutside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Areas in m² left for the site: outside layers, inside boards and cavity fill."
+      },
+      {
+       "name": "closingInside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "closingFill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "anchors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "Distance on plan from a point to the steel of this panel."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Result<Array<ShopPanel>, String>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(panels:Array<ShopPanel>, limits:LorryLimits):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, run:ResolvedWallFraming, start:Float, length:Float, height:Float, thickness:Float, members:Int, steel:Float, layers:Float, glazing:Float, balanceX:Float, balanceZ:Float, openings:Array<Opening>, closingOutside:Float, closingInside:Float, closingFill:Float, anchors:Int)",
+       "doc": "One wall frame with the layers, doors and windows fitted before delivery."
       }
      ]
     },
@@ -5014,7 +5225,7 @@
       {
        "name": "append",
        "kind": "method",
-       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, ?head:SteelRoofHead):Void",
+       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, joints:Array<Float>, ?head:SteelRoofHead):Void",
        "static": true
       }
      ]
@@ -5036,6 +5247,13 @@
        "kind": "method",
        "signature": "(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float",
        "static": true
+      },
+      {
+       "name": "joints",
+       "kind": "method",
+       "signature": "(wall:Wall, layer:Layer, junctions:Array<WallJunction>):Array<Float>",
+       "static": true,
+       "doc": "Stations where a workshop layer stops. Inside, that includes every place where another wall is fixed."
       },
       {
        "name": "faces",

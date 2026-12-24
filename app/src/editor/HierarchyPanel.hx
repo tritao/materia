@@ -156,7 +156,7 @@ import haxeon.ui.widgets.text.TextField;
       final focus = part.focusedStep;
       if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId
         && app.scene.selectedCadEdgeIndex >= 0 && part.hasSolid) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         function dress(kind:String):Void {
           project.beginEdgeSet(kind, app.scene.partEdgeIndices);
           app.invalidateView();
@@ -172,7 +172,7 @@ import haxeon.ui.widgets.text.TextField;
       if (part.brokenPicks.length > 0)
         rows.push(new Keyed("broken", new Text("Unresolved picks • " + part.brokenPicks.length)));
       for (target in part.referenceTargets()) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         final owner = project.timeline.find(step -> step.id == target.owner);
         final title = part.failedStep == null
           ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
@@ -188,7 +188,7 @@ import haxeon.ui.widgets.text.TextField;
           onlyWhenTruncated: true)));
       }
       if (part.failedStep != null && !part.editingFeature) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         rows.push(new Keyed("discard-failure", new Button("Discard failed edit", null, () -> {
           project.discardFailure();
           app.invalidateView();
@@ -196,7 +196,7 @@ import haxeon.ui.widgets.text.TextField;
       }
       final trial = part.featureDraft;
       if (trial != null) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         final state:app.PartFeatureDraft = trial;
         final trialDoc = project.current.partDocument;
         final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
@@ -275,7 +275,7 @@ import haxeon.ui.widgets.text.TextField;
           if (sections != null) {
             final loft:app.PartLoftSections = sections;
             rows.push(new Keyed("section-hint",
-              new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
+              new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXON")));
             final options = [for (item in loft.options) new SelectOption<String>(item.value, item.label, item.value)];
             final sectionRow = new LayoutStyle();
             final sectionStyle = new LayoutStyle();
@@ -356,8 +356,8 @@ import haxeon.ui.widgets.text.TextField;
         ], ReferenceEditorApp.actionRowStyle())));
       }
       if (focus != null && !part.rolledBack && !part.editingFeature) {
-        final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
-        final project:app.HxdPartProject = part;
+        final step:cadkit.parametric.DocumentHxon.HxonTimelineStep = focus;
+        final project:app.HxonPartProject = part;
         final revision = part.revision;
         final index = part.timeline.indexOf(step);
         function perform(result:Result<Bool, String>):Void {
@@ -437,7 +437,7 @@ import haxeon.ui.widgets.text.TextField;
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
       }
       if (!part.editingFeature && !part.rolledBack) {
-        final project:app.HxdPartProject = part;
+        final project:app.HxonPartProject = part;
         function extrusion(operation:String, label:String):Keyed {
           final blocked = project.extrusionBlock(operation);
           return new Keyed(operation, explained(new Button(label, null, () -> {

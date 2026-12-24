@@ -105,7 +105,7 @@ scaling each pixel by `min(1, limit / ink)`, where ink is the layer's mean cover
 deviation. A frame drawn straight to a window has no
 layer and no limit; the editor's 3D view is always an image.
 
-`archkit/examples/house.hxd` in the editor at 1600 x 1000, 4x MSAA; near-black pixels, and 8 x 8 windows over 60%
+`archkit/examples/house.hxon` in the editor at 1600 x 1000, 4x MSAA; near-black pixels, and 8 x 8 windows over 60%
 near-black (sampled every 4 px), after 0 and 12 wheel clicks out:
 
 | Limit | Near-black px, 0 / 12 | Crowded windows, 0 / 12 |

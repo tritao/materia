@@ -386,35 +386,33 @@ class PathPlanner {
   function distanceToAuthoredPath(point:PathPoint, path:GeometricPath):Float {
     var closest = Math.POSITIVE_INFINITY;
     for (primitive in path.primitives) {
-      if (primitive.kind() == PathPrimitiveKind.Line) {
-        var line = cast(primitive, LineSegment);
-        var length = line.length();
-        if (length <= 0.0) {
-          closest = Math.min(closest, point.distanceTo(line.start));
-          continue;
-        }
-        var directionX = (line.end.x - line.start.x) / length;
-        var directionY = (line.end.y - line.start.y) / length;
-        var directionZ = (line.end.z - line.start.z) / length;
-        var projection = (point.x - line.start.x)
-          * directionX + (point.y - line.start.y) * directionY + (point.z - line.start.z) * directionZ;
-        closest = Math.min(closest, point.distanceTo(line.pointAt(Math.max(0.0, Math.min(length, projection)))));
-      } else if (primitive.kind() == PathPrimitiveKind.Arc) {
-        var arc = cast(primitive, ArcSegment);
-        var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
-        var baseShift = Math.round((arc.startAngle - angle) / (2.0 * Math.PI));
-        for (shift in -2...3) {
-          var candidate = angle + 2.0 * Math.PI * (baseShift + shift);
-          var fraction = arc.sweepAngle == 0.0 ? 0.0 : (candidate - arc.startAngle) / arc.sweepAngle;
-          var distance = arc.length() * Math.max(0.0, Math.min(1.0, fraction));
-          closest = Math.min(closest, point.distanceTo(arc.pointAt(distance)));
-        }
-      } else if (primitive.kind() == PathPrimitiveKind.Circular) {
-        var circular = cast(primitive, motionkit.path.CircularSegment);
-        closest = Math.min(closest, circular.distanceTo(point));
-      } else {
-        for (sample in 0...129) closest = Math.min(closest,
-          point.distanceTo(primitive.pointAt(primitive.length() * sample / 128.0)));
+      switch primitive {
+        case line is LineSegment:
+          var length = line.length();
+          if (length <= 0.0) {
+            closest = Math.min(closest, point.distanceTo(line.start));
+            continue;
+          }
+          var directionX = (line.end.x - line.start.x) / length;
+          var directionY = (line.end.y - line.start.y) / length;
+          var directionZ = (line.end.z - line.start.z) / length;
+          var projection = (point.x - line.start.x)
+            * directionX + (point.y - line.start.y) * directionY + (point.z - line.start.z) * directionZ;
+          closest = Math.min(closest, point.distanceTo(line.pointAt(Math.max(0.0, Math.min(length, projection)))));
+        case arc is ArcSegment:
+          var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+          var baseShift = Math.round((arc.startAngle - angle) / (2.0 * Math.PI));
+          for (shift in -2...3) {
+            var candidate = angle + 2.0 * Math.PI * (baseShift + shift);
+            var fraction = arc.sweepAngle == 0.0 ? 0.0 : (candidate - arc.startAngle) / arc.sweepAngle;
+            var distance = arc.length() * Math.max(0.0, Math.min(1.0, fraction));
+            closest = Math.min(closest, point.distanceTo(arc.pointAt(distance)));
+          }
+        case circular is motionkit.path.CircularSegment:
+          closest = Math.min(closest, circular.distanceTo(point));
+        case _:
+          for (sample in 0...129) closest = Math.min(closest,
+            point.distanceTo(primitive.pointAt(primitive.length() * sample / 128.0)));
       }
     }
     return closest;

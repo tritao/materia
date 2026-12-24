@@ -29,7 +29,7 @@ class PrinterPreviewAcceptanceTests {
 
   public static function run(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap()
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var job = generated.printJob;
@@ -133,7 +133,7 @@ class PrinterPreviewAcceptanceTests {
   public static function checkPrinterPanel(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var runtime = Runtime.start();
     var fonts = FontCollection.create();
     fonts.addDefaultFonts();

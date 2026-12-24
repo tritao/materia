@@ -1,6 +1,6 @@
 # Materia project formats
 
-For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXD example](../../examples.project.hxd).
+For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXON example](../../examples.project.hxon).
 
 ProjectKit contains portable data types and codecs shared by Materia's kits. It
 has no native code and depends on MaterialKit and SpatialKit. The public namespaces are

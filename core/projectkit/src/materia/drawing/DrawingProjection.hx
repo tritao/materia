@@ -498,8 +498,8 @@ class DrawingProjection {
           lastTriangleDepth = triangle.depthAt(last.x,
             last.y);
         if (firstTriangleDepth == null || lastTriangleDepth == null) continue;
-        var firstDifference = cast(firstTriangleDepth, Float) - first.depth - epsilon;
-        var lastDifference = cast(lastTriangleDepth, Float) - last.depth - epsilon;
+        var firstDifference = firstTriangleDepth - first.depth - epsilon;
+        var lastDifference = lastTriangleDepth - last.depth - epsilon;
         if (firstDifference > 0 && lastDifference > 0) hidden.push(interval);
         else if (firstDifference > 0) {
           var crossing = interval.start

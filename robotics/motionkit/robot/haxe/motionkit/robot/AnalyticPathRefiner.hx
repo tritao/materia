@@ -698,8 +698,8 @@ class AnalyticPathRefiner {
       throw "Analytic path refiner has no candidate sampler";
     }
     var configuration = problem.configuration;
-    for (c in candidates) if ((numeric != null || c.branch == branch) && (configuration == null || cast(configuration,
-      SixAxisConfiguration).accepts(c.configuration))) {
+    for (c in candidates) if ((numeric != null || c.branch == branch)
+      && (configuration == null || configuration.accepts(c.configuration))) {
       var d = 0.0, legal = true;
       for (j in 0...q.length) {
         d += Math.abs(c.q[j] - q[j]);
