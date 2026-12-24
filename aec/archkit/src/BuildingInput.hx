@@ -693,6 +693,8 @@ struct LayerInput {
   public final thickness:Quantity;
   public final fitted:String;
   public final jointSetback:Quantity;
+  public final workshopBase:Quantity;
+  public final workshopTop:Quantity;
 }
 
 struct DeckInput {
@@ -830,6 +832,7 @@ struct DoorInput {
   public final lintelBearing:Quantity;
   public final bracketPitch:Quantity;
   public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final frameFinish:String;
   public final handle:String;
@@ -862,6 +865,7 @@ struct WindowInput {
   public final lintelBearing:Quantity;
   public final bracketPitch:Quantity;
   public final installationGap:Quantity;
+  public final fitted:String;
   public final steelReinforced:Bool;
   public final sillThickness:Quantity;
   public final sillProjection:Quantity;

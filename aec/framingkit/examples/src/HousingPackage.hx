@@ -34,6 +34,7 @@ class HousingPackage {
   static function registers(plan:Plan, revision:String):Result<Array<PackageFile>, String> {
     final building = plan.building;
     final framing = new framingkit.ResolvedFraming(building);
+    final wallPanels = try ShopPanel.all(framing);
     final kits = new framingkit.AssemblyPlan(framing, new framingkit.AssemblyPlan.KitLimits(revision:),
       new framingkit.ProductionPlan.ProductionLimits());
     final manual = new framingkit.HouseManual(kits);
@@ -52,7 +53,9 @@ class HousingPackage {
         new framingkit.ConnectionAudit(framing).csv()),
       new PackageFile("raft-edge.csv", "Base support over the raft", framingkit.DeckRaftReview.csv(building)),
       new PackageFile("wall-panels.csv", "Weight, balance point, contents and transport position of each wall panel",
-        ShopPanel.csv(try ShopPanel.all(framing), new framingkit.ShopPanels.LorryLimits())),
+        ShopPanel.csv(wallPanels, new framingkit.ShopPanels.LorryLimits())),
+      new PackageFile("panel-plugs.csv", "Cable drops in each wall panel and where they plug in",
+        archkit.PanelPlug.csv(archkit.PanelPlug.all(plan, wallPanels))),
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),

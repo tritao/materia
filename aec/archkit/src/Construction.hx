@@ -153,6 +153,12 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
+  static function inWorkshop(fitted:String, id:String):Result<Bool, String> return switch fitted {
+    case "site": Ok(false);
+    case "workshop": Ok(true);
+    default: Err('#$id is fitted at "site" or "workshop"');
+  }
+
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
       solver:Null<OpeningConstraints>, inside:Int = 1):Result<Array<Opening>, String> {
     if (solver != null) _ = try solver.prepare(length, doors, windows);
@@ -176,7 +182,7 @@ internal class Construction {
         d.casingMaterial, d.thresholdMaterial),
         shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
         installationGap: try Plan.mm(d.installationGap, id),
-        bracketPitch: try Plan.mm(d.bracketPitch, id)));
+        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: try inWorkshop(d.fitted, id)));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -193,7 +199,7 @@ internal class Construction {
         materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
         shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
         installationGap: try Plan.mm(w.installationGap, id),
-        bracketPitch: try Plan.mm(w.bracketPitch, id)));
+        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: try inWorkshop(w.fitted, id)));
     }
     return Ok(result);
   }
@@ -224,16 +230,16 @@ internal class Construction {
           total += (t).toInt();
         }
         final link = materials.get(l.material);
-        if (l.fitted != "site"
-          && l.fitted != "workshop") return Err('Layer #$layerId is fitted at "site" or "workshop"');
-        final workshop = l.fitted == "workshop";
-        if (workshop && l.face != "exterior" && l.face != "opening")
-          return Err('Workshop layer #$layerId needs an exterior or opening face of a Custom steel assembly');
+        final workshop = try inWorkshop(l.fitted, layerId);
+        if (workshop && l.face == "") return Err('Workshop layer #$layerId needs a face of a Custom steel assembly');
         final setback:Float = try Plan.mm(l.jointSetback, layerId);
-        if (setback != 0 && (l.face != "exterior" || !workshop))
-          return Err('Joint setback on layer #$layerId needs an exterior workshop layer');
-        layers.push(link == null ? new Layer(layerId, l.header.labels[0], t, l.face, workshop:, jointSetback: setback)
-          : new Layer(layerId, link.definition.name, t, l.face, link.definition, link.ref.origin, workshop, setback));
+        final base:Float = try Plan.mm(l.workshopBase, layerId), top:Float = try Plan.mm(l.workshopTop, layerId);
+        if ((setback != 0 || base != 0 || top != 0) && (!workshop || l.face == "opening"))
+          return Err('Open strips on layer #$layerId need a workshop layer that is not an opening return');
+        if (top != 0 && top <= base) return Err('Layer #$layerId has no height left for the workshop');
+        final definition = link?.definition;
+        layers.push(new Layer(layerId, definition?.name ?? l.header.labels[0], t, l.face, definition,
+          link?.ref?.origin ?? Project, workshop, setback, base, top));
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);

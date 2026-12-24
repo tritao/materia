@@ -558,6 +558,8 @@ schema "Building" {
     field "thickness" { type = "quantity:length" }
     field "fitted" { type = "String" default = "site" }
     field "jointSetback" { type = "quantity:length" default = 0mm }
+    field "workshopBase" { type = "quantity:length" default = 0mm }
+    field "workshopTop" { type = "quantity:length" default = 0mm }
   }
   block "deck" {
     labels = 1
@@ -706,6 +708,7 @@ schema "Building" {
     field "lintelBearing" { type = "quantity:length" default = 0mm }
     field "bracketPitch" { type = "quantity:length" default = 0mm }
     field "installationGap" { type = "quantity:length" default = 0mm }
+    field "fitted" { type = "String" default = "site" }
     field "steelReinforced" { type = "Bool" default = false }
     field "frameFinish" { type = "String" default = "timber" }
     field "handle" { type = "String" default = "auto" }
@@ -760,6 +763,7 @@ schema "Building" {
     field "lintelBearing" { type = "quantity:length" default = 0mm }
     field "bracketPitch" { type = "quantity:length" default = 0mm }
     field "installationGap" { type = "quantity:length" default = 0mm }
+    field "fitted" { type = "String" default = "site" }
     field "steelReinforced" { type = "Bool" default = false }
     field "sillThickness" { type = "quantity:length" default = 0mm }
     field "sillProjection" { type = "quantity:length" default = 0mm }

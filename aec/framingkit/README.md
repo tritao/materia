@@ -973,16 +973,27 @@ A layer of a `Custom` steel assembly can be fitted before delivery:
 layer "EPS" #cb3 { face = "exterior" thickness = 80mm fitted = "workshop" jointSetback = 100mm }
 ```
 
-Exterior and opening layers accept `fitted = "workshop"`. The default is
-`"site"`. A workshop layer ends at each panel break and where two walls meet in
-line. `jointSetback` holds an exterior layer back from both sides of that joint.
-The strip that closes the gap, and the returns around corners, stay on site.
-The total area does not change.
+Every face accepts `fitted = "workshop"`. The default is `"site"`. A workshop
+layer ends at each panel break and where two walls meet in line. An interior
+or cavity layer also ends where another wall is fixed, including corners.
 
-`ShopPanel.all` lists each panel with its size, steel and workshop layer weight,
-balance point, openings, anchors and position on a lorry. `OVERSIZE` means that
-no upright, leaning or turned position meets `LorryLimits`. Doors and windows
-are listed but not weighed. See the [panel house](HOUSING-M3-PANELS.md).
+| Field | Leaves open for the site |
+| --- | --- |
+| `jointSetback` | Both sides of each joint |
+| `workshopBase` | Everything below this height above the wall's underside |
+| `workshopTop` | Everything above this height; `0mm` runs to the wall head |
+
+These fields do not apply to opening returns. Closing strips and corner returns
+stay on site, and the total area does not change.
+
+A door or window accepts `fitted = "workshop"` too. It then travels in its panel
+and adds 40 kg/m², a planning weight that the supplier must replace.
+
+`ShopPanel.all` lists each panel with its size, weight, balance point, openings,
+anchors, open areas and position on a lorry. `OVERSIZE` means that no upright,
+leaning or turned position meets `LorryLimits`. `PanelPlug.all` in ArchKit
+follows each cable from its device to the top of the wall and names the panel
+that carries it. See the [panel house](HOUSING-M3-PANELS.md).
 
 Retained members use the same component IDs. The new end studs and right-hand
 track segments use IDs derived from the break ID, so moving a break preserves

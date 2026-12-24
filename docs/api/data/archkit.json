@@ -2080,6 +2080,12 @@
        "final": true
       },
       {
+       "name": "fitted",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "steelReinforced",
        "kind": "var",
        "signature": ":Bool",
@@ -2154,7 +2160,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, steelReinforced:Bool, frameFinish:String, handle:String, operation:String, openPercent:Int, frameWidth:Quantity, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, hinge:String, swing:String)"
+       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String, steelReinforced:Bool, frameFinish:String, handle:String, operation:String, openPercent:Int, frameWidth:Quantity, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, hinge:String, swing:String)"
       }
      ]
     },
@@ -3605,9 +3611,21 @@
        "final": true
       },
       {
+       "name": "workshopBase",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "workshopTop",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(face:String, material:String, header:BlockHeader, thickness:Quantity, fitted:String, jointSetback:Quantity)"
+       "signature": "(face:String, material:String, header:BlockHeader, thickness:Quantity, fitted:String, jointSetback:Quantity, workshopBase:Quantity, workshopTop:Quantity)"
       }
      ]
     },
@@ -5065,6 +5083,64 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, along:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "PanelPlug",
+     "kind": "class",
+     "file": "aec/archkit/src/PanelPlug.hx",
+     "doc": "One cable drop to a device. It ends at the top of its rise, where the site plugs it into the main run.",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":Null<ShopPanel>",
+       "final": true,
+       "doc": "Null for a light or fan that hangs from the ceiling."
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "plug",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Route length inside the panel, without spare cable."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(plan:Plan, panels:Array<ShopPanel>):Array<PanelPlug>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plugs:Array<PanelPlug>):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(panel:Null<ShopPanel>, system:String, device:ServicePoint, plug:ServicePoint, length:Float)",
+       "doc": "One cable drop to a device. It ends at the top of its rise, where the site plugs it into the main run."
       }
      ]
     },
@@ -10752,6 +10828,12 @@
        "final": true
       },
       {
+       "name": "fitted",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "steelReinforced",
        "kind": "var",
        "signature": ":Bool",
@@ -10850,7 +10932,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, steelReinforced:Bool, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String, hinge:String, openingMode:String, operation:String, openPercent:Int, frameWidth:Quantity, mullions:Int, transoms:Int, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, sill:Quantity)"
+       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String, steelReinforced:Bool, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String, hinge:String, openingMode:String, operation:String, openPercent:Int, frameWidth:Quantity, mullions:Int, transoms:Int, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, sill:Quantity)"
       }
      ]
     },

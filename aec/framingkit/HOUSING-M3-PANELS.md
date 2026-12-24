@@ -1,33 +1,42 @@
 # Casa Pátio · Walls made in the workshop
 
-[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [M3 house](examples/housing-t2-m3.hxon) · [Steel quote request](PATAIAS-RFQ.md)
+[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Plug register](examples/housing-m3-panel-plugs.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md)
 
-**The walls become 23 panels that all fit an ordinary lorry. The heaviest is 540 kg before its door and window.** The house looks the same and the rooms do not change. The extra steel costs about €375 if the team assembles the frame, or €495 with a hired crew. Workshop space, transport racks and lifting are not priced. An engineer has not checked it.
+**The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 795 kg.** The rooms do not change. The extra steel costs about €375 if the team assembles the frame, or €495 with a hired crew. Workshop space, connectors, racks and lifting are not priced. An engineer has not checked it.
+
+**Build one trial panel before committing to the plasterboard.** Even with everything fitted, 57 of the 107 m² of board inside the outside walls must wait for the site, because the crew needs to reach the fixings.
 
 ## The panels
 
 | Walls | Panels | Largest | Heaviest |
 | --- | ---: | --- | ---: |
-| Front | 2 | 6.08 × 3.0 m | 540 kg |
-| Two sides | 8 | 2.7 × 3.87 m | 289 kg |
-| Back | 4 | 3.68 × 3.0 m | 341 kg |
-| Inside, steel only | 9 | 3.57 × 3.0 m | 66 kg |
+| Front | 2 | 6.08 × 3.0 m | 793 kg |
+| Two sides | 8 | 2.7 × 3.87 m | 389 kg |
+| Back | 4 | 3.68 × 3.0 m | 467 kg |
+| Inside, steel and cables | 9 | 3.57 × 3.0 m | 66 kg |
 
-- The front splits at 6.0 m, between the living room window and the garden door.
+- All 23 weigh 5.32 t: 1.62 t steel, 3.38 t layers and 0.32 t windows and entrance door. Doors and windows use 40 kg/m² until the supplier gives real weights. Cables and boxes are not included.
 - The four side walls had to split. Each was about 4.2 m wide and 3.9 m tall, which no lorry position allows within 2.55 m width and 4.0 m height.
 - Panels 3.0 m tall lean about 21° on a rack. The side panels travel on end. These positions assume a 1.1 m deck, so the haulier must confirm the vehicle and rack.
-- All 23 weigh 4.25 t together, of which 1.62 t is steel.
 
 ## What is fitted where
 
-| Workshop | Site |
-| --- | --- |
-| Steel frame | Joint strips and corner returns |
-| Outside board and opening returns | Cavity wool and room board |
-| EPS insulation, mesh and outside finish | Pipes, cables and sockets |
-| Window, on the trial panel first | Final coat across the joints, if the finish needs one |
+| Part | Workshop | Site |
+| --- | --- | --- |
+| Outside board, EPS and finish | Whole panel | Joint strips and corners, 29.8 m² over all layers |
+| Windows and entrance door | All six, sealed and locked shut | Garden door, because it is heavy and twists easily |
+| Wool | 44.5 m² | 49.7 m² in the open strips |
+| Plasterboard, outside walls | 49.6 m² | 57.4 m² in the open strips |
+| Plasterboard, inside walls | None | Both sides, after the services are tested |
+| Cables, conduit and boxes | In every panel | Plug in above the ceiling |
 
-The inside stays open on purpose. The crew needs it to reach the anchors, the panel fixings and the services.
+### Open strips inside
+
+| Strip | Size | Why |
+| --- | ---: | --- |
+| Bottom | 600 mm | A drill must stand over the raft anchors. Half a board closes it. |
+| Beside each corner and joining wall | 300 mm | Reach the rivets |
+| Above the ceiling | from 2650 mm | Roof fixings and plugs. The ceiling hides the joint. |
 
 ## Three standard joints
 
@@ -45,24 +54,65 @@ The inside stays open on purpose. The crew needs it to reach the anchors, the pa
 - The outside finish stops at the wall head. The airtight rim board and its insulation go on after the roof frame, as in the [roof order](HOUSING-M3-ROOF.md).
 - The lattice roof has 80 modelled fixings to the walls. The [Z purlin roof](HOUSING-M3-Z-ROOF.md) still needs its connections designed. The wall panels suit either roof.
 
+## Power and data
+
+**Every device on a wall already has a straight drop from above the ceiling, so no cable crosses a panel joint inside a wall.**
+
+- 37 drops sit in 21 panels: 34 for power and 3 for data. Another 10 feed ceiling lights and fans.
+- Each drop ends in a coded plug above the ceiling. The main runs stay on site and connect to it.
+- The board and telecom cabinet are both in the front left panel.
+- Low sockets sit in the bottom strip. Fix their boxes to the steel in the workshop, then cut the strip around them.
+- Label both ends with the panel and circuit. Leave spare cable, since the register lists only the route length.
+- Plugs must stay reachable. The ceiling access hatches are not drawn yet.
+
+A licensed electrician must accept the plug system, its current rating and its access, then test and certify the finished installation. Junction boxes in the same places are the simpler alternative. The services request asks for both prices.
+
+## Water and drains
+
+**The outside walls already contain no water pipes.** Pipes run in a zone in front of the back wall, so two ready-made frames can replace that work without moving a fixture.
+
+| Frame | Size | Contains |
+| --- | --- | --- |
+| Bathroom | 1.88 × 1.22 m, 150 mm deep | WC support, shower and hot and cold runs |
+| Laundry | 1.38 × 1.22 m, 161 mm deep | Water inlet, heater and washer connections |
+
+| Joint | Number | Place |
+| --- | ---: | --- |
+| Cold inlet | 1 | Laundry frame |
+| Heater feed and outlet | 2 | At the heater |
+| Between the two frames | 2 | Through the wall between bathroom and laundry |
+| Bathroom frame to the riser | 2 | Bathroom corner |
+| Kitchen pipes | 2 | Kitchen end cupboard |
+| Drains to the raft | 5 | WC, shower, washer, basin and kitchen |
+
+- Use one unbroken pipe from the bathroom riser to the kitchen. Put no joint inside a closed wall.
+- Test each frame in the workshop, then test the whole system before closing anything.
+- The raft drains must match the frames. Use a template for the sleeves and an adjustable coupling for small errors.
+- The frames are described here but have no steel in the model yet.
+
 ## Trial panel
 
-Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m, weighs 341 kg and has one window. It uses every workshop layer and meets a neighbour in line and at a corner. Build it with a 600 mm sample of the next panel, so that joint 1 is also tested.
+Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m and weighs about 467 kg with its window, wool and board. It has one cable drop, for the bedroom heater. Build it with a 600 mm sample of the next panel, so that joint 1 is also tested.
 
-1. Build the panel flat and square, then fit the window. Record both diagonals.
+1. Build the panel flat and square, fit the window, conduit, wool and board. Record both diagonals.
 2. Lift it from the proposed points, load it, drive it and unload it.
-3. Measure the diagonals again. Check the finish for cracks and the window for free movement.
-4. Close the joint with the sample panel, spray it with water and look for leaks from inside.
-5. Record the hours for each step. Compare them with the same wall built on site.
+3. Measure the diagonals again. Check the finish and plasterboard for cracks and the window for free movement.
+4. Close the outside joint, spray it with water and look for leaks from inside.
+5. Drill one anchor and fix one corner through the open strips. Plug in and test the cable.
+6. Record the hours for each step. Compare them with the same wall built on site.
 
-Finish the other panels in the workshop only if this one passes. Otherwise deliver them with steel and outside board, and apply the insulation and finish on site.
+| Result | Build the other panels with |
+| --- | --- |
+| Everything passes and saves hours | All layers |
+| Board cracks or saves no time | Outside finish and windows, open inside |
+| Finish or window fails | Steel, outside board and conduits only |
 
 ## Before ordering
 
 1. The engineer or supplier must check lifting points, props, wind while standing, and the bracing lost at the new splits.
-2. Add the real door and window weights. They are not in the panel weights.
-3. Confirm crane reach and firm ground at the plot.
-4. Fix every socket, pipe and window position before production.
+2. Confirm crane reach and firm ground at the plot for 800 kg plus lifting gear.
+3. Fix every socket, pipe and window position before production.
+4. Keep closed panels dry in transport and storage. Wet wool or board must be replaced.
 5. Confirm with the finish supplier that a joint strip can be closed on site and stay invisible.
 6. Ask the accountant how workshop assembly must be contracted for 6% VAT.
 
@@ -73,7 +123,8 @@ The steel audit has no errors. The service screen finds no clashes in 204 route 
 ```sh
 base="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 house="$PWD/aec/framingkit/examples/housing-t2-m3-panels.hxon"
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shop-panels "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
 ```
+
+The package holds `wall-panels.csv` and `panel-plugs.csv`.

@@ -2833,9 +2833,29 @@
        "doc": "How far a workshop layer stops short of a panel joint. A strip closes the gap on site."
       },
       {
+       "name": "workshopBase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A workshop layer starts at this height above the wall's underside, so anchors stay reachable."
+      },
+      {
+       "name": "workshopTop",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A workshop layer ends at this height, so roof fixings and connectors stay reachable. Zero is the wall head."
+      },
+      {
+       "name": "waits",
+       "kind": "method",
+       "signature": "(joints:Array<Float>, along:Float, up:Float):Bool",
+       "doc": "Whether the part of a workshop layer around this point waits for the site."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project, workshop:Bool = false, jointSetback:Float = 0)"
+       "signature": "(id:String, material:String, thickness:Float, face:String = \"\", definition:Null<MaterialDef> = null, origin:MaterialOrigin = Project, workshop:Bool = false, jointSetback:Float = 0, workshopBase:Float = 0, workshopTop:Float = 0)"
       }
      ]
     },
@@ -3074,6 +3094,13 @@
        "final": true
       },
       {
+       "name": "workshop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Installed in its wall panel before delivery."
+      },
+      {
        "name": "framingCut",
        "kind": "method",
        "signature": "():Opening",
@@ -3291,7 +3318,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0, installationGap:Int = 0, bracketPitch:Int = 0)"
+       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0, installationGap:Int = 0, bracketPitch:Int = 0, workshop:Bool = false)"
       }
      ]
     },

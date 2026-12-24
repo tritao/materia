@@ -726,12 +726,12 @@ class Authoring {
       for (d in doors) {
         final properties = try OpeningTypes.copyProperties(plan, d.header.id ?? "");
         copy +=
-          '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm $properties hinge = "${d.hinge}" swing = "${d.swing}" bracketPitch = ${d.bracketPitch.amount}mm installationGap = ${d.installationGap.amount}mm steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
+          '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm $properties hinge = "${d.hinge}" swing = "${d.swing}" bracketPitch = ${d.bracketPitch.amount}mm installationGap = ${d.installationGap.amount}mm fitted = "${d.fitted}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
       }
       for (o in windows) {
         final properties = try OpeningTypes.copyProperties(plan, o.header.id ?? "");
         copy +=
-          '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm $properties hinge = "${o.hinge}" openingMode = "${o.openingMode}" bracketPitch = ${o.bracketPitch.amount}mm installationGap = ${o.installationGap.amount}mm steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
+          '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm $properties hinge = "${o.hinge}" openingMode = "${o.openingMode}" bracketPitch = ${o.bracketPitch.amount}mm installationGap = ${o.installationGap.amount}mm fitted = "${o.fitted}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
       }
       return Ok(copy);
     }

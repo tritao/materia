@@ -29,8 +29,11 @@ struct LorryLimits {
   }
 }
 
-/** One wall frame with the layers fitted before delivery. Doors and windows are listed but not weighed. */
+/** One wall frame with the layers, doors and windows fitted before delivery. */
 struct ShopPanel {
+  /** Planning weight of a double glazed window or entrance door, in kg per m². The supplier replaces it. */
+  public static inline final openingWeight = 40.0;
+
   public final id:String;
   public final run:ResolvedWallFraming;
   public final start:Float;
@@ -40,14 +43,28 @@ struct ShopPanel {
   public final members:Int;
   public final steel:Float;
   public final layers:Float;
+  public final glazing:Float;
   /** Balance point from the left end and the underside, seen as the wall is drawn. */
   public final balanceX:Float;
   public final balanceZ:Float;
   public final openings:Array<bimkit.core.Opening>;
-  public final closing:Float;
+  /** Areas in m² left for the site: outside layers, inside boards and cavity fill. */
+  public final closingOutside:Float;
+  public final closingInside:Float;
+  public final closingFill:Float;
   public final anchors:Int;
 
-  public function kg():Float return steel + layers;
+  public function kg():Float return steel + layers + glazing;
+
+  /** Distance on plan from a point to the steel of this panel. */
+  public function distance(x:Float, y:Float):Float {
+    final wall = run.wall;
+    final along = (wall.vertical ? y - wall.y : x - wall.x) - wall.startTrim;
+    final across = wall.vertical ? x - wall.x : y - wall.y;
+    final a = Math.max(0, Math.max(start - along, along - start - length));
+    final b = Math.max(0, Math.abs(across) - wall.assembly.coreThickness / 2);
+    return Math.sqrt(a * a + b * b);
+  }
 
   static function resolve(frame:ResolvedFraming, run:ResolvedWallFraming, id:String):Result<ShopPanel, String> {
     final wall = run.wall;
@@ -56,7 +73,8 @@ struct ShopPanel {
     final left = seam == null || id != seam.id;
     function here(x:Float):Bool return seam == null || (x < joint) == left;
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY, top = 0.0;
-    var steel = 0.0, layers = 0.0, sumX = 0.0, sumZ = 0.0, closing = 0.0, count = 0;
+    var steel = 0.0, layers = 0.0, sumX = 0.0, sumZ = 0.0, count = 0;
+    var outside = 0.0, inside = 0.0, fill = 0.0, glazing = 0.0;
     function add(kg:Float, x:Float, z:Float):Void {
       sumX += kg * x;
       sumZ += kg * z;
@@ -75,12 +93,18 @@ struct ShopPanel {
       if (m.role == "stud") top = Math.max(top, c.base + m.length);
     }
     var depth = wall.assembly.coreThickness;
-    for (l in wall.assembly.layers) if (l.workshop && l.face == "exterior") depth += l.thickness;
+    for (l in wall.assembly.layers) if (l.workshop
+      && (l.face == "exterior" || l.face == "interior")) depth += l.thickness;
     for (p in run.sheathing) {
       final c = p.component, source = p.source;
       if (source == null || !source.workshop || !here(c.along + c.width / 2)) continue;
       if (!p.inWorkshop()) {
-        closing += p.area() / 1e6;
+        final area = p.area() / 1e6;
+        switch source.face {
+          case "interior": inside += area;
+          case "cavity": fill += area;
+          default: outside += area;
+        }
         continue;
       }
       final material = source.definition;
@@ -90,9 +114,15 @@ struct ShopPanel {
       add(kg, c.along + c.width / 2, c.base + c.height / 2);
     }
     if (count == 0) return Err('Panel $id has no steel');
-    final total = steel + layers;
-    return Ok(new ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, sumX / total - low,
-      sumZ / total, wall.openings.filter(o -> here(o.along - wall.startTrim + o.width / 2)), closing,
+    final openings = wall.openings.filter(o -> here(o.along - wall.startTrim + o.width / 2));
+    for (o in openings) if (o.workshop) {
+      final kg = 1.0 * o.width * o.height / 1e6 * openingWeight;
+      glazing += kg;
+      add(kg, o.along - wall.startTrim + o.width / 2, o.sill + o.height / 2);
+    }
+    final total = steel + layers + glazing;
+    return Ok(new ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, glazing, sumX / total - low,
+      sumZ / total, openings, outside, inside, fill,
       frame.anchors.filter(a -> a.run.wall.id == wall.id
       && here((wall.vertical ? a.y - wall.y : a.x - wall.x) - wall.startTrim)).length));
   }
@@ -112,15 +142,17 @@ struct ShopPanel {
     function n(value:Float):Float return Math.round(value * 10) / 10;
     final out = new StringBuilder();
     out.append("storey,wall,name,panel,length_mm,height_mm,thickness_mm,members,steel_kg,layers_kg,"
-      + "total_kg_without_openings,balance_x_mm,balance_z_mm,openings,opening_m2,closing_m2,raft_anchors,transport\n");
+      + "openings_kg,total_kg,balance_x_mm,balance_z_mm,workshop_openings,site_openings,closing_outside_m2,"
+      + "closing_inside_m2,closing_fill_m2,raft_anchors,transport\n");
     for (p in panels) {
       final wall = p.run.wall;
-      var area = 0.0;
-      for (o in p.openings) area += 1.0 * o.width * o.height / 1e6;
+      function named(workshop:Bool):String
+        return SteelFraming.quote([for (o in p.openings) if (o.workshop == workshop) o.id].join(" "));
       out.append([for (s in [p.run.storey.id, wall.id, wall.label, p.id]) SteelFraming.quote(s)].join(",") + ","
-        + [p.length, p.height, p.thickness, p.members, p.steel, p.layers, p.kg(), p.balanceX,
+        + [p.length, p.height, p.thickness, p.members, p.steel, p.layers, p.glazing, p.kg(), p.balanceX,
         p.balanceZ].map(n).join(",")
-        + "," + SteelFraming.quote([for (o in p.openings) o.id].join(" ")) + "," + [area, p.closing].map(n).join(",")
+        + "," + named(true) + "," + named(false) + "," + [p.closingOutside, p.closingInside,
+        p.closingFill].map(n).join(",")
         + ',${p.anchors},' + SteelFraming.quote(limits.carry(p.length, p.height, p.thickness)) + "\n");
     }
     return out.toString();

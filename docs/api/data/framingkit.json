@@ -4242,7 +4242,7 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "Closes the gap a workshop layer leaves beside a panel joint."
+       "doc": "Closes an open strip that a workshop layer leaves for the site."
       },
       {
        "name": "inWorkshop",
@@ -4339,8 +4339,16 @@
      "name": "ShopPanel",
      "kind": "class",
      "file": "aec/framingkit/src/ShopPanels.hx",
-     "doc": "One wall frame with the layers fitted before delivery. Doors and windows are listed but not weighed.",
+     "doc": "One wall frame with the layers, doors and windows fitted before delivery.",
      "fields": [
+      {
+       "name": "openingWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Planning weight of a double glazed window or entrance door, in kg per m². The supplier replaces it."
+      },
       {
        "name": "id",
        "kind": "var",
@@ -4396,6 +4404,12 @@
        "final": true
       },
       {
+       "name": "glazing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "balanceX",
        "kind": "var",
        "signature": ":Float",
@@ -4415,7 +4429,20 @@
        "final": true
       },
       {
-       "name": "closing",
+       "name": "closingOutside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Areas in m² left for the site: outside layers, inside boards and cavity fill."
+      },
+      {
+       "name": "closingInside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "closingFill",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -4432,6 +4459,12 @@
        "signature": "():Float"
       },
       {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "Distance on plan from a point to the steel of this panel."
+      },
+      {
        "name": "all",
        "kind": "method",
        "signature": "(frame:ResolvedFraming):Result<Array<ShopPanel>, String>",
@@ -4446,8 +4479,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, run:ResolvedWallFraming, start:Float, length:Float, height:Float, thickness:Float, members:Int, steel:Float, layers:Float, balanceX:Float, balanceZ:Float, openings:Array<Opening>, closing:Float, anchors:Int)",
-       "doc": "One wall frame with the layers fitted before delivery. Doors and windows are listed but not weighed."
+       "signature": "(id:String, run:ResolvedWallFraming, start:Float, length:Float, height:Float, thickness:Float, members:Int, steel:Float, layers:Float, glazing:Float, balanceX:Float, balanceZ:Float, openings:Array<Opening>, closingOutside:Float, closingInside:Float, closingFill:Float, anchors:Int)",
+       "doc": "One wall frame with the layers, doors and windows fitted before delivery."
       }
      ]
     },
@@ -5192,7 +5225,7 @@
       {
        "name": "append",
        "kind": "method",
-       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, ?head:SteelRoofHead):Void",
+       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, joints:Array<Float>, ?head:SteelRoofHead):Void",
        "static": true
       }
      ]
@@ -5214,6 +5247,13 @@
        "kind": "method",
        "signature": "(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float",
        "static": true
+      },
+      {
+       "name": "joints",
+       "kind": "method",
+       "signature": "(wall:Wall, layer:Layer, junctions:Array<WallJunction>):Array<Float>",
+       "static": true,
+       "doc": "Stations where a workshop layer stops. Inside, that includes every place where another wall is fixed."
       },
       {
        "name": "faces",
