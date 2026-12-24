@@ -769,8 +769,8 @@ jobs:
       # The audit measures text with the system's fonts, so the runner gets the ones the layouts are checked with.
       - name: Install native dependencies and fonts
         run: |
-          sudo apt-get install -y ccache pkg-config libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev \
-            libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
+          sudo apt-get update && sudo apt-get install -y build-essential ninja-build ccache pkg-config \
+            libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
           fc-match sans-serif
           fc-match monospace
       - name: Locate the prebuilt libraries
