@@ -409,14 +409,16 @@ QT_QPA_PLATFORM=offscreen "$FREECAD_DISTRO/FreeCAD/build/bin/FreeCADCmd" \
   -c "import runpy; runpy.run_path('$PWD/aec/framingkit/tests/fixtures/capture_freecad_wall.py', run_name='__main__')"
 ```
 
-To exercise the editor transaction with the same fixture:
+To check the wall against the captured data, then steel framing in the editor
+without a window:
 
 ```sh
-out=$(mktemp -d)
-ARCHKIT_FRAMING_TEST_OUTPUT="$out/moved.hxon" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
-  haxeon/scripts/haxeon run --project app/tests/archkit -- \
-  --snapshot --project="$PWD/aec/framingkit/examples/wall.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests
+haxeon/scripts/haxeon run --project app/tests/usability -- bimLgsJourney
 ```
+
+The editor journey opens copies of `roof-to-foundation.hxon` and
+`automatic-walls.hxon` from `aec/framingkit/examples`.
 
 The junction capture gives FreeCAD square-cut corner runs and a T branch that
 starts at a 140 mm finished host face. FreeCAD extends the branch 25 mm to
@@ -425,10 +427,11 @@ checks all member records in the starting and moved-branch models. To regenerate
 the reference, use the capture command above with `capture_freecad_junctions.py`
 and `freecad-junctions.json`.
 
-To exercise the T-junction move through the editor, use the same smoke command
-with `ARCHKIT_JUNCTION_TEST_OUTPUT` in place of
-`ARCHKIT_FRAMING_TEST_OUTPUT` and open
-`aec/framingkit/tests/fixtures/junctions.hxon`.
+To check the junctions, including the moved branch:
+
+```sh
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests.matchesFreeCadCornerAndTee
+```
 
 ## Machining schedule
 
@@ -660,9 +663,11 @@ shared sketch. To recapture, use the FreeCAD command above with
 `FRAMINGKIT_AUTHORED_OUTPUT`, `capture_freecad_authored.py` and
 `freecad-authored.json`.
 
-For the editor smoke check, set `ARCHKIT_AUTHORED_FRAMING_TEST_OUTPUT` to a
-temporary output HXON file and open `aec/framingkit/examples/authored-machining.hxon`
-with the same editor test command.
+To check the captured states, including the moved window and extended wall:
+
+```sh
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests.matchesAuthored
+```
 
 ## Wall-system presets
 
@@ -1157,7 +1162,7 @@ the machined members under an IfcSlab without a second solid slab body.
 
 ```sh
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/floor.hxon floor.zip
-ARCHKIT_FLOOR_TEST_OUTPUT=/tmp/floor-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/aec/framingkit/examples/floor.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter FloorFramingTests
 ```
 
 ## Floor bearings and ceiling suspension
@@ -1291,7 +1296,7 @@ and lining underneath the storey.
 
 ```sh
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/ceiling.hxon ceiling.zip
-ARCHKIT_CEILING_OUTPUT=/tmp/ceiling-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/aec/framingkit/examples/ceiling.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter CeilingTests.ceilingEdits
 ```
 
 ## Lattice floors
@@ -1344,7 +1349,7 @@ solids and their net volumes.
 
 ```sh
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/lattice.hxon lattice.zip
-ARCHKIT_LATTICE_TEST_OUTPUT=/tmp/lattice-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/aec/framingkit/examples/lattice.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter LatticeJoistTests
 ```
 
 ## Rectangular gable and mono-pitch roof cassettes
@@ -1457,7 +1462,7 @@ support selection remain outside this example.
 
 ```sh
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/cassettes.hxon roof.zip
-ARCHKIT_CASSETTE_TEST_OUTPUT=/tmp/cassettes-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/aec/framingkit/examples/cassettes.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter RoofCassetteTests
 ```
 
 ### Eave bearings on steel walls

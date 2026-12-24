@@ -5,8 +5,12 @@ import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetEdit;
 import std.Observable;
+#if !wasm
+import std.thread.Thread;
+#end
 
 /** Session-only selection and form drafts. A committed edit always goes through ArchitectureSession. */
+@:access(app.SceneFileDialogs)
 class SheetSettings implements Observable {
   public var active = "";
   public var selected = "";
@@ -22,13 +26,43 @@ class SheetSettings implements Observable {
   /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
   public var steelFraming = false;
 
-  /** Whether an IFC export is running. Only the UI thread writes it, so a build can read it without a lock. */
-  public var exporting = false;
+  /**
+   * What to show while a file of this building is exported, such as "Exporting PDF…", and "" otherwise. Only the UI
+   * thread writes it, so a build can read it without a lock.
+   */
+  public private(set) var exportLabel = "";
+
+  /** Whether an export of this building is running. There is one at a time, whichever panel started it. */
+  public var exporting:Bool {
+    get return exportLabel != "";
+  }
 
   /** Counts refused sheet changes, so a list of sheets can go back to the active one. */
   public private(set) var refusals = 0;
 
   public function new() {}
+
+  /**
+   * Runs `work` on a worker thread and then `done` on the UI thread; the event queue wakes an idle editor for it. Edits
+   * change the session at any time, so `work` takes only values that no edit changes, and returns its errors.
+   */
+  public function export(files:SceneFileDialogs, label:String, escaping work:Void->Result<Void, String>,
+      escaping done:Result<Void, String>->Void):Void {
+    #if wasm
+    done(work());
+    #else
+    final events = files.host.events;
+    _ = Thread.spawn("export", () -> {
+      final result = work();
+      events.post(() -> {
+        exportLabel = "";
+        done(result);
+      });
+    });
+    // The result waits for the next poll of this thread, so it cannot come before this.
+    exportLabel = label;
+    #end
+  }
 
   public function current(plan:Plan):Null<SheetInput>
     return plan.binding.value.sheet.find(s -> s.header.id == active);

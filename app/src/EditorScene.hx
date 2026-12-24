@@ -1,7 +1,6 @@
 package app;
 
 import cadkit.parametric.DocumentCodec;
-import materia.project.FileAccess;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
@@ -29,33 +28,26 @@ import app.editor.SketchEditController;
 import app.editor.WorkerVisual;
 import app.model.SceneModel;
 import app.model.SceneModel.SceneRecordChange;
+import app.model.SceneCadFeatures;
+import app.model.ScenePropertyFields;
 import app.model.SceneReconciler;
+import app.model.SceneReferenceRepair;
+import app.model.SceneReferenceRepair.PendingReferenceChoice;
+import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import cadkit.Shape;
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Svg;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ReferenceState;
-import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
-import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyResolver;
 import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.parametric.features.FilletFeature;
-import cadkit.parametric.features.PocketFeature;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetBaseFeature;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -79,10 +71,7 @@ import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.TextureData;
-import nativekit.scene.Transaction;
 import nativekit.scene.Transform;
-import nativekit.scene.TransformUpdate;
-import spatialkit.Degrees;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import spatialkit.Transform3;
@@ -102,42 +91,6 @@ typedef CadReferenceIssue = {
   var kind:String;
   /** Whether the current face or edge pick could replace it (`repairSelectedReferenceWithPick`). */
   var pickable:Bool;
-}
-
-/**
-  An edit that stopped because it made a reference ambiguous (a face it split, an element it repeated), kept so the
-  user can say which element the reference means and apply the edit with that choice (plans/TOPOLOGICAL_NAMING.md, TN7).
-*/
-class PendingReferenceChoice {
-  public final id:String;
-  public final label:String;
-  public final redo:CadDocumentSession->Void;
-  public final undo:CadDocumentSession->Void;
-  public final featureId:Int;
-  public final referenceIndex:Int;
-  public final before:TopologyFingerprint;
-  public final candidates:ReadonlyArray<TopologyFingerprint>;
-  public final message:String;
-
-  public function new(id:String,
-      label:String,
-      redo:CadDocumentSession->Void,
-      undo:CadDocumentSession->Void,
-      featureId:Int,
-      referenceIndex:Int,
-      before:TopologyFingerprint,
-      candidates:ReadonlyArray<TopologyFingerprint>,
-      message:String) {
-    this.id = id;
-    this.label = label;
-    this.redo = redo;
-    this.undo = undo;
-    this.featureId = featureId;
-    this.referenceIndex = referenceIndex;
-    this.before = before;
-    this.candidates = candidates;
-    this.message = message;
-  }
 }
 
 class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim
@@ -1013,579 +966,92 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function clearSketchDraft():Bool return sketchController.clearDraft();
 
-  public function canCreateFaceSketch():Bool {
-    if (part != null) return part?.rolledBack == false && part?.editingFeature == false
-      && part?.flatFacePicked == true;
-    var face = selectedCadFace;
-    if (activeSketchEdit != null || face == null || selectedCadFaceIndex < 0) return false;
-    var item = object(selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var output = requireCadSession(selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
-    return face.surfaceKind() == CadKit.SurfaceKind.Plane
-      && shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0;
-  }
+  public function canCreateFaceSketch():Bool return SceneCadFeatures.canCreateFaceSketch(this);
 
   /** Create a face-attached sketch using the exact face selected in the viewport. */
-  public function createFaceSketch():Bool {
-    if (!canCreateFaceSketch()) return false;
-    final project = part;
-    if (project != null) return project.beginFaceSketch(pickedFace?.index ?? -1);
-    var face = selectedCadFace;
-    if (face == null) return false;
-    var id = selectedId;
-    var session = requireCadSession(id);
-    var support = session.document.outputFeatureOrNull();
-    if (support == null) return false;
-    var supportShape = support.currentShape();
-    if (supportShape == null) return false;
-    var normal = Vector.fromNative(face.faceNormal()).normalized();
-    var xDirection = cadkit.sketch.FaceWorkplane.xForNormal(normal);
-    var fallback = cadkit.sketch.FaceWorkplane.selectionForFace(supportShape, face, normal);
-    var feature = new ConstrainedSketchFeature(SketchEditController.starterSketch(6),
-      support,
-      fallback,
-      xDirection,
-      0,
-      false,
-      face);
-    if (!addCadFeature(id, "Create face sketch", feature, false)) return false;
-    var featureIndex = selectCadFeature(id, feature);
-    clearSelectedCadFace();
-    openCadSketch(id, session.beginSketchEdit(featureIndex), feature.workplane());
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createFaceSketch():Bool return SceneCadFeatures.createFaceSketch(this);
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
   public final sheetAuthoring = new app.editor.SheetMetalAuthoring();
 
-  public function createSheetBase(stock:SheetMaterial):Bool {
-    if (!canCreateExtrusion()) return false;
-    var source = selectedCadFeature(selectedId) as? ConstrainedSketchFeature;
-    if (source == null) return false;
-    var feature = new SheetBaseFeature(source, stock);
-    if (!addCadFeature(selectedId, "Create sheet base", feature)) return false;
-    selectCadFeature(selectedId, feature);
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createSheetBase(stock:SheetMaterial):Bool return SceneCadFeatures.createSheetBase(this, stock);
 
-  public function selectedSheetFeature():Null<SheetFeature> {
-    if (object(selectedId) == null || !isCadKind(requiredObject(selectedId).kind)) return null;
-    var feature = selectedCadFeature(selectedId) as? SheetFeature;
-    return feature != null && feature.active ? feature : null;
-  }
+  public function selectedSheetFeature():Null<SheetFeature> return SceneCadFeatures.selectedSheetFeature(this);
 
-  public function canCreateSheetFlange():Bool {
-    return activeSketchEdit == null
-      && selectedCadFace != null && selectedSheetFeature() != null && !requireCadSession(selectedId).sheetFlatView;
-  }
+  public function canCreateSheetFlange():Bool return SceneCadFeatures.canCreateSheetFlange(this);
 
   /** Persist the picked wall-side face; graph validation refuses unsuitable faces. */
-  public function createSheetFlange(length:Millimetres, angle:Radians, radius:Millimetres):Bool {
-    if (!canCreateSheetFlange()) return false;
-    var source = selectedSheetFeature();
-    var face = selectedCadFace;
-    if (source == null || face == null) return false;
-    var edge = cadkit.sheetmetal.SheetEdgeReference.fromFace(source.sheet(), face);
-    var feature = new SheetEdgeFlangeFeature(source, [edge], length.value, angle.value, radius.value);
-    if (!addCadFeature(selectedId, "Create sheet flange", feature)) return false;
-    selectCadFeature(selectedId, feature);
-    clearSelectedCadFace();
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createSheetFlange(length:Millimetres, angle:Radians,
+      radius:Millimetres):Bool return SceneCadFeatures.createSheetFlange(this, length, angle, radius);
 
-  public function selectedSheetFlatPattern():FlatPattern {
-    var feature = selectedSheetFeature();
-    if (feature == null) throw "Select a sheet feature";
-    return requireCadSession(selectedId).sheetFlatPattern(feature);
-  }
+  public function selectedSheetFlatPattern():FlatPattern return SceneCadFeatures.selectedSheetFlatPattern(this);
 
-  public function setSelectedSheetFlatView(flat:Bool):Void {
-    if (selectedSheetFeature() == null) throw "Select a sheet feature";
-    requireCadSession(selectedId).setSheetFlatView(flat);
-    clearSelectedCadFace();
-    syncCadSession(selectedId);
-    refreshSelectionRevision();
-  }
+  public function setSelectedSheetFlatView(flat:Bool):Void SceneCadFeatures.setSelectedSheetFlatView(this, flat);
 
   /** Inspector descriptors read the current feature on every edit and use document history. */
-  public function appendSheetProperties(result:Array<PropertyDescriptor>, id:String, prefix:String):Void {
-    var selected = selectedCadFeature(id);
-    var base = selected as? SheetBaseFeature;
-    var flange = selected as? SheetEdgeFlangeFeature;
-    var fields:Array<{name:String, label:String, unit:String}> = [];
-    if (base != null) fields.push({name: "sheet.thickness", label: "Sheet thickness", unit: "mm"});
-    if (flange != null) {
-      fields.push({name: "sheet.length", label: "Flange length", unit: "mm"});
-      fields.push({name: "sheet.angle", label: "Bend angle", unit: "deg"});
-      if (!flange.useMaterialRadius) fields.push({name: "sheet.radius", label: "Inner bend radius", unit: "mm"});
-      for (field in [
-        {name: "offset", label: "Flange offset"},
-        {name: "gap1", label: "Start gap"},
-        {name: "gap2", label: "End gap"},
-        {name: "extend1", label: "Start extension"},
-        {name: "extend2", label: "End extension"}
-      ]) fields.push({
-        name: "sheet." + field.name,
-        label: field.label,
-        unit: "mm"
-      });
-    }
-    if (selected == null || !selected.active) return;
-    var featureId = selected.id.toInt();
-    var sheet = selected as? SheetFeature;
-    if (sheet != null) {
-      var viewSettings = new PropertyDescriptorOptions {category = "Sheet metal", recordHistory = false};
-      result.push(new PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
-        PropertyType.Bool, () -> PropertyValue.Bool(requireCadSession(id).sheetFlatView), (_,
-        value) -> {
-          var flat = switch value {
-            case Bool(v):
-              v;
-            default:
-              throw "Flat pattern requires a boolean";
-          };
-          requireCadSession(id).setSheetFlatView(flat);
-          clearSelectedCadFace();
-          syncCadSession(id);
-          refreshSelectionRevision();
-        }, viewSettings));
-    }
-    for (field in fields) {
-      var entry = field;
-      var isDegrees = entry.unit == "deg";
-      var settings = new PropertyDescriptorOptions {category = "Sheet metal", unit = entry.unit, recordHistory = false};
-      result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
-        var current = requireCadSession(id).document.featureById(featureId);
-        if (current == null) throw "The sheet feature is no longer available";
-        var raw = current.parameter(entry.name).value;
-        return PropertyValue.Float(isDegrees ? Radians.of(raw).toDegrees().value : raw);
-      }, (_, value) -> {
-        var number:Float = switch value {
-          case Float(v):
-            v;
-          case Int(v):
-            v;
-          default:
-            throw "A sheet dimension requires a number";
-        };
-        setCadFeatureParameter(id,
-          featureId,
-          entry.name,
-          isDegrees ? Degrees.of(number).toRadians().value : number);
-      }, settings));
-    }
-  }
+  public function appendSheetProperties(result:Array<PropertyDescriptor>, id:String,
+      prefix:String):Void ScenePropertyFields.appendSheetProperties(this, result, id, prefix);
 
-  public function selectedSheetBends():ReadonlyArray<FlatBend> {
-    return selectedSheetFlatPattern().bends();
-  }
+  public function selectedSheetBends():ReadonlyArray<FlatBend> return SceneCadFeatures.selectedSheetBends(this);
 
   /** Export current developed geometry without changing the document or its history. */
-  public function exportSelectedSheet(path:String, svg:Bool = false):Void {
-    var drawing = Drawing2D.of(selectedSheetFlatPattern());
-    FileAccess.writeText(path, svg ? Svg.write(drawing) : Dxf.write(drawing));
-  }
+  public function exportSelectedSheet(path:String, svg:Bool = false):Void SceneCadFeatures.exportSelectedSheet(this,
+    path, svg);
 
-  public function canCreateExtrusion():Bool {
-    if (activeSketchEdit != null) return false;
-    var item = object(selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && feature.currentShape() != null && (feature is ConstrainedSketchFeature);
-  }
+  public function canCreateExtrusion():Bool return SceneCadFeatures.canCreateExtrusion(this);
 
   /** Add a default Z extrusion from the selected solved sketch. */
-  public function createExtrusion():Bool {
-    if (!canCreateExtrusion()) return false;
-    var id = selectedId;
-    var source = selectedCadFeature(id);
-    if (source == null) return false;
-    var feature = ExtrudeFeature.along(source, 10, Vector.Z());
-    if (!addCadFeature(id, "Create extrusion", feature)) return false;
-    selectCadFeature(id, feature);
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createExtrusion():Bool return SceneCadFeatures.createExtrusion(this);
 
-  public function setExtrusionDepth(id:String, featureId:Int, depth:Float):Void {
-    var session = requireCadSession(id);
-    var candidate = session.document.featureById(featureId);
-    if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
-    var feature = cast(candidate, ExtrudeFeature);
-    if (feature.amount == null) throw "extrusion has no editable depth parameter";
-    var previous = feature.amount.value;
-    if (depth == previous) return;
-    if (!Math.isFinite(depth) || depth <= 0) throw "Extrusion depth must be finite and positive";
-    applyCadEdit(id, "Edit extrusion depth", owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected extrusion is no longer available";
-      var current = cast(live, ExtrudeFeature);
-      if (current.amount == null) throw "extrusion has no editable depth parameter";
-      current.amount.set(depth);
-      owner.document.recompute();
-    }, owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected extrusion is no longer available";
-      var current = cast(live, ExtrudeFeature);
-      if (current.amount == null) throw "extrusion has no editable depth parameter";
-      current.amount.set(previous);
-      owner.document.recompute();
-    });
-  }
+  public function setExtrusionDepth(id:String, featureId:Int, depth:Float):Void SceneCadFeatures.setExtrusionDepth(this,
+    id, featureId, depth);
 
-  public function canCreatePocket():Bool {
-    if (activeSketchEdit != null) return false;
-    var item = object(selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && (feature is ConstrainedSketchFeature) && (cast(feature,
-      ConstrainedSketchFeature)).supportFaceReference != null && feature.currentShape() != null;
-  }
+  public function canCreatePocket():Bool return SceneCadFeatures.canCreatePocket(this);
 
   /**
     The selected CAD feature's references that need a look: broken ones (ambiguous, lost, or made by a deleted feature),
     with the elements an ambiguous one could mean, and ones found again only by their shape.
   */
-  public function selectedReferenceIssues():Array<CadReferenceIssue> {
-    var issues:Array<CadReferenceIssue> = [];
-    var feature = activeSketchEdit != null ? null : selectedCadFeature(selectedId);
-    if (feature == null) return issues;
-    for (index in 0...feature.topologyReferenceCount()) {
-      var reference = feature.topologyReferenceAt(index);
-      var what = referenceLabel(feature, reference, index);
-      var candidates = [for (candidate in reference.candidates()) candidateText(selectedId, candidate)];
-      var message:Null<String> = null;
-      var broken = true;
-      if (reference.state == ReferenceState.Ambiguous) message = candidates.length
-        > 0 ? '$what now matches ${candidates.length} elements (it was split or repeated). Choose the one it means.'
-        : '$what is ambiguous. Select a replacement.';
-      else if (reference.state
-        == ReferenceState.Unresolved) message = '$what is no longer in the model. Select a replacement.';
-      else if (reference.state
-        == ReferenceState.Deleted) message = '$what was made by a feature that is gone. Select a replacement.';
-      else if (reference.isResolved()
-        && reference.resolvedBy() == cadkit.parametric.TopologyResolution.ResolutionMethod.Geometry) {
-        message = '$what was found again by its shape only. Check it is still the one you meant.';
-        broken = false;
-      }
-      if (message != null) issues.push({
-        index: index,
-        message: message,
-        candidates: candidates,
-        broken: broken,
-        kind: reference.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
-        pickable: broken && pickedReplacement(index) != null
-      });
-    }
-    return issues;
-  }
-
-  function referenceLabel(feature:Feature, reference:TopologyReference, index:Int):String {
-    if ((feature is ConstrainedSketchFeature) && (cast(feature,
-      ConstrainedSketchFeature)).supportFaceReference == reference) return "The sketch's support face";
-    var kind = reference.kind
-      == CadKit.ShapeKind.Edge ? "edge" : reference.kind == CadKit.ShapeKind.Face ? "face" : "vertex";
-    return feature.topologyReferenceCount() == 1 ? 'The selected $kind' : 'Selected $kind ${index + 1}';
-  }
+  public function selectedReferenceIssues():Array<CadReferenceIssue> return SceneReferenceRepair.selectedReferenceIssues(this);
 
   /** Point the selected feature's reference `referenceIndex` at its candidate `candidateIndex`, as one undoable edit. */
-  public function repairSelectedReference(referenceIndex:Int, candidateIndex:Int):Bool {
-    var feature = selectedCadFeature(selectedId);
-    if (feature == null || activeSketchEdit != null
-      || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) return false;
-    var candidates = feature.topologyReferenceAt(referenceIndex).candidates();
-    if (candidateIndex < 0 || candidateIndex >= candidates.length) return false;
-    return applyReferenceRepair(referenceIndex, candidates[candidateIndex]);
-  }
+  public function repairSelectedReference(referenceIndex:Int,
+      candidateIndex:Int):Bool return SceneReferenceRepair.repairSelectedReference(this, referenceIndex,
+    candidateIndex);
 
   /** Point the selected feature's reference `referenceIndex` at the face or edge picked in the viewport (TN9). */
-  public function repairSelectedReferenceWithPick(referenceIndex:Int):Bool {
-    var replacement = pickedReplacement(referenceIndex);
-    return replacement != null && applyReferenceRepair(referenceIndex, replacement);
-  }
-
-  /**
-    The picked face or edge as a replacement for reference `referenceIndex`, named as its producer names it: the pick
-    is on the part's output, the reference may point into an earlier feature. Null when the pick is the wrong kind or
-    is not on the producer.
-  */
-  function pickedReplacement(referenceIndex:Int):Null<TopologyFingerprint> {
-    var feature = activeSketchEdit != null ? null : selectedCadFeature(selectedId);
-    if (feature == null || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) return null;
-    var reference = feature.topologyReferenceAt(referenceIndex);
-    var picked:Null<TopologyFingerprint> = null;
-    if (reference.kind == CadKit.ShapeKind.Face) picked = selectedCadFaceFingerprint;
-    else if (reference.kind == CadKit.ShapeKind.Edge && selectedCadEdgeIndex >= 0) {
-      var output = requireCadSession(selectedId).document.outputFeatureOrNull();
-      var shape = output == null ? null : output.currentShape();
-      if (shape != null && selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = shape.subshape(CadKit.ShapeKind.Edge, selectedCadEdgeIndex);
-        picked = TopologyFingerprint.capture(edge);
-        edge.close();
-      }
-    }
-    var producer = reference.remapTargetFeature().currentShape();
-    if (picked == null || producer == null) return null;
-    var resolution = TopologyResolver.resolve(producer, picked, reference.kind);
-    if (resolution.state != ReferenceState.Resolved) return null;
-    var element = producer.subshape(reference.kind, resolution.index);
-    var replacement = TopologyFingerprint.capture(element);
-    element.close();
-    return replacement;
-  }
-
-  /** Retarget the selected feature's reference `referenceIndex` to `replacement`, as one undoable edit. */
-  function applyReferenceRepair(referenceIndex:Int, replacement:TopologyFingerprint):Bool {
-    var id = selectedId;
-    var feature = selectedCadFeature(id);
-    if (feature == null) return false;
-    var reference = feature.topologyReferenceAt(referenceIndex);
-    var beforeFingerprint = reference.fingerprintData();
-    var beforeState = reference.state;
-    var featureId = feature.id.toInt();
-    function referenceIn(owner:CadDocumentSession):TopologyReference {
-      var current = owner.document.featureById(featureId);
-      if (current == null
-        || referenceIndex >= current.topologyReferenceCount()) throw "the repaired feature is no longer available";
-      return current.topologyReferenceAt(referenceIndex);
-    }
-    return applyCadEdit(id, "Repair reference", owner -> {
-      referenceIn(owner).retarget(replacement);
-      owner.document.recompute();
-    }, owner -> {
-      // Undo restores the broken identity and leaves the prior result visible, like the support-face repair.
-      cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), beforeFingerprint, beforeState);
-    });
-  }
-
-  /** A candidate for people: its name in words, then where it is ("box 2 › top (piece) · planar face at …"). */
-  function candidateText(id:String,
-      candidate:TopologyFingerprint):String return candidate.name == null ? candidate.describe() : elementLabel(id,
-    candidate.name) + " \u00B7 " + candidate.describe();
+  public function repairSelectedReferenceWithPick(referenceIndex:Int):Bool return SceneReferenceRepair.repairSelectedReferenceWithPick(this,
+    referenceIndex);
 
   /** A topological name in words, its feature tags shown as the features: a named step by its label, others as "box 1 › top". */
-  public function elementLabel(id:String, name:String):String {
-    var text = cadkit.ElementNames.label(name);
-    var item = object(id);
-    if (item == null || !isCadKind(item.kind)) return text;
-    var document = requireCadSession(id).document;
-    var counts:Map<String, Int> = [];
-    for (index in 0...document.featureCount()) {
-      var feature = document.featureAt(index);
-      var type = feature.serializationType();
-      var seen:Null<Int> = counts.get(type);
-      var ordinal:Int = seen == null ? 1 : seen + 1;
-      counts.set(type, ordinal);
-      var shown = feature.name != "" && feature.label != "" ? feature.label : type + " " + ordinal;
-      text = text.replace(cadkit.parametric.Document.tagOf(feature) + " \u203A ", shown + " \u203A ");
-    }
-    return text;
-  }
+  public function elementLabel(id:String, name:String):String return SceneReferenceRepair.elementLabel(this, id, name);
 
   /** The picked face or edge of the selected part in words, or null when nothing is picked. */
-  public function selectedElementLabel():Null<String> {
-    var item = object(selectedId);
-    if (item == null || !isCadKind(item.kind)) return null;
-    var output = requireCadSession(selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
-    if (shape == null) return null;
-    if (selectedCadEdgeIndex >= 0
-      && selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) return elementLabel(selectedId,
-      shape.elementName(CadKit.ShapeKind.Edge, selectedCadEdgeIndex));
-    if (selectedCadFaceIndex >= 0
-      && selectedCadFaceIndex < shape.subshapeCount(CadKit.ShapeKind.Face)) return elementLabel(selectedId,
-      shape.elementName(CadKit.ShapeKind.Face, selectedCadFaceIndex));
-    return null;
-  }
+  public function selectedElementLabel():Null<String> return SceneReferenceRepair.selectedElementLabel(this);
 
   /** Describe a broken support-face identity on the selected sketch feature. */
-  public function selectedSketchSupportStatus():Null<String> {
-    var candidate = selectedCadFeature(selectedId);
-    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return null;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
-    if (reference == null) return null;
-    return switch (reference.state) {
-      case ReferenceState.Deleted:
-        "Sketch support face was deleted. Select a replacement planar face.";
-      case ReferenceState.Ambiguous:
-        "Sketch support face is ambiguous. Select a replacement planar face.";
-      case ReferenceState.Unresolved:
-        "Sketch support face is unresolved. Select a replacement planar face.";
-      case ReferenceState.Resolved, ReferenceState.Remapped, ReferenceState.Closed:
-        null;
-    };
-  }
+  public function selectedSketchSupportStatus():Null<String> return SceneReferenceRepair.selectedSketchSupportStatus(this);
 
-  public function canRepairSelectedSketchSupportFace():Bool {
-    var face = selectedCadFace;
-    if (activeSketchEdit != null
-      || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) return false;
-    var candidate = selectedCadFeature(selectedId);
-    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
-    if (reference == null || (reference.state != ReferenceState.Deleted
-      && reference.state != ReferenceState.Ambiguous && reference.state != ReferenceState.Unresolved)) return false;
-    var fingerprint = selectedCadFaceFingerprint;
-    if (fingerprint == null) return false;
-    var replacement:Null<Shape> = null;
-    var resolved = false;
-    try {
-      replacement = sketch.resolveSupportFace(fingerprint);
-      resolved = true;
-    } catch (_:Exception) {
-      // The picked face does not resolve, so it cannot replace the support.
-    }
-    if (replacement != null) replacement.close();
-    return resolved;
-  }
+  public function canRepairSelectedSketchSupportFace():Bool return SceneReferenceRepair.canRepairSelectedSketchSupportFace(this);
 
   /** Rebind the selected sketch to the explicitly picked support face. */
-  public function repairSelectedSketchSupportFace():Bool {
-    if (!canRepairSelectedSketchSupportFace()) return false;
-    var id = selectedId;
-    var candidate = selectedCadFeature(id);
-    if (candidate == null) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
-    var replacement:Null<TopologyFingerprint> = selectedCadFaceFingerprint;
-    if (replacement == null) return false;
-    final replacementFace = replacement;
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
-    if (reference == null) return false;
-    var beforeFingerprint = reference.fingerprintData();
-    var beforeState = reference.state;
-    var featureId = sketch.id.toInt();
-    return applyCadEdit(id, "Repair sketch support face", owner -> {
-      var current = owner.document.featureById(featureId);
-      if (current == null
-        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
-      var currentSketch = cast(current, ConstrainedSketchFeature);
-      currentSketch.repairSupportFace(replacementFace);
-      owner.document.recompute();
-    }, owner -> {
-      var current = owner.document.featureById(featureId);
-      if (current == null
-        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
-      var currentSketch = cast(current, ConstrainedSketchFeature);
-      // Undo may restore an unresolved authored reference. Keep the prior published
-      // result visible and leave recomputation to an explicit repair or later edit.
-      currentSketch.restoreSupportFaceReference(beforeFingerprint, beforeState);
-    });
-  }
+  public function repairSelectedSketchSupportFace():Bool return SceneReferenceRepair.repairSelectedSketchSupportFace(this);
 
   /** Cut the selected face-supported sketch through its source solid. */
-  public function createPocket():Bool {
-    if (!canCreatePocket()) return false;
-    var id = selectedId;
-    var candidate = selectedCadFeature(id);
-    if (candidate == null) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
-    var support = sketch.support;
-    if (support == null) return false;
-    var pocket = PocketFeature.throughAll(support, sketch);
-    if (!addCadFeature(id, "Create pocket", pocket)) return false;
-    selectCadFeature(id, pocket);
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createPocket():Bool return SceneCadFeatures.createPocket(this);
 
-  public function canCreateVerticalFillet():Bool {
-    if (activeSketchEdit != null) return false;
-    var item = object(selectedId);
-    if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var output = requireCadSession(selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
-    return shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0 && verticalEdgeCount(shape) > 0;
-  }
+  public function canCreateVerticalFillet():Bool return SceneCadFeatures.canCreateVerticalFillet(this);
 
   /** Fillet every straight edge parallel to world Z, preserving that query in the feature. */
-  public function createVerticalFillet(radius:Float = 0.5):Bool {
-    if (!canCreateVerticalFillet()) return false;
-    if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
-    var session = requireCadSession(selectedId);
-    var source = session.document.outputFeatureOrNull();
-    var sourceShape = source == null ? null : source.currentShape();
-    if (source == null || sourceShape == null) return false;
-    var count = verticalEdgeCount(sourceShape);
-    if (count == 0) return false;
-    var query = new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), count);
-    var feature = new FilletFeature(source, radius, null, null, query);
-    var id = selectedId;
-    if (!addCadFeature(id, "Fillet vertical edges", feature)) return false;
-    selectCadFeature(id, feature);
-    refreshSelectionRevision();
-    return true;
-  }
+  public function createVerticalFillet(radius:Float = 0.5):Bool return SceneCadFeatures.createVerticalFillet(this,
+    radius);
 
-  public function setFilletRadius(id:String, featureId:Int, radius:Float):Void {
-    var session = requireCadSession(id);
-    var candidate = session.document.featureById(featureId);
-    if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
-    var feature = cast(candidate, FilletFeature);
-    var previous = feature.radius.value;
-    if (radius == previous) return;
-    if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
-    applyCadEdit(id, "Edit fillet radius", owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected fillet is no longer available";
-      var current = cast(live, FilletFeature);
-      current.radius.set(radius);
-      owner.document.recompute();
-    }, owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected fillet is no longer available";
-      var current = cast(live, FilletFeature);
-      current.radius.set(previous);
-      owner.document.recompute();
-    });
-  }
+  public function setFilletRadius(id:String, featureId:Int, radius:Float):Void SceneCadFeatures.setFilletRadius(this,
+    id, featureId, radius);
 
-  function verticalEdgeCount(shape:Shape):Int {
-    var count = 0;
-    for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-      defer edge.close();
-      if (edge.curveKind() == CadKit.CurveKind.Line) {
-        var direction = Vector.fromNative(edge.tangentAt()).normalized();
-        if (1.0 - Math.abs(direction.dot(Vector.Z())) <= 0.000001) count++;
-      }
-    }
-    return count;
-  }
-
-  function addCadFeature(id:String, label:String, feature:Feature, publishAsOutput:Bool = true):Bool {
-    var session = requireCadSession(id);
-    var previousOutput = session.document.outputFeatureOrNull();
-    return applyCadEdit(id, label, owner -> {
-      var transaction = owner.document.beginTransaction();
-      try {
-        if (feature.document == null) {
-          _ = owner.document.add(feature);
-          owner.document.trackFeatureCreation(feature);
-        } else {
-          owner.document.setFeatureActive(feature, true);
-        }
-        if (publishAsOutput) owner.document.setOutputTracked(feature);
-        owner.document.recompute();
-        transaction.commit();
-      } catch (error:Exception) {
-        transaction.cancel();
-        throw error;
-      }
-    }, owner -> {
-      var transaction = owner.document.beginTransaction();
-      try {
-        owner.document.setFeatureActive(feature, false);
-        owner.document.setOutputTracked(previousOutput);
-        owner.document.recompute();
-        transaction.commit();
-      } catch (error:Exception) {
-        transaction.cancel();
-        throw error;
-      }
-    });
-  }
+  function addCadFeature(id:String, label:String, feature:Feature,
+      publishAsOutput:Bool = true):Bool return SceneCadFeatures.addCadFeature(this, id, label, feature,
+    publishAsOutput);
 
   @:borrowed function selectedCadFeature(id:String):Null<Feature> {
     var key = selectedFeatureKey;
@@ -1604,15 +1070,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
   }
 
-  function selectCadFeature(id:String, feature:Feature):Int {
-    var session = requireCadSession(id);
-    for (index in 0...session.document.featureCount()) {
-      if (session.document.featureAt(index) != feature) continue;
-      selection.selectedFeatureKey = id + ":feature:" + index;
-      return index;
-    }
-    throw "created CAD feature is missing from its document";
-  }
+  function selectCadFeature(id:String, feature:Feature):Int return SceneCadFeatures.selectCadFeature(this, id, feature);
 
   public function importStep(path:String, ?supplierId:String):Bool {
     if (!canCreate()) return false;
@@ -1764,38 +1222,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     });
   }
 
-  public function exportSelectedCad(path:String):Void {
-    var item = requiredObject(selectedId);
-    if (!isCadKind(item.kind)) throw "Select a CAD part to export";
-    requireCadSession(item.id).model.exportStep(path);
-  }
+  public function exportSelectedCad(path:String):Void SceneCadFeatures.exportSelectedCad(this, path);
 
-  public function setBracketHoleRadius(id:String, value:Float):Void {
-    if (requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
-    var model = cadBracketModel(id), before = model.holeRadius();
-    if (before == value) return;
-    applyCadEdit(id, "Edit bracket hole radius", session -> {
-      var target = cast(session.model, CadBracketModel);
-      target.setHoleRadius(value);
-    }, session -> {
-      var target = cast(session.model, CadBracketModel);
-      target.setHoleRadius(before);
-    });
-  }
+  public function setBracketHoleRadius(id:String, value:Float):Void SceneCadFeatures.setBracketHoleRadius(this, id,
+    value);
 
-  public function setBracketWallThickness(id:String, value:Float):Void {
-    if (requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
-    var model = cadBracketModel(id), before = model.wallThickness(), beforeHoleRadius = model.holeRadius();
-    if (before == value) return;
-    applyCadEdit(id, "Edit bracket wall thickness", session -> {
-      var target = cast(session.model, CadBracketModel);
-      target.setWallThickness(value);
-    }, session -> {
-      var target = cast(session.model, CadBracketModel);
-      target.setWallThickness(before);
-      target.setHoleRadius(beforeHoleRadius);
-    });
-  }
+  public function setBracketWallThickness(id:String, value:Float):Void SceneCadFeatures.setBracketWallThickness(this,
+    id, value);
 
   public function isCadPart(id:String):Bool {
     var item = object(id);
@@ -1814,27 +1247,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return output != null && output.currentShape() != null;
   }
 
-  public function canAddHoleOnSelectedFace():Bool {
-    var item = object(selectedId);
-    return item != null && item.kind == "cad-plate" && selectedCadFaceIndex >= 0;
-  }
+  public function canAddHoleOnSelectedFace():Bool return SceneCadFeatures.canAddHoleOnSelectedFace(this);
 
-  public function addHoleOnSelectedFace(diameter:Float = 0.008):Bool {
-    if (!canAddHoleOnSelectedFace()) return false;
-    var id = selectedId, faceIndex = selectedCadFaceIndex, x = selectedCadFaceX, y = selectedCadFaceY;
-    var edit:Null<CadPlateHoleEdit> = null;
-    return applyCadEdit(id, "Add through hole", session -> {
-      var model = cast(session.model, CadPlateModel);
-      var currentEdit = edit;
-      if (currentEdit == null) edit = model.addThroughHole(faceIndex, x, y, diameter);
-      else model.setHoleEditActive(currentEdit, true);
-    }, session -> {
-      var currentEdit = edit;
-      if (currentEdit == null) throw "CAD hole edit was not created";
-      var model = cast(session.model, CadPlateModel);
-      model.setHoleEditActive(currentEdit, false);
-    });
-  }
+  public function addHoleOnSelectedFace(diameter:Float = 0.008):Bool return SceneCadFeatures.addHoleOnSelectedFace(this,
+    diameter);
 
   public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
 
@@ -1905,112 +1321,24 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** `redo`, which on failure keeps a pending choice when it made a reference newly ambiguous (TN7). */
   function offeringChoice(id:String,
-      label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):CadDocumentSession->Void {
-        return (owner:CadDocumentSession) -> {
-          var brokenBefore = owner.document.brokenReferences();
-          try {
-            redo(owner);
-          } catch (error:Exception) {
-            for (reference in owner.document.brokenReferences()) {
-              if (reference.state != ReferenceState.Ambiguous
-                || reference.candidates().length == 0 || brokenBefore.indexOf(reference) >= 0) continue;
-              var feature = reference.feature;
-              var index = -1;
-              for (candidate in 0...feature.topologyReferenceCount()) if (feature.topologyReferenceAt(candidate)
-                == reference) index = candidate;
-              var what = referenceLabel(feature, reference, index);
-              pendingChoice = new PendingReferenceChoice(id,
-                label,
-                redo,
-                undo,
-                feature.id.toInt(),
-                index,
-                reference.fingerprintData(),
-                reference.candidates(),
-                '$label makes ${what.charAt(0).toLowerCase() + what.substr(1)} match ${reference.candidates().length} elements. Choose the one it means.');
-              break;
-            }
-            throw error;
-          }
-        };
-      }
+      label:String, redo:CadDocumentSession->Void,
+      undo:CadDocumentSession->Void):CadDocumentSession->Void return SceneReferenceRepair.offeringChoice(this, id,
+    label, redo, undo);
 
   /** The edit waiting for the user to say which element a reference means, as a message and candidate descriptions. */
-  public function pendingReferenceChoice():Null<{message:String, candidates:Array<String>}> {
-    var choice = pendingChoice;
-    if (choice == null) return null;
-    return {
-      message: choice.message,
-      candidates: [for (candidate in choice.candidates) candidateText(choice.id, candidate)]
-    };
-  }
+  public function pendingReferenceChoice():Null<{message:String,
+    candidates:Array<String>}> return SceneReferenceRepair.pendingReferenceChoice(this);
 
   /** Apply the pending edit with its reference pointed at candidate `candidate`, as one undoable edit. */
-  public function resolvePendingReferenceChoice(candidate:Int):Bool {
-    var choice = pendingChoice;
-    if (choice == null || candidate < 0 || candidate >= choice.candidates.length) return false;
-    final activeChoice = choice;
-    pendingChoice = null;
-    var replacement = activeChoice.candidates[candidate];
-    function referenceIn(owner:CadDocumentSession):TopologyReference {
-      var feature = owner.document.featureById(activeChoice.featureId);
-      if (feature == null || activeChoice.referenceIndex < 0
-        || activeChoice.referenceIndex >= feature.topologyReferenceCount())
-        throw "the edited feature is no longer available";
-      return feature.topologyReferenceAt(activeChoice.referenceIndex);
-    }
-    // Clear what the failed attempt left behind, then apply the edit, retargeting the reference where it is ambiguous.
-    try requireCadSession(activeChoice.id).perform(activeChoice.undo) catch (_:Exception) {
-      // The undo sets the old values before it recomputes; a recompute that fails here runs again in the edit below.
-    }
-    return applyCadEdit(activeChoice.id, activeChoice.label, owner -> {
-      try {
-        activeChoice.redo(owner);
-      } catch (error:Exception) {
-        var reference = referenceIn(owner);
-        if (reference.state != ReferenceState.Ambiguous) throw error;
-        reference.retarget(replacement);
-        owner.document.recompute();
-      }
-    }, owner -> {
-      activeChoice.undo(owner);
-      cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), activeChoice.before, ReferenceState.Remapped);
-    });
-  }
+  public function resolvePendingReferenceChoice(candidate:Int):Bool return SceneReferenceRepair.resolvePendingReferenceChoice(this,
+    candidate);
 
   /** Drop the pending choice, putting back what the failed edit left behind. */
-  public function cancelPendingReferenceChoice():Void {
-    var choice = pendingChoice;
-    pendingChoice = null;
-    if (choice == null) return;
-    try {
-      requireCadSession(choice.id).perform(choice.undo);
-      syncCadSession(choice.id);
-    } catch (_:Exception) {
-      // The failed edit was already reported; cancelling only puts back what can be put back.
-    }
-  }
+  public function cancelPendingReferenceChoice():Void SceneReferenceRepair.cancelPendingReferenceChoice(this);
 
   /** Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit. */
-  public function setCadFeatureParameter(id:String, featureId:Int, parameter:String, value:Float):Void {
-    var session = requireCadSession(id);
-    var feature = session.document.featureById(featureId);
-    if (feature == null) throw "the feature is no longer available";
-    var previous = feature.parameter(parameter).value;
-    if (value == previous) return;
-    if (!Math.isFinite(value)) throw "Feature parameters must be finite";
-    applyCadEdit(id, "Edit " + parameter, owner -> {
-      var current = owner.document.featureById(featureId);
-      if (current == null) throw "the feature is no longer available";
-      current.parameter(parameter).set(value);
-      owner.document.recompute();
-    }, owner -> {
-      var current = owner.document.featureById(featureId);
-      if (current == null) throw "the feature is no longer available";
-      current.parameter(parameter).set(previous);
-      owner.document.recompute();
-    });
-  }
+  public function setCadFeatureParameter(id:String, featureId:Int, parameter:String,
+      value:Float):Void SceneCadFeatures.setCadFeatureParameter(this, id, featureId, parameter, value);
 
   function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
     final session = requireCadSession(id);
@@ -3426,329 +2754,36 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function properties():Array<PropertyDescriptor> return ScenePropertyProvider.build(this);
 
   function appendSketchDraftProperties(result:Array<PropertyDescriptor>,
-      draft:CadSketchEditSession, prefix:String):Void {
-    var authored = draft.sketch.snapshot();
-    for (point in authored.points()) {
-      var pointId = point.id;
-      result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-x",
-        "Point " + pointId + " X", authored.units,
-        false, () -> sketchPoint(pointId).x, value -> editSketchDraft(sketch -> {
-          var current = sketchPoint(pointId);
-          sketch.replacePoint(new SketchPoint(pointId, value, current.y));
-        })));
-      result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-y",
-        "Point " + pointId + " Y", authored.units,
-        false, () -> sketchPoint(pointId).y, value -> editSketchDraft(sketch -> {
-          var current = sketchPoint(pointId);
-          sketch.replacePoint(new SketchPoint(pointId, current.x, value));
-        })));
-    }
-    for (constraint in authored.constraints()) {
-      if (!SketchConstraint.isDimension(constraint.kind)) continue;
-      var constraintId = constraint.id;
-      var unit = constraint.kind == "angle" ? "rad" : authored.units;
-      var positive = constraint.kind != "angle";
-      if (constraint.reference) {
-        // A reference dimension shows what the solved sketch measures; it cannot be edited.
-        result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
-          "Reference " + constraintId,
-          unit,
-          false,
-          () -> measuredDimension(constraintId),
-          null));
-      } else {
-        result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
-          "Dimension " + constraintId,
-          unit,
-          positive,
-          () -> sketchConstraint(constraintId).value,
-          value -> editSketchDraft(sketch -> sketch.replaceConstraint(sketchConstraint(constraintId)
-          .withValue(value)))));
-      }
-      result.push(sketchReferenceProperty(prefix + "sketch-dimension-" + constraintId + "-reference", constraintId));
-    }
-  }
+      draft:CadSketchEditSession, prefix:String):Void ScenePropertyFields.appendSketchDraftProperties(this, result,
+    draft, prefix);
 
-  /** A reference dimension's measured value in the draft's solution (its stored value until it has one). */
-  function measuredDimension(constraintId:String):Float {
-    var solution = sketchController.solution();
-    if (solution != null) try return solution.measured(constraintId) catch (_:Exception) {
-      // The solution has no measurement for it yet: the stored value stands.
-    }
-    return sketchConstraint(constraintId).value;
-  }
+  function dimensionProperty(id:String, axis:Int,
+      prefix:String):PropertyDescriptor return ScenePropertyFields.dimensionProperty(this, id, axis, prefix);
 
-  /**
-   * Whether a dimension is a reference (measured) one. Made driving again, it takes its measured value, so the
-   * sketch does not jump.
-   */
-  function sketchReferenceProperty(key:String, constraintId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false};
-    return new PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
-      PropertyType.Bool, () -> PropertyValue.Bool(sketchConstraint(constraintId).reference), (_,
-      value) -> switch (value) {
-        case PropertyValue.Bool(reference):
-          var current = sketchConstraint(constraintId);
-          if (current.reference == reference) return;
-          var measured = reference ? current.value : measuredDimension(constraintId);
-          editSketchDraft(sketch -> sketch.replaceConstraint(current.withValue(measured)
-            .asReference(reference)));
-        default:
-          throw "A reference setting must be boolean";
-      }, options);
-  }
-
-  /** A sketch draft number; without `write` it is read-only. */
-  function sketchDraftNumberProperty(key:String,
-      label:String,
-      unit:String,
-      positive:Bool,
-      read:Void->Float,
-      write:Null<Float->Void>):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false, readOnly = write
-      == null, unit, minimum = positive ? 0.000001 : null, step = 0.1, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null || !Math.isFinite(number)
-          || (positive && number <= 0)
-          ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
-      }
-    };
-    var descriptor = new PropertyDescriptor(key,
-      label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
-      value) -> {
-        var number:Float = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            throw "Sketch values must be numeric";
-        };
-        if (!Math.isFinite(number)
-          || (positive && number <= 0)) throw (positive
-          ? "Value must be finite and positive" : "Value must be finite");
-        var apply = write;
-        if (apply == null) throw "This value is measured, not edited";
-        apply(number);
-      }, options);
-    return descriptor;
-  }
-
-  function sketchPoint(id:String):SketchPoint {
-    var draft = activeSketchEdit;
-    if (draft == null) throw "Sketch draft is no longer active";
-    for (point in draft.sketch.snapshot().points()) if (point.id == id) return point;
-    throw "Sketch draft point no longer exists: " + id;
-  }
-
-  function sketchConstraint(id:String):SketchConstraint {
-    var draft = activeSketchEdit;
-    if (draft == null) throw "Sketch draft is no longer active";
-    for (constraint in draft.sketch.snapshot().constraints()) if (constraint.id == id) return constraint;
-    throw "Sketch draft constraint no longer exists: " + id;
-  }
-
-  function editSketchDraft(change:ConstrainedSketch->Void):Void sketchController.edit(change);
-
-  function dimensionProperty(id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions {category = "Geometry",
-      recordHistory = !isCadKind(requiredObject(id).kind), unit = "m", minimum = 0.000001, maximum = 1000000.0,
-      step = 0.1, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null || !validDimension(number) ? "Dimension must be finite and positive" : null;
-      }
-    };
-    var key = ["width", "height", "depth"][axis], label = ["Width", "Height", "Depth"][axis];
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
-      var item = requiredObject(id);
-      return PropertyValue.Float(axis == 0 ? item.width : axis == 1 ? item.height : item.depth);
-    }, (_, value) -> {
-      var item = requiredObject(id);
-      var number:Float = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          throw "Dimension requires a number";
-      };
-      setDimensions(id,
-        axis == 0 ? number : item.width,
-        axis == 1 ? number : item.height,
-        axis == 2 ? number : item.depth);
-    }, settings);
-  }
-
-  function cadProperty(id:String, name:String, label:String, signed:Bool, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
-      minimum = signed ? -1000000.0 : 0.000001, maximum = 1000000.0, validator = (_, value) -> {
-        var number:Null<Float> = switch value {
-          case Float(v):
-            v;
-          case Int(v):
-            v;
-          default:
-            null;
-        };
-        if (number == null || !Math.isFinite(number) || (!signed
-          && number <= 0)) return signed ? "Position must be finite" : "Dimension must be finite and positive";
-        return null;
-      }
-    };
-    return new PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
-      var values = cadPlateModel(id).parameters();
-      return PropertyValue.Float(name == CadPlateModel.HOLE_DIAMETER
-        ? values.holeDiameter : name == CadPlateModel.HOLE_X ? values.holeX : values.holeY);
-    }, (_, value) -> {
-      var number:Float = switch value {
-        case Float(v):
-          v;
-        case Int(v):
-          v;
-        default:
-          throw label + " requires a number";
-      };
-      setCadParameter(id, name, number);
-    }, options);
-  }
+  function cadProperty(id:String, name:String, label:String, signed:Bool,
+      prefix:String):PropertyDescriptor return ScenePropertyFields.cadProperty(this, id, name, label, signed, prefix);
 
   function bracketProperty(id:String,
       key:String,
       label:String,
       read:CadBracketModel->Float,
       write:Float->Void,
-      prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
-      minimum = 0.000001, maximum = 1000000.0, validator = (_, value) -> {
-        var number:Null<Float> = switch value {
-          case Float(v):
-            v;
-          case Int(v):
-            v;
-          default:
-            null;
-        };
-        return number == null || !Math.isFinite(number) || number <= 0 ? "Dimension must be finite and positive" : null;
-      }
-    };
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
-      return PropertyValue.Float(read(cadBracketModel(id)));
-    }, (_, value) -> {
-      var number:Float = switch value {
-        case Float(v):
-          v;
-        case Int(v):
-          v;
-        default:
-          throw label + " requires a number";
-      };
-      write(number);
-    }, options);
-  }
+      prefix:String):PropertyDescriptor return ScenePropertyFields.bracketProperty(this, id, key, label, read, write,
+    prefix);
 
-  function extrusionDepthProperty(id:String, featureId:Int, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
-      minimum = 0.000001, maximum = 1000000.0, step = 1.0, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null
-          || !Math.isFinite(number) || number <= 0 ? "Extrusion depth must be finite and positive" : null;
-      }
-    };
-    return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
-      var candidate = requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
-      var extrusion = cast(candidate, ExtrudeFeature);
-      if (extrusion.amount == null) throw "extrusion has no editable depth parameter";
-      return PropertyValue.Float(extrusion.amount.value);
-    }, (_, value) -> {
-      var depth:Float = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          throw "Extrusion depth requires a number";
-      };
-      setExtrusionDepth(id, featureId, depth);
-    }, options);
-  }
+  function extrusionDepthProperty(id:String, featureId:Int,
+      prefix:String):PropertyDescriptor return ScenePropertyFields.extrusionDepthProperty(this, id, featureId, prefix);
 
-  function filletRadiusProperty(id:String, featureId:Int, prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
-      minimum = 0.000001, maximum = 1000000.0, step = 0.5, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null
-          || !Math.isFinite(number) || number <= 0 ? "Fillet radius must be finite and positive" : null;
-      }
-    };
-    return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
-      var candidate = requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
-      var fillet = cast(candidate, FilletFeature);
-      return PropertyValue.Float(fillet.radius.value);
-    }, (_, value) -> {
-      var radius:Float = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          throw "Fillet radius requires a number";
-      };
-      setFilletRadius(id, featureId, radius);
-    }, options);
-  }
+  function filletRadiusProperty(id:String, featureId:Int,
+      prefix:String):PropertyDescriptor return ScenePropertyFields.filletRadiusProperty(this, id, featureId, prefix);
 
   function boolProperty(id:String,
       key:String,
       label:String,
       read:EditorSceneObject->Bool,
       category:String,
-      prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = category;
-    return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Bool, () -> PropertyValue.Bool(read(requiredObject(id))), (_,
-      value) -> switch value {
-        case Bool(next):
-          var data = records();
-          for (item in data) if (item.id == id) {
-            if (key == "collision") item.collisionEnabled = next;
-            else item.dynamicBody = next;
-          }
-          replaceObjects(data, selectedId);
-        default:
-          throw label + " requires a boolean";
-      }, options);
-  }
+      prefix:String):PropertyDescriptor return ScenePropertyFields.boolProperty(this, id, key, label, read, category,
+    prefix);
   function numberProperty(id:String,
       key:String,
       label:String,
@@ -3757,31 +2792,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       max:Float,
       unit:String,
       category:String,
-      prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {
-      category,
-      minimum = min,
-      maximum = max,
-      unit,
-      step = 0.1
-    };
-    return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Float, () -> PropertyValue.Float(read(requiredObject(id))), (_,
-      value) -> {
-        var next:Float = switch value {
-          case Float(v):
-            v;
-          case Int(v):
-            v;
-          default:
-            throw label + " requires a number";
-        };
-        if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
-        var data = records();
-        for (item in data) if (item.id == id) item.mass = next;
-        replaceObjects(data, selectedId);
-      }, options);
-  }
+      prefix:String):PropertyDescriptor return ScenePropertyFields.numberProperty(this, id, key, label, read, min, max,
+    unit, category, prefix);
 
   @:allow(app.EditorPerspectiveViewport) function requiredObject(id:String):EditorSceneObject {
     var item = object(id);
@@ -3795,174 +2807,43 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Geometry of kinds without CAD or generated sources: a stock simulation's stock, else a box. */
   function plainGeometry(id:String, kind:String, width:Float,
-      height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(id,
-    width,
-    height,
-    depth).geometry() : boxGeometry(width,
-    height,
+      height:Float, depth:Float):GeometryData return SceneRuntimeGeometry.plainGeometry(this, id, kind, width, height,
     depth);
 
-  function stockSimulationFor(id:String, width:Float, height:Float, depth:Float):StockSimulationSession {
-    var existing = stockSimulations.get(id);
-    if (existing != null
-      && existing.width == width && existing.height == height && existing.depth == depth) return existing;
-    var created = new StockSimulationSession(width, height, depth);
-    if (existing != null) existing.dispose();
-    stockSimulations.set(id, created);
-    return created;
-  }
-
   /** The simulation of stock-simulation object `id`. */
-  @:borrowed public function stockSimulation(id:String):StockSimulationSession {
-    var item = requiredObject(id);
-    if (item.kind != StockSimulationSession.KIND) throw 'Scene object "$id" is not a stock simulation';
-    return stockSimulationFor(id, item.width, item.height, item.depth);
-  }
+  @:borrowed public function stockSimulation(id:String):StockSimulationSession return SceneRuntimeGeometry.stockSimulation(this,
+    id);
 
   /** Shows the stock after the first `position` moves of its program. View state: not undoable. */
-  public function setStockSimulationPosition(id:String, position:Int):Void {
-    var session = stockSimulation(id);
-    if (position == session.position()) return;
-    session.seek(position);
-    refreshStockSimulation(id, session);
-  }
+  public function setStockSimulationPosition(id:String,
+      position:Int):Void SceneRuntimeGeometry.setStockSimulationPosition(this, id, position);
 
-  public function setStockSimulationColouring(id:String, mode:String):Void {
-    var session = stockSimulation(id);
-    if (mode == session.colorBy) return;
-    session.setColorBy(mode);
-    refreshStockSimulation(id, session);
-  }
-
-  function refreshStockSimulation(id:String, session:StockSimulationSession):Void {
-    var runtime = runtimeFor(id);
-    setGeometryData(runtime.geometry, session.geometry());
-    publish([runtime.node], false);
-  }
+  public function setStockSimulationColouring(id:String,
+      mode:String):Void SceneRuntimeGeometry.setStockSimulationColouring(this, id, mode);
 
   /**
     Shows `data` as object `id`'s geometry, such as stock a simulated machine is cutting. View
     state: not undoable and not saved. The first call gives the object a geometry of its own, since
     generated parts can share theirs; later calls update it in place.
   **/
-  public function setRuntimeGeometry(id:String, data:GeometryData):Void {
-    updateRuntimeGeometry(id, data);
-  }
+  public function setRuntimeGeometry(id:String, data:GeometryData):Void SceneRuntimeGeometry.setRuntimeGeometry(this,
+    id, data);
 
   /** Publishes related display geometry updates with one snapshot and spatial-index refresh. */
-  public function setRuntimeGeometries(changed:Map<String, GeometryData>):Void {
-    var updated:Array<NodeId> = [];
-    try {
-      for (id => data in changed) updateRuntimeGeometry(id, data, updated);
-    } catch (error:Exception) {
-      // Keep derived caches consistent with any geometry already accepted by SceneKit.
-      if (updated.length > 0) publishRuntimeNodes(updated);
-      throw error;
-    }
-    if (updated.length > 0) publishRuntimeNodes(updated);
-  }
-
-  function updateRuntimeGeometry(id:String, data:GeometryData, ?updated:Array<NodeId>):Void {
-    var runtime = runtimeFor(id);
-    var owned = ownedRuntimeGeometry.get(id);
-    if (owned != null && owned == runtime.geometry) {
-      setGeometryData(owned, data);
-      if (updated == null) publishRuntimeNodes([runtime.node]);
-      else updated.push(runtime.node);
-      return;
-    }
-    var geometry:Null<Geometry> = null;
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      geometry = scene.createGeometry();
-      setGeometryData(geometry, data);
-      transaction.setGeometry(runtime.node, geometry);
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      if (geometry != null) geometry.dispose();
-      throw error;
-    }
-    if (!runtimeOriginalGeometry.exists(id)) runtimeOriginalGeometry.set(id, runtime.geometry);
-    bridge.attach(id, runtime.node, geometry, runtime.material);
-    ownedRuntimeGeometry.set(id, geometry);
-    if (updated == null) publishRuntimeNodes([runtime.node], changes);
-    else {
-      if (changes != null) changes.dispose();
-      updated.push(runtime.node);
-    }
-  }
+  public function setRuntimeGeometries(changed:Map<String, GeometryData>):Void SceneRuntimeGeometry.setRuntimeGeometries(this,
+    changed);
 
   /** Gives object `id` its own geometry back, ending `setRuntimeGeometry` and `setRuntimeGeometryParts`. */
-  public function clearRuntimeGeometry(id:String):Void {
-    var owned = ownedRuntimeGeometry.get(id), original = runtimeOriginalGeometry.get(id);
-    var parts = runtimeParts.get(id);
-    if (owned == null && parts == null) return;
-    var runtime = runtimeFor(id);
-    var transaction = scene.beginTransaction();
-    var changes:Null<ChangeSet> = null;
-    try {
-      if (parts != null) for (node in parts.nodes) transaction.destroyNode(node);
-      if (original != null) transaction.setGeometry(runtime.node, original);
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    if (parts != null) parts.release(bridge);
-    if (original != null) bridge.attach(id, runtime.node, original, runtime.material);
-    if (owned != null) owned.dispose();
-    ownedRuntimeGeometry.remove(id);
-    runtimeOriginalGeometry.remove(id);
-    runtimeParts.remove(id);
-    publishRuntimeNodes([runtime.node], changes);
-  }
+  public function clearRuntimeGeometry(id:String):Void SceneRuntimeGeometry.clearRuntimeGeometry(this, id);
 
   /** The part nodes of object `id`'s runtime geometry, which go with it when it is removed. */
-  public function runtimePartNodes(id:String):Array<NodeId> {
-    var parts = runtimeParts.get(id);
-    return parts == null ? [] : [for (index in 0...parts.count) if (parts.nodes.exists(index)) parts.nodes.get(index)];
-  }
+  public function runtimePartNodes(id:String):Array<NodeId> return SceneRuntimeGeometry.runtimePartNodes(this, id);
 
   /**
     Forgets runtime geometry of objects the reconciler removed or gave new geometry: their part
     nodes and owned geometry went with that change; what is left unused is released.
   **/
-  public function pruneRuntimeGeometry():Void {
-    var ids:Map<String, Bool> = new Map();
-    for (id in ownedRuntimeGeometry.keys()) ids.set(id, true);
-    for (id in runtimeParts.keys()) ids.set(id, true);
-    for (id in ids.keys()) {
-      var runtime = bridge.runtime(id);
-      var owned = ownedRuntimeGeometry.get(id);
-      var gone = true;
-      if (runtime != null && object(id) != null) {
-        if (owned == null || runtime.geometry == owned) continue;
-        gone = false;
-      }
-      var parts = runtimeParts.get(id);
-      if (parts != null) {
-        // A removed object's parts went in the reconciler's transaction; a replaced one's go now.
-        if (!gone) {
-          var transaction = scene.beginTransaction();
-          try {
-            for (node in parts.nodes) transaction.destroyNode(node);
-            queueRenderChanges(transaction.commitWithChanges());
-          } catch (error:Exception) {
-            transaction.dispose();
-            throw error;
-          }
-        }
-        parts.release(bridge);
-      }
-      var original = runtimeOriginalGeometry.get(id);
-      ownedRuntimeGeometry.remove(id);
-      runtimeOriginalGeometry.remove(id);
-      runtimeParts.remove(id);
-      if (original != null) releaseGeometry(original);
-    }
-  }
+  public function pruneRuntimeGeometry():Void SceneRuntimeGeometry.pruneRuntimeGeometry(this);
 
   /**
     Shows object `id` as `count` parts, such as the chunks of stock a simulated machine is cutting:
@@ -3970,123 +2851,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     changed is uploaded. Each part is a child node in the object's frame that picks as the object,
     whose own geometry is hidden meanwhile. View state, like `setRuntimeGeometry`.
   **/
-  public function setRuntimeGeometryParts(id:String, count:Int, changed:Map<Int, GeometryData>):Void {
-    var runtime = runtimeFor(id);
-    var existing = runtimeParts.get(id);
-    if (existing != null && existing.count != count) {
-      releaseRuntimeParts(id);
-      existing = null;
-    }
-    var parts = existing == null ? new RuntimeGeometryParts(count) : existing;
-    if (existing == null) {
-      // The parts show the object, so its own geometry is hidden behind an empty one.
-      setRuntimeGeometry(id, new GeometryData());
-      runtimeParts.set(id, parts);
-    }
-    var updated:Array<NodeId> = [];
-    var created:Array<{index:Int, node:NodeId, geometry:Geometry}> = [];
-    var transaction:Null<Transaction> = null;
-    try {
-      for (index in changed.keys()) {
-        if (index < 0 || index >= count) throw 'Runtime geometry part $index of $count';
-        var data = changed.get(index);
-        if (data == null) continue;
-        var existingNode = parts.nodes.get(index);
-        var existingGeometry = parts.geometries.get(index);
-        if (existingNode != null && existingGeometry != null) {
-          setGeometryData(existingGeometry, data);
-          updated.push(existingNode);
-          continue;
-        }
-        var open = transaction == null ? scene.beginTransaction() : transaction;
-        transaction = open;
-        var geometry = scene.createGeometry();
-        created.push({index: index, node: open.createNode(), geometry: geometry});
-        setGeometryData(geometry, data);
-        var node = created[created.length - 1].node;
-        open.setName(node, '$id part $index');
-        open.setParent(node, runtime.node);
-        open.setGeometry(node, geometry);
-        open.setMaterial(node, runtime.material);
-      }
-    } catch (error:Exception) {
-      if (transaction != null) transaction.dispose();
-      for (part in created) part.geometry.dispose();
-      throw error;
-    }
-    var changes:Null<ChangeSet> = transaction == null ? null : transaction.commitWithChanges();
-    for (part in created) {
-      parts.nodes.set(part.index, part.node);
-      parts.geometries.set(part.index, part.geometry);
-      bridge.mapNode(part.node, id);
-      updated.push(part.node);
-    }
-    publishRuntimeNodes(updated, changes);
-  }
+  public function setRuntimeGeometryParts(id:String, count:Int,
+      changed:Map<Int, GeometryData>):Void SceneRuntimeGeometry.setRuntimeGeometryParts(this, id, count, changed);
 
   /** Move/scale cached display geometry without replacing its mesh or authored/physics pose. */
-  public function setRuntimeGeometryPartTransform(id:String, index:Int, transform:Transform):Void
-    setRuntimeGeometryPartTransforms([id => [index => transform]]);
+  public function setRuntimeGeometryPartTransform(id:String, index:Int,
+      transform:Transform):Void SceneRuntimeGeometry.setRuntimeGeometryPartTransform(this, id, index, transform);
 
   /** Moves parts of several objects, by object id and part index, with one snapshot and spatial-index refresh. */
-  public function setRuntimeGeometryPartTransforms(changed:Map<String, Map<Int, Transform>>):Void {
-    var updates:Array<TransformUpdate> = [], moved:Array<NodeId> = [];
-    var accepted:Array<{parts:RuntimeGeometryParts, index:Int, values:Array<Float>}> = [];
-    for (id => transforms in changed) {
-      var parts = runtimeParts.get(id);
-      for (index => transform in transforms) {
-        var node = parts == null ? null : parts.nodes.get(index);
-        if (parts == null || node == null) throw 'Runtime geometry part absent: $id/$index';
-        var values = [for (i in 0...16) transform.element(i)], previous = parts.transforms.get(index);
-        var same = previous != null;
-        if (previous != null) for (i in 0...16) if (values[i] != previous[i]) {
-          same = false;
-          break;
-        }
-        if (same) continue;
-        updates.push(new TransformUpdate(node, transform));
-        moved.push(node);
-        accepted.push({parts: parts, index: index, values: values});
-      }
-    }
-    if (updates.length == 0) return;
-    var transaction = scene.beginTransaction(), changes:Null<ChangeSet> = null;
-    try {
-      transaction.setTransforms(updates);
-      changes = transaction.commitWithChanges();
-    } catch (error:Exception) {
-      transaction.dispose();
-      throw error;
-    }
-    for (part in accepted) part.parts.transforms.set(part.index, part.values);
-    publishRuntimeNodes(moved, changes);
-  }
-
-  function releaseRuntimeParts(id:String):Void {
-    var parts = runtimeParts.get(id);
-    if (parts == null) return;
-    runtimeParts.remove(id);
-    var transaction = scene.beginTransaction();
-    defer transaction.dispose();
-    for (node in parts.nodes) {
-      bridge.unmapNode(node);
-      transaction.destroyNode(node);
-    }
-    transaction.commit();
-    for (geometry in parts.geometries) geometry.dispose();
-  }
+  public function setRuntimeGeometryPartTransforms(changed:Map<String, Map<Int, Transform>>):Void SceneRuntimeGeometry.setRuntimeGeometryPartTransforms(this,
+    changed);
 
   /** Releases simulations whose objects are gone or are no longer simulations. */
-  function pruneStockSimulations():Void {
-    for (id in [for (key in stockSimulations.keys()) key]) {
-      var item = object(id);
-      if (item == null || item.kind != StockSimulationSession.KIND) {
-        var session = stockSimulations.get(id);
-        if (session != null) session.dispose();
-        stockSimulations.remove(id);
-      }
-    }
-  }
+  function pruneStockSimulations():Void SceneRuntimeGeometry.pruneStockSimulations(this);
 
   static inline function validDimension(value:Float):Bool return value == value
     && value - value == 0.0 && value >= 0.000001 && value <= 1000000.0;
@@ -4119,22 +2896,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return channels;
   }
 
-  function positionProperty(id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
-    return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
-      axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
-      () -> PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), (_,
-      value) -> {
-        switch (value) {
-          case PropertyValue.Float(next):
-            setPosition(id, axis, next);
-          case PropertyValue.Int(next):
-            setPosition(id, axis, next);
-          default:
-            throw "Position requires a number";
-        }
-      }, settings);
-  }
+  function positionProperty(id:String, axis:Int,
+      prefix:String):PropertyDescriptor return ScenePropertyFields.positionProperty(this, id, axis, prefix);
 
   public function records():Array<SceneObjectData> return model.records();
 

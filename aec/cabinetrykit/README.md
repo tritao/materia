@@ -19,11 +19,9 @@ haxeon/scripts/haxeon run --project app -- --project="$PWD/aec/cabinetrykit/exam
 haxeon/scripts/haxeon test --project aec/cabinetrykit
 ```
 
-For the editor transaction smoke check:
+To check moving, resizing and turning the run in the editor, on a copy of the
+same example and without a window:
 
 ```sh
-out=$(mktemp -d)
-ARCHKIT_CABINET_TEST_OUTPUT="$out/moved.hxon" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
-  haxeon/scripts/haxeon run --project app/tests/archkit -- \
-  --snapshot --project="$PWD/aec/cabinetrykit/examples/kitchen.hxon"
+haxeon/scripts/haxeon run --project app/tests/usability -- bimCabinetryJourney
 ```

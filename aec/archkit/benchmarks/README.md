@@ -1,6 +1,6 @@
 # ArchKit edit benchmark
 
-From the Materia root run `haxeon/scripts/haxeon run --project archkit/benchmarks -W error`. This uses the pinned host runtime and requires no desktop or solid modeller.
+From the Materia root run `haxeon/scripts/haxeon run --project aec/archkit/benchmarks -W error`. This uses the pinned host runtime and requires no desktop or solid modeller.
 
 Each grid contains 4 m × 3 m rooms on one storey. Elements count spaces, generated walls and slabs. Each of five samples loads a fresh HXON document, measures all usable areas twice, then previews moving one shared edge by 100 mm. The program checks the original source and geometry, the cached result, the moved edge and the fixed far edge. It also reloads the edited source and compares the SVG drawing and usable area with the preview. The table shows medians in milliseconds on the development machine.
 
@@ -22,17 +22,15 @@ The first large desktop run failed during graphics buffer creation. Sharing cent
 
 ## Commit and undo with live solids
 
-With the desktop editor's native dependencies configured, run from the Materia root. Use a fresh directory so the benchmark can save its edits without touching a project.
+No automated benchmark covers this now: the harness that produced the numbers below has been removed. To repeat the edit by hand, write the 20 × 20 grid to a fresh directory and open it in the editor, with the desktop editor's native dependencies configured. Run from the Materia root:
 
 ```bash
 tmp=$(mktemp -d)
-ARCHKIT_GRID_OUTPUT="$tmp/grid.hxon" haxeon/scripts/haxeon run --project archkit/benchmarks -W error
-ARCHKIT_COMMIT_BENCH=1 ARCHKIT_TEST_OUTPUT="$tmp/edited.hxon" \
-  REFERENCE_EDITOR_WORKSPACE="$tmp/workspace.json" \
-  haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$tmp/grid.hxon"
+ARCHKIT_GRID_OUTPUT="$tmp/grid.hxon" haxeon/scripts/haxeon run --project aec/archkit/benchmarks -W error
+REFERENCE_EDITOR_WORKSPACE="$tmp/workspace.json" haxeon/scripts/haxeon run --project app -- --project="$tmp/grid.hxon"
 ```
 
-Each GRID line reports milliseconds for one commit, save and undo. The five trials use one open 20 × 20 project. Each prepares a 700 mm move of room 129's east boundary before starting the timer. The checks compare the saved HXON with the candidate, count projected walls and slabs, and verify exact source restoration on undo. Timing excludes initial load, preview, drawing and input latency.
+The harness timed one commit, save and undo in milliseconds. Its five trials used one open 20 × 20 project. Each prepared a 700 mm move of room 129's east boundary before starting the timer. The checks compared the saved HXON with the candidate, counted projected walls and slabs, and verified exact source restoration on undo. Timing excluded initial load, preview, drawing and input latency.
 
 | Local median of five trials | Commit | Undo |
 | --- | ---: | ---: |

@@ -24,6 +24,7 @@ import app.editor.ProjectUiExtension;
 import app.editor.EditorChrome;
 import app.editor.EditorDocumentCommands;
 import app.editor.EditorMenus;
+import app.editor.EditorToolbar;
 import app.editor.SceneObjectCommands;
 import app.editor.SceneViewCommands;
 import app.editor.ExampleCatalog;
@@ -729,6 +730,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.EditorChrome)
 @:allow(app.editor.EditorDocumentCommands)
 @:allow(app.editor.EditorMenus)
+@:allow(app.editor.EditorToolbar)
 @:allow(app.editor.ExampleCatalog)
 @:allow(app.editor.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
@@ -790,6 +792,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var simulationBuild:Null<SimulationBuildJob>;
   public private(set) var simulationStop:Null<SimulationStopJob>;
   var closeAfterSimulationStop:Null<Void->Void>;
+  /** A build asked for while the last simulation's native resources were still in release. */
+  var prepareAfterSimulationStop:Null<Void->Void>;
   var afterSimulationBuild:Null<Void->Void>;
   var resumeAfterSimulationBuild = false;
   public var bimModel:BimDocument {
@@ -824,7 +828,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Whether the transport may act: nothing is being built or stopped, and the open document can be simulated. */
   public function canSimulate():Bool return activeDomain()?.supportsSimulation() != false && !documents.blocked()
-    && simulationBuild == null && simulationStop == null;
+    && !simulationBusy();
+
+  /**
+   * Whether a simulation is being built, or stopped and still in the scene. Once a stopped one is detached the document
+   * is free to edit, although its native resources may still be in release; a build or a close waiting for them is busy.
+   */
+  function simulationBusy():Bool {
+    if (simulationBuild != null || prepareAfterSimulationStop != null || closeAfterSimulationStop != null) return true;
+    final stop = simulationStop;
+    return stop != null && !stop.isDetached();
+  }
 
   /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
   public function closeGeometryPreview(?reason:String):Void {
@@ -881,7 +895,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       invalidateView();
     });
     tabDocuments.busy = () -> startLoading != null
-      || tabVariants.isLoading() || simulationBuild != null || simulationStop != null;
+      || tabVariants.isLoading() || simulationBusy();
     tabDocuments.openDesignProject = openProjectRoot;
     tabDocuments.openInBackground = openAcceptedInBackground;
     tabDocuments.opened = showDocument;
@@ -973,7 +987,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       target.dispose();
       throw failure;
     }
-    target.beforeReplace = simulation.clear;
+    target.beforeReplace = clearSimulation;
     openTabs.push(makeTab(target));
     activateTab(openTabs.length - 1);
   }
@@ -1079,7 +1093,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       documentChanged();
       invalidateView();
     } else {
-      target.beforeReplace = simulation.clear;
+      target.beforeReplace = clearSimulation;
       openTabs.push(makeTab(target));
       activateTab(openTabs.length - 1);
     }
@@ -1122,7 +1136,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     pendingTab = null;
     if (simulation.isActive() || kinematicPreview != null) {
       closeGeometryPreview();
-      simulation.clear();
+      clearSimulation();
       log("Simulation stopped");
       modeBeforePlay = null;
       switchMode(EditorMode.Design);
@@ -1156,7 +1170,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
   function addTab():Void {
     var nextSession = new ProjectDocumentSession(null, false);
-    nextSession.beforeReplace = simulation.clear;
+    nextSession.beforeReplace = clearSimulation;
     var tab = makeTab(nextSession);
     openTabs.push(tab);
     activateTab(openTabs.length - 1);
@@ -1198,6 +1212,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       tabRevision++;
       invalidateView();
     }
+    finishSimulationStop();
     removed.session.dispose();
     if (last) showStartPage();
   }
@@ -1492,6 +1507,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
+    session.beforeReplace = clearSimulation;
     onDocumentChanged = documentChanged;
     onCommitDrag = commitActiveDrag;
     onCancelDrag = cancelActiveDrag;
@@ -1535,7 +1551,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (settingsPanel != null) invalidateView();
     });
     documents.busy = () -> startLoading != null
-      || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
+      || projectVariants.isLoading() || simulationBusy();
     documents.openDesignProject = openProjectRoot;
     documents.openInBackground = openAcceptedInBackground;
     documents.opened = showDocument;
@@ -1993,13 +2009,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** True from launch until the project named on the command line has opened, failed, or been cancelled. */
-  public function openingProject():Bool return startLoading != null || simulationBuild != null;
+  public function openingProject():Bool return startLoading != null || simulationBuild != null
+    || prepareAfterSimulationStop != null;
 
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public function prepareSimulation(?after:Void->Void):Void {
     machineControlPanel.commitGesture();
     closeGeometryPreview("the simulation is being built");
-    if (simulationBuild != null || simulationStop != null) return;
+    if (simulationBuild != null) return;
+    final stop = simulationStop;
+    if (stop != null) {
+      // Releasing the last simulation shuts down planning for the whole process, so a new one must not overlap it.
+      if (stop.isDetached()) prepareAfterSimulationStop = () -> prepareSimulation(after);
+      return;
+    }
     #if !wasm
     if (simulation.supportsBackgroundBuild(scene, session)) {
       resumeAfterSimulationBuild = simulation.isRunning();
@@ -2028,33 +2051,52 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       return;
     }
     if (simulationStop != null || simulationBuild != null || !simulation.isActive()) return;
-    simulationStop = new SimulationStopJob(simulation);
-
+    simulationStop = new SimulationStopJob(simulation, hostContext?.events);
     invalidateView();
   }
 
+  /** Returns to Design as soon as the simulation is detached, and keeps the job until its native resources are released. */
   function pollSimulationStop():Void {
-    var job = simulationStop;
+    final job = simulationStop;
     if (job == null) return;
+    final wasDetached = job.isDetached();
     try {
-      if (!job.poll()) {
-        if (hostContext != null) hostContext.requestFrame();
-        return;
+      final released = job.poll();
+      if (!wasDetached && job.isDetached()) {
+        log("Returned to design mode");
+        leaveSimulationMode();
+        invalidateView();
       }
+      // The job wakes the host when a worker phase ends, so waiting asks for no frames.
+      if (!released) return;
       simulationStop = null;
-      log("Returned to design mode");
-      leaveSimulationMode();
     } catch (error:Exception) {
       simulationStop = null;
+      prepareAfterSimulationStop = null;
       try simulation.recoverFailedStop() catch (recovery:Exception) log("Simulation stop recovery failed: "
         + '$recovery');
       reportFailure("Simulation stop failed: " + '$error');
     }
 
     invalidateView();
-    var close = closeAfterSimulationStop;
+    final close = closeAfterSimulationStop, prepare = prepareAfterSimulationStop;
     closeAfterSimulationStop = null;
+    prepareAfterSimulationStop = null;
     if (close != null) close();
+    else if (prepare != null) prepare();
+  }
+
+  /** Waits for a stopped simulation's native release, which may still use the document it ran. */
+  function finishSimulationStop():Void {
+    while (simulationStop != null) {
+      pollSimulationStop();
+      if (simulationStop != null) std.time.Clock.sleep(0.001);
+    }
+  }
+
+  function clearSimulation():Void {
+    finishSimulationStop();
+    simulation.clear();
   }
 
   function pollSimulationBuild():Void {
@@ -2269,7 +2311,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       for (i in 1...tabs.length) {
         final next = new ProjectDocumentSession(null, false);
         others.push(next);
-        next.beforeReplace = simulation.clear;
+        next.beforeReplace = clearSimulation;
         next.restoreLiveState(tabs[i].asText() ?? throw new Exception("Invalid live tab"));
       }
       session.restoreLiveState(tabs[0].asText() ?? throw new Exception("Invalid live tab"));
@@ -2631,266 +2673,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return style;
   }
 
-  function viewportWithControls(context:BuildContext, content:View, availableWidth:Float):View {
-    var simulate = mode == EditorMode.Simulate;
-    var edgeLabel = app.CadEdgeModes.label(scene.cadEdgeMode);
-    var spacing = gridSpacingLabel();
-    var navigation = [
-      {key: "frame", command: "scene.frame-selected", label: "Frame", icon: IconName.Inspect},
-      {key: "fit-all", command: "scene.fit-all", label: "Fit", icon: IconName.WindowMaximize},
-      {key: "reset", command: "scene.reset-perspective", label: "Reset", icon: IconName.Reset}
-    ];
-    var gridActions = [
-      {key: "ortho", command: "scene.toggle-orthographic", label: "Ortho", icon: IconName.WindowRestore},
-      {key: "grid", command: "scene.toggle-grid", label: "Grid", icon: IconName.Grid},
-      {key: "snap", command: "scene.toggle-grid-snap", label: "Snap", icon: IconName.Magnet}
-    ];
-
-    var padding = 7.0, buttonGap = 4.0, controlGap = 4.0, barInset = 8.0;
-    // A tool's label is styled under its button, as Button styles it.
-    var toolButtonStyle = context.resolveStyle(new haxeon.ui.style.StyleTarget(Button.Kind, null,
-      [EditorStyles.ToolbarButton]), null);
-    var labelStyle = context.resolveStyle(haxeon.ui.widgets.text.Text.roleTarget(haxeon.ui.theme.TextRole.Button), null,
-      null, toolButtonStyle);
-    var labelTextStyle = labelStyle.textStyle(), labelParagraphStyle = labelStyle.paragraphStyle();
-    var labelLayout:Null<haxeon.ui.TextLayout> = null;
-    function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
-      var labelWidth = 0.0;
-      if (label.length > 0) {
-        if (context.fonts == null) labelWidth = label.length * labelTextStyle.fontSize;
-        else {
-          var layout = labelLayout;
-          if (layout == null) {
-            layout = haxeon.ui.TextLayout.create(context.fonts, label, 100000.0,
-              labelTextStyle, labelParagraphStyle);
-            labelLayout = layout;
-          } else layout.setText(label);
-          labelWidth = layout.measure().width;
-        }
-      }
-      var children = iconCount + (label.length == 0 ? 0 : 1);
-      return Math.ceil(labelWidth) + iconSize * iconCount + 2.0 * padding + (children - 1) * buttonGap;
-    }
-    // The menu behind it holds lighting, anti-aliasing and overlays as well as the spacing it shows.
-    function optionsLabel(compact:Bool):String return compact ? "View" : "View · " + spacing + " m";
-    var visibilityWidth = toolWidth("Visibility", 12.0, 2);
-    function toolbarWidth(compact:Bool):Float {
-      // Count the divider and three display controls, with room for the gap before the status.
-      var controlCount = navigation.length + gridActions.length + 4 + (simulate ? 1 : 0);
-      var width = 2.0 * barInset + 1.0 + controlCount * controlGap;
-      for (tool in navigation.concat(gridActions)) width += toolWidth(compact ? "" : tool.label, 16.0);
-      if (simulate) width += toolWidth(compact ? "" : "Camera", 16.0);
-      width += toolWidth(optionsLabel(compact), 12.0);
-      width += compact ? toolWidth("", 12.0, 2) : visibilityWidth;
-      return width + toolWidth(compact ? "" : edgeLabel, 12.0);
-    }
-    var compact = availableWidth > 0.0 && availableWidth < toolbarWidth(false);
-    var tiny = compact && availableWidth < toolbarWidth(true);
-    // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
-    var cramped = tiny && availableWidth < 310.0;
-    var triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
-    if (labelLayout != null) labelLayout.dispose();
-    var toolStyle = new LayoutStyle {padding = new Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
-
-    var options = new Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
-      viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
-      cramped ? null : IconName.ChevronDown, null, null, null, null,
-      Length.px(12.0),
-      "View options, grid spacing " + spacing + " m", event -> {
-        if (viewportOptionsVisible) {
-          viewportOptionsVisible = false;
-          invalidateView();
-          return;
-        }
-        var bounds = menuTriggerBounds(event);
-        viewportOptionsX = Math.max(8.0, Math.min(viewportWidth - 228.0, bounds.x));
-        viewportOptionsY = Math.max(8.0, Math.min(viewportHeight - 245.0, bounds.y + bounds.height));
-        viewportOptionsVisible = true;
-        invalidateView();
-      });
-    var controls:Array<Keyed> = [];
-    for (tool in navigation) {
-      if (tiny && tool.key == "reset") continue;
-      if (tool.key == "reset" && !compact) {
-        // Its accessible name tells it from the simulation's Reset, which is on screen at the same time.
-        controls.push(new Keyed(tool.key, new Button(tool.label, toolStyle, () -> _ = commands.execute(tool.command),
-          (context.commandFlags(commands, tool.command) & 1) != 0, ButtonVariant.Navigation, null,
-          [EditorStyles.ToolbarButton], tool.icon, accessibilityLabel: "Reset perspective view")));
-        continue;
-      }
-      controls.push(new Keyed(tool.key,
-        viewportToolbarAction(tool.command, tool.label, tool.icon, compact, toolStyle)));
-    }
-    if (simulate) {
-      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, null,
-        ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Radar, null, null, null, null, null,
-        null, "Open inspection camera");
-      controls.push(new Keyed("inspection-camera", compact
-        ? new Tooltip(cameraButton, new Text("Inspection camera"), 0.0, 34.0)
-        : cameraButton));
-    }
-    var groupDivider = new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
-      appearance.theme.tokens.border);
-    controls.push(new Keyed("group-divider", groupDivider));
-    for (tool in gridActions) controls.push(new Keyed(tool.key,
-      viewportToolbarAction(tool.command, tool.label, tool.icon, compact, toolStyle)));
-    controls.push(new Keyed("options", compact
-      ? new Tooltip(options, new Text("View options · grid " + spacing + " m"), 0.0, 34.0) : options));
-    var visibilityLabel = compact ? "" : "Visibility";
-    var visibilityStyle = toolStyle;
-    visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
-    var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
-      visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy,
-      cramped ? null : IconName.ChevronDown, null, null, null, null, Length.px(12.0), "Component visibility", event -> {
-        var bounds = menuTriggerBounds(event);
-        visibilityPopupX = bounds.x;
-        visibilityPopupY = bounds.y + bounds.height;
-        viewportOptionsVisible = false;
-        viewAngleMenuVisible = false;
-        visibilityPopupVisible = !visibilityPopupVisible;
-        invalidateView();
-      });
-    var visibilityTip:View = compact
-      ? new Tooltip(visibility, new Text("Component visibility"),
-      placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below)
-      : visibility;
-    controls.push(new Keyed("visibility", visibilityTip));
-    var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {
-      scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
-      invalidateView();
-    }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
-      Length.px(12.0), "CAD display: "
-      + edgeLabel + ". Cycle Feature edges, All edges, Shaded.");
-    controls.push(new Keyed("cad-edge-mode", compact
-      ? new Tooltip(edgeMode, new Text("CAD display: " + edgeLabel), 0.0, 34.0) : edgeMode));
-
-    // While a jointed part is dragged, say whether it follows the cursor and why.
-    var dragMessage = perspectiveViewport == null ? null : perspectiveViewport.assemblyDragMessage();
-    var mateMessage = perspectiveViewport == null ? null : perspectiveViewport.matePickMessage();
-    var message:Null<String> = mateMessage != null ? mateMessage : dragMessage != null ? dragMessage
-      : collisionSummary;
-    if (message != null) {
-      var status = new MiddleEllipsisText(message, false,
-        TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
-        TextStyleOverride.foreground(appearance.theme.tokens.textSecondary)));
-      var tip = new Tooltip(status, new Text(message),
-        placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, fillAnchor: true,
-        onlyWhenTruncated: true);
-      controls.push(new Keyed("viewport-status", tip));
-    }
-    var barStyle = new LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(38.0),
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = tiny ? 2.0 : controlGap
-    };
-    var inset = tiny ? 4.0 : barInset;
-    barStyle.padding = new Insets(inset, 4.0, inset, 4.0);
-    barStyle.background = appearance.theme.tokens.surfaceRaised;
-    var toolbar = new Row(controls, barStyle);
-    var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
-      appearance.theme.tokens.border);
-    var panelStyle = fillStyle();
-    var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null,
-      null, null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null,
-      null, null, "Choose perspective view angle", event -> {
-        if (viewAngleMenuVisible) {
-          viewAngleMenuVisible = false;
-        } else {
-          var bounds = menuTriggerBounds(event);
-          viewAngleMenuX = Math.max(8.0, Math.min(viewportWidth - 190.0, bounds.x));
-          viewAngleMenuY = Math.max(8.0, Math.min(viewportHeight - 155.0, bounds.y + bounds.height));
-          viewAngleMenuVisible = true;
-        }
-        invalidateView();
-      });
-    var layers = [
-      new StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
-      new StackChild("view-angle", viewAngle, 10.0, 10.0, 1)
-    ];
-    var sketchCorner = app.editor.SketchPanel.corner(this);
-    var sketchStrip = app.editor.SketchPanel.strip(this);
-    if (sketchCorner != null || sketchStrip != null) {
-      var hudItems:Array<Keyed> = [];
-      if (sketchCorner != null) hudItems.push(new Keyed("sketch-corner", sketchCorner));
-      if (sketchStrip != null) hudItems.push(new Keyed("sketch-strip", sketchStrip));
-      var hudStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
-      layers.push(new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
-        LayoutAxis.fixed(Math.max(200.0, viewportWidth * 0.5))));
-    }
-    var variantState = projectVariants.snapshot();
-    var sceneControls:Array<Keyed> = [];
-    var activeViewport = perspectiveViewport;
-    if (activeViewport != null && activeViewport.presentation != null) {
-      final controlsViewport = activeViewport;
-      sceneControls.push(new Keyed("presentation",
-        app.editor.PresentationControls.build(controlsViewport,
-        () -> invalidateView(),
-        () -> saveViewportView(controlsViewport),
-        () -> addPresentationStep(controlsViewport),
-        () -> editPresentationOffset(controlsViewport))));
-    }
-    if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed("project",
-      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, kinematicPreview != null,
-      stopForVariants)));
-    if (missionController.hasWork()) sceneControls.push(new Keyed("mission",
-      app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, () -> {
-        workspace.open("mission", workspace.isOpen("sensors") ? "sensors" : "inspector");
-        workspace.activate("mission");
-        invalidateView();
-      })));
-    if (sceneControls.length > 0) layers.push(new StackChild("project-controls",
-      sceneCard.layer(sceneControls,
-      app.editor.SceneControlsCard.summary(perspectiveViewport != null && perspectiveViewport.presentation != null
-      ? app.editor.PresentationControls.lastViewLabel : null,
-      app.editor.SceneControlsCard.variantLabel(variantState.variants, variantState.selected)),
-      simulation.isRunning(),
-      availableWidth,
-      () -> invalidateView(),
-      appearance.theme.tokens),
-      0,
-      0,
-      2,
-      LayoutAxis.grow(),
-      LayoutAxis.grow(),
-      false));
-    if (mode == EditorMode.Simulate && inspectionCamera.overlay) {
-      var cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
-      // The layer is as high as the 3D view, so the picture shrinks to end inside it. Around the picture the pointer
-      // reaches the view.
-      var cameraLayer = fillStyle();
-      cameraLayer.padding = new Insets(0, 54, 0, 10);
-      var passThrough = new RootModifier();
-      passThrough.hitTestSelf = false;
-      layers.push(new StackChild("inspection-camera-overlay",
-        passThrough.modify(new Column([new Keyed("camera", new SizedBox(inspectionCamera.build(this, true),
-        LayoutAxis.grow(), LayoutAxis.grow(0, 320)))], cameraLayer)),
-        Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
-        0,
-        3,
-        LayoutAxis.fixed(cameraWidth),
-        LayoutAxis.grow()));
-    }
-    var canvas:View = new Stack(layers);
-    var hobberControls = app.editor.HobberScenePanel.build(this, availableWidth);
-    var viewportRows:Array<Keyed> = [
-      new Keyed("toolbar", toolbar),
-      new Keyed("divider", divider),
-      new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow()))
-    ];
-    final part = scene.part;
-    if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0)
-      viewportRows.push(new Keyed("part-timeline", app.editor.PartTimeline.build(part,
-        !part.editingFeature && !documents.blocked() && !simulation.isActive(), invalidateView)));
-    if (hobberControls != null) viewportRows.insert(1, new Keyed("machine-scenario", hobberControls));
-    return new Column(viewportRows, panelStyle);
-  }
-
-  function viewportToolbarAction(commandId:String, label:String, icon:IconName, compact:Bool, style:LayoutStyle):View {
-    var action = new CommandButton(commandId, commands, null, style, variant: ButtonVariant.Navigation,
-      displayLabel: compact ? "" : label, leadingIcon: icon, classes: [EditorStyles.ToolbarButton]);
-    return compact ? new Tooltip(action, new Text(label + shortcutHint(commandId)), 0.0, 34.0) : action;
-  }
+  function viewportWithControls(context:BuildContext, content:View, availableWidth:Float):View
+    return EditorToolbar.viewportWithControls(this, context, content, availableWidth);
 
   function gridSpacingLabel():String {
     var tenths = Math.round(gridSpacing * 10.0);

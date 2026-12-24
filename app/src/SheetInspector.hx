@@ -23,42 +23,57 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import std.Exception;
 import std.fs.Files;
-#if !wasm
-import std.thread.Thread;
-#end
 import std.time.DateTime;
 
-@:access(app.SceneFileDialogs)
 class SheetInspector {
+  /** Writes the active sheet or the whole set. The editor stays usable while a worker does it. */
   static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
-    editor.sheets.exported = "";
+    final settings = editor.sheets;
+    if (settings.exporting) return;
+    settings.exported = "";
     if (files == null) {
       editor.reportSheetStatus("PDF export requires the desktop file chooser");
       return;
     }
-    final id = all ? null : editor.sheets.active;
+    final id = all ? null : settings.active;
     if (editor.draft != editor.accepted) {
       editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
     }
     // The file must show what the form shows.
-    if (!editor.sheets.settle(editor)) return;
+    if (!settings.settle(editor)) return;
+    final dialogs = files;
     final plan = editor.plan;
-    files.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
+    dialogs.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
+      if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
-        if (editor.plan != plan || editor.sheets.edited(plan)) {
+        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
-        switch SheetExport.pdf(plan, id, path) {
-          case Ok():
-            editor.reportSheetStatus("");
-            editor.sheets.exported = "Saved " + path;
-          case Err(reason): editor.reportSheetStatus(reason);
+        if (!path.toLowerCase().endsWith(".pdf")) {
+          editor.reportSheetStatus("Choose a PDF filename");
+          return;
         }
+        editor.reportSheetStatus("");
+        final source = editor.accepted;
+        settings.export(dialogs, "Exporting PDF…", () -> savePdf(source, id, path),
+          result -> finish(editor, plan, path, [], result));
       }
     });
+  }
+
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function savePdf(source:String, id:Null<String>, path:String):Result<Void, String> {
+    try {
+      return switch Plan.load(source) {
+        case Ok(plan): SheetExport.pdf(plan, id, path);
+        case Err(reason): Err("Cannot export PDF: " + reason);
+      };
+    } catch (error:Exception) {
+      return Err("Cannot export PDF: " + error.message);
+    }
   }
 
   /** Writes the building's model, whatever sheets it has. The editor stays usable while a worker does it. */
@@ -91,37 +106,18 @@ class SheetInspector {
           return;
         }
         editor.reportSheetStatus("");
-        startIfc(editor, dialogs, plan, path, framed);
+        final source = editor.accepted;
+        settings.export(dialogs, "Exporting IFC…", () -> saveIfc(source, path, framed),
+          result -> finish(editor, plan, path, leftOut(plan, framed), result));
       }
     });
   }
 
-  /**
-   * Edits change the session's solids at any time, so the worker loads its own building from the accepted text. The
-   * result comes back through the event queue, which wakes an idle editor.
-   */
-  static function startIfc(editor:ArchitectureSession, files:SceneFileDialogs, plan:Plan, path:String,
-      framed:Bool):Void {
-    final source = editor.accepted;
-    #if wasm
-    finishIfc(editor, plan, path, framed, saveIfc(source, path, framed));
-    #else
-    final events = files.host.events;
-    _ = Thread.spawn("ifc-export", () -> {
-      final result = saveIfc(source, path, framed);
-      events.post(() -> finishIfc(editor, plan, path, framed, result));
-    });
-    // The result waits for the next poll of this thread, so it cannot come before this.
-    editor.sheets.exporting = true;
-    #end
-  }
-
-  static function finishIfc(editor:ArchitectureSession, plan:Plan, path:String, framed:Bool,
+  /** Reports a finished export of `plan`. `missing` is what the building has that its IFC file does not. */
+  static function finish(editor:ArchitectureSession, plan:Plan, path:String, missing:Array<String>,
       result:Result<Void, String>):Void {
-    editor.sheets.exporting = false;
     switch result {
       case Ok():
-        final missing = leftOut(plan, framed);
         var text = "Saved " + path;
         if (missing.length > 0) text += ". The IFC file leaves out " + missing.join(", ") + ".";
         if (editor.plan != plan) text += (missing.length > 0 ? "" : ".") + " It does not have your later changes.";
@@ -186,7 +182,7 @@ class SheetInspector {
     function report():Void note("message", editor.message);
     /** What the export controls need above them: how an export goes, and what the IFC file is to have. */
     function exportNotes():Void {
-      note("exported", settings.exporting ? "Exporting IFC…" : settings.exported);
+      note("exported", settings.exporting ? settings.exportLabel : settings.exported);
       if (BuildingIfc.hasFraming(plan.building)) rows.push(new Keyed("steelFraming",
         new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
         enabled: !settings.exporting)));
@@ -293,8 +289,9 @@ class SheetInspector {
     }
     exportNotes();
     row("pdf", [
-      new Keyed("single", new Button("Sheet PDF", null, () -> exportPdf(editor, files, false))),
-      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true))),
+      new Keyed("single",
+        new Button("Sheet PDF", null, () -> exportPdf(editor, files, false), enabled: !settings.exporting)),
+      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true), enabled: !settings.exporting)),
       ifc
     ]);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
