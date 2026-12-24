@@ -1131,27 +1131,40 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var recipe = recipeDocument;
     if (recipe == null || projectReference == null) throw "This project has no editable recipe document";
     final activeRecipe = recipe;
-    var first = true;
-    try {
-      return edits.apply(label, () -> {
-        if (first) {
-          change();
-          first = false;
-        } else if (!activeRecipe.redo()) throw "Recipe redo history is out of sync";
-        ProjectPersistence.refreshRecipeScene(this);
-      }, () -> {
-        if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
-        ProjectPersistence.refreshRecipeScene(this);
-      });
-    } catch (error:Exception) {
-      if (!first) {
-        activeRecipe.undo();
+    // A failed action leaves the editor history where it was, so the recipe has to go back too.
+    function refresh(revert:Void->Void):Void {
+      try ProjectPersistence.refreshRecipeScene(this) catch (error:Exception) {
+        revert();
         try ProjectPersistence.refreshRecipeScene(this) catch (_:Exception) {
           // `error` is what is reported; the recipe is already back to its last good state.
         }
+        throw error;
       }
-      throw error;
     }
+    var first = true;
+    return edits.apply(label, () -> {
+      if (first) {
+        // Cancelling, unlike undoing, keeps the recipe's redo entries, which the editor history also keeps.
+        final transaction = activeRecipe.beginTransaction();
+        try change() catch (error:Exception) {
+          transaction.cancel();
+          throw error;
+        }
+        refresh(() -> transaction.cancel());
+        transaction.commit();
+        first = false;
+      } else {
+        if (!activeRecipe.redo()) throw "Recipe redo history is out of sync";
+        refresh(() -> {
+          activeRecipe.undo();
+        });
+      }
+    }, () -> {
+      if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
+      refresh(() -> {
+        activeRecipe.redo();
+      });
+    });
   }
 
   function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void

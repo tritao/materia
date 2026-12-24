@@ -602,7 +602,15 @@ import toolpathkit.motion.CncJob;
       saved.authored,
       diagnostics,
       session.customMaterials);
+    // Refuse a rebuild that does not fit before the scene changes.
+    var nextState = generated.assemblyDefinition == null
+      ? null : new AssemblyState(generated.assemblyDefinition, stateRecord);
+    var dependentJoints = saved.record.assemblyDependentJoints;
+    if (nextState != null && dependentJoints != null)
+      ProjectAssemblyController.validateAssemblyDependentJoints(generated.assemblyDefinition, dependentJoints);
     session.scene.refreshGenerated(data, generated.geometryBySnapshot, generated.patternTexturesBySnapshot);
+    // The next refresh compares the scene with this baseline, so the two change together.
+    session.projectBaseline = generated.objects;
     session.presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
     session.scene.sourceMap = generated.sourceMap;
@@ -610,13 +618,12 @@ import toolpathkit.motion.CncJob;
     session.navigation = generated.navigation;
     session.generatedPresentation = generated.presentation;
     session.presentation = nextPresentation;
-    session.projectBaseline = generated.objects;
     ProjectAssemblyController.installAssemblyRuntime(session,
       generated.assemblyDefinition,
-      generated.assemblyDefinition == null ? null : new AssemblyState(generated.assemblyDefinition, stateRecord),
+      nextState,
       generated.localCentersByDefinition,
       generated.metresPerUnit,
-      saved.record.assemblyDependentJoints,
+      dependentJoints,
       generated.faceDescriptorsByDefinition,
       overlaid.overlay,
       generatedDefinition,

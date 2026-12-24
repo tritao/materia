@@ -226,11 +226,91 @@ class MachineKitRecipeProjectTests {
     return jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(updatedSaved))));
   }
 
+  /** A rebuild that fails in an edit, undo or redo leaves both histories on the same step, so trying again works. */
+  static function failedRefreshRegressions(sourceManifest:String, generated:GeneratedAssemblyScene):Void {
+    // A manifest of its own can go missing without touching the checkout; it runs the same generator.
+    var manifest = "/tmp/materia-machinekit-replay-" + std.process.Environment.id() + ".project.hxon";
+    var generator = Present.of(std.fs.Path.of(sourceManifest).parent()).join("haxeon.toml").toString();
+    var source = std.fs.Files.readText(sourceManifest).unwrap();
+    var text = source.replace('manifest = "haxeon.toml"', 'manifest = "' + generator + '"');
+    check(text != source, "the copied manifest names the generator by its full path");
+    std.fs.Files.writeText(manifest, text).unwrap();
+    var session = new ProjectDocumentSession();
+    try {
+      session.openGeneratedScene(generated.objects,
+        manifest,
+        generated.geometryBySnapshot,
+        generated.assemblyDefinition,
+        generated.assemblyState,
+        generated.localCentersByDefinition,
+        generated.metresPerUnit,
+        generated.physical,
+        generated.recipeDocument);
+      var target:InstanceElement = Present.of(occurrence(Present.of(session.recipeDocument), "bearingB"));
+      // The bearings differ in outside diameter; mesh keys also change between equal rebuilds.
+      function size():Float {
+        var shown = Present.of(session.scene.object("project:bearingB"));
+        return Math.max(shown.width, Math.max(shown.height, shown.depth));
+      }
+      function expectState(designation:String, shown:Float, undoable:Int, redoable:Int, label:String):Void {
+        check(target.resolvedToken("designation") == designation,
+          '$label: the recipe has ${target.resolvedToken("designation")}, not $designation');
+        check(Math.abs(size() - shown) < 1e-6, '$label: the scene shows the recipe');
+        check(session.document.history.undoCount == undoable && session.document.history.redoCount == redoable,
+          '$label: the editor history is on the same step');
+      }
+      function expectFailure(action:Void->Void, label:String):Void {
+        std.fs.Files.delete(manifest).unwrap();
+        var failure:Null<String> = null;
+        try action() catch (error:Exception) failure = '$error';
+        std.fs.Files.writeText(manifest, text).unwrap();
+        check(failure != null && failure.indexOf(manifest) >= 0, '$label reports the missing project: $failure');
+      }
+      var original = target.resolvedToken("designation"), originalSize = size();
+      session.applyRecipeEdit("First bearing", () -> target.setTypedOverride("designation", "6000"));
+      var firstSize = size();
+      session.applyRecipeEdit("Second bearing", () -> target.setTypedOverride("designation", "6001"));
+      var secondSize = size();
+      check(firstSize > originalSize + 1e-3 && secondSize > firstSize + 1e-3,
+        "each edit shows its own bearing");
+
+      expectFailure(() -> {
+        session.document.undo();
+      }, "a failed undo");
+      expectState("6001", secondSize, 2, 0, "after a failed undo");
+      check(session.document.undo(), "the undo can be tried again");
+      expectState("6000", firstSize, 1, 1, "after the second undo attempt");
+
+      expectFailure(() -> {
+        session.document.redo();
+      }, "a failed redo");
+      expectState("6000", firstSize, 1, 1, "after a failed redo");
+
+      // A refused edit keeps the redo entry, so redo must still bring back the second bearing.
+      expectFailure(() -> {
+        session.applyRecipeEdit("Refused bearing", () -> target.setTypedOverride("designation", original));
+      }, "a failed edit");
+      expectState("6000", firstSize, 1, 1, "after a failed edit");
+      check(session.document.redo(), "the redo can be tried again");
+      expectState("6001", secondSize, 2, 0, "after the second redo attempt");
+
+      check(session.document.undo() && session.document.undo(), "both edits undo");
+      expectState(original, originalSize, 0, 2, "after undoing everything");
+    } catch (error:Exception) {
+      session.dispose();
+      if (std.fs.Files.metadata(manifest).isOk()) std.fs.Files.delete(manifest).unwrap();
+      throw error;
+    }
+    session.dispose();
+    std.fs.Files.delete(manifest).unwrap();
+  }
+
   public static function main():Int {
     var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxon");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(Present.of(generated.recipeDocument));
+    failedRefreshRegressions(manifest, generated);
     var session = new ProjectDocumentSession();
     var destination = "/tmp/materia-machinekit-recipe-" + std.process.Environment.id() + ".materia.json";
     var tracePath = destination + ".reconcile-trace";
