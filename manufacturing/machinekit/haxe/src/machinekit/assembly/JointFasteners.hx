@@ -9,7 +9,6 @@ import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.BoltHole;
 import machinekit.component.BomItem;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.PropertyClass;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -314,39 +313,29 @@ class JointFasteners {
     if (!(innerRadius > 0) || !(outerRadius > innerRadius) || !(to > from)
       || !Math.isFinite(innerRadius + outerRadius + from + to)) throw "Invalid edge-support annulus";
     if (slot != null && slot.width / 2 + 0.01 >= outerRadius) throw "Slot leaves no edge-support section";
-    var ring = slot == null ? Solids.cut(Part.cylinderSpan(outerRadius, from, to),
-      [Part.cylinderSpan(innerRadius, from - 1, to + 1)])
-      : Solids.cut(edgeCapsule(outerRadius, slot, from, to),
-      [edgeCapsule(Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]);
-    var probe:Null<Part> = null;
-    var overlap:Null<Part> = null;
-    try {
-      probe = PosedParts.moved(ring, frame);
-      overlap = body.intersect(probe);
-      var expected = ring.volume();
-      var result = Math.max(0.0, Math.min(1.0, overlap.volume() / expected));
-      overlap.close();
-      probe.close();
-      ring.close();
-      return result;
-    } catch (e:Exception) {
-      if (overlap != null) overlap.close();
-      if (probe != null) probe.close();
-      ring.close();
-      throw e;
-    }
+    var probe = machinekit.component.PartRecordings.evaluate(b -> {
+      var ring = slot == null
+        ? b.cutAll(b.cylinderZ(outerRadius, from, to), [b.cylinderZ(innerRadius, from - 1, to + 1)])
+        : b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
+        [edgeCapsule(b, Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]);
+      return b.placeFrame(ring, frame);
+    });
+    defer probe.close();
+    var overlap = body.intersect(probe);
+    defer overlap.close();
+    var expected = probe.volume();
+    return Math.max(0.0, Math.min(1.0, overlap.volume() / expected));
   }
 
-  static function edgeCapsule(radius:Float, slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):Part {
+  static function edgeCapsule(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,
+      slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):cadkit.parametric.Feature {
     var h = slot.halfTravel;
     var alongX = slot.axis == "x";
-    var bridge = Part.box(alongX ? 2 * h : 2 * radius, alongX ? 2 * radius : 2 * h, to - from);
-    var shifted = bridge.translated(new cadkit.modeling.Vector(0, 0, from));
-    bridge.close();
-    return Solids.union([
-      shifted,
-      Part.cylinderSpan(radius, from, to, alongX ? -h : 0, alongX ? 0 : -h),
-      Part.cylinderSpan(radius, from, to, alongX ? h : 0, alongX ? 0 : h)
+    var halfX = alongX ? h : radius, halfY = alongX ? radius : h;
+    return b.unionAll([
+      b.boxBetween(-halfX, halfX, -halfY, halfY, from, to),
+      b.cylinderZ(radius, from, to, alongX ? -h : 0, alongX ? 0 : -h),
+      b.cylinderZ(radius, from, to, alongX ? h : 0, alongX ? 0 : h)
     ]);
   }
 

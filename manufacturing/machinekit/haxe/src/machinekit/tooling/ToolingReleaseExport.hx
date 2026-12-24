@@ -79,7 +79,7 @@ class ToolingReleaseExport {
         part:Part,
         substrate:ReleaseSubstrate,
         stock:Null<ReleaseStockFrame>):Void {
-      part = scope.own(machinekit.assembly.PosedParts.moved(part, F.identity()));
+      part = scope.own(new Part(part.shape.cloneShape()));
       // These are physical contact queries, not machining/thread records.
       part.shape.setThreadedFaces([]);
       for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
@@ -143,11 +143,12 @@ class ToolingReleaseExport {
       seen.set(id, true);
       parts.push({id: id, sourceIds: sourceIds, part: part, substrate: substrate, stock: stock});
     }
+    var posed = new machinekit.assembly.PosedParts();
+    defer posed.close();
     for (member in plan.panels.members.concat(plan.supportPanels)) {
-      var local = scope.own(ToolingPanel.fromPlan(member.panel).geometry());
       add(member.panel.id,
         [plan.document.input.id],
-        machinekit.assembly.PosedParts.moved(local, member.pose),
+        posed.posed(ToolingPanel.fromPlan(member.panel), member.pose),
         Board,
         {stock: member.panel.stock, pose: member.pose});
     }
@@ -191,10 +192,9 @@ class ToolingReleaseExport {
       BondingSteel,
       null);
     for (hardware in CastingMoldCad.anchorComponents(plan)) {
-      var local = scope.own(hardware.part.geometry());
       add(hardware.id,
         [hardware.insertId, hardware.anchorId],
-        machinekit.assembly.PosedParts.moved(local, hardware.pose),
+        posed.posed(hardware.part, hardware.pose),
         BondingSteel,
         null);
     }
@@ -204,10 +204,9 @@ class ToolingReleaseExport {
     for (row in assembly.components()) if (!seen.exists(row.id)) {
       var rowPose = poses.get(row.id);
       if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
-      var local = scope.own(row.component.geometry());
       add(row.id,
         [plan.document.input.id],
-        machinekit.assembly.PosedParts.moved(local, rowPose),
+        posed.posed(row.component, rowPose),
         ToolingMetal,
         null);
     }
@@ -225,12 +224,15 @@ class ToolingReleaseExport {
   public static function fromAssembly(document:materia.tooling.ToolingDocument,
       assembly:machinekit.assembly.MachineAssembly):ReleasePlan {
     var scope = new Scope(), parts:Array<ReleaseGeometryPart> = [], resin:Null<Part> = null;
-    var poses = assembly.solvedPoses();
-    defer scope.close();
+    var poses = assembly.solvedPoses(), posed = new machinekit.assembly.PosedParts();
+    defer {
+      posed.close();
+      scope.close();
+    }
     for (row in assembly.components()) {
-      var local = scope.own(row.component.geometry()), pose = poses.get(row.id);
+      var pose = poses.get(row.id);
       if (pose == null) throw 'Missing solved pose for "${row.id}"';
-      var part = scope.own(machinekit.assembly.PosedParts.moved(local, pose));
+      var part = scope.own(posed.posed(row.component, pose));
       if ((row.component is ToolingSourceCasting)) {
         if (resin != null) throw "Release fixture has more than one source casting";
         resin = part;

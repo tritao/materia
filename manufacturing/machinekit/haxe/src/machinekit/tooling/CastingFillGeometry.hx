@@ -102,10 +102,8 @@ class CastingFillGeometry implements std.Disposable {
     ensureOpen();
     if (!Math.isFinite(minZ + maxZ) || maxZ <= minZ) throw "Invalid fill clipping interval: " + sourceId;
     return Scope.run(scope -> {
-      var local = scope.own(Part.box(high.x - low.x + 2 * padding,
-        high.y - low.y + 2 * padding,
-        maxZ - minZ));
-      var tool = scope.own(local.translated(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, minZ)));
+      var tool = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.x - padding,
+        high.x + padding, low.y - padding, high.y + padding, minZ, maxZ)));
       var common = scope.own(new Model(source.shape.common(tool.shape)));
       // At an exact event plane the common may also contain a cap face or
       // edge. Only solids are air/resin volume; retain no lower-dimensional

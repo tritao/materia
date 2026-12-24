@@ -78,10 +78,9 @@ class PanelKit {
 
   static function placedPanel(panel:materia.tooling.panel.PanelPlan,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part {
-    var local = ToolingPanel.fromPlan(panel).geometry();
-    defer local.close();
-    var world = PosedParts.moved(local, pose);
-    return world;
+    var cache = new PosedParts();
+    defer cache.close();
+    return cache.posed(ToolingPanel.fromPlan(panel), pose);
   }
 
   public static function check(plan:PanelAssemblyRecord):RemovalReport {

@@ -8,8 +8,8 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef WireSupplySpec = {
@@ -114,5 +114,5 @@ class WireSupply extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function geometry(detail:ComponentDetail = Preview):Part
-    return Solids.named(Part.box(spec.width, spec.depth, spec.height), "case");
+    return PartRecordings.evaluate(b -> b.label(b.block(spec.width, spec.depth, spec.height), "case"));
 }

@@ -22,7 +22,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ISO 4762 socket head cap screw. Threads are semantic (diameter, pitch, length), not modelled.
@@ -367,10 +366,8 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   /** Through-hole tool from z=0 down to z=-depth. */
-  public function clearanceHole(depth:Float,
-      fit:ClearanceFit = Medium):Part return Part.cylinderSpan(clearanceDiameter(fit) / 2,
-    -depth,
-    0);
+  public function clearanceHole(depth:Float, fit:ClearanceFit = Medium):Part
+    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(clearanceDiameter(fit) / 2, -depth, 0));
 
   /** Tap-drill tool from z=0 down to z=-depth; the named bore carries its internal thread. */
   public function tapHole(depth:Float):Part return Threads.tappedBore(thread.mating(), spec.tapDrill, depth);
@@ -379,10 +376,10 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   public function counterboreHole(depth:Float, fit:ClearanceFit = Medium):Part {
     if (!(depth
       > spec.counterboreDepth)) throw 'Counterbore for ${spec.size} needs depth over ${spec.counterboreDepth}';
-    return Solids.union([
-      Part.cylinderSpan(clearanceDiameter(fit) / 2, -depth, 0),
-      Part.cylinderSpan(spec.counterboreDiameter / 2, -spec.counterboreDepth, 0),
-    ]);
+    return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
+      b.cylinderZ(clearanceDiameter(fit) / 2, -depth, 0),
+      b.cylinderZ(spec.counterboreDiameter / 2, -spec.counterboreDepth, 0),
+    ]));
   }
 
   override public function toolSpecs():Array<ToolSpec> return [

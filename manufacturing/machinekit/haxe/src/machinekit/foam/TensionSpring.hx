@@ -1,9 +1,9 @@
 package machinekit.foam;
 
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -11,8 +11,8 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef TensionSpringSpec = {
@@ -107,20 +107,21 @@ class TensionSpring extends MachineComponent {
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var r = spec.outerDiameter / 2, loop = spec.loopLength, wire = spec.wireDiameter;
-    if (detail == Envelope) return Solids.named(Part.cylinderSpan(r, 0, length()), "envelope");
-    var body = Solids.named(Part.cylinderSpan(r, loop, loop + spec.bodyLength), "coil");
-    // Each end loop is a turn of wire bent up into a plane through the axis, from the loop's tip to half a wire's
-    // thickness into the coil (drawn as its envelope), where it leaves the last turn; its eye stays clear of the coil.
-    // A ring is a cylinder across the plane whose seam (its local +X) is turned towards the coil, into the cap the coil
-    // takes off, so the ring's outer side stays one face.
-    var ring = (loop + wire / 2) / 2;
-    function endLoop(centre:Float, towardCoil:Float, tag:String):Part {
-      function cylinder(radius:Float, width:Float, name:String):Part
-        return Solids.named(Part.cylinder(radius, width).placed(Location.translation(new Vector(0, width / 2, centre))
-          .compose(Location.rotation(Axis.Y(), -towardCoil * Math.PI / 2))
-          .compose(Location.rotation(Axis.X(), Math.PI / 2))), name);
-      return Solids.cut(cylinder(ring, wire, tag), [cylinder(ring - wire, 2 * wire, tag + "-eye")]);
-    }
-    return Solids.union([body, endLoop(ring, 1, "anchor-loop"), endLoop(length() - ring, -1, "hook-loop")]);
+    return PartRecordings.evaluate(b -> {
+      if (detail == Envelope) return b.label(b.cylinderZ(r, 0, length()), "envelope");
+      var body = b.label(b.cylinderZ(r, loop, loop + spec.bodyLength), "coil");
+      // Each end loop is a turn of wire bent up into a plane through the axis, from the loop's tip to half a wire's
+      // thickness into the coil (drawn as its envelope), where it leaves the last turn; its eye stays clear of the coil.
+      // A ring is a cylinder across the plane whose seam (its local +X) is turned towards the coil, into the cap the coil
+      // takes off, so the ring's outer side stays one face.
+      var ring = (loop + wire / 2) / 2;
+      function endLoop(centre:Float, towardCoil:Float, tag:String):Feature {
+        function cylinder(radius:Float, width:Float, name:String):Feature
+          return b.label(b.placeIn(b.cylinder(radius, width),
+            new Plane(new Vector(0, width / 2, centre), new Vector(0, 0, towardCoil), new Vector(0, -1, 0))), name);
+        return b.cutAll(cylinder(ring, wire, tag), [cylinder(ring - wire, 2 * wire, tag + "-eye")]);
+      }
+      return b.unionAll([body, endLoop(ring, 1, "anchor-loop"), endLoop(length() - ring, -1, "hook-loop")]);
+    });
   }
 }

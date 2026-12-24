@@ -1,10 +1,9 @@
 package machinekit.milling;
 
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -37,14 +36,19 @@ class MillXYStageIntegrity {
     var l = axis.layout;
     if (id == "table") {
       // Split the swept ribbed section to preserve the central drive corridor.
-      var pieces = [Part.box(400 + dx, l.tableDepth + dy, MillXYStageLayout.TABLE_HEIGHT)];
-      for (side in [-1,
-        1]) pieces.push(Part.box(400 + dx, 34 + dy, MillXYStageLayout.RISER_HEIGHT).translated(new Vector(0,
-        side * l.xRailSpacing / 2,
-        -MillXYStageLayout.RISER_HEIGHT)));
-      var local = Solids.union(pieces);
-      owned.push(local);
-      var moved = local.translated(new Vector(0, l.centreY, l.tableBottom));
+      var moved = PartRecordings.evaluate(doc -> {
+        var halfX = (400 + dx) / 2, halfY = (l.tableDepth + dy) / 2, riserHalfY = (34 + dy) / 2;
+        var pieces:Array<cadkit.parametric.Feature> = [
+          doc.boxBetween(-halfX, halfX, l.centreY - halfY, l.centreY + halfY, l.tableBottom,
+            l.tableBottom + MillXYStageLayout.TABLE_HEIGHT)
+        ];
+        for (side in [-1, 1]) {
+          var y = l.centreY + side * l.xRailSpacing / 2;
+          pieces.push(doc.boxBetween(-halfX, halfX, y - riserHalfY, y + riserHalfY,
+            l.tableBottom - MillXYStageLayout.RISER_HEIGHT, l.tableBottom));
+        }
+        return doc.unionAll(pieces);
+      });
       owned.push(moved);
       return moved;
     }
@@ -62,9 +66,8 @@ class MillXYStageIntegrity {
       return part;
     }
     var b = cache.box(axis.component(id), axis.zeroPose(id));
-    var box = Part.box(b.maxX - b.minX + dx, b.maxY - b.minY + dy, b.maxZ - b.minZ);
-    owned.push(box);
-    var part = box.translated(new Vector((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, b.minZ));
+    var part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX - dx / 2, b.maxX + dx / 2, b.minY - dy / 2,
+      b.maxY + dy / 2, b.minZ, b.maxZ));
     owned.push(part);
     return part;
   }
@@ -133,10 +136,8 @@ class MillXYStageIntegrity {
         var pose = zAxis.zeroPose(member.id), part:Part;
         if (MillZAxis.isTranslating(member.id)) {
           var b = cache.box(member.component, pose);
-          var local = Part.box(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ - zAxis.layout.lower);
-          owned.push(local);
-          part = local.translated(new Vector((b.minX + b.maxX) / 2,
-            (b.minY + b.maxY) / 2, b.minZ + zAxis.layout.lower));
+          part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY,
+            b.minZ + zAxis.layout.lower, b.maxZ));
         } else part = cache.posed(member.component, pose);
         owned.push(part);
         zParts.push({id: member.id, part: part});

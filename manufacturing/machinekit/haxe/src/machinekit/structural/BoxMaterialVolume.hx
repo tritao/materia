@@ -89,9 +89,8 @@ class BoxMaterialVolume {
         var cellKey = key == null ? null : key + "#" + box.x + "," + box.y + "," + box.z + "," + box.width + ","
           + box.depth + "," + box.height;
         var share = keptShares.get(cellKey, () -> {
-          var cell = Part.box(box.width, box.depth, box.height);
-          var placed = cell.translated(new Vector(box.x + box.width / 2, box.y + box.depth / 2, box.z));
-          cell.close();
+          var placed = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(box.x, box.x + box.width, box.y,
+            box.y + box.depth, box.z, box.z + box.height));
           var common = solid(t).combineKept(placed, cadkit.modeling.Mode.Intersect);
           placed.close();
           var share:Null<cadkit.PhysicalProperties> = null;

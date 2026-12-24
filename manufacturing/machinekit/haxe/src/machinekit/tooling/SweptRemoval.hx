@@ -4,8 +4,6 @@ import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
-import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelAssemblyPlan.PanelBlockingRelation;
 
@@ -42,17 +40,9 @@ class SweptRemoval {
       var length = 2 * (hi.subtract(lo).length() + lo.subtract(origin).length() + 1);
       for (sign in [-1.0, 1.0]) {
         var pose = F.fromRotationMatrix(origin.x, origin.y, origin.z, [u.x, d.x, w.x, u.y, d.y, w.y, u.z, d.z, w.z]);
-        var box = Part.box(length, 2 * length, 2 * length);
-        var local:Part;
-        {
-          defer box.close();
-          local = box.translated(new Vector(sign * length / 2, 0, -length));
-        }
-        var clip:Part;
-        {
-          defer local.close();
-          clip = PosedParts.moved(local, pose);
-        }
+        var x0 = sign > 0 ? 0.0 : -length, x1 = sign > 0 ? length : 0.0;
+        var clip = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(x0, x1, -length, length,
+          -length, length), pose));
         var half:Shape;
         {
           defer clip.close();
@@ -99,8 +89,9 @@ class SweptRemoval {
           throw 'Boundary face $i ($kind): ' + '$e';
         }
       }
-      var result = Solids.union(pieces);
-      pieces.push(result);
+      var result = Part.fuseAll(pieces);
+      for (p in pieces) p.close();
+      pieces = [result];
       if (!result.valid()) {
         result.close();
         throw "Invalid union of boundary sweeps";
@@ -186,11 +177,8 @@ class SweptRemoval {
         if (outer != null) outer.close();
       }
       if (!swept.complete) {
-        var size = outerHi.subtract(outerLo);
-        var box = Part.box(size.x, size.y, size.z);
-        defer box.close();
-        outer = box.translated(new Vector((outerLo.x + outerHi.x) / 2,
-          (outerLo.y + outerHi.y) / 2, outerLo.z));
+        outer = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(outerLo.x, outerHi.x, outerLo.y,
+          outerHi.y, outerLo.z, outerHi.z));
       }
       for (b in candidates) {
         // The partial sweep is a subset; the enclosing box is a superset.

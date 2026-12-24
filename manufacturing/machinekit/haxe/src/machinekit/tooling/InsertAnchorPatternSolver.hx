@@ -202,13 +202,10 @@ class InsertAnchorPatternSolver {
       + materia.project.CanonicalJson.write(min) + "|"
       + materia.project.CanonicalJson.write(max);
     var region = windows.get(key, () -> {
-      var scope = new cadkit.modeling.Scope();
-      defer scope.close();
-      var local = scope.own(Part.box(stock.width + 2 * margin, stock.depth + 2 * margin, high - low));
-      var window = scope.own(PosedParts.moved(local,
-        F.compose(pose, F.translation(stock.x + stock.width / 2, stock.y + stock.depth / 2, low))));
-      var cropped = body.intersect(window);
-      return cropped;
+      var window = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(stock.x - margin,
+        stock.x + stock.width + margin, stock.y - margin, stock.y + stock.depth + margin, low, high), pose));
+      defer window.close();
+      return body.intersect(window);
     });
     return {region: region, min: min, max: max};
   }
@@ -251,7 +248,8 @@ class InsertAnchorPatternSolver {
             default:
               throw "Missing anchor candidate";
           };
-          var exterior = keep(machinekit.assembly.PosedParts.moved(keep(InsertBodies.part(spec.body)), pose));
+          var exterior = keep(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(InsertBodies.record(b,
+            spec.body), pose)));
           var hardware:Array<Part> = [];
           // A pattern's anchors are one screw: build its solid once.
           for (component in InsertAnchorHardware.components(spec)) {

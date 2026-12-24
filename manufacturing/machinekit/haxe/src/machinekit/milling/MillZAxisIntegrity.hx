@@ -1,9 +1,9 @@
 package machinekit.milling;
 
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -27,7 +27,8 @@ class MillZAxisIntegrity {
     return result;
   }
   static function run(axis:MillZAxis, frame:MillFrame, owned:Array<Part>, margin:Float):Diagnostics {
-    var out = new Diagnostics(), l = axis.layout, f = l.frame;
+    var out = new Diagnostics(), l = axis.layout, f = l.frame, cache = new PosedParts();
+    defer cache.close();
     var poses:Map<String, AssemblyFrame> = axis.solvedPoses();
     // Swept boxes enclose every moving structural part throughout the
     // complete stroke. No discrete sampling is used for the CAD clearance proof.
@@ -69,9 +70,7 @@ class MillZAxisIntegrity {
     for (member in axis.components()) if (member.id.startsWith("headBolt")) {
       var pose = poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
-      var local = member.component.geometry();
-      owned.push(local);
-      var part = PosedParts.moved(local, pose);
+      var part = cache.posed(member.component, pose);
       owned.push(part);
       var b = PosedParts.boxOf(part);
       swept.push(box(owned,
@@ -86,11 +85,8 @@ class MillZAxisIntegrity {
     for (member in frame.components()) {
       var framePose = framePoses.get(member.id);
       if (framePose == null) throw 'Missing solved frame pose for "${member.id}"';
-      var local = member.component.geometry();
-      owned.push(local);
-      var fixed = PosedParts.moved(local, framePose);
+      var fixed = cache.posed(member.component, framePose);
       owned.push(fixed);
-      local.close();
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to ${member.id}');
       if (member.id == "column/casting"
         && swept[1].distance(fixed) < l.clearance - 1e-6) out.error("mill-z.channel-clearance",
@@ -102,11 +98,8 @@ class MillZAxisIntegrity {
     for (id in l.drive.stationary().concat(["railLeft", "railRight"]).concat(barrels)) {
       var pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';
-      var part = axis.components().filter(m -> m.id == id)[0].component.geometry();
-      owned.push(part);
-      var fixed = PosedParts.moved(part, pose);
+      var fixed = cache.posed(axis.components().filter(m -> m.id == id)[0].component, pose);
       owned.push(fixed);
-      part.close();
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to $id');
       fixed.close();
     }
@@ -118,11 +111,8 @@ class MillZAxisIntegrity {
     return out;
   }
   static function box(owned:Array<Part>, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part {
-    var local = Part.box(w, d, h);
-    owned.push(local);
-    var moved = local.translated(new Vector(x, y, z));
+    var moved = PartRecordings.evaluate(doc -> doc.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h));
     owned.push(moved);
-    local.close();
     return moved;
   }
   static function headSweep(axis:MillZAxis, owned:Array<Part>, margin:Float):Part {

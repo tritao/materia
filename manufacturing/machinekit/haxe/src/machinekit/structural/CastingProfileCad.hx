@@ -42,12 +42,26 @@ class CastingProfileCad {
     });
   }
 
+  static function profileEdges(profile:Array<CastingSegment>):Array<ProfileEdge> {
+    CastingProfileGeometry.validate(profile);
+    return [for (index => record in profile) {
+      var start = new Vector(record.start.x, record.start.y),
+        end = new Vector(record.end.x, record.end.y),
+        center = record.center;
+      ProfileEdge.Named('boundary-segment-${index + 1}', center == null ? ProfileEdge.Straight(start,
+        end) : {var from = Math.atan2(record.start.y - center.y, record.start.x - center.x);
+      ProfileEdge.Arc(new Vector(center.x, center.y), CastingProfiles.distance(center, record.start), from,
+        from + record.sweep, record.sweep < 0);
+      });
+    }];
+  }
+
   public static function drafted(sections:materia.casting.CastingDraftSections.DraftedCastingSections):Part {
-    return Scope.run(scope -> {
-      var inner = scope.own(wire(sections.inner)), opening = scope.own(wire(sections.opening));
-      var top = scope.own(opening.placed(cadkit.modeling.Location.translation(new Vector(0, 0, sections.depth))));
-      var body = scope.own(Part.loft([inner, top], true));
-      return scope.own(machinekit.assembly.PosedParts.moved(body, sections.pose));
+    return machinekit.component.PartRecordings.evaluate(b -> {
+      var inner = b.profile(profileEdges(sections.inner), cadkit.modeling.Plane.XY());
+      var top = b.profile(profileEdges(sections.opening),
+        new cadkit.modeling.Plane(new Vector(0, 0, sections.depth), Vector.X(), Vector.Z()));
+      return b.placeFrame(b.loft([inner, top], true), sections.pose);
     });
   }
 
@@ -65,18 +79,7 @@ class CastingProfileCad {
       z0:Float,
       z1:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(z0 + z1) || z1 <= z0) throw "Invalid casting profile extrusion";
-    CastingProfileGeometry.validate(profile);
-    var edges:Array<ProfileEdge> = [for (index => record in profile) {
-      var start = new Vector(record.start.x, record.start.y),
-        end = new Vector(record.end.x, record.end.y),
-        center = record.center;
-      ProfileEdge.Named('boundary-segment-${index + 1}', center == null ? ProfileEdge.Straight(start,
-        end) : {var from = Math.atan2(record.start.y - center.y, record.start.x - center.x);
-      ProfileEdge.Arc(new Vector(center.x, center.y), CastingProfiles.distance(center, record.start), from,
-        from + record.sweep, record.sweep < 0);
-      });
-    }];
     var plane = new cadkit.modeling.Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z());
-    return b.extrude(b.profile(edges, plane), z1 - z0);
+    return b.extrude(b.profile(profileEdges(profile), plane), z1 - z0);
   }
 }

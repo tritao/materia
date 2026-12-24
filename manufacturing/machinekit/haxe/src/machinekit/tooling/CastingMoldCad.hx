@@ -11,7 +11,6 @@ import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.tooling.SweptRemoval.RemovalMember;
 import machinekit.tooling.SweptRemoval.RemovalReport;
 import materia.assembly.AssemblyFrames as F;
@@ -76,10 +75,9 @@ class CastingMoldCad {
 
   /** Real source resin, including the exact standard anchor occupancy. */
   public static function source(p:CastingMoldPlan):Part {
-    var local = ToolingSourceCasting.fromInput(p.document.input).geometry();
-    defer local.close();
-    var placed = PosedParts.moved(local, p.document.setup.sourceToMold);
-    return placed;
+    var cache = new PosedParts();
+    defer cache.close();
+    return cache.posed(ToolingSourceCasting.fromInput(p.document.input), p.document.setup.sourceToMold);
   }
 
   public static function anchorComponents(p:CastingMoldPlan, ?owner:String):Array<{
@@ -113,11 +111,10 @@ class CastingMoldCad {
   }
 
   static function anchorParts(p:CastingMoldPlan, ?owner:String):Array<Part> {
-    var result:Array<Part> = [];
+    var result:Array<Part> = [], cache = new PosedParts();
+    defer cache.close();
     try for (hardware in anchorComponents(p, owner)) {
-      var local = hardware.part.geometry();
-      defer local.close();
-      var placed = PosedParts.moved(local, hardware.pose);
+      var placed = cache.posed(hardware.part, hardware.pose);
       // Owned motion/occupancy geometry, not a screw machining interface.
       placed.shape.setThreadedFaces([]);
       result.push(placed);
@@ -140,42 +137,48 @@ class CastingMoldCad {
 
   static function unrefinedReconstruction(p:CastingMoldPlan):Part {
     if (p.construction == SinglePocket) return BoxMoldCad.reconstructed(p);
-    var pieces:Array<Part> = [box(p.cavity)];
-    return Solids.building(pieces,
-      parts -> {
-        for (c in p.cores) parts.push(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(c)));
-        for (f in p.formers) parts.push(ToolingVolume.geometryOf(f.volume));
-        for (seal in p.seals) parts.push(ToolingVolume.geometryOf(seal.volume));
-        // Fixture receivers are enclosed by the bed and sealed insert faces.
-        // They remain real clearance holes in the tooling, but are not pour
-        // space. The planner validates these full occupied volumes against resin.
-        for (volume in MoldFixtures.allVolumes(p)) for (piece in volume.pieces) parts.push(box(piece));
-        // Full envelopes include bores protected during pouring. Their actual
-        // masks are separate members in the assembly and demolding graphs.
-        for (i in p.document
-          .input.inserts)
-          parts.push(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.insert(p.document,
-            i.id)));
-        for (part in anchorParts(p)) parts.push(part);
-        return Solids.cut(parts[0], parts.slice(1));
-      });
+    var cavity = box(p.cavity), tools:Array<Part> = [];
+    defer {
+      cavity.close();
+      for (tool in tools) tool.close();
+    }
+    for (c in p.cores) tools.push(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(c)));
+    for (f in p.formers) tools.push(ToolingVolume.geometryOf(f.volume));
+    for (seal in p.seals) tools.push(ToolingVolume.geometryOf(seal.volume));
+    // Fixture receivers are enclosed by the bed and sealed insert faces.
+    // They remain real clearance holes in the tooling, but are not pour
+    // space. The planner validates these full occupied volumes against resin.
+    for (volume in MoldFixtures.allVolumes(p)) for (piece in volume.pieces) tools.push(box(piece));
+    // Full envelopes include bores protected during pouring. Their actual
+    // masks are separate members in the assembly and demolding graphs.
+    for (i in p.document
+      .input.inserts)
+      tools.push(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.insert(p.document,
+        i.id)));
+    for (part in anchorParts(p)) tools.push(part);
+    return tools.length == 0 ? new Part(cavity.shape.cloneShape()) : cavity.subtractAll(tools);
   }
 
   public static function steel(p:CastingMoldPlan, id:String):Part {
     var i = p.document.input.inserts.filter(i -> i.id == id)[0];
     var component = ToolingInsertCad.component(i);
-    var local = component.geometry();
+    var cache = new PosedParts();
+    defer cache.close();
+    var out = cache.posed(component, F.compose(p.document.setup.sourceToMold, i.pose));
+    var anchors:Array<Part> = [];
     try {
-      var out = PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, i.pose));
-      local.close();
-      var anchors = anchorParts(p, id);
+      anchors = anchorParts(p, id);
       if (anchors.length == 0) return out;
       // Keep semantic threads on the separate real source components. Their
       // fused motion solid has intentionally consumed the engaged interfaces.
       out.shape.setThreadedFaces([]);
-      return Solids.union([out].concat(anchors));
+      var fused = Part.fuseAll([out].concat(anchors));
+      out.close();
+      for (anchor in anchors) anchor.close();
+      return fused;
     } catch (e:Exception) {
-      if (!local.shape.isClosed()) local.close();
+      if (!out.shape.isClosed()) out.close();
+      for (anchor in anchors) if (!anchor.shape.isClosed()) anchor.close();
       throw e;
     }
   }
@@ -318,10 +321,9 @@ class CastingMoldCad {
   }
 
   static function panelWorld(m:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement):Part {
-    var local = ToolingPanel.fromPlan(m.panel).geometry();
-    defer local.close();
-    var out = PosedParts.moved(local, m.pose);
-    return out;
+    var cache = new PosedParts();
+    defer cache.close();
+    return cache.posed(ToolingPanel.fromPlan(m.panel), m.pose);
   }
 
   public static function presentation(p:CastingMoldPlan,
@@ -630,9 +632,14 @@ class CastingMoldCad {
           break;
         }
         var member = members[memberIndex];
-        var shapes = [new Part(member.part.shape.cloneShape())];
-        for (seal in seals) shapes.push(ToolingVolume.geometryOf(seal.volume));
-        var shape = Solids.building(shapes, owned -> Solids.union(owned));
+        var sealParts = [for (seal in seals) ToolingVolume.geometryOf(seal.volume)];
+        var shape:Part;
+        {
+          defer {
+            for (s in sealParts) s.close();
+          }
+          shape = Part.fuseAll([member.part].concat(sealParts));
+        }
         parts.push(shape);
         var sealedId = materia.tooling.ToolingIds.derive("", panel.panel.id, "-sealed");
         members[memberIndex] = {id: sealedId, part: shape, direction: member.direction};
@@ -643,14 +650,17 @@ class CastingMoldCad {
         == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge);
       for (c in bridgeCores) if (rowIds.indexOf(MoldCores.bridgeId(c)) < 0) rowIds.push(MoldCores.bridgeId(c));
       for (id in rowIds) {
-        var panelIds = [id], shapes:Array<Part> = [];
+        var panelIds = [id];
         for (core in bridgeCores) if (MoldCores.bridgeId(core)
           == id) for (member in core.support.bondedPanelIds) if (panelIds.indexOf(member) < 0) panelIds.push(member);
-        var shape = Solids.building(shapes,
-          owned -> {
-            for (m in p.supportPanels) if (panelIds.indexOf(m.panel.id) >= 0) owned.push(panelWorld(m));
-            return Solids.union(owned);
-          });
+        var bridgePanels = [for (m in p.supportPanels) if (panelIds.indexOf(m.panel.id) >= 0) panelWorld(m)];
+        var shape:Part;
+        {
+          defer {
+            for (bp in bridgePanels) bp.close();
+          }
+          shape = Part.fuseAll(bridgePanels);
+        }
         parts.push(shape);
         members.push({
           id: materia.tooling.ToolingIds.derive("", id, "-fixture"),
@@ -702,12 +712,13 @@ class CastingMoldCad {
           boreMaskRecord(p, h.id).protection.plugLength) : new ToolingPin(new ComponentValues().setNumber("diameter",
           h.diameter).setNumber("length",
           h.length));
-        var local = component.geometry(machinekit.component.ComponentDetail.Envelope);
-        parts.push(local);
-        var shape = PosedParts.moved(local, h.pose);
+        var hardwareCache = new PosedParts();
+        var shape:Part;
+        {
+          defer hardwareCache.close();
+          shape = hardwareCache.posed(component, h.pose, machinekit.component.ComponentDetail.Envelope);
+        }
         parts.push(shape);
-        parts.remove(local);
-        local.close();
         var direction = new Vector(0, 0, -1);
         if (h.kind == SupportHardwareKind.BoreMask) {
           var v = boreMaskRecord(p, h.id).protection.withdrawal;
@@ -723,14 +734,20 @@ class CastingMoldCad {
       for (core in liftedEPS) {
         var shape = coreShapes.get(core.id);
         if (shape == null) throw "Missing lifted EPS solid: " + core.id;
-        castingPieces.push(new Part(shape.shape.cloneShape()));
+        castingPieces.push(shape);
       }
       if (liftedEPS.length > 0) permanent.push({
         id: "cured-casting",
         members: [for (core in liftedEPS) for (id in MoldCores.assemblyMembers(core)) id]
       });
-      for (i in p.document.input.inserts) castingPieces.push(steel(p, i.id));
-      var cured = Solids.union(castingPieces);
+      var steelParts = [for (i in p.document.input.inserts) steel(p, i.id)];
+      var cured:Part;
+      {
+        defer {
+          for (sp in steelParts) sp.close();
+        }
+        cured = Part.fuseAll(castingPieces.concat(steelParts));
+      }
       parts.push(cured);
       members.push({id: "cured-casting", part: cured, direction: new Vector(0, 0, 1)});
       println("Checking full demolding sweeps for " + members.length + " members");
@@ -756,7 +773,7 @@ class CastingMoldCad {
             members.push({id: id, part: shape, direction: new Vector(0, 0, 1)});
             var ids = MoldCores.baseAssemblyMembers(core).concat([id]),
               selected = members.filter(member -> ids.indexOf(member.id) >= 0);
-            var bonded = Solids.union([for (member in selected) new Part(member.part.shape.cloneShape())]);
+            var bonded = Part.fuseAll([for (member in selected) member.part]);
             for (member in selected) members.remove(member);
             var loaded = materia.tooling.ToolingIds.derive("", core.id, "-base-loaded");
             parts.push(bonded);
@@ -778,12 +795,12 @@ class CastingMoldCad {
         var n = members.length - 1;
         while (n >= 0) {
           if (ids.indexOf(members[n].id) >= 0) {
-            pieces.push(new Part(members[n].part.shape.cloneShape()));
+            pieces.push(members[n].part);
             members.splice(n, 1);
           }
           n--;
         }
-        var shape = Solids.union(pieces);
+        var shape = Part.fuseAll(pieces);
         parts.push(shape);
         members.push({
           id: materia.tooling.ToolingIds.derive("", id, "-loaded"),
@@ -853,11 +870,7 @@ class CastingMoldCad {
         std.Comparison.sort(steel);
         var ids = [root].concat(steel), selected = members.filter(member -> ids.indexOf(member.id) >= 0);
         var panel = selected.filter(member -> member.id == root)[0];
-        var shape = Solids.building([],
-          owned -> {
-            for (member in selected) owned.push(new Part(member.part.shape.cloneShape()));
-            return Solids.union(owned);
-          });
+        var shape = Part.fuseAll([for (member in selected) member.part]);
         parts.push(shape);
         var id = materia.tooling.ToolingIds.derive("", root, "-insert-loaded");
         var group = {id: id, members: ids};

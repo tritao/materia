@@ -4,8 +4,8 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.component.ProcurementIntent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import sensorkit.LaserCalibration;
 import sensorkit.LaserProfile.LaserPoint;
@@ -38,6 +38,6 @@ class LaserLineProfiler extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part return housing();
 
   public static function housing():Part
-    return Solids.named(Part.box(LENGTH, WIDTH, HEIGHT, cadkit.modeling.Align.Max, cadkit.modeling.Align.Center,
-      cadkit.modeling.Align.Center).translated(new Vector(0, WIDTH / 2 - WINDOW_INSET, 0)), "housing");
+    return PartRecordings.evaluate(b -> b.label(b.boxBetween(-LENGTH, 0, -WINDOW_INSET, WIDTH - WINDOW_INSET,
+      -HEIGHT / 2, HEIGHT / 2), "housing"));
 }

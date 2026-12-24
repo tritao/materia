@@ -199,17 +199,14 @@ class InsertAnchorHardware {
     @:borrowed function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
       var cached = shapes.get(hole.id);
       if (cached != null) return cached;
-      var shape = machinekit.component.Solids.building([], owned -> {
-        function add(radius:Float,
-            from:Float, to:Float):Void owned.push(machinekit.design.DesignGeometry.envelope({
-              id: hole.id,
-              frame: hole.frame,
-              volume: CylinderVolume(radius, from, to)
-            }));
+      var shape = machinekit.component.PartRecordings.evaluate(b -> {
+        var features:Array<cadkit.parametric.Feature> = [];
+        function add(radius:Float, from:Float, to:Float):Void
+          features.push(b.placeFrame(b.cylinderZ(radius, from, to), hole.frame));
         add((hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2, 0, hole.depth);
         if (hole.counterbore != null) add(hole.counterbore.diameter / 2, 0, hole.counterbore.depth);
         if (hole.relief != null) add(hole.relief.diameter / 2, hole.relief.start, hole.depth);
-        return machinekit.component.Solids.union(owned);
+        return b.unionAll(features);
       });
       shapes.set(hole.id, shape);
       return shape;
@@ -356,8 +353,12 @@ class InsertAnchorHardware {
           + row.owner + ": " + '$error';
         for (hardware in components) {
           // Named by the insert and its role, so every anchor's faces are told apart on the casting.
-          var occupancy = machinekit.component.Solids.named(cache.posed(hardware.part,
-            F.compose(row.pose, hardware.pose)), row.owner + "." + hardware.role);
+          var posed = cache.posed(hardware.part, F.compose(row.pose, hardware.pose));
+          var occupancy:Part;
+          {
+            defer posed.close();
+            occupancy = posed.named(row.owner + "." + hardware.role);
+          }
           result.push(occupancy);
           // This owned copy represents excluded resin volume, not an external
           // screw machining interface on the resulting casting. Keep the exact

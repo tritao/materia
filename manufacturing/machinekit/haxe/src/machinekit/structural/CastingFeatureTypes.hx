@@ -10,7 +10,6 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.FeatureTypeRegistry;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.TopologyReference;
-import machinekit.component.Solids;
 import materia.casting.CastingCavities;
 import materia.casting.CastingCavities.FinishedCastingCavity;
 import materia.casting.CastingFeature;
@@ -67,10 +66,13 @@ class CastingBodyFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var body = Solids.union([for (prism in envelope) CastingCavityCad.prism(prism)]);
-    var shape = body.shape.cloneShape();
-    body.close();
-    return EvaluationResult.fromShape(shape);
+    var parts = [for (prism in envelope) CastingCavityCad.prism(prism)];
+    defer {
+      for (part in parts) part.close();
+    }
+    var body = cadkit.modeling.Part.fuseAll(parts);
+    defer body.close();
+    return EvaluationResult.fromShape(body.shape.cloneShape());
   }
 }
 
@@ -93,10 +95,11 @@ class CastingCavityFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     for (cavity in body.cavities()) if (cavity.featureId == featureId) {
-      var part = Solids.named(CastingCavityCad.part(cavity), featureId);
-      var shape = part.shape.cloneShape();
-      part.close();
-      return EvaluationResult.fromShape(shape);
+      var raw = CastingCavityCad.part(cavity);
+      defer raw.close();
+      var part = raw.named(featureId);
+      defer part.close();
+      return EvaluationResult.fromShape(part.shape.cloneShape());
     }
     throw new ParametricError("casting has no feature " + featureId);
   }
@@ -116,9 +119,12 @@ class CastingAnchorsFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var parts = machinekit.tooling.InsertAnchorGeometry.embeddedParts(anchors);
     if (parts.length == 0) throw new ParametricError("no embedded anchors");
-    var all = Solids.union(parts), shape = all.shape.cloneShape();
-    all.close();
-    return EvaluationResult.fromShape(shape);
+    defer {
+      for (part in parts) part.close();
+    }
+    var all = cadkit.modeling.Part.fuseAll(parts);
+    defer all.close();
+    return EvaluationResult.fromShape(all.shape.cloneShape());
   }
 }
 
@@ -135,10 +141,10 @@ class CastingReceiversFeature extends Feature {
   override public function serializationType():String return "casting-receivers";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var all = Solids.union([for (bond in bonds) CastingCavityCad.receiver(bond.receiver)]),
-      shape = all.shape.cloneShape();
-    all.close();
-    return EvaluationResult.fromShape(shape);
+    var all = machinekit.component.PartRecordings.evaluate(b -> b.unionAll([for (bond in bonds)
+      CastingCavityCad.recordReceiver(b, bond.receiver)]));
+    defer all.close();
+    return EvaluationResult.fromShape(all.shape.cloneShape());
   }
 }
 

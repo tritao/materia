@@ -7,8 +7,9 @@ import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadbridge.EndEffectorRuntimeBridge;
 import cadbridge.EndEffectorVacuumFeedback;
 import eoat.EndEffectorExample;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.pneumatic.SuctionCup;
@@ -39,7 +40,7 @@ private class AirSource extends MachineComponent {
     declareMass(1, new Vector(0, 0, 5), cadkit.InertiaTensor.zero());
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 10, 10);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
 }
 
 /** The example cup reports a proximity contact without touching other pieces. */

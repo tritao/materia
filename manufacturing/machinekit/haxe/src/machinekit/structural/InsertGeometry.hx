@@ -1,7 +1,7 @@
 package machinekit.structural;
 
 import cadkit.modeling.Part;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import materia.casting.InsertSpec;
 import materia.casting.InsertStages.InsertStage;
 
@@ -27,17 +27,10 @@ class InsertGeometry {
         physicalBody = steel.body;
         pose = steel.pose;
       }
-    var local = InsertBodies.part(physicalBody);
-    var placed:Part;
-    {
-      defer local.close();
-      placed = machinekit.assembly.PosedParts.moved(local, pose);
-    }
-    var body = Solids.named(placed, "insert");
-    return Solids.building([body], owned -> {
-      var tools = drilling.drillingTools();
-      for (tool in tools) owned.push(tool);
-      return tools.length == 0 ? body : Solids.cut(body, tools);
+    return PartRecordings.evaluate(b -> {
+      var body = b.label(b.placeFrame(InsertBodies.record(b, physicalBody), pose), "insert");
+      var drilled = drilling.recordDrilling(b);
+      return drilled.tools.length == 0 ? body : b.cutAll(body, drilled.tools, drilled.labels);
     });
   }
 }

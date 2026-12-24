@@ -22,15 +22,17 @@ class CastingRegionCad {
   @:borrowed static function build(scope:Scope, expression:CastingRegion):Part {
     return switch expression {
       case Placed(geometry):
-        var local = scope.own(switch geometry.solid {
-          case Cut(solid):
-            CastingSolids.part(solid);
-          case Prism(profile, height):
-            CastingProfileCad.prism(profile, 0, height);
-          case Insert(body):
-            InsertBodies.part(body);
-        });
-        scope.own(machinekit.assembly.PosedParts.moved(local, geometry.pose));
+        scope.own(machinekit.component.PartRecordings.evaluate(b -> {
+          var local = switch geometry.solid {
+            case Cut(solid):
+              CastingSolids.record(b, solid);
+            case Prism(profile, height):
+              CastingProfileCad.recordPrism(b, profile, 0, height);
+            case Insert(body):
+              InsertBodies.record(b, body);
+          };
+          return b.placeFrame(local, geometry.pose);
+        }));
       case Drafted(id, opening, pose, depth, degrees):
         scope.own(CastingProfileCad.drafted(materia.casting.CastingDraftSections.sections(id,
           opening,

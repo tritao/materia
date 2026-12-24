@@ -374,11 +374,8 @@ class Fastenings {
   /** Query only the solid: manufacturing attributes do not participate in a volume probe. */
   static function occupied(part:Part, origin:Vector, axis:Vector, start:Float, end:Float, radius:Float):Bool {
     if (end <= start + TOLERANCE) return false;
-    var probe = Part.cylinder(radius - Math.min(TOLERANCE, radius * 1e-4), end - start - TOLERANCE);
-    var placed = probe.placed(new Location(new Plane(origin.add(axis.scale(start + TOLERANCE)),
-      Math.abs(axis.x) < 0.9 ? axis.cross(Vector.X()).normalized() : axis.cross(Vector.Y()).normalized(),
-      axis)));
-    probe.close();
+    var placed = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(origin, axis,
+      radius - Math.min(TOLERANCE, radius * 1e-4), start + TOLERANCE, end));
     var solid = part.shape.cloneShape();
     solid.setThreadedFaces([]);
     defer {

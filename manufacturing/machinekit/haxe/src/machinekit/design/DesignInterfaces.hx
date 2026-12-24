@@ -1,10 +1,9 @@
 package machinekit.design;
 
 import cadkit.modeling.Part;
-import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.design.DesignRequirement.DesignEnvelope;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -155,12 +154,11 @@ class DesignInterfaces implements ComponentFacet {
   public function drillingTools():Array<Part> {
     var tools:Array<Part> = [];
     try for (h in holes) {
-      tools.push(drillingTool(Part.cylinderSpan(h.radius, -1, h.depth + (h.through == true ? 1 : 0)), h.frame,
-        h.id + "-bore"));
-      if (h.relief != null) tools.push(drillingTool(Part.cylinderSpan(h.relief.diameter / 2, h.relief.start, h.depth),
-        h.frame, h.id + "-relief"));
-      if (h.counterbore != null) tools.push(drillingTool(Part.cylinderSpan(h.counterbore.radius, -1,
-        h.counterbore.depth), h.frame, h.id + "-counterbore"));
+      tools.push(drillingTool(h.radius, -1, h.depth + (h.through == true ? 1 : 0), h.frame, h.id + "-bore"));
+      if (h.relief != null) tools.push(drillingTool(h.relief.diameter / 2, h.relief.start, h.depth, h.frame,
+        h.id + "-relief"));
+      if (h.counterbore != null) tools.push(drillingTool(h.counterbore.radius, -1, h.counterbore.depth, h.frame,
+        h.id + "-counterbore"));
     } catch (e:Exception) {
       for (t in tools) t.close();
       throw e;
@@ -191,15 +189,11 @@ class DesignInterfaces implements ComponentFacet {
     return {tools: tools, labels: labels};
   }
 
-  /** `part` placed at `frame` and named `id`; consumes `part`. */
-  static function drillingTool(part:Part, frame:AssemblyFrame, id:String):Part {
-    try {
-      var placed = PosedParts.moved(part, frame);
-      part.close();
-      return Solids.named(placed, id);
-    } catch (error:Exception) {
-      if (!part.shape.isClosed()) part.close();
-      throw error;
-    }
+  /** Cylinder along `frame`'s +Z, placed and named `id`. */
+  static function drillingTool(radius:Float, from:Float, to:Float, frame:AssemblyFrame, id:String):Part {
+    var placed = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(radius, from, to), frame));
+    defer placed.close();
+    var named = placed.named(id);
+    return named;
   }
 }

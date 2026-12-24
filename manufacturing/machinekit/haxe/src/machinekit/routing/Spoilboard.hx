@@ -37,7 +37,7 @@ class Spoilboard extends AssumedCatalogComponent {
   /** Convert the assumed permeability to SI for the later bleed-flow model. */
   public function permeabilityM2():Float return n("permeability") * 1e-6;
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.named(Part.box(n("width"), n("length"), n("thickness")), "bleeder-board");
+    return PartRecordings.evaluate(b -> b.label(b.block(n("width"), n("length"), n("thickness")), "bleeder-board"));
   }
 
 }

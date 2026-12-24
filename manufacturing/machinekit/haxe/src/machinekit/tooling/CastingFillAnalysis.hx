@@ -102,11 +102,12 @@ class CastingFillAnalysis {
       var owners = new Map<String, Array<String>>();
       for (anchor in CastingMoldCad.anchorComponents(plan)) owners.set(anchor.id, [anchor.insertId, anchor.anchorId]);
       var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
+      var posed = new machinekit.assembly.PosedParts();
+      defer posed.close();
       for (member in assembly.components()) if (member.component.hasGeometry()) {
         var memberPose = poses.get(member.id);
         if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
-        var local = own(resources, member.component.geometry());
-        var world = own(resources, machinekit.assembly.PosedParts.moved(local, memberPose));
+        var world = own(resources, posed.posed(member.component, memberPose));
         world.shape.setThreadedFaces([]);
         if (owners.exists(member.id)) boundaries.push({id: member.id, sourceIds: owners.get(member.id), part: world});
         var box = world.shape.bounds(), a = box.get_min(), b = box.get_max();

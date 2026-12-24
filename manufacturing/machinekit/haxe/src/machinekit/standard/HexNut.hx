@@ -114,7 +114,8 @@ class HexNut extends MachineComponent {
 	 */
   public function pocket(depth:Float):Part {
     if (!(depth >= spec.height)) throw 'Nut pocket for ${spec.size} needs depth at least ${spec.height}';
-    return Part.prism(Polygon.regular(6, spec.acrossFlats + 0.5), 0, depth);
+    return machinekit.component.PartRecordings.evaluate(b -> b.extrude(b.polygon(Polygon.regular(6,
+      spec.acrossFlats + 0.5)), depth));
   }
 
   override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("pocket",

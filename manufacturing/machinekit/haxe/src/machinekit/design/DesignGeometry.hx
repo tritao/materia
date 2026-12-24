@@ -1,33 +1,38 @@
 package machinekit.design;
 
 import cadkit.modeling.Part;
-import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.design.DesignRequirement.DesignEnvelope;
 
 class DesignGeometry {
   public static function envelope(e:DesignEnvelope):Part {
     validateFrame(e.frame);
-    var local = switch (e.volume) {
+    switch (e.volume) {
       case BoxVolume(w, d, h):
         finite([w, d, h]);
         if (w <= 0 || d <= 0 || h <= 0) throw "Invalid design box";
-        Part.box(w, d, h);
       case CylinderVolume(r, a, b):
         finite([r, a, b]);
-        Part.cylinderSpan(r, a, b);
       case RingVolume(r, bore, a, b):
         finite([r, bore, a, b]);
         if (bore <= 0 || bore >= r) throw "Invalid material ring";
-        Solids.cut(Part.cylinderSpan(r, a, b), [Part.cylinderSpan(bore, a - 1, b + 1)]);
       case SocketVolume(r, a, b, mouth, end):
         finite([r, a, b, mouth, end]);
         if (mouth <= 0 || mouth >= r || end <= a || end >= b) throw "Invalid coupler mouth";
-        Solids.cut(Part.cylinderSpan(r, a, b), [Part.cylinderSpan(mouth, a - 1, end)]);
-    };
-    defer local.close();
-    var result = PosedParts.moved(local, e.frame);
-    return result;
+    }
+    return PartRecordings.evaluate(doc -> {
+      var local:cadkit.parametric.Feature = switch (e.volume) {
+        case BoxVolume(w, d, h):
+          doc.block(w, d, h);
+        case CylinderVolume(r, a, b):
+          doc.cylinderZ(r, a, b);
+        case RingVolume(r, bore, a, b):
+          doc.cutAll(doc.cylinderZ(r, a, b), [doc.cylinderZ(bore, a - 1, b + 1)]);
+        case SocketVolume(r, a, b, mouth, end):
+          doc.cutAll(doc.cylinderZ(r, a, b), [doc.cylinderZ(mouth, a - 1, end)]);
+      };
+      return doc.placeFrame(local, e.frame);
+    });
   }
   static function finite(values:Array<Float>):Void {
     for (v in values) if (!Math.isFinite(v)) throw "Non-finite design envelope";

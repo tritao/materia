@@ -24,7 +24,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ISO 4017 hex bolt, threaded to the head. Threads are semantic (diameter, pitch, length), not modelled.
@@ -250,10 +249,8 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   }
 
   /** Through-hole tool from z=0 down to z=-depth. */
-  public function clearanceHole(depth:Float,
-      fit:ClearanceFit = Medium):Part return Part.cylinderSpan(clearanceDiameter(fit) / 2,
-    -depth,
-    0);
+  public function clearanceHole(depth:Float, fit:ClearanceFit = Medium):Part
+    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(clearanceDiameter(fit) / 2, -depth, 0));
 
   /** Tap-drill tool from z=0 down to z=-depth; the named bore carries its internal thread. */
   public function tapHole(depth:Float):Part return Threads.tappedBore(thread.mating(), spec.tapDrill, depth);
@@ -264,10 +261,10 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public function counterboreHole(depth:Float, fit:ClearanceFit = Medium):Part {
     var seatDepth = spec.headHeight + 0.5;
     if (!(depth > seatDepth)) throw 'Counterbore for ${spec.size} needs depth over $seatDepth';
-    return Solids.union([
-      Part.cylinderSpan(clearanceDiameter(fit) / 2, -depth, 0),
-      Part.cylinderSpan((acrossCorners + 0.5) / 2, -seatDepth, 0),
-    ]);
+    return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
+      b.cylinderZ(clearanceDiameter(fit) / 2, -depth, 0),
+      b.cylinderZ((acrossCorners + 0.5) / 2, -seatDepth, 0),
+    ]));
   }
 
   override public function toolSpecs():Array<ToolSpec> return [

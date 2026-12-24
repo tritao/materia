@@ -19,7 +19,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
 
@@ -161,19 +160,12 @@ class DeepGrooveBearing extends MachineComponent {
     var inner = bore / 2 + 0.3 * section;
     var outer = outside / 2 - 0.3 * section;
     var recess = Math.min(0.5, 0.06 * width);
-    var front = Part.revolve([
-      {r: inner, z: recess * 0.25},
-      {r: outer, z: recess * 0.25},
-      {r: outer, z: recess * 0.7},
-      {r: inner, z: recess * 0.7}
-    ]);
-    var back = Part.revolve([
-      {r: inner, z: width - recess * 0.7},
-      {r: outer, z: width - recess * 0.7},
-      {r: outer, z: width - recess * 0.25},
-      {r: inner, z: width - recess * 0.25}
-    ]);
-    return Solids.union([front, back]);
+    return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
+      new Outline(inner, recess * 0.25).line(outer, recess * 0.25).line(outer, recess * 0.7).line(inner, recess * 0.7)
+        .close().turned(b),
+      new Outline(inner, width - recess * 0.7).line(outer, width - recess * 0.7).line(outer, width - recess * 0.25)
+        .line(inner, width - recess * 0.25).close().turned(b)
+    ]));
   }
 
   /** Cutting tool for a housing bore, using a named fit and a diametral allowance. */
@@ -187,7 +179,7 @@ class DeepGrooveBearing extends MachineComponent {
     var length = depth == null ? width : depth;
     if (!(length > 0) || !Math.isFinite(length)) throw "Bearing housing seat depth must be positive";
     if (!(outside + allowance > bore)) throw "Bearing housing seat allowance leaves no bearing wall";
-    return Part.cylinderSpan((outside + allowance) / 2, 0, length);
+    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((outside + allowance) / 2, 0, length));
   }
 
   /** Shaft journal diameter for a named fit; allowance is diametral. */
