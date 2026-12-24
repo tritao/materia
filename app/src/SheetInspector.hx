@@ -89,11 +89,9 @@ class SheetInspector {
 
   static function saveIfc(editor:ArchitectureSession, path:String):Result<Void, String> {
     if (!path.toLowerCase().endsWith(".ifc")) return Err("Choose an IFC filename");
-    // IFC times have whole seconds and no zone.
-    final time = DateTime.now().toIso().substr(0, 19);
     var content = "";
     try {
-      content = editor.live.model.exportIfc(time);
+      content = dated(BuildingIfc.encode(editor.live), DateTime.now());
     } catch (error:Exception) {
       return Err("Cannot export IFC: " + error.message);
     }
@@ -103,13 +101,24 @@ class SheetInspector {
     }
   }
 
-  /** What the building has that its model does not carry into an IFC file. */
+  /**
+   * The IFC text with the time of export in its header and owner history. `BuildingIfc` takes no time, so it writes the
+   * start of 1970 in both. IFC times have whole seconds and no zone.
+   */
+  static function dated(content:String, time:DateTime):String {
+    function once(text:String, from:String, to:String):String {
+      final at = text.indexOf(from);
+      if (at < 0) throw new Exception("The IFC text has no export time to set");
+      return text.substr(0, at) + to + text.substr(at + from.length);
+    }
+    final header = once(content, "'1970-01-01T00:00:00'", "'" + time.toIso().substr(0, 19) + "'");
+    return once(header, ",.ADDED.,$,$,$,0);", ",.ADDED.,$,$,$," + Math.floor(time.unixSeconds()) + ");");
+  }
+
+  /** What the building has that its IFC file does not. */
   static function leftOut(plan:Plan):Array<String> {
     final building = plan.building;
     final result:Array<String> = [];
-    if (building.storeys.exists(s -> s.walls.exists(w -> w.assembly.wallContribution != "")
-      || s.slabs.exists(p -> p.floorProfile != "")) || building.roofs.exists(r -> r.spec.framed()))
-      result.push("steel framing members");
     if (building.storeys.exists(s -> s.walls.exists(w -> w.cabinetRun != null))) result.push("cabinets");
     if (building.terrain != null) result.push("terrain");
     return result;

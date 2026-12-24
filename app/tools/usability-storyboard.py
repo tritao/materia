@@ -27,6 +27,7 @@ BUILT_APP = ROOT / "app/build/linux/app/app"
 OUTPUT = ROOT / "app/build/usability-storyboard"
 LUG = ROOT / "core/cadkit/examples/lug.part.hxon"
 APARTMENT = ROOT / "aec/archkit/examples/apartment.hxon"
+HOUSE = ROOT / "aec/archkit/examples/house.hxon"
 LGS_BUILDING = ROOT / "aec/framingkit/examples/roof-to-foundation.hxon"
 KITCHEN = ROOT / "aec/cabinetrykit/examples/kitchen.hxon"
 SITE_DRAINAGE = ROOT / "aec/archkit/examples/site-drainage.hxon"
@@ -75,6 +76,9 @@ EXTENDED_SHOTS = (
     Shot("dark-cad-lug", 1600, 1000, ("--dark",), document=LUG, needs_objects=True),
     Shot("bim-apartment-wide", 1600, 1000, document=APARTMENT, needs_objects=True),
     Shot("bim-apartment-narrow", 900, 720, document=APARTMENT, needs_objects=True),
+    # A two-storey house: the ground floor's plan with its section marker, and both storeys in 3D.
+    Shot("bim-house-wide", 1600, 1000, document=HOUSE, needs_objects=True),
+    Shot("bim-house-dark", 1600, 1000, ("--dark",), document=HOUSE, needs_objects=True),
     # Steel studs, floor joists and roof cassettes, with the 3D view's framing colours in both themes.
     Shot("bim-lgs-wide", 1600, 1000, document=LGS_BUILDING, needs_objects=True),
     Shot("bim-lgs-dark", 1600, 1000, ("--dark",), document=LGS_BUILDING, needs_objects=True),

@@ -8,7 +8,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 /**
  * Changing rooms that are already there, as someone renovating a building does: a room is split, joined again, extended,
- * copied and moved. A level of its own then takes a room drawn corner by corner, and after it walls that become a room.
+ * copied and moved. A room drawn corner by corner fits beside them. A level of its own then takes another, and after it
+ * walls that become a room.
  * Every step is audited at both window sizes.
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
@@ -23,7 +24,6 @@ class BimRenovationJourney {
   static inline var PROMOTE = "Promote enclosed walls to a room";
 
   static inline var MERGE_NEEDS = "Merge needs two adjacent rooms on this level.";
-  static inline var POLYGON_NEEDS = "Polygon rooms need a level without rectangular rooms or walls.";
   static inline var PARTITION_NEEDS = "Draw a room first. Partition splits one in two.";
   static inline var PARTITION_LIMIT = "Partition works on rectangular rooms.";
 
@@ -43,6 +43,14 @@ class BimRenovationJourney {
     {x: 7000.0, y: 3000.0},
     {x: 5000.0, y: 5000.0},
     {x: 1000.0, y: 5000.0}
+  ];
+
+  /** A room with a slanted side in the gap between the two rooms, clear of their walls. */
+  static final GAP_OUTLINE = [
+    {x: 7000.0, y: 2000.0},
+    {x: 7800.0, y: 2000.0},
+    {x: 7800.0, y: 4000.0},
+    {x: 7000.0, y: 3000.0}
   ];
 
   final suite:UsabilitySuite;
@@ -65,6 +73,7 @@ class BimRenovationJourney {
     journey.typeOffset();
     journey.copyRoom();
     journey.moveRoom();
+    journey.drawPolygonBesideRooms();
     journey.addPolygonLevel();
     journey.takeBackCorners();
     journey.closePolygon();
@@ -214,22 +223,43 @@ class BimRenovationJourney {
     suite.stepAtEverySize("moved room");
   }
 
-  /** Polygon rooms cannot share a level with these rooms. The tool says so, and adds the level it needs. */
+  /** A polygon room over another room is refused with a reason. One beside the rooms shares their level. */
+  function drawPolygonBesideRooms():Void {
+    bim.chooseTool("Model", POLYGON);
+    UsabilitySuite.check(editor.visible("0 corners", AccessibilityRole.Text), "Polygon is ready on a used level");
+    suite.stepAtEverySize("polygon on a used level");
+    for (corner in OUTLINE) bim.clickPlan(corner.x, corner.y);
+    editor.pressKey(UiKey.Enter);
+    UsabilitySuite.check(bim.building().message.contains("overlaps"),
+      'the refusal says that rooms overlap, got "${bim.building().message}"');
+    UsabilitySuite.check(bim.level().polygons.length == 0, "an overlapping polygon changes nothing");
+    checkTool("Polygon", "a refused outline stays open");
+    suite.stepAtEverySize("polygon over a room");
+    editor.pressKey(UiKey.Escape);
+
+    bim.chooseTool("Model", POLYGON);
+    for (corner in GAP_OUTLINE) bim.clickPlan(corner.x, corner.y);
+    checkCorners(GAP_OUTLINE.length, "the gap takes every corner");
+    editor.pressKey(UiKey.Enter);
+    bim.checkAccepted("a polygon room beside rectangular rooms");
+    UsabilitySuite.check(bim.level().polygons.length == 1, "the polygon room is on the level of the others");
+    checkRooms(2, "the rectangular rooms are still there");
+    suite.stepAtEverySize("polygon room beside rooms");
+    editor.pressKey(UiKey.Z, UiModifier.Control);
+    UsabilitySuite.check(bim.level().polygons.length == 0, "Undo removes only the polygon room");
+    checkRooms(2, "Undo keeps the rectangular rooms");
+  }
+
+  /** A new level, added while Polygon is in use, takes a polygon room of its own. */
   function addPolygonLevel():Void {
     bim.chooseTool("Model", POLYGON);
-    UsabilitySuite.check(editor.visible(POLYGON_NEEDS, AccessibilityRole.Text), "Polygon says what it needs");
-    suite.stepAtEverySize("polygon on a used level");
-    editor.click("Add empty level", AccessibilityRole.Button);
+    editor.click("Add level", AccessibilityRole.Button);
     bim.checkAccepted("the empty level");
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Level 2"),
       "the plan shows the new level");
-    UsabilitySuite.check(!editor.visible(POLYGON_NEEDS), "the empty level is what Polygon needs");
     checkTool("Polygon", "the new level keeps the tool");
-    // The button is gone, and the keyboard focus with it.
-    UsabilitySuite.check(editor.find("Add empty level", AccessibilityRole.Button) == null,
-      "the empty level needs no button to add one");
     editor.pressKey(UiKey.Escape);
-    checkTool("Select", "Escape leaves Polygon after its button disappears");
+    checkTool("Select", "Escape leaves Polygon after a level is added");
     bim.chooseTool("Model", POLYGON);
     suite.stepAtEverySize("polygon tool");
 

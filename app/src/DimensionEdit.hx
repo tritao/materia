@@ -82,7 +82,7 @@ class DimensionEdit implements Observable {
     if (frame.level.polygons.length > 0) {
       for (item in PlanDimension.polygonLabels(plan, index, frame, selected))
         if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
-      return null;
+      if (frame.level.spaces.length == 0) return null;
     }
     final chain = PlanDimension.chain(plan, index, frame, selected, editor.showTags);
     for (item in chain) if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);

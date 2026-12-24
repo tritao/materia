@@ -1,6 +1,7 @@
 package app;
 
 import app.bim.PlanToolbars;
+import app.bim.SurveyReviewPanel;
 import app.editor.PlanChecksPopover;
 import app.editor.ViewportOverlayCard;
 import haxeon.ui.Insets;
@@ -254,195 +255,6 @@ class ArchKitPanel {
       LayoutDistribution.Start);
   }
 
-  static function surveyPreview(state:ArchitectureSession, data:archkit.SurveyImport, tokens:ThemeTokens,
-      style:LayoutStyle):View {
-    final rows:Array<Keyed> = [];
-    function row(key:String, cells:Array<Keyed>):Void {
-      rows.push(new Keyed(key, new Row(cells, PlanToolbars.contextBarStyle(tokens))));
-    }
-    function label(id:String, text:String):Keyed return new Keyed(id,
-      new Text(text, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))));
-    function menu(id:String, title:String, options:Array<String>, names:Array<String>, value:String, width:Float,
-        change:String->Void):Keyed {
-      final choices = [for (i in 0...options.length) new SelectOption<String>(options[i], names[i], options[i])];
-      return new Keyed(id, new Select<String>(choices, value, v -> {
-        change(v);
-        data.refresh();
-      }, PlanToolbars.selectStyle(width), accessibilityLabel: title));
-    }
-    final fresh = data.before.building.terrain == null;
-    final stale = state.plan != data.before;
-    final actions = [
-      new Keyed("title", new Text(data.controlsOnly ? "Check controls" : "Review survey")),
-      new Keyed("gap", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))),
-      new Keyed("cancel", new Button("Cancel", null, () -> state.surveyReview = null))
-    ];
-    final report = data.check;
-    if (!stale && report != null) actions.push(new Keyed("show",
-      new Button("Show in plan", null, () -> state.showControls(data), null, ButtonVariant.Primary)));
-    final candidate = data.candidate;
-    if (!stale && candidate != null) actions.push(new Keyed("apply",
-      new Button(fresh ? "Import" : "Replace survey", null, () -> {
-        if (state.plan != data.before || data.candidate != candidate) return;
-        if (state.create(Ok(candidate))) {
-          state.surveyReview = null;
-          state.surveyPoint = "";
-          state.fit();
-        } else data.error = state.message;
-      }, null, ButtonVariant.Primary)));
-    final header = new Row(actions, PlanToolbars.contextBarStyle(tokens));
-    if (stale || data.error != "") rows.push(new Keyed("problem",
-      new Text(stale ? "Project changed. Cancel and reopen the survey." : data.error,
-      null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
-    for (i in 0...data.warnings.length) rows.push(new Keyed("warning" + i,
-      new Text(data.warnings[i], null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
-    rows.push(new Keyed("divider", PlanToolbars.dividerH(tokens)));
-    final settings = [
-      label("format", data.format + " · " + data.rows.length + " points"),
-      label("unit", "Units"),
-      menu("units", "Source units", ["m", "mm", "cm", "ft"], ["Metres", "Millimetres", "Centimetres", "Feet"],
-        data.units, 128, v -> data.units = v)
-    ];
-    if (data.controlsOnly) settings.push(label("mode", "Read only"));
-    else if (data.faces.length == 0) settings.push(menu("duplicates", "Duplicate IDs or positions", ["stop", "skip"],
-      ["Reject duplicates", "Keep first"], data.skipDuplicates ? "skip" : "stop", 162,
-      v -> data.skipDuplicates = v == "skip"));
-    else settings.push(label("faces", (data.faces.length / 3).toInt() + " supplied triangles"));
-    row("settings", settings);
-    if (data.surfaces.length > 0) {
-      final names = [for (s in data.surfaces) s.name == "" ? "Unnamed surface" : s.name];
-      final keys = [for (i in 0...names.length) '${i}'];
-      final selected = data.surface;
-      var index = -1;
-      if (selected != null) for (i in 0...data.surfaces.length) if (data.surfaces[i].name == selected.name) index = i;
-      if (index < 0) {
-        names.unshift("Choose surface");
-        keys.unshift("-1");
-      }
-      row("surface", [label("file", data.file), menu("surface", "LandXML surface", keys, names, '${index}', 205, v -> {
-        final i = Int.parse(v).unwrapOr(-1);
-        if (i >= 0) data.chooseSurface(data.surfaces[i].name);
-      })]);
-      for (i in 0...data.surfaces.length) {
-        final s = data.surfaces[i];
-        row("surface" + i, [
-          label("name", (i == index ? "✓ " : "") + (s.name == "" ? "Unnamed surface" : s.name)),
-          label("count", s.count + " points"),
-          label("range", "Z " + s.range + " " + data.units)
-        ]);
-      }
-    }
-    final drawing = data.drawing;
-    if (drawing != null) {
-      row("source", [label("file", drawing.file), label("note", "Layer mappings are saved in HXON")]);
-      for (i in 0...drawing.layers.length) {
-        final item = drawing.layers[i];
-        final counts = item.points + " points · " + item.lines + " lines";
-        row("layer" + i, [menu("role", item.name, archkit.DxfSurvey.roles,
-          ["Ignore", "Points", "Boundary", "Breaklines", "Contours"], item.role, 136, v -> {
-            item.role = v;
-            data.anchor = "";
-            data.axis = "";
-          }), label("name", item.name), label("count", counts)]);
-      }
-    }
-    if (data.format == "Table") {
-      final fields = ["Point ID", "Easting", "Northing", "Elevation", "Code"];
-      final controls:Array<Keyed> = [];
-      for (i in 0...5) {
-        final optional = i == 0 || i == 4;
-        final ids = [for (j in 0...data.columns.length) '${j}'];
-        final names = data.columns.copy();
-        if (optional) {
-          ids.unshift("-1");
-          names.unshift(i == 0 ? "Row ID" : "None");
-        }
-        final pick = menu("column", fields[i], ids, names, '${data.mapping[i]}', 112, v -> {
-          data.mapping[i] = Int.parse(v).unwrapOr(-1);
-          data.anchor = "";
-          data.axis = "";
-        });
-        controls.push(new Keyed("field" + i, new Column([label("title", fields[i]), pick])));
-      }
-      row("mapping", controls);
-      if (!data.controlsOnly && data.mapping[0] < 0) row("warning",
-        [label("ids", "Row IDs depend on file order. Use a stable ID column for replacement.")]);
-    }
-    final placement:Array<Keyed> = [];
-    if (fresh) {
-      final names = [for (i in 0...data.rows.length) data.mapping[0] < 0
-        ? "P" + (i + 1) : data.rows[i][data.mapping[0]]];
-      placement.push(label("origin", "Local zero"));
-      placement.push(menu("anchor", "Point at project origin", [""].concat(names), ["Auto centre"].concat(names),
-        data.anchor, 140, v -> {
-          data.anchor = v;
-          data.axis = "";
-        }));
-      if (data.anchor != "") {
-        final others = [for (name in names) if (name != data.anchor) name];
-        placement.push(label("direction", "Local X"));
-        placement.push(menu("axis", "Point along local X", [""].concat(others), ["Grid east"].concat(others), data.axis,
-          120, v -> data.axis = v));
-      }
-      placement.push(label("system", "Grid"));
-      placement.push(menu("crs", "Coordinate system", ["", "EPSG:3763"], ["Local grid", "Portugal TM06 · 3763"],
-        data.crs, 194, v -> data.crs = v));
-    } else placement.push(label("frame",
-      "Keep project origin and datum · " + (data.crs == "" ? "Local grid" : data.crs)));
-    row("placement", placement);
-    row("note", [label("note", "Coordinates must already use this grid. No reprojection is applied.")]);
-    final site = candidate == null ? null : candidate.building.terrain;
-    if (report != null) {
-      row("summary", [new Keyed("stats", new Text(report.summary()))]);
-      row("sign", [label("text", "Δ = existing terrain − control · Uncovered points excluded")]);
-      for (i in 0...report.samples.length) {
-        final point = report.samples[i];
-        final z = point.surface;
-        row("check" + i, [
-          label("name", point.label),
-          label("measured", "Control " + point.measured / 1000 + " m"),
-          label("surface", z == null ? "—" : "Terrain " + Math.fround(z * 10) / 10000 + " m"),
-          new Keyed("delta", new Text(archkit.SurveyCheck.difference(point.delta), null,
-            i == report.worst && (report.maximum ?? 0) > 0 ? tokens.danger : tokens.textPrimary))
-        ]);
-      }
-    } else if (site != null) {
-      row("summary", [new Keyed("changes", new Text(data.status))]);
-      row("frame", [
-        new Keyed("east", metricCard("Origin east", site.frame.easting / 1000 + " m", tokens)),
-        new Keyed("north", metricCard("Origin north", site.frame.northing / 1000 + " m", tokens)),
-        new Keyed("datum", metricCard("Building datum", site.frame.datum / 1000 + " m", tokens))
-      ]);
-      function sample(key:String, values:Array<String>, heading:Bool):Void {
-        final cells:Array<Keyed> = [];
-        for (i in 0...values.length) {
-          final cell = new LayoutStyle();
-          cell.width = LayoutAxis.grow();
-          cells.push(new Keyed("col" + i, new Text(values[i], cell, heading ? tokens.textSecondary : tokens.textPrimary,
-            TextStyleOverride.text(haxeon.ui.Length.px(heading ? 12.0 : 13.0)))));
-        }
-        row(key, cells);
-      }
-      sample("sample", ["Point ID", "East (m)", "North (m)", "Elevation (m)", "Code"], true);
-      for (i in 0...site.points.length.min(4)) {
-        final p = site.points[i];
-        sample("point" + i, [
-          p.label,
-          '${p.easting/1000}',
-          '${p.northing/1000}',
-          '${p.elevation/1000}',
-          candidate == null ? "" : candidate.binding.value.terrain[0].surveyPoint[i].code
-        ], false);
-      }
-    } else for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new Column([
-      new Keyed("actions", header),
-      new Keyed("review",
-        new haxeon.ui.widgets.scroll.ScrollView(new Column(rows), viewport))
-    ], style);
-  }
-
   public static function plan(session:ProjectDocumentSession, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
     final maybeState = session.architecture;
     if (maybeState == null) return noBuilding();
@@ -456,7 +268,7 @@ class ArchKitPanel {
         LayoutAxis.grow()))
     ], style);
     final review = state.surveyReview;
-    if (review != null && state.tool == "Terrain") return surveyPreview(state, review, tokens, style);
+    if (review != null && state.tool == "Terrain") return SurveyReviewPanel.build(state, review, tokens, style);
     final camera = state.camera;
     final level = state.plan.levels[state.floorIndex];
     final picker = PlanToolbars.selectStyle(112.0);
@@ -681,7 +493,8 @@ class ArchKitPanel {
     return escapeKeys(state).modify(new Column(rows, style));
   }
 
-  static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
+  /** A small raised card that shows one measurement under its label. */
+  public static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
     var box = new LayoutStyle();
     // Wide enough for a word of the label, so that a wrapping row moves the card down before the word would break.
     box.width = LayoutAxis.grow(76.0);

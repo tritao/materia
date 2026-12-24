@@ -7,7 +7,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 /**
  * A building on surveyed ground, as someone preparing its site meets it. On a sloping garden the building is turned on
  * its plot, the ground is graded, limited to a platform, given a second one and held by a retaining wall. On a site
- * that drains badly the warnings are located, a platform is graded beside the channel, the raft is excavated and backfilled, and a channel is drawn across it.
+ * that drains badly the warnings are located, outlets and channels are changed by the names of their points, a platform is graded beside the channel, the raft is excavated and backfilled, and a channel is drawn across it.
  * Every step is audited at both window sizes.
  *
  * Importing a survey is not here: it is offered only with the system's file dialogs, which this suite has no window for.
@@ -30,6 +30,7 @@ class BimTerrainJourney {
   static inline var EDGE = "Edge treatment";
   static inline var STAGE = "Terrain stage";
   static inline var WARNINGS = "Locate warning";
+  static inline var ADD_OUTLET = "Add outlet";
 
   /** The corners of a second platform south of the studio, in millimetres. */
   static final LAWN = [
@@ -66,6 +67,8 @@ class BimTerrainJourney {
     final drained = open(suite, DRAINAGE);
     drained.openTerrain();
     drained.locateWarnings();
+    drained.changeOutlets();
+    drained.removeChannel();
     drained.gradeDrained();
     drained.excavateRaft();
     drained.drawChannel();
@@ -109,6 +112,8 @@ class BimTerrainJourney {
       ]) bim.checkReached(name, AccessibilityRole.TextField, at);
     });
     UsabilitySuite.check(editor.isOn(RUNOFF, AccessibilityRole.Checkbox), "the example shows its runoff");
+    for (raw in ["Outlet IDs", "Channel paths"])
+      UsabilitySuite.check(editor.find(raw) == null, 'nobody has to type "$raw"');
   }
 
   /** Place turns the building on its plot, and Done leads back to the terrain. */
@@ -284,6 +289,50 @@ class BimTerrainJourney {
     UsabilitySuite.check(!editor.showsUnsaved(), "looking at warnings changes nothing");
   }
 
+  /** An outlet is added and removed by its survey point's name, and drains the hollow while it is there. */
+  function changeOutlets():Void {
+    checkChoice("Outlet 1", "SW");
+    checkChoice(ADD_OUTLET, "Choose point");
+    final offered = options(ADD_OUTLET);
+    UsabilitySuite.check(offered.contains("C") && !offered.contains("SW") && !offered.contains("SE"),
+      "only points that are no outlet and start no channel are offered, got " + offered.join(" | "));
+
+    bim.pick(ADD_OUTLET, "C");
+    bim.checkAccepted("the hollow as an outlet");
+    checkChoice("Outlet 1", "SW");
+    checkChoice("Outlet 2", "C");
+    checkChoice(ADD_OUTLET, "Choose point");
+    checkReading("Trapped catchment", "0 m²");
+    bim.eachSize("two outlets", at -> {
+      for (name in ["Outlet 1", "Outlet 2", ADD_OUTLET, "Channel 1"])
+        bim.checkReached(name, AccessibilityRole.ComboBox, at);
+    });
+
+    // The outlet left moves up, and must not show the choice that removed the other.
+    bim.pick("Outlet 1", "Remove outlet");
+    bim.checkAccepted("an outlet's removal");
+    checkChoice("Outlet 1", "C");
+    UsabilitySuite.check(editor.find("Outlet 2") == null, "one outlet is left");
+
+    for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkChoice("Outlet 1", "SW");
+    checkReading("Trapped catchment", "126 m²");
+  }
+
+  /** A channel is listed by where it starts and ends, and can be removed there. */
+  function removeChannel():Void {
+    checkChoice("Channel 1", "SE → SW");
+    bim.pick("Channel 1", "Remove channel");
+    bim.checkAccepted("the channel's removal");
+    UsabilitySuite.check(editor.find("Channel 1") == null, "the channel is gone");
+    checkReading("Channel length", "0 m");
+    suite.stepAtEverySize("no channels");
+
+    editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkChoice("Channel 1", "SE → SW");
+    checkReading("Channel length", "14.08 m");
+  }
+
   /** The platform offered first stays clear of the channel, so the site grades at once and keeps its channel. */
   function gradeDrained():Void {
     toggle(LIMIT);
@@ -349,6 +398,11 @@ class BimTerrainJourney {
     editor.click("Apply", AccessibilityRole.Button);
     bim.checkAccepted("the channel");
     checkReading("Channel length", "21.29 m");
+    checkChoice("Channel 1", "SE → SW");
+    checkChoice("Channel 2", "N → C");
+    bim.eachSize("two channels", at -> {
+      for (name in ["Channel 1", "Channel 2"]) bim.checkReached(name, AccessibilityRole.ComboBox, at);
+    });
 
     final clash = options(WARNINGS).find(name -> name.endsWith("Channel 2 intersects raft"));
     if (clash == null) throw "The channel through the raft is not a warning: " + options(WARNINGS).join(" | ");
@@ -412,6 +466,12 @@ class BimTerrainJourney {
   function checkReading(name:String, expected:String):Void {
     final shown = reading(name);
     UsabilitySuite.check(shown == expected, '"$name" is $expected, got $shown');
+  }
+
+  /** What a list of the Inspector shows. */
+  function checkChoice(list:String, expected:String):Void {
+    final shown = bim.choice(list);
+    UsabilitySuite.check(shown == expected, '"$list" shows $expected, got $shown');
   }
 
   /** What the list named `list` offers; it is closed again. */

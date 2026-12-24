@@ -176,6 +176,8 @@ class Enclosure {
     return found.filter(face -> {
       for (room in level.spaces) for (part in room.parts) for (p in face.parts)
         if (part.x < p.east && part.east() > p.west && part.y < p.north && part.north() > p.south) return false;
+      for (room in level.polygons) for (p in face.parts)
+        if (bimkit.core.PolygonRoom.overlaps(room.outer, p.west, p.south, p.east, p.north)) return false;
       return true;
     });
   }

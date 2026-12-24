@@ -5,7 +5,6 @@ import bimkit.core.Building;
 import bimkit.core.Layer;
 import bimkit.core.PolygonMat;
 import bimkit.core.PolygonRoom;
-import bimkit.core.PolygonRoom.Corner;
 import bimkit.core.PolygonRoom.PolygonPart;
 
 /** Waterproofing, insulation and coatings applied to the outer raft face.
@@ -21,8 +20,7 @@ internal class RaftEdging {
       if (assembly == null || assembly.wallContribution != "")
         return Err('Choose a layered assembly for the raft edge, not "${source.raftEdgeAssembly}"');
       final level = building.storeys.find(l -> l.id == raft.spec.level) ?? throw new Exception("Missing raft level");
-      final loops = level.polygons.length > 0 ? (try PolygonMat.outline(level.polygons))
-        : [for (loop in try level.perimeters())[for (p in loop.points) new Corner("", "", p.x, p.y)]];
+      final loops = try PolygonMat.footprint(level);
       final height = raft.top - raft.bottom;
       var reach = raft.spec.projection * 1.0;
       for (layer in assembly.layers) {

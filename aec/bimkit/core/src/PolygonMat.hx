@@ -48,6 +48,13 @@ class PolygonMat {
     return Ok(loops);
   }
 
+  /** Exposed centrelines of every room on a level, polygon rooms first. */
+  public static function footprint(level:Storey):Result<Array<Array<Corner>>, String> {
+    final loops = try outline(level.polygons);
+    for (loop in try level.perimeters()) loops.push([for (p in loop.points) new Corner("", "", p.x, p.y)]);
+    return Ok(loops);
+  }
+
   // Reject offsets that collapse a narrow return or join separate rafts.
   // Never send a self-intersecting footprint to CAD or the quantity model.
   public static function offset(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String> {
@@ -85,8 +92,8 @@ class PolygonMat {
     return shape.band(true, shape.west, east);
   }
 
-  public static function resolve(rooms:Array<PolygonRoom>, margin:Float, width:Float):Result<PolygonMat, String>
-    return build(try outline(rooms), margin, width);
+  public static function resolve(level:Storey, margin:Float, width:Float):Result<PolygonMat, String>
+    return build(try footprint(level), margin, width);
 
   static function build(loops:Array<Array<Corner>>, margin:Float, width:Float):Result<PolygonMat, String> {
     final outer = try offset(loops, margin);

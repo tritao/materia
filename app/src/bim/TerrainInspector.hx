@@ -18,16 +18,19 @@ import std.document.Block;
 class TerrainInspector {
   static final SITE_DRAINAGE = [
     "showRunoff",
-    "drainOutlets",
-    "drainChannels",
     "cutChannels",
     "channelWidth",
     "channelDepth",
     "channelBatter"
   ];
 
-  /** Fields that are drawn on the plan or set by an import, so the Inspector does not list them. */
+  /**
+   * Fields that are drawn on the plan or set by an import, so the Inspector does not list them. Outlets and channels are
+   * stored as survey point IDs; `drainagePoints` lists them by name instead.
+   */
   static final UNLISTED = [
+    "drainOutlets",
+    "drainChannels",
     "platformRings",
     "parcel",
     "siteBoundary",
@@ -89,7 +92,6 @@ class TerrainInspector {
     final platform = isPlatformField(name);
     final settings = plan.binding.value.terrain[0];
     if (name.startsWith("channel") && !settings.cutChannels) return true;
-    if ((name == "drainOutlets" || name == "drainChannels") && !settings.showRunoff) return true;
     // The platform can be set up first: grading the whole site may cross a channel that a platform avoids.
     if (name == "gradeLevel" && !settings.gradeSite && !settings.boundedGrade) return true;
     if (name == "earthworkStage" && plan.building.earthworks?.stages == null) return true;
@@ -121,8 +123,6 @@ class TerrainInspector {
   /** The label of a `terrain` or `platform` field. */
   public static function label(plan:Plan, name:String):String return switch name {
     case "showRunoff": "Show runoff";
-    case "drainOutlets": "Outlet IDs";
-    case "drainChannels": "Channel paths";
     case "cutChannels": "Cut channels";
     case "channelWidth": "Bed width";
     case "channelDepth": "Channel depth";
@@ -377,11 +377,88 @@ class TerrainInspector {
       result.push(new PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
         () -> PropertyValue.Enum("" + state.drainageIssue), (_, _) -> {}, options));
     }
+    if (plan.binding.value.terrain[0].showRunoff) drainagePoints(flow);
     reading("site.outlets", "Outlets", '${flow.outlets.length}', "Site drainage");
     reading("site.lows", "Low points", '${flow.lows.length}', "Site drainage");
     reading("site.trapped", "Trapped catchment", area(flow.trappedM2), "Site drainage");
     reading("site.channels", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", "Site drainage");
     if (pointSelected) reading("site.drainId", "Point ID", state.surveyPoint, "Site drainage");
+  }
+
+  /**
+   * The assigned outlets and the channels, each a numbered list that names its survey points and offers to remove it,
+   * and a list of the points that can become an outlet. Channels are drawn on the plan.
+   */
+  function drainagePoints(flow:terrainkit.Drainage):Void {
+    final site = plan.building.terrain;
+    if (site == null) return;
+    // Survey points may share a name, so a repeated one is numbered.
+    final names:Map<String, String> = [];
+    final uses:Map<String, Int> = [];
+    for (point in site.points) {
+      final name = point.name(), count = (uses.get(name) ?? 0) + 1;
+      uses.set(name, count);
+      names.set(point.id, count == 1 ? name : '$name ($count)');
+    }
+    function nameOf(id:String):String return names.get(id) ?? "Unknown point";
+
+    // A list keeps showing the last choice made in it, so each row's key holds what it lists: once that has changed,
+    // the row is a new one.
+    final outlets:Array<String> = [];
+    for (id in plan.binding.value.terrain[0].drainOutlets.split(" "))
+      if (id != "" && !outlets.contains(id)) outlets.push(id);
+    for (i in 0...outlets.length) {
+      final id = outlets[i];
+      drainagePicker("site.outlet." + id, "Outlet " + (i + 1), [
+        new PropertyOption("keep", nameOf(id)),
+        new PropertyOption("remove", "Remove outlet")
+      ], _ -> toggleOutlet(id));
+    }
+    // An outlet ends the flow, so it cannot be where a channel continues.
+    final free = [for (node in flow.nodes) if (node.surveyId != "" && !node.assigned && !node.channel)
+      node.surveyId => true];
+    final choices = [new PropertyOption("none", "Choose point")];
+    for (point in site.points) if (free.exists(point.id))
+      choices.push(new PropertyOption("point:" + point.id, nameOf(point.id)));
+    if (choices.length > 1) drainagePicker("site.addOutlet." + outlets.join(" "), "Add outlet", choices,
+      choice -> toggleOutlet(choice.substr("point:".length)));
+
+    final channels = archkit.DrainageEdit.channels(plan);
+    for (i in 0...channels.length) {
+      final ids = channels[i].split(" ").filter(id -> id != "");
+      drainagePicker("site.channel." + channels[i], "Channel " + (i + 1), [
+        new PropertyOption("keep", nameOf(ids[0]) + " → " + nameOf(ids[ids.length - 1])),
+        new PropertyOption("remove", "Remove channel")
+      ], _ -> removeChannel(i));
+    }
+  }
+
+  /** A list of `choices` that shows the first one; choosing another edits the plan. */
+  function drainagePicker(key:String, label:String, choices:Array<PropertyOption>,
+      escaping edit:String->Result<Plan, String>):Void {
+    final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false,
+      readOnly = state.draft != state.accepted, options = choices, commit = (_, value, _) -> {
+        if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the site again");
+        return switch value {
+          case Enum(choice): state.create(edit(choice)) ? Applied : Rejected(state.message);
+          default: Rejected("Choose from the list");
+        };
+      }
+    };
+    final shown = choices[0].key;
+    result.push(new PropertyDescriptor(key, label, PropertyType.Enum, () -> PropertyValue.Enum(shown), (_, _) -> {},
+      options));
+  }
+
+  /** The plan with the survey point `id` added to the assigned outlets, or taken from them. */
+  function toggleOutlet(id:String):Result<Plan, String> {
+    final outlets = try archkit.DrainageEdit.begin(plan, -1);
+    return Ok((try outlets.pick(id)).preview);
+  }
+
+  function removeChannel(index:Int):Result<Plan, String> {
+    final channel = try archkit.DrainageEdit.begin(plan, index);
+    return Ok((try channel.clear()).preview);
   }
 
   function earthworks(selectedPad:Null<terrainkit.Grading.Platform>):Void {

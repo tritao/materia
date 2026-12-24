@@ -60,6 +60,18 @@ internal class Junctions {
     return w -> network.along(w.id);
   }
 
+  public static function trimmed(w:Wall, start:Float, end:Float):Wall
+    return start == w.startTrim && end == w.endTrim ? w : new Wall(w.id, w.label, w.owner, w.face,
+      w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, start, end, w.cabinetRun, w.machining,
+      w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead, w.steelBase,
+      w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
+
+  public static function checkOpenings(w:Wall):Result<Void, String> {
+    for (o in w.openings) if (o.along < w.startTrim || o.along + o.width > w.length - w.endTrim)
+      return Err('Opening #${o.id} intersects junction on ${w.id}');
+    return Ok();
+  }
+
   public static function resolve(walls:Array<Wall>, splitAtContacts:Bool):Result<Array<Wall>, String> {
     final result:Array<Wall>= [];
     final alongWall = contacts(walls, splitAtContacts);
@@ -69,13 +81,9 @@ internal class Junctions {
       final a = trim(w, nodes[0]);
       final b = trim(w, nodes[nodes.length - 1]);
       // Always recheck contact trims, even on retained wall runs.
-      final joined = a == w.startTrim && b == w.endTrim ? w : new Wall(w.id, w.label, w.owner, w.face,
-        w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, a, b, w.cabinetRun, w.machining,
-        w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead, w.steelBase,
-        w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
+      final joined = trimmed(w, a, b);
       if (joined.span() <= 0) return Err('Junction consumes wall ${w.id}');
-      for (o in w.openings) if (o.along < a || o.along + o.width > w.length - b)
-        return Err('Opening #${o.id} intersects junction on ${w.id}');
+      try checkOpenings(joined);
       for (o in w.openings) if (o.intersectsJunction(w, nodes))
         return Err('Opening #${o.id} intersects junction on ${w.id}');
       result.push(joined);

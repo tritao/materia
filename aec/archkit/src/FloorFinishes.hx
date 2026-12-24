@@ -20,6 +20,10 @@ internal class FloorFinishes {
     return Ok(assignments);
   }
 
+  static function roomAt(level:Storey, x:Float, y:Float):String
+    return PlanDrawing.room(level, x, y)?.id
+      ?? level.polygons.find(p -> PolygonRoom.contains(p.corners, x, y))?.id ?? "";
+
   /** Resolve the opening base after room enclosure and horizontal constraints,
       before wall validation, section cuts and threshold pockets. */
   public static function placeDoors(level:Storey, spec:LevelInput,
@@ -47,8 +51,7 @@ internal class FloorFinishes {
       final u = door.along + door.width / 2;
       final x = wall.x + (wall.vertical ? 0 : u), y = wall.y + (wall.vertical ? u : 0);
       final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
-      place(wall.openings, i, PlanDrawing.room(level, x - dx, y - dy)?.id ?? "",
-        PlanDrawing.room(level, x + dx, y + dy)?.id ?? "");
+      place(wall.openings, i, roomAt(level, x - dx, y - dy), roomAt(level, x + dx, y + dy));
     }
     for (room in level.polygons) for (part in room.parts) for (i in 0...part.openings.length) {
       final door = part.openings[i];

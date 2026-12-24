@@ -79,22 +79,10 @@ class StripFoundation {
     if (level.id != spec.level || spec.width <= 0 || spec.depth <= 0 || spec.slab < 0
       || level.elevation - 1.0 * spec.slab - spec.depth < -2147483648.0)
       return Err("Invalid strip foundation dimensions or level");
-    if (level.polygons.length > 0) {
-      if (level.walls.length > 0) return Err("Use a separate level for polygon strip foundations");
-      final paths = switch polygonPaths(level, spec, spec.width) {
-        case Ok(value): value;
-        case Err(reason): return Err("Polygon strip foundation: " + reason);
-      };
-      if (paths.length == 0) return Ok(null);
-      final polygon = new StripFoundation(spec, level.elevation - spec.slab, [], paths);
-      if (spec.axis == "off") {
-        for (path in paths) polygon.pours.push({path: path, base: polygon.bottom});
-      } else {
-        if (surface == null) return Err("Add a terrain survey before enabling stepped strips");
-        _ = try polygon.step(surface);
-      }
-      return Ok(polygon);
-    }
+    final paths = if (level.polygons.length == 0)[] else switch polygonPaths(level, spec, spec.width) {
+      case Ok(value): value;
+      case Err(reason): return Err("Polygon strip foundation: " + reason);
+    };
     final strips:Array<StripRect> = [];
     final half = spec.width / 2;
     for (wall in level.walls) {
@@ -104,11 +92,15 @@ class StripFoundation {
       final p = new StripRect(wall.x - half, wall.y - half, wall.endX() + half, wall.endY() + half);
       strips.push(p);
     }
-    if (strips.length == 0) return Ok(null);
-    final result = new StripFoundation(spec, level.elevation - spec.slab, union(strips), []);
+    if (strips.length == 0 && paths.length == 0) return Ok(null);
+    final parts = strips.length == 0 ? [] : union(strips);
+    for (path in paths) for (p in parts) if (PolygonRoom.overlaps(path, p.west, p.south, p.east, p.north))
+      return Err("Strips under polygon rooms and other walls overlap. Move the rooms apart or reduce the strip width");
+    final result = new StripFoundation(spec, level.elevation - spec.slab, parts, paths);
     if (spec.axis == "off") {
       for (p in result.parts) result.boxes.push(new ConcreteBox(p.west, p.south, result.bottom, p.east, p.north,
         result.top));
+      for (path in paths) result.pours.push({path: path, base: result.bottom});
     } else {
       if (surface == null) return Err("Add a terrain survey before enabling stepped strips");
       _ = try result.step(surface);

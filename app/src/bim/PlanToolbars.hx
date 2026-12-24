@@ -116,8 +116,7 @@ class PlanToolbars {
     final onlyPolygons = rooms == 0 && level.polygons.length > 0;
     return switch tool {
       case "Stair": state.floorIndex + 1 < state.plan.levels.length ? null : "Stairs need a level above this one.";
-      case "Polygon": rooms == 0 && !walls ? null
-        : "Polygon rooms need a level without rectangular rooms or walls.";
+      case "Polygon": null;
       case "Partition": rooms > 0 ? null : onlyPolygons ? "Partition works on rectangular rooms."
         : "Draw a room first. Partition splits one in two.";
       case "Merge": rooms > 1 ? null : "Merge needs two adjacent rooms on this level.";
@@ -125,6 +124,8 @@ class PlanToolbars {
         : "Draw a room first. Extend adds to its edge.";
       case "Door", "Window": walls || level.polygons.length > 0 ? null : "Draw a room or wall to place this in.";
       case "Balcony", "Terrace": walls ? null : "Draw a room first. This attaches to its exterior wall.";
+      case "Cabinets": level.walls.exists(w -> w.independent()) ? null
+        : "Draw a wall with the Wall tool first. Cabinets need a standalone wall.";
       case "Split", "Join": walls ? null : "Draw a wall first.";
       case "Promote": walls ? null : "Draw walls that enclose an area first.";
       case "Beam": state.plan.building.columns.filter(c -> c.crosses(level)).length > 1 ? null
@@ -137,15 +138,13 @@ class PlanToolbars {
   public static function toolNote(state:ArchitectureSession, reason:String, tokens:ThemeTokens):View {
     final style = contextBarStyle(tokens);
     style.wrapMode = LayoutWrapMode.NoWrap;
-    final offersLevel = state.tool == "Stair" || state.tool == "Polygon";
+    final offersLevel = state.tool == "Stair";
     final grow = new LayoutStyle();
     grow.width = LayoutAxis.grow();
     final items = [new Keyed("reason", new Text(reason, grow, tokens.textSecondary,
       TextStyleOverride.paragraph(TextWrap.Word)))];
     if (state.tool == "Stair")
       items.push(new Keyed("add", new Button("Duplicate level above", null, () -> state.addLevelAbove())));
-    else if (state.tool == "Polygon")
-      items.push(new Keyed("add", new Button("Add empty level", null, () -> state.addStorey(false))));
     // Beside the button, a narrow pane would leave the reason a word or two per line.
     return offersLevel && !state.widePlan ? new Column(items, style) : new Row(items, style);
   }
@@ -192,6 +191,14 @@ class PlanToolbars {
     ];
     if (!simple) spaces.insert(1, item("Polygon", "Polygon", IconName.WindowRestore,
       "Click the corners of a room · Enter closes it · Backspace removes the last corner"));
+    final elements = [
+      item("Wall", "Wall", IconName.Plus,
+        "Click to draw walls · Type a length and press Enter · Shift locks the axis · Esc finishes"),
+      item("Door", "Door", IconName.Building, "Place a door"),
+      item("Window", "Window", IconName.Cube, "Place a window")
+    ];
+    if (!simple) elements.push(item("Cabinets", "Cabinets", IconName.Grid,
+      "Click a standalone wall to place base cabinets, or to change the ones it has"));
     final roof = item("Roof", "Roof", IconName.Building, "Add or edit a roof");
     final stair = item("Stair", "Stair", IconName.Hierarchy, "Place a stair");
     final remove = item("Remove", "Remove", IconName.Trash, "Click elements to delete them, or remove the level");
@@ -211,12 +218,7 @@ class PlanToolbars {
           },
           {
             id: "elements",
-            items: [
-              item("Wall", "Wall", IconName.Plus,
-                "Click to draw walls · Type a length and press Enter · Shift locks the axis · Esc finishes"),
-              item("Door", "Door", IconName.Building, "Place a door"),
-              item("Window", "Window", IconName.Cube, "Place a window")
-            ]
+            items: elements
           }
         ]
       },
@@ -294,6 +296,7 @@ class PlanToolbars {
       case "Stair": stairControls(state, tokens);
       case "Column": columnControls(state, level, tokens);
       case "Door", "Window": openingControls(state);
+      case "Cabinets": cabinetControls(state);
       case "Promote": promoteControls(state);
       case "Wall": wallControls(state, tokens);
       case "Room", "Extend": roomControls(state, tokens);
@@ -884,6 +887,22 @@ class PlanToolbars {
     controls.push(new Keyed("quantity", new TextField(state.openingQuantity,
       value -> state.openingQuantity = value, selectStyle(46.0), "Opening count, 2 or more for equal spacing",
       placeholder: "1")));
+    controls.push(finish(state));
+    return controls;
+  }
+
+  /** The names differ from those of the Inspector, which shows the selected wall's run beside this strip. */
+  static function cabinetControls(state:ArchitectureSession):Array<Keyed> {
+    final controls:Array<Keyed> = [];
+    final cabinets = CabinetToolState.shared;
+    controls.push(new Keyed("cabinetCountLabel", new Text("Count")));
+    controls.push(new Keyed("cabinetCount", new TextField(cabinets.countText, value -> cabinets.countText = value,
+      selectStyle(46.0), "Number of cabinets to place", placeholder: "3")));
+    controls.push(new Keyed("cabinetSide", new Select<String>([
+      new SelectOption<String>("positive", "Positive side", "positive"),
+      new SelectOption<String>("negative", "Negative side", "negative")
+    ], cabinets.side, value -> cabinets.side = value, selectStyle(130.0),
+      accessibilityLabel: "Side of the wall for cabinets")));
     controls.push(finish(state));
     return controls;
   }

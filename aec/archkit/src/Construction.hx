@@ -441,8 +441,6 @@ internal class Construction {
       final polygons:Array<bimkit.core.PolygonRoom> = [];
       final sourceLevel = input.level.find(l -> l.header.id == level.id);
       if (sourceLevel != null && sourceLevel.polygonRoom.length > 0) {
-        if (walls.length > 0 || level.spaces.length > 0 || level.rooms.length > 0)
-          return Err("Use a separate level for polygon rooms");
         if (level.floorProfile != "") return Err("Polygon rooms do not support framed floors");
         for (poly in sourceLevel.polygonRoom) {
           final corners:Array<bimkit.core.PolygonRoom.Corner> = [];
@@ -472,7 +470,9 @@ internal class Construction {
         try bimkit.core.PolygonNetwork.resolve(polygons);
       }
       final storey = new Storey(level.id, level.label, level.elevation, level.height, clear, level.spaces,
-        level.boundaries, slabs, try Junctions.resolve(walls, simple && level.partitions.length == 0), polygons, []);
+        level.boundaries, slabs,
+        try PolygonClearance.butt(try Junctions.resolve(walls, simple && level.partitions.length == 0), polygons),
+        polygons, []);
       if (sourceLevel != null) for (fix in sourceLevel.frameFixing)
         storey.frameFixings.push(new bimkit.core.Storey.FrameFixing(try Plan.identity(fix.header), fix.frame, fix.rim,
         fix.target, fix.mode));
@@ -485,6 +485,7 @@ internal class Construction {
         } catch (error:Exception) return Err(error.message);
       }
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
+      try PolygonClearance.check(storey);
       if (sourceLevel != null) {
         _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
         for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
