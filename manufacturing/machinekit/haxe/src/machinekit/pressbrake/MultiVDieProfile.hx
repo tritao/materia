@@ -1,12 +1,7 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
-import machinekit.component.Solids;
 import spatialkit.Vec2;
 
 /** Four independent grooves on a square block. The active face is placed at z=0. */
@@ -31,52 +26,6 @@ class MultiVDieProfile {
   public function groove(face:Int):DieGroove {
     if (face < 0 || face >= 4) throw 'Four-V die "$id" has no face $face';
     return faces[face];
-  }
-
-  /** New owned physical block including every groove; selecting a face rotates the whole block. */
-  public function geometry(start:Float, end:Float, activeFace:Int = 0):Part {
-    groove(activeFace);
-    var rectangle = new ToolProfilePolygon([
-      new ToolProfilePoint(-size / 2, -size),
-      new ToolProfilePoint(size / 2, -size),
-      new ToolProfilePoint(size / 2, 0),
-      new ToolProfilePoint(-size / 2, 0)
-    ]);
-    var block = new ToolProfilePrism(rectangle, start, end).geometry();
-    try {
-      for (face in 0...4) {
-        var blank = new ToolProfilePrism(rectangle, start, end).geometry();
-        var die:Null<Part> = null;
-        var cutter:Null<Part> = null;
-        var placed:Null<Part> = null;
-        try {
-          die = new DieProfile(id + '-face-$face', faces[face], size, size).geometry(start, end);
-          cutter = blank.subtract(die);
-          var placement = Location.translation(new Vector(0, 0, -size / 2)).compose(Location.rotation(Axis.X(),
-            (face - activeFace) * Math.PI / 2)).compose(Location.translation(new Vector(0,
-            0,
-            size / 2)));
-          placed = Solids.named(cutter.placed(placement), 'groove.$face');
-          var next = block.subtract(placed);
-          block.close();
-          block = next;
-          placed.close();
-          cutter.close();
-          die.close();
-          blank.close();
-        } catch (error:Exception) {
-          if (placed != null) placed.close();
-          if (cutter != null) cutter.close();
-          if (die != null) die.close();
-          blank.close();
-          throw error;
-        }
-      }
-      return block;
-    } catch (error:Exception) {
-      block.close();
-      throw error;
-    }
   }
 
   public function collisionSection(maximumError:Float, activeFace:Int = 0):ToolProfilePolygon {

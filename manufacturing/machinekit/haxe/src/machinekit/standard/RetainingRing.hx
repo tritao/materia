@@ -7,7 +7,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -90,10 +92,10 @@ class RetainingRing extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
     .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var id = spec.grooveDiameter / 2, od = spec.outerDiameter / 2;
-    var angle = detail == Envelope ? Math.PI * 2 : Math.PI * 2 - GAP;
-    return Part.revolve([{r: id, z: 0}, {r: od, z: 0}, {r: od, z: spec.thickness}, {r: id, z: spec.thickness}], angle);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var id = spec.grooveDiameter / 2, od = spec.outerDiameter / 2, height = spec.thickness;
+    var section = new Outline(id, 0).line(od, 0).to("outside", od, height).line(id, height).close("bore");
+    return b.label(section.turned(b, null, detail == Envelope ? 2 * Math.PI : 2 * Math.PI - GAP), "Ring");
   }
 
   /** Nominal shaft groove dimensions (DIN 471 d2 and m). */

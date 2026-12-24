@@ -50,19 +50,19 @@ class CableChain extends AssumedCatalogComponent {
 
   /** The chain at mid-travel, its fixed end at the origin. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    return drawingAt(b, n("travel") / 2, detail);
+    return recordAt(b, n("travel") / 2, detail);
   }
 
   /** The chain with its moving end at `position` along the travel. */
   public function geometryAt(position:Float, detail:ComponentDetail = Preview):Part
-    return PartRecordings.evaluate(b -> drawingAt(b, position, detail));
+    return PartRecordings.evaluate(b -> recordAt(b, position, detail));
 
   /**
    * The hollow link section run along the centreline (`path`): the lower run from the fixed end, the bend about the X axis
    * and the upper run back to the moving end; links and pins are nominal. The envelope is the box the chain sweeps over
    * its whole travel.
    */
-  function drawingAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
+  public function recordAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
     movingFrame(position);
     var h = n("innerHeight") + 2 * n("wall"), w = n("innerWidth") + 2 * n("wall"), r = n("bendRadius");
     if (detail == Envelope) return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2,

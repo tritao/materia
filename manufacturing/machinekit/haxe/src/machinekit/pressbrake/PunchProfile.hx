@@ -1,10 +1,5 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
@@ -67,39 +62,6 @@ class PunchProfile {
     if (!(before.z > th) || !(after.z > th) || Math.abs(before.y + tw + slope
       * (before.z - th)) > 1e-8 || Math.abs(after.y - tw - slope * (after.z - th))
       > 1e-8) throw 'Punch profile "$id" sides must meet its rounded tip tangentially';
-  }
-
-  /** A new owned extrusion with an exact circular contact nose; the caller closes it. */
-  public function geometry(start:Float, end:Float):Part {
-    if (!Math.isFinite(start)
-      || !Math.isFinite(end) || !(end > start)) throw 'Punch profile "$id" needs a finite positive bed interval';
-    var plane = Plane.YZ().offset(start);
-    var points = upperSection.points();
-    var edges:Array<Curve> = [];
-    var wire:Null<Curve> = null;
-    var sketch:Null<Sketch> = null;
-    try {
-      for (i in 0...points.length) {
-        var a = plane.toWorld(new Vector(points[i].y, points[i].z));
-        var b = points[(i + 1) % points.length];
-        var finish = plane.toWorld(new Vector(b.y, b.z));
-        edges.push(Curve.named(i == contactEdge ? Curve.arc(a, plane.toWorld(new Vector(0, 0)), finish) : Curve.line(a,
-          finish),
-          i == contactEdge ? "punch.contact" : 'punch.section.$i'));
-      }
-      wire = Curve.wire(edges);
-      sketch = Sketch.named(Sketch.face(wire, [], plane), "punch.section");
-      var part = sketch.extrude(end - start);
-      sketch.close();
-      wire.close();
-      for (edge in edges) edge.close();
-      return part;
-    } catch (error:Exception) {
-      if (sketch != null) sketch.close();
-      if (wire != null) wire.close();
-      for (edge in edges) edge.close();
-      throw error;
-    }
   }
 
   /** Tangent-line cover of the contact arc. Its outward error is at most `maximumError` mm. */

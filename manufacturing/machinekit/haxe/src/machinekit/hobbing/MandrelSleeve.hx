@@ -1,5 +1,7 @@
 package machinekit.hobbing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -31,10 +33,9 @@ class MandrelSleeve extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling
-    .Part return Solids.cut(Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2, 0,
-    parameterNumber("height")), "sleeve"),
-    [Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 - parameterNumber("wall"),
-    -0.1,
-    parameterNumber("height") + 0.1), "bore")]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var r = parameterNumber("outside") / 2, h = parameterNumber("height");
+    return b.label(b.cutAll(b.label(b.cylinderZ(r, 0, h), "Sleeve"),
+      [b.cylinderZ(r - parameterNumber("wall"), -0.1, h + 0.1)], ["Bore"]), "Bored sleeve");
+  }
 }

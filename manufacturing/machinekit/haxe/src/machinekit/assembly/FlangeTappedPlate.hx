@@ -1,13 +1,13 @@
 package machinekit.assembly;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
+import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.FlangeBearingHousing;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
@@ -138,22 +138,15 @@ class FlangeTappedPlate extends MachineComponent {
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.box(width, width, thickness);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var half = width / 2;
+    var body = b.label(b.boxBetween(-half, half, -half, half, 0, thickness), "Plate");
     if (detail == Envelope) return body;
-    var tools:Array<Part> = [], index = 1;
-    return Solids.building([body], tracked -> {
-      for (point in housing.boltPattern()) {
-        var tap = Threads.tappedBore(thread, screw.spec.tapDrill, tapDepth);
-        tracked.push(tap);
-        var placed = tap.translated(new Vector(point.x + holeShift, point.y, thickness));
-        tap.close();
-        tracked.push(placed);
-        var named = Solids.named(placed, "bolt" + index++);
-        tracked.push(named);
-        tools.push(named);
-      }
-      return Solids.cut(body, tools);
-    });
+    var taps:Array<Feature> = [for (k => point in housing.boltPattern()) {
+      var bore = b.label(b.cylinderZ(screw.spec.tapDrill / 2, thickness - tapDepth, thickness, point.x + holeShift,
+        point.y), 'Bolt ${k + 1}');
+      b.thread(bore, "cyl.side", thread, AxisMaximum, tapDepth);
+    }];
+    return b.label(b.cutAll(body, taps), "Tapped holes");
   }
 }

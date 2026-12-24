@@ -1,10 +1,14 @@
+import cadkit.modeling.Part;
+import machinekit.component.PartRecordings;
 import machinekit.pressbrake.DieGroove;
 import machinekit.pressbrake.DieProfile;
 import machinekit.pressbrake.PunchKind;
 import machinekit.pressbrake.PunchProfile;
+import machinekit.pressbrake.ToolProfile;
 import machinekit.pressbrake.ToolProfilePoint;
 import machinekit.pressbrake.ToolProfilePolygon;
 import machinekit.pressbrake.ToolProfilePrism;
+import machinekit.pressbrake.ToolProfiles;
 import machinekit.pressbrake.ToolingCatalogue;
 import std.collections.ReadonlyArray;
 
@@ -107,7 +111,7 @@ class ToolProfileTests {
     if (Math.abs(punch.tangentHeight() - tangentZ) > 1e-9
       || Math.abs(punch.tangentWidth() - tangentY) > 1e-9) throw "Punch circular contact tangents";
     var noseArea = (Math.PI / 2 - 1) / 2;
-    var punchSolid = punch.geometry(5, 105);
+    var punchSolid = solidOf(Punch(punch));
     if (CadKit.shapeValidChecked(punchSolid.shape.borrowHandle()) == 0) throw "Rounded punch is invalid";
     if (Math.abs(punchSolid.volume() - 100 * (upper.area + noseArea))
       > 1e-5) throw "Rounded punch exact circular segment volume";
@@ -165,7 +169,7 @@ class ToolProfileTests {
     if (catalogue.length != 3) throw "Reference punch catalogue rows";
     for (profile in catalogue) {
       if (Math.abs(profile.tipRadius - 0.6) > 1e-9) throw "Reference punch radius";
-      var part = profile.geometry(0, 100);
+      var part = solidOf(Punch(profile));
       if (CadKit.shapeValidChecked(part.shape.borrowHandle()) == 0) throw "Catalogue punch geometry";
       part.close();
       var cover = profile.collisionSection(0.01);
@@ -188,7 +192,7 @@ class ToolProfileTests {
     if (!consumed) throw "Die accepted overlapping shoulders";
     for (radius in [0.0, 1.0]) {
       var die = new DieProfile("test-v12", new DieGroove(12, Math.PI / 2, radius), 30, 20);
-      var dieSolid = die.geometry(13, 113);
+      var dieSolid = solidOf(SingleV(die));
       if (CadKit.shapeValidChecked(dieSolid.shape.borrowHandle())
         == 0) throw "Exact die shoulders produce a valid solid";
       if (radius == 0 && Math.abs(dieSolid.volume() - 56400) > 1e-5) throw "Sharp die independent volume";
@@ -216,20 +220,20 @@ class ToolProfileTests {
     var openings = [8, 12, 16, 22];
     for (i in 0...dies.length) {
       if (dies[i].groove.vWidth != openings[i]) throw "Reference die openings";
-      var part = dies[i].geometry(0, 100);
+      var part = solidOf(SingleV(dies[i]));
       if (CadKit.shapeValidChecked(part.shape.borrowHandle()) == 0) throw "Reference die native geometry";
       part.close();
     }
     var fourV = ToolingCatalogue.fourV();
     var expectedVolume = -3 * 60 * 60 * 100.0;
     for (face in 0...4) {
-      var single = new DieProfile("independent-face", fourV.groove(face), 60, 60).geometry(0, 100);
+      var single = solidOf(SingleV(new DieProfile("independent-face", fourV.groove(face), 60, 60)));
       expectedVolume += single.volume();
       single.close();
     }
     for (face in 0...4) {
       if (fourV.groove(face).vWidth != openings[face]) throw "Four-V selected contact opening";
-      var part = fourV.geometry(0, 100, face);
+      var part = solidOf(FourV(fourV, face));
       if (CadKit.shapeValidChecked(part.shape.borrowHandle()) == 0) throw "Four-V block native validity";
       if (Math.abs(part.volume() - expectedVolume) > 1e-4) throw "Four-V block preserves every groove after rotation";
       var cover = fourV.collisionSection(0.01, face);
@@ -242,6 +246,10 @@ class ToolProfileTests {
     }
     trace("Tool profile tests passed");
   }
+
+  /** 100 mm of `profile` as a tool segment records it; the caller closes it. */
+  static function solidOf(profile:ToolProfile):Part return PartRecordings.evaluate(b -> ToolProfiles.record(b, profile,
+    100));
 
   static function inside(points:ReadonlyArray<ToolProfilePoint>, p:ToolProfilePoint):Bool {
     var contained = false;
