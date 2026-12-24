@@ -9,7 +9,6 @@ import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.PlanningLimits;
 import motionkit.robot.ProgramCompiler;
 import robotkit.manipulation.Manipulator;
-import robotkit.simulation.SimulatedSuctionTool;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
@@ -60,7 +59,7 @@ class BendingCellTime {
     var retreat = hold && pickupLift != null ? Transform3.from(t.add(pickupLift.scale(BendingMission.APPROACH_METRES)),
       r) : above;
     var contact = Transform3.from(t.sub(axis.scale(hold
-      ? SimulatedSuctionTool.CLEARANCE + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES : 0)), r);
+      ? BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES : 0)), r);
     compile([
       MotionOp.MoveL(pose(above), HandlingPlanRunner.FRAME, HandlingPlanRunner.DEFAULT_TRAVEL_SPEED, Blend.ExactStop,
         OrientationPolicy.Interpolated),
@@ -81,7 +80,7 @@ class BendingCellTime {
     var aboveHeld = Transform3.from(held.translation().add(axis.scale(distance)), held.rotation());
     var aboveNext = Transform3.from(next.translation().add(nextAxis.scale(distance)), next.rotation());
     var pressed = Transform3.from(next.translation()
-      .sub(nextAxis.scale(SimulatedSuctionTool.CLEARANCE + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES)),
+      .sub(nextAxis.scale(BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES)),
       next.rotation());
     compile([
       MotionOp.Dwell(HandlingPlanRunner.DEFAULT_DWELL),

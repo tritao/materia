@@ -61,9 +61,35 @@ class SuctionPayloadChecks {
     }
   }
 
+  /** Sealing leaves the part where it is, unless the tool declares the gap its plans hold it at. */
+  static function checkHoldGap():Void {
+    for (gap in ([null, 0.001]:Array<Null<Float>>)) {
+      var harness = new SimulationHarness(0.001, 5, 1), simulation = harness.simulation;
+      defer harness.dispose();
+      var vertices = [for (i in 0...8) for (axis in 0...3)
+        axis == 2 ? ((i & 4) == 0 ? 0.0 : 0.06) : ((i & (1 << axis)) == 0 ? -0.01 : 0.01)];
+      var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null,
+        null, null, ToolGeometry.convex([vertices], 0.004), 0);
+      // The cup reaches past the link's own body; its face is at 1.06 m, 0.1 mm inside the part.
+      var object = harness.spawnBox([0, 0, 1.0609], [0.01, 0.01, 0.001], true, 0.01);
+      var tool = new SimulatedSuctionTool(simulation, runtime, 0, 0, null, [new TestSuctionPayload(object, [object])],
+        80, null, null, gap);
+      harness.step(Int64.ofInt(1000000));
+      var before = simulation.objectPose(object).z;
+      tool.actuate(true);
+      tool.afterSimulationStep(Int64.ofInt(1000000));
+      check(tool.held == object, "A part the cup overlaps seals");
+      harness.step(Int64.ofInt(2000000));
+      var expected = gap == null ? before : 1.062;
+      near(simulation.objectPose(object).z, expected,
+        gap == null ? "Sealing leaves the part in place" : "Sealing eases the part to the declared gap");
+    }
+  }
+
   public static function run():Int {
     checks = 0;
     checkContactFaces();
+    checkHoldGap();
     var harness = new SimulationHarness(0.001, 5, 1), simulation = harness.simulation;
     {
       defer harness.dispose();

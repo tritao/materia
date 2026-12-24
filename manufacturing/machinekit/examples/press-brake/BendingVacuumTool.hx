@@ -14,7 +14,6 @@ import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifactSuction;
 import materia.project.SceneArtifactSuction.SuctionModels;
-import robotkit.simulation.SimulatedSuctionTool;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -43,7 +42,7 @@ class BendingVacuumManifold extends MachineComponent {
 class BendingVacuumTool implements ArmTool {
   /** Suction contact uses the cup axis (+Y); the stock grip uses its outward normal (+Z). */
   public static function gripFromTcp():Transform3
-    return Transform3.from(new Vec3(0, 0, SimulatedSuctionTool.CLEARANCE),
+    return Transform3.from(new Vec3(0, 0, HOLD_GAP_METRES),
       Quat.fromAxisAngle(new Vec3(1, 0, 0), -Math.PI / 2));
 
   public static inline var CUP_DIAMETER:Float = 8;
@@ -52,6 +51,9 @@ class BendingVacuumTool implements ArmTool {
   public static inline var PITCH_Y:Float = 10;
   public static inline var BAR_HEIGHT:Float = 5;
   public static inline var SUPPORT_THICKNESS:Float = 5;
+
+  /** The sheet's assumed distance from the cups while held: the plans clear the stock by it, and the simulation holds it there. */
+  public static inline var HOLD_GAP_METRES:Float = 0.001;
 
   /** Explicit simulation allowance for support settling and endpoint error, not a cup compression rating. */
   public static inline var PICKUP_CONTACT_ALLOWANCE_METRES:Float = 0.0001;
@@ -138,11 +140,12 @@ class BendingVacuumTool implements ArmTool {
     var rated = sources[0].ratedVacuumKpa;
     if (rated == null) throw "The installed bending ejector has no maximum vacuum value";
     var baseModel = SuctionModels.ideal(rated);
-    // Reach the physical cup surface from the authored holding-clearance datum.
+    // Reach the physical cup surface from the authored holding-gap datum.
     return {
       sealedVacuumKpa: baseModel.sealedVacuumKpa,
       graspThresholdKpa: baseModel.graspThresholdKpa,
-      pickupPressDepthMetres: SimulatedSuctionTool.CLEARANCE + PICKUP_CONTACT_ALLOWANCE_METRES
+      pickupPressDepthMetres: HOLD_GAP_METRES + PICKUP_CONTACT_ALLOWANCE_METRES,
+      holdGapMetres: HOLD_GAP_METRES
     };
   }
 }

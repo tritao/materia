@@ -30,12 +30,6 @@ struct SuctionContactFrame {
 class SimulatedSuctionTool implements SimulationStepObserver {
   /** How far from the link an object may be for the vacuum to seal on it, in metres. */
   public static inline var REACH:Float = 0.004;
-  /**
-   * The gap left between the cup and what it holds. A held object follows its carrier and cannot
-   * yield, so a contact between them would push back on the robot; a gap far above the contact's own
-   * tolerance keeps that force at zero and is invisible at this scale.
-   */
-  public static inline var CLEARANCE:Float = 0.001;
   /** Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees). */
   public static inline var SEAL_TILT:Float = 0.0873;
 
@@ -56,6 +50,8 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   var sealedPayload:Null<SimulatedSuctionPayload> = null;
   var sealedIndex:Int = -1;
   final contactFrames:Null<Array<SuctionContactFrame>>;
+  /** The gap sealing moves the part to, for a tool whose plans count on one; null leaves the part where it sealed. */
+  final holdGap:Null<Float>;
   var sealedOffset:Null<Transform3> = null;
 
   public function new(simulation:Simulation,
@@ -66,7 +62,8 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       payloads:Array<SimulatedSuctionPayload>,
       sealedKpa:Float = 80.0,
       ?sensorId:String,
-      ?contactFrames:Array<SuctionContactFrame>) {
+      ?contactFrames:Array<SuctionContactFrame>,
+      ?holdGap:Float) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null
       || (!Math.isFinite(sealedKpa) || !(sealedKpa > 0)))
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
@@ -82,6 +79,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (contactFrames != null) for (face in contactFrames) if (face == null || face.linkIndex < 0
       || face.linkFromContact == null) throw "Suction contact face needs a carrier and frame";
     this.contactFrames = contactFrames == null ? null : contactFrames.copy();
+    if (holdGap != null && (!Math.isFinite(holdGap) || holdGap < 0))
+      throw "Suction hold gap must be finite and not negative";
+    this.holdGap = holdGap;
   }
 
   /** Root whose motion this tool currently owns, or null during another carrier's hold. */
@@ -138,7 +138,8 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     var object = touched.payload.rootObject();
     var pose = simulation.objectPose(object);
     var contactPose = simulation.objectPose(touched.contactObject);
-    // Ease the object to the clearance along the contact normal, away from the cup.
+    // The part stays where it is: moving it off the cup would drive it into whatever it rests on. Only a tool that
+    // declares a gap eases it there, along the contact normal.
     var away = touched.normal;
     var toObject = new Vec3(contactPose.x - link.position[0],
       contactPose.y - link.position[1],
@@ -146,7 +147,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (away.dot(toObject) < 0.0) away = new Vec3(-away.x, -away.y, -away.z);
     // A fixture or another tool retains motion ownership during a newly observed handoff seal.
     var free = Int64.compare(simulation.objectCarrier(object).rawValue, Int64.ofInt(0)) == 0;
-    var shift = free ? Math.max(0.0, CLEARANCE - touched.distance) : 0.0;
+    var gap = holdGap, shift = free && gap != null ? Math.max(0.0, gap - touched.distance) : 0.0;
     var seated = new Transform3(pose.x + away.x * shift,
       pose.y + away.y * shift,
       pose.z + away.z * shift,

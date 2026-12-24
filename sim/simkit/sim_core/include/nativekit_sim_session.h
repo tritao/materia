@@ -203,7 +203,7 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_drive_object(
 /**
  * Attaches a DYNAMIC object to any session body while stopped or running.
  * From the next tick it follows carrier * offset without being displaced by
- * contacts. Holding an already-held object replaces its carrier and offset.
+ * contacts, and has no contact with the carrier itself. Holding an already-held object replaces its carrier and offset.
  */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_hold_object(
     nksim_session session, nksim_object object, nksim_body carrier,

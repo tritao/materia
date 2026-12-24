@@ -17,7 +17,7 @@ namespace nksim_mujoco {
 // Marks a geom as one of ours in mjModel::geom_user, so the contact filter below treats any other model as MuJoCo
 // would. Slot 0 is the marker; slot 1 is 1 for a geom whose body is, or can become, dynamic.
 constexpr mjtNum kGeomMarker = 7019.3125;
-constexpr int kGeomUser = 2;
+constexpr int kGeomUser = 3;
 
 // Neither a KINEMATIC nor a STATIC body can be moved by a contact, so a contact between two bodies that cannot be
 // dynamic only costs solver work. Filtering them here is a table lookup per candidate pair; the by-name excludes this
@@ -31,7 +31,10 @@ inline int contact_filter(const mjModel *m, mjData *, int geom1, int geom2) {
     if (m->nuser_geom < kGeomUser) return 0;
     const mjtNum *first = m->geom_user + kGeomUser * geom1;
     const mjtNum *second = m->geom_user + kGeomUser * geom2;
-    return first[0] == kGeomMarker && second[0] == kGeomMarker && first[1] == 0.0 && second[1] == 0.0;
+    if (first[0] != kGeomMarker || second[0] != kGeomMarker) return 0;
+    // A held body follows its carrier, so a contact between the two would push on the carrier with nothing pushing back.
+    if (first[2] == m->geom_bodyid[geom2] + 1 || second[2] == m->geom_bodyid[geom1] + 1) return 1;
+    return first[1] == 0.0 && second[1] == 0.0;
 }
 
 /**
