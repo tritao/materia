@@ -125,6 +125,7 @@ spatialkit = { path = "core/spatialkit" }
 steelkit = { path = "aec/steelkit" }
 stockkit = { path = "manufacturing/stockkit" }
 stockkit-cad = { path = "manufacturing/stockkit/cad" }
+supplykit = { path = "core/supplykit" }
 terrainkit = { path = "aec/terrainkit" }
 toolpathkit = { path = "manufacturing/toolpathkit" }
 toolpathkit-motion = { path = "manufacturing/toolpathkit/motion" }
@@ -226,6 +227,10 @@ tags = ["cadkit"]
 [[projects]]
 path = "core/materialkit/tests/haxeon.toml"
 name = "materialkit"
+
+[[projects]]
+path = "core/supplykit/tests/haxeon.toml"
+name = "supplykit"
 
 [[projects]]
 path = "aec/steelkit/tests/haxeon.toml"

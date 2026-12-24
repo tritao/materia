@@ -1,14 +1,14 @@
-package archkit;
+package supplykit;
 
-import archkit.SupplyCatalog.OfferInput;
-import archkit.SupplyCatalog.ProductInput;
-import archkit.SupplyCatalog.SupplierInput;
-import archkit.SupplyCatalog.SupplyItemInput;
-import archkit.SupplyCatalog.SupplyPartInput;
 import std.text.Numbers;
 import std.time.DateTime;
+import supplykit.SupplyCatalog.OfferInput;
+import supplykit.SupplyCatalog.ProductInput;
+import supplykit.SupplyCatalog.SupplierInput;
+import supplykit.SupplyCatalog.SupplyItemInput;
+import supplykit.SupplyCatalog.SupplyPartInput;
 
-/** One offer delivered for the whole house, in euros. Every offer goes through `price`. */
+/** One offer delivered for the whole order, in euros. Every offer goes through `price`. */
 struct DeliveredOffer {
   public final offer:OfferInput;
   public final supplier:SupplierInput;
@@ -34,7 +34,7 @@ struct DeliveredOffer {
 
   public function total():Float return goods + freight + duty + vat;
 
-  /** Cost of each unit the house needs, so leftover packs count. */
+  /** Cost of each unit the design needs, so leftover packs count. */
   public function unit():Float return total() / need;
 
   /** An import without its freight, or duty from outside the EU, looks cheap but has no delivered price. */
@@ -77,7 +77,7 @@ struct ProductSupply {
   }
 }
 
-/** One item of the general bill of materials with the quantity this house needs. */
+/** One item of the general bill of materials with the quantity this design needs. */
 struct ItemSupply {
   public final item:SupplyItemInput;
   public final need:Float;
@@ -90,33 +90,24 @@ struct PartSupply {
   public final items:Array<ItemSupply>;
 }
 
-/** Material cost of one part from one market. `total` leaves out the `missing` items. */
-struct MarketCost {
-  public final total:Float;
-  public final missing:Array<String>;
-  public final old:Bool;
+/** What one design supplies to the bill of materials. */
+interface SupplyMeasures {
+  /** The value of a measure. Null means no design has it, so the name is wrong. */
+  function find(key:String):Null<Float>;
+
+  /** Measures that count things to buy. An item must use each one that is not zero. */
+  function counted():Array<String>;
 }
 
-struct AllowanceComparison {
-  public final supply:PartSupply;
-  public final quantity:Float;
-  public final unit:String;
-  public final allowance:Float;
-  public final labour:Float;
-  public final sundries:Float;
-  public final contracted:Float;
-  public final local:MarketCost;
-  public final imported:MarketCost;
-
-  public function materials():Float return allowance - labour - sundries;
-}
-
-/** The general bill of materials applied to one house: what to buy, from whom, and how that compares with its allowances. */
+/** The general bill of materials applied to one design: what to buy and from whom. */
 class SupplyPlan {
   public final catalog:SupplyCatalog;
   public final date:DateTime;
   public final parts:Array<PartSupply> = [];
-  public final allowances:Array<AllowanceComparison> = [];
+  /** Things the design has that no item buys, such as a window of another size. */
+  public final uncovered:Array<String> = [];
+  /** Items this design does not need. */
+  public final unused:Array<String> = [];
   final needs:Map<String, Float> = [];
 
   function new(catalog:SupplyCatalog, date:DateTime) {
@@ -124,29 +115,37 @@ class SupplyPlan {
     this.date = date;
   }
 
-  public static function read(catalog:SupplyCatalog, cost:HousingCost, date:DateTime):Result<SupplyPlan, String> {
-    final plan = new SupplyPlan(catalog, date), measures = cost.measures;
-    function quantity(item:SupplyItemInput):Float
-      return (item.per == "fixed" ? 1.0 : measures.get(item.per)) * item.amount;
+  public static function read(catalog:SupplyCatalog, measures:SupplyMeasures,
+      date:DateTime):Result<SupplyPlan, String> {
+    final plan = new SupplyPlan(catalog, date), used:Array<String> = [];
+    function quantity(item:SupplyItemInput):Result<Float, String> {
+      if (item.per == "fixed") return Ok(item.amount);
+      final value = measures.find(item.per);
+      return value == null ? Err('"${item.name()}" uses the unknown measure ${item.per}') : Ok(value * item.amount);
+    }
     // A product used in several parts is bought once, so whole packs follow the sum.
     for (part in catalog.input.part) for (item in part.item) {
-      if (item.per != "fixed" && !measures.keys.contains(item.per)
-        && !cost.prices.rows.exists(row -> row.measure == item.per))
-        return Err('"${item.name()}" uses the unknown house measure ${item.per}');
-      plan.needs.set(item.product, (plan.needs.get(item.product) ?? 0) + quantity(item));
+      used.push(item.per);
+      plan.needs.set(item.product, (plan.needs.get(item.product) ?? 0) + try quantity(item));
     }
     for (part in catalog.input.part) {
       final items:Array<ItemSupply> = [];
       for (item in part.item) {
-        final need = quantity(item);
-        if (need == 0) continue;
+        final need = try quantity(item);
+        if (need == 0) {
+          plan.unused.push(item.name());
+          continue;
+        }
         final others = [for (id in item.alternatives) try plan.supply(id, need)];
         items.push(new ItemSupply(item, need, try plan.supply(item.product, plan.needs.get(item.product) ?? need),
           others));
       }
       if (items.length > 0) plan.parts.push(new PartSupply(part, items));
     }
-    for (row in plan.parts) if (row.part.cost != "") plan.allowances.push(try plan.compare(row, cost));
+    for (key in measures.counted()) {
+      final count = measures.find(key) ?? 0;
+      if (count > 0 && !used.contains(key)) plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
+    }
     return Ok(plan);
   }
 
@@ -169,51 +168,16 @@ class SupplyPlan {
     return Ok(new ProductSupply(product, need, offers));
   }
 
-  function compare(row:PartSupply, cost:HousingCost):Result<AllowanceComparison, String> {
-    final part = row.part, price = cost.prices.rows.find(entry -> entry.id == part.cost);
-    if (price == null) return Err('Unknown cost line ${part.cost}');
-    if (part.labour + part.sundries > price.rate)
-      return Err('${part.cost} splits more than its ${price.rate} allowance');
-    final quantity = price.quantity(cost.measures);
-    final allowance = price.amount(cost.measures);
-    final labour = HousingCost.money(quantity * part.labour);
-    final sundries = HousingCost.money(quantity * part.sundries);
-    final materials = allowance - labour - sundries, settings = catalog.input;
-    final contracted = part.contract ? materials * (100 + settings.contractVat) / (100 + settings.vat) : materials;
-    return Ok(new AllowanceComparison(row, quantity, price.unit, allowance, labour, sundries, contracted,
-      market(row, true), market(row, false)));
-  }
+  public function day():String return date.toIso().substr(0, 10);
 
-  static function market(row:PartSupply, local:Bool):MarketCost {
-    var total = 0.0, old = false;
-    final missing:Array<String> = [];
-    for (entry in row.items) {
-      final best = entry.supply.best(local);
-      if (best == null) missing.push(entry.item.name());
-      else {
-        total += best.unit() * entry.need;
-        if (best.old) old = true;
-      }
-    }
-    return new MarketCost(HousingCost.money(total), missing, old);
-  }
+  public static function euros(n:Float):String return "€" + Numbers.fixed(n, 2);
 
-  function day():String return date.toIso().substr(0, 10);
-
-  static function euros(n:Float):String return "€" + Numbers.fixed(n, 2);
-
-  static function cell(text:String):String return text.replace("|", "/").replace("\n", " ");
+  /** Text that is safe in a Markdown table. */
+  public static function cell(text:String):String return text.replace("|", "/").replace("\n", " ");
 
   static function linked(offer:OfferInput):String {
     final name = cell(offer.name());
     return offer.link == "" ? name : '[$name](${offer.link})';
-  }
-
-  static function marketCell(cost:MarketCost, items:Int):String {
-    final priced = items - cost.missing.length;
-    if (priced == 0) return "–";
-    final note = cost.old ? " · old price" : "";
-    return priced == items ? euros(cost.total) + note : '${euros(cost.total)} for $priced of $items$note';
   }
 
   static function alternative(entry:ProductSupply):String {
@@ -221,7 +185,7 @@ class SupplyPlan {
     return cell(entry.product.name()) + (best == null ? "" : ' (${euros(best.total())})');
   }
 
-  /** What to buy for this house, part by part, with the best offer for each item. */
+  /** What to buy for this design, part by part, with the best offer for each item. */
   public function shoppingList():String {
     final out = [
       '# Shopping list · ${cell(catalog.input.header.labels[0])}',
@@ -256,6 +220,18 @@ class SupplyPlan {
     }
     out.push("");
     out.push('**${euros(sum)}** for the $priced of $count items with a price.');
+    if (uncovered.length > 0) {
+      out.push("");
+      out.push("## Missing from the bill of materials");
+      out.push("");
+      out.push("The design has these, but no item buys them.");
+      out.push("");
+      for (line in uncovered) out.push('- ${cell(line)}');
+    }
+    if (unused.length > 0) {
+      out.push("");
+      out.push('Not needed for this design: ${unused.map(cell).join(", ")}.');
+    }
     final assumed = [for (row in parts) for (entry in row.items) if (entry.item.basis != "")
       '- **${entry.item.name()}.** ${entry.item.basis}'];
     if (assumed.length > 0) {
@@ -264,32 +240,6 @@ class SupplyPlan {
       out.push("");
       for (line in assumed) out.push(line);
     }
-    return out.join("\n") + "\n";
-  }
-
-  /** The materials in each allowance against the best offers from both markets. */
-  public function comparison():String {
-    final settings = catalog.input;
-    final out = [
-      '# Allowances and offers · ${cell(settings.header.labels[0])}',
-      "",
-      'Compared on ${day()}. Prices older than ${settings.maxAgeDays} days or without a date are old. '
-        + 'All amounts include ${settings.vat}% VAT except the contracted column.',
-      "",
-      '| Part | Quantity | Allowance | Labour | Sundries | Materials | Contracted at ${settings.contractVat}% | Best PT/ES | Best import |',
-      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
-    ];
-    for (row in allowances) {
-      final part = row.supply.part, items = row.supply.items.length;
-      final contracted = part.contract ? euros(row.contracted) : "–";
-      out.push('| ${part.cost} ${cell(part.name())} | ${Numbers.fixed(row.quantity, 2)} ${row.unit} | '
-        + '${euros(row.allowance)} | ${euros(row.labour)} | ${euros(row.sundries)} | ${euros(row.materials())} | $contracted | '
-        + '${marketCell(row.local, items)} | ${marketCell(row.imported, items)} |');
-    }
-    out.push("");
-    out.push("## Where each split comes from");
-    out.push("");
-    for (row in allowances) out.push('- **${row.supply.part.cost}.** ${row.supply.part.basis}');
     return out.join("\n") + "\n";
   }
 }

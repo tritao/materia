@@ -5,7 +5,7 @@ import std.test.Expect;
 @:test function furnitureStaysRelativeAndOutOfRoomAreas():Void {
   final base = Embed.text("../../examples/rooms.hxon");
   final source = base.replace('x = 4m\n      width = 6m\n      depth = 4m\n    }',
-    'x = 4m\n      width = 6m\n      depth = 4m\n      furniture "Desk" #f10 { x = 1m y = 500mm width = 2m depth = 800mm }\n    }');
+    'x = 4m\n      width = 6m\n      depth = 4m\n      furniture "Desk" #f10 { x = 1m y = 500mm width = 2m depth = 800mm role = "storage" }\n    }');
   final plan = Plan.load(source).unwrap();
   final desk = plan.levels[0].spaces[1].furniture[0];
   Expect.equal(desk.bounds.x, 5000);
@@ -14,6 +14,7 @@ import std.test.Expect;
   Expect.equal(Authoring.remove(plan, "f10").unwrap().levels[0].spaces[1].furniture.length, 0);
   final copy = Authoring.storey(plan, "10", true).unwrap();
   final duplicate = copy.levels[2].spaces[1].furniture[0];
+  Expect.equal(duplicate.role, "storage");
   Expect.that(duplicate.bounds.id != desk.bounds.id);
   Expect.equal(duplicate.bounds.x, desk.bounds.x);
   Expect.that(Plan.load(source.replace("x = 1m", "x = 5m")).isErr());

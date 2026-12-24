@@ -11,6 +11,15 @@ struct PartInput {
   public final depth:Quantity;
 }
 
+struct FurnitureInput {
+  public final header:BlockHeader;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final role:String;
+}
+
 struct SpaceInput {
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
@@ -18,7 +27,7 @@ struct SpaceInput {
   public final skirtingAssembly:Null<String>;
   public final skirtingHeight:Quantity;
   public final part:Array<PartInput>;
-  public final furniture:Array<PartInput>;
+  public final furniture:Array<FurnitureInput>;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;

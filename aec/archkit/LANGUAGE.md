@@ -49,6 +49,9 @@ space "Bedroom" #a2 {
 }
 ```
 
+Give fixtures and kitchen units a `role`, such as `role = "shower"`. Fitout and
+purchase quantities count items by role. Loose furniture has none.
+
 Widths and depths must be positive. Items can touch but cannot overlap
 or extend outside the primary rectangle. The editor plan, SVG preview and
 plan sheets draw these objects. They do not change floor areas or add 3D

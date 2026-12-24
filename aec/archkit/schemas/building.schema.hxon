@@ -620,6 +620,26 @@ schema "Building" {
     field "y" { type = "quantity:length" default = 0mm }
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
+    field "role" {
+      type = "String"
+      values = [
+        "",
+        "storage",
+        "corner",
+        "pantry",
+        "sink",
+        "hob",
+        "dishwasher",
+        "fridge",
+        "shower",
+        "wc",
+        "basin",
+        "washer",
+        "water-heater"
+      ]
+      default = ""
+      description = "What the item is, so quantities can count it. Leave it out for loose furniture."
+    }
   }
   block "space" {
     field "floorFinish" { type = "Null<reference:assembly>" required = false }

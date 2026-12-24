@@ -20,10 +20,7 @@ schema "SupplyCatalog" {
     field "contact" { type = "String" default = "" }
     field "note" { type = "String" default = "" }
   }
-  block "category" {
-    labels = 1
-    children = ["product"]
-  }
+  block "category" { labels = 1 children = ["product"] }
   block "product" {
     labels = 1
     children = ["offer"]

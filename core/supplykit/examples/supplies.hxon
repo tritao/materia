@@ -27,7 +27,7 @@ SupplyCatalog "Example supplies" {
     labour = 100
     sundries = 25
     basis = "Invented split"
-    item "Bedroom windows" { product = #window amount = 4 }
+    item "Room windows" { product = #window per = "window_tilt_and_turn_1200x1200" amount = 1 }
   }
   part "Small items" {
     item "Second coat" { product = #paint per = "internal_doors" amount = 0.5 }

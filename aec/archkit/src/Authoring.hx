@@ -735,9 +735,9 @@ class Authoring {
           room += "  " + partText(partId, block.labels[0], part) + "\n";
         }
         for (item in s.furniture) {
-          final b = item.bounds;
+          final b = item.bounds, role = item.role == "" ? "" : ' role = ${quote(item.role)}';
           room +=
-            '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm }\n';
+            '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm$role }\n';
         }
         room += "}";
       }

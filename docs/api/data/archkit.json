@@ -136,7 +136,7 @@
     {
      "name": "AllowanceComparison",
      "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
+     "file": "aec/archkit/src/HousingSupplies.hx",
      "fields": [
       {
        "name": "supply",
@@ -1296,30 +1296,6 @@
      ]
     },
     {
-     "name": "CategoryInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "product",
-       "kind": "var",
-       "signature": ":Array<ProductInput>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, product:Array<ProductInput>)"
-      }
-     ]
-    },
-    {
      "name": "CeilingInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -1856,44 +1832,6 @@
      ]
     },
     {
-     "name": "CurrencyInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "doc": "Units of a foreign currency that one euro buys.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "perEuro",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "date",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, perEuro:Float, date:String, source:String)",
-       "doc": "Units of a foreign currency that one euro buys."
-      }
-     ]
-    },
-    {
      "name": "DeckInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -1992,103 +1930,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, kind:String, along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, jointWidth:Quantity, outwardFall:Quantity, wallGap:Quantity, drop:Quantity, surface:Null<String>, guard:String, guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
-      }
-     ]
-    },
-    {
-     "name": "DeliveredOffer",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
-     "doc": "One offer delivered for the whole house, in euros. Every offer goes through `price`.",
-     "fields": [
-      {
-       "name": "offer",
-       "kind": "var",
-       "signature": ":OfferInput",
-       "final": true
-      },
-      {
-       "name": "supplier",
-       "kind": "var",
-       "signature": ":SupplierInput",
-       "final": true
-      },
-      {
-       "name": "need",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "packs",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "goods",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "freight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "duty",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "vat",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "old",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "price",
-       "kind": "method",
-       "signature": "(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float, vat:Float, old:Bool):DeliveredOffer",
-       "static": true,
-       "doc": "A quote that does not say whether it includes VAT is taken without it, the dearer reading."
-      },
-      {
-       "name": "total",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "unit",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Cost of each unit the house needs, so leftover packs count."
-      },
-      {
-       "name": "usable",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "An import without its freight, or duty from outside the EU, looks cheap but has no delivered price."
-      },
-      {
-       "name": "flags",
-       "kind": "method",
-       "signature": "():Array<String>"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(offer:OfferInput, supplier:SupplierInput, need:Float, packs:Int, goods:Float, freight:Float, duty:Float, vat:Float, old:Bool)",
-       "doc": "One offer delivered for the whole house, in euros. Every offer goes through `price`."
       }
      ]
     },
@@ -3488,6 +3329,54 @@
      ]
     },
     {
+     "name": "FurnitureInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, role:String)"
+      }
+     ]
+    },
+    {
      "name": "GableInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -3692,7 +3581,7 @@
      "name": "HousingFixture",
      "kind": "class",
      "file": "aec/archkit/src/HousingFitout.hx",
-     "doc": "Casa Pátio furniture IDs distinguish storage bases from appliance and wet bays.",
+     "doc": "Furniture with a role. Loose furniture has none.",
      "fields": [
       {
        "name": "room",
@@ -3727,7 +3616,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(room:String, label:String, bounds:FootprintPart, role:String)",
-       "doc": "Casa Pátio furniture IDs distinguish storage bases from appliance and wet bays."
+       "doc": "Furniture with a role. Loose furniture has none."
       }
      ]
     },
@@ -3835,40 +3724,48 @@
      ]
     },
     {
-     "name": "ItemSupply",
+     "name": "HousingSupplies",
      "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
-     "doc": "One item of the general bill of materials with the quantity this house needs.",
+     "file": "aec/archkit/src/HousingSupplies.hx",
+     "implements": [
+      "SupplyMeasures"
+     ],
+     "doc": "What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model.",
      "fields": [
       {
-       "name": "item",
+       "name": "cost",
        "kind": "var",
-       "signature": ":SupplyItemInput",
+       "signature": ":HousingCost",
        "final": true
       },
       {
-       "name": "need",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":ProductSupply",
-       "final": true
-      },
-      {
-       "name": "alternatives",
-       "kind": "var",
-       "signature": ":Array<ProductSupply>",
-       "final": true
-      },
-      {
-       "name": "new",
+       "name": "read",
        "kind": "method",
-       "signature": "(item:SupplyItemInput, need:Float, supply:ProductSupply, alternatives:Array<ProductSupply>)",
-       "doc": "One item of the general bill of materials with the quantity this house needs."
+       "signature": "(plan:Plan, cost:HousingCost):Result<HousingSupplies, String>",
+       "static": true
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(key:String):Null<Float>",
+       "doc": "The value of a measure. Null means no design has it, so the name is wrong."
+      },
+      {
+       "name": "counted",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Measures that count things to buy. An item must use each one that is not zero."
+      },
+      {
+       "name": "allowances",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan):Result<Array<AllowanceComparison>, String>"
+      },
+      {
+       "name": "comparison",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan):Result<String, String>",
+       "doc": "The materials in each allowance against the best offers from both markets."
       }
      ]
     },
@@ -4382,7 +4279,7 @@
     {
      "name": "MarketCost",
      "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
+     "file": "aec/archkit/src/HousingSupplies.hx",
      "doc": "Material cost of one part from one market. `total` leaves out the `missing` items.",
      "fields": [
       {
@@ -4694,115 +4591,6 @@
        "kind": "method",
        "signature": "(x:Int, y:Int, label:String)",
        "doc": "A single whole-mm target on a wall baseline. Never mix axes from different objects."
-      }
-     ]
-    },
-    {
-     "name": "OfferInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "supplier",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pack",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "price",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "currency",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "vat",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "date",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "link",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "delivery",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "freight",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "duty",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "minimum",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "suitable",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "note",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, supplier:String, pack:Float, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
-       "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet."
       }
      ]
     },
@@ -5718,30 +5506,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
-      }
-     ]
-    },
-    {
-     "name": "PartSupply",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
-     "fields": [
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":SupplyPartInput",
-       "final": true
-      },
-      {
-       "name": "items",
-       "kind": "var",
-       "signature": ":Array<ItemSupply>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(part:SupplyPartInput, items:Array<ItemSupply>)"
       }
      ]
     },
@@ -6991,94 +6755,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, group:String, label:String, unit:String, measure:String, factor:Float, rate:Float, basis:String)"
-      }
-     ]
-    },
-    {
-     "name": "ProductInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "unit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "note",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "offer",
-       "kind": "var",
-       "signature": ":Array<OfferInput>",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, unit:String, note:String, offer:Array<OfferInput>)"
-      }
-     ]
-    },
-    {
-     "name": "ProductSupply",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
-     "fields": [
-      {
-       "name": "product",
-       "kind": "var",
-       "signature": ":ProductInput",
-       "final": true
-      },
-      {
-       "name": "need",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "offers",
-       "kind": "var",
-       "signature": ":Array<DeliveredOffer>",
-       "final": true
-      },
-      {
-       "name": "best",
-       "kind": "method",
-       "signature": "(local:Bool):Null<DeliveredOffer>",
-       "doc": "Current prices win over old ones, then the lowest delivered total wins."
-      },
-      {
-       "name": "chosen",
-       "kind": "method",
-       "signature": "():Null<DeliveredOffer>",
-       "doc": "The best offer from any market."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(product:ProductInput, need:Float, offers:Array<DeliveredOffer>)"
       }
      ]
     },
@@ -9231,7 +8907,7 @@
       {
        "name": "furniture",
        "kind": "var",
-       "signature": ":Array<PartInput>",
+       "signature": ":Array<FurnitureInput>",
        "final": true
       },
       {
@@ -9279,7 +8955,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<PartInput>, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+       "signature": "(floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
       }
      ]
     },
@@ -9993,333 +9669,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, from:Quantity, to:Quantity, elevation:Quantity)"
-      }
-     ]
-    },
-    {
-     "name": "SupplierInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "country",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "site",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sells",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "contact",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "note",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "local",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Portugal and Spain are one market here. Everything else is an import."
-      },
-      {
-       "name": "customs",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Goods from outside the EU customs union pay duty."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, country:String, site:String, sells:String, contact:String, note:String)"
-      }
-     ]
-    },
-    {
-     "name": "SupplyCatalog",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "doc": "Suppliers, what they offer and what our houses need. Real offers belong in private files.",
-     "fields": [
-      {
-       "name": "input",
-       "kind": "var",
-       "signature": ":SupplyCatalogInput",
-       "final": true
-      },
-      {
-       "name": "supplier",
-       "kind": "method",
-       "signature": "(id:String):Null<SupplierInput>"
-      },
-      {
-       "name": "product",
-       "kind": "method",
-       "signature": "(id:String):Null<ProductInput>"
-      },
-      {
-       "name": "perEuro",
-       "kind": "method",
-       "signature": "(currency:String):Float"
-      },
-      {
-       "name": "load",
-       "kind": "method",
-       "signature": "(source:String, resolve:ImportResolver, path:String = \"\"):Result<SupplyCatalog, String>",
-       "static": true,
-       "doc": "`resolve` reads the files that `source` imports."
-      }
-     ]
-    },
-    {
-     "name": "SupplyCatalogInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "vat",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contractVat",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxAgeDays",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "currency",
-       "kind": "var",
-       "signature": ":Array<CurrencyInput>",
-       "final": true
-      },
-      {
-       "name": "supplier",
-       "kind": "var",
-       "signature": ":Array<SupplierInput>",
-       "final": true
-      },
-      {
-       "name": "category",
-       "kind": "var",
-       "signature": ":Array<CategoryInput>",
-       "final": true
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Array<SupplyPartInput>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, vat:Float, contractVat:Float, maxAgeDays:Int, currency:Array<CurrencyInput>, supplier:Array<SupplierInput>, category:Array<CategoryInput>, part:Array<SupplyPartInput>)"
-      }
-     ]
-    },
-    {
-     "name": "SupplyItemInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "doc": "A general need: `amount` product units, waste included, for each unit of the house measure `per`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "product",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "alternatives",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "per",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "amount",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, product:String, alternatives:Array<String>, per:String, amount:Float, basis:String)",
-       "doc": "A general need: `amount` product units, waste included, for each unit of the house measure `per`."
-      }
-     ]
-    },
-    {
-     "name": "SupplyPartInput",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyCatalog.hx",
-     "doc": "One building part of the general bill of materials. With a `cost` line it can be compared with that allowance, where\nlabour and sundries (small items without offers) are gross euros per unit and the rest is materials.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "cost",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "labour",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sundries",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "contract",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "item",
-       "kind": "var",
-       "signature": ":Array<SupplyItemInput>",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, cost:String, labour:Float, sundries:Float, basis:String, contract:Bool, item:Array<SupplyItemInput>)",
-       "doc": "One building part of the general bill of materials. With a `cost` line it can be compared with that allowance, where\nlabour and sundries (small items without offers) are gross euros per unit and the rest is materials."
-      }
-     ]
-    },
-    {
-     "name": "SupplyPlan",
-     "kind": "class",
-     "file": "aec/archkit/src/SupplyPlan.hx",
-     "doc": "The general bill of materials applied to one house: what to buy, from whom, and how that compares with its allowances.",
-     "fields": [
-      {
-       "name": "catalog",
-       "kind": "var",
-       "signature": ":SupplyCatalog",
-       "final": true
-      },
-      {
-       "name": "date",
-       "kind": "var",
-       "signature": ":DateTime",
-       "final": true
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<PartSupply>",
-       "final": true
-      },
-      {
-       "name": "allowances",
-       "kind": "var",
-       "signature": ":Array<AllowanceComparison>",
-       "final": true
-      },
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(catalog:SupplyCatalog, cost:HousingCost, date:DateTime):Result<SupplyPlan, String>",
-       "static": true
-      },
-      {
-       "name": "shoppingList",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "What to buy for this house, part by part, with the best offer for each item."
-      },
-      {
-       "name": "comparison",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The materials in each allowance against the best offers from both markets."
       }
      ]
     },

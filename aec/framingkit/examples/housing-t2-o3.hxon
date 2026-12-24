@@ -174,54 +174,63 @@ Building "Casa Pátio T2 O3 Kitchen slider" #1 {
         y = 780mm
         width = 650mm
         depth = 650mm
+        role = "fridge"
       }
       furniture "Prep" #f102 {
         x = 220mm
         y = 1430mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Sink" #f103 {
         x = 220mm
         y = 2030mm
         width = 600mm
         depth = 800mm
+        role = "sink"
       }
       furniture "DW" #f104 {
         x = 220mm
         y = 2830mm
         width = 600mm
         depth = 600mm
+        role = "dishwasher"
       }
       furniture "Corner" #f105 {
         x = 220mm
         y = 3430mm
         width = 600mm
         depth = 650mm
+        role = "corner"
       }
       furniture "Prep" #f106 {
         x = 820mm
         y = 3480mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Hob" #f107 {
         x = 1420mm
         y = 3480mm
         width = 600mm
         depth = 600mm
+        role = "hob"
       }
       furniture "Counter" #f108 {
         x = 2020mm
         y = 3480mm
         width = 900mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Pantry" #f109 {
         x = 2920mm
         y = 3480mm
         width = 600mm
         depth = 600mm
+        role = "pantry"
       }
       furniture "Dining" #f110 {
         x = 3830mm
@@ -341,18 +350,21 @@ Building "Casa Pátio T2 O3 Kitchen slider" #1 {
         y = 1550mm
         width = 1000mm
         depth = 950mm
+        role = "shower"
       }
       furniture "WC" #f124 {
         x = 1190mm
         y = 1770mm
         width = 700mm
         depth = 680mm
+        role = "wc"
       }
       furniture "Basin" #f125 {
         x = 110mm
         y = 760mm
         width = 450mm
         depth = 690mm
+        role = "basin"
       }
     }
     space "Laundry" #a5 {
@@ -371,12 +383,14 @@ Building "Casa Pátio T2 O3 Kitchen slider" #1 {
         y = 1780mm
         width = 620mm
         depth = 700mm
+        role = "washer"
       }
       furniture "DHW" #f127 {
         x = 760mm
         y = 1780mm
         width = 560mm
         depth = 700mm
+        role = "water-heater"
       }
     }
     space "Bedroom 2" #a6 {

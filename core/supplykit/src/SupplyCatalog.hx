@@ -1,4 +1,4 @@
-package archkit;
+package supplykit;
 
 import std.document.ImportResolver;
 import std.expression.Context;
@@ -68,7 +68,7 @@ struct CategoryInput {
   public final product:Array<ProductInput>;
 }
 
-/** A general need: `amount` product units, waste included, for each unit of the house measure `per`. */
+/** A general need: `amount` product units, waste included, for each unit of the measure `per`. */
 struct SupplyItemInput {
   public final header:BlockHeader;
   public final product:String;
@@ -81,8 +81,8 @@ struct SupplyItemInput {
 }
 
 /**
- * One building part of the general bill of materials. With a `cost` line it can be compared with that allowance, where
- * labour and sundries (small items without offers) are gross euros per unit and the rest is materials.
+ * One part of the bill of materials. With a `cost` line it can be compared with that line of a budget, where labour and
+ * sundries (small items without offers) are gross euros per unit and the rest is materials.
  */
 struct SupplyPartInput {
   public final header:BlockHeader;
@@ -107,7 +107,7 @@ struct SupplyCatalogInput {
   public final part:Array<SupplyPartInput>;
 }
 
-/** Suppliers, what they offer and what our houses need. Real offers belong in private files. */
+/** Suppliers, what they offer and what a design needs. Real offers belong in private files. */
 class SupplyCatalog {
   internal static final customsUnion =
     "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK"

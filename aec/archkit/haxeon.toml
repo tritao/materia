@@ -13,6 +13,7 @@ name = "archkit"
 "bimkit.core" = { workspace = true }
 "drawingkit" = { workspace = true }
 "framingkit" = { workspace = true }
+"supplykit" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-schema" = { workspace = true }

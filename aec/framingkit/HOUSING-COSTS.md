@@ -27,23 +27,30 @@ The services split preserves the original lot budgets to the cent at baseline. P
 
 ## Plan purchases
 
-A supply catalogue holds suppliers, products with their offers, and a general bill of materials for our houses. Applied to a house model it gives a shopping list, and it compares the materials in the cost lines with real offers. The [example](examples/supplies/supplies.hxon) uses invented suppliers. Keep real offers in private files.
+A [supply catalogue](../../core/supplykit/README.md) holds suppliers, products with their offers, and a general bill of materials. Applied to a house model it gives a shopping list, and it compares the materials in the cost lines with real offers. The [example](../../core/supplykit/examples/supplies.hxon) uses invented suppliers.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 ```
 
 `--shopping` lists what to buy, part by part. `--offers` compares the parts that name a cost line. Add a date such as `2026-12-24` at the end to repeat an earlier result.
 
-- **Files.** The main file imports the others, so suppliers, each product category and the bill of materials can be separate. References such as `#plasterboard` must exist.
-- **Offers.** Enter the price as quoted, for one pack, and the VAT it already includes. Leave `price`, `vat`, `freight` or `duty` out until it is known. `freight` is the whole order to the site without VAT, in the offer's currency.
-- **Delivered cost.** Every offer takes the same steps: whole packs, VAT removed, currency converted, freight, duty on goods and freight, then VAT at the direct purchase rate. If `vat` is left out, the full VAT is added to be safe.
-- **Best offer.** A current price beats an old one, then the lowest delivered total wins. A price is old after 90 days or without a date. Offers marked `suitable = false` never win. Neither do imports without freight, or without duty from outside the EU.
-- **Items.** `amount` is the product units for each unit of `per`, waste included. `per` is any measure in the cost catalogue, such as `lining_m2` or `internal_doors`. Without it the amount is for one house. Say in `basis` what you assumed.
-- **Cost lines.** A part with a `cost` ID splits that allowance, in gross euros per unit: `labour`, and `sundries` for screws and other small items. The rest is materials. The contracted column is the same materials supplied by a contractor at 6% VAT, so buying yourself saves money only below it. Set `contract = false` where that rate cannot apply.
+An item's `per` is any measure in the cost catalogue, such as `lining_m2`, or one of these counts from the model:
 
-Neither report changes the rate catalogue or the house totals.
+| Measure | Counts |
+| --- | --- |
+| `window_tilt_and_turn_1200x1200`, `door_sliding_1800x2100`, `internal_door_single_900x2100` | Openings by operation and size in millimetres |
+| `fixture_shower`, `fixture_sink`, `fixture_water_heater` and other roles | Furniture with that `role` |
+| `device_socket`, `device_switch`, `device_appliance`, `device_outlet`, `device_board`, `device_cabinet` | Service points with that `device` |
+| `light_inside`, `light_outside` | Lights in a room, and all others |
+| `wall_boxes` | Sockets, switches, appliances and outlets |
+| `circuit_socket`, `circuit_light`, `circuit_appliance` | Different circuits |
+| `water_outlets`, `water_tees`, `extract_runs` | Hot and cold connections at fixtures, branches in the pipes, and extract ducts |
+| `room_living`, `room_bedroom`, `room_bath` and other uses | Rooms with that `use` |
+| `wall_base_m` | Length of all walls |
+
+The contracted column is the same materials supplied by a contractor at 6% VAT, so buying yourself saves money only below it. Set `contract = false` where that rate cannot apply. Neither report changes the rate catalogue or the house totals.
 
 ## What changes with the model
 

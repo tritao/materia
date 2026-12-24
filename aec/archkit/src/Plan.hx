@@ -236,7 +236,7 @@ class Plan {
       final bounds = new bimkit.core.FootprintPart(key, x + dx, y + dy, w, d);
       for (other in room.furniture) if (bounds.overlaps(other.bounds))
         return Err('Furniture #$key overlaps #${other.bounds.id} in space #$id');
-      room.furniture.push({label: item.header.labels[0], bounds: bounds});
+      room.furniture.push({label: item.header.labels[0], bounds: bounds, role: item.role});
     }
     return Ok(room);
   }

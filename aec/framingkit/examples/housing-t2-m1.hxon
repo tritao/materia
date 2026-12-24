@@ -159,60 +159,70 @@ Building "Casa Pátio T2 M1 shared containment" #1 {
         y = 1091mm
         width = 650mm
         depth = 650mm
+        role = "fridge"
       }
       furniture "Prep" #f102 {
         x = 89mm
         y = 1741mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Sink" #f103 {
         x = 2489mm
         y = 3541mm
         width = 600mm
         depth = 600mm
+        role = "sink"
       }
       furniture "DW" #f104 {
         x = 1889mm
         y = 3541mm
         width = 600mm
         depth = 600mm
+        role = "dishwasher"
       }
       furniture "Corner" #f105 {
         x = 89mm
         y = 3541mm
         width = 600mm
         depth = 600mm
+        role = "corner"
       }
       furniture "Prep" #f106 {
         x = 689mm
         y = 3541mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Hob" #f107 {
         x = 1289mm
         y = 3541mm
         width = 600mm
         depth = 600mm
+        role = "hob"
       }
       furniture "Counter" #f108 {
         x = 89mm
         y = 2341mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Counter" #f132 {
         x = 89mm
         y = 2941mm
         width = 600mm
         depth = 600mm
+        role = "storage"
       }
       furniture "Pantry" #f109 {
         x = 89mm
         y = 491mm
         width = 600mm
         depth = 600mm
+        role = "pantry"
       }
       furniture "Dining" #f110 {
         x = 3830mm
@@ -332,18 +342,21 @@ Building "Casa Pátio T2 M1 shared containment" #1 {
         y = 1711mm
         width = 1000mm
         depth = 900mm
+        role = "shower"
       }
       furniture "WC" #f124 {
         x = 1190mm
         y = 1770mm
         width = 700mm
         depth = 680mm
+        role = "wc"
       }
       furniture "Basin" #f125 {
         x = 59mm
         y = 805mm
         width = 450mm
         depth = 600mm
+        role = "basin"
       }
     }
     space "Laundry" #a5 {
@@ -362,12 +375,14 @@ Building "Casa Pátio T2 M1 shared containment" #1 {
         y = 1780mm
         width = 620mm
         depth = 700mm
+        role = "washer"
       }
       furniture "DHW" #f127 {
         x = 760mm
         y = 1780mm
         width = 560mm
         depth = 700mm
+        role = "water-heater"
       }
     }
     space "Bedroom 2" #a6 {
