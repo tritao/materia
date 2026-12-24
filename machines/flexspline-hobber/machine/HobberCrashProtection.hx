@@ -24,10 +24,8 @@ class HobberCrashProtection {
   public static function axis(machine:FlexsplineHobber, id:String):AxisCrash {
     var rawMotor = HobberJointLoads.member(machine, HobberDrives.member(id, "motor")),
       rawNut = HobberJointLoads.member(machine, HobberDrives.member(id, "nut"));
-    if (!(rawMotor is ServoMotor)) throw 'Axis $id motor is not a ServoMotor';
-    if (!(rawNut is BallNut)) throw 'Axis $id nut is not a BallNut';
-    var motor:ServoMotor = cast(rawMotor, ServoMotor),
-      nut:BallNut = cast(rawNut, BallNut);
+    final motor = rawMotor as? ServoMotor ?? throw 'Axis $id motor is not a ServoMotor';
+    final nut = rawNut as? BallNut ?? throw 'Axis $id nut is not a BallNut';
     var g = 9.80665, q = HobberJointLoads.LEAD / (2 * Math.PI), first = switch id {
       case "X": "blockXLeft";
       case "Y": "Ymodule/blockLeftFront";

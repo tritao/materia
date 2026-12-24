@@ -171,7 +171,7 @@ class CastingRecordCodec {
   public static function asObject(raw:Null<Any>):Null<JsonObject> {
     if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
       return null;
-    if ((raw is JsonObject)) return cast(raw, JsonObject);
+    if (raw is JsonObject) return raw;
     if ((raw is JsonValue)) return raw.asObject();
     return CanonicalJson.toJsonValue(raw).asObject();
   }

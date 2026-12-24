@@ -26,8 +26,8 @@ class ExtrusionSchedule {
     bom.addComponent(component);
     componentCount++;
     if (supplier != null) supplierByPartNumber.set(component.bom.partNumber, supplier);
-    if (!(component is ExtrusionMember)) return;
-    var member = cast(component, ExtrusionMember);
+    final member = component as? ExtrusionMember;
+    if (member == null) return;
     var key = member.section.spec.designation + ":" + '${member.length}';
     var line = cuts.get(key);
     if (line == null) cuts.set(key, {

@@ -20,11 +20,11 @@ class WireTrajectoryChecks {
   static final EPS = 2.220446049250313e-16;
 
   public static function installedWires(binding:WireBinding):ReadonlyArray<WireKinematics> {
-    if ((binding.kinematics is WireSetKinematics)) {
-      var set = cast(binding.kinematics, WireSetKinematics);
+    final set = binding.kinematics as? WireSetKinematics;
+    if (set != null) {
       return set.wires;
     }
-    if ((binding.kinematics is WireKinematics)) return [cast(binding.kinematics, WireKinematics)];
+    if (binding.kinematics is WireKinematics) return [binding.kinematics];
     throw "Compiled spring certification needs installed wire guide geometry";
   }
 

@@ -246,12 +246,11 @@ class MachinedPackageExport {
       var item = grouped.get(key);
       if (item == null) throw "Missing routed part: " + key;
       var part = item.component, holes = part.derivedRouteHoles();
-      if ((part is HobberMadePart)) holes = cast(part, HobberMadePart).holes();
-      else if ((part is NutBlock)) holes = cast(part, NutBlock).holes();
-      else if ((part is hobber.HobberChipCover)) holes = holes.concat(cast(part,
-        hobber.HobberChipCover).toolHoles());
+      if (part is HobberMadePart) holes = part.holes();
+      else if (part is NutBlock) holes = part.holes();
+      else if (part is hobber.HobberChipCover) holes = holes.concat(part.toolHoles());
       else if ((part is machinekit.motion.ScrewLinearModulePart)) {
-        var modulePart = cast(part, machinekit.motion.ScrewLinearModulePart), s = modulePart.spec;
+        var modulePart = part, s = modulePart.spec;
         if (modulePart.role == "nutCarrier") {
           var diameter = new BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
           holes.push({

@@ -173,8 +173,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     x: p.x, y: p.y
   }];
   /** Portable detailed sections use a self-contained geometry recipe, never a local supplier path. */
-  public function drawingSection():Null<DrawingExtrusionProfile> return (sectionVariant is DrawingExtrusionProfile)
-    ? cast(sectionVariant, DrawingExtrusionProfile) : null;
+  public function drawingSection():Null<DrawingExtrusionProfile> return sectionVariant as? DrawingExtrusionProfile;
 
   static function rows():Array<TSlotProfileSpec> return [
     {

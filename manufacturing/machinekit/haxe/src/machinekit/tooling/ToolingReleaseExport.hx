@@ -240,8 +240,8 @@ class ToolingReleaseExport {
         item.id) == row.id);
       var kind:ReleaseSubstrate = insert.length > 0 ? BondingSteel : ToolingMetal;
       var stock:Null<ReleaseStockFrame> = null;
-      if ((row.component is ToolingPanel)) {
-        var panel = cast(row.component, ToolingPanel);
+      final panel = row.component as? ToolingPanel;
+      if (panel != null) {
         stock = {stock: panel.plan().stock, pose: pose};
         kind = Board;
       }

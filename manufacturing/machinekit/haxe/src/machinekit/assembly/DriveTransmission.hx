@@ -142,13 +142,13 @@ class DriveTransmission {
             var part = flat.member(record.rackReducer);
             if (!(part is machinekit.motion.PlanetaryReducer))
               throw new TransmissionDesignError("Rack reducer has no torsional allowance");
-            reducer = cast(part, machinekit.motion.PlanetaryReducer);
+            reducer = part;
           }
           if (record.rackPreload != null) {
             var part = flat.member(record.rackPreload);
             if (!(part is machinekit.transmission.PreloadedPinionMount))
               throw new TransmissionDesignError("Rack preload has no spring allowance");
-            preload = cast(part, machinekit.transmission.PreloadedPinionMount);
+            preload = part;
           }
           var compliance = machinekit.sizing.RackDriveSizing.compliance(cast(flat.member(pinionId),
             machinekit.transmission.HelicalPinion),

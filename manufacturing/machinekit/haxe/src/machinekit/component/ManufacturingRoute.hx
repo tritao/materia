@@ -260,7 +260,7 @@ class ManufacturingRoute implements ComponentFacet {
     var result:Null<ManufacturingRoute> = null;
     for (facet in component.facets()) if ((facet is ManufacturingRoute)) {
       if (result != null) throw 'Duplicate manufacturing route on "${component.designation}"';
-      result = cast(facet, ManufacturingRoute);
+      result = facet;
     }
     return result;
   }

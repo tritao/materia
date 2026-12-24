@@ -61,8 +61,8 @@ class BeltElasticity {
       var joint = rotaryJoint(definition, reference.instanceId);
       if (joint == null) continue; // A stationary-centre, freely turning unactuated wrap.
       var part = member(reference.instanceId);
-      if (!(part is TimingPulley)) throw new TransmissionDesignError("A loaded belt wrap needs a timing pulley");
-      var pulley = cast(part, TimingPulley);
+      var pulley = part as? TimingPulley
+        ?? throw new TransmissionDesignError("A loaded belt wrap needs a timing pulley");
       if (!(pulley.beltProfile == belt.beltProfile) || Math.abs(pulley.pitchDiameter / 2 - belt.wraps()[index].radius)
         > 1e-5) throw new TransmissionDesignError("Loaded pulley tooth count or profile does not match its belt wrap");
       var sign = BeltStretch.axisSign(definition, state, path.belt, joint, reference.instanceId);

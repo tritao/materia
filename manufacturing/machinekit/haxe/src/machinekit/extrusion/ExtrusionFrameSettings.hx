@@ -44,10 +44,10 @@ class ExtrusionFrameSettings {
     // Earlier rectangular-frame artifacts have stable occurrence names, but no settings object.
     var members:Map<String, ExtrusionMember> = [];
     var instances = 0;
-    for (element in document.allElements()) if (element.kind == "instance") {
+    for (element in document.allElements()) if (element is cadkit.parametric.InstanceElement) {
       instances++;
-      var part = MachineKitRecipes.component(cast(element, cadkit.parametric.InstanceElement));
-      if ((part is ExtrusionMember)) members.set(element.name, cast(part, ExtrusionMember));
+      var part = MachineKitRecipes.component(element);
+      if (part is ExtrusionMember) members.set(element.name, part);
     }
     if (instances != 100 || !members.exists("post-0-0") || !members.exists("rail-0-0-0")
       || !members.exists("rail-0-1-0")) return null;

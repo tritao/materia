@@ -65,8 +65,7 @@ class MachineKitDocuments {
 
   public static function bom(document:Document):Bom {
     var result = new Bom();
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, cadkit.parametric.InstanceElement);
+    for (instance in document.allElements()) if (instance is cadkit.parametric.InstanceElement) {
       var definition = document.definition(instance.definitionId);
       if (MachineKitRecipes.typeOrNull(definition.recipe)
         != null) result.addComponent(MachineKitRecipes.component(instance));

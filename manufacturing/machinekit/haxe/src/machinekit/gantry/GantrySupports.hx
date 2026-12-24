@@ -36,24 +36,22 @@ class GantrySupports {
 
   public static function mountBounds(member:MachineComponent, pose:AssemblyFrame):GantryBox {
     var min:Array<Float>, max:Array<Float>;
-    if ((member is GantryExtrusion)) {
-      var extrusion = cast(member, GantryExtrusion);
-      min = [-extrusion.profile.size / 2, -extrusion.profile.height / 2, 0.0];
-      max = [extrusion.profile.size / 2, extrusion.profile.height / 2, extrusion.length];
-    } else if ((member is GantryPlate)) {
-      var plate = cast(member, GantryPlate);
-      min = [-plate.width / 2, -plate.depth / 2, 0.0];
-      max = [plate.width / 2, plate.depth / 2, plate.height];
-    } else if ((member is NemaStepper)) {
-      var motor = cast(member, NemaStepper);
-      min = [-motor.variant.bodyFace / 2, -motor.variant.bodyFace / 2, -motor.bodyLength];
-      max = [motor.variant.bodyFace / 2, motor.variant.bodyFace / 2, motor.variant.shaftLength];
-    } else {
-      var part = member.geometry(machinekit.component.ComponentDetail.Envelope);
-      defer part.close();
-      var box = part.shape.bounds(), lower = box.get_min(), upper = box.get_max();
-      min = [lower.get_x(), lower.get_y(), lower.get_z()];
-      max = [upper.get_x(), upper.get_y(), upper.get_z()];
+    switch member {
+      case extrusion is GantryExtrusion:
+        min = [-extrusion.profile.size / 2, -extrusion.profile.height / 2, 0.0];
+        max = [extrusion.profile.size / 2, extrusion.profile.height / 2, extrusion.length];
+      case plate is GantryPlate:
+        min = [-plate.width / 2, -plate.depth / 2, 0.0];
+        max = [plate.width / 2, plate.depth / 2, plate.height];
+      case motor is NemaStepper:
+        min = [-motor.variant.bodyFace / 2, -motor.variant.bodyFace / 2, -motor.bodyLength];
+        max = [motor.variant.bodyFace / 2, motor.variant.bodyFace / 2, motor.variant.shaftLength];
+      case _:
+        var part = member.geometry(machinekit.component.ComponentDetail.Envelope);
+        defer part.close();
+        var box = part.shape.bounds(), lower = box.get_min(), upper = box.get_max();
+        min = [lower.get_x(), lower.get_y(), lower.get_z()];
+        max = [upper.get_x(), upper.get_y(), upper.get_z()];
     }
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
