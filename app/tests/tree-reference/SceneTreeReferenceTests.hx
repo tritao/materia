@@ -28,9 +28,10 @@ class SceneTreeReferenceTests {
   }
   public static function main():Int {
     var runtime = Runtime.start();
-    var records:Array<SceneObjectData> = [for (id in ["bolt-a", "bolt-b"]) {
-      id: "project:" + id, label: "M6 bolt", type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0,
-      depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+    var records:Array<SceneObjectData> = [for (id in ["bolt-a", "bolt-b"]) new SceneObjectData {
+      id = "project:" + id, label = "M6 bolt", type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 1.0, height = 1.0,
+      depth = 1.0, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
+      visible = true
     }];
     var scene = new EditorScene(records);
     var model = new AssemblyModel("m");

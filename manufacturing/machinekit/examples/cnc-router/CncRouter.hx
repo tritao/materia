@@ -1,15 +1,14 @@
 import machinekit.motion.PowerSupply;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.Transmission;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.assembly.Transmission;
@@ -87,9 +86,10 @@ private class CncRouterExtrusionMember extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.box(profile.size, profile.height, length);
-    return profile.geometry(length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail != Envelope) return profile.record(b, length);
+    var x = profile.size / 2, y = profile.height / 2;
+    return b.label(b.boxBetween(-x, x, -y, y, 0, length), "Envelope");
   }
 }
 
@@ -504,15 +504,15 @@ class RouterSpindle extends MachineComponent {
   public function holding(cutter:CutterProfile):CutterProfile return cutter.withHolder(0.018, 0.008).withHolder(0.024,
     (NUT_LENGTH - 8) / 1000);
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.cylinderSpan(DIAMETER / 2, NUT_LENGTH, NUT_LENGTH + BODY_LENGTH);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.cylinderZ(DIAMETER / 2, NUT_LENGTH, NUT_LENGTH + BODY_LENGTH), "Body");
     if (detail == Envelope) return body;
-    return Solids.union([
-      Part.cylinderSpan(9, 0, 8),
-      Part.cylinderSpan(12, 8, NUT_LENGTH),
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(9, 0, 8), "Collet tip"),
+      b.label(b.cylinderZ(12, 8, NUT_LENGTH), "Collet nut"),
       body,
-      Part.cylinderSpan(DIAMETER / 2 - 6, NUT_LENGTH + BODY_LENGTH, NUT_LENGTH + BODY_LENGTH + 10)
-    ]);
+      b.label(b.cylinderZ(DIAMETER / 2 - 6, NUT_LENGTH + BODY_LENGTH, NUT_LENGTH + BODY_LENGTH + 10), "Rear cap")
+    ]), "Spindle");
   }
 }
 
@@ -559,13 +559,13 @@ class EndMill extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // The shank continues into the collet; only the visible part is modelled.
-    if (detail == Envelope) return Part.cylinderSpan(diameter / 2, 0, stickout);
-    return Solids.union([
-      Part.cylinderSpan(diameter / 2, 0, fluteLength),
-      Part.cylinderSpan(diameter / 2 - 0.2, fluteLength, stickout)
-    ]);
+    if (detail == Envelope) return b.label(b.cylinderZ(diameter / 2, 0, stickout), "Envelope");
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(diameter / 2, 0, fluteLength), "Flutes"),
+      b.label(b.cylinderZ(diameter / 2 - 0.2, fluteLength, stickout), "Shank")
+    ]), "End mill");
   }
 }
 
@@ -603,10 +603,11 @@ class TwistDrill extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Part.cylinderSpan(diameter / 2, 0, stickout);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.cylinderZ(diameter / 2, 0, stickout), "Envelope");
     var r = diameter / 2;
-    return Part.revolve([{r: 0, z: 0}, {r: r, z: pointHeight(diameter)}, {r: r, z: stickout}, {r: 0, z: stickout}]);
+    return b.label(new Outline(0, 0).line(r, pointHeight(diameter)).line(r, stickout).line(0, stickout).close()
+      .turned(b), "Twist drill");
   }
 }
 
@@ -669,16 +670,16 @@ class ToeClamp extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var bar = Part.box(50, 25, 10).translated(new Vector(17, 0, stockHeight));
-    var riser = Part.box(12, 25, stockHeight).translated(new Vector(36, 0, 0));
-    if (detail == Envelope) return Solids.union([bar, riser]);
-    return Solids.union([
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var bar = b.label(b.boxBetween(-8, 42, -12.5, 12.5, stockHeight, stockHeight + 10), "Bar");
+    var riser = b.label(b.boxBetween(30, 42, -12.5, 12.5, 0, stockHeight), "Riser");
+    if (detail == Envelope) return b.label(b.unionAll([bar, riser]), "Envelope");
+    return b.label(b.unionAll([
       bar,
       riser,
-      Part.cylinderSpan(4, 0, stockHeight + 18, 17, 0),
-      Part.cylinderSpan(7, stockHeight + 10, stockHeight + 16, 17, 0)
-    ]);
+      b.label(b.cylinderZ(4, 0, stockHeight + 18, 17, 0), "Stud"),
+      b.label(b.cylinderZ(7, stockHeight + 10, stockHeight + 16, 17, 0), "Nut")
+    ]), "Toe clamp");
   }
 }
 

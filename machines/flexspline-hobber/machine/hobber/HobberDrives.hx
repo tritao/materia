@@ -2,8 +2,6 @@ package hobber;
 
 import machinekit.hobbing.*;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AxisBuilder;
 import machinekit.motion.*;
 import materia.assembly.AssemblyFrames as F;
@@ -258,8 +256,7 @@ class HobberDrives {
   static function measureRelief(mount:machinekit.component.MachineComponent,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame):Array<Float> {
     var body = mount.geometry();
-    var raw = Part.box(400, 10, 400), slab = raw.translated(new Vector(0, -5, -100));
-    raw.close();
+    var slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
     var hanging = body.combineKept(slab, cadkit.modeling.Mode.Intersect);
     body.close();
     slab.close();

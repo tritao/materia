@@ -4,11 +4,7 @@ project "XYZ stage" {
   defaultEntrypoint = "stage"
   defaultVariant = "stage"
 
-  entrypoint "stage" {
-    module = "XyzStagePreview"
-    function = "stage"
-    cache = true
-  }
+  entrypoint "stage" { module = "XyzStagePreview" function = "stage" cache = true }
 
   entrypoint "with-pendant" {
     module = "XyzStagePreview"
@@ -18,11 +14,7 @@ project "XYZ stage" {
     cache = true
   }
 
-  variant "stage" {
-    label = "Stage"
-    entrypoint = "stage"
-    summary = "The table-top XYZ stage."
-  }
+  variant "stage" { label = "Stage" entrypoint = "stage" summary = "The table-top XYZ stage." }
 
   variant "with-pendant" {
     label = "Stage with jog pendant"

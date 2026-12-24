@@ -18,23 +18,23 @@ import nativekit.scene.Transform;
   .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function box(id:String, x:Float):app.SceneObjectData return {
-    id: id,
-    label: id,
-    type: "rectangle",
-    x: x,
-    y: 0.0,
-    z: 0.05,
-    width: 0.1,
-    height: 0.1,
-    depth: 0.1,
-    collisionEnabled: true,
-    dynamicBody: false,
-    mass: 1.0,
-    red: 0.5,
-    green: 0.5,
-    blue: 0.5,
-    visible: true
+  static function box(id:String, x:Float):app.SceneObjectData return new app.SceneObjectData {
+    id,
+    label = id,
+    type = "rectangle",
+    x,
+    y = 0.0,
+    z = 0.05,
+    width = 0.1,
+    height = 0.1,
+    depth = 0.1,
+    collisionEnabled = true,
+    dynamicBody = false,
+    mass = 1.0,
+    red = 0.5,
+    green = 0.5,
+    blue = 0.5,
+    visible = true
   };
 
   public static function main():Int {

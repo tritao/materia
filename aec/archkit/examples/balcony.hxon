@@ -1,29 +1,63 @@
 Building "Garden house" #1 {
   exterior = "e0"
-  assembly "Envelope" #e0 { layer "Wall" #e01 { thickness = 240mm } }
+  assembly "Envelope" #e0 {
+    layer "Wall" #e01 { thickness = 240mm }
+  }
   material "Porcelain" #fa1 { color = "#C49160" density = 2300 }
   assembly "Outdoor tile" #e1 {
     layer "Bedding" #e11 { thickness = 30mm }
     layer "Tile" #e12 { thickness = 20mm material = "fa1" }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slab = 200mm
+    elevation = 0mm
+    height = 3m
+    slab = 200mm
     space "Living" #a1 { use = "living" width = 6m depth = 4m }
   }
   level "Upper" #20 {
-    elevation = 3m height = 3m slab = 200mm
+    elevation = 3m
+    height = 3m
+    slab = 200mm
     space "Bedroom" #a2 { use = "bedroom" width = 6m depth = 4m }
   }
   wall "Garden" #b1 {
-    owner = "a1" face = "south"
-    door "Garden access" #d1 { along = 2m width = 2m height = 2100mm operation = "sliding" }
-    deck "Terrace" #c1 { kind = "terrace" along = 500mm width = 5m depth = 3m surface = "e1" drop = 40mm }
+    owner = "a1"
+    face = "south"
+    door "Garden access" #d1 {
+      along = 2m
+      width = 2m
+      height = 2100mm
+      operation = "sliding"
+    }
+    deck "Terrace" #c1 {
+      kind = "terrace"
+      along = 500mm
+      width = 5m
+      depth = 3m
+      surface = "e1"
+      drop = 40mm
+    }
   }
   wall "Upper front" #b2 {
-    owner = "a2" face = "south"
-    door "Balcony access" #d2 { along = 2m width = 2m height = 2100mm operation = "sliding" }
-    deck "Balcony" #c2 { along = 1200mm width = 3600mm depth = 1600mm surface = "e1" }
+    owner = "a2"
+    face = "south"
+    door "Balcony access" #d2 {
+      along = 2m
+      width = 2m
+      height = 2100mm
+      operation = "sliding"
+    }
+    deck "Balcony" #c2 {
+      along = 1200mm
+      width = 3600mm
+      depth = 1600mm
+      surface = "e1"
+    }
   }
   section "A" #f1 { plane = "yz" offset = 3m }
-  schedule "Exterior decks" #f2 { type = "materials" category = "deck" columns = ["name","area","volume"] }
+  schedule "Exterior decks" #f2 {
+    type = "materials"
+    category = "deck"
+    columns = ["name","area","volume"]
+  }
 }

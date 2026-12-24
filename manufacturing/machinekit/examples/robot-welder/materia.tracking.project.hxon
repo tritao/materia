@@ -3,9 +3,5 @@ project "Mobile robot welding with laser seam tracking" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "tracking"
 
-  entrypoint "tracking" {
-    module = "MobileWelderPreview"
-    function = "trackedCell"
-    cache = true
-  }
+  entrypoint "tracking" { module = "MobileWelderPreview" function = "trackedCell" cache = true }
 }

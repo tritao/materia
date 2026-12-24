@@ -144,7 +144,8 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final fold = new Orthographic(plan.building, Cut(false, 3000));
   Expect.equal(fold.pick(3000, 3500) ?? "", "c1");
   Expect.that(fold.pick(3000, 3900) == null);
-  final changed = Plan.load(plan.binding.document.source.replace("y = 4m width = 4m", "y = 4m width = 3m")).unwrap();
+  final changed = Plan.load(plan.binding.document.source.replace("y = 4m\n      width = 4m",
+    "y = 4m\n      width = 3m")).unwrap();
   final revised = changed.building.roofs[0];
   Expect.equal(roof.east, revised.east);
   Expect.that(roof.shapeKey() != revised.shapeKey());
@@ -517,7 +518,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 
 @:test function dormerOpenings():Void {
   final source = Embed.text("../../examples/dormers.hxon")
-    .replace('pitch = 20 junction = "intersect"', 'pitch = 35 junction = "box"')
+    .replace('pitch = 20\n      junction = "intersect"', 'pitch = 35\n      junction = "box"')
     .replace('height = 1250mm', 'height = 1450mm');
   final p = Plan.load(source).unwrap();
   final roof = p.building.roofs[0];
@@ -553,7 +554,8 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final north = p.setLength("c2", "y", 7200).unwrap();
   Expect.equal(new Orthographic(north.building, Cut(false, 5000)).pick(8040, 4200) ?? "", "c2");
   for (form in ["shed", "flat"]) {
-    final changed = Plan.load(source.replace('form = "gable" pitch = 35', 'form = "' + form + '" pitch = 35')).unwrap();
+    final changed = Plan.load(source.replace('form = "gable"\n      pitch = 35',
+      'form = "' + form + '"\n      pitch = 35')).unwrap();
     final z = form == "flat" ? 4950 : 5265;
     Expect.equal(new Orthographic(changed.building, Cut(false, 5000)).pick(1200, z) ?? "", "c2");
   }
@@ -601,7 +603,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final bare = plan.setLength("c2", "overhang", 0).unwrap().building.roofs[0];
   Expect.that(!bare.trim.exists(t -> t.id == "c2:derived:fascia"));
   for (form in ["flat", "shed"]) {
-    final text = source.replace('form = "gable" pitch = 20', 'form = "' + form + '" pitch = 20');
+    final text = source.replace('form = "gable"\n      pitch = 20', 'form = "' + form + '"\n      pitch = 20');
     final r = Plan.load(text).unwrap().building.roofs[0];
     Expect.equal(r.openings[0].outline.length, 4);
     Expect.that(Math.abs(r.openings[0].north() - 300 - 1370 / (form == "flat" ? 0.6 : 0.4)) < 0.001);

@@ -88,16 +88,16 @@ import materia.project.SceneArtifact;
     if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
       || runtime == null || physical == null)
       throw "Frame project snapshot is incomplete";
-    var before:GeneratedAssemblyScene = {
-      objects: baseline,
-      geometryBySnapshot: session.scene.generatedGeometry.copy(),
-      assemblyDefinition: definitionBefore,
-      assemblyState: runtime.record(),
-      localCentersByDefinition: centers,
-      metresPerUnit: session.assemblyMetresPerUnit,
-      physical: physical,
-      recipeDocument: DocumentCodec.encode(recipeBefore),
-      faceDescriptorsByDefinition: session.assemblyFaceDescriptors
+    var before = new GeneratedAssemblyScene {
+      objects = baseline,
+      geometryBySnapshot = session.scene.generatedGeometry.copy(),
+      assemblyDefinition = definitionBefore,
+      assemblyState = runtime.record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = session.assemblyMetresPerUnit,
+      physical,
+      recipeDocument = DocumentCodec.encode(recipeBefore),
+      faceDescriptorsByDefinition = session.assemblyFaceDescriptors
     };
     var afterPrepared = generated(proposed), after = afterPrepared.scene;
     var recipeAfter = ProjectDocumentSession.decodeRecipe(after.recipeDocument);
@@ -109,9 +109,16 @@ import materia.project.SceneArtifact;
       var oldGrid = new machinekit.extrusion.ExtrusionProfile(previous.profile).series.grid;
       var newGrid = new machinekit.extrusion.ExtrusionProfile(proposed.profile).series.grid;
       var shift = AssemblyFrames.transformVector(root, (newGrid - oldGrid) / 2, (newGrid - oldGrid) / 2, 0);
-      afterState.jointCoordinates = beforeState.jointCoordinates.copy();
-      for (pose in afterState.rootPoses) if (pose.occurrence == "post-0-0") pose.pose =
-        new AssemblyFrame(root.x + shift.x, root.y + shift.y, root.z + shift.z, root.qx, root.qy, root.qz, root.qw);
+      after.assemblyState = {
+        schemaVersion: afterState.schemaVersion,
+        definition: afterState.definition,
+        jointCoordinates: beforeState.jointCoordinates.copy(),
+        rootPoses: [for (pose in afterState.rootPoses) pose.occurrence == "post-0-0" ? {
+          occurrence: pose.occurrence,
+          pose: new AssemblyFrame(root.x + shift.x, root.y + shift.y, root.z + shift.z, root.qx, root.qy, root.qz,
+            root.qw)
+        } : pose]
+      };
     }
     var recordBefore = saved.record, authored = saved.authored, materials = session.customMaterials;
     var recordAfter:app.ProjectSceneRecord = {

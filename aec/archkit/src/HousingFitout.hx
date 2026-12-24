@@ -3,7 +3,7 @@ package archkit;
 import bimkit.core.Building;
 import bimkit.core.FootprintPart;
 
-/** Casa Pátio furniture IDs distinguish storage bases from appliance and wet bays. */
+/** Furniture with a role. Loose furniture has none. */
 struct HousingFixture {
   public final room:String;
   public final label:String;
@@ -17,24 +17,8 @@ class HousingFitout {
   public final tops:Array<FootprintPart> = [];
 
   public function new(building:Building) {
-    for (level in building.storeys) for (room in level.spaces) for (item in room.furniture) {
-      final role = switch item.bounds.id {
-        case "f102", "f106", "f108", "f132": "storage";
-        case "f103": "sink";
-        case "f107": "hob";
-        case "f105": "corner";
-        case "f104": "dishwasher";
-        case "f101": "fridge";
-        case "f109": "pantry";
-        case "f123": "shower";
-        case "f124": "wc";
-        case "f125": "basin";
-        case "f126": "washer";
-        case "f127": "water-heater";
-        default: continue;
-      }
-      fixtures.push(new HousingFixture(room.id, item.label, item.bounds, role));
-    }
+    for (level in building.storeys) for (room in level.spaces) for (item in room.furniture)
+      if (item.role != "") fixtures.push(new HousingFixture(room.id, item.label, item.bounds, item.role));
     final corner = fixtures.find(f -> f.role == "corner");
     if (corner == null) return;
     final c = corner.bounds;

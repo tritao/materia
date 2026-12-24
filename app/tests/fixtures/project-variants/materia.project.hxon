@@ -4,41 +4,17 @@ project "Project variant fixture" {
   defaultEntrypoint = "small"
   defaultVariant = "small"
 
-  entrypoint "small" {
-    module = "VariantPreview"
-    function = "small"
-    cache = true
-  }
+  entrypoint "small" { module = "VariantPreview" function = "small" cache = true }
 
-  entrypoint "large" {
-    module = "VariantPreview"
-    function = "large"
-    cache = true
-  }
+  entrypoint "large" { module = "VariantPreview" function = "large" cache = true }
 
-  entrypoint "motor-study" {
-    module = "VariantPreview"
-    function = "large"
-    cache = true
-  }
+  entrypoint "motor-study" { module = "VariantPreview" function = "large" cache = true }
 
-  entrypoint "demo" {
-    module = "VariantPreview"
-    function = "small"
-    cache = true
-  }
+  entrypoint "demo" { module = "VariantPreview" function = "small" cache = true }
 
-  variant "small" {
-    label = "small"
-    entrypoint = "small"
-    summary = "Variant fixture small"
-  }
+  variant "small" { label = "small" entrypoint = "small" summary = "Variant fixture small" }
 
-  variant "large" {
-    label = "large"
-    entrypoint = "large"
-    summary = "Variant fixture large"
-  }
+  variant "large" { label = "large" entrypoint = "large" summary = "Variant fixture large" }
 
   variant "motor-study" {
     label = "motor-study"
@@ -47,9 +23,5 @@ project "Project variant fixture" {
     summary = "Variant fixture motor-study"
   }
 
-  variant "demo" {
-    label = "demo"
-    entrypoint = "demo"
-    summary = "Variant fixture demo"
-  }
+  variant "demo" { label = "demo" entrypoint = "demo" summary = "Variant fixture demo" }
 }

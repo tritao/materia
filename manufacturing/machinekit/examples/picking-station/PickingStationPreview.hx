@@ -1,9 +1,8 @@
-import cadkit.modeling.Align;
 import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentDetail;
+import machinekit.component.PartRecordings;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.sheet.SheetPartPlacement;
@@ -55,14 +54,13 @@ class PickingStationPreview {
     var parts:Array<SceneArtifactPart> = [];
     parts.push(AssemblyPreview.part("physical-sheet",
       "Selected sheet · 2440 × 1220 × 18 mm",
-      Part.box(stock.width, stock.height, stock.thickness, Align.Min, Align.Min, Align.Min),
+      PartRecordings.evaluate(b -> b.boxBetween(0, stock.width, 0, stock.height, 0, stock.thickness)),
       stock.materialId));
     for (placement in plan.placements) addPlacement(parts, placement, stock.thickness, stock.materialId);
     for (region in validation.regions) if (region.retained) parts.push(AssemblyPreview.part("remnant-" + region.id,
       'Reusable remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)} mm',
-      Part.box(region.widthMm, region.heightMm, 2, Align.Min, Align.Min, Align.Min).translated(new Vector(region.xMm,
-      region.yMm,
-      stock.thickness + 1)),
+      PartRecordings.evaluate(b -> b.boxBetween(region.xMm, region.xMm + region.widthMm,
+      region.yMm, region.yMm + region.heightMm, stock.thickness + 1, stock.thickness + 3)),
       stock.materialId));
 
     var rowY = stock.height + 100, rowX = 20.0;
@@ -83,10 +81,9 @@ class PickingStationPreview {
       placement:SheetPartPlacement,
       thickness:Float,
       materialId:String):Void {
-    var part = Part.box(placement.width,
-      placement.height, thickness, Align.Min, Align.Min, Align.Min).translated(new Vector(placement.x,
-      placement.y,
-      thickness + 1));
+    var part = PartRecordings.evaluate(b -> b.boxBetween(placement.x, placement.x + placement.width,
+      placement.y, placement.y + placement.height,
+      thickness + 1, 2 * thickness + 1));
     parts.push(AssemblyPreview.part("blank-" + placement.id,
       'Rectangular blank ${placement.id} · ${fmt(placement.width)} × ${fmt(placement.height)} mm',
       part,

@@ -6,7 +6,7 @@ import std.test.Expect;
 /** The example kitchen: one 3200 mm wall, 100 mm thick, with four base cabinets from 250 mm along it. */
 function kitchen(vertical:Bool, side:String):Plan {
   var source = Embed.text("../../../cabinetrykit/examples/kitchen.hxon").replace('side = "positive"', 'side = "$side"');
-  if (vertical) source = source.replace("endX = 3200mm endY = 0mm", "endX = 0mm endY = 3200mm");
+  if (vertical) source = source.replace("endX = 3200mm", "endX = 0mm").replace("endY = 0mm", "endY = 3200mm");
   return Plan.load(source).unwrap();
 }
 

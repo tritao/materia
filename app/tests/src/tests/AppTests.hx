@@ -25,6 +25,7 @@ class AppTests {
         run: () -> checkExit("ViewportCoordinatesTests", ViewportCoordinatesTests.main)
       },
       {name: "StartPageTests", run: () -> checkExit("StartPageTests", StartPageTests.main)},
+      {name: "SimulationStopJobTests", run: SimulationStopJobTests.run},
       {name: "MissionJobsTests", run: () -> checkExit("MissionJobsTests", MissionJobsTests.main)},
       {name: "CellSignalsChecks", run: app.CellSignalsChecks.run},
       {name: "RegripLifecycleChecks", run: app.RegripLifecycleChecks.run},
@@ -37,6 +38,7 @@ class AppTests {
         name: "EditorSettingsDialogTests",
         run: () -> checkExit("EditorSettingsDialogTests", EditorSettingsDialogTests.main)
       },
+      {name: "HxonCodeHintsTests", run: HxonCodeHintsTests.run},
       {name: "DesignHostTests", run: DesignHostTests.run},
       {name: "DesignProjectTests", run: DesignProjectTests.run},
       {name: "NestedAssemblyTests", run: NestedAssemblyTests.run},
@@ -163,7 +165,8 @@ class AppTests {
       {
         name: "ViewportAnnotationsTests",
         run: () -> checkExit("ViewportAnnotationsTests", ViewportAnnotationsTests.main)
-      }
+      },
+      {name: "AsyncExportTests", run: () -> checkExit("AsyncExportTests", AsyncExportTests.main)}
     ]);
     if (everything) println("App tests passed");
     return 0;

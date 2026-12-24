@@ -1,23 +1,45 @@
 Building "Ridge plot" #1 {
   exterior = "e0"
   partition = "e1"
-  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
-  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  assembly "Envelope" #e0 {
+    layer "Blockwork" #e2 { thickness = 240mm }
+  }
+  assembly "Internal" #e1 {
+    layer "Blockwork" #e3 { thickness = 150mm }
+  }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slab = 200mm
-    raftThickness = 250mm raftProjection = 200mm
-    raftEdgeWidth = 600mm raftEdgeDrop = 300mm
+    elevation = 0mm
+    height = 3m
+    slab = 200mm
+    raftThickness = 250mm
+    raftProjection = 200mm
+    raftEdgeWidth = 600mm
+    raftEdgeDrop = 300mm
     space "Studio" #a1 { use = "work" width = 4m depth = 5m }
-    space "Workshop" #a2 { use = "work" x = 4m width = 4m depth = 5m }
+    space "Workshop" #a2 {
+      use = "work"
+      x = 4m
+      width = 4m
+      depth = 5m
+    }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
   }
-  wall "Support" #c1 { owner = "a1" face = "east" neighbor = "a2" bearing = "yes"
+  wall "Support" #c1 {
+    owner = "a1"
+    face = "east"
+    neighbor = "a2"
+    bearing = "yes"
     door "Workshop access" #c2 { along = 1200mm width = 900mm height = 2100mm }
   }
-  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  schedule "Concrete" #f1 {
+    type = "materials"
+    category = "foundation"
+    columns = ["name","area","volume"]
+  }
   section "A" #d1 { plane = "xz" offset = 2500mm }
   terrain "Survey" #e7 {
     parcel = "-2500,-3000,2000 10000,-3000,1000 10000,7800,1500 -2500,7800,1000"
@@ -28,7 +50,10 @@ Building "Ridge plot" #1 {
     surveyPoint "Crest" #a7b { easting = 500004m northing = 4500013m elevation = 101.2m }
     surveyPoint "Bank W" #a7c { easting = 500002m northing = 4500002m elevation = 99.3m }
     surveyPoint "Bank E" #a7d { easting = 500011m northing = 4500002.5m elevation = 99.9m }
-    originE = 500003m originN = 4500003.5m datum = 100.6m interval = 500mm
+    originE = 500003m
+    originN = 4500003.5m
+    datum = 100.6m
+    interval = 500mm
     surveyPoint "SW" #a70 { easting = 500000m northing = 4500000m elevation = 98m }
     surveyPoint "S" #a71 { easting = 500007m northing = 4500000m elevation = 98.8m }
     surveyPoint "SE" #a72 { easting = 500014m northing = 4500000m elevation = 99.5m }

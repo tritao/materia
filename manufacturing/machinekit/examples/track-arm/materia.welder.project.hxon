@@ -4,9 +4,5 @@ project "Coordinated track welding" {
   defaultEntrypoint = "cell"
   dynamicParts = []
 
-  entrypoint "cell" {
-    module = "TrackWelderPreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "cell" { module = "TrackWelderPreview" function = "cell" cache = true }
 }

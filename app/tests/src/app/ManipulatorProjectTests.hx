@@ -689,23 +689,23 @@ class ManipulatorProjectTests {
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
     var flange = placement.worldPose("toolFlange");
-    generated.objects.push({
-      id: "joint-plan-obstacle",
-      label: "Independent scene obstacle",
-      type: "rectangle",
-      x: flange.x * 0.001,
-      y: flange.y * 0.001,
-      z: flange.z * 0.001,
-      width: 0.08,
-      height: 0.08,
-      depth: 0.08,
-      collisionEnabled: true,
-      dynamicBody: false,
-      mass: 0.0,
-      red: 1.0,
-      green: 0.0,
-      blue: 0.0,
-      visible: true
+    generated.objects.push(new SceneObjectData {
+      id = "joint-plan-obstacle",
+      label = "Independent scene obstacle",
+      type = "rectangle",
+      x = flange.x * 0.001,
+      y = flange.y * 0.001,
+      z = flange.z * 0.001,
+      width = 0.08,
+      height = 0.08,
+      depth = 0.08,
+      collisionEnabled = true,
+      dynamicBody = false,
+      mass = 0.0,
+      red = 1.0,
+      green = 0.0,
+      blue = 0.0,
+      visible = true
     });
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -750,42 +750,42 @@ class ManipulatorProjectTests {
       materia.assembly.AssemblyFrames.translation(0, 0, 150));
     for (held in [true, false]) {
       var point = held ? start : finish;
-      generated.objects.push({
-        id: held ? "held-clearance-probe" : "held-plan-obstacle",
-        label: "Held clearance fixture",
-        type: "rectangle",
-        x: point.x * 0.001,
-        y: point.y * 0.001,
-        z: point.z * 0.001,
-        width: 0.01,
-        height: 0.01,
-        depth: 0.01,
-        collisionEnabled: true,
-        dynamicBody: held,
-        mass: held ? 0.001 : 0.0,
-        red: 1.0,
-        green: 0.0,
-        blue: 0.0,
-        visible: true
+      generated.objects.push(new SceneObjectData {
+        id = held ? "held-clearance-probe" : "held-plan-obstacle",
+        label = "Held clearance fixture",
+        type = "rectangle",
+        x = point.x * 0.001,
+        y = point.y * 0.001,
+        z = point.z * 0.001,
+        width = 0.01,
+        height = 0.01,
+        depth = 0.01,
+        collisionEnabled = true,
+        dynamicBody = held,
+        mass = held ? 0.001 : 0.0,
+        red = 1.0,
+        green = 0.0,
+        blue = 0.0,
+        visible = true
       });
     }
-    if (nested) generated.objects.push({
-      id: "held-clearance-carrier",
-      label: "Retained assembly carrier",
-      type: "rectangle",
-      x: start.x * 0.001 - 0.08,
-      y: start.y * 0.001,
-      z: start.z * 0.001,
-      width: 0.01,
-      height: 0.01,
-      depth: 0.01,
-      collisionEnabled: true,
-      dynamicBody: true,
-      mass: 0.001,
-      red: 0.0,
-      green: 1.0,
-      blue: 0.0,
-      visible: true
+    if (nested) generated.objects.push(new SceneObjectData {
+      id = "held-clearance-carrier",
+      label = "Retained assembly carrier",
+      type = "rectangle",
+      x = start.x * 0.001 - 0.08,
+      y = start.y * 0.001,
+      z = start.z * 0.001,
+      width = 0.01,
+      height = 0.01,
+      depth = 0.01,
+      collisionEnabled = true,
+      dynamicBody = true,
+      mass = 0.001,
+      red = 0.0,
+      green = 1.0,
+      blue = 0.0,
+      visible = true
     });
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

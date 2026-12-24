@@ -8,11 +8,41 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiKey;
 import machinekit.authoring.RecipeDocument;
 
-private typedef PlacementDrag = {
-  base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
-  start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String,
-  persistent:Bool, alignment:Null<FaceAlignment>, aligned:Bool, geometry:Bool, dx:Float, dy:Float,
-  target:Null<PlacementSnap>
+private class PlacementDrag {
+  public final base:RecipeDocument;
+  public final id:String;
+  public final axis:Int;
+  public final gizmo:PlacementGizmo;
+  public final x:Float;
+  public final y:Float;
+  public final start:Float;
+  public final initial:Float;
+  public final center:Array<Float>;
+  public var value:Float;
+  public var pointerDelta:Float = 0.0;
+  public var step:Float = 0.0;
+  public var input:String = "";
+  public var persistent:Bool = false;
+  public var alignment:Null<FaceAlignment> = null;
+  public var aligned:Bool = false;
+  public var geometry:Bool = false;
+  public var dx:Float = 0.0;
+  public var dy:Float = 0.0;
+  public var target:Null<PlacementSnap> = null;
+
+  public function new(base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float, start:Float,
+      initial:Float, center:Array<Float>) {
+    this.base = base;
+    this.id = id;
+    this.axis = axis;
+    this.gizmo = gizmo;
+    this.x = x;
+    this.y = y;
+    this.start = start;
+    this.initial = initial;
+    this.center = center;
+    value = initial;
+  }
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
@@ -76,20 +106,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     final start = tool.coordinate(axis, x, y);
     final initial = base.placementValue(id, PlacementGizmo.axes[axis]);
     if (start == null || initial == null) return false;
-    drag = {
-      base: base,
-      id: id,
-      axis: axis,
-      gizmo: tool,
-      x: x,
-      y: y,
-      start: start,
-      initial: initial,
-      pointerDelta: 0, step: 0, input: "", persistent: false, alignment: null, aligned: false, geometry: false, dx: 0,
-      dy: 0, target: null,
-      value: initial,
-      center: [item.x, item.y, item.z]
-    };
+    drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, [item.x, item.y, item.z]);
     return true;
   }
 

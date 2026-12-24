@@ -344,7 +344,8 @@ class BenchMillChecks {
       guide.dx,
       guide.dy,
       guide.dz) < 1) throw '$id lacks finite contact with ${guide.carriage}';
-    var saddleSolid = mill.saddle.geometry(), lowerWebProbe = Part.box(10, 10, 5);
+    var saddleSolid = mill.saddle.geometry(),
+      lowerWebProbe = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-5, 5, -5, 5, 0, 5));
     var lowerWeb = saddleSolid.intersect(lowerWebProbe);
     var lowerWebVolume = lowerWeb.volume();
     lowerWeb.close();
@@ -430,7 +431,10 @@ class BenchMillChecks {
       > 1) throw "Bearing block removal disagrees with its solid";
     // Material witnesses independently check the actual cut walls, rather than their construction parameters.
     for (sample in [{x: 0.0, y: -28.5, width: 12.0, depth: 3.0}, {x: 0.0, y: -13.0, width: 2.0, depth: 3.0}]) {
-      var witness = Part.box(sample.width, sample.depth, 3).translated(new Vector(sample.x, sample.y, 17));
+      var witness = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(sample.x - sample.width / 2,
+        sample.x + sample.width / 2,
+        sample.y - sample.depth / 2, sample.y + sample.depth / 2,
+        17, 20));
       var material = solid.intersect(witness);
       if (Math.abs(material.volume() - witness.volume())
         > 0.001) throw "Bearing-block machining leaves less than 3 mm of material at its front or seat ligament";

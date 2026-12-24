@@ -1,14 +1,19 @@
 components "machinekit.assembly.motor-plate" {
   version = 1
-  componentType "Axis plate" #a1 {
-    thickness = 6mm
-    margin = 5mm + 5mm
-  }
+  componentType "Axis plate" #a1 { thickness = 6mm margin = 5mm + 5mm }
   component "Lower" #c1 { type = "a1" }
   component "Upper" #c2 { type = "a1" }
-  placement #b1 { member = "c1" x = 10cm y = -20mm z = 3mm yaw = 90deg }
+  placement #b1 {
+    member = "c1"
+    x = 10cm
+    y = -20mm
+    z = 3mm
+    yaw = 90deg
+  }
   fixedMate #d1 {
-    parent = "c1" parentConnector = "bolt1"
-    child = "c2" childConnector = "motor"
+    parent = "c1"
+    parentConnector = "bolt1"
+    child = "c2"
+    childConnector = "motor"
   }
 }

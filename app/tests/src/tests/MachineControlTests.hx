@@ -67,10 +67,10 @@ import materia.assembly.AssemblyFrames;
       {lower: -Math.PI / 2, upper: Math.PI / 2, velocity: null, effort: null});
     model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1));
     model.couple("drive", "x", "screw-turn", unit == "mm" ? Math.PI * 2 / 5 : Math.PI * 2 / 0.005);
-    var data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) {
-      id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 0.01, height: 0.01,
-      depth: 0.01, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5,
-      visible: true
+    var data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) new SceneObjectData {
+      id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
+      depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
+      visible = true
     }];
     var centers:Map<String, Array<Float>> = [];
     for (id in ["base", "slide", "screw", "head", "rotor"]) centers.set(id, [0, 0, 0]);

@@ -3,9 +3,5 @@ project "Robot welder, 7 mm woven seam" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "cell"
 
-  entrypoint "cell" {
-    module = "RobotWelderPreview"
-    function = "wovenCell"
-    cache = true
-  }
+  entrypoint "cell" { module = "RobotWelderPreview" function = "wovenCell" cache = true }
 }

@@ -45,6 +45,33 @@ If a later change prices ordered mass directly, it must leave that steel out of 
 
 The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. PT71 takes €50 for each of the 33 baseline terminals out of PT26, so moving a template to these lines needs a new PT26 as well. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
 
+## Plan purchases
+
+A [supply catalogue](../../core/supplykit/README.md) holds suppliers, products with their offers, and a general bill of materials. Applied to a house model it gives a shopping list, and it compares the materials in the cost lines with real offers. The [example](../../core/supplykit/examples/supplies.hxon) uses invented suppliers.
+
+```sh
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+```
+
+`--shopping` lists what to buy, part by part. `--offers` compares the parts that name a cost line. Add a date such as `2026-12-24` at the end to repeat an earlier result.
+
+An item's `per` is any measure in the cost catalogue, such as `lining_m2`, or one of these counts from the model:
+
+| Measure | Counts |
+| --- | --- |
+| `window_tilt_and_turn_1200x1200`, `door_sliding_1800x2100`, `internal_door_single_900x2100` | Openings by operation and size in millimetres |
+| `fixture_shower`, `fixture_sink`, `fixture_water_heater` and other roles | Furniture with that `role` |
+| `device_socket`, `device_switch`, `device_appliance`, `device_outlet`, `device_board`, `device_cabinet` | Service points with that `device` |
+| `light_inside`, `light_outside` | Lights in a room, and all others |
+| `wall_boxes` | Sockets, switches, appliances and outlets |
+| `circuit_socket`, `circuit_light`, `circuit_appliance` | Different circuits |
+| `water_outlets`, `water_tees`, `extract_runs` | Hot and cold connections at fixtures, branches in the pipes, and extract ducts |
+| `room_living`, `room_bedroom`, `room_bath` and other uses | Rooms with that `use` |
+| `wall_base_m` | Length of all walls |
+
+The contracted column is the same materials supplied by a contractor at 6% VAT, so buying yourself saves money only below it. Set `contract = false` where that rate cannot apply. Neither report changes the rate catalogue or the house totals.
+
 ## What changes with the model
 
 - Frame schedules supply section stock mass, blanks, channel metres, member counts, machining operations, rivets and anchors. Distinct blanks group profile, length at 0.001 mm and strip width. Distinct patterns also consider forming, slopes, brace rise and sorted local operations. These are comparison indicators. Use the fabrication schedule for manufacturing identity.

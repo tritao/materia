@@ -12,8 +12,26 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 
 private typedef RoofGrip = {end:RoofEnd, overhang:Bool, x:Float, y:Float, anchorX:Float, anchorY:Float}
-private typedef RoofDrag = {
-  base:Plan, id:String, end:RoofEnd, initial:Int, overhang:Bool, value:Int, preview:Plan, valid:Bool
+private class RoofDrag {
+  public final base:Plan;
+  public final id:String;
+  public final end:RoofEnd;
+  public final initial:Int;
+  public final overhang:Bool;
+  public var value:Int;
+  public var preview:Plan;
+  public var valid:Bool;
+
+  public function new(base:Plan, id:String, end:RoofEnd, initial:Int, overhang:Bool) {
+    this.base = base;
+    this.id = id;
+    this.end = end;
+    this.initial = initial;
+    this.overhang = overhang;
+    this.value = initial;
+    this.preview = base;
+    this.valid = true;
+  }
 }
 
 /** Screen-space axes keep both gestures available from any camera angle. */
@@ -101,16 +119,7 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     if (roof == null) return false;
     for (g in grips(roof, camera, width, height, roof)) if (Math.abs(x - g.x) <= 39 && Math.abs(y - g.y) <= 12) {
       final initial = value(roof, g);
-      drag = {
-        base: state.plan,
-        id: roof.spec.id,
-        end: g.end,
-        initial: initial,
-        overhang: g.overhang,
-        value: initial,
-        preview: state.plan,
-        valid: true
-      };
+      drag = new RoofDrag(state.plan, roof.spec.id, g.end, initial, g.overhang);
       return true;
     }
     return false;

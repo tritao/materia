@@ -9,8 +9,7 @@ class HobGeometryTests {
     if (!ok) throw message;
   }
   static function probeVolume(shape:cadkit.modeling.Part, x:Float, y:Float, z:Float):Float {
-    var raw = cadkit.modeling.Part.sphere(0.01), probe = raw.translated(new cadkit.modeling.Vector(x, y, z));
-    raw.close();
+    var probe = PartRecordings.evaluate(b -> b.sphere(new cadkit.modeling.Vector(x, y, z), 0.01));
     defer probe.close();
     var common = shape.combine(probe, cadkit.modeling.Mode.Intersect);
     var volume = common.volume();

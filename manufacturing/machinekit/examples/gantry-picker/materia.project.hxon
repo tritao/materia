@@ -4,9 +4,5 @@ project "Gantry picker" {
   defaultEntrypoint = "picker"
   dynamicParts = ["box0", "box1", "box2", "box3", "box4", "box5"]
 
-  entrypoint "picker" {
-    module = "GantryPickerPreview"
-    function = "picker"
-    cache = true
-  }
+  entrypoint "picker" { module = "GantryPickerPreview" function = "picker" cache = true }
 }

@@ -1,4 +1,5 @@
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -174,5 +175,6 @@ class PickingStationPanel extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, height, thickness);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, thickness), "Panel");
 }

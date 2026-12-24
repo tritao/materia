@@ -3,30 +3,32 @@ package app;
 import materia.project.Appearance;
 
 /** Portable scene data. Native node handles are deliberately not persisted. */
-typedef SceneObjectData = {
-  var id:String;
-  var label:String;
-  var type:String;
-  var x:Float;
-  var y:Float;
-  var z:Float;
-  var width:Float;
-  var height:Float;
-  var depth:Float;
-  var collisionEnabled:Bool;
-  var dynamicBody:Bool;
-  var mass:Float;
-  var red:Float;
-  var green:Float;
-  var blue:Float;
-  @:optional var appearance:Appearance;
-  @:optional var materialId:String;
-  var visible:Bool;
+class SceneObjectData {
+  public var id:String = "";
+  public var label:String = "";
+  public var type:String = "";
+  public var x:Float = 0.0;
+  public var y:Float = 0.0;
+  public var z:Float = 0.0;
+  public var width:Float = 0.0;
+  public var height:Float = 0.0;
+  public var depth:Float = 0.0;
+  public var collisionEnabled:Bool = false;
+  public var dynamicBody:Bool = false;
+  public var mass:Float = 0.0;
+  public var red:Float = 0.0;
+  public var green:Float = 0.0;
+  public var blue:Float = 0.0;
+  public var appearance:Null<Appearance> = null;
+  public var materialId:Null<String> = null;
+  public var visible:Bool = true;
   /** Tree groups suppress rendering without overwriting this object's own visible flag. */
-  @:optional var hiddenBy:Array<String>;
-  @:optional var rotation:Array<Float>;
-  @:optional var cadGraph:String;
-  @:optional var meshSnapshot:String;
-  @:optional var sketchDraft:String;
-  @:optional var worker:WorkerObjectData;
+  public var hiddenBy:Null<Array<String>> = null;
+  public var rotation:Null<Array<Float>> = null;
+  public var cadGraph:Null<String> = null;
+  public var meshSnapshot:Null<String> = null;
+  public var sketchDraft:Null<String> = null;
+  public var worker:Null<WorkerObjectData> = null;
+
+  public function new() {}
 }

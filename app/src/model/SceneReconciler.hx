@@ -68,6 +68,7 @@ import nativekit.scene.Transaction;
     var previousFaceX = owner.selectedCadFaceX, previousFaceY = owner.selectedCadFaceY;
     var retained:Map<String, Bool> = new Map();
     var retiredThreadIds:Array<String> = [];
+    var boxes = owner.sharedBoxGeometry();
     // Newly authored roots inherit a hidden Scene row as part of their creation transaction.
     var sceneHidden = SceneVisibility.groupHidden(owner, "scene", [for (item in owner.objects) item.id]);
     try {
@@ -86,10 +87,11 @@ import nativekit.scene.Transaction;
         if (session != null) prepared.cadSessions.set(record.id, session);
         else prepared.cadSessions.remove(record.id);
         if (item == null) {
+          var boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
           var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
             prepared.bridgeEntries,
             owner.objects,
-            prepared.objects) : null;
+            prepared.objects) : boxKey != null ? boxes.get(boxKey) : null;
           if (geometry == null) {
             geometry = owner.scene.createGeometry();
             prepared.createdGeometry.push(geometry);
@@ -102,9 +104,10 @@ import nativekit.scene.Transaction;
               record.height,
               record.depth));
             owner.scene.setGeometryData(geometry, geometryData);
-            owner.failIfInjected("prepare.new-geometry");
+            if (boxKey != null) boxes.set(boxKey, geometry);
           }
           if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';
+          owner.failIfInjected("prepare.new-geometry");
           var material = owner.scene.createMaterial();
           prepared.createdMaterials.push(material);
           owner.scene.setMaterialData(material,
@@ -181,11 +184,12 @@ import nativekit.scene.Transaction;
             record.rotation)) prepared.changed = true;
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
             || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
+            var boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
             var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
               prepared.bridgeEntries,
               owner.objects,
               prepared.objects,
-              record.id) : null;
+              record.id) : boxKey != null ? boxes.get(boxKey) : null;
             if (geometry == null) {
               geometry = owner.scene.createGeometry();
               prepared.createdGeometry.push(geometry);
@@ -198,6 +202,7 @@ import nativekit.scene.Transaction;
                 record.height,
                 record.depth));
               owner.scene.setGeometryData(geometry, geometryData);
+              if (boxKey != null) boxes.set(boxKey, geometry);
             }
             if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';
             prepared.transaction.setGeometry(runtime.node, geometry);
@@ -324,7 +329,7 @@ import nativekit.scene.Transaction;
     if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {
       // The face belonged to an object this scene no longer has, so there is nothing to clear.
     }
-    prepared.retire();
+    prepared.retire(owner);
     var nextSelected = owner.object(selection);
     var propertySchemaChanged = previousSelectedId != selection
       || previousSelectedFeatureKey != null || previousSelectedKind != (nextSelected == null ? null : nextSelected.kind)
@@ -336,7 +341,7 @@ import nativekit.scene.Transaction;
 
 }
 /** All fallible scene-edit work staged before the native transaction commits. */
-private class PreparedSceneEdit {
+@:access(app.EditorScene) private class PreparedSceneEdit {
   public final transaction:Transaction;
   public final objects:Array<EditorSceneObject>;
   public final bridgeEntries:Map<String, EditorSceneRuntimeObject>;
@@ -371,15 +376,10 @@ private class PreparedSceneEdit {
   }
 
   /** Retirement happens only after the native scene no longer references these handles. */
-  public function retire():Void {
-    var activeGeometry:Array<Geometry> = [];
-    for (runtime in bridgeEntries) if (activeGeometry.indexOf(runtime.geometry)
-      < 0) activeGeometry.push(runtime.geometry);
-    var disposedGeometry:Array<Geometry> = [];
-    for (geometry in retiredGeometry) if (activeGeometry.indexOf(geometry) < 0
-      && disposedGeometry.indexOf(geometry) < 0) {
+  public function retire(owner:EditorScene):Void {
+    var active = owner.geometriesInUse();
+    for (geometry in retiredGeometry) if (!geometry.isDisposed() && !active.exists(EditorScene.geometryKey(geometry))) {
       try geometry.dispose() catch (_:Exception) {}
-      disposedGeometry.push(geometry);
     }
     for (material in retiredMaterials) try material.dispose() catch (_:Exception) {}
     for (session in retiredCadSessions) try session.close() catch (_:Exception) {}

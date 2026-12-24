@@ -67,7 +67,8 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
   Expect.equal(RoofEdit.addDormer(removed, "c1", 1200, 1200).isErr(), true);
   final rules = new SteelRules("", "", "", roofPattern: "WARREN");
   for (input in [light(), flue()]) {
-    final base = Plan.load(input.replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '')).unwrap();
+    final base = Plan.load(input.replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', ''))
+      .unwrap();
     final proposal = SteelLayout.preview(base, rules).unwrap();
     Expect.equal(proposal.supports.roofs.length, 1);
     Expect.equal(proposal.accept(base, rules).isOk(), true);

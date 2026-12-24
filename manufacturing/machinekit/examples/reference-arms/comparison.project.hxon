@@ -4,23 +4,11 @@ project "ZeroErr, UR5e and FR5 comparison" {
   defaultEntrypoint = "floor"
   defaultVariant = "floor"
 
-  entrypoint "floor" {
-    module = "ComparisonProject"
-    function = "floor"
-    cache = true
-  }
+  entrypoint "floor" { module = "ComparisonProject" function = "floor" cache = true }
 
-  entrypoint "wall" {
-    module = "ComparisonProject"
-    function = "wall"
-    cache = true
-  }
+  entrypoint "wall" { module = "ComparisonProject" function = "wall" cache = true }
 
-  entrypoint "ceiling" {
-    module = "ComparisonProject"
-    function = "ceiling"
-    cache = true
-  }
+  entrypoint "ceiling" { module = "ComparisonProject" function = "ceiling" cache = true }
 
   variant "floor" {
     label = "Floor mounting"

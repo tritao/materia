@@ -1,16 +1,34 @@
 Building "Stack" #1 {
   exterior = "e0"
   partition = "e1"
-  assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 300mm } }
-  assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }
+  assembly "Envelope" #e0 {
+    layer "Exterior" #e01 { thickness = 300mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Interior" #e11 { thickness = 120mm }
+  }
   level "Ground" #c0 {
-    elevation = 0m height = 3m slab = 200mm
+    elevation = 0m
+    height = 3m
+    slab = 200mm
     space "Living" #a0 { use = "room" width = 4m depth = 3m }
-    space "Kitchen" #b0 { use = "room" x = 4m width = 4m depth = 3m }
+    space "Kitchen" #b0 {
+      use = "room"
+      x = 4m
+      width = 4m
+      depth = 3m
+    }
   }
   level "Upper" #c1 {
-    elevation = 3m height = 3m slab = 200mm
+    elevation = 3m
+    height = 3m
+    slab = 200mm
     space "Study" #a1 { use = "room" width = 4m depth = 3m }
-    space "Bedroom" #b1 { use = "room" x = 4m width = 4m depth = 3m }
+    space "Bedroom" #b1 {
+      use = "room"
+      x = 4m
+      width = 4m
+      depth = 3m
+    }
   }
 }

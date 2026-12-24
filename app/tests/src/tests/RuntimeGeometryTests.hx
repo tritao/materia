@@ -58,23 +58,23 @@ class RuntimeGeometryTests {
     -1).id;
 
   static function posedChunksFollowOwner():Void {
-    var scene = new EditorScene([{
-      id: "stock",
-      label: "Stock",
-      type: "rectangle",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 1.0,
-      height: 1.0,
-      depth: 0.1,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.5,
-      green: 0.5,
-      blue: 0.5,
-      visible: true
+    var scene = new EditorScene([new app.SceneObjectData {
+      id = "stock",
+      label = "Stock",
+      type = "rectangle",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 1.0,
+      height = 1.0,
+      depth = 0.1,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true
     }]);
     defer scene.dispose();
     var changed:Map<Int, GeometryData> = [0 => poseTriangle(0.3)];

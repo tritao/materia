@@ -43,9 +43,10 @@ import materia.assembly.AssemblyFrames;
     "slide",
     "tool",
     "other"
-  ]) {
-    id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0,
-    depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+  ]) new SceneObjectData {
+    id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 1.0, height = 1.0,
+    depth = 1.0, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
+    visible = true
   }];
   static function definition():materia.assembly.AssemblyDefinition {
     var model = new AssemblyModel("m");
@@ -417,11 +418,12 @@ import materia.assembly.AssemblyFrames;
   static function scrollbarControls():Void {
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var records:Array<SceneObjectData> = [for (i in 0...40) {
-      id: "row-" + i,
-      label: "Object " + i + " with a long scene label", type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 1.0,
-      height: 1.0,
-      depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+    var records:Array<SceneObjectData> = [for (i in 0...40) new SceneObjectData {
+      id = "row-" + i,
+      label = "Object " + i + " with a long scene label", type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 1.0,
+      height = 1.0,
+      depth = 1.0, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
+      visible = true
     }];
     var scene = new EditorScene(records),
       model = new EditorSceneTree(scene),

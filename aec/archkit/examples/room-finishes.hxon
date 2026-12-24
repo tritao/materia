@@ -1,7 +1,12 @@
 Building "Garden studio" #1 {
-  exterior = "e0" partition = "e3"
-  assembly "Envelope" #e0 { layer "Blockwork" #e01 { thickness = 240mm } }
-  assembly "Partition" #e3 { layer "Stud" #e31 { thickness = 120mm } }
+  exterior = #e0
+  partition = #e3
+  assembly "Envelope" #e0 {
+    layer "Blockwork" #e01 { thickness = 240mm }
+  }
+  assembly "Partition" #e3 {
+    layer "Stud" #e31 { thickness = 120mm }
+  }
   material "Oak" #fa1 { color = "#C6935B" density = 700 }
   material "Porcelain" #fa2 { color = "#8AACB7" density = 2300 }
   material "Screed" #fa3 { color = "#A49E92" density = 2000 }
@@ -20,19 +25,46 @@ Building "Garden studio" #1 {
     layer "Board" #e41 { thickness = 16mm material = "fa1" }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slab = 200mm
-    space "Studio" #a1 { use = "work" width = 5m depth = 4m floorFinish = "e1" skirtingAssembly = "e4" skirtingHeight = 120mm }
-    space "Kitchen" #a2 { use = "kitchen" x = 5m width = 3m depth = 4m floorFinish = "e2" skirtingAssembly = "e4" }
+    elevation = 0mm
+    height = 3m
+    slab = 200mm
+    space "Studio" #a1 {
+      use = "work"
+      width = 5m
+      depth = 4m
+      floorFinish = #e1
+      skirtingAssembly = #e4
+      skirtingHeight = 120mm
+    }
+    space "Kitchen" #a2 {
+      use = "kitchen"
+      x = 5m
+      width = 3m
+      depth = 4m
+      floorFinish = #e2
+      skirtingAssembly = #e4
+    }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = #a1
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
   }
   wall "Kitchen" #c1 {
-    owner = "a1" neighbor = "a2" face = "east"
+    owner = #a1
+    neighbor = #a2
+    face = "east"
     door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }
   }
   section "A" #d1 { plane = "xz" offset = 800mm }
-  schedule "Skirting" #f2 { type = "materials" category = "skirting" columns = ["name","length","volume","mass"] }
-  schedule "Floor finishes" #f1 { type = "materials" category = "finish" columns = ["name","area","volume"] }
+  schedule "Skirting" #f2 {
+    type = "materials"
+    category = "skirting"
+    columns = ["name","length","volume","mass"]
+  }
+  schedule "Floor finishes" #f1 {
+    type = "materials"
+    category = "finish"
+    columns = ["name","area","volume"]
+  }
 }

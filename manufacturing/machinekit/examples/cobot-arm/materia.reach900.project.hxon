@@ -3,27 +3,11 @@ project "Cobot reach900" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "reach900"
 
-  entrypoint "reach500" {
-    module = "CobotArmPreview"
-    function = "reach500"
-    cache = true
-  }
+  entrypoint "reach500" { module = "CobotArmPreview" function = "reach500" cache = true }
 
-  entrypoint "reach850" {
-    module = "CobotArmPreview"
-    function = "reach850"
-    cache = true
-  }
+  entrypoint "reach850" { module = "CobotArmPreview" function = "reach850" cache = true }
 
-  entrypoint "reach900" {
-    module = "CobotArmPreview"
-    function = "reach900"
-    cache = true
-  }
+  entrypoint "reach900" { module = "CobotArmPreview" function = "reach900" cache = true }
 
-  entrypoint "reach1300" {
-    module = "CobotArmPreview"
-    function = "reach1300"
-    cache = true
-  }
+  entrypoint "reach1300" { module = "CobotArmPreview" function = "reach1300" cache = true }
 }

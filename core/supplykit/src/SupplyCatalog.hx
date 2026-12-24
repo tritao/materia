@@ -1,0 +1,214 @@
+package supplykit;
+
+import std.document.ImportResolver;
+import std.expression.Context;
+import std.schema.BlockHeader;
+import std.schema.Hxon;
+import std.schema.Schema;
+import std.time.DateTime;
+
+/** Units of a foreign currency that one euro buys. */
+struct CurrencyInput {
+  public final header:BlockHeader;
+  public final perEuro:Float;
+  public final date:String;
+  public final source:String;
+}
+
+struct SupplierInput {
+  public final header:BlockHeader;
+  public final country:String;
+  public final site:String;
+  public final sells:String;
+  public final contact:String;
+  public final note:String;
+
+  public function name():String return header.labels[0];
+
+  /** Portugal and Spain are one market here. Everything else is an import. */
+  public function local():Bool return country == "PT" || country == "ES";
+
+  /** Goods from outside the EU customs union pay duty. */
+  public function customs():Bool return !SupplyCatalog.customsUnion.contains(country);
+}
+
+/** What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet. */
+struct OfferInput {
+  public final header:BlockHeader;
+  public final supplier:String;
+  public final pack:Float;
+  public final price:Null<Float>;
+  public final currency:String;
+  public final vat:Null<Float>;
+  public final date:String;
+  public final link:String;
+  public final delivery:String;
+  public final freight:Null<Float>;
+  public final duty:Null<Float>;
+  public final minimum:Int;
+  public final suitable:Bool;
+  public final origin:String;
+  public final note:String;
+
+  public function name():String return header.labels[0];
+}
+
+struct ProductInput {
+  public final header:BlockHeader;
+  public final unit:String;
+  public final note:String;
+  public final offer:Array<OfferInput>;
+
+  public function name():String return header.labels[0];
+  public function id():String return header.id ?? "";
+}
+
+struct CategoryInput {
+  public final header:BlockHeader;
+  public final product:Array<ProductInput>;
+}
+
+/** A general need: `amount` product units, waste included, for each unit of the measure `per`. */
+struct SupplyItemInput {
+  public final header:BlockHeader;
+  public final product:String;
+  public final alternatives:Array<String>;
+  public final per:String;
+  public final amount:Float;
+  public final basis:String;
+
+  public function name():String return header.labels[0];
+}
+
+/**
+ * One part of the bill of materials. With a `cost` line it can be compared with that line of a budget, where labour and
+ * sundries (small items without offers) are gross euros per unit and the rest is materials.
+ */
+struct SupplyPartInput {
+  public final header:BlockHeader;
+  public final cost:String;
+  public final labour:Float;
+  public final sundries:Float;
+  public final basis:String;
+  public final contract:Bool;
+  public final item:Array<SupplyItemInput>;
+
+  public function name():String return header.labels[0];
+}
+
+struct SupplyCatalogInput {
+  public final header:BlockHeader;
+  public final vat:Float;
+  public final contractVat:Float;
+  public final maxAgeDays:Int;
+  public final currency:Array<CurrencyInput>;
+  public final supplier:Array<SupplierInput>;
+  public final category:Array<CategoryInput>;
+  public final part:Array<SupplyPartInput>;
+}
+
+/** Suppliers, what they offer and what a design needs. Real offers belong in private files. */
+class SupplyCatalog {
+  internal static final customsUnion =
+    "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK"
+    .split(" ");
+  static final contract = Schema.parse(Embed.text("../schemas/supply-catalog.schema.hxon"));
+
+  public final input:SupplyCatalogInput;
+  final suppliers:Map<String, SupplierInput> = [];
+  final products:Map<String, ProductInput> = [];
+
+  function new(input:SupplyCatalogInput) {
+    this.input = input;
+  }
+
+  public function supplier(id:String):Null<SupplierInput> return suppliers.get(id);
+  public function product(id:String):Null<ProductInput> return products.get(id);
+  public function perEuro(currency:String):Float
+    return input.currency.find(entry -> entry.header.labels[0] == currency)?.perEuro ?? 1;
+
+  /** `resolve` reads the files that `source` imports. */
+  public static function load(source:String, escaping resolve:ImportResolver,
+      path:String = ""):Result<SupplyCatalog, String> {
+    final bound = try Hxon.bindWithImports<SupplyCatalogInput>(source, try contract, new Context(),
+      block -> block.kind + "_" + block.file + "_" + block.start, resolve, path);
+    final catalog = new SupplyCatalog(bound.value);
+    _ = try catalog.check();
+    return Ok(catalog);
+  }
+
+  function check():Result<Void, String> {
+    _ = try percent(input.vat, "vat");
+    _ = try percent(input.contractVat, "contractVat");
+    if (input.maxAgeDays < 1) return Err("maxAgeDays must be positive");
+    final currencies = ["EUR"];
+    for (money in input.currency) {
+      final code = money.header.labels[0];
+      if (currencies.contains(code)) return Err('Duplicate currency $code');
+      _ = try positive(money.perEuro, code);
+      _ = try day(money.date, code);
+      if (money.source.trim() == "") return Err('$code needs the source of its rate');
+      currencies.push(code);
+    }
+    for (supplier in input.supplier) {
+      final id = supplier.header.id, name = supplier.name();
+      if (id == null) return Err('Supplier "$name" needs an ID');
+      if (supplier.country.length != 2 || supplier.country != supplier.country.toUpperCase())
+        return Err('Supplier "$name" needs a two-letter country code');
+      suppliers.set(id, supplier);
+    }
+    for (category in input.category) for (product in category.product) {
+      final id = product.header.id, name = product.name();
+      if (id == null) return Err('Product "$name" needs an ID');
+      if (product.unit.trim() == "") return Err('Product "$name" needs a unit');
+      products.set(id, product);
+      for (offer in product.offer) _ = try checkOffer(offer, currencies);
+    }
+    final costs:Array<String> = [];
+    for (part in input.part) _ = try checkPart(part, costs);
+    return Ok();
+  }
+
+  function checkPart(part:SupplyPartInput, costs:Array<String>):Result<Void, String> {
+    final name = part.name();
+    if (part.item.length == 0) return Err('Part "$name" has no items');
+    for (n in [part.labour, part.sundries]) if (!n.isFinite() || n < 0) return Err('Part "$name" has an invalid split');
+    if (part.cost == "") {
+      if (part.labour + part.sundries > 0) return Err('Part "$name" splits a cost line it does not name');
+    } else {
+      if (costs.contains(part.cost)) return Err('Cost line ${part.cost} appears twice');
+      if (part.basis.trim() == "") return Err('Part "$name" needs a basis for its split');
+      costs.push(part.cost);
+    }
+    for (item in part.item) {
+      _ = try positive(item.amount, '"${item.name()}"');
+      final unit = products.get(item.product)?.unit;
+      for (id in item.alternatives) if (id == item.product || products.get(id)?.unit != unit)
+        return Err('Alternative $id for "${item.name()}" must be another product sold per $unit');
+    }
+    return Ok();
+  }
+
+  static function checkOffer(offer:OfferInput, currencies:Array<String>):Result<Void, String> {
+    final name = '"${offer.name()}"';
+    if (!currencies.contains(offer.currency)) return Err('$name uses ${offer.currency} without an exchange rate');
+    _ = try positive(offer.pack, name);
+    _ = try positive(offer.price ?? 1, name);
+    _ = try percent(offer.vat ?? 0, name);
+    _ = try percent(offer.duty ?? 0, name);
+    final freight = offer.freight ?? 0;
+    if (!freight.isFinite() || freight < 0) return Err('$name has invalid freight');
+    if (offer.minimum < 1) return Err('$name needs a minimum of at least one pack');
+    if (offer.date != "") _ = try day(offer.date, name);
+    return Ok();
+  }
+
+  static function positive(n:Float, name:String):Result<Void, String>
+    return n.isFinite() && n > 0 ? Ok() : Err('$name needs a positive number');
+
+  static function percent(n:Float, name:String):Result<Void, String>
+    return n.isFinite() && n >= 0 && n <= 1000 ? Ok() : Err('$name has an invalid percentage');
+
+  internal static function day(text:String, name:String):Result<DateTime, String>
+    return DateTime.parseIso(text).mapErr(_ -> '$name needs a date such as 2026-12-24');
+}

@@ -417,11 +417,10 @@ class WireCuttingStock implements std.Disposable {
           pose: stock.poseRecord(),
           lattice: stock.stock.lattice,
           material: stock.stock.snapshot(),
-          target: null,
+          target: stock.target == null ? null : stock.target.snapshot(),
           batchTravel: batchTravel
         };
         initial.push(state);
-        if (stock.target != null) state.target = stock.target.snapshot();
       }
     } catch (error:Exception) {
       dispose();

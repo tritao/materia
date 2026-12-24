@@ -5,7 +5,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import gearkit.GearSpec;
 import gearkit.Involute;
 
@@ -41,22 +40,19 @@ class HobberLoadingSizing {
   public static inline final APPROACH = 250.0;
   public static inline final FRONT_LIFT = 35.0;
   public static inline final CLEARANCE = 10.0;
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(x1 - x0, y1 - y0, z1 - z0), p = raw.translated(new Vector((x0 + x1) / 2, (y0 + y1) / 2, z0));
-    raw.close();
-    return p;
-  }
+  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float,
+      z1:Float):Part return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(x0, x1, y0, y1, z0, z1));
   /** Head-clearance volumes include 10 mm clearance plus the all-angle enclosure.
       The filled cup locating volume is checked only against the X group here;
       actual hollow cup and jaw/fixture checks are separate. */
   static function corridor(radius:Float, top:Bool, pad:Float):Array<Part> {
     var z = 363.0, r = radius + pad;
     if (top) return [
-      Part.cylinderSpan(r, z - pad, z + 120 + 40 + pad),
-      Part.cylinderSpan(radius + 25 + pad, z + 30 - pad, 1400)
+      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + 120 + 40 + pad)),
+      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 25 + pad, z + 30 - pad, 1400))
     ];
     var parts = [
-      Part.cylinderSpan(r, z - pad, z + FRONT_LIFT + 40 + pad),
+      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + FRONT_LIFT + 40 + pad)),
       box(-600, 0, -r, r, z + FRONT_LIFT - pad, z + FRONT_LIFT + 40 + pad)
     ];
     // Two side fingers: rear extent +15 mm, 25 mm outside the cup,

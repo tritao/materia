@@ -6281,7 +6281,7 @@
       {
        "name": "furniture",
        "kind": "var",
-       "signature": ":Array<{bounds:FootprintPart, label:String}>",
+       "signature": ":Array<{bounds:FootprintPart, label:String, role:String}>",
        "final": true
       },
       {

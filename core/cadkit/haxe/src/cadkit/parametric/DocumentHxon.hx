@@ -188,12 +188,12 @@ class DocumentHxon implements std.Disposable {
     }
     if (consumers.length > 0) return Err("Delete " + consumers.join(", ") + " first • "
       + (consumers.length == 1 ? "it depends on " : "they depend on ") + entry.label);
-    var staged = try hxon.restructure([StructureEdit.Delete(block)]);
+    var staged = hxon;
     final root = binding.document.roots[0];
     final body = root.children.find(child -> child.kind == "body" && child.children.contains(block));
     if (body != null) staged = try releaseOutput(staged, body, entry);
     staged = try releaseOutput(staged, root, entry);
-    return Ok(staged.source);
+    return Ok((try staged.deleteBlock(id)).source);
   }
 
   /** Keep the output of `owner` (the part or a body) on the solid that `removed` modified. */
@@ -217,27 +217,17 @@ class DocumentHxon implements std.Disposable {
       if (base == null || last < 1 || solids[last].path != removed.path || solids[last - 1].path == base.path)
         return Ok(staged);
     } else {
-      if (declared != removed.blockId && declared != removed.path
-        && HxonPath.slug(declared) != HxonPath.slug(removed.label)) return Ok(staged);
-      if (owner.field("output")?.expression.match(Text(_)) != true)
+      if (declared != removed.blockId) return Ok(staged);
+      if (owner.field("output")?.expression.match(Text(_) | Reference(_)) != true)
         return Err("Edit the output expression in HXON before deleting " + removed.label);
       if (base == null) return staged.removeField(key, "output");
     }
-    return staged.setField(key, "output", Json.print(Text(base.blockId ?? base.label)));
-  }
-
-  /** The features a text reference may mean, by the compiler's precedence: ID, then exact name, then name as a path. */
-  function featuresNamed(text:String):Array<FeatureEntry> {
-    final byId = entriesByBlockId.get(text);
-    if (byId != null) return [byId];
-    final exact = [for (entry in entriesByPath) if (entry.label == text || entry.path == text) entry];
-    if (exact.length > 0) return exact;
-    return [for (entry in entriesByPath) if (HxonPath.slug(entry.label) == HxonPath.slug(text)) entry];
+    return staged.setField(key, "output",
+      Json.print(Text(base.blockId ?? throw new ParametricError("Assign a persistent feature ID first"))));
   }
 
   /**
-   * Stage a new name for a feature. Formulas that read it follow the name. Fields that gave the old name as text take
-   * the feature's ID instead, which no later rename changes.
+   * Stage a new name for a feature. Formulas that read it follow the name; references use the ID, which stays the same.
    */
   public function renameSource(id:String, label:String):Result<String, String> {
     final entry = entriesByBlockId.get(id);
@@ -256,64 +246,7 @@ class DocumentHxon implements std.Disposable {
       if (other.path == block.kind + "." + slug || (slug != "_" && HxonPath.slug(other.label) == slug))
         return Err(name + " is too similar to " + other.label);
     }
-    final edits:Array<{field:Field, value:Value}> = [];
-    final lists:Array<{owner:String, field:String, text:String}> = [];
-    final target:FeatureEntry = entry;
-    var unclear = false;
-    function refers(text:String):Bool {
-      final named = featuresNamed(text);
-      if (text == id || !named.contains(target)) return false;
-      if (named.length > 1) unclear = true;
-      return true;
-    }
-    function follow(owner:Block, names:Array<String>):Void {
-      for (key in names) {
-        final field = owner.field(key);
-        if (field == null) continue;
-        switch field.expression {
-          case Text(text): if (refers(text)) edits.push({field: field, value: Value.Text(id)});
-          case Items(items):
-            var changed = false;
-            final next:Array<String> = [];
-            for (item in items) if (item is Text(text)) {
-              final renamed = refers(text);
-              if (renamed) changed = true;
-              next.push(Json.print(Text(renamed ? id : text)));
-            }
-            if (changed && next.length != items.length) unclear = true;
-            if (changed) lists.push({
-              owner: owner.id ?? hxon.blockPath(owner),
-              field: key,
-              text: "[" + next.join(", ") + "]"
-            });
-          default:
-        }
-      }
-    }
-    function visit(feature:Block):Void {
-      follow(feature, switch feature.kind {
-        case "boolean": ["first", "second"];
-        case "constrained": ["support"];
-        case "hole": ["target"];
-        case "loft": ["sections"];
-        case "sweep": ["profile", "path"];
-        default: ["source"];
-      });
-      for (child in feature.children) if (child.kind == "projectEdge") follow(child, ["source"]);
-    }
-    final root = hxon.document.roots[0];
-    follow(root, ["output"]);
-    for (child in root.children) {
-      if (child.kind == "body") {
-        follow(child, ["output"]);
-        for (feature in child.children) visit(feature);
-      } else visit(child);
-    }
-    if (unclear) return Err("Refer to " + entry.label + " by its ID in HXON before renaming it");
-    var staged = hxon;
-    if (edits.length > 0) staged = try staged.edit(edits);
-    for (list in lists) staged = try staged.setField(list.owner, list.field, list.text);
-    return Ok((try staged.renameBlock(id, name)).source);
+    return Ok((try hxon.renameBlock(id, name)).source);
   }
 
   /** Follow the dragged feature's expression inputs or consumers once per gesture. */

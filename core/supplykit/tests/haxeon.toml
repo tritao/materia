@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "supplykit.tests"
+
+[package]
+name = "supplykit-tests"
+
+[dependencies]
+"supplykit" = { workspace = true }

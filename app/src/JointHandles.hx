@@ -20,10 +20,38 @@ private typedef JointAxis = {
   var direction:Array<Float>;
 }
 
-private typedef JointDrag = {
-  base:RecipeDocument, joint:JointControl, camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float,
-  axis:JointAxis, start:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String, value:Float,
-  dx:Float, dy:Float
+private class JointDrag {
+  public final base:RecipeDocument;
+  public final joint:JointControl;
+  public final camera:PerspectiveCamera;
+  public final width:Float;
+  public final height:Float;
+  public final x:Float;
+  public final y:Float;
+  public final axis:JointAxis;
+  public final start:Float;
+  public final center:Array<Float>;
+  public var pointerDelta:Float = 0.0;
+  public var step:Float = 0.0;
+  public var input:String = "";
+  public var value:Float;
+  public var dx:Float = 0.0;
+  public var dy:Float = 0.0;
+
+  public function new(base:RecipeDocument, joint:JointControl, camera:PerspectiveCamera, width:Float, height:Float,
+      x:Float, y:Float, axis:JointAxis, start:Float, center:Array<Float>) {
+    this.base = base;
+    this.joint = joint;
+    this.camera = camera;
+    this.width = width;
+    this.height = height;
+    this.x = x;
+    this.y = y;
+    this.axis = axis;
+    this.start = start;
+    this.center = center;
+    value = joint.value;
+  }
 }
 
 /**
@@ -180,24 +208,7 @@ class JointHandles {
     if (!hit) return false;
     final start = coordinate(joint, axis, center, camera, width, height, x, y);
     if (start == null) return false;
-    drag = {
-      base: project.current.source,
-      joint: joint,
-      camera: camera,
-      width: width,
-      height: height,
-      x: x,
-      y: y,
-      axis: axis,
-      start: start,
-      center: center,
-      pointerDelta: 0,
-      step: 0,
-      input: "",
-      value: joint.value,
-      dx: 0,
-      dy: 0
-    };
+    drag = new JointDrag(project.current.source, joint, camera, width, height, x, y, axis, start, center);
     return true;
   }
 

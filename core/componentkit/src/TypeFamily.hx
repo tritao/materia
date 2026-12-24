@@ -16,13 +16,16 @@ struct TypeFamily {
 
   public function check(schema:Schema):Result<Void, String> {
     final spec = schema.rule(definition), item = schema.rule(instance);
-    if (spec == null || item == null || item.fields.get(field)?.type != "String")
+    if (spec == null || item == null || !links(item.fields.get(field)?.type ?? ""))
       return Err('Invalid family $definition for $instance.$field');
     for (name => property in spec.fields)
       if (name == field || item.fields.get(name)?.type != property.type)
         return Err('Incompatible property $definition.$name on $instance');
     return Ok();
   }
+
+  /** Whether a type can name a definition: a reference to its kind, or plain text. */
+  function links(type:String):Bool return type == "String" || Schema.referenceKind(type) == definition;
 
   public function properties(schema:Schema):Array<String> {
     final spec = schema.rule(definition);
@@ -42,7 +45,8 @@ struct TypeFamily {
     final link = block.field(field);
     if (link == null) return Ok("");
     return switch link.expression {
-      case Text(id): Ok(id);
+      case Text(id), Reference(id): Ok(id);
+      case Nil: Ok("");
       default: Err('$instance.$field must be a literal ID');
     }
   }
@@ -57,7 +61,7 @@ struct TypeFamily {
   }
 
   public static function literal(expr:Expression):Bool return switch expr {
-    case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Boolean(_), Nil: true;
+    case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Boolean(_), Nil: true;
     default: false;
   };
 

@@ -123,9 +123,9 @@ class SheetRouterRackMountExport {
     for (binding in machine.cableChainBindings) {
       var rows = [for (row in bodies.parts) if (row.id == binding.member) row];
       if (rows.length != 1) throw "Missing chain mass owner";
-      var raw = binding.chain.geometryAt(state.joint(binding.axis) + binding.positionOffset);
-      var posed = machinekit.assembly.PosedParts.moved(raw, state.worldPose(binding.member));
-      raw.close();
+      var posed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(binding.chain.recordAt(b,
+        state.joint(binding.axis) + binding.positionOffset, Preview),
+        state.worldPose(binding.member)));
       var physical = posed.massProperties(), row = rows[0];
       var idx = bodies.parts.indexOf(row);
       bodies.parts[idx] = {

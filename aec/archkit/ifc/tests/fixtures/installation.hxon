@@ -1,14 +1,19 @@
 Building "Exterior opening mock-up" #1 {
   exterior = "e0"
-  assembly "Standard" #e0 { layer "Core" #e1 { thickness = 150mm } }
+  assembly "Standard" #e0 {
+    layer "Core" #e1 { thickness = 150mm }
+  }
   material "Gypsum" #cc1 { color = "#F3F0E9" density = 800 }
   material "Mineral wool" #cc2 { color = "#D2B779" density = 40 }
   material "Exterior board" #cc3 { color = "#C7C4BC" density = 1100 }
   material "EPS" #cc4 { color = "#F5F5EF" density = 20 }
   material "Render" #cc5 { color = "#F3EFE4" density = 1600 }
   assembly "Exterior 153" #c2 {
-    steelAssembly = "Custom" steelCore = 153mm
-    steelPreset = "FERMAC-LSF04" steelTrack = "FERMAC-LSF03" studSpacing = 600mm
+    steelAssembly = "Custom"
+    steelCore = 153mm
+    steelPreset = "FERMAC-LSF04"
+    steelTrack = "FERMAC-LSF03"
+    studSpacing = 600mm
     layer "Room lining" #cb1 { face = "interior" thickness = 12.5mm material = "cc1" }
     layer "Sheathing" #cb2 { face = "exterior" thickness = 12mm material = "cc3" }
     layer "Continuous insulation" #cb3 { face = "exterior" thickness = 80mm material = "cc4" }
@@ -17,10 +22,31 @@ Building "Exterior opening mock-up" #1 {
     layer "Opening returns" #cb6 { face = "opening" thickness = 12mm material = "cc3" }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm
-    space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 3000mm depth = 3000mm }
+    elevation = 0mm
+    height = 3000mm
+    space "Room" #a1 {
+      use = "living"
+      x = 0mm
+      y = 0mm
+      width = 3000mm
+      depth = 3000mm
+    }
   }
-  wall "Front" #b1 { owner = "a1" face = "south" assembly = "c2"
-    window "Test" #d3 { along = 800mm width = 1200mm height = 1200mm sill = 1050mm frameWidth = 55mm frameDepth = 80mm sillThickness = 20mm sillProjection = 40mm installationGap = 10mm bracketPitch = 600mm }
+  wall "Front" #b1 {
+    owner = "a1"
+    face = "south"
+    assembly = "c2"
+    window "Test" #d3 {
+      along = 800mm
+      width = 1200mm
+      height = 1200mm
+      sill = 1050mm
+      frameWidth = 55mm
+      frameDepth = 80mm
+      sillThickness = 20mm
+      sillProjection = 40mm
+      installationGap = 10mm
+      bracketPitch = 600mm
+    }
   }
 }

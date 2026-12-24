@@ -132,6 +132,17 @@ class DesignHostTests {
     editor.session.document.undo();
     if (editing.draft != editing.accepted) editing.input(editing.accepted);
 
+    // Typing at the caret offers what the schema allows there, and a click writes it.
+    final roof = 'roof "Porch" #porch-roof { gutter = }';
+    final open = editing.accepted.substring(0, editing.accepted.lastIndexOf("}"));
+    final asking = "// é\n" + open + roof + "\n}";
+    editing.input(asking);
+    editing.code.caret = ("// é\n" + open + 'roof "Porch" #porch-roof { gutter =').codePointCount();
+    UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), "half-round", AccessibilityRole.Button));
+    check(editing.draft == asking.replace("gutter = }", 'gutter ="half-round" }'), "The suggestion was not written");
+    check(editing.code.inserted == editing.code.caret && editing.code.caret != null, "The caret did not follow");
+    editing.input(editing.accepted);
+
     final broken = "// é\n" + editing.accepted.replace("Building ", "Building = ");
     editing.input(broken);
     final root = settle();

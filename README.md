@@ -17,7 +17,7 @@ start.
 | [`haxeon/`](haxeon) | Haxe-compatible compiler, HashLink runtime, and project CLI |
 | [`haxeon/vendor/nativekit/`](haxeon/vendor/nativekit) | Windows, surfaces, input, GPU, and native runtime services |
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
-| [`core/`](core) | Core kits: `cadkit`, `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit` |
+| [`core/`](core) | Core kits: `cadkit`, `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
 | [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `framingkit`, `geokit`, `steelkit`, `terrainkit` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |

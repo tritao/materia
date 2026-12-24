@@ -1,10 +1,12 @@
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 
 /** One machined feature. `approach` is the unit tool axis pointing out of the material, towards the spindle;
  * `entry` is where the tool axis crosses the surface the feature starts from. The cutter is a half-section
@@ -50,9 +52,9 @@ class HousingFeature {
     return z;
   }
 
-  /** The removed material, extended 1 mm outside the entry surface so coincident faces cut cleanly; `radialStock` leaves
-   * that much on every wall (a finish allowance). */
-  public function cutter(radialStock:Float = 0):Part {
+  /** Records the removed material into `b`, extended 1 mm outside the entry surface so coincident faces cut cleanly;
+   * `radialStock` leaves that much on every wall (a finish allowance). */
+  public function recordCutter(b:DocumentBuilder, radialStock:Float = 0):Feature {
     // The mouth extends 1 mm up at its own width; the section below it keeps its shape (a chamfer its cone).
     var profile:Array<{r:Float, z:Float}> = [];
     for (point in section) {
@@ -60,13 +62,18 @@ class HousingFeature {
       if (point.z == 0) profile.push({r: r, z: -1.0});
       if (point.z != 0 || r > 0) profile.push({r: r, z: point.z});
     }
-    var local = Part.revolve(profile);
+    var outline = new Outline(profile[0].r, profile[0].z);
+    for (i in 1...profile.length) outline.line(profile[i].r, profile[i].z);
+    var local = outline.close().turned(b);
     var into = approach.scale(-1), reference = Math.abs(into.z) < 0.9 ? Vector.Z() : Vector.X();
     var xDirection = reference.subtract(into.scale(reference.dot(into))).normalized();
-    var placed = local.placed(new Location(new Plane(entry, xDirection, into)));
-    local.close();
-    return Solids.named(placed, id);
+    return b.label(b.placeIn(local, new Plane(entry, xDirection, into)), id);
   }
+
+  /** The removed material, extended 1 mm outside the entry surface so coincident faces cut cleanly; `radialStock` leaves
+   * that much on every wall (a finish allowance). */
+  public function cutter(radialStock:Float = 0):Part
+    return PartRecordings.evaluate(b -> recordCutter(b, radialStock));
 }
 
 /** A 4th-axis setup: rotary axis `axis` (part frame, through `centre`), index 0 presents `zero` to the spindle and
@@ -339,35 +346,33 @@ class ReferenceHousing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  /** Finished exterior before any feature is cut. */
-  public static function envelope():Part {
-    var drum = Part.cylinderSpan(RADIUS, REAR, FRONT);
-    var stem = Part.cylinderAlongY(RADIUS, SOCKET_FLOOR, 0);
-    var boss = Part.cylinderAlongY(BOSS_RADIUS, SOCKET_FACE, SOCKET_FLOOR);
-    var body = Solids.union([drum, stem, boss]);
-    var pilotRing = Part.revolve([
-      {r: PILOT_RADIUS, z: REAR - 1},
-      {r: RADIUS + 1, z: REAR - 1},
-      {r: RADIUS + 1, z: REAR + PILOT_LENGTH},
-      {r: PILOT_RADIUS, z: REAR + PILOT_LENGTH}
-    ]);
-    return Solids.cut(body, [pilotRing]);
+  /** Records the finished exterior before any feature is cut. */
+  public static function recordEnvelope(b:DocumentBuilder):Feature {
+    var drum = b.label(b.cylinderZ(RADIUS, REAR, FRONT), "Drum");
+    var stem = b.label(b.cylinderAlong(new Vector(), Vector.Y(), RADIUS, SOCKET_FLOOR, 0), "Stem");
+    var boss = b.label(b.cylinderAlong(new Vector(), Vector.Y(), BOSS_RADIUS, SOCKET_FACE, SOCKET_FLOOR), "Boss");
+    var body = b.label(b.unionAll([drum, stem, boss]), "Exterior");
+    var pilotRing = b.label(new Outline(PILOT_RADIUS, REAR - 1).line(RADIUS + 1, REAR - 1)
+      .line(RADIUS + 1, REAR + PILOT_LENGTH).line(PILOT_RADIUS, REAR + PILOT_LENGTH).close().turned(b), "Pilot relief");
+    return b.label(b.subtract(body, pilotRing), "Envelope");
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = envelope();
+  /** Finished exterior before any feature is cut. */
+  public static function envelope():Part return PartRecordings.evaluate(recordEnvelope);
+
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = recordEnvelope(b);
     if (detail == Envelope) return body;
-    return Solids.cut(body, [for (feature in features) if (feature.section.length > 0) feature.cutter()]);
+    return b.label(b.cutAll(body, [for (feature in features) if (feature.section.length > 0) feature.recordCutter(b)]),
+      "Housing");
   }
 
   /** 90 mm square bar with the two holding tabs left by Op 1: the stock state between the operations is this part
 	 * fused with `tabs()`. */
-  public static function stock():Part {
-    var bar = Part.box(BAR_LENGTH, BAR, BAR);
-    var placed = bar.translated(new Vector(0, BAR_CENTRE.y, BAR_CENTRE.z - BAR / 2));
-    bar.close();
-    return placed;
-  }
+  public static function stock():Part return PartRecordings.evaluate(b -> b.boxBetween(
+    -BAR_LENGTH / 2, BAR_LENGTH / 2,
+    BAR_CENTRE.y - BAR / 2, BAR_CENTRE.y + BAR / 2,
+    BAR_CENTRE.z - BAR / 2, BAR_CENTRE.z + BAR / 2));
 
   /** How far out the part reaches along the bar: the tabs' ends, where it parts from the bar ends. */
   public static inline function partingReach():Float return BAR_LENGTH / 2 - GRIP - PARTING;
@@ -375,10 +380,12 @@ class ReferenceHousing extends MachineComponent {
   /** The holding tabs out to the parting planes, each `grow` larger in radius (what a cutter that size leaves round them). */
   public static function tabs(grow:Float = 0):Part {
     var reach = partingReach(), c = BAR_CENTRE;
-    return Solids.union([for (side in [1, -1]) Part.cylinderAlong(TAB_RADIUS + grow,
-      new Vector(side * (RADIUS - 2), c.y, c.z),
+    return PartRecordings.evaluate(b -> b.unionAll([for (side in [1, -1])
+      b.cylinderAlong(new Vector(side * (RADIUS - 2), c.y, c.z),
       new Vector(side, 0, 0),
-      reach - RADIUS + 2)]);
+      TAB_RADIUS + grow,
+      0,
+      reach - RADIUS + 2)]));
   }
 
   /** The drum–stem crease at `t` radians round the stem from +Z: the two Ø73 cylinders meet where |y| = |z|, y < 0. */

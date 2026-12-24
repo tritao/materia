@@ -3,6 +3,7 @@ package nativekit.sim.commands;
 import nativekit.scene.Scene;
 import nativekit.sim.commands.SimulationCommandService;
 import spatialkit.Transform3;
+import std.rpc.ServiceDispatch.ProgressReporter;
 
 /** A session with the world and the scene it runs in, which it owns. */
 private class HeadlessSimulation implements std.Disposable {
@@ -42,6 +43,8 @@ private class HeadlessSimulation implements std.Disposable {
 /** Holds a headless simulation and carries out the simulation commands on it. */
 class SimulationCommandHandler implements SimulationCommandService implements std.Disposable {
   static inline final MAX_TICKS = 100000;
+  /** The most reports of progress one step makes. */
+  static inline final MAX_REPORTS = 100;
 
   var simulation:Null<HeadlessSimulation>;
 
@@ -112,14 +115,22 @@ class SimulationCommandHandler implements SimulationCommandService implements st
       : describe(open, request.body, object);
   }
 
-  public function step(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError> {
+  public function step(request:StepSimulationRequest,
+      ?progress:ProgressReporter):Result<SimulationState, SimulationCommandError> {
     final open = try current();
     if (request.ticks < 1 || request.ticks > MAX_TICKS)
       return Err(SimulationCommandError("invalid_ticks", 'A step is 1 to $MAX_TICKS ticks'));
-    _ = try attempt(() -> {
-      for (_ in 0...request.ticks) open.session.step();
-      return true;
-    });
+    final ticks = request.ticks, stride = Math.ceil(ticks / MAX_REPORTS);
+    var done = 0;
+    while (done < ticks) {
+      final next = (done + stride).min(ticks);
+      _ = try attempt(() -> {
+        for (_ in done...next) open.session.step();
+        return true;
+      });
+      done = next;
+      progress?.report(done, ticks);
+    }
     return Ok(state(open));
   }
 

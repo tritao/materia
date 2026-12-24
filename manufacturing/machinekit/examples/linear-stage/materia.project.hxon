@@ -4,11 +4,7 @@ project "Linear stage" {
   defaultEntrypoint = "stage"
   defaultVariant = "stage"
 
-  entrypoint "stage" {
-    module = "LinearStagePreview"
-    function = "stage"
-    cache = true
-  }
+  entrypoint "stage" { module = "LinearStagePreview" function = "stage" cache = true }
 
   entrypoint "with-pendant" {
     module = "LinearStagePreview"
@@ -18,11 +14,7 @@ project "Linear stage" {
     cache = true
   }
 
-  variant "stage" {
-    label = "Stage"
-    entrypoint = "stage"
-    summary = "The table-top Linear stage."
-  }
+  variant "stage" { label = "Stage" entrypoint = "stage" summary = "The table-top Linear stage." }
 
   variant "with-pendant" {
     label = "Stage with jog pendant"

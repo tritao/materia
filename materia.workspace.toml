@@ -125,6 +125,7 @@ spatialkit = { path = "core/spatialkit" }
 steelkit = { path = "aec/steelkit" }
 stockkit = { path = "manufacturing/stockkit" }
 stockkit-cad = { path = "manufacturing/stockkit/cad" }
+supplykit = { path = "core/supplykit" }
 terrainkit = { path = "aec/terrainkit" }
 toolpathkit = { path = "manufacturing/toolpathkit" }
 toolpathkit-motion = { path = "manufacturing/toolpathkit/motion" }
@@ -170,14 +171,12 @@ cross-package-source-roots = true
 redundant-defaults = true
 
 [lint.excludeFilesByRule]
-shadowed-local = ["manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
 # Validation evidence records the hashes of the single files listed for these three rules.
 single-arm-switch = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
 ]
 legacy-property = [
-  "robotics/processkit/haxe/processkit/foam/**",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 object-initializer = [
@@ -227,6 +226,10 @@ tags = ["cadkit"]
 [[projects]]
 path = "core/materialkit/tests/haxeon.toml"
 name = "materialkit"
+
+[[projects]]
+path = "core/supplykit/tests/haxeon.toml"
+name = "supplykit"
 
 [[projects]]
 path = "aec/steelkit/tests/haxeon.toml"

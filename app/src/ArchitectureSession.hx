@@ -788,8 +788,7 @@ class ArchitectureSession implements Observable {
   function chooseAssembly():Void {
     final input = plan.binding.value;
     if (input.assembly.exists(a -> a.header.id == wallAssembly)) return;
-    wallAssembly = input.exterior != "" ? input.exterior : input.assembly.length == 0
-      ? "" : input.assembly[0].header.id ?? "";
+    wallAssembly = input.exterior ?? input.assembly[0]?.header?.id ?? "";
   }
 
   public function finishCreation(stroke:PlanCreation):Void {

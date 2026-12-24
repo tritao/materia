@@ -176,7 +176,7 @@ class DocumentHxonTests {
       '
 part "Turned Bushing" #b001 {
   length_unit = "mm"
-  output = "Slotted Bushing"
+  output = #b303
 
   param "Inner Radius" #b101 { value = 1cm }
   param "Outer Radius" #b102 { value = 2cm }
@@ -192,7 +192,7 @@ part "Turned Bushing" #b001 {
   }
 
   revolve "Bushing Body" #b301 {
-    source = "Bushing Section"
+    source = #b201
     angle = param.sweep_angle.value
     axis = [0, 0, 1]
   }
@@ -206,8 +206,8 @@ part "Turned Bushing" #b001 {
 
   boolean "Slotted Bushing" #b303 {
     operation = "cut"
-    first = "Bushing Body"
-    second = "Keyway Slot"
+    first = #b301
+    second = #b302
   }
 }
 ';

@@ -312,10 +312,10 @@ class HobberPartTests {
     for (z in [-40.0, -30.0, -20.0, -10.0, -1.0]) {
       var radius = 31.75 / 2 + z * 7 / 48;
       for (a in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-        var inside = cadkit.modeling.Part.cylinderSpan(0.03, z, z + 0.05, (radius - 0.1) * Math.cos(a),
-          (radius - 0.1) * Math.sin(a));
-        var outside = cadkit.modeling.Part.cylinderSpan(0.03, z, z + 0.05, (radius + 0.1) * Math.cos(a),
-          (radius + 0.1) * Math.sin(a));
+        var inside = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
+          (radius - 0.1) * Math.cos(a), (radius - 0.1) * Math.sin(a)));
+        var outside = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
+          (radius + 0.1) * Math.cos(a), (radius + 0.1) * Math.sin(a)));
         var hit = arb.intersect(inside), miss = arb.intersect(outside);
         check(hit.volume() > 0.0001, "BT30 male taper material inside the nominal cone");
         check(miss.volume() < 1e-8, "BT30 male taper clears outside the nominal cone");

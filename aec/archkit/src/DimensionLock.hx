@@ -103,14 +103,14 @@ class DimensionLock {
       for (lock in level.lock) {
         final key = try Plan.identity(lock.header);
         final name = lock.header.labels[0];
-        if ((lock.room == "") == (lock.target == "")) return Err("Specify either room or target for a lock");
-        final pair = lock.room + ":" + lock.target + ":" + name;
-        if (seen.exists(pair)) return Err('Duplicate $name lock for #${lock.room == "" ? lock.target : lock.room}');
+        if ((lock.room == null) == (lock.target == "")) return Err("Specify either room or target for a lock");
+        final pair = (lock.room ?? "") + ":" + lock.target + ":" + name;
+        if (seen.exists(pair)) return Err('Duplicate $name lock for #${lock.room ?? lock.target}');
         seen.set(pair, true);
         final block = plan.binding.document.byId(key);
         final length = block?.field("length");
         if (length == null || lock.length.amount < 0
-          || (lock.room != "" && lock.length.amount == 0)) return Err('Invalid lock #$key');
+          || (lock.room != null && lock.length.amount == 0)) return Err('Invalid lock #$key');
         switch length.expression {
           case Decimal(_, _):
           default: return Err('Lock #$key needs a literal length');

@@ -1,8 +1,22 @@
 Building "Framed floor opening" #1 {
   level "Deck" #10 {
-    elevation = 0mm height = 3000mm
-    floorProfile = "C90S41" joistSpacing = 600mm joistAxis = "x"
-    space "Studio" #a1 { use = "work" x = 250mm y = 500mm width = 4200mm depth = 3600mm }
-    floorVoid "Stair opening" #d1 { x = 1450mm y = 1700mm width = 1800mm depth = 1200mm }
+    elevation = 0mm
+    height = 3000mm
+    floorProfile = "C90S41"
+    joistSpacing = 600mm
+    joistAxis = "x"
+    space "Studio" #a1 {
+      use = "work"
+      x = 250mm
+      y = 500mm
+      width = 4200mm
+      depth = 3600mm
+    }
+    floorVoid "Stair opening" #d1 {
+      x = 1450mm
+      y = 1700mm
+      width = 1800mm
+      depth = 1200mm
+    }
   }
 }

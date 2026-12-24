@@ -9706,7 +9706,7 @@
        "name": "renameSource",
        "kind": "method",
        "signature": "(id:String, label:String):Result<String, String>",
-       "doc": "Stage a new name for a feature. Formulas that read it follow the name. Fields that gave the old name as text take\nthe feature's ID instead, which no later rename changes."
+       "doc": "Stage a new name for a feature. Formulas that read it follow the name; references use the ID, which stays the same."
       },
       {
        "name": "affectedSteps",

@@ -8,12 +8,11 @@ Building "Straight kitchen" #1 {
     height = 2700mm
     partition "Base cabinet host" #a1 {
       assembly = "e1"
-      startX = 0mm startY = 0mm endX = 3200mm endY = 0mm
-      baseRun "Kitchen base run" #c1 {
-        along = 250mm
-        count = 4
-        side = "positive"
-      }
+      startX = 0mm
+      startY = 0mm
+      endX = 3200mm
+      endY = 0mm
+      baseRun "Kitchen base run" #c1 { along = 250mm count = 4 side = "positive" }
     }
   }
 }

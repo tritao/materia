@@ -117,32 +117,32 @@ class ToolProcessRuntimeTests {
     var definition = cad.definition("mounted-tool-processes");
     var centers = new Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
-    return {
-      objects: [for (id in ids) {
-        id: "project:" + id,
-        label: id,
-        type: "rectangle",
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-        width: 0.01,
-        height: 0.01,
-        depth: 0.01,
-        collisionEnabled: false,
-        dynamicBody: false,
-        mass: 0.1,
-        red: 0.5,
-        green: 0.5,
-        blue: 0.5,
-        visible: true
+    return new GeneratedAssemblyScene {
+      objects = [for (id in ids) new app.SceneObjectData {
+        id = "project:" + id,
+        label = id,
+        type = "rectangle",
+        x = 0.0,
+        y = 0.0,
+        z = 0.0,
+        width = 0.01,
+        height = 0.01,
+        depth = 0.01,
+        collisionEnabled = false,
+        dynamicBody = false,
+        mass = 0.1,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true
       }],
-      geometryBySnapshot: new Map(),
-      assemblyDefinition: definition,
-      assemblyState: new cadkit.modeling.AssemblyState(definition).record(),
-      localCentersByDefinition: centers,
-      metresPerUnit: 1.0,
-      recipeDocument: null,
-      physical: {
+      geometryBySnapshot = new Map(),
+      assemblyDefinition = definition,
+      assemblyState = new cadkit.modeling.AssemblyState(definition).record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = 1.0,
+      recipeDocument = null,
+      physical = {
         metresPerUnit: 1.0,
         parts: [for (id in ids) {
           id: id,
@@ -153,7 +153,7 @@ class ToolProcessRuntimeTests {
           inertia: [1e-8, 0.0, 0.0, 0.0, 1e-8, 0.0, 0.0, 0.0, 1e-8]
         }]
       },
-      robotTools: [
+      robotTools = [
         {
           kind: "gripper",
           members: ["gripper", "gripper/left", "gripper/right"],
@@ -193,7 +193,7 @@ class ToolProcessRuntimeTests {
           }
         }
       ],
-      missions: [{
+      missions = [{
         steps: [{kind: "changeTool", targetToolId: mounted == "gripper" ? "driver" : "gripper"}],
         toolChanger: {
           master: {occurrence: "arm", connector: "flange"},

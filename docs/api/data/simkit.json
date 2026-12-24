@@ -2100,8 +2100,8 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError>",
-       "doc": "Advances the simulation by whole ticks."
+       "signature": "(request:StepSimulationRequest, ?progress:ProgressReporter):Result<SimulationState, SimulationCommandError>",
+       "doc": "Advances the simulation by whole ticks, which are its progress."
       },
       {
        "name": "reset",
@@ -2150,8 +2150,8 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError>",
-       "doc": "Advances the simulation by whole ticks."
+       "signature": "(request:StepSimulationRequest, ?progress:ProgressReporter):Result<SimulationState, SimulationCommandError>",
+       "doc": "Advances the simulation by whole ticks, which are its progress."
       },
       {
        "name": "reset",

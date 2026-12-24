@@ -203,13 +203,10 @@ class AssemblyEdit {
     if (id != "") _ = try assembly(plan, id);
     final field = block.field(name);
     if (field != null) switch field.expression {
-      case Text(_):
+      case Text(_), Reference(_), Nil:
       default: return Err("Edit the assembly formula in Code");
     }
-    return switch doc.setField(block, name, quote(id)) {
-      case Ok(next): Plan.load(next.source);
-      case Err(_): Err("Cannot update the room assembly");
-    };
+    return Plan.load((try Plan.setText(doc, block, name, id)).source);
   }
 
   public static function assign(plan:Plan, target:String, id:String):Result<Plan, String> {
@@ -224,7 +221,7 @@ class AssemblyEdit {
         : !cassette && block.kind == "roof" && block.field("thickness") != null ? "thickness" : name;
       final field = block.field(previous);
       if (field != null) switch field.expression {
-        case Text(_), Decimal(_, _):
+        case Text(_), Reference(_), Nil, Decimal(_, _):
         default: return Err("Edit the driving expression in HXON");
       }
       return switch doc.setField(block, name, quote(id), field == null ? null : previous) {

@@ -11,6 +11,7 @@ import std.io.IoError;
 import std.io.Reader;
 import std.io.Writer;
 import std.json.Json;
+import std.json.JsonObject;
 import std.json.JsonValue;
 import std.test.Expect;
 
@@ -31,10 +32,13 @@ private class TextInput implements Reader {
 
 private class TextOutput implements Writer {
   public var text = "";
+  final limit:Null<Int>;
 
-  public function new() {}
+  /** An output that is closed once it holds `limit` characters. */
+  public function new(?limit:Int) this.limit = limit;
 
   function writeRange(buffer:Bytes, offset:Int, length:Int):Result<Void, IoError> {
+    if (limit != null && text.length >= limit) return Err(Closed);
     text += buffer.getString(offset, length);
     return Ok();
   }
@@ -380,4 +384,90 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
 
   _ = call(server, "cad.add_box", '{"x":60,"y":30,"z":10}');
   Expect.equal(refusal(server, "stock.compare_part"), "part_outside_stock");
+}
+
+/** The messages the server writes in answer to `lines`. */
+function served(session:McpSession, lines:Array<String>):Array<JsonValue> {
+  final output = new TextOutput();
+  Expect.that(serve(session.protocol(), new TextInput(lines.join("\n")), output).isOk());
+  return [for (line in output.text.split("\n")) if (line != "") Json.parse(line).unwrap()];
+}
+
+function toolCall(id:Int, name:String, args:String, meta:String = ""):String
+  return '{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"$name","arguments":$args$meta}}';
+
+/** Checks that `messages` are progress up to `total` for `token`, each further than the last, and then the answer to `id`. */
+function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float, id:Int):Void {
+  Expect.that(messages.length > 1);
+  var last = 0.0;
+  for (message in messages.slice(0, messages.length - 1)) {
+    Expect.equal(message.field("method")?.asText() ?? "", "notifications/progress");
+    Expect.that(message.field("id") == null);
+    final params = message.field("params"), progress = params?.field("progress")?.asNumber() ?? Math.NaN;
+    Expect.equal(params?.field("progressToken")?.toString() ?? "", token);
+    Expect.equal(params?.field("total")?.asNumber() ?? Math.NaN, total);
+    Expect.that(progress > last);
+    last = progress;
+  }
+  Expect.equal(last, total);
+  final answer = messages[messages.length - 1];
+  Expect.equal(answer.field("id")?.asInteger()?.toInt() ?? -1, id);
+  Expect.that(answer.field("result")?.field("isError")?.asBool() == false);
+}
+
+@:test function aCallWithATokenGetsItsProgressBeforeItsAnswer():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  _ = served(session, [toolCall(1, "simulation.create", "{}")]);
+  final stepped = served(session,
+    [toolCall(2, "simulation.step", '{"ticks":500}', ',"_meta":{"progressToken":"run"}')]);
+  Expect.equal(stepped.length, 101);
+  progressThenAnswer(stepped, '"run"', 500, 2);
+
+  _ = served(session, [
+    toolCall(3, "cnc.set_tool", '{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}'),
+    toolCall(4, "cnc.open_gcode",
+      '{"source":"G21 G90 G17 G54\\nT1 M6\\nS8000 M3\\nG0 X-30 Y0 Z20\\nG0 Z8\\nG1 X30 F600\\nG0 Z20\\nM30"}'),
+    toolCall(5, "stock.create",
+      '{"shape":{"Block":[{"minimum":{"x":-20,"y":-15,"z":0},"maximum":{"x":20,"y":15,"z":10}}]}}')
+  ]);
+  final cut = served(session, [toolCall(6, "stock.cut_program", "{}", ',"_meta":{"progressToken":7}')]);
+  progressThenAnswer(cut, "7", cut.length - 1, 6);
+  Expect.that(cut[0].field("params")?.field("message")?.asText()?.startsWith("line ") == true);
+}
+
+@:test function aCallWithoutATokenGetsOnlyItsAnswer():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final answers = served(session, [
+    toolCall(1, "simulation.create", "{}"),
+    toolCall(2, "simulation.step", '{"ticks":50}'),
+    toolCall(3, "simulation.step", '{"ticks":50}', ',"_meta":{}'),
+    toolCall(4, "simulation.step", '{"ticks":50}', ',"_meta":{"progressToken":null}'),
+    // Commands that report nothing, and calls that never reach one.
+    toolCall(5, "simulation.inspect", "{}", ',"_meta":{"progressToken":1}'),
+    toolCall(6, "simulation.step", '{"ticks":0}', ',"_meta":{"progressToken":1}'),
+    toolCall(7, "simulation.step", '{"ticks":1,"progress":1}', ',"_meta":{"progressToken":1}')
+  ]);
+  Expect.equal(answers.map(answer -> answer.field("id")?.toString() ?? "none").join(","), "1,2,3,4,5,6,7");
+  Expect.equal(answers[5].field("error")?.field("code")?.toString() ?? "", "-32602");
+  Expect.that((answers[6].field("error")?.field("message")?.asText() ?? "").contains('Unknown argument "progress"'));
+  // The reporter is not among the arguments a client is told of.
+  final tools = served(session, ['{"jsonrpc":"2.0","id":8,"method":"tools/list"}'])[0].field("result")?.field("tools");
+  final step = tools?.asList()?.find(tool -> tool.field("name")?.asText() == "simulation.step");
+  Expect.equal([for (field in step?.field("inputSchema")?.field("properties")?.asObject() ?? JsonObject.of([]))
+    field.name].join(","), "ticks");
+}
+
+@:test function servingEndsWhenProgressCannotBeWritten():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  _ = served(session, [toolCall(1, "simulation.create", "{}")]);
+  final output = new TextOutput(1);
+  Expect.that(!serve(session.protocol(), new TextInput([
+    toolCall(2, "simulation.step", '{"ticks":50}', ',"_meta":{"progressToken":1}'),
+    toolCall(3, "simulation.step", '{"ticks":50}')
+  ].join("\n")), output).isOk());
+  // The step under way ran to its end; the next message was not read.
+  Expect.equal(session.simulation.inspect().unwrap().ticks, 50);
 }

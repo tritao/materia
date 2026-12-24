@@ -12,9 +12,15 @@ Building "Garden studio" #1 {
     space "Studio" #a1 { use = "work" width = 8m depth = 5m }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
-    window "Desk" #b3 { along = 3200mm width = 3m height = 1400mm sill = 900mm }
+    window "Desk" #b3 {
+      along = 3200mm
+      width = 3m
+      height = 1400mm
+      sill = 900mm
+    }
   }
   roof "Studio roof" #c1 {
     level = "10"
@@ -23,17 +29,42 @@ Building "Garden studio" #1 {
     pitch = 40
     thickness = 200mm
     overhang = 400mm
-    fascia = true fasciaThickness = 20mm fasciaDrop = 40mm fasciaMaterial = "f6"
-    soffit = "horizontal" soffitThickness = 16mm soffitMaterial = "f7"
+    fascia = true
+    fasciaThickness = 20mm
+    fasciaDrop = 40mm
+    fasciaMaterial = "f6"
+    soffit = "horizontal"
+    soffitThickness = 16mm
+    soffitMaterial = "f7"
   }
   section "A" #d1 { plane = "yz" offset = 5m }
   elevation "East" #d2 { from = "east" }
   elevation "South" #d3 { from = "south" }
   sheet "Studio plans and roof" #f1 {
     number = "A101"
-    viewport "Ground floor" #f2 { view = "10" scale = 50 x = 20mm y = 12mm }
-    viewport "Section A" #f3 { view = "d1" scale = 50 x = 245mm y = 16mm }
-    viewport "South elevation" #f4 { view = "d3" scale = 50 x = 20mm y = 149mm }
-    viewport "East elevation" #f5 { view = "d2" scale = 50 x = 245mm y = 149mm }
+    viewport "Ground floor" #f2 {
+      view = "10"
+      scale = 50
+      x = 20mm
+      y = 12mm
+    }
+    viewport "Section A" #f3 {
+      view = "d1"
+      scale = 50
+      x = 245mm
+      y = 16mm
+    }
+    viewport "South elevation" #f4 {
+      view = "d3"
+      scale = 50
+      x = 20mm
+      y = 149mm
+    }
+    viewport "East elevation" #f5 {
+      view = "d2"
+      scale = 50
+      x = 245mm
+      y = 149mm
+    }
   }
 }

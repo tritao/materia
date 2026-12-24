@@ -3,6 +3,7 @@ package app;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
+import bimkit.geometry.LiveModel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -12,6 +13,7 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Checkbox;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
@@ -24,40 +26,61 @@ import std.fs.Files;
 import std.time.DateTime;
 
 class SheetInspector {
+  /** Writes the active sheet or the whole set. The editor stays usable while a worker does it. */
   static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
-    editor.sheets.exported = "";
+    final settings = editor.sheets;
+    if (settings.exporting) return;
+    settings.exported = "";
     if (files == null) {
       editor.reportSheetStatus("PDF export requires the desktop file chooser");
       return;
     }
-    final id = all ? null : editor.sheets.active;
+    final id = all ? null : settings.active;
     if (editor.draft != editor.accepted) {
       editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
     }
     // The file must show what the form shows.
-    if (!editor.sheets.settle(editor)) return;
+    if (!settings.settle(editor)) return;
+    final dialogs = files;
     final plan = editor.plan;
-    files.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
+    dialogs.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
+      if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
-        if (editor.plan != plan || editor.sheets.edited(plan)) {
+        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
-        switch SheetExport.pdf(plan, id, path) {
-          case Ok():
-            editor.reportSheetStatus("");
-            editor.sheets.exported = "Saved " + path;
-          case Err(reason): editor.reportSheetStatus(reason);
+        if (!path.toLowerCase().endsWith(".pdf")) {
+          editor.reportSheetStatus("Choose a PDF filename");
+          return;
         }
+        editor.reportSheetStatus("");
+        final source = editor.accepted;
+        settings.export(dialogs, "Exporting PDF…", () -> savePdf(source, id, path),
+          result -> finish(editor, plan, path, [], result));
       }
     });
   }
 
-  /** Writes the building's model, whatever sheets it has. */
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function savePdf(source:String, id:Null<String>, path:String):Result<Void, String> {
+    try {
+      return switch Plan.load(source) {
+        case Ok(plan): SheetExport.pdf(plan, id, path);
+        case Err(reason): Err("Cannot export PDF: " + reason);
+      };
+    } catch (error:Exception) {
+      return Err("Cannot export PDF: " + error.message);
+    }
+  }
+
+  /** Writes the building's model, whatever sheets it has. The editor stays usable while a worker does it. */
   static function exportIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
-    editor.sheets.exported = "";
+    final settings = editor.sheets;
+    if (settings.exporting) return;
+    settings.exported = "";
     if (files == null) {
       editor.reportSheetStatus("IFC export requires the desktop file chooser");
       return;
@@ -66,8 +89,11 @@ class SheetInspector {
       editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
     }
+    final dialogs = files;
     final plan = editor.plan;
-    files.chooseExport("Export IFC", "Building.ifc", (path, error) -> {
+    final framed = settings.steelFraming && BuildingIfc.hasFraming(plan.building);
+    dialogs.chooseExport("Export IFC", "Building.ifc", (path, error) -> {
+      if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
         // An edit in progress previews its shape in the same model.
@@ -75,50 +101,59 @@ class SheetInspector {
           editor.reportSheetStatus("The building changed. Start export again.");
           return;
         }
-        switch saveIfc(editor, path) {
-          case Ok():
-            editor.reportSheetStatus("");
-            final missing = leftOut(plan);
-            editor.sheets.exported = "Saved " + path
-              + (missing.length == 0 ? "" : ". The IFC file leaves out " + missing.join(", ") + ".");
-          case Err(reason): editor.reportSheetStatus(reason);
+        if (!path.toLowerCase().endsWith(".ifc")) {
+          editor.reportSheetStatus("Choose an IFC filename");
+          return;
         }
+        editor.reportSheetStatus("");
+        final source = editor.accepted;
+        settings.export(dialogs, "Exporting IFC…", () -> saveIfc(source, path, framed),
+          result -> finish(editor, plan, path, leftOut(plan, framed), result));
       }
     });
   }
 
-  static function saveIfc(editor:ArchitectureSession, path:String):Result<Void, String> {
-    if (!path.toLowerCase().endsWith(".ifc")) return Err("Choose an IFC filename");
-    var content = "";
+  /** Reports a finished export of `plan`. `missing` is what the building has that its IFC file does not. */
+  static function finish(editor:ArchitectureSession, plan:Plan, path:String, missing:Array<String>,
+      result:Result<Void, String>):Void {
+    switch result {
+      case Ok():
+        var text = "Saved " + path;
+        if (missing.length > 0) text += ". The IFC file leaves out " + missing.join(", ") + ".";
+        if (editor.plan != plan) text += (missing.length > 0 ? "" : ".") + " It does not have your later changes.";
+        editor.sheets.exported = text;
+        // Another tool shows only the session's status.
+        if (editor.tool != "Sheet" && editor.message == "") editor.reportSheetStatus(text);
+      case Err(reason): editor.reportSheetStatus(reason);
+    }
+  }
+
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function saveIfc(source:String, path:String, framed:Bool):Result<Void, String> {
     try {
-      content = dated(BuildingIfc.encode(editor.live), DateTime.now());
+      final plan = switch Plan.load(source) {
+        case Ok(loaded): loaded;
+        case Err(reason): return Err("Cannot export IFC: " + reason);
+      };
+      final live = new LiveModel(plan.building);
+      defer live.close();
+      // IFC times have whole seconds and no zone.
+      final time = DateTime.now().toIso().substr(0, 19);
+      final content = BuildingIfc.encode(live, timestamp: time, withFraming: framed);
+      return switch Files.writeAtomicText(path, content) {
+        case Ok(): Ok();
+        case Err(error): Err("Cannot save IFC: " + error.describe());
+      }
     } catch (error:Exception) {
       return Err("Cannot export IFC: " + error.message);
     }
-    return switch Files.writeAtomicText(path, content) {
-      case Ok(): Ok();
-      case Err(error): Err("Cannot save IFC: " + error.describe());
-    }
-  }
-
-  /**
-   * The IFC text with the time of export in its header and owner history. `BuildingIfc` takes no time, so it writes the
-   * start of 1970 in both. IFC times have whole seconds and no zone.
-   */
-  static function dated(content:String, time:DateTime):String {
-    function once(text:String, from:String, to:String):String {
-      final at = text.indexOf(from);
-      if (at < 0) throw new Exception("The IFC text has no export time to set");
-      return text.substr(0, at) + to + text.substr(at + from.length);
-    }
-    final header = once(content, "'1970-01-01T00:00:00'", "'" + time.toIso().substr(0, 19) + "'");
-    return once(header, ",.ADDED.,$,$,$,0);", ",.ADDED.,$,$,$," + Math.floor(time.unixSeconds()) + ");");
   }
 
   /** What the building has that its IFC file does not. */
-  static function leftOut(plan:Plan):Array<String> {
+  static function leftOut(plan:Plan, framed:Bool):Array<String> {
     final building = plan.building;
     final result:Array<String> = [];
+    if (!framed && BuildingIfc.hasFraming(building)) result.push("steel framing");
     if (building.storeys.exists(s -> s.walls.exists(w -> w.cabinetRun != null))) result.push("cabinets");
     if (building.terrain != null) result.push("terrain");
     return result;
@@ -141,20 +176,27 @@ class SheetInspector {
     final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
     final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
-    function report():Void {
-      final status = editor.message != "" ? editor.message : settings.exported;
-      // A saved file's path has no spaces to break at.
-      if (status != "") rows.push(new Keyed("message",
-        new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    // A saved file's path has no spaces to break at.
+    function note(key:String, text:String):Void if (text != "") rows.push(new Keyed(key,
+      new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function report():Void note("message", editor.message);
+    /** What the export controls need above them: how an export goes, and what the IFC file is to have. */
+    function exportNotes():Void {
+      note("exported", settings.exporting ? settings.exportLabel : settings.exported);
+      if (BuildingIfc.hasFraming(plan.building)) rows.push(new Keyed("steelFraming",
+        new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
+        enabled: !settings.exporting)));
     }
-    final ifc = new Keyed("ifc", new Button("Export IFC", null, () -> exportIfc(editor, files)));
+    final ifc = new Keyed("ifc",
+      new Button("Export IFC", null, () -> exportIfc(editor, files), enabled: !settings.exporting));
     if (sheet == null) {
       row("start", [
         new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
-        new Keyed("set", set),
-        ifc
+        new Keyed("set", set)
       ]);
       report();
+      exportNotes();
+      row("export", [ifc]);
       return new Column(rows, stack);
     }
     // Two fields that stay on one line, however narrow the dock.
@@ -245,9 +287,11 @@ class SheetInspector {
       rows.push(new Keyed("snap",
         new Button(settings.snap ? "Snap on" : "Snap off", null, () -> settings.snap = !settings.snap)));
     }
+    exportNotes();
     row("pdf", [
-      new Keyed("single", new Button("Sheet PDF", null, () -> exportPdf(editor, files, false))),
-      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true))),
+      new Keyed("single",
+        new Button("Sheet PDF", null, () -> exportPdf(editor, files, false), enabled: !settings.exporting)),
+      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true), enabled: !settings.exporting)),
       ifc
     ]);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};

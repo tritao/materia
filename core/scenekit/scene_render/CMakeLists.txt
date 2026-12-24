@@ -104,6 +104,7 @@ if(NK_BUILD_TESTS)
     add_test(NAME scene_render_c_api COMMAND nativekit_scene_render_c_api_tests)
     set_tests_properties(scene_render_c_api PROPERTIES LABELS "scene;render;abi" TIMEOUT 30)
 
+    # NO_AT_BRIDGE keeps GTK from loading its accessibility bridge, which leaks and which no test uses.
     if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
         find_program(NKSRENDER_XVFB_RUN xvfb-run)
         if(NKSRENDER_XVFB_RUN)
@@ -119,42 +120,42 @@ if(NK_BUILD_TESTS)
             set_tests_properties(scene_render_gpu PROPERTIES
                 LABELS "scene;render;graphics;gpu"
                 TIMEOUT 120
-                ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+                ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_section_tests tests/section_caps.cpp)
             target_compile_features(nativekit_scene_render_section_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_render_section_tests PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
             target_link_libraries(nativekit_scene_render_section_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_sections COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_section_tests>)
-            set_tests_properties(scene_render_sections PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 60 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            set_tests_properties(scene_render_sections PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 60 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_contour_tests tests/section_contours.cpp)
             target_compile_features(nativekit_scene_render_contour_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_render_contour_tests PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
             target_link_libraries(nativekit_scene_render_contour_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_contours COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_contour_tests>)
-            set_tests_properties(scene_render_contours PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 60 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            set_tests_properties(scene_render_contours PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 60 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_specular_tests tests/specular_aa.cpp)
             target_compile_features(nativekit_scene_render_specular_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_render_specular_tests PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
             target_link_libraries(nativekit_scene_render_specular_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_specular_aa COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_specular_tests>)
-            set_tests_properties(scene_render_specular_aa PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 90 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            set_tests_properties(scene_render_specular_aa PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 90 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_normal_tests tests/normal_mapping.cpp)
             target_compile_features(nativekit_scene_render_normal_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_render_normal_tests PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
             target_link_libraries(nativekit_scene_render_normal_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_normal_mapping COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_normal_tests>)
-            set_tests_properties(scene_render_normal_mapping PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            set_tests_properties(scene_render_normal_mapping PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_ao_tests tests/ambient_occlusion.cpp)
             target_compile_features(nativekit_scene_render_ao_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_render_ao_tests PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
             target_link_libraries(nativekit_scene_render_ao_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_ambient_occlusion COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_ao_tests>)
-            set_tests_properties(scene_render_ambient_occlusion PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            set_tests_properties(scene_render_ambient_occlusion PROPERTIES LABELS "scene;render;graphics;gpu" TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_gpu_benchmark tests/gpu_benchmark.cpp)
 
@@ -168,7 +169,7 @@ if(NK_BUILD_TESTS)
             set_tests_properties(scene_render_gpu_benchmark PROPERTIES
                 LABELS "scene;render;graphics;gpu;benchmark"
                 TIMEOUT 60
-                ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+                ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
 
             add_executable(nativekit_scene_render_lighting_gallery tests/lighting_gallery.cpp)
             target_compile_features(nativekit_scene_render_lighting_gallery PRIVATE cxx_std_20)
@@ -183,7 +184,8 @@ if(NK_BUILD_TESTS)
                     --xvfb ${NKSRENDER_XVFB_RUN}
                     --reference "${CMAKE_CURRENT_SOURCE_DIR}/tests/lighting_reference.json")
             set_tests_properties(scene_render_lighting_regression PROPERTIES
-                LABELS "scene;render;graphics;lighting" TIMEOUT 120)
+                LABELS "scene;render;graphics;lighting" TIMEOUT 120
+                ENVIRONMENT "NO_AT_BRIDGE=1")
         endif()
     endif()
 endif()

@@ -1,36 +1,61 @@
 Building "Rim repair" #1 {
   exterior = "e0"
-  assembly "Standard" #e0 { layer "Core" #e1 { thickness = 150mm } }
+  assembly "Standard" #e0 {
+    layer "Core" #e1 { thickness = 150mm }
+  }
   assembly "Interior 90" #c1 {
-    steelAssembly = "InteriorGypsumBothSides" steelPreset = "C90S41" studSpacing = 600mm
+    steelAssembly = "InteriorGypsumBothSides"
+    steelPreset = "C90S41"
+    studSpacing = 600mm
   }
   assembly "Exterior 153" #c2 {
-    steelAssembly = "ExteriorWithEPS60" steelCore = 153mm
-    steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm
+    steelAssembly = "ExteriorWithEPS60"
+    steelCore = 153mm
+    steelPreset = "C150S41"
+    steelTrack = "U153S41"
+    studSpacing = 450mm
   }
   assembly "Bearing 150" #c3 {
-    wallContribution = "lgs-90" steelPreset = "C150S41" studSpacing = 400mm
+    wallContribution = "lgs-90"
+    steelPreset = "C150S41"
+    studSpacing = 400mm
     layer "Core" #c4 { thickness = 150mm }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm raftThickness = 180mm
+    elevation = 0mm
+    height = 3000mm
+    raftThickness = 180mm
     space "Studio" #a1 { use = "work" width = 5400mm depth = 4200mm }
     partition "Divider" #a2 {
-      assembly = "e0" startX = 500mm startY = 2100mm endX = 4500mm endY = 2100mm
+      assembly = "e0"
+      startX = 500mm
+      startY = 2100mm
+      endX = 4500mm
+      endY = 2100mm
     }
   }
   level "Upper" #20 {
-    elevation = 3000mm height = 3000mm
+    elevation = 3000mm
+    height = 3000mm
     space "Deck" #d2 { use = "work" width = 5400mm depth = 4200mm }
     partition "Spine" #a3 {
-      assembly = "e0" bearing = "yes" startX = 500mm startY = 2100mm endX = 4500mm endY = 2100mm
+      assembly = "e0"
+      bearing = "yes"
+      startX = 500mm
+      startY = 2100mm
+      endX = 4500mm
+      endY = 2100mm
     }
   }
   wall "North" #b2 {
-    owner = "a1" face = "north" bearing = "no" assembly = "c1"
+    owner = "a1"
+    face = "north"
+    bearing = "no"
+    assembly = "c1"
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #d1 { along = 1800mm width = 900mm height = 2100mm }
   }
 }

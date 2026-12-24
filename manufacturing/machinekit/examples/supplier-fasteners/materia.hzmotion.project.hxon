@@ -11,9 +11,5 @@ project "HZMotion mounts and Leadshine Y-drive study" {
     cache = true
   }
 
-  entrypoint "axis" {
-    module = "HzMotionPreview"
-    function = "axisPreview"
-    cache = true
-  }
+  entrypoint "axis" { module = "HzMotionPreview" function = "axisPreview" cache = true }
 }

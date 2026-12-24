@@ -72,7 +72,8 @@ function labels(view:Viewport):Array<String> {
 
 @:test function invalidDetailsAreRejected():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  Expect.that(source.contains("cropLeft = 3650mm cropBottom = 3570mm cropWidth = 1100mm"));
-  Expect.that(Plan.load(source.replace("cropBottom = 3570mm cropWidth = 1100mm", "cropBottom = 3570mm")).isErr());
-  Expect.that(Plan.load(source.replace('#dea3 { view = "f3"', '#dea3 { view = "f5"')).isErr());
+  Expect.that(source.contains("cropLeft = 3650mm\n      cropBottom = 3570mm\n      cropWidth = 1100mm"));
+  Expect.that(Plan.load(source.replace("cropBottom = 3570mm\n      cropWidth = 1100mm", "cropBottom = 3570mm"))
+    .isErr());
+  Expect.that(Plan.load(source.replace('#dea3 {\n      view = "f3"', '#dea3 {\n      view = "f5"')).isErr());
 }

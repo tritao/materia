@@ -3,12 +3,14 @@ package app;
 import archkit.OpeningSchedule;
 import archkit.OpeningSchedule.OpeningQuery;
 import archkit.Plan;
+import archkit.QuantityExport;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomLine;
 import archkit.RoomSchedule.RoomQuery;
 import archkit.Schedules;
 import bimkit.core.QuantitySchedule.QuantityOption;
 import bimkit.core.QuantitySchedule.QuantityRow;
+import bimkit.core.QuantitySchedule.QuantitySummary;
 import cabinetrykit.BaseCabinets;
 
 import haxeon.ui.Insets;
@@ -80,39 +82,53 @@ class QuantityPanel {
     highlight(scene);
   }
 
+  /** Writes the schedule the panel shows. The editor stays usable while a worker does it. */
   function exportCsv(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
-    if (files == null) return;
-    final cuts = state.openings;
+    if (files == null || editor.sheets.exporting) return;
+    final dialogs = files;
+    final plan = editor.plan;
+    final openings = state.openings;
     final rooms = state.rooms;
-    final result = state.summary;
+    final materials = state.summary;
     final cabinets = state.mode == CABINETS;
-    final named = Schedules.find(editor.plan, state.active);
+    final named = Schedules.find(plan, state.active);
     final columns = named == null ? null : Schedules.columns(named);
-    final filename = cabinets ? "Cabinet cut list.csv" : cuts != null
-      ? (cuts.query.type == "doors" ? "Doors.csv" : "Windows.csv")
+    final filename = cabinets ? "Cabinet cut list.csv" : openings != null
+      ? (openings.query.type == "doors" ? "Doors.csv" : "Windows.csv")
       : rooms == null ? "Quantities.csv" : "Rooms.csv";
-    files.chooseExport("Export schedule", filename, (path, error) -> {
+    dialogs.chooseExport("Export schedule", filename, (path, error) -> {
+      if (editor.sheets.exporting) return;
       if (error != null) state.status = error;
       else if (path != null) {
-        if (cuts != state.openings || rooms != state.rooms || result != state.summary
+        if (editor.plan != plan || openings != state.openings || rooms != state.rooms || materials != state.summary
           || editor.draft != editor.accepted) {
           state.status = "Schedule changed. Export again.";
           return;
         }
-        final spatial = state.rooms;
-        final materials = state.summary;
-        final openings = state.openings;
-        final saved = cabinets ? archkit.QuantityExport.save(path, BaseCabinets.cutList(editor.plan.building))
-          : openings != null ? archkit.QuantityExport.save(path,
-          openings.csv(columns ?? OpeningSchedule.columns(openings.query.type)))
-          : spatial != null ? archkit.QuantityExport.save(path, spatial.csv(columns ?? RoomSchedule.columns()))
-          : materials != null ? archkit.QuantityExport.write(materials, path, columns) : Err("Schedule unavailable");
-        state.status = switch saved {
-          case Ok(): "Saved " + path;
-          case Err(reason): reason;
-        }
+        state.status = "";
+        final source = editor.accepted;
+        editor.sheets.export(dialogs, "Exporting schedule…", () -> cabinets ? saveCabinets(source, path)
+          : saveSchedule(openings, rooms, materials, columns, path), result -> state.status = switch result {
+            case Ok(): SheetSettings.BackgroundExport.saved(path, editor.plan != plan);
+            case Err(reason): reason;
+          });
       }
     });
+  }
+
+  /** Runs on the worker. The cut list reads the building itself, so the worker loads its own from the source. */
+  static function saveCabinets(source:String, path:String):Result<Void, String> {
+    final plan = Plan.load(source)?;
+    return QuantityExport.save(path, BaseCabinets.cutList(plan.building));
+  }
+
+  /** Runs on the worker. A schedule holds its rows and no plan, and a changed query makes a new one. */
+  static function saveSchedule(openings:Null<OpeningSchedule>, rooms:Null<RoomSchedule>,
+      materials:Null<QuantitySummary>, columns:Null<Array<String>>, path:String):Result<Void, String> {
+    if (openings != null)
+      return QuantityExport.save(path, openings.csv(columns ?? OpeningSchedule.columns(openings.query.type)));
+    if (rooms != null) return QuantityExport.save(path, rooms.csv(columns ?? RoomSchedule.columns()));
+    return materials == null ? Err("Schedule unavailable") : QuantityExport.write(materials, path, columns);
   }
 
   /** The cost comparison prices one study with its own supplier rates, so other buildings do not offer it. */
@@ -164,8 +180,8 @@ class QuantityPanel {
   /** The runs of base cabinets, and the panels to cut for all of them. */
   static function cabinetRows(editor:ArchitectureSession, scene:EditorScene, rows:Array<Keyed>,
       text:(String, String) -> Void):Void {
-    final sizes:Array<{label:String, count:Int}> = [];
-    final boards:Array<{label:String, m2:Float}> = [];
+    final sizes:Array<PanelCount> = [];
+    final boards:Array<BoardArea> = [];
     final runs:Array<Keyed> = [];
     var cabinets = 0, panels = 0;
     for (storey in editor.plan.building.storeys) for (wall in storey.walls) {
@@ -186,13 +202,13 @@ class QuantityPanel {
         final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
           + number(part.thickness) + " mm";
         final size = sizes.find(s -> s.label == label);
-        if (size == null) sizes.push({label: label, count: 1});
+        if (size == null) sizes.push(new PanelCount(label, 1));
         else size.count++;
         final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
           + " mm";
         final area = part.length * part.width / 1e6;
         final board = boards.find(b -> b.label == stock);
-        if (board == null) boards.push({label: stock, m2: area});
+        if (board == null) boards.push(new BoardArea(stock, area));
         else board.m2 += area;
       }
     }
@@ -271,6 +287,7 @@ class QuantityPanel {
       }, style, accessibilityLabel: label));
     }
     final pending = editor.draft != editor.accepted;
+    final exporting = editor.sheets.exporting;
     if (costs.active) {
       final current = costs.current, baseline = costs.baseline;
       line("costTools", [
@@ -287,6 +304,7 @@ class QuantityPanel {
       text("priceName", costs.priceName + " · EUR gross");
       text("scope", "Casa Pátio study only. Fixed allowances stay constant. Both designs use the same rates.");
       if (pending) text("pending", "Showing the last accepted building. Apply edits to compare.");
+      if (exporting) text("exporting", editor.sheets.exportLabel);
       if (costs.message != "") text("costStatus", costs.message);
       if (current != null && baseline != null) {
         final before = new archkit.HousingCost(baseline, current.prices);
@@ -296,13 +314,14 @@ class QuantityPanel {
           costs.message = "Current design pinned for this session.";
         }, !pending && baseline != current.measures)),
           new Keyed("export",
-          new Button("Export costs", null, () -> costs.exportCosts(editor, files), files != null && !pending))]);
+          new Button("Export costs", null, () -> costs.exportCosts(editor, files),
+          files != null && !pending && !exporting))]);
         final layout = current.measures.panels;
         if (layout != null) {
           text("product", layout.product.material + " · " + layout.pieces.length + " panels · " + number(layout.ordered)
             + " m² ordered");
           line("panelTools", [new Keyed("cuts", new Button("Export roof panel cuts", null,
-            () -> costs.exportCosts(editor, files, true), files != null && !pending))]);
+            () -> costs.exportCosts(editor, files, true), files != null && !pending && !exporting))]);
         }
         text("comparison", costs.baselineName + " → current · change");
         function comparison(key:String, name:String, a:Float, b:Float):Void {
@@ -338,7 +357,8 @@ class QuantityPanel {
       highlight(scene);
     }, accessibilityLabel: "Reset schedule filters")));
     actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
-      files != null && !pending && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
+      files != null && !pending && !exporting
+      && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
       : result != null && result.rows.length > 0))));
     line("actions", actions);
     final activeId = state.active;
@@ -365,8 +385,11 @@ class QuantityPanel {
       }, box, accessibilityLabel: "Schedule"));
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // A saved file's path has no spaces to break at.
-    function report():Void if (state.status != "") rows.push(new Keyed("status",
-      new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function report():Void {
+      if (exporting) text("exporting", editor.sheets.exportLabel);
+      if (state.status != "") rows.push(new Keyed("status",
+        new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     if (cabinets) {
       line("schedule", [picker]);
       if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
@@ -650,5 +673,25 @@ class QuantityPanel {
       }
     }
     return new ScrollView(new Column(rows, stack), viewport);
+  }
+}
+
+private class PanelCount {
+  public final label:String;
+  public var count:Int;
+
+  public function new(label:String, count:Int) {
+    this.label = label;
+    this.count = count;
+  }
+}
+
+private class BoardArea {
+  public final label:String;
+  public var m2:Float;
+
+  public function new(label:String, m2:Float) {
+    this.label = label;
+    this.m2 = m2;
   }
 }

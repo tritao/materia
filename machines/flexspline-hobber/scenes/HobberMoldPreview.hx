@@ -19,13 +19,41 @@ class HobberMoldPreview {
     var data = materia.project.SceneArtifact.decode(scene(casting));
     var project = data.project;
     if (project == null) throw "Missing scene project metadata";
-    project.navigation = [{
-      occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
-      label: "Back to Machine",
-      variant: "machine",
-      target: casting == HobberMoldCasting.Plinth ? "machine/bed/casting" : "machine/column/casting"
-    }];
-    return materia.project.SceneArtifact.encode(data);
+    var updatedProject:materia.project.SceneArtifact.SceneArtifactProject = {
+      sources: project.sources,
+      histories: project.histories,
+      navigation: [{
+        occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
+        label: "Back to Machine",
+        variant: "machine",
+        target: casting == HobberMoldCasting.Plinth ? "machine/bed/casting" : "machine/column/casting"
+      }],
+      variant: project.variant,
+      dynamicParts: project.dynamicParts,
+      motions: project.motions
+    };
+    return materia.project.SceneArtifact.encode({
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      machining: data.machining,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: updatedProject,
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    });
   }
 
   public static function scene(casting:HobberMoldCasting = HobberMoldCasting.Plinth):std.bytes.Bytes {

@@ -59,11 +59,11 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     var data = AssemblyRobotBuilder.modelData(scene, project, definition), converted = data.converted;
     if (converted.closureIds.length > 0) throw "Geometry preview cannot solve assembly closures";
     converted.model.switches.truncate(0);
-    converted.model = DeviceBinding.bind(converted.model,
+    var boundModel = DeviceBinding.bind(converted.model,
       robotkit.device.DeviceLayout.forActuators(converted.model),
       job.controller.stepTickHz).model;
-    var runtime = RobotRuntimeCompiler.compile(converted.model, converted.profile);
-    var model = DeviceBinding.planningModel(converted.model, job.controller.stepTickHz);
+    var runtime = RobotRuntimeCompiler.compile(boundModel, converted.profile);
+    var model = DeviceBinding.planningModel(boundModel, job.controller.stepTickHz);
     var placement = new AssemblyState(definition, project.projectAssemblyState);
     var configured = new PrintingMotionBinding(job,
       {

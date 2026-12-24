@@ -2,9 +2,8 @@ package hobber;
 
 import machinekit.hobbing.*;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 import machinekit.motion.LeadshineServo;
 import machinekit.structural.CastingFeaturePatterns as Patterns;
 import materia.assembly.AssemblyFrames as F;
@@ -132,9 +131,7 @@ class HobberSpindleRelief {
   static function derive(skeleton:HobberSkeleton, clocking:Int):Null<SpindleRelief> {
     var servo = LeadshineServo.driven(HobSpindle.MOTOR), boxes = servo.clearanceBoxes();
     var zero = motorZeroPose(skeleton, clocking), o = outline(skeleton);
-    var slab = Part.box(o.x1 - o.x0, o.y1 - o.y0, o.z1 - o.z0, Align.Min, Align.Min, Align.Min);
-    var wall = slab.translated(new cadkit.modeling.Vector(o.x0, o.y0, o.z0));
-    slab.close();
+    var wall = PartRecordings.evaluate(b -> b.boxBetween(o.x0, o.x1, o.y0, o.y1, o.z0, o.z1));
     var x = HobberScales.stroke(skeleton, "X"),
       y = HobberScales.stroke(skeleton, "Y"),
       z = HobberScales.stroke(skeleton, "Z");
@@ -150,11 +147,9 @@ class HobberSpindleRelief {
       var pose = F.compose(motion(skeleton, xv, yv, zv, a), zero);
       for (b in boxes) {
         var g = RUNNING_GAP;
-        var raw = Part.box(b.x1 - b.x0 + 2 * g, b.y1 - b.y0 + 2 * g, b.z1 - b.z0 + 2 * g, Align.Center,
-          Align.Center, Align.Center);
-        var local = F.compose(pose, F.translation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2));
-        var placed = PosedParts.moved(raw, local);
-        raw.close();
+        var placed = PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(b.x0 - g, b.x1 + g, b.y0 - g,
+          b.y1 + g, b.z0 - g, b.z1 + g),
+          pose));
         var inside = placed.intersect(wall);
         placed.close();
         if (inside.volume() > 1e-6) {

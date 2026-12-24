@@ -16,13 +16,23 @@ import stockkit.StockAxis;
 import stockkit.StockMaterialPrisms;
 import stockkit.StockMaterialPrisms.StockMaterialPrism;
 
-private typedef WireMaterialBody = {
-  final piece:WireStock;
-  final body:SimObject;
-  final owned:Bool;
-  var configuration:SimObjectConfiguration;
-  var hulls:Null<Array<Array<Float>>>;
-  var revision:Int;
+private class WireMaterialBody {
+  public final piece:WireStock;
+  public final body:SimObject;
+  public final owned:Bool;
+  public var configuration:SimObjectConfiguration;
+  public var hulls:Null<Array<Array<Float>>>;
+  public var revision:Int;
+
+  public function new(piece:WireStock, body:SimObject, owned:Bool, configuration:SimObjectConfiguration,
+      hulls:Null<Array<Array<Float>>>, revision:Int) {
+    this.piece = piece;
+    this.body = body;
+    this.owned = owned;
+    this.configuration = configuration;
+    this.hulls = hulls;
+    this.revision = revision;
+  }
 }
 
 private typedef HullRecord = {
@@ -35,24 +45,39 @@ private typedef HullRecord = {
   final verts:Array<Float>;
 }
 
-private typedef QuickhullFace = {
-  final a:Int;
-  final b:Int;
-  final c:Int;
-  final nx:Float;
-  final ny:Float;
-  final nz:Float;
-  final d:Float;
-  var alive:Bool;
-  final outside:Array<Int>;
-  var maxDist:Float;
-  var farthest:Int;
+private class QuickhullFace {
+  public final a:Int;
+  public final b:Int;
+  public final c:Int;
+  public final nx:Float;
+  public final ny:Float;
+  public final nz:Float;
+  public final d:Float;
+  public var alive:Bool = true;
+  public final outside:Array<Int> = [];
+  public var maxDist:Float = 0.0;
+  public var farthest:Int = -1;
+
+  public function new(a:Int, b:Int, c:Int, nx:Float, ny:Float, nz:Float, d:Float) {
+    this.a = a;
+    this.b = b;
+    this.c = c;
+    this.nx = nx;
+    this.ny = ny;
+    this.nz = nz;
+    this.d = d;
+  }
 }
 
-private typedef WireOriginalBody = {
-  final occurrence:String;
-  final body:SimObject;
-  var modified:Bool;
+private class WireOriginalBody {
+  public final occurrence:String;
+  public final body:SimObject;
+  public var modified:Bool = false;
+
+  public function new(occurrence:String, body:SimObject) {
+    this.occurrence = occurrence;
+    this.body = body;
+  }
 }
 
 /**
@@ -82,7 +107,7 @@ class WireOffcutPhysics {
       if (matches.length != 1) throw 'Wire stock "${piece.occurrence}" needs one native source body';
       for (root in roots) if (root.body == matches[0])
         throw "Wire material sources must have distinct native bodies";
-      roots.push({occurrence: piece.occurrence, body: matches[0], modified: false});
+      roots.push(new WireOriginalBody(piece.occurrence, matches[0]));
     }
     bindOriginals();
   }
@@ -93,14 +118,7 @@ class WireOffcutPhysics {
       var found:Null<SimObject> = null;
       for (root in roots) if (root.occurrence == piece.occurrence) found = root.body;
       if (found == null) throw "Wire reset lost a native source body";
-      entries.push({
-        piece: piece,
-        body: found,
-        owned: false,
-        configuration: found.initialConfiguration,
-        hulls: null,
-        revision: -1
-      });
+      entries.push(new WireMaterialBody(piece, found, false, found.initialConfiguration, null, -1));
     }
   }
 
@@ -811,11 +829,7 @@ class WireOffcutPhysics {
         d = -d;
       }
       if (nx * cx + ny * cy + nz * cz - d >= 0.0) return null;
-      return {
-        a: a, b: b, c: c,
-        nx: nx, ny: ny, nz: nz, d: d,
-        alive: true, outside: [], maxDist: 0.0, farthest: -1
-      };
+      return new QuickhullFace(a, b, c, nx, ny, nz, d);
     }
 
     var faces:Array<QuickhullFace> = [];
@@ -1574,14 +1588,8 @@ class WireOffcutPhysics {
             [state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ],
             [state.angularVelocityX, state.angularVelocityY, state.angularVelocityZ]);
         }
-        next.push({
-          piece: parts[i],
-          body: body,
-          owned: i == chosen ? entry.owned : true,
-          configuration: descriptions[i],
-          hulls: partHulls != null ? partHulls[i] : null,
-          revision: parts[i].materialRevision
-        });
+        next.push(new WireMaterialBody(parts[i], body, i == chosen ? entry.owned : true, descriptions[i],
+          partHulls != null ? partHulls[i] : null, parts[i].materialRevision));
       }
       cutting.commitSplit(split);
     } catch (error:Exception) {

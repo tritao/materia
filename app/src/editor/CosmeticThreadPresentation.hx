@@ -24,17 +24,28 @@ import nativekit.scene.Texture;
 import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
 
-private typedef ThreadTextures = {
-  var color:Texture;
-  var normal:Texture;
-  var colorImage:SceneImage;
-  var normalImage:SceneImage;
-  var references:Int;
+private class ThreadTextures {
+  public final color:Texture;
+  public final normal:Texture;
+  public final colorImage:SceneImage;
+  public final normalImage:SceneImage;
+  public var references:Int = 0;
+
+  public function new(color:Texture, normal:Texture, colorImage:SceneImage, normalImage:SceneImage) {
+    this.color = color;
+    this.normal = normal;
+    this.colorImage = colorImage;
+    this.normalImage = normalImage;
+  }
 }
 /** One face's overlay mesh, shared by every object that shows the same base mesh. */
-private typedef SharedOverlay = {
-  var geometry:Geometry;
-  var references:Int;
+private class SharedOverlay {
+  public final geometry:Geometry;
+  public var references:Int = 0;
+
+  public function new(geometry:Geometry) {
+    this.geometry = geometry;
+  }
 }
 /** A display's picture: its source, and the image the source rewrites. */
 private typedef LiveDisplay = {
@@ -388,7 +399,7 @@ private typedef ThreadGroup = {
         geometry.dispose();
         throw error;
       }
-      overlay = {geometry: geometry, references: 0};
+      overlay = new SharedOverlay(geometry);
       if (shared == null) {
         shared = new Map();
         overlays.set(source, shared);
@@ -430,13 +441,7 @@ private typedef ThreadGroup = {
       var colorTexture = owner.scene.createTexture(), normalTexture = owner.scene.createTexture();
       owner.scene.setTextureData(colorTexture, new TextureData(colorImage));
       owner.scene.setTextureData(normalTexture, new TextureData(normalImage));
-      pair = {
-        color: colorTexture,
-        normal: normalTexture,
-        colorImage: colorImage,
-        normalImage: normalImage,
-        references: 0
-      };
+      pair = new ThreadTextures(colorTexture, normalTexture, colorImage, normalImage);
       textures.set(key, pair);
     }
     pair.references++;

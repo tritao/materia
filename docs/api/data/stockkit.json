@@ -1894,8 +1894,8 @@
       {
        "name": "cutProgram",
        "kind": "method",
-       "signature": "():Result<ProgramCutReport, StockCommandError>",
-       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing."
+       "signature": "(?progress:ProgressReporter):Result<ProgramCutReport, StockCommandError>",
+       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing. Its progress is in moves."
       },
       {
        "name": "comparePart",
@@ -1932,8 +1932,8 @@
       {
        "name": "cutProgram",
        "kind": "method",
-       "signature": "():Result<ProgramCutReport, StockCommandError>",
-       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing."
+       "signature": "(?progress:ProgressReporter):Result<ProgramCutReport, StockCommandError>",
+       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing. Its progress is in moves."
       },
       {
        "name": "comparePart",

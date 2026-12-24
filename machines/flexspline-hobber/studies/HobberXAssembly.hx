@@ -146,12 +146,11 @@ class HobberXAssembly {
       for (volume in joint.volumes) if (volume.access) for (hole in joint.hostHoles) {
         // ASSUMED low-profile AF3 key: circumscribed D3.5, 6 mm exposed
         // stub and a 90 mm handle along the scale, clear of the inner rib.
-        var raw = cadkit.modeling.Part.cylinderSpan(1.75, volume.to - 6, volume.to, hole.x, hole.y);
-        var stub = machinekit.assembly.PosedParts.moved(raw, frame);
-        raw.close();
+        var stub = machinekit.component.PartRecordings
+          .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, volume.to - 6, volume.to, hole.x, hole.y), frame));
         var elbow = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y, volume.to - 6);
-        var handle = cadkit.modeling.Part.cylinderAlong(1.75,
-          new cadkit.modeling.Vector(elbow.x, elbow.y, elbow.z), cadkit.modeling.Vector.Y(), 90);
+        var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling
+          .Vector(elbow.x, elbow.y, elbow.z), cadkit.modeling.Vector.Y(), 1.75, 0, 90));
         for (tool in [stub, handle]) {
           var box = machinekit.assembly.PosedParts.boxOf(tool);
           for (other in members) if (!guards.contains(other.id)) {
@@ -205,12 +204,9 @@ class HobberXAssembly {
         // ASSUMED AF5.5 offset spanner: D10 jaw, 5-wide handle offset 7, 2 thick, >=140 reach.
         var outward = point.y < 0 ? -1 : 1, handleY = point.y + outward * 7;
         function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):cadkit.modeling.Part {
-          var raw = cadkit.modeling.Part.box(maxX - minX, y1 - y0, 2);
-          var out = machinekit.assembly.PosedParts.moved(raw,
-            materia.assembly.AssemblyFrames.compose(hobber.HobberSkeleton.reference().workFrame(),
-            materia.assembly.AssemblyFrames.translation((minX + maxX) / 2, (y0 + y1) / 2, point.z - 1)));
-          raw.close();
-          return out;
+          return machinekit.component.PartRecordings
+            .evaluate(b -> b.placeFrame(b.boxBetween(minX, maxX, y0, y1, point.z - 1, point.z + 1),
+            hobber.HobberSkeleton.reference().workFrame()));
         }
         var tools = [
           envelope(x0, point.x + 5, point.y - 5, point.y + 5),
@@ -249,10 +245,9 @@ class HobberXAssembly {
               "nut washer"].contains(physical.name))
               for (index => at in other.hostHoles) {
               if (other.id == joint.id && index == targetIndex) continue;
-              var raw = cadkit.modeling.Part.cylinderSpan(physical.diameter / 2, physical.from,
-                physical.to, at.x, at.y);
-              var hardware = machinekit.assembly.PosedParts.moved(raw, otherFrame);
-              raw.close();
+              var hardware = machinekit.component.PartRecordings
+                .evaluate(b -> b.placeFrame(b.cylinderZ(physical.diameter / 2, physical.from, physical.to, at.x, at.y),
+                otherFrame));
               if (!machinekit.assembly.PosedParts.apart(box,
                 machinekit.assembly.PosedParts.boxOf(hardware), 0)) {
                 var common = tool.intersect(hardware), overlap = common.volume();
@@ -298,9 +293,8 @@ class HobberXAssembly {
         var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
         var frame = materia.assembly.AssemblyFrames.compose(hp, face.frame);
         for (index => point in joint.hostHoles) for (head in joint.volumes) if (head.name == "head") {
-          var raw = cadkit.modeling.Part.cylinderSpan(1.75, head.from - 100, head.from, point.x, point.y);
-          var tool = machinekit.assembly.PosedParts.moved(raw, frame);
-          raw.close();
+          var tool = machinekit.component.PartRecordings
+            .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, head.from - 100, head.from, point.x, point.y), frame));
           for (other in members) if (other.component.hasGeometry() && !plugs.contains(other.id)) {
             var pose = poses.get(other.id);
             if (pose == null) throw "Missing guard tool obstacle";
@@ -322,9 +316,8 @@ class HobberXAssembly {
             var world = materia.assembly.AssemblyFrames.compose(rp, rf.frame);
             for (k => p in other.hostHoles) if (other.id != joint.id || k != index) for (v in other.volumes)
               if (["head", "head washer", "nut", "nut washer"].contains(v.name)) {
-              var shape = cadkit.modeling.Part.cylinderSpan(v.diameter / 2, v.from, v.to, p.x, p.y),
-                body = machinekit.assembly.PosedParts.moved(shape, world);
-              shape.close();
+              var body = machinekit.component.PartRecordings
+                .evaluate(b -> b.placeFrame(b.cylinderZ(v.diameter / 2, v.from, v.to, p.x, p.y), world));
               if (!machinekit.assembly.PosedParts.apart(machinekit.assembly.PosedParts.boxOf(tool),
                 machinekit.assembly.PosedParts.boxOf(body))) {
                 var common = tool.intersect(body), volume = common.volume();

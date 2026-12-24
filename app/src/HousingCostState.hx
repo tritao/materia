@@ -4,6 +4,7 @@ import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
+import archkit.QuantityExport;
 import materia.project.FileAccess;
 import std.Exception;
 
@@ -96,14 +97,19 @@ class HousingCostState implements std.Observable {
     });
   }
 
+  /**
+   * Writes the comparison, or the roof panel cuts. The editor stays usable while a worker does it: a comparison holds its
+   * measurements and prices and no plan, and a change of either makes a new one.
+   */
   public function exportCosts(editor:ArchitectureSession, files:Null<SceneFileDialogs>, panels:Bool = false):Void {
     final snapshot = current, base = baseline;
-    if (files == null || snapshot == null || base == null) return;
-    final layout = snapshot.measures.panels;
-    if (panels && layout == null) return;
-    final csv = panels && layout != null ? layout.csv() : snapshot.csv(base);
-    files.chooseExport(panels ? "Export roof panel cuts" : "Export cost comparison",
+    if (files == null || snapshot == null || base == null || editor.sheets.exporting) return;
+    if (panels && snapshot.measures.panels == null) return;
+    final dialogs = files;
+    final plan = editor.plan;
+    dialogs.chooseExport(panels ? "Export roof panel cuts" : "Export cost comparison",
       panels ? "Roof-panels.csv" : "Costs.csv", (path, error) -> {
+        if (editor.sheets.exporting) return;
         if (error != null) message = error;
         else if (path != null) {
           if (!active || editor.tool != "Quantities" || current != snapshot || base != baseline
@@ -111,11 +117,20 @@ class HousingCostState implements std.Observable {
             message = "Comparison changed. Export again.";
             return;
           }
-          message = switch archkit.QuantityExport.save(path, csv) {
-            case Ok(): "Saved " + path;
-            case Err(e): e;
-          }
+          message = "";
+          editor.sheets.export(dialogs, panels ? "Exporting roof panel cuts…" : "Exporting costs…",
+            () -> save(snapshot, base, panels, path), result -> message = switch result {
+              case Ok(): SheetSettings.BackgroundExport.saved(path, editor.plan != plan);
+              case Err(reason): reason;
+            });
         }
       });
+  }
+
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function save(cost:HousingCost, base:HousingMeasures, panels:Bool, path:String):Result<Void, String> {
+    if (!panels) return QuantityExport.save(path, cost.csv(base));
+    final layout = cost.measures.panels;
+    return layout == null ? Err("This roof has no panel layout") : QuantityExport.save(path, layout.csv());
   }
 }

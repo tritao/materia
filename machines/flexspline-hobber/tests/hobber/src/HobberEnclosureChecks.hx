@@ -1,5 +1,3 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.design.DesignRequirement;
@@ -303,9 +301,9 @@ class HobberEnclosureChecks {
       }
       state.setJoint("enclosure/door/slide", shell.layout.stroke);
       state.forwardKinematics();
-      var b = shell.layout.input.loading, raw = Part.box(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ);
-      var corridor = raw.translated(new Vector((b.maxX + b.minX) / 2, (b.maxY + b.minY) / 2, b.minZ));
-      raw.close();
+      var b = shell.layout.input.loading;
+      var corridor = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY,
+        b.minZ, b.maxZ));
       for (p in panels) {
         var posed = cache.posed(p.component,
           state.worldPose(p.id)),
@@ -318,12 +316,9 @@ class HobberEnclosureChecks {
       corridor.close();
       for (access in shell.serviceAccess) {
         var accessBounds = access.bounds,
-          accessRaw = Part.box(accessBounds.maxX - accessBounds.minX, accessBounds.maxY - accessBounds.minY,
-            accessBounds.maxZ - accessBounds.minZ),
-          space = accessRaw.translated(new Vector((accessBounds.maxX + accessBounds.minX) / 2,
-            (accessBounds.maxY + accessBounds.minY) / 2,
-            accessBounds.minZ));
-        accessRaw.close();
+          space = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(accessBounds.minX,
+            accessBounds.maxX, accessBounds.minY, accessBounds.maxY,
+            accessBounds.minZ, accessBounds.maxZ));
         for (p in panels) if (p.id != "enclosure/" + access.panelId) {
           var solid = cache.posed(p.component,
             state.worldPose(p.id)),

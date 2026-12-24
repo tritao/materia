@@ -145,3 +145,29 @@ function rivetCount(plan:Plan):Int {
   }
   Expect.equal(original == edited, false);
 }
+
+@:test function exportTimeIsInHeaderAndOwnerHistoryOnly():Void {
+  final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
+  final live = new LiveModel(plan.building);
+  defer live.close();
+  final undated = BuildingIfc.encode(live);
+  final dated = BuildingIfc.encode(live, timestamp: "2026-12-24T10:20:30");
+  Expect.equal(undated.contains("'1970-01-01T00:00:00'"), true);
+  Expect.equal(dated.contains("'2026-12-24T10:20:30'") && dated.contains(",.ADDED.,$,$,$,1798107630);"), true);
+  Expect.equal(dated.replace("2026-12-24T10:20:30", "1970-01-01T00:00:00").replace("$,1798107630);", "$,0);"), undated);
+}
+
+@:test function framingCanBeLeftOut():Void {
+  final plan = Plan.load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
+  final live = new LiveModel(plan.building);
+  defer live.close();
+  final data = BuildingIfc.encode(live, withFraming: false);
+  Expect.equal(BuildingIfc.hasFraming(plan.building), true);
+  Expect.equal(countIfc(data, "IFCMEMBER"), 0);
+  Expect.equal(countIfc(data, "IFCMECHANICALFASTENER"), 0);
+  Expect.equal(countIfc(data, "IFCWALL"), 2);
+  Expect.equal(countIfc(data, "IFCRELVOIDSELEMENT"), 4);
+  // Each wall has its own body in place of its parts.
+  Expect.equal(data.split("\n").exists(line -> line.contains("=IFCWALL(") && line.endsWith(",$,$,.STANDARD.);")),
+    false);
+}

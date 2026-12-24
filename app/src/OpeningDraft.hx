@@ -40,7 +40,9 @@ class OpeningDraft {
   static function resolved(plan:Plan, id:String, key:String):Value {
     final block = plan.binding.document.byId(id);
     if (block == null) throw new Exception("Missing opening");
-    return switch plan.binding.model.resolve(block.kind + ".id_" + id + "." + key) {
+    final path = block.kind + ".id_" + id + "." + key;
+    if (!plan.binding.model.hasBinding(path)) return Nil;
+    return switch plan.binding.model.resolve(path) {
       case Ok(found): found;
       case Err(reason): throw new Exception('Could not resolve $key of #$id: $reason');
     };
@@ -49,6 +51,7 @@ class OpeningDraft {
   static function display(value:Value):String return switch value {
     case Number(n, _): '${n}';
     case Text(s): s;
+    case Nil: "";
     default: throw new Exception("Unsupported opening property");
   };
 
@@ -58,7 +61,7 @@ class OpeningDraft {
   public function formula(key:String):Bool {
     final field = seed.binding.document.byId(id)?.field(key);
     return field != null && switch field.expression {
-      case Decimal(_, _), Negative(Decimal(_, _)), Text(_): false;
+      case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil: false;
       default: true;
     };
   }

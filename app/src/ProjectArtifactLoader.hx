@@ -67,7 +67,7 @@ class ProjectArtifactLoader {
         == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(assemblyDefinition,
         artifact.assemblyState);
       var model = cadkit.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
-      artifact.assemblyDefinition = model.definition;
+      assemblyDefinition = model.definition;
       runtimeState = AssemblyState.fromModel(model, initialState);
       for (occurrence in model.definition.occurrences) {
         poses.set(occurrence.id, runtimeState.worldPose(occurrence.id));
@@ -90,9 +90,9 @@ class ProjectArtifactLoader {
 
     var patternsByDefinition = new Map<String, Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern>>();
     var printedPatterns = artifact.machineMotion == null ? null : artifact.machineMotion.printedPatterns;
-    if (printedPatterns != null && printedPatterns.length > 0 && artifact.assemblyDefinition != null) {
+    if (printedPatterns != null && printedPatterns.length > 0 && assemblyDefinition != null) {
       var definitionOf = new Map<String, String>();
-      for (occurrence in artifact.assemblyDefinition.occurrences) definitionOf.set(occurrence.id,
+      for (occurrence in assemblyDefinition.occurrences) definitionOf.set(occurrence.id,
         occurrence.definition);
       // Occurrences of one definition share its mesh, so the patterns of the first occurrence carrying them print it.
       var printer = new Map<String, String>();
@@ -167,15 +167,15 @@ class ProjectArtifactLoader {
       preparedCache.write(prepared);
     }
 
-    if (artifact.assemblyDefinition != null) {
-      var assembly:materia.assembly.AssemblyDefinition = artifact.assemblyDefinition;
+    if (assemblyDefinition != null) {
+      var assembly:materia.assembly.AssemblyDefinition = assemblyDefinition;
       var visualOnly = new Map<String, Bool>();
       for (componentDefinition in assembly.definitions) if (componentDefinition.collisionHulls != null
         && componentDefinition.collisionHulls.length == 0) visualOnly.set(componentDefinition.id,
         true);
       var parts = new Map<String, SceneArtifactPart>();
       for (part in artifact.parts) parts.set(part.id, part);
-      for (occurrence in artifact.assemblyDefinition.occurrences) {
+      for (occurrence in assembly.occurrences) {
         var component = parts.get(occurrence.definition);
         if (component == null) throw 'Missing geometry definition "${occurrence.definition}"';
         addOccurrenceRecord(records,
@@ -211,7 +211,7 @@ class ProjectArtifactLoader {
     var motions:Array<RobotMotionTrack> = [];
     if (project != null) {
       for (record in records) if (project.dynamicParts.indexOf(record.id.substr(8)) >= 0) record.dynamicBody = true;
-      var definition = artifact.assemblyDefinition;
+      var definition = assemblyDefinition;
       if (definition != null) motions =
         [for (motion in project.motions) new RobotMotionTrack("assembly:" + definition.id,
         0,
@@ -220,38 +220,38 @@ class ProjectArtifactLoader {
         motion.joint)];
     }
 
-    return {
-      objects: records,
-      partNumbers: partNumbers,
-      sourceMap: project == null ? null : project.sources,
-      navigation: project == null ? null : project.navigation,
-      histories: project == null ? null : project.histories,
-      presentation: artifact.presentation,
-      presentationGeometryFingerprint: materia.presentation.PresentationGeometry.fingerprint(artifact),
-      projectVariant: project == null ? null : project.variant,
-      robotMotions: motions,
-      geometryBySnapshot: geometryBySnapshot,
-      patternTexturesBySnapshot: patternTexturesBySnapshot,
-      assemblyDefinition: artifact.assemblyDefinition,
-      assemblyState: runtimeState == null ? null : runtimeState.record(),
-      assemblyModel: runtimeState == null ? null : runtimeState.model,
-      localCentersByDefinition: localCentersByDefinition,
-      faceDescriptorsByDefinition: faceDescriptorsByDefinition,
-      metresPerUnit: scale,
-      physical: {metresPerUnit: scale, parts: physicalParts},
-      recipeDocument: artifact.recipeDocument,
-      recipeDiagnostics: artifact.recipeDiagnostics,
-      cncJob: machiningJob(artifact, records, scale, programReader),
-      mobileBase: artifact.mobileBase,
-      missions: artifact.missions,
-      robotTools: artifact.robotTools,
-      robotSensors: artifact.robotSensors,
-      machineMotion: artifact.machineMotion,
-      controllers: artifact.controllers,
-      signals: artifact.signals,
-      sheets: artifact.sheets,
-      printJob: artifact.printing,
-      wireJob: wireCutJob(artifact, scale)
+    return new GeneratedAssemblyScene {
+      objects = records,
+      partNumbers,
+      sourceMap = project == null ? null : project.sources,
+      navigation = project == null ? null : project.navigation,
+      histories = project == null ? null : project.histories,
+      presentation = artifact.presentation,
+      presentationGeometryFingerprint = materia.presentation.PresentationGeometry.fingerprint(artifact),
+      projectVariant = project == null ? null : project.variant,
+      robotMotions = motions,
+      geometryBySnapshot,
+      patternTexturesBySnapshot,
+      assemblyDefinition,
+      assemblyState = runtimeState == null ? null : runtimeState.record(),
+      assemblyModel = runtimeState == null ? null : runtimeState.model,
+      localCentersByDefinition,
+      faceDescriptorsByDefinition,
+      metresPerUnit = scale,
+      physical = {metresPerUnit: scale, parts: physicalParts},
+      recipeDocument = artifact.recipeDocument,
+      recipeDiagnostics = artifact.recipeDiagnostics,
+      cncJob = machiningJob(artifact, records, scale, programReader, assemblyDefinition),
+      mobileBase = artifact.mobileBase,
+      missions = artifact.missions,
+      robotTools = artifact.robotTools,
+      robotSensors = artifact.robotSensors,
+      machineMotion = artifact.machineMotion,
+      controllers = artifact.controllers,
+      signals = artifact.signals,
+      sheets = artifact.sheets,
+      printJob = artifact.printing,
+      wireJob = wireCutJob(artifact, assemblyDefinition, scale)
     };
   }
 
@@ -264,18 +264,20 @@ class ProjectArtifactLoader {
   static function machiningJob(artifact:SceneArtifactData,
       records:Array<SceneObjectData>,
       scale:Float,
-      programReader:Null<String->Bytes>):Null<CncJob> {
+      programReader:Null<String->Bytes>,
+      ?definition:Null<materia.assembly.AssemblyDefinition>):Null<CncJob> {
     var machining = artifact.machining;
     if (machining == null) return null;
     var stockSources:Array<CncJobStock> = [
-      for (source in resolveStocks(artifact, machining.stocks, scale)) {
-        occurrence: source.occurrence,
-        minimum: source.minimum,
-        maximum: source.maximum,
-        center: source.center,
-        density: source.density,
-        mesh: source.mesh
-      }
+      for (source in resolveStocks(artifact, definition == null ? artifact.assemblyDefinition : definition,
+        machining.stocks, scale)) {
+          occurrence: source.occurrence,
+          minimum: source.minimum,
+          maximum: source.maximum,
+          center: source.center,
+          density: source.density,
+          mesh: source.mesh
+        }
     ];
     var entered = machining.sacrificial == null ? [] : machining.sacrificial.copy();
     for (stock in machining.stocks) entered.push(stock);
@@ -313,19 +315,20 @@ class ProjectArtifactLoader {
     return {positions: [for (value in mesh.positions) value * scale], indices: mesh.indices};
   }
 
-  static function wireCutJob(artifact:SceneArtifactData, scale:Float):Null<WireCutJob> {
+  static function wireCutJob(artifact:SceneArtifactData,
+      definition:Null<materia.assembly.AssemblyDefinition>, scale:Float):Null<WireCutJob> {
     var job = artifact.wireCutting;
     if (job == null) return null;
     var target = job.program.target;
     return {
       specification: job,
-      stockSources: resolveStocks(artifact, job.program.stocks, scale),
+      stockSources: resolveStocks(artifact, definition, job.program.stocks, scale),
       target: target == null ? null : partMesh(artifact, target, scale)
     };
   }
 
-  static function resolveStocks(artifact:SceneArtifactData, ids:Array<String>, scale:Float):Array<StockSource> {
-    var definition = artifact.assemblyDefinition;
+  static function resolveStocks(artifact:SceneArtifactData, definition:Null<materia.assembly.AssemblyDefinition>,
+      ids:Array<String>, scale:Float):Array<StockSource> {
     var stockSources:Array<StockSource> = [];
     for (stock in ids) {
       var occurrences = definition == null ? [] : [for (item in definition.occurrences) if (item.id == stock) item];
@@ -412,27 +415,27 @@ class ProjectArtifactLoader {
       == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity;
     var mass = component.physicalMassKg ?? volume * scale * scale * scale * density;
     if (!Math.isFinite(mass) || mass < 0) throw 'Invalid mass for generated part "$occurrenceId"';
-    records.push({
-      id: "project:" + occurrenceId,
-      label: label,
-      type: "cad-preview",
-      x: center.x * scale,
-      y: center.y * scale,
-      z: center.z * scale,
-      width: Math.max(0.000001, (maximum[0] - minimum[0]) * scale),
-      height: Math.max(0.000001, (maximum[1] - minimum[1]) * scale),
-      depth: Math.max(0.000001, (maximum[2] - minimum[2]) * scale),
-      collisionEnabled: true,
-      dynamicBody: false,
-      mass: mass,
-      red: component.red,
-      green: component.green,
-      blue: component.blue,
-      appearance: component.appearance,
-      materialId: component.materialId,
-      visible: true,
-      meshSnapshot: geometryKeyByDefinition.get(definitionId),
-      rotation: pose == null ? null : [pose.qx, pose.qy, pose.qz, pose.qw]
+    records.push(new SceneObjectData {
+      id = "project:" + occurrenceId,
+      label,
+      type = "cad-preview",
+      x = center.x * scale,
+      y = center.y * scale,
+      z = center.z * scale,
+      width = Math.max(0.000001, (maximum[0] - minimum[0]) * scale),
+      height = Math.max(0.000001, (maximum[1] - minimum[1]) * scale),
+      depth = Math.max(0.000001, (maximum[2] - minimum[2]) * scale),
+      collisionEnabled = true,
+      dynamicBody = false,
+      mass,
+      red = component.red,
+      green = component.green,
+      blue = component.blue,
+      appearance = component.appearance,
+      materialId = component.materialId,
+      visible = true,
+      meshSnapshot = geometryKeyByDefinition.get(definitionId),
+      rotation = pose == null ? null : [pose.qx, pose.qy, pose.qz, pose.qw]
     });
   }
 

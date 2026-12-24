@@ -549,8 +549,8 @@ function joined(body:String):String {
   Expect.that(plan.door("a7") != null && level.walls[0].openings.length == 2);
   final bounds = archkit.PlanDrawing.bounds(plan.levels);
   Expect.that(bounds.west == 0 && bounds.east == 6000 && bounds.south == 0 && bounds.north == 5000);
-  final linked = Plan.load(source.replace("startX = 6000mm startY = 0mm",
-    "startX = partition.id_a1.endX startY = 0mm")).unwrap();
+  final linked = Plan.load(source.replace("startX = 6000mm\n      startY = 0mm",
+    "startX = partition.id_a1.endX\n      startY = 0mm")).unwrap();
   Expect.that(linked.setLength("a2", "startX", 4500).isErr());
   Expect.that(archkit.Authoring.remove(linked, "a1").isErr());
   final copied = archkit.Authoring.storey(plan, "10", true).unwrap();
@@ -577,8 +577,8 @@ function joined(body:String):String {
 @:test function constrainedWallEdits():Void {
   final raw = Embed.text("../../examples/enclosure.hxon");
   final plan = Plan.load(raw).unwrap();
-  final linked = Plan.load(raw.replace("startX = 6000mm startY = 0mm",
-    "startX = partition.id_a1.endX startY = 0mm")).unwrap();
+  final linked = Plan.load(raw.replace("startX = 6000mm\n      startY = 0mm",
+    "startX = partition.id_a1.endX\n      startY = 0mm")).unwrap();
   final followed = archkit.WallEdit.move(linked, "a2", 6500).unwrap();
   Expect.that(followed.binding.document.source.contains("partition.id_a1.endX"));
   Expect.equal(followed.levels[0].walls[0].length, 6500);
@@ -603,7 +603,7 @@ function joined(body:String):String {
   final raw = Embed.text("../../examples/enclosure.hxon");
   final source = raw.replace("along = 3600mm", "along = 3.6m")
     .replace("width = 900mm height = 2100mm", "width = window.id_a8.width - 300mm height = 2100mm")
-    .replace("sill = 900mm }", "sill = 900mm /* } façade */\n      }");
+    .replace("sill = 900mm\n      }", "sill = 900mm /* } façade */\n      }");
   final before = Plan.load(source).unwrap();
   final split = archkit.WallEdit.split(before, "a1", 3000).unwrap();
   final seams = archkit.WallEdit.seams(split.levels[0]);
@@ -1354,8 +1354,8 @@ function stacked():Plan {
   for (bad in [
     source.replace("winders = 3", "winders = 1"),
     source.replace("l-right", "straight"),
-    source.replace("60mm tread", "510mm tread"),
-    source.replace("40mm\n    rail", "200mm\n    rail"),
+    source.replace("stringerWidth = 60mm", "stringerWidth = 510mm"),
+    source.replace("treadThickness = 40mm", "treadThickness = 200mm"),
     source.replace("950mm", "2000mm"),
     source.replace("postSpacing = 900mm", "postSpacing = 80mm")
   ])

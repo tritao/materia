@@ -27,7 +27,7 @@ class PatternEditorTests {
 
   /** Formulas and comments survive, unchanged edits write nothing and suppression follows the slots. */
   static function sourceEdits(example:String, lug:String):Void {
-    final text = example.replace("count = 5 dx = 45mm", "count = 5 /* keep me */ dx = 20mm + 25mm");
+    final text = example.replace("dx = 45mm", "/* keep me */ dx = 20mm + 25mm");
     final source = load(text, lug);
     final state = PatternEdit.read(source, "f1");
     check(!state.spec.fields.exists("dx") && state.locked.get("dx") == "45" && state.spec.fields.get("count") == "5",

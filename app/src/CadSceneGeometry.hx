@@ -36,11 +36,11 @@ class CadSceneGeometry {
     final size = dimensionsOf(shape);
     meshes.set(key, fromMesh(shape.tessellate(0.08, 0.4), shape, center));
     final scale = METRES_PER_MILLIMETRE;
-    return {
-      id: id, label: label, type: "cad-preview", meshSnapshot: key,
-      x: center[0] * scale, y: center[1] * scale, z: center[2] * scale,
-      width: size.width, height: size.height, depth: size.depth,
-      red: 0.54, green: 0.62, blue: 0.71, visible: true, mass: 0.0, dynamicBody: false, collisionEnabled: false
+    return new SceneObjectData {
+      id, label, type = "cad-preview", meshSnapshot = key,
+      x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
+      width = size.width, height = size.height, depth = size.depth,
+      red = 0.54, green = 0.62, blue = 0.71, visible = true, mass = 0.0, dynamicBody = false, collisionEnabled = false
     };
   }
 

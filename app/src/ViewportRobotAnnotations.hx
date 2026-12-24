@@ -66,13 +66,23 @@ class ViewportRobotAnnotations {
           if (definition.id == robot.id)
             for (sensor in definition.sensors) {
               var found = false;
-              for (measured in sensors)
+              for (i in 0...sensors.length) {
+                var measured = sensors[i];
                 if (measured.id == sensor.id) {
                   found = true;
                   // An observation carries ranges only; the configuration says where they point.
-                  measured.startAngle = sensor.startAngle;
-                  measured.fieldOfView = sensor.fieldOfView;
+                  sensors[i] = {
+                    id: measured.id,
+                    linkId: measured.linkId,
+                    kind: measured.kind,
+                    position: measured.position,
+                    rotation: measured.rotation,
+                    startAngle: sensor.startAngle,
+                    fieldOfView: sensor.fieldOfView,
+                    reading: measured.reading
+                  };
                 }
+              }
               if (!found)
                 sensors.push(sensor);
             }

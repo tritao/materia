@@ -4,17 +4,9 @@ project "Screw linear module v2" {
   defaultEntrypoint = "standard"
   defaultVariant = "standard"
 
-  entrypoint "standard" {
-    module = "LinearModulePreview"
-    function = "standard"
-    cache = true
-  }
+  entrypoint "standard" { module = "LinearModulePreview" function = "standard" cache = true }
 
-  entrypoint "hobber-y" {
-    module = "LinearModulePreview"
-    function = "hobberY"
-    cache = true
-  }
+  entrypoint "hobber-y" { module = "LinearModulePreview" function = "hobberY" cache = true }
 
   variant "standard" {
     label = "Standard v2 (20 mm)"

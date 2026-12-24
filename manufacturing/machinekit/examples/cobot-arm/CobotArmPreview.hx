@@ -226,10 +226,8 @@ class CobotArmChecks {
       var oldWall = Math.max(1, Math.min(2, oldRadius * 0.12));
       var oldInertia = Math.PI / 4 * (Math.pow(oldRadius, 4) - Math.pow(oldRadius - oldWall, 4));
       for (z in [CobotWristLink.HUB_DEPTH + 0.5, elbow.seat.z / 2, elbow.seat.z - CobotWristLink.HUB_DEPTH - 0.5]) {
-        var thickness = 0.2;
-        var blank = Part.box(4 * elbow.output.diameter, 4 * elbow.output.diameter, thickness);
-        var cutter = blank.translated(new Vector(0, 0, z));
-        blank.close();
+        var thickness = 0.2, half = 2 * elbow.output.diameter;
+        var cutter = PartRecordings.evaluate(b -> b.boxBetween(-half, half, -half, half, z, z + thickness));
         var section = local.intersect(cutter);
         cutter.close();
         var mass = section.massProperties();
@@ -306,8 +304,7 @@ class CobotArmChecks {
         for (angle in [Math.PI / 6, Math.PI / 4, Math.PI / 3]) {
           var r = radius - CobotArmLink.WALL / 2;
           var point = centre.add(new Vector(sign * r * Math.sin(angle), 0, sign * r * Math.cos(angle)));
-          var ball = Part.sphere(0.35), gauge = ball.translated(point);
-          ball.close();
+          var gauge = PartRecordings.evaluate(b -> b.sphere(point, 0.35));
           var missing = gauge.subtract(shell);
           gauge.close();
           var missingVolume = missing.volume();
@@ -315,10 +312,8 @@ class CobotArmChecks {
           if (missingVolume > 1e-3) throw 'Arm link ${i + 1} hub bend $side has a missing outer wall';
         }
       }
-      var duct = Part.cylinderAlong(CobotArmLink.PORT_RADIUS - 0.3,
-        link.bridgeStart,
-        link.bridgeAxis,
-        link.bridgeLength);
+      var duct = PartRecordings.evaluate(b -> b.cylinderAlong(link.bridgeStart, link.bridgeAxis,
+        CobotArmLink.PORT_RADIUS - 0.3, 0, link.bridgeLength));
       var blocked = shell.intersect(duct);
       duct.close();
       var blockedVolume = blocked.volume();
@@ -326,10 +321,8 @@ class CobotArmChecks {
       if (blockedVolume > 1e-3) throw "Arm cable duct must be continuous through the bridge";
       for (t in [0.15, 0.85]) {
         var p = link.bridgeStart.add(link.bridgeEnd.subtract(link.bridgeStart).scale(t));
-        var gauge = Part.cylinderAlong(CobotArmLink.PORT_RADIUS - 0.3,
-          p.add(new Vector(0, -link.inputRadius - 1, 0)),
-          Vector.Y(),
-          link.inputRadius + 1);
+        var gauge = PartRecordings.evaluate(b -> b.cylinderAlong(p.add(new Vector(0, -link.inputRadius - 1, 0)),
+          Vector.Y(), CobotArmLink.PORT_RADIUS - 0.3, 0, link.inputRadius + 1));
         blocked = shell.intersect(gauge);
         gauge.close();
         blockedVolume = blocked.volume();

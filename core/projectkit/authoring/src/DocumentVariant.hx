@@ -2,6 +2,7 @@ package projectkit.authoring;
 
 import std.document.Block;
 import std.document.Document;
+import std.document.Field;
 import std.document.StructureEdit;
 import std.fs.Files;
 import std.fs.Path;
@@ -487,6 +488,23 @@ class DocumentVariant {
   public function explain(problem:String):String {
     final layer = positioned(problem) ?? named(problem);
     return layer == null ? problem : '$problem (from ${layer.fileName()})';
+  }
+
+  /**
+   * The file that gives a field of the composed document its value. `owners` are the blocks around the field, from the
+   * root to the one that holds it. A value that was edited since belongs to the active file, where saving puts it.
+   */
+  public function fieldSource(owners:Array<Block>, field:Field):VariantLayer {
+    var at = owners.length - 1;
+    while (at > 0 && owners[at].id == null) at--;
+    // Defaults beside the root block, which only the complete document can have.
+    if (at < 0 || (at == 0 && owners[0].kind != composition.root.kind)) return layers[0];
+    final id = owners[at].id, block = at == 0 ? composition.root : id == null ? null : composition.root.find(id);
+    if (block == null) return active;
+    // A block without an ID was written together with the one around it.
+    if (at < owners.length - 1) return block.layer;
+    final known = block.field(field.name);
+    return known != null && known.text == field.text() ? known.layer : active;
   }
 
   function positioned(problem:String):Null<VariantLayer> {

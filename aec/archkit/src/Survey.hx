@@ -14,10 +14,7 @@ class Survey {
     if (input.terrain.length != 1) return Err("Only one existing terrain is supported");
     final site = input.terrain[0];
     if (site.importDXF.length + site.importLandXML.length > 1) return Err("Use one survey import per terrain");
-    for (recipe in site.importLandXML) {
-      _ = try Plan.identity(recipe.header);
-      if (!["m", "mm", "cm", "ft"].contains(recipe.units)) return Err("Choose LandXML units m, mm, cm or ft");
-    }
+    for (recipe in site.importLandXML) _ = try Plan.identity(recipe.header);
     for (recipe in site.importDXF) _ = try DxfSurvey.validate(recipe);
     final checks:Map<String, Bool> = [];
     for (check in site.benchmark) {

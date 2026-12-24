@@ -1,21 +1,60 @@
 name: Set up Haxeon
 description: >-
   Checks out the pinned Haxeon and builds its haxeon command, haxeon/scripts/haxeon, as a Haxeon checkout does: the
-  haxeon-command target, which publishes the CLI and the hl VM it runs programs on, without the rest of the SDK.
+  haxeon-command target, which publishes the CLI and the hl VM it runs programs on, without the rest of the SDK. The command
+  and the compiler it runs are cached for the pinned commit. A job that builds native code installs its own build tools.
 runs:
   using: composite
   steps:
-    # The VM's sources and libffi, and NativeKit for the shader tool the GPU packages' shaders are generated with.
+    # The VM's sources and libffi, and NativeKit for the shader tool the GPU packages' shaders are generated with. Packages
+    # are resolved and built from these sources, so a job needs them with a cached command too.
     - shell: bash
       run: |
         git submodule update --init --depth 1 haxeon
         git -C haxeon submodule update --init --depth 1 vendor/hashlink vendor/libffi vendor/nativekit
-    - shell: bash
+    # The commit pins every source, submodules included, and this file has the packages and the preset (release) they are built
+    # with. The image brings the C toolchain and the glibc the programs link. No restore-keys: another commit's build is stale.
+    - id: key
+      shell: bash
+      run: echo "key=haxeon-$RUNNER_OS-$RUNNER_ARCH-${ImageOS:-unknown}-release-$(git -C haxeon rev-parse HEAD)-${{ hashFiles('.github/actions/setup-haxeon/action.yml') }}" >> "$GITHUB_OUTPUT"
+    # The SDK, the Ninja that native packages build with, and the compiler's bytecode, which the first command that compiles
+    # otherwise makes from the compiler's sources.
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          haxeon/out/sdk
+          haxeon/.tools/ninja
+          ~/.cache/haxeon/compiler
+        key: ${{ steps.key.outputs.key }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
       run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build autoconf automake libtool libpcre2-dev libuv1-dev libffi-dev
-    # Stock Haxe, Ninja and a static libffi in haxeon/.tools, then the command and its hl.
-    - shell: bash
+    # Stock Haxe, Ninja and a static libffi in haxeon/.tools, then the command and its hl. Checking an empty program makes the
+    # compiler's bytecode.
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
       run: |
         haxeon/scripts/bootstrap-tools.sh
         cmake --preset release -S haxeon
         cmake --build haxeon/out/cmake/release --target haxeon-command
-        haxeon/scripts/haxeon --version
+        program="$RUNNER_TEMP/haxeon-warm-up"
+        mkdir -p "$program/src"
+        printf 'version = 1\nentry = "Main"\nsourceRoots = ["src"]\n\n[package]\nname = "warm-up"\n' > "$program/haxeon.toml"
+        echo 'function main():Void {}' > "$program/src/Main.hx"
+        HAXEON_COMPILER_SERVER=0 haxeon/scripts/haxeon check --project "$program"
+    # Saved before the job's own commands run, so every job saves the same files and a failing one does too.
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          haxeon/out/sdk
+          haxeon/.tools/ninja
+          ~/.cache/haxeon/compiler
+        key: ${{ steps.key.outputs.key }}
+    # The launcher otherwise brings the native build up to date first, by file times: a checkout's sources are newer than a
+    # restored command, and a restored one has no build directory.
+    - shell: bash
+      run: |
+        echo "HAXEON_NATIVE_READY=1" >> "$GITHUB_ENV"
+        HAXEON_NATIVE_READY=1 haxeon/scripts/haxeon --version

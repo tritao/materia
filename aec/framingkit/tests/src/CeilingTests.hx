@@ -67,8 +67,8 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
   Expect.equal(area, 3000.0 * 3600 - 600 * 600);
   Expect.equal(new ConnectionAudit(frame).errors, 0);
   Expect.equal(Plan.load(source.replace("slab-a1", "unknown")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("3200mm y", "0mm y").replace("2400mm spacing", "2750mm spacing")).isErr(),
-    true);
+  Expect.equal(Plan.load(source.replace("3200mm\n      y", "0mm\n      y")
+    .replace("2400mm\n      spacing", "2750mm\n      spacing")).isErr(), true);
 }
 
 @:test function ceilingEditsFollowRoomAndRejectImpossibleAssemblies():Void {

@@ -24,23 +24,6 @@ class DhDualToolPreview {
     envelopes.set(shape, result);
     return result;
   }
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(x1 - x0, y1 - y0, z1 - z0, Min, Min, Min);
-    var out = raw.translated(new Vector(x0, y0, z0));
-    raw.close();
-    return out;
-  }
-  static function cut(part:Part, tools:Array<Part>):Part {
-    var out = part.subtractAll(tools);
-    part.close();
-    for (tool in tools) tool.close();
-    return out;
-  }
-  static function fuse(parts:Array<Part>):Part {
-    var out = Part.fuseAll(parts);
-    for (part in parts) part.close();
-    return out;
-  }
   static function location(frame:AssemblyFrame):Location {
     var m = AssemblyFrames.toRotationMatrix(frame);
     return new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
@@ -58,40 +41,40 @@ class DhDualToolPreview {
   static function adapter():Part {
     // R3 internal root can be reached with a 6 mm cutter; the plate is machined
     // as one L-shaped billet rather than relying on an unmodelled bolted seam.
-    var root = cut(box(60, 63, -50, 50, 16, 19), [Part.cylinderAlongY(3, -51, 51, 60, 19)]);
-    var result = fuse([box(-50, 75, -50, 50, 0, 16), box(63, 75, -50, 50, 16, 110), root]);
-    var tools:Array<Part> = [];
-    // Robot-side raised pilot in our existing RobotFlange reference.
-    tools.push(Part.cylinderSpan(15.85, -1, 3.2));
-    var pin = 25 / Math.sqrt(2);
-    tools.push(Part.cylinderSpan(3.1, -1, 3.2, pin, pin));
-    for (i in 0...4) {
-      var a = i * Math.PI / 2, x = 25 * Math.cos(a), y = 25 * Math.sin(a);
-      tools.push(Part.cylinderSpan(3.3, -1, 17, x, y));
-      tools.push(Part.cylinderSpan(5.5, 9.5, 17, x, y));
-    }
-    // Supplier male centring boss: 31.5 diameter, protrudes 2.5 behind the seat.
-    // M6 tap-drill geometry; drawings/tapping and screw lengths remain prototype checks.
-    for (side in 0...2) {
-      var mount = location(seat(side));
+    var result = machinekit.component.PartRecordings.evaluate(b -> {
+      var root = b.subtract(b.boxBetween(60, 63, -50, 50, 16, 19),
+        b.cylinderAlong(new Vector(60, 0, 19), Vector.Y(), 3, -51, 51));
+      var body = b.unionAll([b.boxBetween(-50, 75, -50, 50, 0, 16), b.boxBetween(63, 75, -50, 50, 16, 110), root]);
+      var tools:Array<cadkit.parametric.Feature> = [];
+      // Robot-side raised pilot in our existing RobotFlange reference.
+      tools.push(b.cylinderZ(15.85, -1, 3.2));
+      var pin = 25 / Math.sqrt(2);
+      tools.push(b.cylinderZ(3.1, -1, 3.2, pin, pin));
       for (i in 0...4) {
-        var a = Math.PI / 4 + i * Math.PI / 2;
-        var hole = Part.cylinderAlongY(2.5, -8, 0.5, 25 * Math.cos(a), 25 * Math.sin(a));
-        var placed = mount.apply(hole.shape);
-        hole.close();
-        tools.push(new Part(placed));
+        var a = i * Math.PI / 2, x = 25 * Math.cos(a), y = 25 * Math.sin(a);
+        tools.push(b.cylinderZ(3.3, -1, 17, x, y));
+        tools.push(b.cylinderZ(5.5, 9.5, 17, x, y));
       }
-      var pocket = Part.cylinderAlongY(15.85, -2.7, 0.5);
-      tools.push(new Part(mount.apply(pocket.shape)));
-      pocket.close();
-    }
-    // Low Expert splitter saddle on the exposed +Y edge: blind M3 tap drills.
-    for (x in [-47.0, -3.0]) tools.push(Part.cylinderSpan(1.25, 8, 17, x, 44));
-    // Blind M4 tap drills for cable support A; opposing pin/tap holes retain a web.
-    for (y in [-39.0, -29.0]) tools.push(Part.cylinderSpan(1.65, 8, 17, -45, y));
-    // B support anchors normal to the side plate.
-    for (z in [35.0, 45.0]) tools.push(Part.cylinderAlong(1.65, new Vector(67, 45, z), Vector.X(), 9));
-    result = cut(result, tools);
+      // Supplier male centring boss: 31.5 diameter, protrudes 2.5 behind the seat.
+      // M6 tap-drill geometry; drawings/tapping and screw lengths remain prototype checks.
+      for (side in 0...2) {
+        var mount = seat(side);
+        for (i in 0...4) {
+          var a = Math.PI / 4 + i * Math.PI / 2;
+          tools.push(b.placeFrame(b.cylinderAlong(new Vector(25 * Math.cos(a), 0, 25 * Math.sin(a)), Vector.Y(), 2.5,
+            -8, 0.5),
+            mount));
+        }
+        tools.push(b.placeFrame(b.cylinderAlong(new Vector(), Vector.Y(), 15.85, -2.7, 0.5), mount));
+      }
+      // Low Expert splitter saddle on the exposed +Y edge: blind M3 tap drills.
+      for (x in [-47.0, -3.0]) tools.push(b.cylinderZ(1.25, 8, 17, x, 44));
+      // Blind M4 tap drills for cable support A; opposing pin/tap holes retain a web.
+      for (y in [-39.0, -29.0]) tools.push(b.cylinderZ(1.65, 8, 17, -45, y));
+      // B support anchors normal to the side plate.
+      for (z in [35.0, 45.0]) tools.push(b.cylinderAlong(new Vector(67, 45, z), Vector.X(), 1.65, 0, 9));
+      b.cutAll(body, tools);
+    });
     var refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Adapter is not one valid solid";
@@ -99,63 +82,52 @@ class DhDualToolPreview {
   }
   /** Lower split clamps include support arms all the way back to the adapter. */
   static function support(side:Int, cap:Bool):Part {
-    var result:Part;
     // A is constructed at z=33, then raised 4 mm to its 16 mm adapter seat.
     // Final cable centres: A (-143,0,37), tangent -X; B (96,143,60), tangent +Y.
-    if (side == 0) result = cap ? box(-148, -138, -8, 8, 33.2, 41) : fuse([
-      box(-52, -40, -44, -24, 12, 27),
-      box(-148, -40, -44, -26, 20, 25),
-      box(-148, -138, -44, 8, 20, 25),
-      box(-148, -138, -8, 8, 25, 33)
-    ]);
-    else result = cap ? box(88, 104, 138, 148, 60.2, 68) : fuse([
-      box(75, 104, 40, 50, 30, 50),
-      box(88, 104, 40, 148, 43, 50),
-      box(88, 104, 138, 148, 50, 60)
-    ]);
-    if (!cap) {
-      var rear = returnSupport(side, false);
-      if (side == 0) {
-        var shifted = rear.translated(new Vector(0, 0, -4));
-        rear.close();
-        rear = shifted;
+    var result = machinekit.component.PartRecordings.evaluate(b -> {
+      var body:cadkit.parametric.Feature = if (side == 0) cap ? b.boxBetween(-148, -138, -8, 8, 33.2, 41) : b.unionAll([
+        b.boxBetween(-52, -40, -44, -24, 12, 27),
+        b.boxBetween(-148, -40, -44, -26, 20, 25),
+        b.boxBetween(-148, -138, -44, 8, 20, 25),
+        b.boxBetween(-148, -138, -8, 8, 25, 33)
+      ]) else cap ? b.boxBetween(88, 104, 138, 148, 60.2, 68) : b.unionAll([
+        b.boxBetween(75, 104, 40, 50, 30, 50),
+        b.boxBetween(88, 104, 40, 148, 43, 50),
+        b.boxBetween(88, 104, 138, 148, 50, 60)
+      ]);
+      if (!cap) {
+        var rear = recordReturnSupport(b, side, false);
+        if (side == 0) rear = b.translate(rear, 0, 0, -4);
+        body = b.unionAll([body, rear]);
       }
-      result = fuse([result, rear]);
-    }
-    var tools:Array<Part> = [];
-    tools.push(side == 0 ? Part.cylinderAlong(3.3, new Vector(-149, 0, 33), Vector.X(), 12) : Part.cylinderAlongY(3.3,
-      137,
-      149,
-      96,
-      60));
-    for (radial in [-6.0, 6.0]) {
-      var x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
-      tools.push(Part.cylinderSpan(cap ? 1.7 : 1.25, z - 6, z + 9, x, y));
-      if (cap) tools.push(Part.cylinderSpan(2.9, z + 5, z + 9, x, y));
-    }
-    if (!cap) for (y in [-6.0, 6.0]) {
-      if (side == 0) {
-        tools.push(Part.cylinderSpan(2.25, 11, 28, -45, y * 5 / 6 - 34));
-        tools.push(Part.cylinderSpan(3.75, 23, 28, -45, y * 5 / 6 - 34));
-      } else {
-        tools.push(Part.cylinderAlong(2.25, new Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 31));
-        tools.push(Part.cylinderAlong(3.75, new Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 5));
+      var tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(new Vector(-149, 0, 33), Vector.X(),
+        3.3, 0, 12) : b.cylinderAlong(new Vector(96, 0, 60), Vector.Y(), 3.3, 137, 149)];
+      for (radial in [-6.0, 6.0]) {
+        var x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
+        tools.push(b.cylinderZ(cap ? 1.7 : 1.25, z - 6, z + 9, x, y));
+        if (cap) tools.push(b.cylinderZ(2.9, z + 5, z + 9, x, y));
       }
-    }
-    result = cut(result, tools);
+      if (!cap) for (y in [-6.0, 6.0]) {
+        if (side == 0) {
+          tools.push(b.cylinderZ(2.25, 11, 28, -45, y * 5 / 6 - 34));
+          tools.push(b.cylinderZ(3.75, 23, 28, -45, y * 5 / 6 - 34));
+        } else {
+          tools.push(b.cylinderAlong(new Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 2.25, 0, 31));
+          tools.push(b.cylinderAlong(new Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 3.75, 0, 5));
+        }
+      }
+      var cutBody:cadkit.parametric.Feature = b.cutAll(body, tools);
+      side == 0 ? b.translate(cutBody, 0, 0, 4) : cutBody;
+    });
     var refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Cable support is not one valid solid";
-    if (side == 0) {
-      var raised = refined.translated(new Vector(0, 0, 4));
-      refined.close();
-      return raised;
-    }
     return refined;
   }
   /** Second split saddle supports the return lead immediately before its connector.
       Both ends stay on the tool; no rigid cable is asserted across moving joints. */
-  static function returnSupport(side:Int, cap:Bool):Part {
+  static function recordReturnSupport(b:cadkit.parametric.recording.DocumentBuilder, side:Int,
+      cap:Bool):cadkit.parametric.Feature {
     // Supports are dimensioned for the shared route; fail rather than silently
     // leaving a saddle behind if the single-gripper service route changes.
     near(DhGripperPreview.STRAIGHT_MM, 100, "Return support straight lead");
@@ -163,32 +135,25 @@ class DhDualToolPreview {
     near(DhGripperPreview.RETURN_MM, 40, "Return support return lead");
     // Cable tips A (-108,0,-73), B (-14,108,60). Saddles stop 10 mm
     // before those tips, leaving clearance for the supplier connector backshell.
-    var result = side == 0 ? (cap ? box(-128, -118, -8, 8, -72.8, -65) : fuse([
-      box(-128, -118, -44, -26, -81, 25),
-      box(-128, -118, -44, 8, -81, -76),
-      box(-128, -118, -8, 8, -81, -73)
-    ])) : (cap ? box(
-      -22,
-      -6,
-      118,
-      128,
-      60.2,
-      68) : fuse([
-        box(-22, 96, 118, 128, 43, 50),
-        box(-22, -6, 118, 128, 50, 60)
-      ]));
-    var tools:Array<Part> = [side == 0 ? Part.cylinderAlong(3.3,
-      new Vector(-129, 0, -73), Vector.X(), 12) : Part.cylinderAlongY(3.3,
-      117,
-      129,
-      -14,
-      60)];
+    var body:cadkit.parametric.Feature = side == 0 ? (cap ? b.boxBetween(-128, -118, -8, 8, -72.8, -65) : b.unionAll([
+      b.boxBetween(-128, -118, -44, -26, -81, 25),
+      b.boxBetween(-128, -118, -44, 8, -81, -76),
+      b.boxBetween(-128, -118, -8, 8, -81, -73)
+    ])) : (cap ? b.boxBetween(-22, -6, 118, 128, 60.2, 68) : b.unionAll([
+      b.boxBetween(-22, 96, 118, 128, 43, 50),
+      b.boxBetween(-22, -6, 118, 128, 50, 60)
+    ]));
+    var tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(new Vector(-129, 0, -73), Vector.X(),
+      3.3, 0, 12) : b.cylinderAlong(new Vector(-14, 0, 60), Vector.Y(), 3.3, 117, 129)];
     for (radial in [-6.0, 6.0]) {
       var x = side == 0 ? -123.0 : -14 + radial, y = side == 0 ? radial : 123.0, z = side == 0 ? -73.0 : 60.0;
-      tools.push(Part.cylinderSpan(cap ? 1.7 : 1.25, z - 9, z + 9, x, y));
-      if (cap) tools.push(Part.cylinderSpan(2.9, z + 5, z + 9, x, y));
+      tools.push(b.cylinderZ(cap ? 1.7 : 1.25, z - 9, z + 9, x, y));
+      if (cap) tools.push(b.cylinderZ(2.9, z + 5, z + 9, x, y));
     }
-    result = cut(result, tools);
+    return b.cutAll(body, tools);
+  }
+  static function returnSupport(side:Int, cap:Bool):Part {
+    var result = machinekit.component.PartRecordings.evaluate(b -> recordReturnSupport(b, side, cap));
     var refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Return cable support is not one valid solid";

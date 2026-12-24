@@ -7,7 +7,7 @@ schema "policy" {
     labels = 1
     children = ["provenance", "joint", "observation", "io", "recurrent", "imu", "hold", "command"]
     field "version" { type = "Int" default = 1 }
-    field "model" { type = "String" }
+    field "model" { type = "String" description = "The ONNX file, relative to this one." }
     field "control_period" { type = "quantity:time" required = false }
     field "control_rate" { type = "quantity:frequency" required = false }
     field "history_length" { type = "Int" default = 1 }
@@ -21,7 +21,11 @@ schema "policy" {
 
   block "joint" {
     labels = 1
-    field "id" { type = "String" required = false }
+    field "id" {
+      type = "String"
+      required = false
+      description = "The joint name in the robot model."
+    }
     field "default_pose" { type = "quantity:angle" default = 0rad }
     field "kp" { type = "quantity:stiffness" }
     field "kd" { type = "quantity:damping" }
@@ -29,7 +33,12 @@ schema "policy" {
 
   block "observation" {
     labels = 1
-    field "term" { type = "String" required = false }
+    field "term" {
+      type = "String"
+      required = false
+      values = ["angularVelocity", "projectedGravity", "velocityCommand", "jointPosition", "jointVelocity", "lastAction", "gaitPhase"]
+      description = "What the policy observes. The label names it when this is absent."
+    }
     field "scale" { type = "List<Float>" required = false }
     field "period" { type = "quantity:time" required = false }
   }
@@ -48,7 +57,7 @@ schema "policy" {
 
   block "imu" {
     labels = 1
-    field "link" { type = "String" }
+    field "link" { type = "String" description = "The link name in the robot model." }
     field "x" { type = "quantity:length" default = 0m }
     field "y" { type = "quantity:length" default = 0m }
     field "z" { type = "quantity:length" default = 0m }
@@ -64,7 +73,11 @@ schema "policy" {
 
   block "hold_pose" {
     labels = 1
-    field "id" { type = "String" required = false }
+    field "id" {
+      type = "String"
+      required = false
+      description = "The joint name in the robot model."
+    }
     field "angle" { type = "quantity:angle" }
   }
 

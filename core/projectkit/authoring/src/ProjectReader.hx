@@ -35,7 +35,7 @@ class ProjectReader {
     for (block in [project].concat(project.children)) {
       for (label in block.labels) if (label.trim() == "") return Err('Empty label at byte ${block.start}');
       for (field in block.fields) switch field.expression {
-        case Text(_), Boolean(_), Decimal(_, ""):
+        case Text(_), Reference(_), Boolean(_), Decimal(_, ""):
         case Items(values):
           for (item in values) if (!item.match(Text(_))) return Err('Expected literal strings in ${field.name}');
         default: return Err('Expected literal ${field.name} at byte ${field.start}');
@@ -167,6 +167,7 @@ class ProjectReader {
   static function literal(block:Block, key:String):Result<String, String> {
     return switch block.field(key)?.expression {
       case Text(value) if (value.trim() != ""): Ok(value);
+      case Reference(id): Ok(id);
       default: Err('Expected non-empty "$key" at byte ${block.start}');
     };
   }

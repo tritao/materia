@@ -347,7 +347,9 @@ class UsabilitySuite {
     check(editor.shows("Paused") && editor.enabled("Play", AccessibilityRole.Button), "Step stays paused");
     step("paused");
     editor.click("Stop", AccessibilityRole.Button);
-    editor.waitFor("the return to Design", _ -> editor.shows("Design ·") && editor.row("Rectangle") != null);
+    // The rectangle is still selected, so Delete comes back when the document is unlocked: once the stop job is done.
+    editor.waitFor("the return to an editable Design", _ -> editor.shows("Design ·")
+      && editor.row("Rectangle") != null && editor.enabled("Delete", AccessibilityRole.Button));
     editor.clickNode(editor.requireRow("Rectangle"));
     check(editor.enabled("Delete", AccessibilityRole.Button), "the scene can be edited again");
     step("back to design");

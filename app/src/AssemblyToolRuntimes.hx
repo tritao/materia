@@ -19,14 +19,22 @@ import processkit.session.CellSignals.CellSignalInputOverride;
 import processkit.session.SessionMember;
 import robotkit.simulation.Simulation;
 
-typedef AssemblyToolRuntime = {
-  var program:SceneArtifactMission;
-  var tool:SceneArtifactToolChangerTool;
-  var source:AssemblySimulationSubtree;
-  var robot:Null<AssemblyRobot>;
-  var robotIndex:Int;
-  var mount:Null<nksim_joint>;
-  var atMaster:Bool;
+class AssemblyToolRuntime {
+  public final program:SceneArtifactMission;
+  public final tool:SceneArtifactToolChangerTool;
+  public final source:AssemblySimulationSubtree;
+  public var robot:Null<AssemblyRobot> = null;
+  public var robotIndex:Int = -1;
+  public var mount:Null<nksim_joint> = null;
+  public var atMaster:Bool = false;
+
+  public function new(program:SceneArtifactMission,
+      tool:SceneArtifactToolChangerTool,
+      source:AssemblySimulationSubtree) {
+    this.program = program;
+    this.tool = tool;
+    this.source = source;
+  }
 }
 
 /** Physical ownership and initial placement; mission selection is a separate measured operation. */
@@ -49,15 +57,8 @@ class AssemblyToolRuntimes implements SessionMember {
     var index = 0;
     for (program in programs) {
       var changer = program.toolChanger;
-      if (changer != null) for (tool in changer.tools) tools.push({
-        program: program,
-        tool: tool,
-        source: partition.tools[index++],
-        robot: null,
-        robotIndex: -1,
-        mount: null,
-        atMaster: false
-      });
+      if (changer != null) for (tool in changer.tools) tools.push(new AssemblyToolRuntime(program, tool,
+        partition.tools[index++]));
     }
   }
 

@@ -2,12 +2,6 @@ project "Lug pair" {
   version = 1
   root = "a1"
 
-  document "Pair" #a1 {
-    kind = "assembly"
-    source = "app/examples/lug-pair.assembly.hxon"
-  }
-  document "Pivot lug" #b1 {
-    kind = "part"
-    source = "core/cadkit/examples/lug.part.hxon"
-  }
+  document "Pair" #a1 { kind = "assembly" source = "app/examples/lug-pair.assembly.hxon" }
+  document "Pivot lug" #b1 { kind = "part" source = "core/cadkit/examples/lug.part.hxon" }
 }

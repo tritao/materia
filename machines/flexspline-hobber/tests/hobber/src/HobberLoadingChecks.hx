@@ -2,19 +2,13 @@ import hobber.*;
 import hobber.HobberSkeleton;
 import materia.assembly.AssemblyFrames as F;
 import machinekit.assembly.PosedParts;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import gearkit.GearSpec;
 import gearkit.Involute;
 
 /** Actual hollow cup + assumed front gripper against every installed neighbour.
     Continuous head corridor/all-A proof is provided by HobberLoadingSizing. */
 class HobberLoadingChecks {
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(x1 - x0, y1 - y0, z1 - z0), p = raw.translated(new Vector((x0 + x1) / 2, (y0 + y1) / 2, z0));
-    raw.close();
-    return p;
-  }
   public static function run():Void {
     var count = 0;
     for (spec in [
@@ -42,40 +36,45 @@ class HobberLoadingChecks {
       if (protrusion >= cup.component.parameterNumber("height")
         - cup.component.parameterNumber("endThickness")) throw "mandrel hits closed cup end";
       if (HobberSkeleton.reference().frontLift - protrusion < 5) throw "front transfer fails 5 mm mandrel clearance";
-      var radius = spec.tipRadius(), gripper = [box(-radius - 80, -radius - 25, -radius - 25, radius + 25, 40, 80)];
-      for (side in [-1, 1]) gripper.push(box(
-        -radius - 30,
-        15,
-        side < 0 ? -radius - 25 : radius - 3,
-        side < 0 ? -radius + 3 : radius + 25,
-        30,
-        55));
+      var radius = spec.tipRadius();
+      var gripper = [{
+        x0: -radius - 80,
+        x1: -radius - 25,
+        y0: -radius - 25,
+        y1: radius + 25,
+        z0: 40.0,
+        z1: 80.0
+      }];
+      for (side in [-1, 1]) gripper.push({
+        x0: -radius - 30,
+        x1: 15.0,
+        y0: side < 0 ? -radius - 25 : radius - 3,
+        y1: side < 0 ? -radius + 3 : radius + 25,
+        z0: 30.0,
+        z1: 55.0
+      });
       var samples = [for (x in [-HobberSkeleton.reference().frontApproach, -150.0, -75, 0]) {
         x: x, lift: HobberSkeleton.reference().frontLift
       }];
       for (lift in [20.0, 10, 5, 0]) samples.push({x: 0.0, lift: lift});
-      var sweptJaws:Array<Part> = [];
-      for (jaw in gripper) {
-        var b = PosedParts.boxOf(jaw);
-        sweptJaws.push(box(b.minX - HobberSkeleton.reference().frontApproach,
-          b.maxX,
-          b.minY,
-          b.maxY,
-          b.minZ,
-          b.maxZ + HobberSkeleton.reference().frontLift));
-      }
-      defer {
-        for (p in gripper.concat(sweptJaws)) p.close();
-        cache.close();
-      }
+      var approach = HobberSkeleton.reference().frontApproach, lift = HobberSkeleton.reference().frontLift;
+      var sweptBounds = [for (g in gripper) {
+        x0: g.x0 - approach,
+        x1: g.x1,
+        y0: g.y0,
+        y1: g.y1,
+        z0: g.z0,
+        z1: g.z1 + lift
+      }];
+      defer cache.close();
       for (a in [-Math.PI / 12, 0.0, Math.PI / 12]) {
         state.setJoint(FlexsplineHobber.A, a);
         state.forwardKinematics();
         // A conservative occupied volume encloses BOTH transfer and seating,
         // so no gap between gripper path samples can conceal an obstruction.
         var gripperPose = F.compose(hobber.HobberSkeleton.reference().workFrame(), F.translation(0, 0, 363));
-        var jaws = [for (jaw in sweptJaws) PosedParts.moved(jaw,
-          gripperPose)],
+        var jaws = [for (jb in sweptBounds) PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(jb.x0, jb.x1, jb.y0,
+          jb.y1, jb.z0, jb.z1), gripperPose))],
           jawBoxes = [for (jaw in jaws) PosedParts.boxOf(jaw)];
         for (m in members) if (m.id != "blank") {
           var neighbourBox = cache.box(m.component, state.worldPose(m.id));

@@ -219,7 +219,7 @@ class CastingPackageExport {
       var qtyEntry = quantity.get(key);
       if (qtyEntry == null) throw 'Missing insert quantity for $key';
       qtyEntry[0]++;
-      var placed = PosedParts.moved(local, row.pose);
+      var placed = cache.posed(raw, row.pose);
       closers.push(placed);
       var box = PosedParts.boxOf(placed);
       posed.push(placed.shape);
@@ -255,8 +255,8 @@ class CastingPackageExport {
         };
       var anchors = machinekit.tooling.InsertAnchorGeometry.components(spec), anchorRows:Array<Any> = [];
       for (a in anchors) {
-        var ap = F.compose(row.pose, a.pose), part = cache.local(a.part);
-        var moved = PosedParts.moved(part, ap);
+        var ap = F.compose(row.pose, a.pose);
+        var moved = cache.posed(a.part, ap);
         closers.push(moved);
         moved.shape.setThreadedFaces([]);
         posed.push(moved.shape);

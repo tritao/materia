@@ -21,11 +21,8 @@ class Sheets {
         final id = try Plan.identity(v.header);
         _ = try Plan.mm(v.x, 'Viewport #$id x');
         _ = try Plan.mm(v.y, 'Viewport #$id y');
-        if (v.services != ""
-          && (!["water", "waste-extract", "waste", "extract", "electrical", "telecom", "rain",
-          "all"].contains(v.services)
-          || !plan.levels.exists(l -> l.id == v.view)))
-          return Err('Choose water, waste-extract, waste, extract, electrical, telecom, rain or all on a floor viewport #$id');
+        if (v.services != "" && !plan.levels.exists(l -> l.id == v.view))
+          return Err('Services require a floor plan on viewport #$id');
         if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
           return Err('Dimension chains require a floor plan on viewport #$id');
         try SectionDetail.validate(v, id, NamedSection.find(plan, v.view) != null);

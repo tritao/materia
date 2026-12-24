@@ -125,10 +125,6 @@ class DocumentHxonCompiler {
       final path = HxonPath.blockPath(node);
       final rec = {node: node, path: path, bodyName: bodyName};
       nodesInOrder.push(rec);
-      final label = node.labels.length > 0 ? node.labels[0] : (node.id ?? node.kind);
-      nodeLookup.set(label, rec);
-      nodeLookup.set(HxonPath.slug(label), rec);
-      nodeLookup.set(path, rec);
       final id = node.id;
       if (id != null) nodeLookup.set(id, rec);
     }
@@ -159,9 +155,9 @@ class DocumentHxonCompiler {
     try {
       var compileRecord:({node: Block, path: String, bodyName: Null<String>}) -> Void = _ -> {};
       function compileByRef(key:String, owner:String):Feature {
-        final existing = featureLookup.get(key) ?? featureLookup.get(HxonPath.slug(key));
+        final existing = featureLookup.get(key);
         if (existing != null) return existing;
-        final targetRec = nodeLookup.get(key) ?? nodeLookup.get(HxonPath.slug(key));
+        final targetRec = nodeLookup.get(key);
         if (targetRec == null) throw new ParametricError('Unknown feature reference "$key" in $owner');
         compileRecord(targetRec);
         return resolveFeature(featureLookup, key, owner);
@@ -540,8 +536,10 @@ class DocumentHxonCompiler {
         };
         entriesByPath.set(path, entry);
         final id = header.id;
-        if (id != null) entriesByBlockId.set(id, entry);
-        indexFeature(featureLookup, header, path, outputFeature);
+        if (id != null) {
+          entriesByBlockId.set(id, entry);
+          featureLookup.set(id, outputFeature);
+        }
         if (isSolid) {
           compiledSolids.set(path, true);
           lastSolidFeature = outputFeature;
@@ -678,9 +676,9 @@ class DocumentHxonCompiler {
 
   static function resolvePlane(name:String, x:Float, y:Float, z:Float):Plane {
     final base = switch name {
-      case "XY", "xy": Plane.XY();
-      case "XZ", "xz": Plane.XZ();
-      case "YZ", "yz": Plane.YZ();
+      case "XY": Plane.XY();
+      case "XZ": Plane.XZ();
+      case "YZ": Plane.YZ();
       case other: throw new ParametricError('Unsupported plane "$other" (expected XY, XZ, or YZ)');
     };
     if (x == 0.0 && y == 0.0 && z == 0.0) return base;
@@ -695,23 +693,9 @@ class DocumentHxonCompiler {
     return vec.normalized();
   }
 
-  static function indexFeature(map:Map<String, Feature>,
-      header:BlockHeader,
-      path:String,
-      feature:Feature):Void {
-    final label = labelOf(header);
-    map.set(label, feature);
-    map.set(HxonPath.slug(label), feature);
-    map.set(path, feature);
-    final id = header.id;
-    if (id != null) map.set(id, feature);
-  }
-
   static function resolveFeature(map:Map<String, Feature>, key:String, owner:String):Feature {
-    final exact = map.get(key);
-    if (exact != null) return exact;
-    final bySlug = map.get(HxonPath.slug(key));
-    if (bySlug != null) return bySlug;
+    final found = map.get(key);
+    if (found != null) return found;
     throw new ParametricError('Unknown feature reference "$key" in $owner');
   }
 

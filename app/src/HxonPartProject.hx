@@ -278,10 +278,11 @@ class HxonPartProject implements std.Observable {
     final id = "part:" + root.id;
     final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
     if (part.document.featureCount() == 0) {
-      final empty:SceneObjectData = {
-        id: id, label: root.label, type: "cad-preview", meshSnapshot: key, x: 0.0, y: 0.0, z: 0.0,
-        width: EMPTY_VIEW_SIZE, height: EMPTY_VIEW_SIZE, depth: CadSceneGeometry.MIN_SCENE_SIZE,
-        red: 0.54, green: 0.62, blue: 0.71, visible: false, mass: 0.0, dynamicBody: false, collisionEnabled: false
+      final empty = new SceneObjectData {
+        id, label = root.label, type = "cad-preview", meshSnapshot = key, x = 0.0, y = 0.0, z = 0.0,
+        width = EMPTY_VIEW_SIZE, height = EMPTY_VIEW_SIZE, depth = CadSceneGeometry.MIN_SCENE_SIZE,
+        red = 0.54, green = 0.62, blue = 0.71, visible = false, mass = 0.0, dynamicBody = false,
+        collisionEnabled = false
       };
       return {item: empty, meshes: [key => new GeometryData()], activeSketch: null};
     }
@@ -302,11 +303,11 @@ class HxonPartProject implements std.Observable {
     if (wire) visible = false;
     meshes.set(key, wire ? new GeometryData() : CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape,
       center, scale));
-    final item:SceneObjectData = {
-      id: id, label: root.label, type: "cad-preview", meshSnapshot: key,
-      x: center[0] * scale, y: center[1] * scale, z: center[2] * scale,
-      width: size.width, height: size.height, depth: size.depth,
-      red: 0.54, green: 0.62, blue: 0.71, visible: visible, mass: 0.0, dynamicBody: false, collisionEnabled: false
+    final item = new SceneObjectData {
+      id, label = root.label, type = "cad-preview", meshSnapshot = key,
+      x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
+      width = size.width, height = size.height, depth = size.depth,
+      red = 0.54, green = 0.62, blue = 0.71, visible, mass = 0.0, dynamicBody = false, collisionEnabled = false
     };
     var activeSketch:Null<PartSketch> = null;
     if (withSketch) for (node in session.sceneTree()) {
@@ -978,7 +979,7 @@ class HxonPartProject implements std.Observable {
     final output = staged.document.roots[0].field("output");
     if (output != null) {
       switch output.expression {
-        case Text(_): staged = try staged.edit([{field: output, value: Value.Text(id)}]);
+        case Text(_), Reference(_): staged = try staged.edit([{field: output, value: Value.Text(id)}]);
         default: return Err("Edit the part output expression before adding a feature");
       }
     }

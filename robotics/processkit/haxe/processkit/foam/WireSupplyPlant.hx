@@ -18,12 +18,12 @@ class WireSupplyPlant {
   public final transformerLoss:Float;
   public final ratedRise:Float;
   public final cutoutCelsius:Float;
-  public var transformerCelsius(default, null):Float;
-  public var tripped(default, null):Bool = false;
-  public var volts(default, null):Float = 0;
-  public var amps(default, null):Float = 0;
-  public var duty(default, null):Float = 0;
-  public var elapsed(default, null):Float = 0;
+  public private(set) var transformerCelsius:Float;
+  public private(set) var tripped:Bool = false;
+  public private(set) var volts:Float = 0;
+  public private(set) var amps:Float = 0;
+  public private(set) var duty:Float = 0;
+  public private(set) var elapsed:Float = 0;
   final temperatures:Array<Float>;
   final connected:Array<Bool>;
   final cuttingLoads:Array<Float>;

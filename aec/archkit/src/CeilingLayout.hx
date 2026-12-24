@@ -18,8 +18,6 @@ class CeilingLayout {
     final spacing = try Plan.mm(spec.spacing, id, true);
     final elevation = try Plan.mm(spec.elevation, id, true);
     final insulation = try Plan.mm(spec.insulation, id);
-    if (!["gypsum", "mgo", "none"].contains(spec.lining) || !["x", "y"].contains(spec.direction))
-      return Err('Invalid lining or sheet direction on ceiling #$id');
     final ceiling = new Ceiling(id, elevation, spec.lining, insulation, spec.direction);
     if (insulation < 0 || insulation > system.web || elevation < ceiling.board()
       || elevation + system.web > level.clearHeight)
@@ -39,7 +37,6 @@ class CeilingLayout {
       else if (slab != null) parts.push(slab.part);
       else return Err('Unknown room or slab "${spec.source}" for ceiling #$id');
     }
-    if (!["x", "y"].contains(spec.joistAxis)) return Err('Invalid ceiling joist axis on #$id');
     final turned = spec.joistAxis == "x";
     final cuts:Array<FootprintPart> = [];
     for (hole in spec.ceilingVoid) {

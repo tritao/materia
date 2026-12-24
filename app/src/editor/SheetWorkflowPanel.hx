@@ -536,9 +536,17 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
             });
             if (rotation == null) throw "Rotation requires a supported angle";
             final nextRotation = rotation;
-            inventory.editPlan(selectedPlanId, plan -> {
-              for (item in plan.placements) if (item.id == placementId) item.rotation = nextRotation;
-            });
+            inventory.editPlan(selectedPlanId, plan -> withPlanPlacements(plan, [for (item in plan.placements)
+              item.id == placementId ? {
+                id: item.id,
+                requirementId: item.requirementId,
+                x: item.x,
+                y: item.y,
+                width: item.width,
+                height: item.height,
+                rotation: nextRotation,
+                regionId: item.regionId
+              } : item]));
 
           default:
             throw "Rotation requires a supported angle";
@@ -622,7 +630,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
         () -> PropertyValue.Enum(inventory.requirement(requirementId).materialId),
         writes(app, state, materialOptions, (value, _) -> switch (value) {
           case PropertyValue.Enum(key):
-            inventory.editRequirement(requirementId, current -> current.materialId = key);
+            inventory.editRequirement(requirementId, current -> withRequirement(current, materialId: key));
           default:
             throw "Material requires a selection";
         }), materialOptions));
@@ -634,7 +642,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       "kerf",
       "Saw kerf",
       current -> current.kerf,
-      (current, value) -> current.kerf = value,
+      (current, value) -> withPlanSettings(current, value, current.edgeMargin),
       selectedPlan.lengthUnit,
       0.001,
       0.1));
@@ -645,7 +653,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       "edgeMargin",
       "Edge margin",
       current -> current.edgeMargin,
-      (current, value) -> current.edgeMargin = value,
+      (current, value) -> withPlanSettings(current, current.kerf, value),
       selectedPlan.lengthUnit,
       0,
       1));
@@ -958,7 +966,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       id:String,
       label:String,
       read:SheetCutPlan->Float,
-      write:(SheetCutPlan, Float) -> Void,
+      write:(SheetCutPlan, Float) -> SheetCutPlan,
       unit:String,
       minimum:Float,
       step:Float):PropertyDescriptor {
@@ -998,23 +1006,30 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
     };
     throw 'Missing placement "$id"';
   }
-  static function setPlacement(plan:SheetCutPlan,
-      id:String, field:String, value:Float):Void for (item in plan.placements) if (item.id == id) switch field {
-    case "x":
-      item.x = value;
-    case "y":
-      item.y = value;
-    case "width":
-      item.width = value;
-    default:
-      item.height = value;
-  }
+  static function setPlacement(plan:SheetCutPlan, id:String, field:String, value:Float):SheetCutPlan
+    return withPlanPlacements(plan, [for (item in plan.placements) item.id == id ? {
+      id: item.id,
+      requirementId: item.requirementId,
+      x: field == "x" ? value : item.x,
+      y: field == "y" ? value : item.y,
+      width: field == "width" ? value : item.width,
+      height: field != "x" && field != "y" && field != "width" ? value : item.height,
+      rotation: item.rotation,
+      regionId: item.regionId
+    } : item]);
   static function cutPosition(plan:SheetCutPlan, id:String):Float {
     for (item in plan.cuts) if (item.id == id) return item.position;
     throw 'Missing cut "$id"';
   }
-  static function setCutPosition(plan:SheetCutPlan,
-      id:String, value:Float):Void for (item in plan.cuts) if (item.id == id) item.position = value;
+  static function setCutPosition(plan:SheetCutPlan, id:String, value:Float):SheetCutPlan
+    return withPlanCuts(plan, [for (item in plan.cuts) item.id == id ? {
+      id: item.id,
+      regionId: item.regionId,
+      axis: item.axis,
+      position: value,
+      firstRegionId: item.firstRegionId,
+      secondRegionId: item.secondRegionId
+    } : item]);
 
   static function requirementNumber(app:ReferenceEditorApp,
       state:SheetWorkflowState,
@@ -1059,23 +1074,117 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
     default:
       item.thickness;
   };
-  static function setRequirementValue(item:SheetPartRequirement, field:String, value:Float):Void switch field {
-    case "quantity":
-      item.quantity = value.toInt();
-    case "blankWidth":
-      item.blankWidth = value;
-    case "blankHeight":
-      item.blankHeight = value;
-    default:
-      item.thickness = value;
-  }
+  static function setRequirementValue(item:SheetPartRequirement, field:String, value:Float):SheetPartRequirement
+    return switch field {
+      case "quantity":
+        withRequirement(item, quantity: value.toInt());
+      case "blankWidth":
+        withRequirement(item, blankWidth: value);
+      case "blankHeight":
+        withRequirement(item, blankHeight: value);
+      default:
+        withRequirement(item, thickness: value);
+    };
+
+  static function withPlanSettings(plan:SheetCutPlan, kerf:Float, edgeMargin:Float):SheetCutPlan return {
+    schemaVersion: plan.schemaVersion,
+    id: plan.id,
+    revision: plan.revision,
+    stockSpecId: plan.stockSpecId,
+    stockSpecRevision: plan.stockSpecRevision,
+    stockSpecFingerprint: plan.stockSpecFingerprint,
+    lengthUnit: plan.lengthUnit,
+    kerf: kerf,
+    edgeMargin: edgeMargin,
+    requirements: plan.requirements,
+    placements: plan.placements,
+    cuts: plan.cuts,
+    retainedRegionIds: plan.retainedRegionIds,
+    layout: plan.layout,
+    batchId: plan.batchId,
+    sheetIndex: plan.sheetIndex,
+    nestGap: plan.nestGap,
+    freePlacements: plan.freePlacements,
+    remnants: plan.remnants
+  };
+
+  static function withPlanPlacements(plan:SheetCutPlan,
+      placements:Array<materia.sheet.SheetPartPlacement>):SheetCutPlan return {
+        schemaVersion: plan.schemaVersion,
+        id: plan.id,
+        revision: plan.revision,
+        stockSpecId: plan.stockSpecId,
+        stockSpecRevision: plan.stockSpecRevision,
+        stockSpecFingerprint: plan.stockSpecFingerprint,
+        lengthUnit: plan.lengthUnit,
+        kerf: plan.kerf,
+        edgeMargin: plan.edgeMargin,
+        requirements: plan.requirements,
+        placements: placements,
+        cuts: plan.cuts,
+        retainedRegionIds: plan.retainedRegionIds,
+        layout: plan.layout,
+        batchId: plan.batchId,
+        sheetIndex: plan.sheetIndex,
+        nestGap: plan.nestGap,
+        freePlacements: plan.freePlacements,
+        remnants: plan.remnants
+      };
+
+  static function withPlanCuts(plan:SheetCutPlan, cuts:Array<materia.sheet.SheetCut>):SheetCutPlan return {
+    schemaVersion: plan.schemaVersion,
+    id: plan.id,
+    revision: plan.revision,
+    stockSpecId: plan.stockSpecId,
+    stockSpecRevision: plan.stockSpecRevision,
+    stockSpecFingerprint: plan.stockSpecFingerprint,
+    lengthUnit: plan.lengthUnit,
+    kerf: plan.kerf,
+    edgeMargin: plan.edgeMargin,
+    requirements: plan.requirements,
+    placements: plan.placements,
+    cuts: cuts,
+    retainedRegionIds: plan.retainedRegionIds,
+    layout: plan.layout,
+    batchId: plan.batchId,
+    sheetIndex: plan.sheetIndex,
+    nestGap: plan.nestGap,
+    freePlacements: plan.freePlacements,
+    remnants: plan.remnants
+  };
+
+  static function withRequirement(item:SheetPartRequirement, ?quantity:Int, ?materialId:String, ?thickness:Float,
+      ?blankWidth:Float, ?blankHeight:Float):SheetPartRequirement return {
+        id: item.id,
+        revision: item.revision,
+        partId: item.partId,
+        partRevision: item.partRevision,
+        quantity: quantity == null ? item.quantity : quantity,
+        materialId: materialId == null ? item.materialId : materialId,
+        lengthUnit: item.lengthUnit,
+        thickness: thickness == null ? item.thickness : thickness,
+        thicknessToleranceMinus: item.thicknessToleranceMinus,
+        thicknessTolerancePlus: item.thicknessTolerancePlus,
+        blankWidth: blankWidth == null ? item.blankWidth : blankWidth,
+        blankHeight: blankHeight == null ? item.blankHeight : blankHeight,
+        widthToleranceMinus: item.widthToleranceMinus,
+        widthTolerancePlus: item.widthTolerancePlus,
+        heightToleranceMinus: item.heightToleranceMinus,
+        heightTolerancePlus: item.heightTolerancePlus,
+        allowedRotations: item.allowedRotations,
+        directionConstraint: item.directionConstraint,
+        shape: item.shape,
+        allowedAngles: item.allowedAngles
+      };
 
   static function moveCut(inventory:SheetInventory,
       planId:String, index:Int, delta:Int):Void inventory.editPlan(planId, plan -> {
         var target = index + delta;
-        if (target < 0 || target >= plan.cuts.length) return;
-        var cut = plan.cuts.splice(index, 1)[0];
-        plan.cuts.insert(target, cut);
+        if (target < 0 || target >= plan.cuts.length) return plan;
+        var cuts = plan.cuts.copy();
+        var cut = cuts.splice(index, 1)[0];
+        cuts.insert(target, cut);
+        return withPlanCuts(plan, cuts);
       });
   static function containsPiece(inventory:SheetInventory, id:String):Bool {
     for (piece in inventory.record.stockPieces) if (piece.id == id) return true;

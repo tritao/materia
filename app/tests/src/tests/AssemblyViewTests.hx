@@ -188,10 +188,14 @@ class AssemblyViewTests {
     detached.pop();
     check(graph.downstream("c2").length == 2 && project.current.source.document.source == text
       && !project.document.canUndo, "Inspection changed the projection or history");
-    final lines = text.split("\n");
-    final body = lines.filter(line -> line.contains("faceMate") || line.contains("fixedMate"));
-    final reversed = lines.map(line -> body.contains(line) ? body[body.length - 1 - body.indexOf(line)] : line);
-    final swapped = new RecipeProject("reordered", load(reversed.join("\n"), lug));
+    final mates = project.current.source.document.roots[0].children.filter(block -> block.kind == "faceMate"
+      || block.kind == "fixedMate");
+    check(mates.length == 3, "Expected three mates to reorder");
+    final first = mates[0].range();
+    final last = mates[2].range();
+    final reversed = text.substring(0, first.start) + text.substring(last.start, last.end)
+      + text.substring(first.end, last.start) + text.substring(first.start, first.end) + text.substring(last.end);
+    final swapped = new RecipeProject("reordered", load(reversed, lug));
     defer swapped.close();
     final other = (swapped.current.assembly ?? throw new Exception("Missing assembly")).relations;
     check(other.all.map(rule -> rule.id).join(",") == graph.all.map(rule -> rule.id).join(",")

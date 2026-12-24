@@ -159,7 +159,7 @@ jobs:
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          # GTK, Xvfb and Mesa's software OpenGL are for scene_interaction_gpu, which draws in a window.
+          # GTK, Xvfb and Mesa's software OpenGL are for SceneKit's GPU tests, which draw in a window.
           sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev libssl-dev zlib1g-dev \
             pkg-config libgtk-3-dev xvfb libgl1-mesa-dri
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
@@ -208,20 +208,23 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/kinematicskit --parallel "$(nproc)"
           ctest --test-dir build/ci/kinematicskit --output-on-failure --parallel "$(nproc)"
-      - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core
+      - name: Build and test scenekit (scene, scene_render, scene_interaction)
+        run: |
+          # The label leaves out NativeKit's own tests, which this build tree configures but does not build.
+          cmake -S core/scenekit -B build/ci/scenekit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DNK_BUILD_EXAMPLES=OFF
+          cmake --build build/ci/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
+          ctest --test-dir build/ci/scenekit --output-on-failure --parallel "$(nproc)" -L '^scene$'
+      - name: Build and test simkit/sim_core
         run: |
           cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
-            nativekit_scene_foundation_tests nativekit_scene_transaction_tests nativekit_scene_versioned_state_tests \
-            nativekit_scene_concurrency_tests nativekit_scene_c_api_tests \
-            nativekit_scene_benchmark nativekit_scene_snapshot_benchmark nativekit_scene_scale_benchmark \
-            nativekit_scene_interaction_tests nativekit_scene_interaction_gpu_tests \
             nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
-            -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
+            -R '^sim_'
       - name: Build and test simkit/sim_mujoco
         run: |
           cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -306,7 +309,7 @@ jobs:
               robotics/motionkit/native/vendor/eaik
               core/kinematicskit/native/vendor/proxsuite
           - shard: scene-sim-sensor
-            # GTK, Xvfb and Mesa's software OpenGL are for scene_interaction_gpu, which draws in a window.
+            # GTK, Xvfb and Mesa's software OpenGL are for SceneKit's GPU tests, which draw in a window.
             apt_packages: ninja-build ccache libgl-dev pkg-config libgtk-3-dev xvfb libgl1-mesa-dri
             submodules: >-
               haxeon
@@ -503,7 +506,26 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build build/ci-asan/kinematicskit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/kinematicskit --output-on-failure --parallel "$(nproc)"
-      - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core (ASan+UBSan)
+      - name: Build and test scenekit (scene, scene_render, scene_interaction) (ASan+UBSan)
+        if: matrix.shard == 'scene-sim-sensor'
+        run: |
+          cmake -S core/scenekit -B build/ci-asan/scenekit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON -DNK_BUILD_EXAMPLES=OFF
+          cmake --build build/ci-asan/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
+          # GTK/Pango one-time fontconfig initialization leaks inside system libraries in the GPU tests;
+          # suppress only those libraries so LeakSanitizer still checks Materia's own C++ code.
+          cat > /tmp/gtk_lsan.supp <<'SUPP'
+          leak:libfontconfig.so
+          leak:libpangoft2-1.0.so
+          SUPP
+          LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
+            ctest --test-dir build/ci-asan/scenekit --output-on-failure --parallel "$(nproc)" -L '^scene$'
+      - name: Build and test simkit/sim_core (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
           cmake -S sim/simkit -B build/ci-asan/simkit -G Ninja \
@@ -514,21 +536,10 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci-asan/simkit --parallel "$(nproc)" --target \
-            nativekit_scene_foundation_tests nativekit_scene_transaction_tests nativekit_scene_versioned_state_tests \
-            nativekit_scene_concurrency_tests nativekit_scene_c_api_tests \
-            nativekit_scene_benchmark nativekit_scene_snapshot_benchmark nativekit_scene_scale_benchmark \
-            nativekit_scene_interaction_tests nativekit_scene_interaction_gpu_tests \
             nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
-          # GTK/Pango one-time fontconfig initialization leaks inside system libraries during scene_interaction_gpu;
-          # suppress only those libraries so LeakSanitizer still checks Materia's own C++ code.
-          cat > /tmp/gtk_lsan.supp <<'SUPP'
-          leak:libfontconfig.so
-          leak:libpangoft2-1.0.so
-          SUPP
-          LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
-            ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
-              -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction|interaction_gpu)|sim_.*)$'
+          ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
+              -R '^sim_'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
@@ -769,8 +780,8 @@ jobs:
       # The audit measures text with the system's fonts, so the runner gets the ones the layouts are checked with.
       - name: Install native dependencies and fonts
         run: |
-          sudo apt-get install -y ccache pkg-config libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev \
-            libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
+          sudo apt-get update && sudo apt-get install -y build-essential ninja-build ccache pkg-config \
+            libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
           fc-match sans-serif
           fc-match monospace
       - name: Locate the prebuilt libraries

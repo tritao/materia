@@ -73,6 +73,30 @@
        "kind": "method",
        "signature": "(name:String):Null<Field>",
        "doc": "The field the nearest `defaults` block around this one gives its kind, whether or not the block has its own."
+      },
+      {
+       "name": "inheritedFrom",
+       "kind": "method",
+       "signature": "(name:String):Null<Block>",
+       "doc": "The `defaults` block `inherited` takes the field from."
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "():SourceRange",
+       "doc": "The whole block, from its kind to its closing brace."
+      },
+      {
+       "name": "idRange",
+       "kind": "method",
+       "signature": "():Null<SourceRange>",
+       "doc": "The `#id` of the header, `#` included."
+      },
+      {
+       "name": "interior",
+       "kind": "method",
+       "signature": "():SourceRange",
+       "doc": "The bytes between the braces, where fields and nested blocks go."
       }
      ]
     },
@@ -289,6 +313,12 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The expression as written."
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "():SourceRange",
+       "doc": "The whole assignment, from the name to the end of the expression."
       }
      ]
     },
@@ -322,6 +352,13 @@
        "kind": "var",
        "signature": ":Int",
        "final": true
+      },
+      {
+       "name": "targetStart",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The start of the quoted path, which ends the directive."
       }
      ]
     },
@@ -401,6 +438,87 @@
        "kind": "method",
        "signature": "():Array<Block>",
        "doc": "The `defaults KIND { ... }` blocks at the top level of the file."
+      },
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "(offset:Int):SourcePosition",
+       "doc": "The place of a byte offset. A `\\r\\n` is one line break."
+      }
+     ]
+    },
+    {
+     "name": "SourcePosition",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/SourceRange.hx",
+     "doc": "A one-based line and Unicode code-point column.",
+     "fields": [
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(line:Int, column:Int)",
+       "doc": "A one-based line and Unicode code-point column."
+      }
+     ]
+    },
+    {
+     "name": "SourceRange",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/SourceRange.hx",
+     "doc": "Half-open bytes of a file, and where a person finds them.",
+     "fields": [
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "():SourcePosition"
+      },
+      {
+       "name": "to",
+       "kind": "method",
+       "signature": "():SourcePosition",
+       "doc": "The position after the last character."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "`catalog/walls.hxon:3:5`, or `3:5` in a main document parsed without a path."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(file:SourceFile, start:Int, end:Int)",
+       "doc": "Half-open bytes of a file, and where a person finds them."
       }
      ]
     },

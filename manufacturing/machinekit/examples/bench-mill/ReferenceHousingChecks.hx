@@ -1,7 +1,7 @@
 import ReferenceHousing.HousingFeature;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 
 /** DT0 checks for the reference housing: supplier envelope and interfaces, walls, tool access from each setup,
  * and the index angles each setup needs. Prints the setup sheet that DT6, DT7 and DT9 size against.
@@ -23,17 +23,9 @@ class ReferenceHousingChecks {
   static function fmt(value:Float):String return '${Math.round(value * 100) / 100}';
 
   /** The feature's cutter beyond `depth` below its entry, so walls are measured without the entry face. */
-  static function clipped(feature:HousingFeature, depth:Float):Part {
-    var cutter = feature.cutter();
-    var keep = Part.cylinderAlong(200,
-      feature.entry.subtract(feature.approach.scale(depth)),
-      feature.approach.scale(-1),
-      400);
-    var result = cutter.intersect(keep);
-    cutter.close();
-    keep.close();
-    return result;
-  }
+  static function clipped(feature:HousingFeature,
+      depth:Float):Part return PartRecordings.evaluate(b -> b.intersect(feature.recordCutter(b),
+    b.cylinderAlong(feature.entry.subtract(feature.approach.scale(depth)), feature.approach.scale(-1), 200, 0, 400)));
 
   /** 0 when the cut has no wall requirement (faces, contours, supplier features). */
   static function minimumWall(feature:HousingFeature):Float {
@@ -84,10 +76,11 @@ class ReferenceHousingChecks {
       var angle:Float = index == null ? -1 : index;
       angles.push(angle);
       if (feature.section.length > 0) {
-        var path = Part.cylinderAlong(feature.diameter() / 2 * 0.999,
-          feature.entry.add(feature.approach.scale(0.01)),
+        var path = PartRecordings.evaluate(b -> b.cylinderAlong(feature.entry.add(feature.approach.scale(0.01)),
           feature.approach,
-          150);
+          feature.diameter() / 2 * 0.999,
+          0,
+          150));
         var hit = path.intersect(part);
         check(hit.volume() < 1e-3,
           '${feature.id}: the tool path from the spindle side is clear of the part (${hit.volume()} mm³)');
@@ -97,8 +90,8 @@ class ReferenceHousingChecks {
     }
 
     // Walls to the exterior: the supplier envelope is the outside, cuts may not come closer than their minimum.
-    var envelope = ReferenceHousing.envelope();
-    var air = Solids.cut(Part.box(300, 300, 300, Center, Center, Center), [envelope]);
+    var air = PartRecordings.evaluate(b -> b.subtract(b.boxBetween(-150, 150, -150, 150, -150, 150),
+      ReferenceHousing.recordEnvelope(b)));
     var exempt = ["output-recess", "link-socket"];
     var thinnest = Math.POSITIVE_INFINITY, thinnestId = "";
     for (feature in housing.features) {
@@ -173,7 +166,6 @@ class ReferenceHousingChecks {
     }
     check(indexCounts[0] == 3 && indexCounts[1] == 14, "Op 1 cuts front, socket and rear at 3 indices; Op 2 needs 14");
     part.close();
-    envelope.close();
     println('\nReferenceHousingChecks: $assertions assertions passed');
   }
 }

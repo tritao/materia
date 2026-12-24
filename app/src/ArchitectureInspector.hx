@@ -17,15 +17,15 @@ class ArchitectureInspector {
   static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
 
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
+    final block = state.plan.binding.document.byId(id);
     final scalar:std.expression.Value = switch value {
       case Float(n): Number(n, TerrainInspector.isRatio(name) ? "" : "length");
       case Int(n): Number(n, "");
       case Text(s): Text(s);
-      case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(name) ? "" : s);
+      case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(block?.kind ?? "", name) ? "" : s);
       case Bool(b): Boolean(b);
       default: return;
     };
-    final block = state.plan.binding.document.byId(id);
     if (block != null && block.kind == "deck")
       state.create(archkit.Authoring.deckOption(state.plan, id, name, scalar));
     else if (block != null && block.kind == "ceiling")
@@ -172,10 +172,13 @@ class ArchitectureInspector {
     };
     final named = nameField(state, selected);
     if (named != null) result.push(named);
-    function resolved(key:String):Value return switch plan.binding.model.resolve(key) {
-      case Ok(found): found;
-      case Err(reason): throw new Exception('Could not resolve $key: $reason');
-    };
+    function resolved(key:String):Value {
+      if (!plan.binding.model.hasBinding(key)) return Nil;
+      return switch plan.binding.model.resolve(key) {
+        case Ok(found): found;
+        case Err(reason): throw new Exception('Could not resolve $key: $reason');
+      };
+    }
     function inspect(id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
       final block = plan.binding.document.byId(id);
       if (block == null) return;
@@ -329,7 +332,8 @@ class ArchitectureInspector {
         };
         // An omitted number or switch is added on edit. Omitted text stays read-only, as most of it refers to other
         // blocks, and polygon rooms share one thickness that is changed together.
-        final addable = spec.type != "String" && block.kind != "polygonRoom";
+        final addable = spec.type != "String" && std.schema.Schema.referenceKind(spec.type) == null
+          && block.kind != "polygonRoom";
         options.readOnly = state.draft != state.accepted
           || (field == null ? !addable && block.kind != "deck" && !(block.kind == "ceiling" && name != "source")
           && !earth
@@ -338,7 +342,7 @@ class ArchitectureInspector {
           && name != "mark" && !dropdown && !archkit.Authoring.isDoorTrim(name)
           && !archkit.Authoring.isOpeningDetail(name) && name != "openPercent" && name != "frameWidth"
           && name != "mullions" && name != "transoms" : switch field.expression {
-            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Boolean(_): false;
+            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil, Boolean(_): false;
             default: true;
           });
         if (profile) {
@@ -391,12 +395,19 @@ class ArchitectureInspector {
               readKey = "assembly.id_" + wall.assembly.id + "." + name;
           }
         }
-        final current:PropertyValue = switch resolved(readKey) {
+        final resolvedValue = switch plan.binding.model.resolve(readKey) {
+          case Ok(found): found;
+          case Err(_) if (field == null && !spec.required && std.schema.Schema.referenceKind(spec.type) != null):
+            std.expression.Value.Nil;
+          case Err(reason): throw new Exception('Could not resolve $readKey: $reason');
+        };
+        final current:PropertyValue = switch resolvedValue {
           case Number(n, _) if (spec.type == "Int"): Int(n.toInt());
           case Number(n, _): Float(n);
           case Text(s) if (boardMaterial): Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
           case Text(s): dropdown || profile || pattern ? Enum(s == "" ? "none" : s) : Text(s);
           case Boolean(b): Bool(b);
+          case Nil if (deckSurface): Enum("none");
           default: continue;
         };
         if (inherited && field == null) options.readOnly = true;
@@ -580,11 +591,12 @@ class ArchitectureInspector {
     }
     if (TerrainInspector.append(state, selected, result, child -> inspect(child))) return result;
     final services = state.shownServices();
-    final run = services == null ? [] : services.segments.filter(s -> s.id == id);
-    if (run.length > 0) {
-      reading(id + ".system", "System", run[0].system, run[0].label);
-      reading(id + ".diameter", "Diameter", run[0].diameter + " mm", run[0].label);
-      reading(id + ".length", "Length", Math.round(run.fold(0.0, (sum, s) -> sum + s.length())) + " mm", run[0].label);
+    final serviceRun = services == null ? [] : services.segments.filter(s -> s.id == id);
+    if (serviceRun.length > 0) {
+      reading(id + ".system", "System", serviceRun[0].system, serviceRun[0].label);
+      reading(id + ".diameter", "Diameter", serviceRun[0].diameter + " mm", serviceRun[0].label);
+      reading(id + ".length", "Length", Math.round(serviceRun.fold(0.0, (sum, s) -> sum + s.length())) + " mm",
+        serviceRun[0].label);
       return result;
     }
     final point = services?.points?.find(p -> p.id == id);

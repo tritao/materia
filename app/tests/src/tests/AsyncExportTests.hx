@@ -1,0 +1,292 @@
+package tests;
+
+import app.ArchitectureSession;
+import app.FramingInspector;
+import app.HousingCostState;
+import app.Main.ReferenceEditorApp;
+import app.QuantityPanel;
+import app.SheetInspector;
+import app.SheetSettings.BackgroundExport;
+import app.model.SceneCadFeatures;
+import archkit.HousingCost;
+import archkit.HousingMeasures;
+import archkit.OpeningSchedule;
+import archkit.Plan;
+import archkit.QuantityExport;
+import archkit.RoomSchedule;
+import archkit.SheetExport;
+import bimkit.core.QuantitySchedule;
+import bimkit.geometry.LiveModel;
+import cabinetrykit.BaseCabinets;
+import cadkit.drawing.Drawing2D;
+import cadkit.drawing.DrawingEntity;
+import cadkit.drawing.DrawingLayer;
+import cadkit.drawing.Dxf;
+import cadkit.drawing.Svg;
+import cadkit.sheetmetal.Segment;
+import framingkit.SteelFraming;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.FontCollection;
+import spatialkit.Vec2;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
+import std.time.Instant;
+
+/**
+ * The exports that run on a worker thread: each goes through the real event queue, and its file has what the same export
+ * gives on this thread. The system's file chooser needs a window, so the tests start where it has answered.
+ */
+@:access(app.SheetInspector) @:access(app.FramingInspector) @:access(app.QuantityPanel) @:access(app.HousingCostState)
+class AsyncExportTests {
+  static inline final LIMIT_SECONDS = 300.0;
+
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw new Exception(message);
+  }
+
+  public static function main():Int {
+    try {
+      run();
+      println("Async exports: worker files match direct ones, and refusals and later edits are reported");
+      return 0;
+    } catch (failure:Exception) {
+      println('Async exports failed: $failure');
+      return 1;
+    }
+  }
+
+  static function run():Void {
+    final temp = TempDir.create("materia-exports-").unwrap();
+    defer temp.dispose();
+    final folder = temp.path;
+    TestEventRuntime.withEvents(events -> {
+      queue(events);
+      sheets(events, folder);
+      ifc(events, folder);
+      framing(events, folder);
+      schedules(events, folder);
+      costs(events, folder);
+      flatPatterns(events, folder);
+      return true;
+    });
+    laterEdits(folder);
+  }
+
+  static function source(relative:String):String return Files.readText(TestPaths.of(relative)).unwrap();
+
+  static function text(path:String):String return Files.readText(path).unwrap();
+
+  /** Polls as the editor does until the export has reported. */
+  static function finish(events:EventPump, exports:BackgroundExport):Void {
+    final started = Instant.now();
+    while (exports.running) {
+      check(started.elapsed() < LIMIT_SECONDS, "the export did not finish");
+      if (!events.poll()) events.wait(1);
+    }
+  }
+
+  /** Runs `work` as the panels do and polls until its result arrives. */
+  static function through(events:EventPump, escaping work:Void->Result<Void, String>):Result<Void, String> {
+    final exports = new BackgroundExport();
+    final results:Array<Result<Void, String>> = [];
+    exports.run(events, "Exporting…", work, result -> {
+      check(!exports.running, "an export has ended when it reports its result");
+      results.push(result);
+    });
+    check(exports.running && exports.label == "Exporting…", "a started export shows its label");
+    finish(events, exports);
+    check(results.length == 1 && !exports.running && exports.label == "", "an export reports once");
+    return results[0];
+  }
+
+  static function written(events:EventPump, what:String, escaping work:Void->Result<Void, String>):Void
+    switch through(events, work) {
+      case Ok():
+      case Err(reason): throw new Exception('$what: $reason');
+    }
+
+  static function refused(events:EventPump, path:String, reason:String, escaping work:Void->Result<Void, String>):Void {
+    switch through(events, work) {
+      case Ok(): throw new Exception('$path was accepted');
+      case Err(given): check(given.contains(reason), '$path was refused with "$given"');
+    }
+    check(Files.metadata(path).isErr(), 'a refused export writes nothing to $path');
+  }
+
+  /** One export at a time, and a thrown error ends the export instead of leaving it running. */
+  static function queue(events:EventPump):Void {
+    switch through(events, () -> throw new Exception("disk gone")) {
+      case Err(reason): check(reason == "disk gone", 'a thrown error is the result, not "$reason"');
+      case Ok(): throw new Exception("a thrown error counted as success");
+    }
+    final exports = new BackgroundExport();
+    final order:Array<String> = [];
+    exports.run(events, "First", () -> Ok(), _ -> order.push("first"));
+    exports.run(events, "Second", () -> Ok(), result -> order.push(result.isErr() ? "refused" : "second"));
+    check(order.join(" ") == "refused" && exports.label == "First", "a second export is refused while one runs");
+    finish(events, exports);
+    check(order.join(" ") == "refused first", "the refused export does not end the running one");
+  }
+
+  static function sheets(events:EventPump, folder:Path):Void {
+    final house = source("aec/archkit/examples/house.hxon");
+    final plan = Plan.load(house).unwrap();
+    final pages = plan.binding.value.sheet;
+    check(pages.length > 1, "the house has a drawing set");
+    final single = folder.join("sheet.pdf").toString(), all = folder.join("set.pdf").toString();
+    for (id in [pages[0].header.id, null]) {
+      final path = id == null ? all : single;
+      final direct = path + ".direct.pdf";
+      written(events, "PDF", () -> SheetInspector.savePdf(house, id, path));
+      SheetExport.pdf(plan, id, direct).unwrap();
+      samePdf(path, direct);
+    }
+    check(Files.read(all).unwrap().length > Files.read(single).unwrap().length, "the set has more than one sheet");
+    final other = folder.join("sheet.txt").toString();
+    refused(events, other, "Choose a PDF filename", () -> SheetInspector.savePdf(house, null, other));
+    final broken = folder.join("broken.pdf").toString();
+    refused(events, broken, "Cannot export PDF", () -> SheetInspector.savePdf("Building {", null, broken));
+  }
+
+  /** The renderer stamps each file with its time and an ID made from it. Everything else must be equal. */
+  static function samePdf(path:String, direct:String):Void {
+    final a = Files.read(path).unwrap(), b = Files.read(direct).unwrap();
+    check(a.length > 1000 && a.getString(0, 5) == "%PDF-", '$path is a PDF');
+    check(a.length == b.length, '$path has ${a.length} bytes, not ${b.length}');
+    var different = 0;
+    for (i in 0...a.length) if (a.get(i) != b.get(i)) different++;
+    check(different <= 100, '$path differs from the direct export in $different bytes');
+  }
+
+  static function ifc(events:EventPump, folder:Path):Void {
+    final plain = source("aec/archkit/examples/apartment.hxon");
+    sameIfc(events, plain, folder.join("apartment.ifc").toString(), false);
+    final framed = source("aec/framingkit/examples/automatic-walls.hxon");
+    check(BuildingIfc.hasFraming(Plan.load(framed).unwrap().building), "the framing example has steel framing");
+    final without = folder.join("plain.ifc").toString(), with = folder.join("framed.ifc").toString();
+    sameIfc(events, framed, without, false);
+    sameIfc(events, framed, with, true);
+    check(text(with).contains("IFCMEMBER(") && !text(without).contains("IFCMEMBER("),
+      "only the framed file has the steel members");
+  }
+
+  static function sameIfc(events:EventPump, source:String, path:String, framed:Bool):Void {
+    written(events, "IFC", () -> SheetInspector.saveIfc(source, path, framed));
+    final content = text(path);
+    check(content.startsWith("ISO-10303-21;"), '$path is an IFC file');
+    final name = content.substr(content.indexOf("FILE_NAME("));
+    final time = name.split("'")[3];
+    final live = new LiveModel(Plan.load(source).unwrap().building);
+    defer live.close();
+    final lines = content.split("\n");
+    final direct = BuildingIfc.encode(live, timestamp: time, withFraming: framed).split("\n");
+    check(lines.length == direct.length, '$path has ${lines.length} lines, not ${direct.length}');
+    for (i in 0...lines.length)
+      check(withoutLoadGuid(lines[i]) == withoutLoadGuid(direct[i]),
+        '$path has "${lines[i]}" where the direct export has "${direct[i]}"');
+  }
+
+  /**
+   * The line without a GUID that each loading of a building makes anew: those of types, property sets and relations come
+   * from the model document's random ID. Elements keep theirs, so it stays in the comparison.
+   */
+  static function withoutLoadGuid(line:String):String {
+    final open = line.indexOf("('");
+    if (open < 0) return line;
+    final kind = line.substring(line.indexOf("=") + 1, open);
+    if (!kind.startsWith("IFCREL") && !["IFCPROPERTYSET", "IFCDOORTYPE", "IFCWINDOWTYPE"].contains(kind)) return line;
+    return line.substr(0, open) + line.substr(line.indexOf("'", open + 2));
+  }
+
+  static function framing(events:EventPump, folder:Path):Void {
+    final house = source("aec/framingkit/examples/automatic-walls.hxon");
+    final building = Plan.load(house).unwrap().building;
+    final cuts = folder.join("cuts.csv").toString(), machining = folder.join("machining.csv").toString();
+    written(events, "Framing cut list",
+      () -> FramingInspector.saveCsv(house, cuts, loaded -> SteelFraming.cutList(loaded)));
+    written(events, "Framing machining",
+      () -> FramingInspector.saveCsv(house, machining, loaded -> SteelFraming.machiningSchedule(loaded)));
+    check(text(cuts) == SteelFraming.cutList(building) && text(cuts).split("\n").length > 2,
+      "the cut list is the building's");
+    check(text(machining) == SteelFraming.machiningSchedule(building), "the machining schedule is the building's");
+  }
+
+  static function schedules(events:EventPump, folder:Path):Void {
+    final house = source("aec/archkit/examples/house.hxon");
+    final plan = Plan.load(house).unwrap();
+    final materials = new QuantitySchedule(plan.building).summarize();
+    final rooms = new RoomSchedule(plan, new RoomQuery());
+    final doors = new OpeningSchedule(plan, new OpeningQuery("doors"));
+    check(materials.rows.length > 0 && rooms.count > 0 && doors.count > 0, "the house fills every schedule");
+    final path = folder.join("schedule.csv").toString();
+    written(events, "Quantities", () -> QuantityPanel.saveSchedule(null, null, materials, null, path));
+    check(text(path) == QuantityExport.csv(materials), "the quantities match");
+    written(events, "Rooms", () -> QuantityPanel.saveSchedule(null, rooms, null, null, path));
+    check(text(path) == rooms.csv(RoomSchedule.columns()), "the rooms match");
+    written(events, "Named rooms", () -> QuantityPanel.saveSchedule(null, rooms, null, ["name", "usable"], path));
+    check(text(path) == rooms.csv(["name", "usable"]), "a named schedule keeps its columns");
+    written(events, "Doors", () -> QuantityPanel.saveSchedule(doors, null, null, null, path));
+    check(text(path) == doors.csv(OpeningSchedule.columns("doors")), "the doors match");
+
+    final kitchen = source("aec/cabinetrykit/examples/kitchen.hxon");
+    written(events, "Cabinets", () -> QuantityPanel.saveCabinets(kitchen, path));
+    final cuts = BaseCabinets.cutList(Plan.load(kitchen).unwrap().building);
+    check(text(path) == cuts && cuts.split("\n").length > 2, "the cabinet cut list matches");
+
+    final other = folder.join("schedule.txt").toString();
+    refused(events, other, "Choose a CSV filename",
+      () -> QuantityPanel.saveSchedule(null, null, materials, null, other));
+  }
+
+  static function costs(events:EventPump, folder:Path):Void {
+    final plan = Plan.load(source("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
+    final measures = HousingMeasures.read(plan).unwrap();
+    final cost = new HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
+    final layout = measures.panels ?? throw new Exception("The study has no roof panels");
+    final path = folder.join("costs.csv").toString(), cuts = folder.join("panels.csv").toString();
+    written(events, "Costs", () -> HousingCostState.save(cost, measures, false, path));
+    written(events, "Roof panels", () -> HousingCostState.save(cost, measures, true, cuts));
+    check(text(path) == cost.csv(measures), "the cost comparison matches");
+    check(text(cuts) == layout.csv() && layout.pieces.length > 0, "the roof panel cuts match");
+  }
+
+  static function flatPatterns(events:EventPump, folder:Path):Void {
+    final corners = [new Vec2(0, 0), new Vec2(60, 0), new Vec2(60, 40), new Vec2(0, 40)];
+    final entities = [for (i in 0...corners.length)
+      DrawingEntity.Curve(DrawingLayer.Outline, Segment.line(corners[i], corners[(i + 1) % corners.length]))];
+    entities.push(DrawingEntity.Curve(DrawingLayer.Outline, Segment.arc(new Vec2(30, 20), 5, 0, 2 * Math.PI)));
+    entities.push(DrawingEntity.Label(DrawingLayer.Text, new Vec2(5, 5), 2.5, "B1 UP 90 deg"));
+    final drawing = new Drawing2D(entities);
+    final dxf = folder.join("flat.dxf").toString(), svg = folder.join("flat.svg").toString();
+    written(events, "DXF", () -> SceneCadFeatures.saveDrawing(drawing, dxf, false));
+    written(events, "SVG", () -> SceneCadFeatures.saveDrawing(drawing, svg, true));
+    check(text(dxf) == Dxf.write(drawing) && text(svg) == Svg.write(drawing), "the flat patterns match");
+    final missing = folder.join("missing").join("flat.dxf").toString();
+    refused(events, missing, "Could not write", () -> SceneCadFeatures.saveDrawing(drawing, missing, false));
+  }
+
+  /** A building edited while its export ran: the file is saved, and the report says what it does not have. */
+  static function laterEdits(folder:Path):Void {
+    check(BackgroundExport.saved("a.csv", false) == "Saved a.csv", "an unchanged source needs no warning");
+    check(BackgroundExport.saved("a.csv", true) == "Saved a.csv. It does not have your later changes.",
+      "a changed source is reported");
+    final fonts = FontCollection.create();
+    fonts.add(TestPaths.font());
+    final editor = new ReferenceEditorApp(fonts, folder.join("workspace.json").toString(), null, null, null, null, null,
+      null, true);
+    defer editor.dispose();
+    final copy = folder.join("house.hxon").toString();
+    Files.writeText(copy, source("aec/archkit/examples/house.hxon")).unwrap();
+    editor.documents.requestOpenPath(copy);
+    final editing:ArchitectureSession = editor.session.architecture ?? throw new Exception("No building");
+    final exported = editing.plan;
+    SheetInspector.finish(editing, exported, "house.pdf", [], Ok());
+    check(editing.sheets.exported == "Saved house.pdf", "an unchanged building needs no warning");
+    editing.sheets.add(editing, false);
+    check(editing.plan != exported, "adding a sheet changes the building");
+    SheetInspector.finish(editing, exported, "house.pdf", [], Ok());
+    check(editing.sheets.exported == "Saved house.pdf. It does not have your later changes.",
+      'the later edit is reported, not "${editing.sheets.exported}"');
+  }
+}

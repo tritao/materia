@@ -3,9 +3,5 @@ project "Robot welder, one seam" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "cell"
 
-  entrypoint "cell" {
-    module = "RobotWelderPreview"
-    function = "seamCell"
-    cache = true
-  }
+  entrypoint "cell" { module = "RobotWelderPreview" function = "seamCell" cache = true }
 }

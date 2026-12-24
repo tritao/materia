@@ -14,11 +14,16 @@ import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.MachiningStock;
 import toolpathkit.motion.ToolpathPlayer;
 
-private typedef PendingCnc = {
-  var robotId:String;
-  var interfaceManaged:Bool;
-  var robot:Null<AssemblyRobot>;
-  var input:Null<String->Null<motionkit.event.EventValue>>;
+private class PendingCnc {
+  public final robotId:String;
+  public final interfaceManaged:Bool;
+  public var robot:Null<AssemblyRobot> = null;
+  public var input:Null<String->Null<motionkit.event.EventValue>> = null;
+
+  public function new(robotId:String, interfaceManaged:Bool) {
+    this.robotId = robotId;
+    this.interfaceManaged = interfaceManaged;
+  }
 }
 
 /** Runs the project's generated CNC job on the controller that owns it, once the stock it cuts exists. */
@@ -65,7 +70,7 @@ class CncSessionProvider implements SessionProvider {
     build.claim(controller.robotId, SessionClaimKind.Cnc);
     build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
     build.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
-    build.put(PENDING, {robotId: controller.robotId, interfaceManaged: interfaceManaged, robot: null, input: null});
+    build.put(PENDING, new PendingCnc(controller.robotId, interfaceManaged));
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {

@@ -45,7 +45,7 @@ class Schedules {
       case "foundation": Foundations;
       default: null;
     }
-    return new QuantityQuery(level: s.level, category:, assembly: s.assembly, material: s.material);
+    return new QuantityQuery(level: s.level ?? "", category:, assembly: s.assembly, material: s.material);
   }
 
   internal static function validate(plan:Plan):Result<Plan, String> {
@@ -66,9 +66,8 @@ class Schedules {
           || !["", "storey", "use", "none"].contains(s.groupBy))
           return Err('Invalid room filters or grouping on schedule #$id');
       } else {
-        if (s.type != "materials" || s.use != ""
-          || (s.groupBy != "" && s.groupBy != "material")) return Err('Unsupported type or grouping on schedule #$id');
-        if (s.category != "" && query(s).category == null) return Err('Unknown category on schedule #$id');
+        if (s.use != ""
+          || (s.groupBy != "" && s.groupBy != "material")) return Err('Unsupported use or grouping on schedule #$id');
         if (s.material != "" && !["project:", "catalog:", "layer:",
           "plain:"].exists(p -> s.material.startsWith(p) && s.material.length > p.length))
           return Err('Expected a scoped material key on schedule #$id');
@@ -178,13 +177,10 @@ class Schedules {
       if (block == null) return Err("Missing schedule");
       final field = block.field(change.name);
       if (field != null) switch field.expression {
-        case Text(_):
+        case Text(_), Reference(_), Nil:
         default: return Err('Edit the ${change.name} expression in HXON');
       }
-      doc = switch doc.setField(block, change.name, quote(change.value)) {
-        case Ok(value): value;
-        case Err(problem): return Err(problem.message);
-      }
+      doc = try Plan.setText(doc, block, change.name, change.value);
     }
     final binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
     if (title.trim() == original.header.labels[0]) return binding == plan.binding ? Ok(plan) : Plan.resolve(binding);

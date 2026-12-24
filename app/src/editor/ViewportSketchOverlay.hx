@@ -1,0 +1,443 @@
+package app.editor;
+
+import app.EditorScene;
+import app.PerspectiveCamera;
+import app.PerspectiveCamera.PerspectiveScreenPoint;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.edit.SketchPreview;
+import cadkit.sketch.edit.SketchSpace;
+import haxeon.ui.Canvas;
+import haxeon.ui.Color;
+import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
+import haxeon.ui.host.UiHostContext;
+
+/**
+ * Draws the scene's sketch over the 3D view: the draft being edited with its grid, tool preview, glyphs and dimensions,
+ * or the outline and dimensions of the sketch a part document shows. Everything goes through the sketch's own space, so
+ * units and the part's placement are right.
+ */
+class ViewportSketchOverlay implements std.Disposable {
+  static final CONSTRUCTION_COLOR = Color.rgba(0.55, 0.62, 0.7, 0.9);
+  static final SELECTED_COLOR = Color.rgba(1.0, 0.45, 0.2, 1.0);
+  static final HOVER_COLOR = Color.rgba(1.0, 0.95, 0.6, 1.0);
+  static final GRID_COLOR = Color.rgba(0.5, 0.55, 0.62, 0.22);
+  static final PREVIEW_COLOR = Color.rgba(0.9, 0.95, 1.0, 0.95);
+  static final GUIDE_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
+
+  /** Sketch geometry whose constraints contradict each other. */
+  static final CONFLICT_COLOR = Color.rgba(0.9, 0.1, 0.16, 1.0);
+
+  /** Sketch geometry its constraints still leave free to move. */
+  static final FREE_COLOR = Color.rgba(0.36, 0.72, 1.0, 0.98);
+
+  final scene:EditorScene;
+  final camera:PerspectiveCamera;
+  final host:UiHostContext;
+  var annotations:Null<SketchAnnotationPainter> = null;
+
+  public function new(scene:EditorScene, camera:PerspectiveCamera, host:UiHostContext) {
+    this.scene = scene;
+    this.camera = camera;
+    this.host = host;
+  }
+
+  /** Releases the shaped text; the next paint shapes it again. */
+  public function dispose():Void {
+    if (annotations != null) annotations.dispose();
+    annotations = null;
+  }
+
+  /** The constraint whose glyph or label was last drawn at a viewport point, or null. */
+  public function constraintAt(x:Float, y:Float):Null<String>
+    return annotations == null ? null : annotations.constraintAt(x, y);
+
+  /** Whether a dimension's label was last drawn at a viewport point. */
+  public function isDimensionAt(x:Float, y:Float):Bool
+    return annotations != null && annotations.isDimensionAt(x, y);
+
+  /** Draws what the scene shows of its sketch; `pointerX`, `pointerY` is where the tool's value fields go (viewport pixels). */
+  public function paint(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float,
+      pointerY:Float):Void {
+    if (scene.part?.overlaySketch != null && scene.part?.editingSketch != true) paintShownSketch(canvas, width, height);
+    else paintDraft(canvas, width, height, gridVisible, pointerX, pointerY);
+  }
+
+  /** The overlay's painter, made when first needed; it stays owned by the overlay. */
+  @:borrowed function annotationPainter():SketchAnnotationPainter {
+    final existing = annotations;
+    if (existing != null) return existing;
+    final made = new SketchAnnotationPainter(host.fonts);
+    annotations = made;
+    return made;
+  }
+
+  /** The profile outline and dimensions of a sketch that is shown but not edited. */
+  function paintShownSketch(canvas:Canvas, width:Float, height:Float):Void {
+    final dimensions = scene.part?.overlaySketch;
+    if (dimensions == null) return;
+    final space = dimensions.space;
+    final project = (x:Float, y:Float) -> {
+      final world = space.toWorld(x, y);
+      return camera.project(world.x, world.y, world.z, width, height);
+    };
+    final pixel = pixelSize(space, width, height);
+    final lines = dimensions.profileLines(Math.max(pixel * 0.5, 1e-9));
+    if (lines.length > 0) {
+      final outline = new PathBuilder();
+      for (points in lines) strokePolyline(outline, points, project);
+      canvas.strokeTransient(outline.build(), Color.rgba(0.08, 0.28, 0.78, 1), 2);
+    }
+    annotationPainter().paint(canvas, dimensions.annotations(pixel), project,
+      null, "", "");
+  }
+
+  /**
+   * The draft's curves as the native tessellation draws them, points, the active tool's preview (its rubber band and snap
+   * marker), and what is selected.
+   */
+  function paintDraft(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float, pointerY:Float):Void {
+    var space = scene.sketchSpace();
+    var sketch = scene.sketchDraftSnapshot();
+    if (space == null || sketch == null) return;
+    final activeSpace = space;
+    var solution = scene.sketchDraftSolution();
+    var project = (x:Float, y:Float) -> {
+      var world = activeSpace.toWorld(x, y);
+      return camera.project(world.x, world.y, world.z, width, height);
+    };
+    var pixel = pixelSize(space, width, height);
+    var constrained = new PathBuilder(), free = new PathBuilder(), construction = new PathBuilder();
+    var selected = new PathBuilder(), hovered = new PathBuilder();
+    var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
+    final conflicts = conflictingGeometry(sketch), conflicting = new PathBuilder();
+    var hasConflicting = false;
+    // The grid of the sketch plane under the geometry.
+    if (gridVisible) paintGrid(canvas, space, project, width, height, pixel);
+    final picker = scene.sketchProjectionTool();
+    if (picker != null) {
+      final outlines = new PathBuilder();
+      var drawn = false;
+      for (i in 0...picker.edges.length) {
+        final active = picker.highlighted(i);
+        final path = active ? hovered : outlines;
+        var started = false;
+        for (v in picker.edges[i]) {
+          final p = camera.project(v.x, v.y, v.z, width, height);
+          if (p == null) started = false;
+          else if (!started) {
+            path.moveTo(p.x, p.y);
+            started = true;
+          } else {
+            path.lineTo(p.x, p.y);
+            if (active) hasHovered = true;
+            else drawn = true;
+          }
+        }
+      }
+      if (drawn) canvas.strokeTransient(outlines.build(), PREVIEW_COLOR, 1.5);
+    }
+    final preview = scene.sketchPreview();
+    final pattern = preview?.pattern;
+    final ghosts = new PathBuilder();
+    var hasGhosts = false;
+    final removal = scene.sketchRemoval();
+    final deletion = new PathBuilder();
+    var marked = false;
+    for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
+      if (pattern != null && pattern.seed.exists(curve.entityId)) {
+        for (transform in pattern.copies)
+          if (strokePolyline(ghosts, curve.points, (x, y) -> project(transform.x(x, y), transform.y(x, y))))
+            hasGhosts = true;
+      }
+      if (pattern != null && pattern.replaced.exists(curve.entityId)) continue;
+      if ((removal != null && removal.edges.contains(curve.entityId))
+        || (pattern != null && pattern.removed.exists(curve.entityId))) {
+        if (strokePolyline(deletion, curve.points, project)) marked = true;
+        continue;
+      }
+      final conflict = conflicts.exists(curve.entityId);
+      var path = curve.selected ? selected : curve.hovered ? hovered : conflict ? conflicting
+        : curve.construction ? construction : curve.free ? free : constrained;
+      var drawn = curve.construction && !curve.selected && !curve.hovered
+        ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
+      if (drawn) {
+        if (curve.selected) hasSelected = true;
+        else if (curve.hovered) hasHovered = true;
+        else if (conflict) hasConflicting = true;
+        else if (curve.construction) hasConstruction = true;
+        else if (curve.free) hasFree = true;
+        else hasConstrained = true;
+      }
+    }
+    if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_COLOR, 1.0);
+    if (hasConstrained) canvas.strokeTransient(constrained.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
+    if (hasFree) canvas.strokeTransient(free.build(), FREE_COLOR, 2.0);
+    if (hasConflicting) canvas.strokeTransient(conflicting.build(), CONFLICT_COLOR, 3.0);
+    if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_COLOR, 3.0);
+    if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_COLOR, 3.0);
+    if (hasGhosts) canvas.strokeTransient(ghosts.build(), PREVIEW_COLOR, 2.0);
+    if (marked) canvas.strokeTransient(deletion.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
+    var editor = scene.sketchEditor();
+    for (point in sketch.points()) {
+      var at = [point.x, point.y];
+      if (solution != null) {
+        try at = solution.point(point.id) catch (_:Exception) {
+          // A point the solution does not hold is drawn where the sketch has it.
+        }
+      }
+      var projected = project(at[0], at[1]);
+      if (projected == null) continue;
+      var isFree = solution != null && solution.freePoints.indexOf(point.id) >= 0;
+      if (pattern != null && pattern.points.contains(point.id))
+        for (transform in pattern.copies) {
+          var ghost = project(transform.x(at[0], at[1]), transform.y(at[0], at[1]));
+          if (ghost != null) canvas.fillRect(new Rect(ghost.x - 3, ghost.y - 3, 6, 6), PREVIEW_COLOR);
+        }
+      var isSelected = editor != null && editor.selection.hasPoint(point.id);
+      var size = isSelected ? 8.0 : 6.0;
+      canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
+        isSelected ? SELECTED_COLOR : conflicts.exists(point.id) ? CONFLICT_COLOR : isFree
+        ? FREE_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
+    }
+    final painter = annotationPainter();
+    painter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
+      scene.sketchDimensionText(), scene.sketchDimensionError(), scene.sketchSelectedConstraints());
+    var hudFields = scene.sketchHudFields();
+    if (hudFields.length > 0)
+      painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), pointerX, pointerY);
+    if (preview != null) paintPreview(canvas, preview, project);
+  }
+
+  /**
+   * The points and curves the constraints in conflict are about, by id: what they name, and a curve when one of them names two of its
+   * points (a line's length is a distance between its ends). Empty while the sketch solves.
+   */
+  function conflictingGeometry(sketch:ConstrainedSketch):Map<String, Bool> {
+    final result = new Map<String, Bool>();
+    final diagnostic = scene.sketchEditor()?.diagnostic();
+    if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "nonconvergent"))
+      return result;
+    for (constraint in sketch.viewConstraints()) {
+      if (!diagnostic.constraintIds.contains(constraint.id)) continue;
+      final named = [constraint.first, constraint.second, constraint.third];
+      for (id in named) if (id != null) result.set(id, true);
+      for (entity in sketch.viewEntities()) {
+        var shared = 0;
+        for (id in [entity.first, entity.second, entity.third, entity.fourth])
+          if (id != null && named.contains(id)) shared++;
+        if (shared >= 2) result.set(entity.id, true);
+      }
+    }
+    return result;
+  }
+
+  function paintPreview(canvas:Canvas, preview:SketchPreview,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>):Void {
+    var rubber = new PathBuilder();
+    var hasRubber = false;
+    var lines = preview.lines;
+    for (index in 0...(lines.length / 4).toInt()) {
+      var a = project(lines[4 * index], lines[4 * index + 1]);
+      var b = project(lines[4 * index + 2], lines[4 * index + 3]);
+      if (a == null || b == null || (a.x == b.x && a.y == b.y)) continue;
+      rubber.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      hasRubber = true;
+    }
+    for (index in 0...(preview.circles.length / 3).toInt())
+      if (strokePolyline(rubber,
+        circlePolyline(preview.circles[3 * index], preview.circles[3 * index + 1], preview.circles[3 * index + 2]),
+        project)) hasRubber = true;
+    for (index in 0...(preview.arcs.length / 5).toInt())
+      if (strokePolyline(rubber,
+        arcPolyline(preview.arcs[5 * index], preview.arcs[5 * index + 1], preview.arcs[5 * index + 2],
+        preview.arcs[5 * index + 3], preview.arcs[5 * index + 4]), project)) hasRubber = true;
+    for (index in 0...(preview.ellipses.length / 5).toInt())
+      if (strokePolyline(rubber,
+        ellipsePolyline(preview.ellipses[5 * index], preview.ellipses[5 * index + 1], preview.ellipses[5 * index + 2],
+        preview.ellipses[5 * index + 3], preview.ellipses[5 * index + 4]), project)) hasRubber = true;
+    if (hasRubber) canvas.strokeTransient(rubber.build(), PREVIEW_COLOR, 1.5);
+    var guides = new PathBuilder();
+    var hasGuides = false;
+    for (index in 0...(preview.guides.length / 4).toInt()) {
+      var a = project(preview.guides[4 * index], preview.guides[4 * index + 1]);
+      var b = project(preview.guides[4 * index + 2], preview.guides[4 * index + 3]);
+      if (a == null || b == null) continue;
+      guides.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      hasGuides = true;
+    }
+    if (hasGuides) canvas.strokeTransient(guides.build(), GUIDE_COLOR, 1.0);
+    var box = preview.box;
+    if (box != null) {
+      var corners = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]], [box[0], box[1]]];
+      var outline = new PathBuilder();
+      var first = true, any = false;
+      for (corner in corners) {
+        var projected = project(corner[0], corner[1]);
+        if (projected == null) continue;
+        if (first) outline.moveTo(projected.x, projected.y);
+        else outline.lineTo(projected.x, projected.y);
+        first = false;
+        any = true;
+      }
+      if (any)
+        canvas.strokeTransient(outline.build(),
+          preview.crossing ? Color.rgba(0.5, 1.0, 0.5, 0.9) : Color.rgba(0.5, 0.7, 1.0, 0.9), 1.0);
+    }
+    var snap = preview.snap;
+    if (snap != null) {
+      var marker = project(snap.x, snap.y);
+      if (marker != null)
+        canvas.fillRect(new Rect(marker.x - 5, marker.y - 5, 10, 10), PREVIEW_COLOR);
+    }
+  }
+
+  /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
+  public static function gridSpacing(pixel:Float):Float {
+    var target = Math.max(pixel * 60.0, 1e-12);
+    var power = Math.pow(10.0, Math.floor(Math.log(target) / Math.log(10.0)));
+    for (factor in [1.0, 2.0, 5.0, 10.0]) if (power * factor >= target) return power * factor;
+    return power * 10.0;
+  }
+
+  /** The lines of the sketch plane's grid across the view (sketch units), skipped when the plane is seen edge on. */
+  function paintGrid(canvas:Canvas, space:SketchSpace,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>, width:Float, height:Float, pixel:Float):Void {
+    var low = [1e300, 1e300], high = [-1e300, -1e300];
+    for (corner in [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]]) {
+      var at = SketchViewportInput.toSketch(space, camera, corner[0], corner[1], Math.max(1, width),
+        Math.max(1, height));
+      if (at == null) return;
+      low = [Math.min(low[0], at.x), Math.min(low[1], at.y)];
+      high = [Math.max(high[0], at.x), Math.max(high[1], at.y)];
+    }
+    var step = gridSpacing(pixel);
+    var columns = Math.ceil((high[0] - low[0]) / step), rows = Math.ceil((high[1] - low[1]) / step);
+    if (columns > 200 || rows > 200 || !Math.isFinite(columns) || !Math.isFinite(rows)) return;
+    var path = new PathBuilder();
+    var any = false;
+    var x = Math.floor(low[0] / step) * step;
+    while (x <= high[0]) {
+      var a = project(x, low[1]), b = project(x, high[1]);
+      if (a != null && b != null) {
+        path.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        any = true;
+      }
+      x += step;
+    }
+    var y = Math.floor(low[1] / step) * step;
+    while (y <= high[1]) {
+      var a = project(low[0], y), b = project(high[0], y);
+      if (a != null && b != null) {
+        path.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        any = true;
+      }
+      y += step;
+    }
+    if (any) canvas.strokeTransient(path.build(), GRID_COLOR, 1.0);
+  }
+
+  /** Strokes a polyline of sketch coordinates into `path`; false when none of it is visible. */
+  static function strokePolyline(path:PathBuilder, points:Array<Float>,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>):Bool {
+    var started = false;
+    for (index in 0...(points.length / 2).toInt()) {
+      var projected = project(points[2 * index], points[2 * index + 1]);
+      if (projected == null) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        path.moveTo(projected.x, projected.y);
+        started = true;
+      } else path.lineTo(projected.x, projected.y);
+    }
+    return points.length >= 4;
+  }
+
+  /** As `strokePolyline`, but dashed (`dash` pixels on, `gap` off along the screen path): construction geometry. */
+  static function dashPolyline(path:PathBuilder, points:Array<Float>,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>,
+      dash:Float = 7.0, gap:Float = 4.0):Bool {
+    var previous:Null<PerspectiveScreenPoint> = null;
+    var visible = false;
+    var into = 0.0, drawing = true;
+    for (index in 0...(points.length / 2).toInt()) {
+      var at = project(points[2 * index], points[2 * index + 1]);
+      if (at == null) {
+        previous = null;
+        continue;
+      }
+      if (previous == null) {
+        previous = at;
+        into = 0.0;
+        drawing = true;
+        continue;
+      }
+      var dx = at.x - previous.x, dy = at.y - previous.y;
+      var length = Math.sqrt(dx * dx + dy * dy);
+      var walked = 0.0;
+      while (walked < length) {
+        var limit = drawing ? dash : gap;
+        var step = Math.min(limit - into, length - walked);
+        // Start a subpath only when there is ink. A trailing move in a gap
+        // leaves an empty subpath and can invalidate the whole batched stroke.
+        if (drawing && into == 0) path.moveTo(previous.x + dx * walked / length, previous.y + dy * walked / length);
+        walked += step;
+        into += step;
+        var x = previous.x + dx * walked / length, y = previous.y + dy * walked / length;
+        if (drawing) {
+          path.lineTo(x, y);
+          visible = true;
+        }
+        if (into >= limit - 1e-9) {
+          drawing = !drawing;
+          into = 0.0;
+        }
+      }
+      previous = at;
+    }
+    return visible;
+  }
+
+  static function circlePolyline(cx:Float, cy:Float, radius:Float):Array<Float> {
+    var result:Array<Float> = [];
+    for (step in 0...65) {
+      var angle = 2 * Math.PI * step / 64;
+      result.push(cx + radius * Math.cos(angle));
+      result.push(cy + radius * Math.sin(angle));
+    }
+    return result;
+  }
+
+  /** An arc as the preview describes it: centre, radius, start angle and a signed sweep. */
+  static function arcPolyline(cx:Float, cy:Float, radius:Float, start:Float, sweep:Float):Array<Float> {
+    var result:Array<Float> = [];
+    var steps = Math.max(8, Math.min(128, Math.abs(sweep) * 24)).toInt();
+    for (step in 0...steps + 1) {
+      var angle = start + sweep * step / steps;
+      result.push(cx + radius * Math.cos(angle));
+      result.push(cy + radius * Math.sin(angle));
+    }
+    return result;
+  }
+
+  /** An ellipse as the preview describes it: centre, the semi-axis along the direction, the one across it, the direction. */
+  static function ellipsePolyline(cx:Float, cy:Float, along:Float, across:Float, rotation:Float):Array<Float> {
+    var result:Array<Float> = [];
+    var c = Math.cos(rotation), s = Math.sin(rotation);
+    for (step in 0...97) {
+      var t = 2 * Math.PI * step / 96;
+      var x = along * Math.cos(t), y = across * Math.sin(t);
+      result.push(cx + x * c - y * s);
+      result.push(cy + x * s + y * c);
+    }
+    return result;
+  }
+
+  /** How many sketch units one screen pixel covers at the middle of the view. */
+  function pixelSize(space:SketchSpace, width:Float, height:Float):Float {
+    var at = SketchViewportInput.toSketch(space, camera, width / 2, height / 2, width, height);
+    return at == null ? 0.05 : at.pixel;
+  }
+}

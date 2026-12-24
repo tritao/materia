@@ -39,7 +39,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 
 @:test function roofOnly():Void {
   final text = Embed.text("../../examples/roof-to-foundation.hxon")
-    .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
+    .replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', '');
   final opts = onlyRoof();
   final p = layout(text, opts);
   Expect.equal(p.supports.roofs.length, 1);
@@ -51,10 +51,10 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
   Expect.equal(again.candidate == accepted, true);
   Expect.equal(again.accept(accepted, again.rules).isErr(), true);
   for (input in [
-    text.replace(' steelBase = "floor"', ''),
-    text.replace('face = "south" assembly = "e1" steelBase = "floor"', 'face = "south" assembly = "e1"'),
-    text.replace('face = "south"', 'face = "south" bearing = "no"'),
-    text.replace('overhang = 200mm', 'overhang = 200mm cassetteSpacing = 300mm + 300mm')
+    text.replace('steelBase = "floor"', ''),
+    text.replace('face = "south"\n    assembly = "e1"\n    steelBase = "floor"', 'face = "south"\n    assembly = "e1"'),
+    text.replace('face = "south"', 'face = "south"\n    bearing = "no"'),
+    text.replace('overhang = 200mm', 'overhang = 200mm\n    cassetteSpacing = 300mm + 300mm')
   ]) {
     final skipped = layout(input, opts);
     Expect.equal(skipped.supports.reviews.length, 1);
@@ -84,7 +84,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 
 @:test function monoRoofBothAxesAndSigns():Void {
   final text = Embed.text("../../examples/mono-roof.hxon")
-    .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
+    .replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', '');
   for (axis in ["x", "y"]) for (pitch in [20, -20]) {
     final input = text.replace("pitch = 20", "pitch = " + pitch);
     final p = layout(axis == "x" ? input : input.replace('ridge = "x"', 'ridge = "y"')
@@ -112,8 +112,8 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
     for (e in u.schedule) Expect.equal(p.audit.steps(u.id + "/" + e.member.component.id).length > 0, true);
   }
   for (id in ["a2", "a3"]) {
-    final missing = layout(text.replace('#' + id + ' { owner = "a1"', '#' + id + ' { owner = "a1" bearing = "no"'),
-      onlyRoof());
+    final missing = layout(text.replace('#' + id + ' {\n    owner = "a1"',
+      '#' + id + ' {\n    owner = "a1"\n    bearing = "no"'), onlyRoof());
     Expect.equal(missing.supports.roofs.length, 0);
     Expect.equal(missing.supports.reviews.length, 1);
   }
@@ -130,11 +130,12 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 
 @:test function monoRequiresIndependentEaves():Void {
   final text = Embed.text("../../examples/mono-roof.hxon")
-    .replace('cassettePattern = "WARREN" cassetteSpacing = 600mm', '');
+    .replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', '');
   for (face in ["south", "north"]) {
     final wall = 'face = "' + face + '"';
-    for (replacement in [wall, wall + ' assembly = "e1"']) {
-      final skipped = layout(text.replace(wall + ' assembly = "e1" steelBase = "floor"', replacement), onlyRoof());
+    for (replacement in [wall, wall + '\n    assembly = "e1"']) {
+      final skipped = layout(text.replace(wall + '\n    assembly = "e1"\n    steelBase = "floor"', replacement),
+        onlyRoof());
       Expect.equal(skipped.supports.roofs.length, 0);
       Expect.equal(skipped.supports.reviews.length, 1);
       Expect.equal(skipped.candidate == skipped.base, true);

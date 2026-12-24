@@ -4,9 +4,5 @@ project "Robot arm on a linear track" {
   defaultEntrypoint = "cell"
   dynamicParts = ["workpiece"]
 
-  entrypoint "cell" {
-    module = "TrackArmPreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "cell" { module = "TrackArmPreview" function = "cell" cache = true }
 }

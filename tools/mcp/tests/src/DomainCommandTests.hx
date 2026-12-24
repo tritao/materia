@@ -564,3 +564,57 @@ function block():CreateStockRequest
   client.invalid("stock.cut_program", '{"program":"slot"}');
   Expect.near(stock.inspect().unwrap().volume, 12000, 1);
 }
+
+/** What a command reports in process, as typed events. */
+private class Progress {
+  public final events:Array<ProgressEvent> = [];
+
+  public function new() {}
+
+  public function reporter():ProgressReporter return ProgressReporter(event -> {
+    events.push(event);
+  });
+
+  /** Checks that the reports rise to `total`, and that there are `count` of them. */
+  public function reaches(total:Float, count:Int):Void {
+    Expect.equal(events.length, count);
+    var last = 0.0;
+    for (event in events) {
+      Expect.that(event.current > last && event.total == total);
+      last = event.current;
+    }
+    Expect.equal(last, total);
+  }
+}
+
+@:test function simulationReportsItsTicks():Void {
+  final simulation = new SimulationCommandHandler();
+  defer simulation.dispose();
+  final refused = new Progress();
+  Expect.equal(simulationCode(simulation.step(StepSimulationRequest(5), refused.reporter())), "no_simulation");
+  Expect.equal(refused.events.length, 0);
+  _ = simulation.create(CreateSimulationRequest()).unwrap();
+  for (ticks => reports in [1 => 1, 7 => 7, 250 => 84, 1000 => 100]) {
+    final progress = new Progress(), before = simulation.inspect().unwrap().ticks;
+    Expect.equal(simulation.step(StepSimulationRequest(ticks), progress.reporter()).unwrap().ticks, before + ticks);
+    progress.reaches(ticks, reports);
+  }
+}
+
+@:test function stockReportsItsMovesAndCutsTheSame():Void {
+  final cnc = new CncCommandHandler();
+  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  defer stock.dispose();
+  _ = cnc.setTool(endMill()).unwrap();
+  // Passes that overlap, more of them than there are reports, and a rapid move through what is left.
+  final passes = [for (pass in 0...150) 'G1 X${pass % 2 == 0 ? 25 : -25} Y${pass * 0.1 - 7} Z${9 - pass * 0.02} F600'];
+  _ = cnc.openGcode(GcodeSource(slot(9, passes.join("\n") + "\nG0 X0 Y12"))).unwrap();
+  _ = stock.create(block()).unwrap();
+  final whole = stock.cutProgram().unwrap();
+  Expect.that(whole.contacts > 0 && whole.moves > 150);
+  _ = stock.reset().unwrap();
+  final progress = new Progress();
+  Expect.equal(Json.encode(stock.cutProgram(progress.reporter()).unwrap()), Json.encode(whole));
+  progress.reaches(whole.moves, Math.ceil(whole.moves / 2));
+  Expect.that((progress.events[0].message ?? "").startsWith("line "));
+}

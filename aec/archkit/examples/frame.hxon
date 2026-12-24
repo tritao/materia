@@ -18,10 +18,52 @@ Building "Gallery" #1 {
     space "Terrace" #a2 { use = "public" width = 12m depth = 6m }
   }
 
-  column "A1" #c1 { base = "10" top = "20" x = 500mm y = 500mm width = 400mm depth = 400mm }
-  column "A2" #c2 { base = "10" top = "20" x = 6m y = 500mm width = 400mm depth = 400mm }
-  column "A3" #c3 { base = "10" top = "20" x = 11.5m y = 500mm width = 400mm depth = 400mm }
-  column "B1" #c4 { base = "10" top = "20" x = 500mm y = 5.5m width = 400mm depth = 400mm }
-  column "B2" #c5 { base = "10" top = "20" x = 6m y = 5.5m width = 400mm depth = 400mm }
-  column "B3" #c6 { base = "10" top = "20" x = 11.5m y = 5.5m width = 400mm depth = 400mm }
+  column "A1" #c1 {
+    base = #10
+    top = #20
+    x = 500mm
+    y = 500mm
+    width = 400mm
+    depth = 400mm
+  }
+  column "A2" #c2 {
+    base = #10
+    top = #20
+    x = 6m
+    y = 500mm
+    width = 400mm
+    depth = 400mm
+  }
+  column "A3" #c3 {
+    base = #10
+    top = #20
+    x = 11.5m
+    y = 500mm
+    width = 400mm
+    depth = 400mm
+  }
+  column "B1" #c4 {
+    base = #10
+    top = #20
+    x = 500mm
+    y = 5.5m
+    width = 400mm
+    depth = 400mm
+  }
+  column "B2" #c5 {
+    base = #10
+    top = #20
+    x = 6m
+    y = 5.5m
+    width = 400mm
+    depth = 400mm
+  }
+  column "B3" #c6 {
+    base = #10
+    top = #20
+    x = 11.5m
+    y = 5.5m
+    width = 400mm
+    depth = 400mm
+  }
 }

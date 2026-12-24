@@ -3,8 +3,5 @@ project "Robot screwdriver equipment" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "cell"
 
-  entrypoint "cell" {
-    module = "ScrewdrivingPreview"
-    function = "cell"
-  }
+  entrypoint "cell" { module = "ScrewdrivingPreview" function = "cell" }
 }

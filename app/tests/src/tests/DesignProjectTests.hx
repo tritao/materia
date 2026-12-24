@@ -840,7 +840,7 @@ class DesignProjectTests {
     editor.editProject(project, project.links[2], SetStartup(project.links[2].id));
     editor.submit(frame);
     check(project.rootId == "c1" && assembly.designProject?.rootId == "c1"
-      && Files.readText(manifest).unwrap() == source.replace('root = "a1"', 'root = "c1"'), "Startup edit failed");
+      && Files.readText(manifest).unwrap() == source.replace('root = #a1', 'root = #c1'), "Startup edit failed");
     editor.openPathInNewTab(manifest);
     check(editor.session.path == partPath && editor.openTabs.length == 3, "Startup part was not reused");
     final refreshed = editor.session.designProject ?? throw new Exception("Missing refreshed project");

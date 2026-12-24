@@ -11,6 +11,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -113,12 +114,16 @@ class AssemblyView {
   };
 
   /** Put authored limits on a published joint. The default must lie inside them. */
-  static function bound(joint:materia.assembly.AssemblyDefinition.KinematicJoint, value:Float, lower:Null<Float>,
-      upper:Null<Float>, scale:Float):Void {
-    if (lower == null && upper == null) return;
-    joint.limits.lower = lower == null ? null : lower * scale;
-    joint.limits.upper = upper == null ? null : upper * scale;
-    joint.defaultValue = value;
+  static function bound(joint:KinematicJoint, value:Float, lower:Null<Float>, upper:Null<Float>,
+      scale:Float):KinematicJoint {
+    if (lower == null && upper == null) return joint;
+    return joint with {
+      limits: joint.limits with {
+        lower: lower == null ? null : lower * scale,
+        upper: upper == null ? null : upper * scale
+      },
+      defaultValue: value
+    };
   }
 
   /** Read the accepted CAD placements. Nothing here writes to the CAD document or the source. */
@@ -203,10 +208,12 @@ class AssemblyView {
         definition.joints.push(conversion.joint);
       }
       // After every conversion: earlier joints stay at coordinate zero while later ones are derived.
-      for (joint in definition.joints) {
-        for (slide in assembly.prismatic) if (slide.id == joint.id) bound(joint, slide.position, slide.lower,
+      for (i in 0...definition.joints.length) {
+        final joint = definition.joints[i];
+        for (slide in assembly.prismatic) if (slide.id == joint.id) definition.joints[i] = bound(joint, slide.position,
+          slide.lower,
           slide.upper, 1);
-        for (turn in assembly.revolute) if (turn.id == joint.id) bound(joint,
+        for (turn in assembly.revolute) if (turn.id == joint.id) definition.joints[i] = bound(joint,
           turn.angle * Math.PI / 180, turn.lower, turn.upper, Math.PI / 180);
       }
       state = new AssemblyState(definition);

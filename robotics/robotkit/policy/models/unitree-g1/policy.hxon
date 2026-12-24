@@ -8,13 +8,23 @@ policy "unitree-g1-walk" #0001 {
   history_length = 1
   action_scale = 0.25
 
-  provenance "repository" #0010 { value = "https://github.com/unitreerobotics/unitree_rl_gym" }
+  provenance "repository" #0010 {
+    value = "https://github.com/unitreerobotics/unitree_rl_gym"
+  }
   provenance "commit" #0011 { value = "276801e46c5d433564f24658bac64f254b7d2d4b" }
   provenance "file" #0012 { value = "deploy/pre_train/g1/motion.pt" }
-  provenance "licence" #0013 { value = "BSD-3-Clause, Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (Unitree Robotics); see LICENSE" }
-  provenance "trainedIn" #0014 { value = "Isaac Gym (legged_gym), PPO with an LSTM actor, on g1_12dof.urdf; deploy/deploy_mujoco is Unitree's own sim-to-sim run" }
-  provenance "conversion" #0015 { value = "robotkit/policy/models/export_unitree_g1.py: TorchScript to ONNX with the LSTM state as explicit inputs and outputs" }
-  provenance "note" #0016 { value = "the policy turns clockwise for a positive yaw command, in Unitree's own plain-MuJoCo run as well, so the yaw scale is negative: RobotKit commands follow REP-103 (positive turns counter-clockwise seen from above)" }
+  provenance "licence" #0013 {
+    value = "BSD-3-Clause, Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (Unitree Robotics); see LICENSE"
+  }
+  provenance "trainedIn" #0014 {
+    value = "Isaac Gym (legged_gym), PPO with an LSTM actor, on g1_12dof.urdf; deploy/deploy_mujoco is Unitree's own sim-to-sim run"
+  }
+  provenance "conversion" #0015 {
+    value = "robotkit/policy/models/export_unitree_g1.py: TorchScript to ONNX with the LSTM state as explicit inputs and outputs"
+  }
+  provenance "note" #0016 {
+    value = "the policy turns clockwise for a positive yaw command, in Unitree's own plain-MuJoCo run as well, so the yaw scale is negative: RobotKit commands follow REP-103 (positive turns counter-clockwise seen from above)"
+  }
 
   // Left leg joints (authoritative gains & standing pose; right leg mirrors via formulas)
   joint "left_hip_pitch" #0101 {
@@ -103,53 +113,25 @@ policy "unitree-g1-walk" #0001 {
   }
 
   // Observation layout (47 values in training order)
-  observation "angular_velocity" #0201 {
-    term = "angularVelocity"
-    scale = [0.25]
-  }
+  observation "angular_velocity" #0201 { term = "angularVelocity" scale = [0.25] }
 
-  observation "projected_gravity" #0202 {
-    term = "projectedGravity"
-  }
+  observation "projected_gravity" #0202 { term = "projectedGravity" }
 
-  observation "velocity_command" #0203 {
-    term = "velocityCommand"
-    scale = [2.0, 2.0, -0.25]
-  }
+  observation "velocity_command" #0203 { term = "velocityCommand" scale = [2.0, 2.0, -0.25] }
 
-  observation "joint_position" #0204 {
-    term = "jointPosition"
-    scale = [1.0]
-  }
+  observation "joint_position" #0204 { term = "jointPosition" scale = [1.0] }
 
-  observation "joint_velocity" #0205 {
-    term = "jointVelocity"
-    scale = [0.05]
-  }
+  observation "joint_velocity" #0205 { term = "jointVelocity" scale = [0.05] }
 
-  observation "last_action" #0206 {
-    term = "lastAction"
-  }
+  observation "last_action" #0206 { term = "lastAction" }
 
-  observation "gait_phase" #0207 {
-    term = "gaitPhase"
-    period = 0.8s
-  }
+  observation "gait_phase" #0207 { term = "gaitPhase" period = 0.8s }
 
-  io #0301 {
-    observation = "obs"
-    action = "action"
-  }
+  io #0301 { observation = "obs" action = "action" }
 
-  recurrent "lstm_h" #0401 {
-    input = "h_in"
-    output = "h_out"
-  }
+  recurrent "lstm_h" #0401 { input = "h_in" output = "h_out" }
 
-  recurrent "lstm_c" #0402 {
-    input = "c_in"
-    output = "c_out"
-  }
+  recurrent "lstm_c" #0402 { input = "c_in" output = "c_out" }
 
   imu "pelvis_imu" #0501 {
     link = "link/pelvis"

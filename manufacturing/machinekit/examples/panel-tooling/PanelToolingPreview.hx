@@ -2,12 +2,11 @@ import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
-import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexNut;
 import machinekit.standard.SocketHeadCapScrew;
@@ -44,7 +43,7 @@ class PanelToolingPreview {
   static function writePanel(dir:String, p:PanelPlan, ?clearances:Array<Float>):Void {
     var drawing = PanelDrawing.drawing(p);
     if (clearances != null) {
-      var entities = drawing.entities();
+      var entities = drawing.entities().copy();
       for (i in 0...clearances.length) {
         var op = p.operations.filter(o -> o.id == 'fit-$i')[0], bounds = CastingProfileGeometry.bounds(op.contour);
         entities.push(Label(Text,
@@ -145,15 +144,9 @@ class PanelToolingPreview {
       }
       if (pair.joint.id == "pins") {
         addPinHardware(kit, pair, base);
-        var driver = Part.cylinderSpan(5, 2 * t + 10, 2 * t + 70, 90, 65),
-          wrench = Part.cylinderSpan(8,
-            -80,
-            -10,
-            90,
-            65);
-        var worldDriver = PosedParts.moved(driver, base), worldWrench = PosedParts.moved(wrench, base);
-        driver.close();
-        wrench.close();
+        var worldDriver = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(5, 2 * t + 10, 2 * t + 70, 90, 65),
+          base));
+        var worldWrench = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(8, -80, -10, 90, 65), base));
         defer {
           worldDriver.close();
           worldWrench.close();

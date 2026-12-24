@@ -235,20 +235,21 @@ class HxonSketchPatch {
         resized.push({id: id, name: "links", text: references(p.links)});
       }
     }
+    final removed:Array<String> = [];
     for (child in target.children) {
       final id = child.id;
       if (id != null && !ids.exists(id)
         && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
         for (field in child.fields) switch field.expression {
-          case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
+          case Boolean(_), Text(_), Reference(_), Decimal(_, _), Negative(Decimal(_, _)):
           case Items(values) if (child.kind == "pattern"):
             for (value in values) switch value {
-              case Text(_):
+              case Text(_), Reference(_):
               default: return Err('Edit the pattern membership expression for #$id');
             }
           default: return Err('Edit the expression for #$id.${field.name} before removing it');
         }
-        structure.push(Delete(child));
+        removed.push(id);
       }
     }
     // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
@@ -260,13 +261,19 @@ class HxonSketchPatch {
         case Decimal(_, _):
         case Items(values):
           for (value in values) switch value {
-            case Text(_):
+            case Text(_), Reference(_):
             default: return Err('Edit the pattern membership expression for #${item.id}');
           }
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }
       staged = try staged.setField(item.id, item.name, item.text);
     }
+    // After the patterns have let go of their old members.
+    if (removed.length > 0) staged = try staged.restructure([for (id in removed) {
+      final block = staged.blockById(id);
+      if (block == null) return Err('Missing sketch item #$id');
+      Delete(block);
+    }]);
     for (arc in arcs) {
       final next = try trimmedCircle(staged.document, arc.id, arc.start, arc.end);
       staged = try staged.rebindSource(next, false);
@@ -284,7 +291,7 @@ class HxonSketchPatch {
       final field = staged.blockById(item.id)?.field(item.name);
       if (field == null) return Err('Missing field #${item.id}.${item.name}');
       switch field.expression {
-        case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
+        case Boolean(_), Text(_), Reference(_), Decimal(_, _), Negative(Decimal(_, _)):
           edits.push({field: field, value: item.value});
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }

@@ -4,11 +4,17 @@ Building "Slab anchors" #1 {
     layer "Steel core" #e11 { thickness = 90mm }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm slab = 180mm
+    elevation = 0mm
+    height = 3000mm
+    slab = 180mm
     space "Studio" #a1 { use = "work" width = 3000mm depth = 2400mm }
     partition "Anchored wall" #a2 {
-      assembly = "e1" steelBase = "foundation"
-      startX = 300mm startY = 500mm endX = 2700mm endY = 500mm
+      assembly = "e1"
+      steelBase = "foundation"
+      startX = 300mm
+      startY = 500mm
+      endX = 2700mm
+      endY = 500mm
     }
   }
 }

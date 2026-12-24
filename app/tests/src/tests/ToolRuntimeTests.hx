@@ -121,32 +121,32 @@ class ToolRuntimeTests {
     saved.setJoint("joint-a", 0.1);
     var centers = new Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
-    var generated:GeneratedAssemblyScene = {
-      objects: [for (id in ids) {
-        id: "project:" + id,
-        label: id,
-        type: "rectangle",
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-        width: 0.1,
-        height: 0.1,
-        depth: 0.1,
-        collisionEnabled: false,
-        dynamicBody: false,
-        mass: 1.0,
-        red: 0.5,
-        green: 0.5,
-        blue: 0.5,
-        visible: true
+    var generated = new GeneratedAssemblyScene {
+      objects = [for (id in ids) new app.SceneObjectData {
+        id = "project:" + id,
+        label = id,
+        type = "rectangle",
+        x = 0.0,
+        y = 0.0,
+        z = 0.0,
+        width = 0.1,
+        height = 0.1,
+        depth = 0.1,
+        collisionEnabled = false,
+        dynamicBody = false,
+        mass = 1.0,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true
       }],
-      geometryBySnapshot: new Map(),
-      assemblyDefinition: definition,
-      assemblyState: saved.record(),
-      localCentersByDefinition: centers,
-      metresPerUnit: 1.0,
-      recipeDocument: null,
-      physical: {
+      geometryBySnapshot = new Map(),
+      assemblyDefinition = definition,
+      assemblyState = saved.record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = 1.0,
+      recipeDocument = null,
+      physical = {
         metresPerUnit: 1.0,
         parts: [for (id in ids) {
           id: id,
@@ -157,14 +157,14 @@ class ToolRuntimeTests {
           inertia: [1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6]
         }]
       },
-      robotTools: [for (suffix in ["a", "b"]) {
+      robotTools = [for (suffix in ["a", "b"]) {
         kind: "suction",
         members: ["head-" + suffix, "axis-" + suffix],
         contact: {occurrence: "head-" + suffix, connector: "tcp"},
         channel: "vacuum-" + suffix,
         sensor: "pressure-" + suffix
       }],
-      missions: [{
+      missions = [{
         steps: [{kind: "changeTool", targetToolId: "b"}],
         powerUpOffsets: [{joint: "arm-travel", offset: 0.125}],
         toolChanger: {

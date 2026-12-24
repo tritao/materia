@@ -1,6 +1,7 @@
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -41,7 +42,8 @@ class RoomBlock extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(length, width, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, height), "Block");
 }
 
 /** A pose on the floor in millimetres and radians. */

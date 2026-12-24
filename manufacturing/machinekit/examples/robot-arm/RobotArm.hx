@@ -2,13 +2,12 @@ import machinekit.robotics.ArmTool;
 import machinekit.robotics.ArmSuctionTool;
 import machinekit.motion.PowerSupply;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.Gearbox;
 import machinekit.motion.ServoMotor;
 import machinekit.robotics.ArmJoint;
@@ -62,14 +61,16 @@ class ArmTable extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts = [Part.box(width, depth, thickness).translated(new Vector(0, 0, height - thickness))];
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - thickness, height), "Top")
+    ];
     var leg = 40.0, inset = 30.0;
-    for (sx in [-1, 1]) for (sy in [-1, 1]) parts.push(Part.box(leg, leg,
-      height - thickness).translated(new Vector(sx * (width / 2 - inset - leg / 2),
-      sy * (depth / 2 - inset - leg / 2),
-      0)));
-    return Solids.union(parts);
+    for (sx in [-1, 1]) for (sy in [-1, 1]) {
+      var x = sx * (width / 2 - inset - leg / 2), y = sy * (depth / 2 - inset - leg / 2);
+      parts.push(b.boxBetween(x - leg / 2, x + leg / 2, y - leg / 2, y + leg / 2, 0, height - thickness));
+    }
+    return b.label(b.unionAll(parts), "Table");
   }
 }
 
@@ -127,7 +128,8 @@ class ArmBlock extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
 }
 
 /**

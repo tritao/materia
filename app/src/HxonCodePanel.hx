@@ -1,5 +1,8 @@
 package app;
 
+import app.HxonCodeHints.HxonCompletion;
+import app.HxonCodeHints.HxonHint;
+import app.HxonCodeHints.HxonSuggestion;
 import app.HxonCodeIndex.HxonCodeBlock;
 import haxeon.canvas.FontCollection.FontFamily;
 import haxeon.ui.Color;
@@ -28,20 +31,31 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextDecoration;
 import haxeon.ui.widgets.text.TextEditorState.TextSelection;
 import haxeon.ui.widgets.text.TextField;
 import materia.project.Patterns;
+import projectkit.authoring.DocumentVariant;
 import std.Observable;
 
 class HxonCodeState implements Observable {
   static final POSITION = Patterns.compile("\\(byte ([0-9]+)\\)");
   static final BLOCK_ID = Patterns.compile("#([A-Za-z0-9][A-Za-z0-9_-]*)");
 
+  static final schema = switch archkit.Plan.schema() {
+    case Ok(value): value;
+    case Err(error): throw new Exception('Invalid building schema: $error');
+  };
+
   @:unobservable var cached:Null<HxonCodeIndex>;
-  public var hover:String = "";
+  public var hover:Null<HxonHint>;
+  /** The caret, while the text field reports one. */
+  public var caret:Null<Int>;
+  /** Where a chosen suggestion left the caret, until the user moves it or edits. */
+  public private(set) var inserted:Null<Int>;
   public var jump:Null<String>;
   public var jumpSelection:String = "";
   /** Whether the text field selects the line of the draft's error, until the user moves the caret or edits. */
@@ -56,7 +70,19 @@ class HxonCodeState implements Observable {
 
   public function clearJump():Void {
     jump = null;
+    inserted = null;
     showProblem = false;
+  }
+
+  /** The text with a suggestion in it. The caret goes after the suggestion. */
+  public function insert(source:String, completion:HxonCompletion, choice:HxonSuggestion):String {
+    clearJump();
+    hover = null;
+    final end = completion.start + choice.text.codePointCount();
+    inserted = end;
+    caret = end;
+    return HxonCodeIndex.slice(source, 0, completion.start) + choice.text
+      + HxonCodeIndex.slice(source, completion.end, source.codePointCount());
   }
 
   public function jumpToProblem():Void {
@@ -104,10 +130,14 @@ class HxonCodeState implements Observable {
     return count;
   }
 
+  /** What the building schema says about `source`, which is the text of `plan` when `applied`. */
+  public function hints(source:String, plan:archkit.Plan, applied:Bool, ?variant:DocumentVariant):HxonCodeHints
+    return new HxonCodeHints(index(source), schema, applied ? plan.binding : null, variant);
+
   public function index(source:String):HxonCodeIndex {
     final current = cached;
     if (current != null && current.source == source) return current;
-    final next = new HxonCodeIndex(source);
+    final next = new HxonCodeIndex(source, schema);
     cached = next;
     return next;
   }
@@ -197,7 +227,9 @@ class HxonCodePanel implements View {
     final problem = state.draftError;
     final problemLine = problem == "" ? null : code.problemLine(source, problem);
     final shownProblem = code.showProblem ? problemLine : null;
-    final selection = shownProblem ?? (targetId == null ? null : new TextSelection(targetId.start, targetId.end, 0, 0));
+    final inserted = code.inserted;
+    final selection = shownProblem ?? (targetId != null ? new TextSelection(targetId.start, targetId.end, 0, 0)
+      : inserted == null ? null : new TextSelection(inserted, inserted, 0, 0));
     final revealOffset = shownProblem == null
       ? targetId?.start ?? reveal : (shownProblem.anchor + code.problemReveal).min(shownProblem.focus);
     final marks:Array<TextDecoration> = [];
@@ -218,6 +250,7 @@ class HxonCodePanel implements View {
     };
     final button = new LayoutStyle {height = LayoutAxis.fixed(25), padding = new Insets(9, 0, 9, 0)};
     final dirty = state.draft != state.accepted;
+    final hints = code.hints(source, state.plan, !dirty, session.variant);
     final status = if (state.pending) "Checking changes…";
     else if (!dirty) "In sync";
     else if (problem != "") "Draft has errors";
@@ -231,12 +264,12 @@ class HxonCodePanel implements View {
       LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
       new Keyed("format", hint(new Button("Format", button, () -> {
         code.clearJump();
-        code.hover = "";
+        code.hover = null;
         state.formatDraft();
       }), "Lay out this text the standard way. Its meaning and comments stay the same")),
         new Keyed("revert", hint(new Button("Revert", button, () -> {
       code.clearJump();
-      code.hover = "";
+      code.hover = null;
       state.input(state.accepted);
     }, enabled: dirty), "Go back to the text that is applied to the building")),
       new Keyed("apply", hint(new Button("Apply", button, () -> state.submit(), enabled: dirty),
@@ -265,6 +298,7 @@ class HxonCodePanel implements View {
 
     function selectCaret(caret:TextSelection):Void {
       code.clearJump();
+      code.caret = caret.focus;
       final draft = code.index(state.draft);
       selectBlock(draft.blockAt(caret.focus));
       code.reveal(selectedKey(), null);
@@ -290,21 +324,14 @@ class HxonCodePanel implements View {
     }
 
     function showHover(position:Int, _:UiEvent):Void {
-      final token = index.tokenAt(position);
-      final id = token?.target;
-      var hoverText = "";
-      if (id != null) {
-        final definition = index.definition(id);
-        hoverText = definition == null
-          ? 'Unresolved reference #${id}' : definition.description() + "  ·  Ctrl-click to jump";
-      } else if (token?.kind == Id) hoverText = index.blockAt(position)?.description() ?? "";
-      if (code.hover != hoverText) code.hover = hoverText;
+      final next = hints.hover(position);
+      if (code.hover != next) code.hover = next;
     }
 
-    final sourceEvents = new RootModifier().on(HoverLeave, _ -> code.hover = "").onRoot(root -> field = root.id);
+    final sourceEvents = new RootModifier().on(HoverLeave, _ -> code.hover = null).onRoot(root -> field = root.id);
     rows.push(new Keyed("source", sourceEvents.modify(new TextField(source, text -> {
       code.clearJump();
-      code.hover = "";
+      code.hover = null;
       state.input(text);
     }, new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -322,19 +349,39 @@ class HxonCodePanel implements View {
       tokens.accent),
       decorationProvider: (_, _) -> marks,
       lineNumbers: true, revealOffset:))));
-    // Always there, so that pointing at a reference neither moves the text nor hides the status.
-    rows.push(new Keyed("hover", new Row([new Keyed("text",
-      new MiddleEllipsisText(code.hover == "" ? "Ctrl-click a reference to jump to it" : code.hover, false,
-      TextStyleOverride.foreground(tokens.textSecondary)))],
-      new LayoutStyle {
-        width = LayoutAxis.grow(),
-        height = LayoutAxis.fixed(24),
-        padding = new Insets(8, 2, 8, 2),
-        childAlignY = LayoutAlignmentY.Center,
-        background = tokens.surfaceRaised
-      })));
+    rows.push(new Keyed("hints", footer(context, hints, () -> {
+      final id = field;
+      if (id != null) _ = context.requestFocus(id);
+    })));
     final layout = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return applyKeys().modify(new Column(rows, layout)).build(context);
+  }
+
+  /** Always two lines, so that neither pointing at the text nor writing it moves the text. */
+  function footer(context:BuildContext, hints:HxonCodeHints, escaping focus:Void->Void):View {
+    final tokens = context.theme.tokens, code = state.code, hover = code.hover, caret = code.caret;
+    final completion = hover != null || caret == null ? null : hints.complete(caret);
+    final title = hover?.title ?? completion?.title ?? "Ctrl-click a reference to jump to it";
+    function line(text:String):View return new MiddleEllipsisText(text, false,
+      TextStyleOverride.foreground(tokens.textSecondary));
+    var second:View = line(hover?.detail ?? "");
+    if (completion != null) {
+      final button = new LayoutStyle {height = LayoutAxis.fixed(20), padding = new Insets(6, 0, 6, 0)};
+      final choices = [for (item in completion.items) new Keyed(item.text, new Button(item.label, button, () -> {
+        state.input(code.insert(state.draft, completion, item));
+        focus();
+      }))];
+      second = new ScrollView(new Row(choices, new LayoutStyle {width = LayoutAxis.fit(), childGap = 4}),
+        new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(22)}, ScrollAxis.Horizontal,
+        showScrollbar: false, label: "Suggestions");
+    }
+    return new Column([new Keyed("title", line(title)), new Keyed("detail", second)], new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(48),
+      padding = new Insets(8, 2, 8, 2),
+      childGap = 2,
+      background = tokens.surfaceRaised
+    });
   }
 
   /** Ctrl+Enter applies the text. It is caught before the text field, which would insert a line break. */

@@ -16,8 +16,6 @@ KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim')
 EXCLUDED_PARTS = {'tests', 'examples', 'build', 'out', 'vendor', 'third_party', 'node_modules', '.git'}
 UNWRAP = re.compile(r'\.\s*unwrap\s*\(')
 ALLOWED = {
-    # Its `@:test` functions.
-    'core/componentkit/compatibility/Fixtures.hx': 11,
     # Validation evidence records the hashes of these two.
     'core/projectkit/src/materia/project/SceneArtifactProgram.hx': 1,
     'manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx': 1,

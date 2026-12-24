@@ -1,10 +1,12 @@
 package app;
 
+import app.ProjectLoadJob.WakingLoadControl;
 import app.editor.ExampleCatalog.ExampleEntry;
 
 /** Opening an example may acquire resources first, then use the ordinary project loader. */
 class ExampleLoadJob {
-  public final control:ProjectLoadControl = new ProjectLoadControl();
+  /** Wakes the host its `wakeOn` names when the load moves on. */
+  public final control:WakingLoadControl = new WakingLoadControl();
   public final startedAt:Float = std.time.Clock.unixTime();
   final entry:ExampleEntry;
   var project:Null<ProjectLoadJob>;

@@ -28,16 +28,12 @@ class MachinedPackageExport {
   }
 
   static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float,
-      to:Float):Part {
-    var cylinder = Part.cylinderSpan(radius, from, to);
-    var d = new Vector(direction[0], direction[1], direction[2]);
-    var up = Math.abs(direction[2]) < 0.9 ? new Vector(0, 0, 1) : new Vector(1, 0, 0);
-    // A plane needs x perpendicular to the normal.
-    var x = up.subtract(d.scale(up.dot(d))).normalized();
-    var placed = cylinder.placed(new Location(new Plane(new Vector(position[0], position[1], position[2]), x, d)));
-    cylinder.close();
-    return placed;
-  }
+      to:Float):Part return machinekit.component.PartRecordings
+    .evaluate(b -> b.cylinderAlong(new Vector(position[0], position[1], position[2]),
+    new Vector(direction[0], direction[1], direction[2]),
+    radius,
+    from,
+    to));
 
   /** The probe of a slot: the cylinders at its two ends and the box between them (axis-aligned: the part frame is a permutation of the work frame). */
   static function stadiumAlong(hole:RouteHole, radius:Float, from:Float, to:Float):Part {
@@ -51,18 +47,14 @@ class MachinedPackageExport {
       lo[i] = Math.min(lo[i], v);
       hi[i] = Math.max(hi[i], v);
     }
-    var raw = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
-      middle = raw.translated(new Vector((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]));
-    raw.close();
-    var parts = [middle];
-    for (s in [-1.0, 1.0]) parts.push(cylinderAlong([
-      p[0] + s * half * a[0],
-      p[1] + s * half * a[1],
-      p[2] + s * half * a[2]
-    ], d, radius, from, to));
-    var joined = machinekit.component.Solids.union(parts);
-    for (q in parts) q.close();
-    return joined;
+    var dir = new Vector(d[0], d[1], d[2]);
+    return machinekit.component.PartRecordings.evaluate(b -> {
+      var parts:Array<cadkit.parametric.Feature> = [b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])];
+      for (s in [-1.0, 1.0])
+        parts.push(b.cylinderAlong(new Vector(p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]),
+          dir, radius, from, to));
+      b.unionAll(parts);
+    });
   }
 
   /** Volume of the solid inside a probe cylinder (a stadium for a slot) along a hole's axis between `from` and `to` (mm from the mouth). */

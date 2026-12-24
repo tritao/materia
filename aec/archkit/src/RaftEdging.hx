@@ -12,11 +12,11 @@ import bimkit.core.PolygonRoom.PolygonPart;
 internal class RaftEdging {
   public static function resolve(building:Building, input:BuildingInput,
       assemblies:Map<String, Assembly>):Result<Bool, String> {
-    for (source in input.level) if (source.raftEdgeAssembly != "") {
+    for (source in input.level) if (source.raftEdgeAssembly != null) {
       final raft = building.raft;
       if (raft == null
         || raft.spec.level != source.header.id) return Err("A raft edge assembly needs a raft on its level");
-      final assembly = assemblies.get(source.raftEdgeAssembly);
+      final assembly = assemblies.get(source.raftEdgeAssembly ?? "");
       if (assembly == null || assembly.wallContribution != "")
         return Err('Choose a layered assembly for the raft edge, not "${source.raftEdgeAssembly}"');
       final level = building.storeys.find(l -> l.id == raft.spec.level) ?? throw new Exception("Missing raft level");

@@ -32,7 +32,7 @@ class SpindlePackageExport {
         var part = cache.local(m.component);
         var pose = poses.get(m.id);
         if (pose == null) throw 'unposed member ${m.id}';
-        posed.push(PosedParts.moved(part, pose).shape);
+        posed.push(cache.posed(m.component, pose).shape);
         var axis = materia.assembly.AssemblyFrames.transformVector(pose, 0, 0, 1);
         members.push({
           id: m.id,

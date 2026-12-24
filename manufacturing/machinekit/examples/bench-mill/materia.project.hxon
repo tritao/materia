@@ -4,23 +4,11 @@ project "Mill" {
   defaultEntrypoint = "small"
   defaultVariant = "small"
 
-  entrypoint "small" {
-    module = "MillProject"
-    function = "small"
-    cache = true
-  }
+  entrypoint "small" { module = "MillProject" function = "small" cache = true }
 
-  entrypoint "compact-vmc" {
-    module = "MillProject"
-    function = "large"
-    cache = true
-  }
+  entrypoint "compact-vmc" { module = "MillProject" function = "large" cache = true }
 
-  entrypoint "drill-tap" {
-    module = "DrillTapScene"
-    function = "scene"
-    cache = true
-  }
+  entrypoint "drill-tap" { module = "DrillTapScene" function = "scene" cache = true }
 
   entrypoint "spindle-drive" {
     module = "MillMotorStudy"
@@ -30,17 +18,9 @@ project "Mill" {
     cache = true
   }
 
-  entrypoint "small-base-mold" {
-    module = "MillProject"
-    function = "baseMold"
-    cache = true
-  }
+  entrypoint "small-base-mold" { module = "MillProject" function = "baseMold" cache = true }
 
-  entrypoint "small-column-mold" {
-    module = "MillProject"
-    function = "columnMold"
-    cache = true
-  }
+  entrypoint "small-column-mold" { module = "MillProject" function = "columnMold" cache = true }
 
   variant "small" {
     label = "Small"

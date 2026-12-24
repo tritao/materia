@@ -8,3 +8,4 @@ name = "framingkit-example"
 "projectkit.authoring" = { workspace = true }
 "archkit" = { workspace = true }
 "framingkit" = { workspace = true }
+"supplykit" = { workspace = true }

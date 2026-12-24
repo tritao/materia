@@ -2373,8 +2373,8 @@
       {
        "name": "dispatchJson",
        "kind": "method",
-       "signature": "(name:String, args:JsonValue):Result<JsonValue, DispatchError>",
-       "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which\ncalls nothing, and `HandlerError` for the command's own refusal."
+       "signature": "(name:String, args:JsonValue, ?listener:(ProgressEvent) -> Void):Result<JsonValue, DispatchError>",
+       "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which\ncalls nothing, and `HandlerError` for the command's own refusal. `listener` hears, during the call, what a command that takes\na `ProgressReporter` reports."
       }
      ]
     },
@@ -2434,7 +2434,7 @@
      "name": "McpProtocol",
      "kind": "class",
      "file": "core/projectkit/src/materia/commands/McpProtocol.hx",
-     "doc": "The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one out. It offers each\ncommand of a registry as a tool, and keeps no session state.",
+     "doc": "The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one answer out, and\nbefore it the progress of a call that asks for it. It offers each command of a registry as a tool, and keeps no session state.",
      "fields": [
       {
        "name": "new",
@@ -2445,8 +2445,8 @@
       {
        "name": "handle",
        "kind": "method",
-       "signature": "(message:String):Null<String>",
-       "doc": "The answer to a message, or null for a notification, which gets none."
+       "signature": "(message:String, ?notify:(String) -> Void):Null<String>",
+       "doc": "The answer to a message, or null for a notification, which gets none. A `tools/call` whose `_meta` has a `progressToken` first\npasses `notify` a `notifications/progress` message for each step the command reports, while it runs."
       }
      ]
     },
@@ -13101,6 +13101,12 @@
        "kind": "method",
        "signature": "(problem:String):String",
        "doc": "Name the file behind a problem that was found in the composed text, by its position or by the first block it names."
+      },
+      {
+       "name": "fieldSource",
+       "kind": "method",
+       "signature": "(owners:Array<Block>, field:Field):VariantLayer",
+       "doc": "The file that gives a field of the composed document its value. `owners` are the blocks around the field, from the\nroot to the one that holds it. A value that was edited since belongs to the active file, where saving puts it."
       },
       {
        "name": "revise",

@@ -1,9 +1,9 @@
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.milling.FixtureBlock;
@@ -166,8 +166,9 @@ private class ScrewdrivingDatumStop extends ArmBlock {
       machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_DROP)
     ].join("|"), 1);
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Part.box(width, depth, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
+    if (detail == Envelope) return block;
     var plane = innerX ? new Plane(new Vector(0, depth / 2, 0), Vector.X(),
       new Vector(0, -1, 0)) : new Plane(new Vector(-width / 2, 0, 0),
       Vector.Y(),
@@ -182,21 +183,7 @@ private class ScrewdrivingDatumStop extends ArmBlock {
       new Vector(depth / 2, height - drop),
       new Vector(depth / 2 - run, height)
     ];
-    var sketch:Null<Sketch> = null, wedge:Null<Part> = null;
-    try {
-      sketch = Sketch.polygon(points, plane);
-      wedge = sketch.extrude(innerX ? depth : width);
-      sketch.close();
-      sketch = null;
-      var result = block.subtract(wedge);
-      block.close();
-      wedge.close();
-      return result;
-    } catch (error:Exception) {
-      block.close();
-      if (sketch != null) sketch.close();
-      if (wedge != null) wedge.close();
-      throw error;
-    }
+    var wedge = b.label(b.extrude(b.polygon(points, plane), innerX ? depth : width), "Bevel");
+    return b.label(b.subtract(block, wedge), "Datum stop");
   }
 }

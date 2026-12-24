@@ -143,7 +143,7 @@ class PresentationController implements Observable {
     var display:Null<AssemblyFrame> = null;
     for (view in record.views) if (view.id == frame.view) display = view.displayTransform;
     var shown = display == null ? AssemblyFrames.identity() : display;
-    frame.sections = [for (plane in cut.planes) {
+    var sections = [for (plane in cut.planes) {
       var p = AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z);
       var n = AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z);
       {
@@ -152,6 +152,16 @@ class PresentationController implements Observable {
         normal: new AssemblyVector(n.x, n.y, n.z)
       };
     }];
-    return frame;
+    return {
+      view: frame.view,
+      poses: frame.poses,
+      visibility: frame.visibility,
+      highlight: frame.highlight,
+      jointOverrides: frame.jointOverrides,
+      sections: sections,
+      camera: frame.camera,
+      activeStep: frame.activeStep,
+      evidence: frame.evidence
+    };
   }
 }

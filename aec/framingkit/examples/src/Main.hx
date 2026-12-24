@@ -1,8 +1,12 @@
 import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
+import archkit.HousingSupplies;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
+import std.time.DateTime;
+import supplykit.SupplyCatalog;
+import supplykit.SupplyPlan;
 
 /** Every command accepts a complete house or a variant of one. */
 function loadHouse(path:String):archkit.Plan return archkit.Plan.load(DocumentVariant.open(path).unwrap()).unwrap();
@@ -149,6 +153,20 @@ function main():Void {
     final base = load(args[0]);
     final current = args.length == 1 ? base : load(args[1]);
     print(new HousingCost(current, prices).csv(base));
+    return;
+  }
+  if (args.length > 0 && (args[0] == "--shopping" || args[0] == "--offers")) {
+    if (args.length != 3 && args.length != 4)
+      throw new Exception("Usage: --shopping|--offers supplies.hxon building.hxon [date]");
+    final catalog = SupplyCatalog.load(std.fs.Files.readText(args[1]).unwrap(),
+      path -> std.fs.Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}'), args[1]).unwrap();
+    final building = loadHouse(args[2]);
+    final cost = new HousingCost(HousingMeasures.read(building).unwrap(),
+      HousingPrices.parse(HousingPrices.defaults()).unwrap());
+    final date = args.length == 4 ? DateTime.parseIso(args[3]).unwrap() : DateTime.now();
+    final house = HousingSupplies.read(building, cost).unwrap();
+    final plan = SupplyPlan.read(catalog, house, date).unwrap();
+    print(args[0] == "--shopping" ? plan.shoppingList() : house.comparison(plan).unwrap());
     return;
   }
   final fitout = args.remove("--fitout");

@@ -60,9 +60,8 @@ class DocumentSet {
           case Generator(_): generators.push(path);
         }
       case Err(_):
-    } else switch DocumentVariant.sourcesOf(text) {
-      case Ok(found): sources = found ?? [];
-      case Err(_):
+    } else if (DocumentVariant.sourcesOf(text) is Ok(found)) {
+      sources = found ?? [];
     }
     return [for (source in sources) directory.join(source).toString()];
   }

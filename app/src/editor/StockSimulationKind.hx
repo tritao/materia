@@ -30,24 +30,24 @@ class StockSimulationKind implements ObjectKindProvider {
   public function supportsSketchEdit():Bool return false;
   public function isPrimitive():Bool return false;
 
-  public function createDefaultRecord(id:String):SceneObjectData return {
-    id: id,
-    label: "Stock simulation",
-    type: StockSimulationSession.KIND,
-    x: 0.0,
-    y: 0.0,
-    z: 0.0,
-    width: 0.06,
-    height: 0.04,
-    depth: 0.02,
-    collisionEnabled: false,
-    dynamicBody: false,
-    mass: 1.0,
+  public function createDefaultRecord(id:String):SceneObjectData return new SceneObjectData {
+    id,
+    label = "Stock simulation",
+    type = StockSimulationSession.KIND,
+    x = 0.0,
+    y = 0.0,
+    z = 0.0,
+    width = 0.06,
+    height = 0.04,
+    depth = 0.02,
+    collisionEnabled = false,
+    dynamicBody = false,
+    mass = 1.0,
     // White, so the per-vertex simulation colours show unchanged.
-    red: 1.0,
-    green: 1.0,
-    blue: 1.0,
-    visible: true
+    red = 1.0,
+    green = 1.0,
+    blue = 1.0,
+    visible = true
   };
 
   public function createCadSession(graph:Null<String>,

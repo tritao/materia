@@ -1,5 +1,7 @@
 package app;
 
+import app.ProjectLoadJob.WakingLoadControl;
+import haxeon.platform.event.EventPump;
 import std.thread.Mutex;
 #if !wasm
 import std.thread.Thread;
@@ -7,7 +9,8 @@ import std.thread.Thread;
 
 /** Prepares an isolated simulation while the editor continues rendering and handling input. */
 class SimulationBuildJob {
-  public final control:ProjectLoadControl = new ProjectLoadControl();
+  /** Wakes the host when preparation reports a phase or finishes, so an idle host polls at once. */
+  public final control:WakingLoadControl;
   public final startedAt:Float = std.time.Clock.unixTime();
   final mutex:Mutex = new Mutex();
   var finished = false;
@@ -17,7 +20,9 @@ class SimulationBuildJob {
   public function new(source:ApplicationSimulation,
       configuration:SensorConfiguration,
       scene:EditorScene,
-      session:ProjectDocumentSession) {
+      session:ProjectDocumentSession,
+      ?events:EventPump) {
+    control = new WakingLoadControl(events);
     var self = this;
     // Collect editable models on the owner thread: robotModels updates the configuration's
     // current selection and caches while resolving the complete set of robots.
@@ -50,6 +55,8 @@ class SimulationBuildJob {
       self.result = problem == null ? target : null;
       self.failure = problem;
       self.finished = true;
+      // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
+      self.control.wake();
       self.mutex.release();
     }
     #if wasm

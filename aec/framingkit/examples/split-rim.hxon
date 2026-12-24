@@ -4,17 +4,63 @@ Building "Split rim supports" #1 {
     layer "Steel core" #e11 { thickness = 90mm }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm slab = 180mm
-    space "Studio" #a1 { use = "work" x = -300mm y = -300mm width = 3000mm depth = 3000mm }
-    partition "South" #b1 { assembly = "e1" steelBase = "foundation" startX = 0mm startY = 0mm endX = 925mm endY = 0mm }
-    partition "South return" #b3 { assembly = "e1" steelBase = "foundation" startX = 925mm startY = 0mm endX = 2400mm endY = 0mm }
-    partition "North" #b2 { assembly = "e1" steelBase = "foundation" startX = 0mm startY = 2400mm endX = 2400mm endY = 2400mm }
+    elevation = 0mm
+    height = 3000mm
+    slab = 180mm
+    space "Studio" #a1 {
+      use = "work"
+      x = -300mm
+      y = -300mm
+      width = 3000mm
+      depth = 3000mm
+    }
+    partition "South" #b1 {
+      assembly = "e1"
+      steelBase = "foundation"
+      startX = 0mm
+      startY = 0mm
+      endX = 925mm
+      endY = 0mm
+    }
+    partition "South return" #b3 {
+      assembly = "e1"
+      steelBase = "foundation"
+      startX = 925mm
+      startY = 0mm
+      endX = 2400mm
+      endY = 0mm
+    }
+    partition "North" #b2 {
+      assembly = "e1"
+      steelBase = "foundation"
+      startX = 0mm
+      startY = 2400mm
+      endX = 2400mm
+      endY = 2400mm
+    }
   }
   level "Upper" #20 {
-    elevation = 3000mm height = 3000mm floorProfile = "C90S41"
+    elevation = 3000mm
+    height = 3000mm
+    floorProfile = "C90S41"
     space "Deck" #a2 { use = "work" width = 2400mm depth = 2400mm }
-    frameFixing "South seat" #d3 { frame = "slab-a2" rim = "start" mode = "wall" target = "b1" }
-    frameFixing "South return" #d5 { frame = "slab-a2" rim = "start" mode = "wall" target = "b3" }
-    frameFixing "North seat" #d4 { frame = "slab-a2" rim = "end" mode = "wall" target = "b2" }
+    frameFixing "South seat" #d3 {
+      frame = "slab-a2"
+      rim = "start"
+      mode = "wall"
+      target = "b1"
+    }
+    frameFixing "South return" #d5 {
+      frame = "slab-a2"
+      rim = "start"
+      mode = "wall"
+      target = "b3"
+    }
+    frameFixing "North seat" #d4 {
+      frame = "slab-a2"
+      rim = "end"
+      mode = "wall"
+      target = "b2"
+    }
   }
 }

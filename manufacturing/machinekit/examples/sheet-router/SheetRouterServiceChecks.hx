@@ -149,11 +149,8 @@ class SheetRouterServiceChecks {
           lo = [for (k in 0...3) Math.min(a[k], b[k]) - r],
           hi = [for (k in 0...3) Math.max(a[k],
             b[k]) + r];
-        var blank = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
-          part = blank.translated(new Vector((lo[0] + hi[0]) / 2,
-            (lo[1] + hi[1]) / 2,
-            lo[2]));
-        blank.close();
+        var part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2],
+          hi[2]));
         probes.push({id: path.id + "/" + i, part: part, lo: lo, hi: hi});
       }
     }
@@ -181,14 +178,13 @@ class SheetRouterServiceChecks {
           p.y + 60,
           p.z + 135
         ];
-      var box = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
-        part = box.translated(new Vector((lo[0] + hi[0]) / 2,
-          p.y,
-          lo[2]));
-      box.close();
+      var part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0],
+        p.y - (hi[1] - lo[1]) / 2, p.y + (hi[1] - lo[1]) / 2, lo[2], hi[2]));
       removal.push({id: 'valveWithdrawal${i+1}', part: part, lo: lo, hi: hi});
     }
     for (stock in prep.stocks) clear(stock.id, stock.raw, removal);
+    var cache = new PosedParts();
+    defer cache.close();
     for (id in [
       "vacuumServiceStandLeft",
       "vacuumServiceStandRight",
@@ -200,8 +196,7 @@ class SheetRouterServiceChecks {
       "cabinet",
       "rackSupport"
     ]) {
-      var raw = machine.component(id).geometry(), placed = PosedParts.moved(raw, machine.zeroPose(id));
-      raw.close();
+      var placed = cache.posed(machine.component(id), machine.zeroPose(id));
       // Hoses intentionally enter their own pump/header ports; test other routes.
       var selected = [for (p in probes) if (!(id == "vacuumBlower" && p.id.startsWith("pumpFeed/")) && !(id
         == "vacuumHeader" && (p.id.startsWith("feed") || p.id.startsWith("leftTrunk/") || p.id.startsWith("pumpFeed/")))
@@ -211,10 +206,6 @@ class SheetRouterServiceChecks {
       placed.close();
     }
     var state = new AssemblyState(machine.definition());
-    var moving:Map<String, Part> = new Map();
-    for (id in ["beam",
-      "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) moving.set(id,
-      machine.component(id).geometry());
     for (y in [0.0, machine.routerSpec.workY / 2, machine.spec.travelY]) for (x in [0.0, 800.0, 1600.0]) for (z in [
       0.0,
       200.0
@@ -225,30 +216,27 @@ class SheetRouterServiceChecks {
       state.forwardKinematics();
       for (id in ["beam",
         "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) {
-        var part = moving.get(id);
-        if (part == null) throw 'Missing moving geometry for $id';
-        var placed = PosedParts.moved(part, state.worldPose(id));
+        var placed = cache.posed(machine.component(id), state.worldPose(id));
         clear(id + " at " + x + "/" + y + "/" + z, placed, probes);
         placed.close();
       }
       for (axis in ["x", "y"]) {
-        var position = axis == "x" ? x : y, chain = machine.cableChainGeometry(axis, position);
+        var position = axis == "x" ? x : y;
         var binding = machine.cableChainBindings[axis == "x" ? 1 : 0];
-        var placed = PosedParts.moved(chain, state.worldPose(binding.member));
-        chain.close();
+        var placed = machinekit.component.PartRecordings
+          .evaluate(doc -> doc.placeFrame(binding.chain.recordAt(doc, position + binding.positionOffset, Preview),
+          state.worldPose(binding.member)));
         clear("chain " + axis, placed, probes);
         placed.close();
       }
     }
-    var tablePart = machine.table.geometry(),
-      placedTable = PosedParts.moved(tablePart, machine.zeroPose("vacuumTable"));
-    tablePart.close();
+    var placedTable = cache.posed(machine.table, machine.zeroPose("vacuumTable"));
     for (i in 0...6) {
       var f = F.compose(machine.zeroPose("vacuumTable"),
         machine.table.zoneFrame(i)),
         bottom = machine.zeroPose("vacuumTable").z + 16;
-      var lance = Part.cylinderSpan(20, bottom,
-        machine.boardTop + 200, f.x, f.y),
+      var lance = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(20, bottom, machine.boardTop + 200,
+        f.x, f.y)),
         common = lance.shape.common(placedTable.shape),
         volume = common.volume();
       common.close();
@@ -257,7 +245,6 @@ class SheetRouterServiceChecks {
       if (volume > 0.1) errors.push("Top plenum inspection lance blocked at zone " + (i + 1));
     }
     placedTable.close();
-    for (p in moving) p.close();
     for (p in probes) p.part.close();
     for (p in removal) p.part.close();
     return {

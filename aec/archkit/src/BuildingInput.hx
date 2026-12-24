@@ -11,14 +11,23 @@ struct PartInput {
   public final depth:Quantity;
 }
 
+struct FurnitureInput {
+  public final header:BlockHeader;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final role:String;
+}
+
 struct SpaceInput {
-  public final floorFinish:String;
-  public final ceilingAssembly:String;
+  public final floorFinish:Null<String>;
+  public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
-  public final skirtingAssembly:String;
+  public final skirtingAssembly:Null<String>;
   public final skirtingHeight:Quantity;
   public final part:Array<PartInput>;
-  public final furniture:Array<PartInput>;
+  public final furniture:Array<FurnitureInput>;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;
@@ -72,10 +81,10 @@ struct BaseRunInput {
 }
 
 struct RoomInput {
-  public final floorFinish:String;
-  public final ceilingAssembly:String;
+  public final floorFinish:Null<String>;
+  public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
-  public final skirtingAssembly:String;
+  public final skirtingAssembly:Null<String>;
   public final skirtingHeight:Quantity;
   public final header:BlockHeader;
   public final number:String;
@@ -87,7 +96,7 @@ struct RoomInput {
 struct LockInput {
   public final target:String;
   public final header:BlockHeader;
-  public final room:String;
+  public final room:Null<String>;
   public final length:Quantity;
 }
 
@@ -132,10 +141,10 @@ struct CornerInput {
 }
 
 struct PolygonRoomInput {
-  public final floorFinish:String;
-  public final ceilingAssembly:String;
+  public final floorFinish:Null<String>;
+  public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
-  public final skirtingAssembly:String;
+  public final skirtingAssembly:Null<String>;
   public final skirtingHeight:Quantity;
   public final corner:Array<CornerInput>;
   public final header:BlockHeader;
@@ -200,7 +209,7 @@ struct LevelInput {
   public final elevation:Quantity;
   public final height:Quantity;
   public final slab:Quantity;
-  public final slabAssembly:String;
+  public final slabAssembly:Null<String>;
   public final floorProfile:String;
   public final joistSpacing:Quantity;
   public final latticePattern:String;
@@ -210,7 +219,7 @@ struct LevelInput {
   public final raftProjection:Quantity;
   public final raftEdgeWidth:Quantity;
   public final raftEdgeDrop:Quantity;
-  public final raftEdgeAssembly:String;
+  public final raftEdgeAssembly:Null<String>;
   public final raftExposure:Quantity;
   public final padFootings:Bool;
   public final stripWidth:Quantity;
@@ -386,11 +395,11 @@ struct ServicePointInput {
   public final device:String;
   public final circuit:String;
   public final header:BlockHeader;
-  public final level:String;
-  public final fixture:String;
-  public final wall:String;
-  public final space:String;
-  public final from:String;
+  public final level:Null<String>;
+  public final fixture:Null<String>;
+  public final wall:Null<String>;
+  public final space:Null<String>;
+  public final from:Null<String>;
   public final x:Quantity;
   public final y:Quantity;
   public final z:Null<Quantity>;
@@ -417,8 +426,8 @@ struct BuildingInput {
   public final doorType:Array<DoorTypeInput>;
   public final windowType:Array<WindowTypeInput>;
   public final header:BlockHeader;
-  public final exterior:String;
-  public final partition:String;
+  public final exterior:Null<String>;
+  public final partition:Null<String>;
   public final material:Array<MaterialInput>;
   public final assembly:Array<AssemblyInput>;
   public final wall:Array<WallInput>;
@@ -555,7 +564,7 @@ struct RoofInput {
   public final form:String;
   public final ridge:String;
   public final pitch:Int;
-  public final assembly:String;
+  public final assembly:Null<String>;
   public final thickness:Quantity;
   public final overhang:Quantity;
   public final gutter:String;
@@ -580,9 +589,9 @@ struct RoofInput {
   public final soffit:String;
   public final soffitThickness:Quantity;
   public final soffitMaterial:String;
-  public final rimAssembly:String;
+  public final rimAssembly:Null<String>;
   public final rimInset:Quantity;
-  public final cassetteCover:String;
+  public final cassetteCover:Null<String>;
   public final ventGap:Quantity;
   public final cassettePattern:String;
   public final cassetteSpacing:Quantity;
@@ -593,7 +602,7 @@ struct ScheduleInput {
   public final type:String;
   public final groupBy:String;
   public final use:String;
-  public final level:String;
+  public final level:Null<String>;
   public final category:String;
   public final assembly:String;
   public final material:String;
@@ -708,7 +717,7 @@ struct DeckInput {
   public final outwardFall:Quantity;
   public final wallGap:Quantity;
   public final drop:Quantity;
-  public final surface:String;
+  public final surface:Null<String>;
   public final guard:String;
   public final guardHeight:Quantity;
   public final guardThickness:Quantity;
@@ -721,8 +730,8 @@ struct WallInput {
   public final owner:String;
   public final face:String;
   public final span:String;
-  public final neighbor:String;
-  public final assembly:String;
+  public final neighbor:Null<String>;
+  public final assembly:Null<String>;
   public final open:Bool;
   public final door:Array<DoorInput>;
   public final window:Array<WindowInput>;
@@ -824,7 +833,7 @@ struct DoorInput {
   public final thresholdThickness:Quantity;
   public final thresholdRecess:Quantity;
   public final thresholdFinish:String;
-  public final type:String;
+  public final type:Null<String>;
   public final shadeProjection:Quantity;
   public final panelThickness:Quantity;
   public final frameDepth:Quantity;
@@ -857,7 +866,7 @@ struct WindowInput {
   public final tagNumber:Int;
   public final tagX:Quantity;
   public final tagY:Quantity;
-  public final type:String;
+  public final type:Null<String>;
   public final shadeProjection:Quantity;
   public final panelThickness:Quantity;
   public final frameDepth:Quantity;

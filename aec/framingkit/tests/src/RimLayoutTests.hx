@@ -6,9 +6,25 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 function source():String return Embed.text("../../examples/split-rim.hxon");
+function stripFixings(text:String):String {
+  final out:Array<String> = [];
+  var skip = false;
+  for (line in text.split("\n")) {
+    if (line.contains("frameFixing")) {
+      if (!line.contains("}")) skip = true;
+      continue;
+    }
+    if (skip) {
+      if (line.contains("}")) skip = false;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 function auto(text:String):SteelLayout {
-  final bare = text.replace(' floorProfile = "C90S41"',
-    '').split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
+  final bare = stripFixings(text.replace('floorProfile = "C90S41"', ''));
   final settings = new SteelRules("", "", "", "20", false, true, "C90S41", "y", 600);
   return SteelLayout.preview(Plan.load(bare).unwrap(), settings).unwrap();
 }
@@ -55,8 +71,7 @@ function auto(text:String):SteelLayout {
 @:test function splitBeams():Void {
   final text = Embed.text("../../examples/split-beam-rim.hxon");
   final frame = new ResolvedFraming(Plan.load(text).unwrap().building);
-  final bare = text.replace(' floorProfile = "C90S41" joistAxis = "x"',
-    '').split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
+  final bare = stripFixings(text.replace('floorProfile = "C90S41"', '').replace('joistAxis = "x"', ''));
   final layout = SteelLayout.preview(Plan.load(bare).unwrap(),
     new SteelRules("", "", "", "20", false, true, "C90S41", "x")).unwrap();
   for (snapshot in [frame, layout.frame]) {
@@ -69,14 +84,14 @@ function auto(text:String):SteelLayout {
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.filter(f -> f.code == "BEAM_SUPPORT").length, 3);
   }
-  Expect.equal(Plan.load(text.replace("y = 2000mm width = 300mm depth = 300mm",
-    "y = 2000mm width = 300mm depth = 600mm")).isErr(), true);
+  Expect.equal(Plan.load(text.replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
+    "y = 2000mm\n    width = 300mm\n    depth = 600mm")).isErr(), true);
 }
 
 @:test function extraStationForShortReturns():Void {
   // The two short end supports force a span greater than three pitches between the outer fixings.
-  final text = source().replace(' steelBase = "foundation"', '').replace("925mm", "300mm")
-    .replace("endX = 2400mm endY = 0mm }", "endX = 2100mm endY = 0mm }\n"
+  final text = source().replace('steelBase = "foundation"', '').replace("925mm", "300mm")
+    .replace("endX = 2400mm\n      endY = 0mm\n    }", "endX = 2100mm\n      endY = 0mm\n    }\n"
     + '    partition "End" #b4 { assembly = "e1" startX = 2100mm startY = 0mm endX = 2400mm endY = 0mm }');
   final layout = auto(text);
   final row = layout.bearings.filter(b -> b.spec.rim == "start");
@@ -91,9 +106,9 @@ function auto(text:String):SteelLayout {
 }
 
 @:test function clearServiceCrossing():Void {
-  final text = source().replace('endX = 2400mm endY = 2400mm }',
-    'endX = 2400mm endY = 2400mm steelMachining "Services" #e2 { '
-    + 'trackServiceRun "Conflict" #e22 { along = 900mm from = 2890mm to = 2910mm } } }');
+  final text = source().replace('endX = 2400mm\n      endY = 2400mm\n    }',
+    'endX = 2400mm\n      endY = 2400mm\n      steelMachining "Services" #e2 { '
+    + 'trackServiceRun "Conflict" #e22 { along = 900mm from = 2890mm to = 2910mm } }\n    }');
   final layout = auto(text);
   final row = layout.frame.bearings.filter(b -> b.spec.rim == "end");
   Expect.equal(row.length, 4);
@@ -130,7 +145,7 @@ function auto(text:String):SteelLayout {
 }
 
 @:test function inspectSavedPanel():Void {
-  final bare = source().split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
+  final bare = stripFixings(source());
   final base = Plan.load(bare).unwrap();
   final opts = new SteelRules("", "", "", autoBase: true, rimPanel: "slab-a2");
   final proposal = SteelLayout.preview(base, opts).unwrap();
@@ -141,9 +156,9 @@ function auto(text:String):SteelLayout {
   Expect.equal(SteelLayout.preview(fixed, opts).isErr(), true);
   Expect.equal(fixed.levels[1].frameFixings.length, 3);
   Expect.equal(base.levels[1].frameFixings.length, 0);
-  final reversed = Embed.text("../../examples/split-beam-rim.hxon").replace("y = 2000mm width = 300mm depth = 300mm",
-    "y = 2000mm width = 300mm depth = 600mm")
-    .split("\n").filter(l -> !l.contains("frameFixing")).join("\n");
+  final reversed = stripFixings(Embed.text("../../examples/split-beam-rim.hxon")
+    .replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
+    "y = 2000mm\n    width = 300mm\n    depth = 600mm"));
   final plan = Plan.load(reversed).unwrap();
   final review = SteelLayout.preview(plan, opts).unwrap();
   final d = review.supports.reviews[0].diagnostic ?? throw new Exception("Missing blocked row");

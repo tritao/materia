@@ -1,13 +1,13 @@
 import SheetRouterAtc.RouterTool;
 import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.routing.ToolHolder;
 import machinekit.routing.Collet;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames as F;
 import machinekit.assembly.PosedParts;
-import machinekit.assembly.PosedParts.PartBox;
 
 /** Two-way tool ownership is represented by independent holder roots, including
  * every parked holder. The spindle itself never acquires a second XYZ joint.
@@ -18,8 +18,7 @@ class SheetRouterAtcAssembly {
   public final roots:Map<Int, String> = new Map();
   public final interfaces:Array<{a:String, b:String}> = [];
   final tools:Array<RouterTool>;
-  final specialParts:Map<String, Part> = new Map();
-  final specialBounds:Map<String, PartBox> = new Map();
+  final specialParts = new PosedParts();
   public function new(machine:SheetRouter, tools:Array<RouterTool>) {
     this.machine = machine;
     this.tools = tools;
@@ -79,26 +78,15 @@ class SheetRouterAtcAssembly {
     }
     state.forwardKinematics();
   }
-  function special(id:String):Part {
-    var existing = specialParts.get(id);
-    if (existing != null) return existing;
-    var part = machine.component(id).geometry();
-    specialParts.set(id, part);
-    specialBounds.set(id, PosedParts.boxOf(part));
-    return part;
-  }
   function forbidden(state:AssemblyState, a:String, b:String):Void {
-    var first = special(a), second = special(b);
-    var boxA = specialBounds.get(a), boxB = specialBounds.get(b);
-    if (boxA == null || boxB == null) throw 'Missing cached bounds for $a/$b';
-    var x = PosedParts.carried(boxA, state.worldPose(a)),
-      y = PosedParts.carried(boxB,
-        state.worldPose(b));
+    var compA = machine.component(a), compB = machine.component(b);
+    var poseA = state.worldPose(a), poseB = state.worldPose(b);
+    var x = specialParts.box(compA, poseA), y = specialParts.box(compB, poseB);
     if (Math.min(x.maxX, y.maxX) - Math.max(x.minX, y.minX) <= 1e-7 || Math.min(x.maxY, y.maxY) - Math.max(x.minY,
       y.minY) <= 1e-7 || Math.min(x.maxZ,
       y.maxZ) - Math.max(x.minZ,
       y.minZ) <= 1e-7) return;
-    var placedA = PosedParts.moved(first, state.worldPose(a)), placedB = PosedParts.moved(second, state.worldPose(b));
+    var placedA = specialParts.posed(compA, poseA), placedB = specialParts.posed(compB, poseB);
     var common = placedA.intersect(placedB), volume = common.volume();
     common.close();
     placedA.close();
@@ -129,9 +117,7 @@ class SheetRouterAtcAssembly {
     }
   }
   public function close():Void {
-    for (part in specialParts) part.close();
-    specialParts.clear();
-    specialBounds.clear();
+    specialParts.close();
   }
 }
 
@@ -146,7 +132,6 @@ class RouterAtcCutter extends MachineComponent {
     addConnector("tip", Axis, F.translation(0, 0, -length));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(diameter / 2,
-    -length,
-    0);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(diameter / 2, -length, 0), "Cutter");
 }

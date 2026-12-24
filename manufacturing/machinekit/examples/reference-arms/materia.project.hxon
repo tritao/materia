@@ -4,11 +4,7 @@ project "UR and FAIRINO reference arms" {
   defaultEntrypoint = "ur5e"
   defaultVariant = "ur5e"
 
-  entrypoint "FR5WML" {
-    module = "ReferenceArmsProject"
-    function = "FR5WML"
-    cache = true
-  }
+  entrypoint "FR5WML" { module = "ReferenceArmsProject" function = "FR5WML" cache = true }
 
   entrypoint "fairino10_v6" {
     module = "ReferenceArmsProject"
@@ -40,101 +36,37 @@ project "UR and FAIRINO reference arms" {
     cache = true
   }
 
-  entrypoint "fairino3_v6" {
-    module = "ReferenceArmsProject"
-    function = "fairino3_v6"
-    cache = true
-  }
+  entrypoint "fairino3_v6" { module = "ReferenceArmsProject" function = "fairino3_v6" cache = true }
 
-  entrypoint "fairino5_v6" {
-    module = "ReferenceArmsProject"
-    function = "fairino5_v6"
-    cache = true
-  }
+  entrypoint "fairino5_v6" { module = "ReferenceArmsProject" function = "fairino5_v6" cache = true }
 
-  entrypoint "ur10" {
-    module = "ReferenceArmsProject"
-    function = "ur10"
-    cache = true
-  }
+  entrypoint "ur10" { module = "ReferenceArmsProject" function = "ur10" cache = true }
 
-  entrypoint "ur10e" {
-    module = "ReferenceArmsProject"
-    function = "ur10e"
-    cache = true
-  }
+  entrypoint "ur10e" { module = "ReferenceArmsProject" function = "ur10e" cache = true }
 
-  entrypoint "ur12e" {
-    module = "ReferenceArmsProject"
-    function = "ur12e"
-    cache = true
-  }
+  entrypoint "ur12e" { module = "ReferenceArmsProject" function = "ur12e" cache = true }
 
-  entrypoint "ur15" {
-    module = "ReferenceArmsProject"
-    function = "ur15"
-    cache = true
-  }
+  entrypoint "ur15" { module = "ReferenceArmsProject" function = "ur15" cache = true }
 
-  entrypoint "ur16e" {
-    module = "ReferenceArmsProject"
-    function = "ur16e"
-    cache = true
-  }
+  entrypoint "ur16e" { module = "ReferenceArmsProject" function = "ur16e" cache = true }
 
-  entrypoint "ur18" {
-    module = "ReferenceArmsProject"
-    function = "ur18"
-    cache = true
-  }
+  entrypoint "ur18" { module = "ReferenceArmsProject" function = "ur18" cache = true }
 
-  entrypoint "ur20" {
-    module = "ReferenceArmsProject"
-    function = "ur20"
-    cache = true
-  }
+  entrypoint "ur20" { module = "ReferenceArmsProject" function = "ur20" cache = true }
 
-  entrypoint "ur3" {
-    module = "ReferenceArmsProject"
-    function = "ur3"
-    cache = true
-  }
+  entrypoint "ur3" { module = "ReferenceArmsProject" function = "ur3" cache = true }
 
-  entrypoint "ur30" {
-    module = "ReferenceArmsProject"
-    function = "ur30"
-    cache = true
-  }
+  entrypoint "ur30" { module = "ReferenceArmsProject" function = "ur30" cache = true }
 
-  entrypoint "ur3e" {
-    module = "ReferenceArmsProject"
-    function = "ur3e"
-    cache = true
-  }
+  entrypoint "ur3e" { module = "ReferenceArmsProject" function = "ur3e" cache = true }
 
-  entrypoint "ur5" {
-    module = "ReferenceArmsProject"
-    function = "ur5"
-    cache = true
-  }
+  entrypoint "ur5" { module = "ReferenceArmsProject" function = "ur5" cache = true }
 
-  entrypoint "ur5e" {
-    module = "ReferenceArmsProject"
-    function = "ur5e"
-    cache = true
-  }
+  entrypoint "ur5e" { module = "ReferenceArmsProject" function = "ur5e" cache = true }
 
-  entrypoint "ur7e" {
-    module = "ReferenceArmsProject"
-    function = "ur7e"
-    cache = true
-  }
+  entrypoint "ur7e" { module = "ReferenceArmsProject" function = "ur7e" cache = true }
 
-  entrypoint "ur8long" {
-    module = "ReferenceArmsProject"
-    function = "ur8long"
-    cache = true
-  }
+  entrypoint "ur8long" { module = "ReferenceArmsProject" function = "ur8long" cache = true }
 
   variant "FR5WML" {
     label = "FR5WML"

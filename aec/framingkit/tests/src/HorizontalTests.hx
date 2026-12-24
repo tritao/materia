@@ -68,8 +68,8 @@ import std.test.Expect;
 
 @:test function stairRetainsUpperFloorProfile():Void {
   final source = Embed.text("../../../archkit/examples/stair.hxon")
-    .replace("elevation = 3m height = 3m slab = 200mm",
-    'elevation = 3m height = 3m floorProfile = "C90S41" joistAxis = "x"');
+    .replace("elevation = 3m\n    height = 3m\n    slab = 200mm",
+    'elevation = 3m\n    height = 3m\n    floorProfile = "C90S41"\n    joistAxis = "x"');
   final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 4);
   for (run in frame.floors) {

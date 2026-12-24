@@ -1,7 +1,6 @@
 import hobber.*;
 import hobber.HobberSkeleton;
 import machinekit.design.DesignRequirement;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import hobber.HobberDrives;
@@ -52,7 +51,8 @@ class HobberServiceDesignChecks {
       var p = F.transformPoint(back, h.x, h.y, h.z),
         start = p.x - v.to,
         length = HobberSkeleton.reference().xNominal().bedRear + 5 - start;
-      var tool = Part.cylinderAlong(v.diameter / 2, new Vector(start, p.y, p.z), Vector.X(), length),
+      var tool = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(start, p.y, p.z),
+        Vector.X(), v.diameter / 2, 0, length)),
         box = PosedParts.boxOf(tool);
       for (m in members) if (["Xmotor", "Xmotor-shaft", "Xfixed", "XfloatingRing"].indexOf(m.id) < 0) {
         var memberPose = poses.get(m.id);

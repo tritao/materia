@@ -1,10 +1,13 @@
 package app.editor;
 
+import app.SheetSettings.BackgroundExport;
+import app.model.SceneCadFeatures;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 
 /** The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files. */
+@:access(app.SceneFileDialogs)
 class CadCommands {
   /** The step row selected in the tree (`occurrence#featureId`), or null when something else is. */
   static function selectedStep(host:WorkbenchHost):Null<String> {
@@ -80,24 +83,33 @@ class CadCommands {
       host.runSceneEdit("Could not create sheet flange",
         () -> host.scene.createSheetFlange(input.flangeLength(), input.flangeAngle(), input.flangeRadius()));
     }, null, () -> host.canEditObjects() && host.scene.canCreateSheetFlange()));
+    final flatExports = new BackgroundExport();
     for (format in ["dxf", "svg"]) {
       var extension = format;
       commands.register(new Command("scene.export-sheet-" + extension,
         "Export flat " + extension.toUpperCase(), () -> {
-          var chooser = host.files;
+          final chooser = host.files;
           if (chooser == null) return;
           chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, (path, error) -> {
             if (error != null) {
               host.reportFailure(error);
               return;
             }
-            if (path == null) return;
+            if (path == null || flatExports.running) return;
             try {
-              host.scene.exportSelectedSheet(path, extension == "svg");
-              host.clearFailure();
+              // The pattern comes from the live part, so it is read here. The worker gets a drawing of its own.
+              final drawing = SceneCadFeatures.selectedSheetDrawing(host.scene);
+              flatExports.run(chooser.host.events, "Exporting flat " + extension.toUpperCase() + "…",
+                () -> SceneCadFeatures.saveDrawing(drawing, path, extension == "svg"), result -> switch result {
+                  case Ok():
+                    host.clearFailure();
+                    host.log("Exported flat " + extension.toUpperCase() + ": " + path);
+                  case Err(reason): host.reportFailure("Flat export failed: " + reason);
+                });
             } catch (failure:Exception) host.reportFailure("Flat export failed: " + '$failure');
           });
-        }, null, () -> host.files != null && host.scene.selectedSheetFeature() != null));
+        }, null,
+          () -> host.files != null && !flatExports.running && host.scene.selectedSheetFeature() != null));
     }
     commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
       final step = selectedStep(host);

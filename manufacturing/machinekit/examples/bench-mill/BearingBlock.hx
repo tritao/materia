@@ -1,9 +1,8 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Single-setup bearing-block exercise: a 608 seat, two blind fastening recesses and a rounded
  * contour pocket. The stock and target share a bottom-centred frame, in millimetres.
@@ -47,29 +46,32 @@ class BearingBlock extends MachineComponent {
       < MIN_WALL) throw "Bearing-block depth cannot leave its required recess walls";
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Solids.named(Part.box(width, depth, height), "blank");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "blank");
     if (detail == Envelope) return block;
-    var tools = [Solids.named(Part.cylinderSpan(SEAT_DIAMETER / 2, height - SEAT_DEPTH, height + 1, 0, seatY),
-      "bearing-seat")];
-    for (side in [-1, 1]) tools.push(Solids.named(Part.cylinderSpan(COUNTERBORE_DIAMETER / 2,
+    var tools:Array<Feature> = [
+      b.label(b.cylinderZ(SEAT_DIAMETER / 2, height - SEAT_DEPTH, height + 1, 0, seatY), "bearing-seat")
+    ];
+    for (side in [-1, 1]) tools.push(b.label(b.cylinderZ(COUNTERBORE_DIAMETER / 2,
       height - COUNTERBORE_DEPTH,
       height + 1,
       side * counterboreX,
       counterboreY),
       side < 0 ? "counterbore-left" : "counterbore-right"));
-    var bottom = height - POCKET_DEPTH, cutHeight = POCKET_DEPTH + 1;
-    var pieces = [
-      Part.box(pocketWidth - 2 * POCKET_RADIUS, pocketDepth, cutHeight).translated(new Vector(0, pocketY, bottom)),
-      Part.box(pocketWidth, pocketDepth - 2 * POCKET_RADIUS, cutHeight).translated(new Vector(0, pocketY, bottom))
+    var bottom = height - POCKET_DEPTH, top = height + 1;
+    var pieces:Array<Feature> = [
+      b.boxBetween(-(pocketWidth / 2 - POCKET_RADIUS), pocketWidth / 2 - POCKET_RADIUS,
+        pocketY - pocketDepth / 2, pocketY + pocketDepth / 2, bottom, top),
+      b.boxBetween(-pocketWidth / 2, pocketWidth / 2,
+        pocketY - (pocketDepth / 2 - POCKET_RADIUS), pocketY + (pocketDepth / 2 - POCKET_RADIUS), bottom, top)
     ];
-    for (sx in [-1, 1]) for (sy in [-1, 1]) pieces.push(Part.cylinderSpan(POCKET_RADIUS,
+    for (sx in [-1, 1]) for (sy in [-1, 1]) pieces.push(b.cylinderZ(POCKET_RADIUS,
       bottom,
-      height + 1,
+      top,
       sx * (pocketWidth / 2 - POCKET_RADIUS),
       pocketY + sy * (pocketDepth / 2 - POCKET_RADIUS)));
-    tools.push(Solids.named(Solids.union(pieces), "contour-pocket"));
-    return Solids.cut(block, tools);
+    tools.push(b.label(b.unionAll(pieces), "contour-pocket"));
+    return b.label(b.cutAll(block, tools), "Bearing block");
   }
   /** Closed-form removal, mm³, independent of the CAD booleans and stock simulation. */
   public function removedVolume():Float return Math.PI

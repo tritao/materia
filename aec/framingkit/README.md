@@ -45,7 +45,7 @@ the following command. Select an exterior U-track wall with a clear raft
 anchor away from openings and corner returns.
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples -- --base-detail b1 framingkit/examples/housing-t2.hxon > base.svg
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --base-detail b1 aec/framingkit/examples/housing-t2.hxon > base.svg
 ```
 
 The takeoff uses the `wall` column for the host key. Each room course
@@ -62,7 +62,7 @@ and floor-dependent heights are included. Each `id` matches the ArchKit source
 property on the IFC filling. Use `tag` to find the unit on the plan.
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit/examples/housing-t2.hxon > openings.csv
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --openings aec/framingkit/examples/housing-t2.hxon > openings.csv
 ```
 
 The nominal base is the sill or finished floor. The wall cut starts below
@@ -100,8 +100,8 @@ BIM inspector or **Open LGS** on the plan ribbon’s **LGS** tab.
 Model edits support undo and redo. Save the HXON project to retain the layout.
 Closing LGS restores the previous view and selection where available.
 
-The built-in [LGS workbench](../app/src/plugins/LgsWorkbench.hx) implements
-[ArchitectureWorkbench](../app/src/ArchitectureWorkbench.hx) per document.
+The built-in [LGS workbench](../../app/src/plugins/LgsWorkbench.hx) implements
+[ArchitectureWorkbench](../../app/src/ArchitectureWorkbench.hx) per document.
 Its ribbon, controls, properties and viewport filters run inside the editor.
 External project UI workers keep their existing protocol.
 
@@ -383,9 +383,9 @@ forces or establish capacity.
 From the Materia root, generate a cut list or load the sample building:
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples --quiet -- > wall-cut-list.csv
-haxeon/scripts/haxeon run --project app -- --project="$PWD/framingkit/examples/wall.hxon"
-haxeon/scripts/haxeon test --project framingkit
+haxeon/scripts/haxeon run --project aec/framingkit/examples --quiet -- > wall-cut-list.csv
+haxeon/scripts/haxeon run --project app -- --project="$PWD/aec/framingkit/examples/wall.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit
 ```
 
 The sample uses FreeCAD's C+C system with C90S41 studs and tracks at 400 mm
@@ -403,20 +403,22 @@ To recapture the FreeCAD data, use the FreeCAD-Distro checkout and its
 checkout path:
 
 ```sh
-FRAMINGKIT_FIXTURE_OUTPUT="$PWD/framingkit/tests/fixtures/freecad-wall.json" \
+FRAMINGKIT_FIXTURE_OUTPUT="$PWD/aec/framingkit/tests/fixtures/freecad-wall.json" \
 QT_QPA_PLATFORM=offscreen "$FREECAD_DISTRO/FreeCAD/build/bin/FreeCADCmd" \
   -P "$FREECAD_DISTRO/Modules" \
-  -c "import runpy; runpy.run_path('$PWD/framingkit/tests/fixtures/capture_freecad_wall.py', run_name='__main__')"
+  -c "import runpy; runpy.run_path('$PWD/aec/framingkit/tests/fixtures/capture_freecad_wall.py', run_name='__main__')"
 ```
 
-To exercise the editor transaction with the same fixture:
+To check the wall against the captured data, then steel framing in the editor
+without a window:
 
 ```sh
-out=$(mktemp -d)
-ARCHKIT_FRAMING_TEST_OUTPUT="$out/moved.hxon" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
-  haxeon/scripts/haxeon run --project app/tests/archkit -- \
-  --snapshot --project="$PWD/framingkit/examples/wall.hxon"
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests
+haxeon/scripts/haxeon run --project app/tests/usability -- bimLgsJourney
 ```
+
+The editor journey opens copies of `roof-to-foundation.hxon` and
+`automatic-walls.hxon` from `aec/framingkit/examples`.
 
 The junction capture gives FreeCAD square-cut corner runs and a T branch that
 starts at a 140 mm finished host face. FreeCAD extends the branch 25 mm to
@@ -425,15 +427,16 @@ checks all member records in the starting and moved-branch models. To regenerate
 the reference, use the capture command above with `capture_freecad_junctions.py`
 and `freecad-junctions.json`.
 
-To exercise the T-junction move through the editor, use the same smoke command
-with `ARCHKIT_JUNCTION_TEST_OUTPUT` in place of
-`ARCHKIT_FRAMING_TEST_OUTPUT` and open
-`framingkit/tests/fixtures/junctions.hxon`.
+To check the junctions, including the moved branch:
+
+```sh
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests.matchesFreeCadCornerAndTee
+```
 
 ## Machining schedule
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples --quiet -- --machining > wall-machining.csv
+haxeon/scripts/haxeon run --project aec/framingkit/examples --quiet -- --machining > wall-machining.csv
 ```
 
 The optional HXON path can be supplied alongside `--machining`. The CSV links
@@ -461,7 +464,7 @@ cross-section volumes before and after the window move. A separate authored
 profile fixture tests a web service hole and two end chamfers. The separate specimen exercises those tools in isolation.
 
 ```sh
-haxeon/scripts/haxeon test --project framingkit/geometry
+haxeon/scripts/haxeon test --project aec/framingkit/geometry
 ```
 
 To regenerate the detailed references, use the FreeCAD capture command above
@@ -649,8 +652,8 @@ profile's local station direction. Use the member ID shown in the cut list.
 The far-end station follows the member's current cut length.
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples --quiet -- \
-  --machining "$PWD/framingkit/examples/authored-machining.hxon" > authored-machining.csv
+haxeon/scripts/haxeon run --project aec/framingkit/examples --quiet -- \
+  --machining "$PWD/aec/framingkit/examples/authored-machining.hxon" > authored-machining.csv
 ```
 
 The authored-wall reference captures the original wall, the moved window and
@@ -660,9 +663,11 @@ shared sketch. To recapture, use the FreeCAD command above with
 `FRAMINGKIT_AUTHORED_OUTPUT`, `capture_freecad_authored.py` and
 `freecad-authored.json`.
 
-For the editor smoke check, set `ARCHKIT_AUTHORED_FRAMING_TEST_OUTPUT` to a
-temporary output HXON file and open `framingkit/examples/authored-machining.hxon`
-with the same editor test command.
+To check the captured states, including the moved window and extended wall:
+
+```sh
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter SteelFramingTests.matchesAuthored
+```
 
 ## Wall-system presets
 
@@ -819,8 +824,8 @@ Run the ArchKit IFC command from the Materia root with a catalog-wall HXON
 building and an output path:
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- \
-  framingkit/examples/wall-assemblies.hxon wall-assemblies.ifc
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- \
+  aec/framingkit/examples/wall-assemblies.hxon wall-assemblies.ifc
 ```
 
 Steel walls export as `IfcWall` parents with individually placed
@@ -863,8 +868,8 @@ Run the ArchKit exporter with `--fabrication` to issue all the steel walls
 in one HXON building. Use Haxeon and uv, as with DrawingKit's PDF export.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication \
-  "$PWD/framingkit/examples/authored-machining.hxon" "$PWD/window-wall.zip"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication \
+  "$PWD/aec/framingkit/examples/authored-machining.hxon" "$PWD/window-wall.zip"
 ```
 
 The ZIP includes A3 landscape elevations, the cut list, the machining
@@ -1165,8 +1170,8 @@ The `wall` column identifies the host, e.g. `slab-a1`. The plan appears in
 the machined members under an IfcSlab without a second solid slab body.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/floor.hxon floor.zip
-ARCHKIT_FLOOR_TEST_OUTPUT=/tmp/floor-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/floor.hxon"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/floor.hxon floor.zip
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter FloorFramingTests
 ```
 
 ## Floor bearings and ceiling suspension
@@ -1299,8 +1304,8 @@ as an IfcCovering of type CEILING with its members, fasteners, insulation
 and lining underneath the storey.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/ceiling.hxon ceiling.zip
-ARCHKIT_CEILING_OUTPUT=/tmp/ceiling-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/ceiling.hxon"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/ceiling.hxon ceiling.zip
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter CeilingTests.ceilingEdits
 ```
 
 ## Lattice floors
@@ -1352,8 +1357,8 @@ and steel density of 7850 kg/m³ before machining. IFC exports the machined
 solids and their net volumes.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/lattice.hxon lattice.zip
-ARCHKIT_LATTICE_TEST_OUTPUT=/tmp/lattice-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/lattice.hxon"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/lattice.hxon lattice.zip
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter LatticeJoistTests
 ```
 
 ## Rectangular gable and mono-pitch roof cassettes
@@ -1465,13 +1470,13 @@ and bearing before fabrication. Roof openings, hips, valleys, sheathing and
 support selection remain outside this example.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/cassettes.hxon roof.zip
-ARCHKIT_CASSETTE_TEST_OUTPUT=/tmp/cassettes-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/cassettes.hxon"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/cassettes.hxon roof.zip
+haxeon/scripts/haxeon test --project aec/framingkit -- --filter RoofCassetteTests
 ```
 
 ### Eave bearings on steel walls
 
-Open `framingkit/examples/eaves.hxon` for two C90 walls supporting a gable
+Open `aec/framingkit/examples/eaves.hxon` for two C90 walls supporting a gable
 cassette pair. Building-aware resolution finds exterior LGS walls parallel
 to each eave on the roof storey. The outside face must line up with the
 roof edge less the overhang. Freestanding, interior and rake walls do not
@@ -1501,8 +1506,8 @@ a load path or validate wall capacity, seat spacing, uplift resistance,
 fasteners, bend deductions or other structural requirements.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/eaves.hxon eaves.zip
-python3 archkit/ifc/tests/fixtures/verify_fabrication_issue.py eaves.zip
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/eaves.hxon eaves.zip
+python3 aec/archkit/ifc/tests/fixtures/verify_fabrication_issue.py eaves.zip
 ```
 
 ### Paired cassette holes and fasteners
@@ -1632,7 +1637,7 @@ all findings. The fabrication ZIP includes the same `connection-audit.csv`.
 To inspect an accepted plan without generating solids, run from the repository root
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --audit framingkit/examples/foundation.hxon foundation.csv
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- --audit aec/framingkit/examples/foundation.hxon foundation.csv
 ```
 
 Each member has one path result. Combine `host` and `member` with a slash

@@ -51,8 +51,12 @@ class SceneAtomicityTests {
       check(runtimeNodeCount(scene) == oldNodes + 1, point + ": committed object has its SceneKit node");
       check(scene.renderSnapshot().nodeCount() == oldNodes + 1,
         point + ": stale render snapshot rebuilds from the committed edit");
-      if (cachePublicationFailure) check(scene.pick(0.0, 0.0) == "rectangle-1",
-        point + ": stale spatial index rebuilds before picking");
+      if (cachePublicationFailure) {
+        // A new object is placed clear of the others, so pick it where it is.
+        var created = scene.object("rectangle-1") ?? throw point + ": committed object is missing";
+        check(scene.pick(created.x, created.y) == "rectangle-1",
+          point + ": stale spatial index rebuilds before picking");
+      }
       check(scene.document.undo(), point + ": committed object can be undone");
       check(scene.object("rectangle-1") == null && runtimeNodeCount(scene) == oldNodes,
         point + ": undo removes the object and SceneKit node together");

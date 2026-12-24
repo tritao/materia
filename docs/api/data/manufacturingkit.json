@@ -6264,13 +6264,13 @@
       {
        "name": "editPlan",
        "kind": "method",
-       "signature": "(planId:String, edit:(SheetCutPlan) -> Void, ?coalesceKey:String):Void",
+       "signature": "(planId:String, edit:(SheetCutPlan) -> SheetCutPlan, ?coalesceKey:String):Void",
        "doc": "Persist a manual layout edit and advance its plan revision. Edits in a row with one `coalesceKey` undo together."
       },
       {
        "name": "editRequirement",
        "kind": "method",
-       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> Void, ?coalesceKey:String):Void",
+       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> SheetPartRequirement, ?coalesceKey:String):Void",
        "doc": "Persist changed part requirements. Existing plan fingerprints then report as stale."
       },
       {

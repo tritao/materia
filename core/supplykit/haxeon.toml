@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "supplykit"
+
+[package]
+name = "supplykit"
+
+[dependencies]
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }
+"haxeon-schema" = { workspace = true }

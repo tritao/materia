@@ -3,9 +3,5 @@ project "Machine tending end effector" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "tool"
 
-  entrypoint "tool" {
-    module = "TendingEndEffectorPreview"
-    function = "preview"
-    cache = true
-  }
+  entrypoint "tool" { module = "TendingEndEffectorPreview" function = "preview" cache = true }
 }

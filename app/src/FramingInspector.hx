@@ -1,5 +1,6 @@
 package app;
 
+import bimkit.core.Building;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import framingkit.FramingMachining.MachiningOperation;
@@ -13,9 +14,10 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.text.Text as Label;
+import std.Exception;
 import std.bytes.Bytes;
 import std.fs.Files;
-import std.fs.Path;
 
 class FramingInspector {
   /** The most characters of a path that fit a value field in a narrow Inspector. */
@@ -280,28 +282,38 @@ class FramingInspector {
           () -> state.showFramingDetail(detailed ? null : wallId))));
     } else if (floorHost(state, selected) == null && roofHost(state, selected) == null) return;
     if (files == null) return;
-    // The short text fits a narrow Inspector; the full name is read out, and titles the file dialog.
-    function export(key:String, text:String, label:String, filename:String, csv:bimkit.core.Building->String):Void {
+    final dialogs = files;
+    final exports = state.sheets;
+    if (exports.exporting) actions.push(new Keyed("framing-exporting", new Label(exports.exportLabel)));
+    // The short text fits a narrow Inspector; the full name is read out, and titles the file dialog. A worker calls
+    // `csv`, so it uses only its argument.
+    function export(key:String, text:String, label:String, filename:String, csv:Building->String):Void {
       actions.push(new Keyed(key, new Button(text, null, () -> {
+        if (exports.exporting) return;
         if (state.draft != state.accepted) {
           state.reportFramingStatus("Apply the HXON draft before exporting.");
           return;
         }
         final plan = state.plan;
-        files?.chooseExport(label, filename, (path, error) -> {
+        dialogs.chooseExport(label, filename, (path, error) -> {
+          if (exports.exporting) return;
           if (error != null) state.reportFramingStatus(error);
           else if (path != null) {
             if (state.plan != plan || state.draft != state.accepted) {
               state.reportFramingStatus("The building changed. Start the export again.");
               return;
             }
-            switch Files.writeAtomicText(Path.of(path), csv(plan.building)) {
-              case Ok(_): state.reportFramingStatus("Saved " + path);
-              case Err(failure): state.reportFramingStatus("Export failed: " + failure);
-            }
+            state.reportFramingStatus("");
+            final source = state.accepted;
+            exports.export(dialogs, "Exporting framing…", () -> saveCsv(source, path, csv), result -> switch result {
+              case Ok():
+                state.reportFramingStatus("Saved " + path
+                  + (state.plan == plan ? "" : ". It does not have your later changes."));
+              case Err(reason): state.reportFramingStatus("Export failed: " + reason);
+            });
           }
         });
-      }, accessibilityLabel: label)));
+      }, enabled: !exports.exporting, accessibilityLabel: label)));
     }
     export("framing-audit", "Export audit", "Export connection audit", "connection-audit.csv",
       building -> new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(building)).csv());
@@ -311,5 +323,18 @@ class FramingInspector {
       building -> SteelFraming.machiningSchedule(building));
     if (parent == null || hasCore) export("framing-takeoff", "Export takeoff", "Export material takeoff",
       "framing-materials.csv", building -> framingkit.WallSheathing.takeoff(building));
+  }
+
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function saveCsv(source:String, path:String, csv:Building->String):Result<Void, String> {
+    try {
+      final plan = archkit.Plan.load(source)?;
+      return switch Files.writeAtomicText(path, csv(plan.building)) {
+        case Ok(): Ok();
+        case Err(error): Err(error.describe());
+      }
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
   }
 }

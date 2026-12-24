@@ -263,7 +263,7 @@ class MatesAndPressBrakeProjectTests {
       var stale = start();
       pull(stale);
       var mates = session.assemblyMates.mates.length, joints = session.assemblyMates.joints.length;
-      session.refreshRecipeScene();
+      ProjectPersistence.refreshRecipeScene(session);
       check(session.assemblyMates.mates.length == mates && session.assemblyMates.joints.length == joints,
         kind + " overlay was lost on refresh");
       expectPin(session, 30, 20, 10, kind + " pin kept its place across the refresh");
@@ -273,7 +273,7 @@ class MatesAndPressBrakeProjectTests {
       untouched(refreshed, revision, kind + " stale drag");
       var cancelled = start();
       pull(cancelled);
-      session.refreshRecipeScene();
+      ProjectPersistence.refreshRecipeScene(session);
       refreshed = recorded();
       cancelled.cancel();
       untouched(refreshed, revision, kind + " stale cancel");
@@ -545,23 +545,23 @@ class MatesAndPressBrakeProjectTests {
     if (ram == null
       || follower == null || left == null || right == null) throw "Press simulation lost a ram or contact hinge";
     if (gaugeX == null || gaugeR == null) throw "Press simulation lost a backgauge axis";
-    var sheet:SceneObjectData = {
-      id: "contact-sheet",
-      label: "Contact test stock",
-      type: "rectangle",
-      x: 0,
-      y: gaugeFace - 0.052,
-      z: stockHeight + 0.00075,
-      width: 0.7,
-      height: 0.1,
-      depth: 0.0015,
-      collisionEnabled: true,
-      dynamicBody: false,
-      mass: 0.7 * 0.1 * 0.0015 * 7850,
-      red: 0.3,
-      green: 0.5,
-      blue: 0.6,
-      visible: true
+    var sheet = new SceneObjectData {
+      id = "contact-sheet",
+      label = "Contact test stock",
+      type = "rectangle",
+      x = 0,
+      y = gaugeFace - 0.052,
+      z = stockHeight + 0.00075,
+      width = 0.7,
+      height = 0.1,
+      depth = 0.0015,
+      collisionEnabled = true,
+      dynamicBody = false,
+      mass = 0.7 * 0.1 * 0.0015 * 7850,
+      red = 0.3,
+      green = 0.5,
+      blue = 0.6,
+      visible = true
     };
     generated.objects.push(sheet);
     var session = new ProjectDocumentSession(null, false);

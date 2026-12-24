@@ -24,24 +24,24 @@ class CadTimelineEditorTests {
     var recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
     var graph = DocumentCodec.encode(recorded.document);
     recorded.document.close();
-    var scene = new EditorScene([{
-      id: "plate",
-      label: "Face plate",
-      type: "cad-part",
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      width: 0.114,
-      height: 0.21,
-      depth: 0.003,
-      collisionEnabled: false,
-      dynamicBody: false,
-      mass: 1.0,
-      red: 0.8,
-      green: 0.8,
-      blue: 0.8,
-      visible: true,
-      cadGraph: graph
+    var scene = new EditorScene([new app.SceneObjectData {
+      id = "plate",
+      label = "Face plate",
+      type = "cad-part",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 0.114,
+      height = 0.21,
+      depth = 0.003,
+      collisionEnabled = false,
+      dynamicBody = false,
+      mass = 1.0,
+      red = 0.8,
+      green = 0.8,
+      blue = 0.8,
+      visible = true,
+      cadGraph = graph
     }]);
     {
       defer scene.dispose();
