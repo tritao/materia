@@ -89,9 +89,7 @@ import std.time.Clock;
   }
 
   static function stopWakesHost(events:EventPump):Void {
-    var simulation = new StoppingSimulation();
-    simulation.quiesceSeconds = 0.05;
-    simulation.releaseSeconds = 0.05;
+    var simulation = new StoppingSimulation {quiesceSeconds = 0.05, releaseSeconds = 0.05};
     simulation.open();
     drain(events);
     var job = new SimulationStopJob(simulation, events);
