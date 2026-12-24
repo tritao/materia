@@ -1761,6 +1761,100 @@
      ]
     },
     {
+     "name": "CostLineInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "doc": "Splits a cost line. Labour and sundries (small items without offers) are gross euros per unit. The rest is materials.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "cost",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundries",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "contract",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":Array<UseInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, cost:String, labour:Float, sundries:Float, basis:String, contract:Bool, use:Array<UseInput>)",
+       "doc": "Splits a cost line. Labour and sundries (small items without offers) are gross euros per unit. The rest is materials."
+      }
+     ]
+    },
+    {
+     "name": "CurrencyInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "doc": "Units of a foreign currency that one euro buys.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "perEuro",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, perEuro:Float, date:String, source:String)",
+       "doc": "Units of a foreign currency that one euro buys."
+      }
+     ]
+    },
+    {
      "name": "DeckInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -1859,6 +1953,96 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, kind:String, along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, jointWidth:Quantity, outwardFall:Quantity, wallGap:Quantity, drop:Quantity, surface:Null<String>, guard:String, guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "DeliveredOffer",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceComparison.hx",
+     "doc": "One offer delivered for the whole house, in euros. Every offer goes through `price`.",
+     "fields": [
+      {
+       "name": "offer",
+       "kind": "var",
+       "signature": ":OfferInput",
+       "final": true
+      },
+      {
+       "name": "need",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "packs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "goods",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "freight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "duty",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "price",
+       "kind": "method",
+       "signature": "(offer:OfferInput, need:Float, perEuro:Float, vat:Float, old:Bool):DeliveredOffer",
+       "static": true
+      },
+      {
+       "name": "total",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "unit",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Cost of each unit the house needs, so leftover packs count."
+      },
+      {
+       "name": "usable",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "An import without its freight and duty looks cheap but has no delivered price."
+      },
+      {
+       "name": "flags",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offer:OfferInput, need:Float, packs:Int, goods:Float, freight:Float, duty:Float, vat:Float, old:Bool)",
+       "doc": "One offer delivered for the whole house, in euros. Every offer goes through `price`."
       }
      ]
     },
@@ -4057,6 +4241,109 @@
      ]
     },
     {
+     "name": "LineComparison",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceComparison.hx",
+     "fields": [
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":CostLineInput",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundries",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contracted",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":LineOffer",
+       "final": true
+      },
+      {
+       "name": "imported",
+       "kind": "var",
+       "signature": ":LineOffer",
+       "final": true
+      },
+      {
+       "name": "materials",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(line:CostLineInput, quantity:Float, unit:String, allowance:Float, labour:Float, sundries:Float, contracted:Float, local:LineOffer, imported:LineOffer)"
+      }
+     ]
+    },
+    {
+     "name": "LineOffer",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceComparison.hx",
+     "doc": "Material cost of one line from one market. `total` leaves out the `missing` products.",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "missing",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Float, missing:Array<String>, old:Bool)",
+       "doc": "Material cost of one line from one market. `total` leaves out the `missing` products."
+      }
+     ]
+    },
+    {
      "name": "ListRoomsRequest",
      "kind": "class",
      "file": "aec/archkit/src/ArchCommandService.hx",
@@ -4394,6 +4681,121 @@
        "kind": "method",
        "signature": "(x:Int, y:Int, label:String)",
        "doc": "A single whole-mm target on a wall baseline. Never mix axes from different objects."
+      }
+     ]
+    },
+    {
+     "name": "OfferInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "doc": "One supplier price as quoted. Its label is the supplier's product name.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "supplier",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "country",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pack",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "price",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "currency",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "delivery",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "freight",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "duty",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "suitable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "note",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "local",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Portugal and Spain are one market here. Everything else is an import."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, supplier:String, country:String, pack:Float, price:Float, currency:String, vat:Float, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, minimum:Int, suitable:Bool, note:String)",
+       "doc": "One supplier price as quoted. Its label is the supplier's product name."
       }
      ]
     },
@@ -6492,6 +6894,49 @@
      ]
     },
     {
+     "name": "PriceComparison",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceComparison.hx",
+     "doc": "Compares cost allowances with the best offers for the quantities of one house.",
+     "fields": [
+      {
+       "name": "list",
+       "kind": "var",
+       "signature": ":PriceListInput",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":DateTime",
+       "final": true
+      },
+      {
+       "name": "products",
+       "kind": "var",
+       "signature": ":Array<ProductComparison>",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<LineComparison>",
+       "final": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(list:PriceListInput, cost:HousingCost, date:DateTime):Result<PriceComparison, String>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
      "name": "PriceLine",
      "kind": "class",
      "file": "aec/archkit/src/HousingCost.hx",
@@ -6558,6 +7003,140 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, group:String, label:String, unit:String, measure:String, factor:Float, rate:Float, basis:String)"
+      }
+     ]
+    },
+    {
+     "name": "PriceList",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "doc": "Supplier offers and the cost lines that need them. Real offers belong in a private file.",
+     "fields": [
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(source:String):Result<PriceListInput, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PriceListInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contractVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxAgeDays",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "currency",
+       "kind": "var",
+       "signature": ":Array<CurrencyInput>",
+       "final": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":Array<ProductInput>",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Array<CostLineInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, vat:Float, contractVat:Float, maxAgeDays:Int, currency:Array<CurrencyInput>, product:Array<ProductInput>, line:Array<CostLineInput>)"
+      }
+     ]
+    },
+    {
+     "name": "ProductComparison",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceComparison.hx",
+     "fields": [
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":ProductInput",
+       "final": true
+      },
+      {
+       "name": "need",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offers",
+       "kind": "var",
+       "signature": ":Array<DeliveredOffer>",
+       "final": true
+      },
+      {
+       "name": "best",
+       "kind": "method",
+       "signature": "(local:Bool):Null<DeliveredOffer>",
+       "doc": "Current prices win over old ones, then the lowest delivered total wins."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(product:ProductInput, need:Float, offers:Array<DeliveredOffer>)"
+      }
+     ]
+    },
+    {
+     "name": "ProductInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offer",
+       "kind": "var",
+       "signature": ":Array<OfferInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, unit:String, offer:Array<OfferInput>)"
       }
      ]
     },
@@ -10397,6 +10976,49 @@
        "name": "remove",
        "kind": "method",
        "signature": "(id:String):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "UseInput",
+     "kind": "class",
+     "file": "aec/archkit/src/PriceList.hx",
+     "doc": "Product units for a cost line, including waste: `per` unit of the line, or a fixed `count` for the house.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "per",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "need",
+       "kind": "method",
+       "signature": "(quantity:Float):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, product:String, per:Null<Float>, count:Null<Float>)",
+       "doc": "Product units for a cost line, including waste: `per` unit of the line, or a fixed `count` for the house."
       }
      ]
     },

@@ -25,6 +25,24 @@ For fixed rows, factor is the quantity. For measured rows, it multiplies the mod
 
 The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. PT71 takes €50 for each of the 33 baseline terminals out of PT26, so moving a template to these lines needs a new PT26 as well. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
 
+## Compare supplier offers
+
+A price list sets the materials in each cost line against real offers. It shows the current allowance, the best Portuguese or Spanish offer and the best import, all for the quantities of one house. The [example](examples/price-list.hxon) uses invented suppliers. Keep real offers in a private file outside this repository.
+
+```sh
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/price-list.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+```
+
+Add a date such as `2026-12-24` at the end to repeat an earlier comparison.
+
+- **Lines.** Each `line` names one cost ID and splits its allowance, in gross euros per unit: `labour`, and `sundries` for screws, profiles and other small items without offers. The rest is materials. A `use` gives the product units needed `per` unit of the line, with waste, or a fixed `count` for the house.
+- **Offers.** Enter the price as quoted, for one pack, and the VAT it already includes. `freight` is the whole order to the site without VAT, in the offer's currency. Leave `freight` or `duty` out until you know them. Zero means you checked and there is none.
+- **Delivered cost.** Every offer takes the same steps: whole packs, VAT removed, currency converted, freight, duty on goods and freight, then VAT at the direct purchase rate. Freight that covers other products too must be shared out by hand.
+- **Best offer.** A current price beats an old one, then the lowest delivered total wins. A price is old after 90 days or without a date. Offers marked `suitable = false` and imports without freight or duty are listed but never win. A local offer without freight can win, marked `delivery missing`.
+- **Contracted at 6%.** This is the same materials allowance if a contractor supplies it at the reduced rate. An offer you buy yourself saves money only below this figure. Set `contract = false` where the reduced rate cannot apply.
+
+The result compares materials only. It leaves the rate catalogue and the house totals unchanged.
+
 ## What changes with the model
 
 - Frame schedules supply section stock mass, blanks, channel metres, member counts, machining operations, rivets and anchors. Distinct blanks group profile, length at 0.001 mm and strip width. Distinct patterns also consider forming, slopes, brace rise and sorted local operations. These are comparison indicators. Use the fabrication schedule for manufacturing identity.

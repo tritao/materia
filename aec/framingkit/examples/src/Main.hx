@@ -1,8 +1,11 @@
 import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
+import archkit.PriceComparison;
+import archkit.PriceList;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
+import std.time.DateTime;
 
 /** Every command accepts a complete house or a variant of one. */
 function loadHouse(path:String):archkit.Plan return archkit.Plan.load(DocumentVariant.open(path).unwrap()).unwrap();
@@ -145,6 +148,16 @@ function main():Void {
     final base = load(args[0]);
     final current = args.length == 1 ? base : load(args[1]);
     print(new HousingCost(current, prices).csv(base));
+    return;
+  }
+  if (args.length > 0 && args[0] == "--offers") {
+    if (args.length != 3 && args.length != 4)
+      throw new Exception("Usage: --offers price-list.hxon building.hxon [date]");
+    final list = PriceList.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final cost = new HousingCost(HousingMeasures.read(loadHouse(args[2])).unwrap(),
+      HousingPrices.parse(HousingPrices.defaults()).unwrap());
+    final date = args.length == 4 ? DateTime.parseIso(args[3]).unwrap() : DateTime.now();
+    print(PriceComparison.read(list, cost, date).unwrap().report());
     return;
   }
   final fitout = args.remove("--fitout");

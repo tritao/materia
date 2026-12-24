@@ -1,0 +1,29 @@
+// Invented suppliers and prices. Keep real offers in a private file with the same shape.
+PriceList "Example price list" {
+  currency "USD" { perEuro = 1.25 date = "2026-12-01" source = "Invented rate" }
+  product "Plasterboard 12.5 mm" #board {
+    unit = "m²"
+    offer "Standard board, 3 m²" { supplier = "Example Boards" country = "PT" pack = 3 price = 7.38 vat = 23 date = "2026-12-10" freight = 60 }
+    offer "Standard board, old list" { supplier = "Example Archive" country = "PT" pack = 3 price = 3.69 vat = 23 date = "2021-03-01" freight = 0 }
+    offer "Standard board, container" { supplier = "Example Export" country = "CN" pack = 3 price = 2.5 currency = "USD" vat = 0 date = "2026-12-05" delivery = "Works price" }
+  }
+  product "Paint" #paint {
+    unit = "l"
+    offer "White paint, 15 l" { supplier = "Example Paints" country = "ES" pack = 15 price = 36.3 vat = 21 date = "2026-12-12" }
+  }
+  product "Tilt and turn window 1200 × 1200" #window {
+    unit = "unit"
+    offer "PVC window" { supplier = "Example Windows" country = "PT" price = 246 vat = 23 date = "2026-12-15" freight = 80 }
+    offer "Aluminium window" { supplier = "Example Export" country = "CN" price = 100 currency = "USD" vat = 0 date = "2026-12-05" delivery = "To the site" freight = 500 duty = 10 minimum = 5 }
+    offer "Fixed window" { supplier = "Example Windows" country = "PT" price = 99 vat = 23 date = "2026-12-15" freight = 0 suitable = false note = "Does not open" }
+  }
+  line "Wall linings" {
+    cost = "PT32" labour = 24 basis = "Invented split"
+    use { product = "board" per = 1.1 }
+    use { product = "paint" per = 0.3 }
+  }
+  line "Windows" {
+    cost = "PT22" labour = 100 sundries = 25 basis = "Invented split"
+    use { product = "window" count = 4 }
+  }
+}
