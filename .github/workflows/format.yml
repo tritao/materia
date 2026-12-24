@@ -22,12 +22,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
+# The compilation unit cache is on unless it is turned off, and no command here reads it; checks.yml has the measurements.
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"
 
 jobs:
+  # Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
   fmt:
     runs-on: ubuntu-latest
     steps:

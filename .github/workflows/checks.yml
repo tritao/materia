@@ -11,6 +11,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The compilation unit cache stays off, and has to be turned off: unset, it is on. No command here gains from it. Without a compile
+# server the project's own compile is not given the cache (Haxeon passes it `--unit-input` without `--unit-cache`), so a build
+# compiles every library as a unit, reads none back, and the app's bytecode takes 97 s instead of 38 s, warm or cold. `check`,
+# `lint` and `doc` neither read nor write it. A compile server does read it, and is slower with it too. Measure again when Haxeon
+# changes that.
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"
