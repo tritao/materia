@@ -99,21 +99,29 @@ class PerspectiveCamera {
     // Boxes reach much closer than their geometry (exploded parts, long frames
     // enclosing the eye), so they never pull near below the plane that keeps
     // the focus's depth steps sub-pixel. Geometry closer than that floor is clipped.
-    var floor = precisionNear(precision, fovYOverride);
-    clipNear = crossesEye ? floor : Math.max(floor, nearest * 0.8);
+    var boxNear = crossesEye ? 0.0 : nearest * 0.8;
+    // The focus is in one of the boxes or at the orbit distance, and a nearer one needs a nearer plane: boxes that
+    // already start beyond the farthest one's plane settle the range without looking for it.
+    clipNear = boxNear >= precisionNear(Math.max(farthest, distance), precision, fovYOverride)
+      ? boxNear
+      : Math.max(boxNear, precisionNear(focusDepth(precision), precision, fovYOverride));
     clipFar = Math.max(clipNear * 2.0, farthest * 1.2);
   }
 
   /**
-   * The nearest plane at which a depth step at the focus is FOCUS_STEP_PIXELS of
+   * The nearest plane at which a depth step at view depth `focus` is FOCUS_STEP_PIXELS of
    * its pixel footprint. A step at depth d is d^2 (f - n) / (f n 2^bits) <= d^2 / (n 2^bits);
    * a pixel there spans 2 d tan(fov / 2) / height. Never past half the focus depth.
    */
-  function precisionNear(precision:DepthPrecision, fovYOverride:Float):Float {
-    var focus = precision.focusDepth > 0.0 ? precision.focusDepth : distance;
+  function precisionNear(focus:Float, precision:DepthPrecision, fovYOverride:Float):Float {
     var pixel = pixelSizeAt(focus, precision.viewportHeight, fovYOverride);
     var near = focus * focus * precision.depthStep() / (DepthPrecision.FOCUS_STEP_PIXELS * pixel);
     return Math.max(0.000001, Math.min(near, focus * 0.5));
+  }
+
+  function focusDepth(precision:DepthPrecision):Float {
+    var find = precision.focusDepth, depth = find == null ? 0.0 : find();
+    return depth > 0.0 ? depth : distance;
   }
 
   /** World size of one pixel at view depth `depth`. */

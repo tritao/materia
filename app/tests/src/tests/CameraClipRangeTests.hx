@@ -8,7 +8,7 @@ import nativekit.scene.SceneRenderer;
 @:access(app.EditorPerspectiveViewport) class CameraClipRangeTests {
   static var assertions = 0;
   static function precision(height:Float = 600.0, focus:Float = 0.0):DepthPrecision {
-    return new DepthPrecision(SceneRenderer.depthBits(), height, focus);
+    return new DepthPrecision(SceneRenderer.depthBits(), height, () -> focus);
   }
   /** Depth step at `depth` in pixel footprints there. */
   static function stepPixels(camera:PerspectiveCamera, depth:Float, height:Float = 600.0, fov:Float = 0.0):Float {
@@ -211,8 +211,31 @@ import nativekit.scene.SceneRenderer;
       "the surface in view, not the pivot, sizes the near plane");
   }
 
+  /** The looked-at surface is searched for only when its depth can change the near plane, which stays what it was. */
+  static function focusSearch():Void {
+    var camera = new PerspectiveCamera(), searches = 0;
+    camera.setAngle(0.6, 0.35);
+    function near(distance:Float, box:Array<Float>, focus:Float):Float {
+      camera.setTarget(0.0, 0.0, 0.0, distance);
+      searches = 0;
+      camera.fitClipRange([box], new DepthPrecision(SceneRenderer.depthBits(), 600, () -> {
+        searches++;
+        return focus;
+      }), 16.0 / 9.0);
+      return camera.clipNear;
+    }
+    var house = [-4.0, -3.0, 0.0, 4.0, 3.0, 5.0];
+    var eager = near(20.0, house, 12.0);
+    check(searches == 0, "a model wholly ahead of the camera needs no search");
+    check(eager > 1.0 && eager == near(20.0, house, 25.0), "its boxes alone place the near plane");
+    var inside = near(2.0, house, 0.5);
+    check(searches == 1, "a camera inside a box searches for the surface it looks at");
+    check(inside <= 0.25 && inside < near(2.0, house, 4.0), "the surface found sizes the near plane");
+  }
+
   public static function main():Int {
     viewportBounds();
+    focusSearch();
     var camera = new PerspectiveCamera();
     for (yaw in [0.0, 0.7, 13.241878906249955]) for (pitch in [-0.8, 0.0, 0.46328857421874864]) {
       camera.setAngle(yaw, pitch);

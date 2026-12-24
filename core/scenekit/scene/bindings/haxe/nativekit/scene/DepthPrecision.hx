@@ -10,10 +10,13 @@ class DepthPrecision {
 
   public final depthBits:Int;
   public final viewportHeight:Float;
-  /** View depth of the looked-at surface; zero or less falls back to the orbit distance. */
-  public final focusDepth:Float;
+  /**
+   * View depth of the looked-at surface, which is searched for only when it can move the near plane; absent, zero or
+   * less falls back to the orbit distance.
+   */
+  public final focusDepth:Null<Void->Float>;
 
-  public function new(depthBits:Int, viewportHeight:Float, focusDepth:Float = 0.0) {
+  public function new(depthBits:Int, viewportHeight:Float, ?focusDepth:Void->Float) {
     this.depthBits = depthBits;
     this.viewportHeight = viewportHeight;
     this.focusDepth = focusDepth;

@@ -1310,7 +1310,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (extra != null) clipBounds.push(extra);
     defer if (extra != null) clipBounds.pop();
     camera.fitClipRange(clipBounds,
-      new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, centreFocusDepth()),
+      new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, () -> centreFocusDepth()),
       aspect(),
       !readOnly ? 0.0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom)));
   }
