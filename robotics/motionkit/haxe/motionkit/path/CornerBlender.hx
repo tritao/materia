@@ -298,17 +298,18 @@ class CornerBlender {
     var sourcePrimitiveIndices:Array<Int> = [];
     for (i in 0...count) {
       var primitive = path.primitives[i];
-      if (primitive.kind() == PathPrimitiveKind.Line) {
-        var line = cast(primitive, LineSegment);
-        primitives.push(new LineSegment(line.pointAt(startCuts[i]), line.pointAt(line.length() - endCuts[i])));
-      } else if (primitive.kind() == PathPrimitiveKind.Arc) {
-        var arc = cast(primitive, ArcSegment);
-        var direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
-        primitives.push(new ArcSegment(arc.center,
-          arc.radius,
-          arc.startAngle + direction * startCuts[i] / arc.radius,
-          arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
-      } else primitives.push(primitive);
+      switch primitive {
+        case line is LineSegment:
+          primitives.push(new LineSegment(line.pointAt(startCuts[i]), line.pointAt(line.length() - endCuts[i])));
+        case arc is ArcSegment:
+          var direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
+          primitives.push(new ArcSegment(arc.center,
+            arc.radius,
+            arc.startAngle + direction * startCuts[i] / arc.radius,
+            arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
+        case _:
+          primitives.push(primitive);
+      }
       sourcePrimitiveIndices.push(i);
       var blend = blends[i];
       if (blend != null) {
@@ -325,8 +326,8 @@ class CornerBlender {
   }
 
   static function distanceToPrimitive(point:PathPoint, primitive:PathPrimitive):Float {
-    if (primitive.kind() == PathPrimitiveKind.Line) {
-      var line = cast(primitive, LineSegment);
+    final line = primitive as? LineSegment;
+    if (line != null) {
       var tangent = line.tangentAt(0.0);
       var projection = (point.x
         - line.start.x) * tangent[0] + (point.y - line.start.y) * tangent[1] + (point.z - line.start.z) * tangent[2];

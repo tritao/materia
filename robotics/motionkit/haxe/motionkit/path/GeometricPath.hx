@@ -154,29 +154,26 @@ class GeometricPath implements MotionPath {
   }
 
   static function distanceToPrimitive(primitive:PathPrimitive, point:PathPoint):Float {
-    if ((primitive is LineSegment)) {
-      var line = cast(primitive, LineSegment);
-      return segmentDistance(point, line.start, line.end);
-    }
-    if ((primitive is ArcSegment)) {
-      var arc = cast(primitive, ArcSegment);
-      var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
-      var delta = angle - arc.startAngle;
-      if (arc.sweepAngle >= 0.0) {
-        while (delta < 0.0) delta += 2.0 * Math.PI;
-      } else {
-        while (delta > 0.0) delta -= 2.0 * Math.PI;
-      }
-      // Beyond the swept angle the nearest point is whichever end is nearer.
-      var inside = arc.sweepAngle >= 0.0 ? delta <= arc.sweepAngle : delta >= arc.sweepAngle;
-      if (!inside) return Math.min(point.distanceTo(arc.start), point.distanceTo(arc.end));
-      var at = arc.pointAt(arc.length() * (arc.sweepAngle == 0.0 ? 0.0 : delta / arc.sweepAngle));
-      return Math.sqrt((point.x
-        - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y) + (point.z - at.z) * (point.z - at.z));
-    }
-    if ((primitive is CircularSegment)) {
-      var circular = cast(primitive, CircularSegment);
-      return circular.distanceTo(point);
+    switch primitive {
+      case line is LineSegment:
+        return segmentDistance(point, line.start, line.end);
+      case arc is ArcSegment:
+        var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+        var delta = angle - arc.startAngle;
+        if (arc.sweepAngle >= 0.0) {
+          while (delta < 0.0) delta += 2.0 * Math.PI;
+        } else {
+          while (delta > 0.0) delta -= 2.0 * Math.PI;
+        }
+        // Beyond the swept angle the nearest point is whichever end is nearer.
+        var inside = arc.sweepAngle >= 0.0 ? delta <= arc.sweepAngle : delta >= arc.sweepAngle;
+        if (!inside) return Math.min(point.distanceTo(arc.start), point.distanceTo(arc.end));
+        var at = arc.pointAt(arc.length() * (arc.sweepAngle == 0.0 ? 0.0 : delta / arc.sweepAngle));
+        return Math.sqrt((point.x
+          - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y) + (point.z - at.z) * (point.z - at.z));
+      case circular is CircularSegment:
+        return circular.distanceTo(point);
+      case _:
     }
     throw "Unsupported authored path primitive";
   }

@@ -123,13 +123,14 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   }
   public function withSolver(solver:motionkit.kinematics.KinematicsSolver):JointPathPlanner {
     var workerGroup:KinematicGroup;
-    if ((solver is ManipulatorKinematics)) {
-      var adapter = cast(solver, ManipulatorKinematics);
-      workerGroup = adapter.manipulator;
-    } else if ((solver is EaikKinematics)) {
-      var adapter = cast(solver, EaikKinematics);
-      workerGroup = adapter.manipulator;
-    } else throw "Structured planner worker requires compiled group kinematics";
+    switch solver {
+      case adapter is ManipulatorKinematics:
+        workerGroup = adapter.manipulator;
+      case adapter is EaikKinematics:
+        workerGroup = adapter.manipulator;
+      case _:
+        throw "Structured planner worker requires compiled group kinematics";
+    }
     return new StructuredJointPathPlanner(workerGroup,
       sampling,
       coarse,
@@ -141,7 +142,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       weights,
       rollWeight,
       preferenceSource == null ? null : (solver is ManipulatorKinematics)
-      ? cast(solver, ManipulatorKinematics) : throw "Planner preference worker requires manipulator kinematics",
+      ? solver : throw "Planner preference worker requires manipulator kinematics",
       contactPose,
       contactGuard);
   }
@@ -183,11 +184,9 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   public function checkPathClearance(path:JointPathSamples, tolerance:Array<Float>):Bool {
     if (clearance == null) return true;
     if (contactPose != null && contactGuard == null) return false;
-    var retained = path.clearanceProof;
-    if ((retained is JointCurveClearance)) {
-      var proof = cast(retained, JointCurveClearance);
-      if (proof.samePolicy(clearance, contact, contactPose, contactGuard) && proof.covers(path, tolerance)) return true;
-    }
+    final retained = path.clearanceProof as? JointCurveClearance;
+    if (retained != null && retained.samePolicy(clearance, contact, contactPose, contactGuard)
+      && retained.covers(path, tolerance)) return true;
     var proof = new JointCurveClearance(clearance,
       path, tolerance, contact, contactPose, contactGuard),
       began = std.time.Clock.unixTime();

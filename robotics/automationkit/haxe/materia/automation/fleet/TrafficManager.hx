@@ -301,7 +301,7 @@ class TrafficManager {
 
   function isRouteResource(robotId:String, resource:String):Bool {
     var resources:Null<Array<String>> = routeResourcesByRobot.get(robotId);
-    return resources != null && cast(resources, Array<String>).indexOf(resource) >= 0;
+    return resources != null && resources.indexOf(resource) >= 0;
   }
 
   function findWaiter(robotId:String, resources:Array<String>):Null<TrafficWaiter> {

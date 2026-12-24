@@ -479,8 +479,8 @@ class PlanCheckOptions {
           worstAvailable[slot],
           over[slot]));
       }
-      if ((actuator.drive is ServoDrive) && duration > 0.0) {
-        var drive = cast(actuator.drive, ServoDrive);
+      final drive = actuator.drive as? ServoDrive;
+      if (drive != null && duration > 0.0) {
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;
         if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,

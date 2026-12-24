@@ -31,7 +31,7 @@ class ServoChunkClearance {
       for (i in 0...speeds.length) {
         var acceleration = brakingAcceleration == null
           ? world.group().group.limitsOf(i).maxAcceleration : brakingAcceleration[i];
-        if (acceleration == null || !(acceleration > 0.0) || !Math.isFinite(cast(acceleration, Float)))
+        if (acceleration == null || !(acceleration > 0.0) || !Math.isFinite(acceleration))
           throw "Servo clearance needs positive braking acceleration limits";
         stopDuration = Math.max(stopDuration, speeds[i] / acceleration);
       }

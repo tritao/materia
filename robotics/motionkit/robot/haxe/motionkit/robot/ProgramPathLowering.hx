@@ -134,8 +134,8 @@ class ProgramPathLowering {
         48,
         freedoms);
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
-      if ((compiler.solver is RedundantPathSolver)) {
-        var redundant = cast(compiler.solver, RedundantPathSolver);
+      final redundant = compiler.solver as? RedundantPathSolver;
+      if (redundant != null) {
         var solved = redundant.solvePathWithRates(request);
         selected = solved.configurations;
         redundancyRates = solved.redundancyRates;
@@ -210,8 +210,8 @@ class ProgramPathLowering {
       secondBefore,
       motionkit.planner.PathPieceMetadata.of(path, distances)) : refined;
     var geometryClearance = false;
-    if (planner != null && (compiler.timing is StreamingPathTimingBackend) && compiler.projection == null) {
-      var nativeTiming = cast(compiler.timing, StreamingPathTimingBackend);
+    final nativeTiming = compiler.timing as? StreamingPathTimingBackend;
+    if (planner != null && nativeTiming != null && compiler.projection == null) {
       geometryClearance = planner.checkPathClearance(jointPath,
         nativeTiming.loweringJointTolerances(jointPath.jointCount));
     }
@@ -471,8 +471,8 @@ class ProgramPathLowering {
   }
 
   public static function solverFailure(compiler:ProgramCompiler):String {
-    if ((compiler.solver is ManipulatorKinematics)) {
-      var numeric = cast(compiler.solver, ManipulatorKinematics);
+    final numeric = compiler.solver as? ManipulatorKinematics;
+    if (numeric != null) {
       return numeric.lastFailure == null ? "" : ': ${numeric.lastFailure}';
     }
     return "";

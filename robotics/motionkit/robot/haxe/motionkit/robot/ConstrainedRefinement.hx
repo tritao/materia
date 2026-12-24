@@ -61,7 +61,7 @@ class ConstrainedRefinement {
           if (unit && bound.get_sample() == n - 1) to = bound.get_lower();
         }
         if (from != null && to != null) {
-          var travel = Math.abs(cast(to, Float) - cast(from, Float)), seconds = 0.0;
+          var travel = Math.abs(to - from), seconds = 0.0;
           for (i in 0...n - 1) seconds += (distances[i + 1] - distances[i]) / drives.feed[i];
           if (travel > velocity[j] * seconds * (1 + 1e-8))
             throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';

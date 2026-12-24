@@ -85,7 +85,7 @@ class ContactSearch {
       return;
     }
     jointClock = clock;
-    if (previous != null && now <= cast(previous, Int64)) {
+    if (previous != null && now <= previous) {
       fail("contact search clock did not advance");
       return;
     }
@@ -204,7 +204,7 @@ class ContactSearch {
       }
       if (endpointReachedAt == null) endpointReachedAt = now;
       awaitingEndpointContact = true;
-      if (now - cast(endpointReachedAt, Int64)
+      if (now - endpointReachedAt
         >= maxAgeNs)
         fail('contact search found no fresh touch within its bounded endpoint wait (measured axial depth $depth m, nominal bound $distance m, maximum contact stopping allowance $maximumOvershoot m)');
     }

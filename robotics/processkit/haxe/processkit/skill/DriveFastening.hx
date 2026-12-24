@@ -43,7 +43,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
       true;
     case _:
       false;
-  }) && !recovering && (active is ResumableSkill) && cast(active, ResumableSkill).canResume();
+  }) && !recovering && active is ResumableSkill && active.canResume();
   public function start():Void {
     if (canResume()) {
       lifecycle.begin();

@@ -186,7 +186,7 @@ class ContactProbeRunner {
     this.sensor = sensor;
     this.makeServo = makeServo;
     var clearance = planner.clearance;
-    clearanceScene = clearance != null && (clearance is ClearanceScene) ? cast(clearance, ClearanceScene) : null;
+    clearanceScene = clearance as? ClearanceScene;
     this.mappings = mappings;
     this.sensorKind = sensorKind;
     this.coordinateFrame = coordinateFrame;

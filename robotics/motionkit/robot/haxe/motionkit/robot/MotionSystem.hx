@@ -550,8 +550,8 @@ class MotionSystem {
         throw "Homing pairs must cover every physical home axis";
     }
     var scopedStop:Null<Void->Bool> = null;
-    if (sides != null && (sides is robotkit.runtime.HomingStopControl)) {
-      var stopControl = cast(sides, robotkit.runtime.HomingStopControl);
+    final stopControl = sides as? robotkit.runtime.HomingStopControl;
+    if (stopControl != null) {
       scopedStop = () -> stopControl.controlledStop();
     }
     function refreshRevision():Void {

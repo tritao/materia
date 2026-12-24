@@ -71,8 +71,7 @@ class PathMergeBudget {
       if (!Math.isFinite(bound) || bound < 0) return null;
       interpolation = Math.max(interpolation, bound);
     }
-    var nativeTiming = cast(timing, StreamingPathTimingBackend);
-    var tolerances = nativeTiming.loweringJointTolerances(curve.jointCount);
+    var tolerances = timing.loweringJointTolerances(curve.jointCount);
     var errors = [for (axis in [solver.x,
       solver.y, solver.z]) tolerances[axis.jointIndices[0]] / Math.abs(axis.jointScale(0))];
     var largest = 0.0;

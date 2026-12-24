@@ -287,8 +287,7 @@ class ProgramPlanner implements std.Disposable {
   /** Both schedulers advance the same compilation and account for the same planning work. */
   function advanceCompilation(compilation:ProgramPlanningWork):Bool {
     var compiler = compilation.workerCompiler();
-    var numeric:Null<ManipulatorKinematics> = (compiler.solver is ManipulatorKinematics)
-      ? cast(compiler.solver, ManipulatorKinematics) : null;
+    var numeric = compiler.solver as? ManipulatorKinematics;
     var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
     var began = std.time.Clock.unixTime();
     var more = compilation.step();

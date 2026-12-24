@@ -352,8 +352,8 @@ class MissionWelding {
     if (activeTracked != null)
       return '${Math.round(activeTracked.planningSeconds * 100) / 100} s, tracked ${activeTracked.phaseName()} '
         + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
-    if (!(runner is WeldingPlanRunner)) return "";
-    var active = cast(runner, WeldingPlanRunner);
+    final active = runner as? WeldingPlanRunner;
+    if (active == null) return "";
     var plan = active.lastPlan();
     if (plan == null) return "";
     if (plan.selected)

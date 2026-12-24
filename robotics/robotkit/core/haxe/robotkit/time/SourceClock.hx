@@ -41,7 +41,7 @@ class SourceClock {
   /** Native observations are ordered by the runtime. A backward source timestamp starts a new epoch. */
   public function observe(timestampNs:Int64):Void {
     if (timestampNs < Int64.ofInt(0)) throw "Source clock timestamp must be nonnegative";
-    if (previous != null && timestampNs < cast(previous, Int64)) beginEpoch();
+    if (previous != null && timestampNs < previous) beginEpoch();
     previous = timestampNs;
   }
 }
