@@ -33,7 +33,11 @@ class ArchitectureSession implements Observable {
   public function generation():Int return session.generation;
 
   public private(set) var draft:String;
-  public private(set) var accepted:String;
+
+  /** The installed plan owns the accepted text, including during history replay. */
+  public var accepted:String {
+    get return plan.binding.document.source;
+  }
 
   /** Why the unapplied Code text cannot be used. Only a change of that text clears it. */
   public private(set) var draftError:String = "";
@@ -776,7 +780,6 @@ class ArchitectureSession implements Observable {
       case Err(reason): throw new Exception('Could not load the building: $reason');
     };
     live = new LiveModel(plan.building);
-    accepted = source;
     draft = source;
     checks = new BuildingChecks(this);
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
@@ -946,7 +949,6 @@ class ArchitectureSession implements Observable {
     for (i in 0...plan.levels.length) if (plan.levels[i].id == storey) floorIndex = i;
     if (referenceId != "" && referenceFloor() == null) setReference("");
     else if (plan.levels[floorIndex].id != storey) fit();
-    accepted = candidate.binding.document.source;
     status = "";
   }
 
