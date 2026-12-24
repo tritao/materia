@@ -41,7 +41,7 @@ import std.test.Expect;
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.findings.filter(f -> f.code == "BEAM_SUPPORT").length, 2);
   Expect.equal(audit.findings.exists(f -> f.code == "ANCHORED_PATH"), false);
-  Expect.equal(Plan.load(source.replace("400mm }\n  beam", "90mm }\n  beam")).isErr(), true);
+  Expect.equal(Plan.load(source.replace("depth = 400mm\n  }\n  beam", "depth = 90mm\n  }\n  beam")).isErr(), true);
 }
 
 @:test function verifyBothConcreteEnds():Void {

@@ -60,9 +60,10 @@ function nearDeck(value:Float, expected:Float):Void {
   final north = Plan.load(source.replace('face = "south"', 'face = "north"')).unwrap();
   nearDeck(north.levels[1].decks[0].south, 4120);
   nearDeck(north.levels[1].decks[0].north, 5720);
-  final east = Plan.load(source.replace('owner = "a2" face = "south"', 'owner = "a2" face = "east"')
-    .replace("along = 1200mm width = 3600mm", "along = 200mm width = 3600mm")
-    .replace('door "Balcony access" #d2 { along = 2m', 'door "Balcony access" #d2 { along = 1m')).unwrap();
+  final east = Plan.load(source.replace('owner = "a2"\n    face = "south"', 'owner = "a2"\n    face = "east"')
+    .replace("along = 1200mm\n      width = 3600mm", "along = 200mm\n      width = 3600mm")
+    .replace('door "Balcony access" #d2 {\n      along = 2m',
+    'door "Balcony access" #d2 {\n      along = 1m')).unwrap();
   nearDeck(east.levels[1].decks[0].west, 6120);
   nearDeck(east.levels[1].decks[0].east, 7720);
   final bare = Authoring.deckOption(north, "c2", "surface", Text("")).unwrap();

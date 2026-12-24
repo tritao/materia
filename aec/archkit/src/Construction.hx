@@ -651,7 +651,7 @@ internal class Construction {
         }
         final purlinId = try Plan.identity(p.header);
         purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines,
-          [for (id in p.walls) wallIds.get(id) ?? id], girders,
+          [for (wallId in p.walls) wallIds.get(wallId) ?? wallId], girders,
           try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
       }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,

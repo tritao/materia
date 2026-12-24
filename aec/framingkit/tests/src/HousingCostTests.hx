@@ -21,9 +21,10 @@ import std.test.Expect;
 @:test function pataiasComparisonMeasuresBothSnapshots():Void {
   final source = Embed.text("../../examples/housing-t2.hxon");
   final baseline = HousingMeasures.read(Plan.load(source).unwrap()).unwrap();
-  final variant = HousingMeasures.read(Plan.load(source.replace("width = 1200mm height = 1200mm sill = 1050mm",
-    "width = 1000mm height = 1200mm sill = 1050mm")
-    .replace("depth = 2400mm surface", "depth = 1800mm surface")).unwrap()).unwrap();
+  final variant =
+    HousingMeasures.read(Plan.load(source.replace("width = 1200mm\n    height = 1200mm\n    sill = 1050mm",
+    "width = 1000mm\n    height = 1200mm\n    sill = 1050mm")
+    .replace("depth = 2400mm\n      surface", "depth = 1800mm\n      surface")).unwrap()).unwrap();
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final original = new HousingCost(baseline, rates);
   final current = new HousingCost(variant, rates);

@@ -41,6 +41,7 @@ import std.test.Expect;
 
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
   final source = Embed.text("../../examples/housing-t2-k2.hxon");
-  final plan = Plan.load(source.replace("x = 2489mm y = 3541mm", "x = 2529mm y = 3541mm")).unwrap();
+  final plan = Plan.load(source.replace("x = 2489mm\n        y = 3541mm",
+    "x = 2529mm\n        y = 3541mm")).unwrap();
   Expect.that(new HousingFitout(plan.building).csv().isErr());
 }

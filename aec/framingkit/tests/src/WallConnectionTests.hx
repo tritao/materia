@@ -150,7 +150,7 @@ import std.test.Expect;
   Expect.equal(flanges > 0, true);
   for (bad in [
     source.replace("R40", "R99"),
-    source.replace("400mm steelEnd", "20mm steelEnd"),
+    source.replace("400mm\n      steelEnd", "20mm\n      steelEnd"),
     source.replace("150mm", "10mm"),
     source.replace("12mm", "21mm"),
     source.replace('"mate"', '"both"')

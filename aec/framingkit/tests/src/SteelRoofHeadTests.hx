@@ -93,7 +93,7 @@ import std.test.Expect;
 
 @:test function coincidentRidgeAndPanelBreakShareTheEndStuds():Void {
   final source = Embed.text("../../examples/gable-wall.hxon");
-  final same = source.replace("along = 2400mm width = 1200mm", "along = 1200mm width = 1200mm")
+  final same = source.replace("along = 2400mm\n      width = 1200mm", "along = 1200mm\n      width = 1200mm")
     .replace("along = 4800mm", "along = 3000mm");
   final plan = Plan.load(same).unwrap();
   final schedule = new ResolvedFraming(plan.building).walls[0].schedule;
@@ -106,7 +106,7 @@ import std.test.Expect;
   Expect.equal(schedule.exists(entry -> entry.member.component.id.startsWith("ridge-")), false);
   for (invalid in [
     same.replace("along = 3000mm", "along = 3040mm"),
-    source.replace("along = 2400mm width = 1200mm", "along = 1790mm width = 1200mm")
+    source.replace("along = 2400mm\n      width = 1200mm", "along = 1790mm\n      width = 1200mm")
   ])
     Expect.equal(switch Plan.load(invalid) {
       case Err(_): true;

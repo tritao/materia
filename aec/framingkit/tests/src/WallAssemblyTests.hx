@@ -188,8 +188,8 @@ function finishKey(material:String, bounds:Array<Float>, volume:Float):String
 
 @:test function interiorTeeLeavesExteriorLayersContinuous():Void {
   final source = Embed.text("../../examples/wall-returns.hxon")
-    .replace("startX = 1500mm startY = 7500mm endX = 1500mm endY = 9500mm",
-    "startX = 1500mm startY = 9500mm endX = 1500mm endY = 11500mm");
+    .replace("startX = 1500mm\n      startY = 7500mm\n      endX = 1500mm\n      endY = 9500mm",
+    "startX = 1500mm\n      startY = 9500mm\n      endX = 1500mm\n      endY = 11500mm");
   final plan = Plan.load(source).unwrap();
   final takeoff = WallSheathing.takeoff(plan.building);
   Expect.equal(takeoff.contains('"10","d1",EPS,60 mm,5,0,14.4,0.864'), true);

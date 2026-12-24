@@ -81,8 +81,8 @@ import std.test.Expect;
   Expect.equal(schedule.lines[0].number, "D01");
   Expect.equal(schedule.lines[0].use, "service");
 
-  final source = Embed.text("../../examples/rooms.hxon").replace('use = "studio" x = 4m',
-    'use = space.id_a1.use x = 4m');
+  final source = Embed.text("../../examples/rooms.hxon").replace('use = "studio"\n      x = 4m',
+    'use = space.id_a1.use\n      x = 4m');
   final plan = Plan.load(source).unwrap();
   Expect.that(archkit.RoomDetails.edit(plan, "a2", "Changed", "X", "private").isErr());
   Expect.equal(plan.binding.document.source, source);

@@ -365,7 +365,7 @@ import std.test.Expect;
 
 @:test function overlappingPolygonPads():Void {
   final source = Embed.text("../../examples/polygon-pad.hxon");
-  final pair = source.replace('x = 4m y = 2500mm', 'x = 3700mm y = 2500mm').replace('  terrain "Site"',
+  final pair = source.replace('x = 4m\n    y = 2500mm', 'x = 3700mm\n    y = 2500mm').replace('  terrain "Site"',
     '  column "Second" #e8 { base = "10" top = "10" x = 4300mm y = 2500mm width = 300mm depth = 300mm pad = "yes" padThickness = 1400mm }\n  terrain "Site"');
   final wide = source.replace('padThickness =', 'padWidth = 1800mm padThickness =');
   for (axis in ["x", "y", "off"]) {

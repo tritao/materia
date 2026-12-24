@@ -61,7 +61,8 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
   final wall = plan.levels[0].walls.find(w -> w.id == "b1") ?? throw new Exception("Missing exterior");
   Expect.equal(SteelLayout.category(wall.with(neighbor: "a4")), "Interior");
   Expect.equal(SteelLayout.category(wall.with(neighbor: "a4", bearing: "yes")), "Bearing");
-  final local = source().replace('assembly = "e0" startX', 'assembly = "c2" steelTrack = "U153S41" startX');
+  final local = source().replace('assembly = "e0"\n      startX',
+    'assembly = "c2"\n      steelTrack = "U153S41"\n      startX');
   final existing = Plan.load(local).unwrap();
   final rules = new SteelRules("c2", "c1", "c3", "", true);
   Expect.equal(SteelLayout.preview(existing, rules).isErr(), true);

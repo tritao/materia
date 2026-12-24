@@ -5,7 +5,7 @@ import std.test.Expect;
 
 @:test function previewRoomNumbers():Void {
   final source = Embed.text("../../examples/rooms.hxon")
-    .replace('number = "G01" ', '').replace('"G02"', '"g01"').replace('"G03"', '" G01 "')
+    .replace('number = "G01"', '').replace('"G02"', '"g01"').replace('"G03"', '" G01 "')
     .replace('number = "101"', 'number = ""').replace('use = "service"', 'use = "room"');
   final plan = Plan.load(source).unwrap();
   final preview = new RoomNumbering(plan, new RoomQuery());
@@ -41,7 +41,7 @@ import std.test.Expect;
 @:test function numberBasementAndGround():Void {
   final source = Embed.text("../../examples/rooms.hxon")
     .replace("elevation = 0m", "elevation = -3.2m").replace("elevation = 3.2m", "elevation = 0m")
-    .replace('number = "G02" ', '').replace('number = "101" ', '').replace('number = "102" ', '');
+    .replace('number = "G02"', '').replace('number = "101"', '').replace('number = "102"', '');
   final plan = Plan.load(source).unwrap();
   final preview = new RoomNumbering(plan, new RoomQuery(groupBy: "none"));
   final updated = preview.apply(plan).unwrap();

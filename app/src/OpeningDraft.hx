@@ -40,7 +40,9 @@ class OpeningDraft {
   static function resolved(plan:Plan, id:String, key:String):Value {
     final block = plan.binding.document.byId(id);
     if (block == null) throw new Exception("Missing opening");
-    return switch plan.binding.model.resolve(block.kind + ".id_" + id + "." + key) {
+    final path = block.kind + ".id_" + id + "." + key;
+    if (!plan.binding.model.hasBinding(path)) return Nil;
+    return switch plan.binding.model.resolve(path) {
       case Ok(found): found;
       case Err(reason): throw new Exception('Could not resolve $key of #$id: $reason');
     };

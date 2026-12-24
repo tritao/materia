@@ -172,10 +172,13 @@ class ArchitectureInspector {
     };
     final named = nameField(state, selected);
     if (named != null) result.push(named);
-    function resolved(key:String):Value return switch plan.binding.model.resolve(key) {
-      case Ok(found): found;
-      case Err(reason): throw new Exception('Could not resolve $key: $reason');
-    };
+    function resolved(key:String):Value {
+      if (!plan.binding.model.hasBinding(key)) return Nil;
+      return switch plan.binding.model.resolve(key) {
+        case Ok(found): found;
+        case Err(reason): throw new Exception('Could not resolve $key: $reason');
+      };
+    }
     function inspect(id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
       final block = plan.binding.document.byId(id);
       if (block == null) return;

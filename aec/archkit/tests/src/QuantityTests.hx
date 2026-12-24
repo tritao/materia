@@ -37,7 +37,7 @@ import std.test.Expect;
   final source = Embed.text("../../examples/materials.hxon");
   final plan = Plan.load(source).unwrap();
   final before = new QuantitySchedule(plan.building);
-  final narrower = Plan.load(source.replace("width = 3m height", "width = 2m height")).unwrap();
+  final narrower = Plan.load(source.replace("width = 3m\n      height", "width = 2m\n      height")).unwrap();
   final after = new QuantitySchedule(narrower.building);
   final delta = after.summarize(new QuantityQuery(category: Walls)).total.volumeM3
     - before.summarize(new QuantityQuery(category: Walls)).total.volumeM3;

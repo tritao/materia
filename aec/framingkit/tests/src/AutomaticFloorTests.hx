@@ -52,9 +52,26 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
   Expect.equal(manual.supports.reviews.exists(r -> r.reason.contains("end rim")), true);
 }
 
+function stripFixings(text:String):String {
+  final out:Array<String> = [];
+  var skip = false;
+  for (line in text.split("\n")) {
+    if (line.contains("frameFixing")) {
+      if (!line.contains("}")) skip = true;
+      continue;
+    }
+    if (skip) {
+      if (line.contains("}")) skip = false;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 @:test function beamFloor():Void {
-  final text = Embed.text("../../examples/beam-bearings.hxon").replace(' floorProfile = "C90S41" joistAxis = "x"', '')
-    .split("\n").filter(line -> !line.contains("frameFixing")).join("\n");
+  final text = stripFixings(Embed.text("../../examples/beam-bearings.hxon")
+    .replace('floorProfile = "C90S41"', '').replace('joistAxis = "x"', ''));
   final p = layout(text, onlyFloor());
   Expect.equal(p.frame.floors[0].panel.turned, true);
   Expect.equal(p.bearings.filter(b -> b.beam()).length, 8);
@@ -64,8 +81,8 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
 }
 
 @:test function slabAndOpening():Void {
-  final slab = source().replace("elevation = 3000mm height = 3000mm",
-    "elevation = 3000mm height = 3000mm slab = 200mm");
+  final slab = source().replace("elevation = 3000mm\n    height = 3000mm",
+    "elevation = 3000mm\n    height = 3000mm\n    slab = 200mm");
   final preserve = layout(slab, onlyFloor());
   Expect.equal(preserve.supports.floors.length, 0);
   Expect.equal(preserve.accept(preserve.base, preserve.rules).isErr(), true);
@@ -85,8 +102,8 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
 @:test function preserveAuthoredFloors():Void {
   final opts = onlyFloor().with(replaceFloors: true);
   final fixed = Embed.text("../../examples/beam-bearings.hxon");
-  final formula = source().replace('elevation = 3000mm height = 3000mm',
-    'elevation = 3000mm height = 3000mm slab = 100mm + 80mm');
+  final formula = source().replace('elevation = 3000mm\n    height = 3000mm',
+    'elevation = 3000mm\n    height = 3000mm\n    slab = 100mm + 80mm');
   for (input in [fixed, formula]) {
     final p = layout(input, opts);
     Expect.equal(p.supports.floors.length, 0);

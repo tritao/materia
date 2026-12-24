@@ -9,14 +9,15 @@ import std.test.Expect;
   Expect.that(Plan.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
   final original = src.replace("raftProjection = 90mm", "raftProjection = 200mm").replace("wallGap = 76mm",
     "wallGap = 0mm")
-    .replace("drop = 6mm outwardFall = 48mm jointWidth = 6mm", "drop = 40mm")
-    .replace("drop = 6mm outwardFall = 30mm jointWidth = 6mm", "drop = 40mm");
+    .replace("drop = 6mm\n      outwardFall = 48mm\n      jointWidth = 6mm", "drop = 40mm")
+    .replace("drop = 6mm\n      outwardFall = 30mm\n      jointWidth = 6mm", "drop = 40mm");
   final current = check(original);
   Expect.that(current.contains("0.011016,INTERSECTION"));
   Expect.that(current.contains("f2:derived:surface") && current.contains(",0,CLEAR"));
   final flush = check(original.replace("raftProjection = 200mm", "raftProjection = 174mm"));
   Expect.that(!flush.contains("INTERSECTION"));
-  final touch = check(original.replace('surface = "fa2" drop = 40mm', 'surface = "fa2" thickness = 60mm drop = 40mm'));
+  final touch = check(original.replace('surface = "fa2"\n      drop = 40mm',
+    'surface = "fa2"\n      thickness = 60mm\n      drop = 40mm'));
   Expect.that(!touch.contains("INTERSECTION"));
 }
 
@@ -55,9 +56,9 @@ import std.test.Expect;
   for (face in ["south", "north", "east", "west"]) {
     final vertical = face == "east" || face == "west";
     final positive = face == "east" || face == "north";
-    final plan = Plan.load(src.replace("#d1 { along = 2m", "#d1 { along = 1m").replace('owner = "a1" face = "south"',
-      'owner = "a1" face = "' + face + '"')
-      .replace("width = 5m depth = 3m", "width = 3m depth = 3m outwardFall = 60mm")).unwrap();
+    final plan = Plan.load(src.replace("#d1 {\n      along = 2m", "#d1 {\n      along = 1m")
+      .replace('owner = "a1"\n    face = "south"', 'owner = "a1"\n    face = "' + face + '"')
+      .replace("width = 5m\n      depth = 3m", "width = 3m\n      depth = 3m\n      outwardFall = 60mm")).unwrap();
     final deck = plan.levels[0].decks[0];
     final p = deck.parts[0];
     final b = p.path[2];

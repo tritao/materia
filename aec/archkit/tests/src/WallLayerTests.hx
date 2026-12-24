@@ -96,8 +96,8 @@ import std.test.Expect;
   Expect.that(new Orthographic(reset.building, Cut(false, 950)).pick(50, -4) == "slab-a1");
   Expect.that(Plan.load(source.replace("thresholdThickness = 20mm", "thresholdThickness = 200mm")).isErr());
   Expect.that(Plan.load(source.replace('exteriorCasing = "stepped"', 'exteriorCasing = "unknown"')).isErr());
-  final adjacent = source.replace("lintelHeight = 140mm lintelBearing = 120mm", "")
-    .replace("lintelHeight = 180mm lintelBearing = 150mm", "");
+  final adjacent = source.replace("lintelHeight = 140mm", "").replace("lintelBearing = 120mm", "")
+    .replace("lintelHeight = 180mm", "").replace("lintelBearing = 150mm", "");
   Expect.that(Plan.load(adjacent.replace("along = 2400mm", "along = 2073mm")).isOk());
   Expect.that(Plan.load(adjacent.replace("along = 2400mm", "along = 2072mm")).isErr());
   Expect.that(Plan.load(source.replace('casingWidth = 85mm', 'casingWidth = 800mm')).isErr());

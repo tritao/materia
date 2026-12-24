@@ -26,7 +26,8 @@ import std.test.Expect;
   final detached = OpeningTypes.assign(custom, "d2", "").unwrap().setLength("e5", "height", 1100).unwrap();
   Expect.equal(new OpeningSchedule(detached, new OpeningQuery("windows")).lines[0].height, 1200);
   Expect.that(OpeningTypes.assign(plan, "d1", "e5").isErr());
-  Expect.that(Plan.load(source.replace('type = "e4" width = 1m', 'type = "ff" width = 1m height = 2m')).isErr());
+  Expect.that(Plan.load(source.replace('type = "e4"\n      width = 1m',
+    'type = "ff"\n      width = 1m\n      height = 2m')).isErr());
   Expect.that(Plan.load(source.replace('type = "e5"', 'type = "e4"')).isErr());
 }
 

@@ -46,7 +46,8 @@ function flow(plan:Plan):terrainkit.Drainage {
 
 @:test function naturalOutlets():Void {
   final source = Embed.text("../../examples/site-drainage.hxon")
-    .replace('drainChannels = "a72 a71 a70" drainOutlets = "a70"', '')
+    .replace('drainChannels = "a72 a71 a70"', '')
+    .replace('drainOutlets = "a70"', '')
     .replace("elevation = 97m", "elevation = 100m");
   final d = flow(Plan.load(source).unwrap());
   Expect.equal(d.lows.length, 0);
@@ -76,10 +77,10 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.that(Math.abs(pipe.foot.z - (-200 + pipe.foot.y * 0.1)) < 0.0001);
   Expect.equal(pipe.destination(), "Channel → Outlet Outfall");
   Expect.equal(pipe.route[0].surveyId, "a71");
-  final direct = Plan.load(source.replace('drainChannels = "a71 a70" drainOutlets = "a70"',
-    'drainOutlets = "a71"')).unwrap();
+  final direct = Plan.load(source.replace('drainChannels = "a71 a70"', '')
+    .replace('drainOutlets = "a70"', 'drainOutlets = "a71"')).unwrap();
   Expect.equal(drop(direct).destination(), "Outlet Channel head");
-  final noDrain = source.replace('drainChannels = "a71 a70" drainOutlets = "a70"', '');
+  final noDrain = source.replace('drainChannels = "a71 a70"', '').replace('drainOutlets = "a70"', '');
   final trapped = Plan.load(noDrain.replace("99.65m", "99.1m").replace("99.4m", "99.6m")).unwrap();
   Expect.equal(drop(trapped).destination(), "Low point Channel head");
   final hidden = Authoring.foundationOption(plan, "e7", "showRunoff", Boolean(false)).unwrap();
@@ -121,7 +122,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final outside = Plan.load(source.replace("originN = 0m", "originN = 30m")).unwrap();
   Expect.that(outside.building.drainageIssues.exists(c -> c.kind == "disconnected"
     && c.message.contains("Outside survey")));
-  final trapped = Plan.load(source.replace('drainChannels = "a71 a70" drainOutlets = "a70"', '')
+  final trapped = Plan.load(source.replace('drainChannels = "a71 a70"', '').replace('drainOutlets = "a70"', '')
     .replace("99.65m", "99.1m").replace("99.4m", "99.6m")).unwrap();
   Expect.that(trapped.building.drainageIssues.exists(c -> c.kind == "trappedPipe"));
 }
@@ -193,8 +194,12 @@ function flow(plan:Plan):terrainkit.Drainage {
   close(work(boundary).channelM3, bank.channelM3 / 2);
   final raised = Plan.load(source.replace("99.95m", "100.05m")).unwrap();
   close(work(raised).sample(4000, 2500)?.point?.z ?? 0, -850);
-  for (bad in ["channelBatter = -1", "channelWidth = 0mm", "channelDepth = -1mm"])
-    Expect.that(Plan.load(source.replace("channelWidth = 400mm channelDepth = 300mm channelBatter = 1", bad)).isErr());
+  for (bad in [
+    source.replace("channelBatter = 1", "channelBatter = -1"),
+    source.replace("channelWidth = 400mm", "channelWidth = 0mm"),
+    source.replace("channelDepth = 300mm", "channelDepth = -1mm")
+  ])
+    Expect.that(Plan.load(bad).isErr());
 }
 
 @:test function channelJunctions():Void {
@@ -264,8 +269,10 @@ function flow(plan:Plan):terrainkit.Drainage {
 
 @:test function channelFootings():Void {
   final source = Embed.text("../../examples/channel-section.hxon")
-    .replace("raftThickness = 250mm raftProjection = 200mm", "")
-    .replace("raftEdgeWidth = 600mm raftEdgeDrop = 300mm", "")
+    .replace("raftThickness = 250mm", "")
+    .replace("raftProjection = 200mm", "")
+    .replace("raftEdgeWidth = 600mm", "")
+    .replace("raftEdgeDrop = 300mm", "")
     .replace("100.6m", "100.2m").replace("channelWidth = 400mm", "channelWidth = 2000mm");
   final strip = Plan.load(source.replace("slab = 200mm",
     "slab = 200mm stripWidth = 600mm stripDepth = 500mm")).unwrap();

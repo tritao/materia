@@ -7,5 +7,10 @@ Building "Untitled" #1 {
   assembly "Partition" #e1 {
     layer "Interior" #e11 { thickness = 120mm }
   }
-  level "Ground" #10 { elevation = 0m height = 3m slab = 200mm }
+  level "Ground" #10 {
+    // Rooms and walls go here.
+    elevation = 0m
+    height = 3m
+    slab = 200mm
+  }
 }

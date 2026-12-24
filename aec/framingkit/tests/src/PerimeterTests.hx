@@ -12,7 +12,7 @@ function layout(text:String):SteelLayout {
 
 @:test function directPerimeter():Void {
   for (mode in ["strip", "raft"]) {
-    final text = mode == "strip" ? source() : source().replace("stripWidth = 600mm stripDepth = 300mm",
+    final text = mode == "strip" ? source() : source().replace("stripWidth = 600mm\n    stripDepth = 300mm",
       "raftThickness = 180mm");
     final p = layout(text);
     Expect.equal(p.audit.errors, 0);
@@ -34,7 +34,7 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function perimeterExclusions():Void {
-  final strip = "stripWidth = 600mm stripDepth = 300mm";
+  final strip = "stripWidth = 600mm\n    stripDepth = 300mm";
   final gap = layout(source().replace(strip, strip + " slab = 180mm"));
   Expect.equal(gap.anchors.length, 7);
   Expect.equal(gap.anchors.exists(a -> a.run.wall.steelBase == "strip"), false);
@@ -52,7 +52,7 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function concreteSeamsAndRimDepth():Void {
-  final strip = "stripWidth = 600mm stripDepth = 300mm";
+  final strip = "stripWidth = 600mm\n    stripDepth = 300mm";
   final p = layout(source().replace(strip, "raftThickness = 90mm raftEdgeDrop = 250mm"));
   final s = p.frame.foundationSupport ?? throw new Exception("Missing mat");
   Expect.equal(s.covers(0, 0), true);
