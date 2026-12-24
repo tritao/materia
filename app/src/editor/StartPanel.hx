@@ -184,10 +184,11 @@ import haxeon.ui.widgets.text.Text;
 
   /** A section heading with its content beside it. */
   static function inlineRow(items:Array<Keyed>):View {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 10.0;
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 10.0
+    };
     return new Row(items, style);
   }
 
