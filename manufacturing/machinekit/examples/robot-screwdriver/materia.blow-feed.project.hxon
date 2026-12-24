@@ -4,8 +4,5 @@ project "Robot screwdriver: blow-feed screw delivery" {
   defaultEntrypoint = "blown"
   dynamicParts = ["work/flange/screw1", "work/flange/screw2", "work/flange/screw3", "work/flange/screw4", "replacement/screw1", "replacement/screw2", "replacement/screw3", "replacement/screw4"]
 
-  entrypoint "blown" {
-    module = "ScrewdrivingAssemblyPreview"
-    function = "blown"
-  }
+  entrypoint "blown" { module = "ScrewdrivingAssemblyPreview" function = "blown" }
 }

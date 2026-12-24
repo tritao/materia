@@ -3,9 +3,5 @@ project "CoreXY pen plotter" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "plotter"
 
-  entrypoint "plotter" {
-    module = "CoreXyPlotterPreview"
-    function = "plotter"
-    cache = true
-  }
+  entrypoint "plotter" { module = "CoreXyPlotterPreview" function = "plotter" cache = true }
 }

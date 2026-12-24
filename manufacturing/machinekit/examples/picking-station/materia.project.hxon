@@ -10,15 +10,7 @@ project "Virtual picking station" {
     command = "ui-extension"
   }
 
-  entrypoint "station" {
-    module = "PickingStationPreview"
-    function = "station"
-    cache = true
-  }
+  entrypoint "station" { module = "PickingStationPreview" function = "station" cache = true }
 
-  entrypoint "layout" {
-    module = "PickingStationPreview"
-    function = "layout"
-    cache = true
-  }
+  entrypoint "layout" { module = "PickingStationPreview" function = "layout" cache = true }
 }

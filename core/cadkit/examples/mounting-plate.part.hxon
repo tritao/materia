@@ -11,26 +11,16 @@ part "Mounting Plate" #a001 {
   param "Plate Width" #0101 {
     value = 120mm // primary X span
   }
-  param "Plate Depth" #0102 {
-    value = 80mm
-  }
-  param "Plate Thickness" #0103 {
-    value = 12mm
-  }
-  param "Corner Radius" #0104 {
-    value = 8mm
-  }
-  param "Bore Diameter" #0105 {
-    value = 24mm
-  }
+  param "Plate Depth" #0102 { value = 80mm }
+  param "Plate Thickness" #0103 { value = 12mm }
+  param "Corner Radius" #0104 { value = 8mm }
+  param "Bore Diameter" #0105 { value = 24mm }
 
   // Independent boss parameters (editing these leaves the Plate Body cached!)
   param "Boss Radius" #0106 {
     value = 16mm // offset stand boss radius
   }
-  param "Boss Height" #0107 {
-    value = 20mm
-  }
+  param "Boss Height" #0107 { value = 20mm }
 
   // Primary mounting plate body
   body "Plate Body" #0201 {

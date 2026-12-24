@@ -8,16 +8,38 @@ Building "Roof to foundation" #1 {
     layer "Steel core" #e11 { thickness = 90mm }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm floorFoundation = 180mm floorProfile = "C90S41"
+    elevation = 0mm
+    height = 3000mm
+    floorFoundation = 180mm
+    floorProfile = "C90S41"
     space "Studio" #a1 { use = "work" width = 2400mm depth = 2400mm }
   }
-  wall "South support" #a2 { owner = "a1" face = "south" assembly = "e1" steelBase = "floor" }
-  wall "North support" #a3 { owner = "a1" face = "north" assembly = "e1" steelBase = "floor" }
+  wall "South support" #a2 {
+    owner = "a1"
+    face = "south"
+    assembly = "e1"
+    steelBase = "floor"
+  }
+  wall "North support" #a3 {
+    owner = "a1"
+    face = "north"
+    assembly = "e1"
+    steelBase = "floor"
+  }
   roof "Studio roof" #c1 {
     level = "10"
-    form = "mono" ridge = "x" pitch = 20
-    thickness = 300mm overhang = 200mm
-    skylight "Studio light" #c2 { x = 1200mm y = 1200mm width = 700mm depth = 800mm }
-    cassettePattern = "WARREN" cassetteSpacing = 600mm
+    form = "mono"
+    ridge = "x"
+    pitch = 20
+    thickness = 300mm
+    overhang = 200mm
+    skylight "Studio light" #c2 {
+      x = 1200mm
+      y = 1200mm
+      width = 700mm
+      depth = 800mm
+    }
+    cassettePattern = "WARREN"
+    cassetteSpacing = 600mm
   }
 }

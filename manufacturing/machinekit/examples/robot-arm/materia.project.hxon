@@ -4,9 +4,5 @@ project "Six-axis robot arm" {
   defaultEntrypoint = "arm"
   dynamicParts = ["workpiece"]
 
-  entrypoint "arm" {
-    module = "RobotArmPreview"
-    function = "arm"
-    cache = true
-  }
+  entrypoint "arm" { module = "RobotArmPreview" function = "arm" cache = true }
 }

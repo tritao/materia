@@ -3,9 +3,5 @@ project "Checked CAD station optical diagnostic" {
   manifest = "../haxeon.toml"
   defaultEntrypoint = "optical"
 
-  entrypoint "optical" {
-    module = "TrackedStationPreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "optical" { module = "TrackedStationPreview" function = "cell" cache = true }
 }

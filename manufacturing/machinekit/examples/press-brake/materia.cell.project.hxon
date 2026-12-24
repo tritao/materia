@@ -4,29 +4,13 @@ project "Physical robotic press brake cell" {
   defaultEntrypoint = "bending-cell"
   defaultVariant = "p1"
 
-  entrypoint "bending-cell" {
-    module = "BendingCellPreview"
-    function = "preview"
-    cache = true
-  }
+  entrypoint "bending-cell" { module = "BendingCellPreview" function = "preview" cache = true }
 
-  entrypoint "bending-p2" {
-    module = "BendingCellPreview"
-    function = "p2"
-    cache = true
-  }
+  entrypoint "bending-p2" { module = "BendingCellPreview" function = "p2" cache = true }
 
-  entrypoint "bending-p3" {
-    module = "BendingCellPreview"
-    function = "p3"
-    cache = true
-  }
+  entrypoint "bending-p3" { module = "BendingCellPreview" function = "p3" cache = true }
 
-  entrypoint "bending-p4" {
-    module = "BendingCellPreview"
-    function = "p4"
-    cache = true
-  }
+  entrypoint "bending-p4" { module = "BendingCellPreview" function = "p4" cache = true }
 
   entrypoint "bending-clamp-regrip" {
     module = "BendingCellPreview"

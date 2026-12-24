@@ -1,35 +1,79 @@
 Building "Courtyard studio" #1 {
   exterior = "e0"
-  assembly "Envelope" #e0 { layer "Wall" #e1 { thickness = 240mm } }
+  assembly "Envelope" #e0 {
+    layer "Wall" #e1 { thickness = 240mm }
+  }
   level "Ground" #10 {
-    elevation = 0m height = 3m slab = 200mm
+    elevation = 0m
+    height = 3m
+    slab = 200mm
     space "Studio" #a1 { use = "room" width = 8m depth = 5m }
   }
   level "Upper" #20 {
-    elevation = 3m height = 3m slab = 200mm
+    elevation = 3m
+    height = 3m
+    slab = 200mm
     space "Gallery" #a2 { use = "room" width = 8m depth = 5m }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Front" #b2 { along = 1m width = 900mm height = 2100mm }
   }
   stair "Main stair" #c1 {
-    base = "10" top = "20"
-    x = 2800mm y = 3800mm direction = "east"
-    balanced = true winders = 3 stringerWidth = 60mm treadThickness = 40mm
-    autoGuard = true guardHeight = 1100mm railMaterial = "steel" railSides = "both"
-    infill = "glass" infillThickness = 12mm railThickness = 40mm infillSpacing = 120mm
-    railHeight = 950mm postSpacing = 900mm
-    layout = "l-right" run = 1960mm width = 1000mm risers = 0 headroom = 2000mm
+    base = "10"
+    top = "20"
+    x = 2800mm
+    y = 3800mm
+    direction = "east"
+    balanced = true
+    winders = 3
+    stringerWidth = 60mm
+    treadThickness = 40mm
+    autoGuard = true
+    guardHeight = 1100mm
+    railMaterial = "steel"
+    railSides = "both"
+    infill = "glass"
+    infillThickness = 12mm
+    railThickness = 40mm
+    infillSpacing = 120mm
+    railHeight = 950mm
+    postSpacing = 900mm
+    layout = "l-right"
+    run = 1960mm
+    width = 1000mm
+    risers = 0
+    headroom = 2000mm
   }
   section "A" #d1 { plane = "xz" offset = 3550mm }
   section "B" #d2 { plane = "xz" offset = 4280mm }
   sheet "Guarded stair" #f10 {
     number = "A301"
     paper = "A3"
-    viewport "Ground" #f11 { view = "10" scale = 60 x = 26mm y = 16mm }
-    viewport "Upper" #f12 { view = "20" scale = 60 x = 230mm y = 16mm }
-    viewport "A  Open treads" #f13 { view = "d1" scale = 60 x = 26mm y = 134mm }
-    viewport "B  Stringer and rail" #f14 { view = "d2" scale = 60 x = 230mm y = 134mm }
+    viewport "Ground" #f11 {
+      view = "10"
+      scale = 60
+      x = 26mm
+      y = 16mm
+    }
+    viewport "Upper" #f12 {
+      view = "20"
+      scale = 60
+      x = 230mm
+      y = 16mm
+    }
+    viewport "A  Open treads" #f13 {
+      view = "d1"
+      scale = 60
+      x = 26mm
+      y = 134mm
+    }
+    viewport "B  Stringer and rail" #f14 {
+      view = "d2"
+      scale = 60
+      x = 230mm
+      y = 134mm
+    }
   }
 }

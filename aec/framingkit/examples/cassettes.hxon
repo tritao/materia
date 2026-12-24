@@ -1,12 +1,17 @@
 Building "Gable cassettes" #1 {
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm
+    elevation = 0mm
+    height = 3000mm
     space "Studio" #a1 { use = "work" width = 2000mm depth = 2000mm }
   }
   roof "Studio roof" #c1 {
     level = "10"
-    form = "gable" ridge = "x" pitch = 20
-    thickness = 300mm overhang = 0mm
-    cassettePattern = "WARREN" cassetteSpacing = 600mm
+    form = "gable"
+    ridge = "x"
+    pitch = 20
+    thickness = 300mm
+    overhang = 0mm
+    cassettePattern = "WARREN"
+    cassetteSpacing = 600mm
   }
 }

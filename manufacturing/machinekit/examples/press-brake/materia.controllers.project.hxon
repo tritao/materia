@@ -3,8 +3,5 @@ project "Press and robot controllers" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "bending-controllers"
 
-  entrypoint "bending-controllers" {
-    module = "BendingControllers"
-    function = "preview"
-  }
+  entrypoint "bending-controllers" { module = "BendingControllers" function = "preview" }
 }

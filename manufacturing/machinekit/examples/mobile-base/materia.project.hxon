@@ -4,15 +4,7 @@ project "Mobile base" {
   defaultEntrypoint = "cell"
   dynamicParts = ["workpiece"]
 
-  entrypoint "cell" {
-    module = "MobileBasePreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "cell" { module = "MobileBasePreview" function = "cell" cache = true }
 
-  entrypoint "base" {
-    module = "MobileBasePreview"
-    function = "base"
-    cache = true
-  }
+  entrypoint "base" { module = "MobileBasePreview" function = "base" cache = true }
 }

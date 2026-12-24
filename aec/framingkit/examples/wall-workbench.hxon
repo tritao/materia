@@ -1,15 +1,24 @@
 Building "Wall framing workshop" #1 {
   exterior = "e0"
-  assembly "Standard wall" #e0 { layer "Core" #e1 { thickness = 150mm } }
+  assembly "Standard wall" #e0 {
+    layer "Core" #e1 { thickness = 150mm }
+  }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm slab = 180mm
+    elevation = 0mm
+    height = 3000mm
+    slab = 180mm
     space "Studio" #a1 { use = "work" width = 5400mm depth = 4200mm }
     partition "Divider" #a2 {
-      assembly = "e0" startX = 500mm startY = 2100mm endX = 4500mm endY = 2100mm
+      assembly = "e0"
+      startX = 500mm
+      startY = 2100mm
+      endX = 4500mm
+      endY = 2100mm
     }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #d1 { along = 1800mm width = 900mm height = 2100mm }
   }
 }

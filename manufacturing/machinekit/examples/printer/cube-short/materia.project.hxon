@@ -3,9 +3,5 @@ project "CoreXY 3D printer, calibration cube, short" {
   manifest = "../haxeon.toml"
   defaultEntrypoint = "cube-short"
 
-  entrypoint "cube-short" {
-    module = "CoreXyPrinterPreview"
-    function = "cubeShort"
-    cache = true
-  }
+  entrypoint "cube-short" { module = "CoreXyPrinterPreview" function = "cubeShort" cache = true }
 }

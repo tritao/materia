@@ -6,7 +6,9 @@ Building "Corner studio" #1 {
     layer "Boards" #ea { thickness = 20mm material = "fa2" }
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slabAssembly = "e8"
+    elevation = 0mm
+    height = 3m
+    slabAssembly = "e8"
     polygonRoom "Studio" #a1 {
       thickness = 240mm
       corner "South" #b1 { x = 0m y = 0m }

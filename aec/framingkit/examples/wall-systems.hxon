@@ -1,22 +1,38 @@
 Building "Reusable steel systems" #1 {
   assembly "Interior 90 / gypsum" #c1 {
-    steelAssembly = "InteriorGypsumBothSides" steelCore = 90mm
-    steelPreset = "C90S41" studSpacing = 600mm
-    steelRivet = "R40" steelPitch = 500mm
+    steelAssembly = "InteriorGypsumBothSides"
+    steelCore = 90mm
+    steelPreset = "C90S41"
+    studSpacing = 600mm
+    steelRivet = "R40"
+    steelPitch = 500mm
   }
   assembly "Exterior 153 / EPS" #c2 {
-    steelAssembly = "ExteriorWithEPS60" steelCore = 153mm
-    steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm
+    steelAssembly = "ExteriorWithEPS60"
+    steelCore = 153mm
+    steelPreset = "C150S41"
+    steelTrack = "U153S41"
+    studSpacing = 450mm
   }
   level "Ground" #10 {
-    elevation = 0mm height = 3000mm slab = 180mm
+    elevation = 0mm
+    height = 3000mm
+    slab = 180mm
     partition "Standard" #a2 {
       assembly = "c1"
-      startX = 0mm startY = 0mm endX = 3600mm endY = 0mm
+      startX = 0mm
+      startY = 0mm
+      endX = 3600mm
+      endY = 0mm
     }
     partition "Closer studs" #a3 {
-      assembly = "c1" studSpacing = 400mm steelRivet = "R48"
-      startX = 0mm startY = 2000mm endX = 3600mm endY = 2000mm
+      assembly = "c1"
+      studSpacing = 400mm
+      steelRivet = "R48"
+      startX = 0mm
+      startY = 2000mm
+      endX = 3600mm
+      endY = 2000mm
     }
   }
 }

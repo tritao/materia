@@ -8,12 +8,23 @@ Building "Garden wings" #1 {
     height = 3m
     slab = 200mm
     space "Studio" #a1 { use = "work" width = 8m depth = 4m }
-    space "Library" #a2 { use = "study" y = 4m width = 4m depth = 4m }
+    space "Library" #a2 {
+      use = "study"
+      y = 4m
+      width = 4m
+      depth = 4m
+    }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
-    window "Desk" #b3 { along = 3200mm width = 3m height = 1400mm sill = 900mm }
+    window "Desk" #b3 {
+      along = 3200mm
+      width = 3m
+      height = 1400mm
+      sill = 900mm
+    }
   }
   roof "Wings" #c1 {
     level = "10"

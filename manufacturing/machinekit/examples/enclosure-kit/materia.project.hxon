@@ -3,9 +3,5 @@ project "Enclosure kit" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "enclosure"
 
-  entrypoint "enclosure" {
-    module = "EnclosureKitPreview"
-    function = "preview"
-    cache = true
-  }
+  entrypoint "enclosure" { module = "EnclosureKitPreview" function = "preview" cache = true }
 }

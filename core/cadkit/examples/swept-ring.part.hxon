@@ -1,7 +1,12 @@
 part "Ring" #aa12 {
   output = "b1"
 
-  sketch "Section" #a1 { profile = "circle" width = 4mm plane = "XZ" x = 26mm }
+  sketch "Section" #a1 {
+    profile = "circle"
+    width = 4mm
+    plane = "XZ"
+    x = 26mm
+  }
   sketch "Guide" #a2 { profile = "circle" width = 26mm }
   sweep "Ring" #b1 { profile = "a1" path = "a2" }
 }

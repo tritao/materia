@@ -4,35 +4,15 @@ project "Robot welder" {
   defaultEntrypoint = "cell"
   defaultVariant = "complete"
 
-  entrypoint "cell" {
-    module = "RobotWelderPreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "cell" { module = "RobotWelderPreview" function = "cell" cache = true }
 
-  entrypoint "single-seam" {
-    module = "RobotWelderPreview"
-    function = "seamCell"
-    cache = true
-  }
+  entrypoint "single-seam" { module = "RobotWelderPreview" function = "seamCell" cache = true }
 
-  entrypoint "tube-post" {
-    module = "RobotWelderPreview"
-    function = "postCell"
-    cache = true
-  }
+  entrypoint "tube-post" { module = "RobotWelderPreview" function = "postCell" cache = true }
 
-  entrypoint "woven-seam" {
-    module = "RobotWelderPreview"
-    function = "wovenCell"
-    cache = true
-  }
+  entrypoint "woven-seam" { module = "RobotWelderPreview" function = "wovenCell" cache = true }
 
-  entrypoint "multipass" {
-    module = "RobotWelderPreview"
-    function = "multipassCell"
-    cache = true
-  }
+  entrypoint "multipass" { module = "RobotWelderPreview" function = "multipassCell" cache = true }
 
   variant "complete" {
     label = "Complete weldment"

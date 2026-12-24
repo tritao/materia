@@ -1,16 +1,35 @@
 Building "Ceiling bays" #1 {
   level "Studio" #10 {
-    elevation = 0mm height = 3200mm slab = 160mm
+    elevation = 0mm
+    height = 3200mm
+    slab = 160mm
     space "Office" #a1 { use = "work" width = 3000mm depth = 3600mm }
     ceiling "Office" #c1 {
-      source = "slab-a1" elevation = 2750mm profile = "C90S41" spacing = 600mm joistAxis = "x"
-      lining = "mgo" insulation = 80mm direction = "x"
-      ceilingVoid "Service opening" #d1 { x = 1200mm y = 1200mm width = 600mm depth = 600mm }
+      source = "slab-a1"
+      elevation = 2750mm
+      profile = "C90S41"
+      spacing = 600mm
+      joistAxis = "x"
+      lining = "mgo"
+      insulation = 80mm
+      direction = "x"
+      ceilingVoid "Service opening" #d1 {
+        x = 1200mm
+        y = 1200mm
+        width = 600mm
+        depth = 600mm
+      }
       ceilingSupport "Intermediate bearing" #e1 { x = 2400mm }
     }
     ceiling "Lower soffit" #c2 {
-      x = 3200mm y = 0mm width = 1800mm depth = 1800mm
-      elevation = 2400mm spacing = 400mm profile = "C150S41" lining = "gypsum"
+      x = 3200mm
+      y = 0mm
+      width = 1800mm
+      depth = 1800mm
+      elevation = 2400mm
+      spacing = 400mm
+      profile = "C150S41"
+      lining = "gypsum"
     }
   }
 }

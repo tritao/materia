@@ -15,10 +15,41 @@ assembly "Motor mount" {
   screw "Third" #c5 { type = "a3" }
   screw "Fourth" #c6 { type = "a3" }
 
-  placement #e1 { member = "c1" x = 10cm y = -20mm z = 3mm yaw = 90deg }
-  fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }
-  fixedMate #d2 { parent = "c2" parentConnector = "bolt1" child = "c3" childConnector = "head" }
-  fixedMate #d3 { parent = "c2" parentConnector = "bolt2" child = "c4" childConnector = "head" }
-  fixedMate #d4 { parent = "c2" parentConnector = "bolt3" child = "c5" childConnector = "head" }
-  fixedMate #d5 { parent = "c2" parentConnector = "bolt4" child = "c6" childConnector = "head" }
+  placement #e1 {
+    member = "c1"
+    x = 10cm
+    y = -20mm
+    z = 3mm
+    yaw = 90deg
+  }
+  fixedMate #d1 {
+    parent = "c1"
+    parentConnector = "mountFace"
+    child = "c2"
+    childConnector = "motor"
+  }
+  fixedMate #d2 {
+    parent = "c2"
+    parentConnector = "bolt1"
+    child = "c3"
+    childConnector = "head"
+  }
+  fixedMate #d3 {
+    parent = "c2"
+    parentConnector = "bolt2"
+    child = "c4"
+    childConnector = "head"
+  }
+  fixedMate #d4 {
+    parent = "c2"
+    parentConnector = "bolt3"
+    child = "c5"
+    childConnector = "head"
+  }
+  fixedMate #d5 {
+    parent = "c2"
+    parentConnector = "bolt4"
+    child = "c6"
+    childConnector = "head"
+  }
 }

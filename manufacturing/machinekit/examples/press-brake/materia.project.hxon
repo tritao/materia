@@ -3,9 +3,5 @@ project "Sheet metal press brake" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "press-brake"
 
-  entrypoint "press-brake" {
-    module = "PressBrakePreview"
-    function = "pressBrake"
-    cache = true
-  }
+  entrypoint "press-brake" { module = "PressBrakePreview" function = "pressBrake" cache = true }
 }

@@ -3,9 +3,5 @@ project "Leadshine ELM1 / ELM2 servo motors" {
   manifest = "haxeon.toml"
   defaultEntrypoint = "viewport"
 
-  entrypoint "viewport" {
-    module = "LeadshineServos"
-    function = "preview"
-    cache = true
-  }
+  entrypoint "viewport" { module = "LeadshineServos" function = "preview" cache = true }
 }

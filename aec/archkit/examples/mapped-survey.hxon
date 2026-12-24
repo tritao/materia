@@ -1,30 +1,76 @@
 Building "Mapped survey" #1 {
   exterior = "e0"
   partition = "e1"
-  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
-  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  assembly "Envelope" #e0 {
+    layer "Blockwork" #e2 { thickness = 240mm }
+  }
+  assembly "Internal" #e1 {
+    layer "Blockwork" #e3 { thickness = 150mm }
+  }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slab = 200mm
+    elevation = 0mm
+    height = 3m
+    slab = 200mm
     space "Studio" #a1 { use = "work" width = 3m depth = 2m }
   }
   terrain "Site" #a2 {
-    originE = 1500mm originN = 1000mm datum = 100mm interval = 50mm
+    originE = 1500mm
+    originN = 1000mm
+    datum = 100mm
+    interval = 50mm
     siteBoundary = "b2 b3 b4 b5"
     breaklines = "b6 b7"
     importDXF "mapped-survey.dxf" #d1 {
-      units = "cm" mappedBoundary = true mappedBreaklines = true
+      units = "cm"
+      mappedBoundary = true
+      mappedBreaklines = true
       dxfLayer "MARKS" { role = "points" }
       dxfLayer "NOTES" { role = "ignore" }
       dxfLayer "LIMIT" { role = "boundary" }
       dxfLayer "LEVELS" { role = "contours" }
     }
     benchmark "A1" #c1 { easting = 1500mm northing = 1000mm elevation = 100mm }
-    surveyPoint "A1" #b1 { easting = 1500mm northing = 1000mm elevation = 100mm code = "MARKS" }
-    surveyPoint "22" #b2 { easting = 0mm northing = 0mm elevation = 0mm code = "LIMIT" }
-    surveyPoint "2E" #b3 { easting = 6m northing = 0mm elevation = 0mm code = "LIMIT" }
-    surveyPoint "3A" #b4 { easting = 6m northing = 4m elevation = 0mm code = "LIMIT" }
-    surveyPoint "46" #b5 { easting = 0mm northing = 4m elevation = 0mm code = "LIMIT" }
-    surveyPoint "5A" #b6 { easting = 0mm northing = 2m elevation = 0mm code = "LEVELS" }
-    surveyPoint "66" #b7 { easting = 6m northing = 2m elevation = 0mm code = "LEVELS" }
+    surveyPoint "A1" #b1 {
+      easting = 1500mm
+      northing = 1000mm
+      elevation = 100mm
+      code = "MARKS"
+    }
+    surveyPoint "22" #b2 {
+      easting = 0mm
+      northing = 0mm
+      elevation = 0mm
+      code = "LIMIT"
+    }
+    surveyPoint "2E" #b3 {
+      easting = 6m
+      northing = 0mm
+      elevation = 0mm
+      code = "LIMIT"
+    }
+    surveyPoint "3A" #b4 {
+      easting = 6m
+      northing = 4m
+      elevation = 0mm
+      code = "LIMIT"
+    }
+    surveyPoint "46" #b5 {
+      easting = 0mm
+      northing = 4m
+      elevation = 0mm
+      code = "LIMIT"
+    }
+    surveyPoint "5A" #b6 {
+      easting = 0mm
+      northing = 2m
+      elevation = 0mm
+      code = "LEVELS"
+    }
+    surveyPoint "66" #b7 {
+      easting = 6m
+      northing = 2m
+      elevation = 0mm
+      code = "LEVELS"
+    }
   }
 }

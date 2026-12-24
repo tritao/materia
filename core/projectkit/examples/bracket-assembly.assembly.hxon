@@ -15,9 +15,7 @@ assembly "Bracket Assembly" #a001 {
   param "Arm Swing" #0102 {
     value = 90deg // symmetric swivel half-range
   }
-  param "Plate Thickness" #0103 {
-    value = 12mm
-  }
+  param "Plate Thickness" #0103 { value = 12mm }
 
   // Reusable component definitions with local connector frames
   component "Base Plate" #0201 {
@@ -92,11 +90,7 @@ assembly "Bracket Assembly" #a001 {
   group "Frame" #0401 {
     path = "frame"
 
-    occurrence "Base" #0501 {
-      id = "base"
-      component = "base_plate"
-      grounded = true
-    }
+    occurrence "Base" #0501 { id = "base" component = "base_plate" grounded = true }
 
     occurrence "Aux Sensor" #0504 {
       id = "aux_sensor"
@@ -171,13 +165,7 @@ assembly "Bracket Assembly" #a001 {
 
   // Saved initial configuration state
   state "Commissioned Home" #0801 {
-    joint_coordinate "Slide Home" #0901 {
-      joint = "slide_x"
-      value = param.rail_span.value / 4
-    }
-    joint_coordinate "Arm Home" #0902 {
-      joint = "arm_pivot"
-      value = 30deg
-    }
+    joint_coordinate "Slide Home" #0901 { joint = "slide_x" value = param.rail_span.value / 4 }
+    joint_coordinate "Arm Home" #0902 { joint = "arm_pivot" value = 30deg }
   }
 }

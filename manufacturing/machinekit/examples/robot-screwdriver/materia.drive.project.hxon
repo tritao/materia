@@ -4,8 +4,5 @@ project "Robot screwdriver: drive one" {
   defaultEntrypoint = "one"
   dynamicParts = ["work/flange/screw1"]
 
-  entrypoint "one" {
-    module = "ScrewdrivingOnePreview"
-    function = "one"
-  }
+  entrypoint "one" { module = "ScrewdrivingOnePreview" function = "one" }
 }

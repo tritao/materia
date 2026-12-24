@@ -3,7 +3,8 @@ Building "Lattice floor" #1 {
     elevation = 0mm
     height = 3000mm
     floorProfile = "C90S41"
-    joistSpacing = 600mm floorFoundation = 180mm
+    joistSpacing = 600mm
+    floorFoundation = 180mm
     latticePattern = "WARREN"
     latticeDepth = 300mm
     braceSpacing = 600mm

@@ -12,65 +12,25 @@ project "Flexspline hobber" {
     cache = true
   }
 
-  entrypoint "plinth-mold" {
-    module = "HobberMoldPreview"
-    function = "plinthScene"
-    cache = true
-  }
+  entrypoint "plinth-mold" { module = "HobberMoldPreview" function = "plinthScene" cache = true }
 
-  entrypoint "column-mold" {
-    module = "HobberMoldPreview"
-    function = "columnScene"
-    cache = true
-  }
+  entrypoint "column-mold" { module = "HobberMoldPreview" function = "columnScene" cache = true }
 
-  entrypoint "foundation" {
-    module = "HobberUnitPreview"
-    function = "foundation"
-    cache = true
-  }
+  entrypoint "foundation" { module = "HobberUnitPreview" function = "foundation" cache = true }
 
-  entrypoint "tableWork" {
-    module = "HobberUnitPreview"
-    function = "tableWork"
-    cache = true
-  }
+  entrypoint "tableWork" { module = "HobberUnitPreview" function = "tableWork" cache = true }
 
-  entrypoint "xAxis" {
-    module = "HobberUnitPreview"
-    function = "xAxis"
-    cache = true
-  }
+  entrypoint "xAxis" { module = "HobberUnitPreview" function = "xAxis" cache = true }
 
-  entrypoint "zAxis" {
-    module = "HobberUnitPreview"
-    function = "zAxis"
-    cache = true
-  }
+  entrypoint "zAxis" { module = "HobberUnitPreview" function = "zAxis" cache = true }
 
-  entrypoint "aHead" {
-    module = "HobberUnitPreview"
-    function = "aHead"
-    cache = true
-  }
+  entrypoint "aHead" { module = "HobberUnitPreview" function = "aHead" cache = true }
 
-  entrypoint "yStage" {
-    module = "HobberUnitPreview"
-    function = "yStage"
-    cache = true
-  }
+  entrypoint "yStage" { module = "HobberUnitPreview" function = "yStage" cache = true }
 
-  entrypoint "bSpindle" {
-    module = "HobberUnitPreview"
-    function = "bSpindle"
-    cache = true
-  }
+  entrypoint "bSpindle" { module = "HobberUnitPreview" function = "bSpindle" cache = true }
 
-  entrypoint "electrical" {
-    module = "HobberUnitPreview"
-    function = "electrical"
-    cache = true
-  }
+  entrypoint "electrical" { module = "HobberUnitPreview" function = "electrical" cache = true }
 
   variant "machine" {
     label = "Machine"

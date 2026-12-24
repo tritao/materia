@@ -1,22 +1,36 @@
 Building "Courtyard studio" #1 {
   exterior = "e0"
-  assembly "Envelope" #e0 { layer "Wall" #e1 { thickness = 240mm } }
+  assembly "Envelope" #e0 {
+    layer "Wall" #e1 { thickness = 240mm }
+  }
   level "Ground" #10 {
-    elevation = 0m height = 3m slab = 200mm
+    elevation = 0m
+    height = 3m
+    slab = 200mm
     space "Studio" #a1 { use = "room" width = 8m depth = 5m }
   }
   level "Upper" #20 {
-    elevation = 3m height = 3m slab = 200mm
+    elevation = 3m
+    height = 3m
+    slab = 200mm
     space "Gallery" #a2 { use = "room" width = 8m depth = 5m }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Front" #b2 { along = 1m width = 900mm height = 2100mm }
   }
   stair "Main stair" #c1 {
-    base = "10" top = "20"
-    x = 4300mm y = 4300mm direction = "east"
-    layout = "u-right" run = 2240mm width = 1000mm risers = 0 headroom = 2000mm
+    base = "10"
+    top = "20"
+    x = 4300mm
+    y = 4300mm
+    direction = "east"
+    layout = "u-right"
+    run = 2240mm
+    width = 1000mm
+    risers = 0
+    headroom = 2000mm
   }
   section "A" #d1 { plane = "xz" offset = 4050mm }
 }

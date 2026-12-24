@@ -5,15 +5,11 @@ facility "Demo Project" #0001 {
   site "Riverside Site" #0002 {
     building "Studio Building" #0003 {
       // Vertical datum levels
-      level "Ground Level" #0101 {
-        elevation = 0m
-      }
+      level "Ground Level" #0101 { elevation = 0m }
       level "Upper Level" #0102 {
         elevation = 3.2m // 3200mm finished floor elevation
       }
-      level "Roof Level" #0103 {
-        elevation = level.upper_level.elevation + 3m
-      }
+      level "Roof Level" #0103 { elevation = level.upper_level.elevation + 3m }
 
       // Reusable opening types
       window_type "Standard Window" #0201 {
@@ -22,11 +18,7 @@ facility "Demo Project" #0001 {
         frame_thickness = 80mm
         depth = 200mm
       }
-      door_type "Standard Door" #0202 {
-        width = 900mm
-        height = 2100mm
-        depth = 200mm
-      }
+      door_type "Standard Door" #0202 { width = 900mm height = 2100mm depth = 200mm }
 
       // Ground storey: two spaces, three level-driven walls, slab, and hosted openings
       storey "Ground Storey" #0301 {
@@ -42,11 +34,7 @@ facility "Demo Project" #0001 {
           x = 0mm
           y = 4.8m
 
-          window "North Window 01" #0601 {
-            type = "Standard Window"
-            along = 900mm
-            sill = 900mm
-          }
+          window "North Window 01" #0601 { type = "Standard Window" along = 900mm sill = 900mm }
           window "North Window 02" #0602 {
             type = "Standard Window"
             along = wall.north_exterior_wall.length - 2.4m
@@ -67,11 +55,7 @@ facility "Demo Project" #0001 {
           x = 1500mm
           y = 2400mm
 
-          door "Lobby Door" #0603 {
-            type = "Standard Door"
-            along = 900mm
-            sill = 0mm
-          }
+          door "Lobby Door" #0603 { type = "Standard Door" along = 900mm sill = 0mm }
         }
 
         slab "Ground Slab" #0701 {

@@ -4,9 +4,5 @@ project "Inverted arm on an overhead XYZ gantry" {
   defaultEntrypoint = "cell"
   dynamicParts = ["workpiece"]
 
-  entrypoint "cell" {
-    module = "OverheadArmPreview"
-    function = "cell"
-    cache = true
-  }
+  entrypoint "cell" { module = "OverheadArmPreview" function = "cell" cache = true }
 }

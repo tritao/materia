@@ -12,31 +12,51 @@ Building "Riverside" #1 {
     layer "Plasterboard" #e13 { thickness = 15mm }
   }
   wall "Entry" #c1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Front" #d1 { along = 800mm width = 900mm height = 2100mm }
-    window "Living" #d2 { along = 3m width = 2m height = 1400mm sill = 900mm }
+    window "Living" #d2 {
+      along = 3m
+      width = 2m
+      height = 1400mm
+      sill = 900mm
+    }
   }
-  wall "Open kitchen" #c2 { owner = "a1" face = "east" neighbor = "a2" open = true }
+  wall "Open kitchen" #c2 {
+    owner = "a1"
+    face = "east"
+    neighbor = "a2"
+    open = true
+  }
   wall "Kitchen east" #c3 {
-    owner = "a2" face = "east"
-    window "Kitchen" #d3 { along = 1m width = 2m height = 1400mm sill = 900mm }
+    owner = "a2"
+    face = "east"
+    window "Kitchen" #d3 {
+      along = 1m
+      width = 2m
+      height = 1400mm
+      sill = 900mm
+    }
   }
   wall "Main bedroom" #c4 {
-    owner = "b1" face = "east" neighbor = "b2"
+    owner = "b1"
+    face = "east"
+    neighbor = "b2"
     door "Bedroom" #d4 { along = 2m width = 900mm height = 2100mm }
   }
-  wall "Service wall" #c5 { owner = "a5" face = "east" neighbor = "a6" assembly = "e0" }
+  wall "Service wall" #c5 {
+    owner = "a5"
+    face = "east"
+    neighbor = "a6"
+    assembly = "e0"
+  }
 
   level "Ground" #10 {
     slab = 200mm
     elevation = 0m
     height = 3.2m
 
-    space "Living" #a1 {
-      use = "living"
-      width = 6m
-      depth = 5m
-    }
+    space "Living" #a1 { use = "living" width = 6m depth = 5m }
     space "Kitchen" #a2 {
       use = "kitchen"
       x = space.id_a1.x + space.id_a1.width
@@ -133,14 +153,44 @@ Building "Riverside" #1 {
 
   sheet "Floor plans and section" #f10 {
     number = "A101"
-    viewport "Ground floor" #f11 { view = "10" scale = 50 x = 26mm y = 40mm }
-    viewport "Upper floor" #f12 { view = "20" scale = 100 x = 274mm y = 25mm }
-    viewport "Section A - Living and kitchen" #f13 { view = "f1" scale = 100 x = 274mm y = 155mm }
+    viewport "Ground floor" #f11 {
+      view = "10"
+      scale = 50
+      x = 26mm
+      y = 40mm
+    }
+    viewport "Upper floor" #f12 {
+      view = "20"
+      scale = 100
+      x = 274mm
+      y = 25mm
+    }
+    viewport "Section A - Living and kitchen" #f13 {
+      view = "f1"
+      scale = 100
+      x = 274mm
+      y = 155mm
+    }
   }
   sheet "Exterior elevations" #f20 {
     number = "A201"
-    viewport "South - Street" #f21 { view = "f2" scale = 50 x = 26mm y = 61mm }
-    viewport "North - Garden" #f22 { view = "f3" scale = 100 x = 274mm y = 34mm }
-    viewport "East - Kitchen" #f23 { view = "f4" scale = 100 x = 274mm y = 156mm }
+    viewport "South - Street" #f21 {
+      view = "f2"
+      scale = 50
+      x = 26mm
+      y = 61mm
+    }
+    viewport "North - Garden" #f22 {
+      view = "f3"
+      scale = 100
+      x = 274mm
+      y = 34mm
+    }
+    viewport "East - Kitchen" #f23 {
+      view = "f4"
+      scale = 100
+      x = 274mm
+      y = 156mm
+    }
   }
 }

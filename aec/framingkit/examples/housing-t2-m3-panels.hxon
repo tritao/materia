@@ -8,8 +8,18 @@ variant "Workshop wall panels" {
   set "cb6" { fitted = "workshop" }
   // Inside, the bottom half board stays off so a drill can stand over the raft
   // anchors. The space above the ceiling stays open for roof fixings and plugs.
-  set "cb1" { fitted = "workshop" jointSetback = 300mm workshopBase = 600mm workshopTop = 2650mm }
-  set "cb5" { fitted = "workshop" jointSetback = 300mm workshopBase = 600mm workshopTop = 2650mm }
+  set "cb1" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2650mm
+  }
+  set "cb5" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2650mm
+  }
   // The sliding garden door is heavy and easily twisted, so it is fitted on site.
   set "d1" { fitted = "workshop" }
   set "d3" { fitted = "workshop" }

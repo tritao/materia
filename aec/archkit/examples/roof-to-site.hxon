@@ -11,9 +11,15 @@ Building "Garden studio" #1 {
     space "Studio" #a1 { use = "work" width = 8m depth = 5m }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
-    window "Desk" #b3 { along = 3200mm width = 3m height = 1400mm sill = 900mm }
+    window "Desk" #b3 {
+      along = 3200mm
+      width = 3m
+      height = 1400mm
+      sill = 900mm
+    }
   }
   roof "Studio roof" #c1 {
     level = "10"
@@ -22,12 +28,23 @@ Building "Garden studio" #1 {
     pitch = 0
     thickness = 200mm
     overhang = 0mm
-    gutter = "scupper" scupperEdge = "south" downpipe = "auto" downpipeInset = 400mm
-    parapet = true parapetHeight = 600mm parapetThickness = 150mm parapetMaterial = "f6"
+    gutter = "scupper"
+    scupperEdge = "south"
+    downpipe = "auto"
+    downpipeInset = 400mm
+    parapet = true
+    parapetHeight = 600mm
+    parapetThickness = 150mm
+    parapetMaterial = "f6"
   }
   terrain "Sloping garden" #e7 {
-    showRunoff = true drainChannels = "a71 a70" drainOutlets = "a70"
-    originE = 0m originN = 0m datum = 100m interval = 250mm
+    showRunoff = true
+    drainChannels = "a71 a70"
+    drainOutlets = "a70"
+    originE = 0m
+    originN = 0m
+    datum = 100m
+    interval = 250mm
     surveyPoint "SW" #a72 { easting = -2m northing = -3m elevation = 99.4m }
     surveyPoint "Outfall" #a70 { easting = 300mm northing = -3m elevation = 99.4m }
     surveyPoint "SE" #a73 { easting = 10m northing = -3m elevation = 99.4m }

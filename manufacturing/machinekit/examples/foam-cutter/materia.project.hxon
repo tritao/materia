@@ -4,23 +4,11 @@ project "Hot-wire foam cutter" {
   defaultEntrypoint = "cutter"
   defaultVariant = "cutter"
 
-  entrypoint "cutter" {
-    module = "FoamCutterPreview"
-    function = "cutter"
-    cache = true
-  }
+  entrypoint "cutter" { module = "FoamCutterPreview" function = "cutter" cache = true }
 
-  entrypoint "star" {
-    module = "FoamCutterPreview"
-    function = "star"
-    cache = true
-  }
+  entrypoint "star" { module = "FoamCutterPreview" function = "star" cache = true }
 
-  entrypoint "wing" {
-    module = "FoamCutterPreview"
-    function = "wing"
-    cache = true
-  }
+  entrypoint "wing" { module = "FoamCutterPreview" function = "wing" cache = true }
 
   variant "cutter" {
     label = "Machine"

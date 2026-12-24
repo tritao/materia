@@ -4,17 +4,9 @@ project "Bench mill" {
   defaultEntrypoint = "bench"
   defaultVariant = "bench"
 
-  entrypoint "bench" {
-    module = "BenchMillPreview"
-    function = "mill"
-    cache = true
-  }
+  entrypoint "bench" { module = "BenchMillPreview" function = "mill" cache = true }
 
-  entrypoint "enclosed" {
-    module = "BenchMillPreview"
-    function = "enclosed"
-    cache = true
-  }
+  entrypoint "enclosed" { module = "BenchMillPreview" function = "enclosed" cache = true }
 
   variant "bench" {
     label = "Open bench mill"

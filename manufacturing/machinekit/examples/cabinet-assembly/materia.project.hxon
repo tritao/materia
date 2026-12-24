@@ -11,20 +11,11 @@ project "CNC cabinet assembly concept" {
     command = "ui-extension"
   }
 
-  entrypoint "backplate" {
-    module = "CabinetAssembly"
-    function = "backplate"
-  }
+  entrypoint "backplate" { module = "CabinetAssembly" function = "backplate" }
 
-  entrypoint "assembled" {
-    module = "CabinetAssembly"
-    function = "assembled"
-  }
+  entrypoint "assembled" { module = "CabinetAssembly" function = "assembled" }
 
-  entrypoint "kitted" {
-    module = "CabinetAssembly"
-    function = "kitted"
-  }
+  entrypoint "kitted" { module = "CabinetAssembly" function = "kitted" }
 
   variant "backplate" {
     label = "Populated backplate"

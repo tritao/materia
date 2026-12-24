@@ -9,10 +9,17 @@ Building "Steel framed wall" #1 {
     height = 3000mm
     partition "Framed wall" #a1 {
       assembly = "e1"
-      startX = 0mm startY = 0mm
-      endX = 6000mm endY = 0mm
+      startX = 0mm
+      startY = 0mm
+      endX = 6000mm
+      endY = 0mm
       door "Door" #d1 { along = 1100mm width = 900mm height = 2100mm }
-      window "Window" #b1 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm }
+      window "Window" #b1 {
+        along = 3600mm
+        width = 1200mm
+        height = 1200mm
+        sill = 900mm
+      }
     }
   }
 }

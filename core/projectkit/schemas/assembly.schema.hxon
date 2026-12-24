@@ -112,10 +112,7 @@ schema "assembly" {
     field "efficiency" { type = "Float" required = false }
   }
 
-  block "state" {
-    labels = 1
-    children = ["joint_coordinate", "root_pose"]
-  }
+  block "state" { labels = 1 children = ["joint_coordinate", "root_pose"] }
 
   block "joint_coordinate" {
     labels = 1

@@ -1,28 +1,65 @@
 Building "Channel section" #1 {
   exterior = "e0"
   partition = "e1"
-  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
-  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  assembly "Envelope" #e0 {
+    layer "Blockwork" #e2 { thickness = 240mm }
+  }
+  assembly "Internal" #e1 {
+    layer "Blockwork" #e3 { thickness = 150mm }
+  }
   level "Ground" #10 {
-    elevation = 0mm height = 3m slab = 200mm
-    raftThickness = 250mm raftProjection = 200mm
-    raftEdgeWidth = 600mm raftEdgeDrop = 300mm
-    space "Studio" #a1 { use = "work" x = -2m y = 4m width = 3m depth = 4m }
-    space "Workshop" #a2 { use = "work" x = 1m y = 4m width = 3m depth = 4m }
+    elevation = 0mm
+    height = 3m
+    slab = 200mm
+    raftThickness = 250mm
+    raftProjection = 200mm
+    raftEdgeWidth = 600mm
+    raftEdgeDrop = 300mm
+    space "Studio" #a1 {
+      use = "work"
+      x = -2m
+      y = 4m
+      width = 3m
+      depth = 4m
+    }
+    space "Workshop" #a2 {
+      use = "work"
+      x = 1m
+      y = 4m
+      width = 3m
+      depth = 4m
+    }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
   }
-  wall "Support" #c1 { owner = "a1" face = "east" neighbor = "a2" bearing = "yes"
+  wall "Support" #c1 {
+    owner = "a1"
+    face = "east"
+    neighbor = "a2"
+    bearing = "yes"
     door "Workshop access" #c2 { along = 1200mm width = 900mm height = 2100mm }
   }
-  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  schedule "Concrete" #f1 {
+    type = "materials"
+    category = "foundation"
+    columns = ["name","area","volume"]
+  }
   section "Channel" #d1 { plane = "yz" offset = 1000mm }
   terrain "Survey" #e7 {
-    showRunoff = true drainChannels = "a75 a74 a73" drainOutlets = "a73"
-    cutChannels = true channelWidth = 400mm channelDepth = 300mm channelBatter = 1
-    originE = 500003m originN = 4500003.5m datum = 100.6m interval = 500mm
+    showRunoff = true
+    drainChannels = "a75 a74 a73"
+    drainOutlets = "a73"
+    cutChannels = true
+    channelWidth = 400mm
+    channelDepth = 300mm
+    channelBatter = 1
+    originE = 500003m
+    originN = 4500003.5m
+    datum = 100.6m
+    interval = 500mm
     surveyPoint "SW" #a70 { easting = 500000m northing = 4500000m elevation = 99.6m }
     surveyPoint "S" #a71 { easting = 500007m northing = 4500000m elevation = 99.95m }
     surveyPoint "SE" #a72 { easting = 500014m northing = 4500000m elevation = 100.3m }

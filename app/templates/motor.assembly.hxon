@@ -8,5 +8,10 @@ assembly "Motor and plate" {
 
   motor "Drive" #c1 { type = "a1" }
   plate "Carrier" #c2 { type = "a2" }
-  fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }
+  fixedMate #d1 {
+    parent = "c1"
+    parentConnector = "mountFace"
+    child = "c2"
+    childConnector = "motor"
+  }
 }

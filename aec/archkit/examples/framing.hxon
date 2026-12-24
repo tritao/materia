@@ -12,20 +12,104 @@ Building "Pavilion" #1 {
     space "Deck" #a1 { use = "public" width = space.id_a0.width depth = space.id_a0.depth }
   }
 
-  column "A1" #c1 { base = "10" top = "10" x = 500mm y = 500mm width = 400mm depth = 400mm }
-  column "A2" #c2 { base = "10" top = "10" x = 5m y = column.id_c1.y width = 400mm depth = 400mm }
-  column "A3" #c3 { base = "10" top = "10" x = space.id_a0.width - 500mm y = column.id_c1.y width = 400mm depth = 400mm }
-  column "B1" #c4 { base = "10" top = "10" x = column.id_c1.x y = space.id_a0.depth - 500mm width = 400mm depth = 400mm }
-  column "B2" #c5 { base = "10" top = "10" x = column.id_c2.x y = column.id_c4.y width = 400mm depth = 400mm }
-  column "B3" #c6 { base = "10" top = "10" x = column.id_c3.x y = column.id_c4.y width = 400mm depth = 400mm }
+  column "A1" #c1 {
+    base = "10"
+    top = "10"
+    x = 500mm
+    y = 500mm
+    width = 400mm
+    depth = 400mm
+  }
+  column "A2" #c2 {
+    base = "10"
+    top = "10"
+    x = 5m
+    y = column.id_c1.y
+    width = 400mm
+    depth = 400mm
+  }
+  column "A3" #c3 {
+    base = "10"
+    top = "10"
+    x = space.id_a0.width - 500mm
+    y = column.id_c1.y
+    width = 400mm
+    depth = 400mm
+  }
+  column "B1" #c4 {
+    base = "10"
+    top = "10"
+    x = column.id_c1.x
+    y = space.id_a0.depth - 500mm
+    width = 400mm
+    depth = 400mm
+  }
+  column "B2" #c5 {
+    base = "10"
+    top = "10"
+    x = column.id_c2.x
+    y = column.id_c4.y
+    width = 400mm
+    depth = 400mm
+  }
+  column "B3" #c6 {
+    base = "10"
+    top = "10"
+    x = column.id_c3.x
+    y = column.id_c4.y
+    width = 400mm
+    depth = 400mm
+  }
 
-  beam "South west" #b1 { level = "10" start = "c1" end = "c2" width = 300mm depth = 450mm }
-  beam "South east" #b2 { level = "10" start = "c2" end = "c3" width = 300mm depth = 450mm }
-  beam "North west" #b3 { level = "10" start = "c4" end = "c5" width = 300mm depth = 450mm }
-  beam "North east" #b4 { level = "10" start = "c5" end = "c6" width = 300mm depth = 450mm }
-  beam "West" #b5 { level = "10" start = "c1" end = "c4" width = 300mm depth = 500mm }
-  beam "Centre" #b6 { level = "10" start = "c2" end = "c5" width = 300mm depth = 500mm }
-  beam "East" #b7 { level = "10" start = "c3" end = "c6" width = 300mm depth = 500mm }
+  beam "South west" #b1 {
+    level = "10"
+    start = "c1"
+    end = "c2"
+    width = 300mm
+    depth = 450mm
+  }
+  beam "South east" #b2 {
+    level = "10"
+    start = "c2"
+    end = "c3"
+    width = 300mm
+    depth = 450mm
+  }
+  beam "North west" #b3 {
+    level = "10"
+    start = "c4"
+    end = "c5"
+    width = 300mm
+    depth = 450mm
+  }
+  beam "North east" #b4 {
+    level = "10"
+    start = "c5"
+    end = "c6"
+    width = 300mm
+    depth = 450mm
+  }
+  beam "West" #b5 {
+    level = "10"
+    start = "c1"
+    end = "c4"
+    width = 300mm
+    depth = 500mm
+  }
+  beam "Centre" #b6 {
+    level = "10"
+    start = "c2"
+    end = "c5"
+    width = 300mm
+    depth = 500mm
+  }
+  beam "East" #b7 {
+    level = "10"
+    start = "c3"
+    end = "c6"
+    width = 300mm
+    depth = 500mm
+  }
   section "South row" #d1 { plane = "xz" offset = column.id_c1.y }
   section "Centre" #d2 { plane = "yz" offset = column.id_c2.x }
 }

@@ -3,22 +3,40 @@ part "Tube elbow" #aa13 {
   param "Bend radius" #c1 { value = 30mm }
   // The inner bottom arc of this revolved rectangle is the bend centreline.
   sketch "Guide section" #a1 {
-    profile = "rectangle" plane = "XZ"
-    width = 2mm height = 2mm x = param.bend_radius.value + 1mm z = 1mm
+    profile = "rectangle"
+    plane = "XZ"
+    width = 2mm
+    height = 2mm
+    x = param.bend_radius.value + 1mm
+    z = 1mm
   }
   revolve "Bend guide" #b1 { source = "a1" angle = 90deg }
 
   param "Outer radius" #c2 { value = 6mm }
   param "Wall" #c3 { value = 1mm }
-  sketch "Outside" #a2 { profile = "circle" plane = "XZ" x = param.bend_radius.value width = param.outer_radius.value }
-  sketch "Bore" #a3 { profile = "circle" plane = "XZ" x = param.bend_radius.value width = param.outer_radius.value - param.wall.value }
+  sketch "Outside" #a2 {
+    profile = "circle"
+    plane = "XZ"
+    x = param.bend_radius.value
+    width = param.outer_radius.value
+  }
+  sketch "Bore" #a3 {
+    profile = "circle"
+    plane = "XZ"
+    x = param.bend_radius.value
+    width = param.outer_radius.value - param.wall.value
+  }
   sweep "Outer bend" #b2 {
-    profile = "a2" path = "b1"
-    edge_geometry = "circle" edge_name = "E(hxon-b1:side(hxon-a1:seg.0)|hxon-b1:side(hxon-a1:seg.3))"
+    profile = "a2"
+    path = "b1"
+    edge_geometry = "circle"
+    edge_name = "E(hxon-b1:side(hxon-a1:seg.0)|hxon-b1:side(hxon-a1:seg.3))"
   }
   sweep "Inner bend" #b3 {
-    profile = "a3" path = "b1"
-    edge_geometry = "circle" edge_name = "E(hxon-b1:side(hxon-a1:seg.0)|hxon-b1:side(hxon-a1:seg.3))"
+    profile = "a3"
+    path = "b1"
+    edge_geometry = "circle"
+    edge_name = "E(hxon-b1:side(hxon-a1:seg.0)|hxon-b1:side(hxon-a1:seg.3))"
   }
   boolean "Hollow elbow" #b4 { operation = "cut" first = "b2" second = "b3" }
 }

@@ -18,9 +18,15 @@ Building "Garden studio" #1 {
     space "Studio" #a1 { use = "work" width = 8m depth = 5m }
   }
   wall "Entry" #b1 {
-    owner = "a1" face = "south"
+    owner = "a1"
+    face = "south"
     door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
-    window "Desk" #b3 { along = 3200mm width = 3m height = 1400mm sill = 900mm }
+    window "Desk" #b3 {
+      along = 3200mm
+      width = 3m
+      height = 1400mm
+      sill = 900mm
+    }
   }
   roof "Studio roof" #c1 {
     level = "10"
@@ -30,19 +36,38 @@ Building "Garden studio" #1 {
     assembly = "e2"
     overhang = 400mm
     penetration "Flue" #c2 {
-      kind = "chimney" profile = "rectangular"
-      x = 5m y = 1600mm width = 600mm depth = 450mm height = 1200mm thickness = 100mm
-      bodyMaterial = "a2" flashingMaterial = "a3"
+      kind = "chimney"
+      profile = "rectangular"
+      x = 5m
+      y = 1600mm
+      width = 600mm
+      depth = 450mm
+      height = 1200mm
+      thickness = 100mm
+      bodyMaterial = "a2"
+      flashingMaterial = "a3"
     }
     penetration "Exhaust" #c3 {
-      kind = "vent" profile = "circular"
-      x = 2450mm y = 1600mm width = 250mm height = 500mm thickness = 5mm
-      bodyMaterial = "a4" flashingMaterial = "a3"
+      kind = "vent"
+      profile = "circular"
+      x = 2450mm
+      y = 1600mm
+      width = 250mm
+      height = 500mm
+      thickness = 5mm
+      bodyMaterial = "a4"
+      flashingMaterial = "a3"
     }
     penetration "Stack" #c4 {
-      kind = "pipe" profile = "circular"
-      x = 3400mm y = 1600mm width = 110mm height = 600mm thickness = 3mm
-      bodyMaterial = "a4" flashingMaterial = "a3"
+      kind = "pipe"
+      profile = "circular"
+      x = 3400mm
+      y = 1600mm
+      width = 110mm
+      height = 600mm
+      thickness = 3mm
+      bodyMaterial = "a4"
+      flashingMaterial = "a3"
     }
   }
   section "A" #d1 { plane = "yz" offset = 5m }
@@ -51,9 +76,29 @@ Building "Garden studio" #1 {
   elevation "South" #d3 { from = "south" }
   sheet "Studio plans and roof" #f1 {
     number = "A101"
-    viewport "Ground floor" #f2 { view = "10" scale = 50 x = 20mm y = 12mm }
-    viewport "Section A" #f3 { view = "d1" scale = 50 x = 245mm y = 16mm }
-    viewport "South elevation" #f4 { view = "d3" scale = 50 x = 20mm y = 149mm }
-    viewport "East elevation" #f5 { view = "d2" scale = 50 x = 245mm y = 149mm }
+    viewport "Ground floor" #f2 {
+      view = "10"
+      scale = 50
+      x = 20mm
+      y = 12mm
+    }
+    viewport "Section A" #f3 {
+      view = "d1"
+      scale = 50
+      x = 245mm
+      y = 16mm
+    }
+    viewport "South elevation" #f4 {
+      view = "d3"
+      scale = 50
+      x = 20mm
+      y = 149mm
+    }
+    viewport "East elevation" #f5 {
+      view = "d2"
+      scale = 50
+      x = 245mm
+      y = 149mm
+    }
   }
 }
