@@ -41,7 +41,15 @@ A user selecting a cabinet side should see which cabinet and run it came from, w
 | 3 | Pilot read-only selection and quantities for one wall-hosted cabinet run. | Select two distinct occurrences of one blank, rotate the host, extend the run and undo. Match all 24 initial poses and cut rows. Save only building intent. Check that purchased quantities stay unchanged. |
 | 4 | Add a mechanical **Relations** view using the accepted assembly. | Show drivers, dependants and diagnostics. Inspecting relations must leave the source and undo stack untouched. Repeat the order test with fixed mates and nested links before enabling suppression. |
 
-**Priority 1 complete through upstream `87cfe9e57`.** Linked assemblies retain the source layers for the assembly and its referenced parts. Saves use `writeDesign` to update only the active layer. `DesignProjectTests.linkedVariants` covers repeated saves, reopening, clean refresh, unsaved edits and an external comment change. All 11 selected editor groups, 27 ProjectKit authoring tests, MachineKit authoring checks and 9 occurrence tests passed. The order probe reproduced all six poses in every tested order. Next, reconcile the quantity reports in priority 2.
+**Priority 1 complete through upstream `87cfe9e57`.** Linked assemblies retain the source layers for the assembly and its referenced parts. Saves use `writeDesign` to update only the active layer. `DesignProjectTests.linkedVariants` covers repeated saves, reopening, clean refresh, unsaved edits and an external comment change. All 11 selected editor groups, 27 ProjectKit authoring tests, MachineKit authoring checks and 9 occurrence tests passed. The order probe reproduced all six poses in every tested order.
+
+**Wave 2 integration through upstream `c0a652f0a`.** Priorities 2 and 3 passed their pilot checks.
+
+- The M3 house has 69.40 m of skirting. The other 117.87 m measures raft edge layers. Mixed schedules can show each separately or request their combined length.
+- The Z roof house has 213 shop members and 28 bought-in roof members. The net mass reconciliation includes both routes. A single roof schedule now lists every purlin roof. PT04 applies to net shop steel. The pricing model has no ordered-mass input.
+- The kitchen pilot reconciles 24 panels with 24 cut rows. On desktop, selecting the first and second left sides gave distinct centres. Turning the wall moved the second centre from (859, 330, 360) to (-330, 859, 360) mm. Shortening and extending the run regenerated the panels. Undo restored the four cabinets and cleared a selection on a removed panel.
+
+Next, implement the read-only mechanical Relations view in priority 4. Keep the original probe results below as evidence for the design decisions.
 
 **Extraction gate.** The first candidate for shared geometry code is solid intersection measurement in CadKit. Compare contact, tiny overlaps, invalid volumes and disjoint boxes before moving it. FramingKit and MachineKit currently apply different tolerances and engagement rules. Keep those policies local. Consider a separate shared adapter package only when a second consumer outside the editor requires the same projection.
 

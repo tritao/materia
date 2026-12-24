@@ -941,8 +941,10 @@ intersect the boards interrupt a run. Open boundaries have no skirting.
 These settings work on `space`, wall-defined `room` and `polygonRoom`.
 
 Use `type = "materials" category = "skirting"` for a material schedule.
-The `length` column measures the back of each board in metres. Volume and
-mass account for the mitres. Quantities exclude cutting waste.
+The default `skirting` column measures the back of each board in metres.
+In a mixed materials schedule, `raftEdge` counts the length of each raft
+edge layer separately, and `length` adds both measures. Volume and mass
+account for the mitres. Quantities exclude cutting waste.
 
 ### Suspended room ceilings
 
