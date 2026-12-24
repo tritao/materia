@@ -178,13 +178,16 @@ class PurlinRoof {
     }
   }
 
-  public function report():String {
+  public function report():String return schedule([this]);
+
+  /** One CSV per building, with a single header even when several roofs have purlins. */
+  public static function schedule(roofs:Array<PurlinRoof>):String {
     final out = new StringBuilder();
     out.append("roof,part,role,profile,length_mm,kg,x_mm,y_mm,z_mm\n");
     function n(v:Float):String return '${Math.fround(v * 100) / 100}';
-    for (p in parts)
-      out.append('${roof.spec.id},${SteelFraming.quote(p.id)},${p.role},${p.section.profile},${n(p.length)},'
-        + '${n(p.kg())},${n(p.origin.x)},${n(p.origin.y)},${n(p.origin.z)}\n');
+    for (steel in roofs) for (p in steel.parts)
+      out.append('${steel.roof.spec.id},${SteelFraming.quote(p.id)},${p.role},${p.section.profile},${n(p.length)},'
+      + '${n(p.kg())},${n(p.origin.x)},${n(p.origin.y)},${n(p.origin.z)}\n');
     return out.toString();
   }
 }

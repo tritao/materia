@@ -71,8 +71,9 @@ class HousingPackage {
         try archkit.RoofMoistureReview.csv(plan)),
       new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
     ];
-    for (steel in framing.purlins)
-      result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers", steel.report()));
+    if (framing.purlins.length > 0)
+      result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
+        framingkit.PurlinRoof.schedule(framing.purlins)));
     final panels = measures.panels;
     if (panels != null) result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
     return Ok(result);

@@ -14,6 +14,7 @@ import framingkit.ManufacturingAudit.ShopPart;
 import framingkit.ManufacturingReport;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ProductionReport;
+import framingkit.PurlinRoof;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.SteelFraming.CutMember;
@@ -94,6 +95,16 @@ function m3(zRoof:Bool):Plan {
   final source = zRoof
     ? DocumentVariant.compose(Embed.text("../../examples/housing-t2-m3-z-roof.hxon"), base).unwrap() : base;
   return Plan.load(source).unwrap();
+}
+
+@:test function roofScheduleKeepsEachRoofWithOneHeader():Void {
+  final first = new ResolvedFraming(m3(true).building).purlins[0];
+  final source = DocumentVariant.compose(Embed.text("../../examples/housing-t2-m3-z-roof.hxon"),
+    Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().replace("#f9 ", "#f900 ");
+  final second = new ResolvedFraming(Plan.load(source).unwrap().building).purlins[0];
+  Expect.that(first.roof.spec.id != second.roof.spec.id);
+  final rows = second.report().split("\n").slice(1).join("\n");
+  Expect.equal(PurlinRoof.schedule([first, second]), first.report() + rows);
 }
 
 @:test function zRoofSteelIsCountedOnceOutsideTheShop():Void {
