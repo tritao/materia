@@ -643,8 +643,8 @@ class ConstrainedSketchFeature extends Feature {
     } catch (error:Exception) {
       lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
-      if ((error is SketchSolveError)) {
-        var solveError = cast(error, SketchSolveError);
+      final solveError = error as? SketchSolveError;
+      if (solveError != null) {
         lastAttemptDiagnostic = solveError.diagnostic;
       }
       throw error;

@@ -125,8 +125,8 @@ class SceneCodec {
 
   static function asObject(value:Null<Any>):Null<JsonObject> {
     if (value == null) return null;
-    if ((value is JsonObject)) return cast(value, JsonObject);
-    if ((value is JsonValue)) return cast(value, JsonValue).asObject();
+    if (value is JsonObject) return value;
+    if (value is JsonValue) return value.asObject();
     return DocumentCodec.toJsonValue(value).asObject();
   }
 
@@ -354,19 +354,19 @@ class SceneCodec {
   static function validateOverrideValue(kind:String, value:Null<Any>):Void switch kind {
     case "number":
       if (value == null || !(value is Float)
-        || !Math.isFinite(cast(value, Float))) throw "Invalid numeric script override";
+        || !Math.isFinite(value)) throw "Invalid numeric script override";
     case "integer":
       if (!(value is Int)) throw "Invalid integer script override";
     case "boolean":
       if (!(value is Bool)) throw "Invalid boolean script override";
     case "text":
-      if (value == null || !(value is String) || containsNul(cast(value, String))) throw "Invalid text script override";
+      if (value == null || !(value is String) || containsNul(value)) throw "Invalid text script override";
     case "vector":
       if (value == null || !(value is Array)) throw "Invalid vector script override";
       var values = cast(value, Array<Null<Any>>);
       if (values.length < 2 || values.length > 4) throw "Invalid vector script override";
       for (item in values) if (item == null || !(item is Float)
-        || !Math.isFinite(cast(item, Float))) throw "Invalid vector script override";
+        || !Math.isFinite(item)) throw "Invalid vector script override";
     default:
       throw "Unsupported script override type";
   }

@@ -181,8 +181,7 @@ import std.json.JsonValue;
   /** Retire an unused definition and preserve its order on undo. */
   public function removeUnusedDefinition(target:Definition):Bool {
     DocumentElements.validateOwnedDefinition(this, target);
-    for (element in elements) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
+    for (instance in elements) if (instance is InstanceElement) {
       if (instance.definitionId.value == target.id.value) return false;
     }
     final index = definitions.indexOf(target);

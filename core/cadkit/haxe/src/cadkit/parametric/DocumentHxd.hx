@@ -518,7 +518,7 @@ class DocumentHxd implements std.Disposable {
   /** The editable drilling tool, including cuts whose displayed feature is a boolean. */
   @:borrowed public function holeByBlockId(id:String):Null<HoleFeature> {
     final entry = entriesByBlockId.get(id);
-    return entry != null && entry.editableFeature is HoleFeature ? cast(entry.editableFeature, HoleFeature) : null;
+    return entry != null && entry.editableFeature is HoleFeature ? entry.editableFeature : null;
   }
 
   /** Look up the enclosing `body` label for an HXD feature block `#id`, or `null` if top-level. */

@@ -203,7 +203,7 @@ class BimModelEditor implements Observable {
   private function selectedInstance():Null<InstanceElement> {
     var id = selectedElementId;
     var element = id == null ? null : model.cad.findElement(new ElementId(id));
-    return element == null || element.kind != "instance" ? null : cast(element, InstanceElement);
+    return element as? InstanceElement;
   }
 
   private function inspectorDescriptors():Array<haxeon.ui.properties.PropertyDescriptor> {
@@ -217,8 +217,8 @@ class BimModelEditor implements Observable {
     var element = model.cad.findElement(new ElementId(selectedElementId));
     if (element == null) return result;
     result = BimInspectorDescriptors.forElement(element, applyEdit);
-    if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    final instance = element as? InstanceElement;
+    if (instance != null) {
       result = result.concat(BimInspectorDescriptors.forInstanceInputs(instance, applyEdit));
     }
     return result;

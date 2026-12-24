@@ -805,12 +805,12 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var occurrence = sceneId.substr(8);
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
-      if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
-      var part = MachineKitRecipes.component(cast(element, InstanceElement));
+      if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
+      var part = MachineKitRecipes.component(element);
       if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
-        member: cast(part, machinekit.extrusion.ExtrusionMember),
+        member: part,
         pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
@@ -890,7 +890,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   static function describeMateError(error:Exception):String return (error is GeometricConnectorError)
-    ? cast(error, GeometricConnectorError).toString() : '$error';
+    ? error.toString() : '$error';
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -1169,8 +1169,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       var occurrenceId = sceneId.substr(8);
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
-        if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast(element, InstanceElement),
+        if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
+        result = result.concat(BimInspectorDescriptors.forInstanceInputs(element,
           (label, change, undo) -> applyRecipeEdit(label, change)));
         break;
       }
@@ -2036,7 +2036,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));
     if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast(a, Null<Array<String>>),
       cast(b, Null<Array<String>>));
-    if (a != null && b != null && (a is Float) && (b is Float)) return Math.abs(cast(a, Float) - cast(b, Float)) < 1e-6;
+    if (a is Float && b is Float) return Math.abs(a - b) < 1e-6;
     return a == b;
   }
 
@@ -2156,18 +2156,18 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   static function expectFloat(value:Null<Any>):Float {
-    if (value == null || !(value is Float) || !Math.isFinite(cast(value, Float))) throw "Expected finite number";
-    return cast(value, Float);
+    if (value == null || !(value is Float) || !Math.isFinite(value)) throw "Expected finite number";
+    return value;
   }
 
   static function expectBool(value:Null<Any>):Bool {
     if (!(value is Bool)) throw "Expected boolean";
-    return cast(value, Bool);
+    return value;
   }
 
   static function expectString(value:Null<Any>):String {
     if (!(value is String)) throw "Expected text";
-    return cast(value, String);
+    return value;
   }
 
   static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Null<Any>):Void {

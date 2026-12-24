@@ -31,7 +31,7 @@ class HxdSketchDraft {
     // A face sketch references its own support, even if a different solid appears later.
     final feature = doc.featureByBlockId(view.id);
     final support = supportId != null ? doc.featureByBlockId(supportId)
-      : feature is ConstrainedSketchFeature ? cast(feature, ConstrainedSketchFeature).support : null;
+      : feature is ConstrainedSketchFeature ? feature.support : null;
     for (node in part.current.sceneTree()) {
       if (support == null && node.id == view.id) break;
       if (!node.hasExplicitId) continue;
@@ -92,7 +92,7 @@ class HxdSketchDraft {
       edges:Array<Shape>, face:Bool):SketchActionResult {
     final editor = draft.editor;
     final feature = doc.featureByBlockId(view.id);
-    final existing = feature is ConstrainedSketchFeature ? cast(feature, ConstrainedSketchFeature).externals() : [];
+    final existing = feature is ConstrainedSketchFeature ? feature.externals() : [];
     for (pending in projections) if (pending.present(editor.peek())) existing.push(pending.external);
     final batch:Array<HxdEdgeProjection> = [];
     var next = serial;

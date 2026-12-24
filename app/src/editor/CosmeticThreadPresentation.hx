@@ -103,8 +103,8 @@ private typedef ThreadGroup = {
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview"
         && item.meshSnapshot != null) source = owner.previewGeometry(item.meshSnapshot);
-      if (!(source is CadGeometryData)) continue;
-      var cad = cast(source, CadGeometryData);
+      final cad = source as? CadGeometryData;
+      if (cad == null) continue;
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
       seen.set(item.id, true);
       var parent = owner.runtimeFor(item.id).node;

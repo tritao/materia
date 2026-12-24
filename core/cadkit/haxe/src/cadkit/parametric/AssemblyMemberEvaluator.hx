@@ -28,16 +28,15 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var owner = cast(ownerProperty.value, PersistentReference);
     var result:Null<Shape> = null;
     try {
-      for (element in instance.document.allElements()) if (element.kind == "instance") {
+      for (element in instance.document.allElements()) if (element is InstanceElement) {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
         var reference = cast(childOwner.value, PersistentReference);
         if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
-        var child = cast(element, InstanceElement);
-        var childDefinition = instance.document.definition(child.definitionId);
-        var geometry = instance.document.definitionOutput(child, childDefinition.primaryGeometryOutput().name);
-        var placed = child.localPlacement.location.apply(geometry);
+        var childDefinition = instance.document.definition(element.definitionId);
+        var geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
+        var placed = element.localPlacement.location.apply(geometry);
         if (result == null) result = placed;
         else {
           var combined:Shape;

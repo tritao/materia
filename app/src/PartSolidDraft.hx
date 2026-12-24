@@ -91,7 +91,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public static function isPath(doc:DocumentHxd, id:String):Bool {
     final feature = doc.featureByBlockId(id);
     return feature is cadkit.parametric.features.ConstrainedSketchFeature
-      && cast(feature, cadkit.parametric.features.ConstrainedSketchFeature).openPath;
+      && feature.openPath;
   }
 
   public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String,
@@ -171,7 +171,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     if (kind == "boolean") {
       if (options.length < 2) throw new Exception("Choose two earlier solids with persistent IDs");
-      final operation:Null<BooleanFeature> = feature is BooleanFeature ? cast(feature, BooleanFeature) : null;
+      final operation = feature as? BooleanFeature;
       final output = doc.document.outputFeature();
       final target = options.find(item -> item.value == preferred)
         ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 2];
@@ -272,7 +272,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind != "revolve" || options.length == 0) throw new Exception("Choose a profile with a persistent ID");
-    final rev:Null<RevolveFeature> = feature is RevolveFeature ? cast(feature, RevolveFeature) : null;
+    final rev = feature as? RevolveFeature;
     final initial = options.find(item -> item.value == preferred) ?? options[options.length - 1];
     choice("source", "Profile", options, rev == null ? initial.value : reference(rev.source));
     var origin = [0.0, 0.0, 0.0];
@@ -358,8 +358,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     final shape = feature.currentShape() ?? throw new Exception("Missing result");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
       || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
-    if (feature is BooleanFeature) {
-      final operation = cast(feature, BooleanFeature);
+    final operation = feature as? BooleanFeature;
+    if (operation != null) {
       final target = operation.first.currentShape() ?? throw new Exception("Missing target");
       if (operation.operation.match(Cut)
         && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");

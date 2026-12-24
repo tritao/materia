@@ -56,15 +56,15 @@ typedef CompileOutput = {
 class DocumentHxdCompiler {
   /** The solid an operation modifies, or null for one that starts a new solid. */
   static function baseSolid(feature:Feature):Null<Feature> {
-    if (feature is BooleanFeature) return cast(feature, BooleanFeature).first;
-    if (feature is PocketFeature) return cast(feature, PocketFeature).target;
-    if (feature is FilletFeature) return cast(feature, FilletFeature).source;
-    if (feature is LinearPatternFeature) return cast(feature, LinearPatternFeature).source;
-    if (feature is PolarPatternFeature) return cast(feature, PolarPatternFeature).source;
-    if (feature is ShellFeature) return cast(feature, ShellFeature).source;
-    if (feature is DraftFeature) return cast(feature, DraftFeature).source;
-    if (feature is MirrorFeature) return cast(feature, MirrorFeature).source;
-    if (feature is ChamferFeature) return cast(feature, ChamferFeature).source;
+    if (feature is BooleanFeature) return feature.first;
+    if (feature is PocketFeature) return feature.target;
+    if (feature is FilletFeature) return feature.source;
+    if (feature is LinearPatternFeature) return feature.source;
+    if (feature is PolarPatternFeature) return feature.source;
+    if (feature is ShellFeature) return feature.source;
+    if (feature is DraftFeature) return feature.source;
+    if (feature is MirrorFeature) return feature.source;
+    if (feature is ChamferFeature) return feature.source;
     return null;
   }
 
@@ -169,7 +169,7 @@ class DocumentHxdCompiler {
 
       function profileInput(key:String, owner:String, allowPath:Bool = false):Feature {
         final source = compileByRef(key, owner);
-        if (!allowPath && source is ConstrainedSketchFeature && cast(source, ConstrainedSketchFeature).openPath)
+        if (!allowPath && source is ConstrainedSketchFeature && source.openPath)
           throw new ParametricError("This operation requires a closed section");
         if (!(source is SketchFeature || source is ConstrainedSketchFeature || source is ProfileFeature))
           throw new ParametricError('$owner requires a sketch or profile');
@@ -310,8 +310,8 @@ class DocumentHxdCompiler {
                   editable: solid, output: solid
                 };
               case "pad", "pocket":
-                if (!(src is ConstrainedSketchFeature)) throw new ParametricError("Choose a sketch on a solid face");
-                final sketch = cast(src, ConstrainedSketchFeature);
+                final sketch = src as? ConstrainedSketchFeature
+                  ?? throw new ParametricError("Choose a sketch on a solid face");
                 final target = sketch.support ?? throw new ParametricError("Pad and pocket require a face sketch");
                 if (node.field("direction") != null || data.reversed || data.symmetric)
                   throw new ParametricError("Pad and pocket use the supporting face normal");
@@ -599,7 +599,7 @@ class DocumentHxdCompiler {
       });
     } catch (error:Exception) {
       if (error is RecomputeError) {
-        final failed = cast(error, RecomputeError).feature.toInt();
+        final failed = error.feature.toInt();
         for (entry in entriesByPath)
           if (entry.outputFeature.id.toInt() == failed || entry.editableFeature.id.toInt() == failed)
             building = entry.blockId ?? entry.path;
@@ -624,9 +624,12 @@ class DocumentHxdCompiler {
       final hole = entry.kind == "hole";
       if ((!hole && entry.kind != "extrude") || !feature.active) continue;
       final pocket = feature is PocketFeature;
-      if (!pocket && !(feature is BooleanFeature)) continue;
+      final target = switch feature {
+        case cut is PocketFeature: cut.target;
+        case operation is BooleanFeature: operation.first;
+        case _: continue;
+      };
       if (checking != null) checking(entry.blockId ?? entry.path);
-      final target = pocket ? cast(feature, PocketFeature).target : cast(feature, BooleanFeature).first;
       final before = target.currentShape() ?? throw new ParametricError("Missing supporting solid");
       final after = feature.currentShape() ?? throw new ParametricError("Missing solid operation result");
       final count = after.subshapeCount(CadKit.ShapeKind.Solid);

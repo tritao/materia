@@ -33,15 +33,15 @@ class ExtrusionProjectSchedule {
     }
     var recipe = session.recipeDocument;
     if (recipe != null) for (element in recipe.allElements()) {
-      if (element.kind != "instance") continue;
+      if (!(element is cadkit.parametric.InstanceElement)) continue;
       var occurrence = element.property("machinekit.occurrence");
       if (occurrence == null) continue;
       var id = "project:" + '${occurrence.value}';
       if (scene.object(id) == null || included.exists(id)) continue;
-      var component = MachineKitRecipes.component(cast(element, cadkit.parametric.InstanceElement));
+      var component = MachineKitRecipes.component(element);
       var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
-      if ((component is machinekit.extrusion.ExtrusionMember)) {
-        var member = cast(component, machinekit.extrusion.ExtrusionMember);
+      final member = component as? machinekit.extrusion.ExtrusionMember;
+      if (member != null) {
         supplier = machinekit.catalog.MotedisCatalog.productForPartId("profile:" + member.section.spec.designation);
       }
       schedule.add(component, supplier);

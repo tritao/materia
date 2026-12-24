@@ -45,7 +45,7 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
         default: throw new Exception("Expected a length");
       };
       final feature = doc.featureByBlockId(id);
-      final standalone:Null<ExtrudeFeature> = feature is ExtrudeFeature ? cast(feature, ExtrudeFeature) : null;
+      final standalone = feature as? ExtrudeFeature;
       final direction = block.field("reversed");
       reverse = standalone != null && standalone.reversed;
       reversible = standalone != null && !standalone.symmetric

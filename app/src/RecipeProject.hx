@@ -72,8 +72,7 @@ class RecipeProjection {
   function new(source:RecipeDocument, cad:Document) {
     this.source = source;
     this.cad = cad;
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
+    for (instance in cad.allElements()) if (instance is InstanceElement) {
       final property = instance.property(RecipeDocument.occurrenceProperty)
         ?? throw new Exception("Missing occurrence");
       final id = cast(property.value, String);

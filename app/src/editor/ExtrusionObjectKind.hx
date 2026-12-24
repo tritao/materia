@@ -67,8 +67,8 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
       }, options));
     }
     var component = model.component();
-    if ((component is machinekit.extrusion.ExtrusionMember)) {
-      var member = cast(component, machinekit.extrusion.ExtrusionMember);
+    final member = component as? machinekit.extrusion.ExtrusionMember;
+    if (member != null) {
       if (machinekit.extrusion.SupplierExtrusions.has(member.section.spec.designation)) {
         var source = machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation);
         var info = new PropertyDescriptorOptions {category = "Extrusion", readOnly = true};

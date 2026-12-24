@@ -12,17 +12,16 @@ interface PartFeatureInput {
 class PartFeatureDraft implements std.Observable {
   public final input:PartFeatureInput;
   public var solid:Null<PartSolidDraft> {
-    get return input is PartSolidDraft ? cast(input, PartSolidDraft) : null;
+    get return input as? PartSolidDraft;
   }
   public var length:Null<PartLengthDraft> {
-    get return input is PartLengthDraft ? cast(input, PartLengthDraft) : null;
+    get return input as? PartLengthDraft;
   }
   public var hole:Null<PartHoleDraft> {
-    get return input is PartHoleDraft ? cast(input, PartHoleDraft) : null;
+    get return input as? PartHoleDraft;
   }
   public var replacement:Null<PartReferenceDraft> {
-    get return input is PartReferenceDraft ? cast(input,
-      PartReferenceDraft) : null;
+    get return input as? PartReferenceDraft;
   }
   public var validSource:Null<String>;
   public private(set) var pending:Bool = false;

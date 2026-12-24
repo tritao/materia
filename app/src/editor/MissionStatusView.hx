@@ -28,7 +28,7 @@ import haxeon.ui.widgets.text.Text;
 
   /** The status line alone, for a card with no room for the rest of `view`; null when `view` is not a mission status. */
   public static function headline(view:View):Null<View>
-    return (view is MissionStatusContent) ? cast(view, MissionStatusContent).headline() : null;
+    return view is MissionStatusContent ? view.headline() : null;
 
   static function describeHeadline(controller:MissionController, tokens:ThemeTokens):View {
     var state = controller.snapshot();

@@ -349,8 +349,8 @@ class DocumentElements {
   }
 
   public static function validatePropertyReferences(doc:Document, property:TypedProperty):Void {
-    if (!(property.value is PersistentReference)) return;
-    var reference = cast(property.value, PersistentReference);
+    final reference = property.value as? PersistentReference;
+    if (reference == null) return;
     if (reference.documentId != doc.id.value) return;
     switch reference.targetType {
       case PersistentReference.ElementTarget:
@@ -400,8 +400,8 @@ class DocumentElements {
       for (property in element.properties()) if (propertyReferencesElement(doc, property,
         target.id.value)) throw new ParametricError("element is still referenced by property "
         + property.name + ": " + target.id.value);
-      if (element.kind == ElementKind.Level) {
-        var level = cast(element, LevelElement);
+      final level = element as? LevelElement;
+      if (level != null) {
         if (level.relativeTo != null
           && level.relativeTo.documentId.value == doc.id.value && level.relativeTo.elementId.value
           == target.id.value) throw new ParametricError("element is still referenced by a level: " + target.id.value);
@@ -429,8 +429,8 @@ class DocumentElements {
   }
 
   static function propertyReferencesElement(doc:Document, property:TypedProperty, elementId:String):Bool {
-    if (!(property.value is PersistentReference)) return false;
-    var reference = cast(property.value, PersistentReference);
+    final reference = property.value as? PersistentReference;
+    if (reference == null) return false;
     return reference.documentId == doc.id.value
       && reference.targetType == PersistentReference.ElementTarget && reference.targetId == elementId;
   }

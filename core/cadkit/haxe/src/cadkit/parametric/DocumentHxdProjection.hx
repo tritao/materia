@@ -133,7 +133,7 @@ class DocumentHxdProjection {
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
       case "extrude":
-        final amt = feature is PocketFeature ? cast(feature, PocketFeature).depth : cast(feature,
+        final amt = feature is PocketFeature ? feature.depth : cast(feature,
           ExtrudeFeature).amount;
         if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":

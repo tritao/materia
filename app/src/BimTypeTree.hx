@@ -98,8 +98,7 @@ class BimTypeTree implements TreeViewModel {
     var definition = definitionForKey(parentKey);
     if (definition == null) return [];
     var result:Array<InstanceElement> = [];
-    for (element in model.cad.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    for (instance in model.cad.allElements()) if (instance is InstanceElement) {
       if (instance.definitionId.value == definition.id.value) result.push(instance);
     }
     result.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
@@ -108,8 +107,7 @@ class BimTypeTree implements TreeViewModel {
 
   private function instanceCount(definition:Definition):Int {
     var count = 0;
-    for (element in model.cad.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    for (instance in model.cad.allElements()) if (instance is InstanceElement) {
       if (instance.definitionId.value == definition.id.value) count++;
     }
     return count;

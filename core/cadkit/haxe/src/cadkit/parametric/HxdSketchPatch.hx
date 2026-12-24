@@ -77,7 +77,7 @@ class HxdSketchPatch {
     final toggles:Array<{id:String, construction:Bool}> = [];
     final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
     final feature = part.featureByBlockId(sketchId);
-    final externals = feature is ConstrainedSketchFeature ? cast(feature, ConstrainedSketchFeature).externals() : [];
+    final externals = feature is ConstrainedSketchFeature ? feature.externals() : [];
     final original = projections.length == 0 ? base : base.copy();
     for (projection in projections) if (projection.present(candidate)) {
       projection.append(original);

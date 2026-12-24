@@ -34,11 +34,10 @@ class DatumSketchFeature extends Feature {
       context.owner().levelElevation(datum) + offset.value),
       Vector.X(),
       Vector.Z());
-    else if (element.kind == "reference-plane") {
-      var source = cast(element, ReferencePlaneElement);
-      plane = new Plane(source.plane.origin.add(source.plane.normal.scale(offset.value)),
-        source.plane.xDirection,
-        source.plane.normal);
+    else if (element is ReferencePlaneElement) {
+      plane = new Plane(element.plane.origin.add(element.plane.normal.scale(offset.value)),
+        element.plane.xDirection,
+        element.plane.normal);
     } else throw new ParametricError("datum sketch requires a level or reference-plane");
     var sketch = profile == "rectangle" ? Sketch.rectangle(width.value,
       height.value, plane) : profile == "circle" ? Sketch.circle(width.value,

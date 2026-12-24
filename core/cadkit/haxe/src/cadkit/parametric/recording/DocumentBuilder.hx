@@ -746,20 +746,17 @@ class DocumentBuilder implements std.Disposable {
       symmetric:Bool = false):ExtrudeFeature {
     check();
     if (direction == null) {
-      if ((source is ConstrainedSketchFeature)) {
-        var constrained = cast(source, ConstrainedSketchFeature);
-        direction = constrained.sketch().plane.normal;
-      } else if ((source is SketchFeature)) {
-        var primitive = cast(source, SketchFeature);
-        direction = primitive.plane.normal;
-      } else if ((source is PolygonFeature)) {
-        var polygon = cast(source, PolygonFeature);
-        direction = polygon.plane.normal;
-      } else if ((source is ProfileFeature)) {
-        var profile = cast(source, ProfileFeature);
-        direction = profile.plane.normal;
-      } else {
-        direction = Vector.Z();
+      switch source {
+        case constrained is ConstrainedSketchFeature:
+          direction = constrained.sketch().plane.normal;
+        case primitive is SketchFeature:
+          direction = primitive.plane.normal;
+        case polygon is PolygonFeature:
+          direction = polygon.plane.normal;
+        case profile is ProfileFeature:
+          direction = profile.plane.normal;
+        case _:
+          direction = Vector.Z();
       }
     }
     var feature = document.add(ExtrudeFeature.along(source, amount.number(), direction, reversed, symmetric));

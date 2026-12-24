@@ -22,7 +22,7 @@ class SketchHud {
 
   private function tool():Null<SketchHudTool> {
     var active = editor.tool();
-    return (active is SketchHudTool) ? cast(active, SketchHudTool) : null;
+    return active as? SketchHudTool;
   }
 
   /** The fields to show, with what has been typed in each and any complaint. */

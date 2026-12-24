@@ -558,7 +558,7 @@ private class Ifc4Document {
 
     var instancesByDefinition = new Map<String, Array<Int>>();
     for (element in document.allElements()) {
-      var instance:Null<InstanceElement> = (element is InstanceElement) ? cast(element, InstanceElement) : null;
+      var instance = element as? InstanceElement;
       if (instance == null || !productIds.exists(element.id.value)) continue;
       var definition = document.definition(instance.definitionId);
       var classification = definitionClass(definition);
@@ -802,8 +802,8 @@ private class Ifc4Document {
     var hasSourceType = sourceType != null
       && regex("^Ifc[A-Za-z0-9]+$").isMatch(sourceType);
     var raw = property.value;
-    if ((raw is PersistentReference)) {
-      var reference = cast(raw, PersistentReference);
+    final reference = raw as? PersistentReference;
+    if (reference != null) {
       var refText = reference.targetType + ":" + reference.documentId + ":" + reference.targetId;
       if (hasSourceType && sourceType != null) return sourceType.toUpperCase()
         + "(" + IfcStepWriter.string(refText) + ")";
@@ -956,15 +956,14 @@ private class Ifc4Document {
   }
 
   function featureDimensions(feature:Feature):Null<IfcBoxDimensions> {
-    if ((feature is BlockFeature)) {
-      var box = cast(feature, BlockFeature);
-      // An IFC box extrudes from the element's origin, so only a block that starts there is one.
-      if (box.align.join(",") != [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) return null;
-      return new IfcBoxDimensions(box.x.value, box.y.value, box.z.value);
-    }
-    if ((feature is LevelBoxFeature)) {
-      var box = cast(feature, LevelBoxFeature);
-      return new IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
+    switch feature {
+      case box is BlockFeature:
+        // An IFC box extrudes from the element's origin, so only a block that starts there is one.
+        if (box.align.join(",") != [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) return null;
+        return new IfcBoxDimensions(box.x.value, box.y.value, box.z.value);
+      case box is LevelBoxFeature:
+        return new IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
+      case _:
     }
     return null;
   }
@@ -980,9 +979,8 @@ private class Ifc4Document {
   }
 
   function instanceDimension(element:Element, name:String):Float {
-    if (!(element is InstanceElement))
-      throw new BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
-    var instance = cast(element, InstanceElement);
+    var instance = element as? InstanceElement
+      ?? throw new BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
     try {
       return instance.resolved(name);
     } catch (_:Exception) {
@@ -1109,8 +1107,8 @@ private class Ifc4Document {
     final output = element.output ?? throw new BimError("IFC solid is missing its geometry: " + element.id.value);
     final items:Array<Int> = [];
     function append(feature:Feature):Void {
-      if (feature is ToolCollectionFeature) {
-        final collection = cast(feature, ToolCollectionFeature);
+      final collection = feature as? ToolCollectionFeature;
+      if (collection != null) {
         for (tool in collection.tools) append(tool);
         return;
       }

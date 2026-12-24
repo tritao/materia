@@ -231,13 +231,13 @@ class DocumentDefinitions {
       var owner = cast(ownerProperty.value, PersistentReference);
       parts.push(owner.targetId);
       var children:Array<InstanceElement> = [];
-      for (element in doc.elements) if (element.kind == "instance") {
+      for (element in doc.elements) if (element is InstanceElement) {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
         var reference = cast(childOwner.value, PersistentReference);
         if (reference.documentId == owner.documentId
-          && reference.targetId == owner.targetId) children.push(cast(element, InstanceElement));
+          && reference.targetId == owner.targetId) children.push(element);
       }
       children.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
       for (child in children) {
@@ -276,8 +276,7 @@ class DocumentDefinitions {
 
   public static function refreshDefinition(doc:Document, definition:Definition):Void {
     var staged:Array<{instance:InstanceElement, shape:Shape}> = [];
-    for (element in doc.elements) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
+    for (instance in doc.elements) if (instance is InstanceElement) {
       if (instance.definitionId.value == definition.id.value) staged.push({
         instance: instance,
         shape: resolveInstanceShape(doc, instance)

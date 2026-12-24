@@ -183,47 +183,44 @@ class DocumentCodec {
           new JsonField("parent", parent),
           new JsonField("properties", properties)
         ])));
-      } else if (element.kind == "instance") {
-        var instance = cast(element, InstanceElement);
+      } else if (element is InstanceElement) {
         var overrides:Array<JsonValue> = [];
-        for (name in instance.overrideNames()) overrides.push(JsonValue.Object(JsonObject.of([
+        for (name in element.overrideNames()) overrides.push(JsonValue.Object(JsonObject.of([
           new JsonField("name", JsonValue.Text(name)),
-          new JsonField("value", toJsonValue(instance.typedOverrideValue(name)))
+          new JsonField("value", toJsonValue(element.typedOverrideValue(name)))
         ])));
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
           new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("definition", JsonValue.Text(instance.definitionId.value)),
+          new JsonField("definition", JsonValue.Text(element.definitionId.value)),
           new JsonField("overrides", JsonValue.List(overrides)),
           new JsonField("placement", placement),
           new JsonField("parent", parent),
           new JsonField("properties", properties)
         ])));
-      } else if (element.kind == "level") {
-        var level = cast(element, LevelElement);
+      } else if (element is LevelElement) {
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
           new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("elevation", JsonValue.Number(level.elevation)),
-          new JsonField("offset", JsonValue.Number(level.offset)),
+          new JsonField("elevation", JsonValue.Number(element.elevation)),
+          new JsonField("offset", JsonValue.Number(element.offset)),
           new JsonField("relativeTo",
-            level.relativeTo == null ? JsonValue.Null : JsonValue.Object(encodeElementReference(level.relativeTo))),
+            element.relativeTo == null ? JsonValue.Null : JsonValue.Object(encodeElementReference(element.relativeTo))),
           new JsonField("placement", placement),
           new JsonField("parent", parent),
           new JsonField("properties", properties)
         ])));
-      } else if (element.kind == ElementKind.ReferencePlane) {
-        var datum = cast(element, ReferencePlaneElement);
+      } else if (element is ReferencePlaneElement) {
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
           new JsonField("kind", JsonValue.Text(element.kind)),
           new JsonField("plane", JsonValue.Object(JsonObject.of([
-            new JsonField("origin", JsonValue.Object(encodeVector(datum.plane.origin))),
-            new JsonField("xDirection", JsonValue.Object(encodeVector(datum.plane.xDirection))),
-            new JsonField("normal", JsonValue.Object(encodeVector(datum.plane.normal)))
+            new JsonField("origin", JsonValue.Object(encodeVector(element.plane.origin))),
+            new JsonField("xDirection", JsonValue.Object(encodeVector(element.plane.xDirection))),
+            new JsonField("normal", JsonValue.Object(encodeVector(element.plane.normal)))
           ]))),
           new JsonField("placement", placement),
           new JsonField("parent", parent),
@@ -678,15 +675,15 @@ class DocumentCodec {
   private static function encodeProperties(values:Array<TypedProperty>):Array<JsonValue> {
     var result:Array<JsonValue> = [];
     for (property in values) {
-      var encoded:JsonValue = if ((property.value is PersistentReference)) {
-        var reference = cast(property.value, PersistentReference);
+      var encoded:JsonValue = if (property.value is PersistentReference) {
+        final reference = property.value;
         JsonValue.Object(JsonObject.of([
           new JsonField("document", JsonValue.Text(reference.documentId)),
           new JsonField("targetType", JsonValue.Text(reference.targetType)),
           new JsonField("targetId", JsonValue.Text(reference.targetId))
         ]));
       } else if ((property.value is Placement)) {
-        JsonValue.Object(encodePlacement(cast(property.value, Placement)));
+        JsonValue.Object(encodePlacement(property.value));
       } else {
         toJsonValue(property.value);
       };
