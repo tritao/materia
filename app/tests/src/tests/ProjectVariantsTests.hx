@@ -34,7 +34,7 @@ import std.json.JsonValue;
     }
   }
   static function run():Void {
-    var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxd");
+    var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
     var sourceText = std.fs.Files.readText(source).unwrap();
     var root = ProjectVariants.parse(sourceText);
     check(root.variants.length == 4, "all fixture variants decode");
@@ -58,7 +58,7 @@ import std.json.JsonValue;
       null) == "preview",
       "projects without variants remain valid");
     var mill = ProjectVariants.parse(std.fs.Files
-      .readText(app.RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxd"))
+      .readText(app.RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon"))
       .unwrap());
     var millConfigs = mill.variants.filter(v -> v.kind == "configuration");
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
@@ -68,7 +68,7 @@ import std.json.JsonValue;
     check(mill.variants.filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
     var bench = ProjectVariants.parse(std.fs.Files.readText(app.RepositoryFiles
-      .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd")).unwrap());
+      .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")).unwrap());
     var benchVariants = bench.variants;
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");

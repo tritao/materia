@@ -12,25 +12,25 @@ A local MotorPlate experiment with [reconcileDocument](../machinekit/haxe/src/ma
 
 ## Decision
 
-For a component adopted into the new project authoring model, **HXD is the editable configuration**. ComponentKit owns type references, field presence, shared edits, resets and parameter inspection. The host chooses the domain contract, validates the completed candidate and publishes it. Haxeon callers use the same operations as the editor. A future in-memory construction API must avoid a textual round trip per generated part.
+For a component adopted into the new project authoring model, **HXON is the editable configuration**. ComponentKit owns type references, field presence, shared edits, resets and parameter inspection. The host chooses the domain contract, validates the completed candidate and publishes it. Haxeon callers use the same operations as the editor. A future in-memory construction API must avoid a textual round trip per generated part.
 
 | Concern | Owner |
 | --- | --- |
-| Syntax, expressions, typed evaluation, source edits | Shared [HXD packages](../haxeon/packages/) |
+| Syntax, expressions, typed evaluation, source edits | Shared [HXON packages](../haxeon/packages/) |
 | Shared properties and inspection | [ComponentKit](src/ComponentContract.hx) |
 | Opening declarations, host rules and schedules | ArchKit and BIMKit |
 | Mechanical declarations, engineering rules, material restrictions, connector frames and BOM policy | MachineKit |
-| Mapping recipe inputs to HXD and building mechanical CAD output | Optional [MachineKit authoring package](../machinekit/authoring/README.md) |
+| Mapping recipe inputs to HXON and building mechanical CAD output | Optional [MachineKit authoring package](../machinekit/authoring/README.md) |
 | Feature history, shapes, CAD operators and standalone part editing | CadKit |
 | Assembly structure, relationships and saved state | ProjectKit and the owning domain |
 | Preview, publishing and project undo | Materia editor |
 
-ComponentKit depends on HXD only. Domain bindings depend on ComponentKit. Native geometry and editor code stay out of ComponentKit. MachineKit, CadKit and ProjectKit do not need an authoring dependency to build a standalone part.
+ComponentKit depends on HXON only. Domain bindings depend on ComponentKit. Native geometry and editor code stay out of ComponentKit. MachineKit, CadKit and ProjectKit do not need an authoring dependency to build a standalone part.
 
 ### Precedence and identity
 
-1. A local field wins, including a formula, an explicit zero, an allowed HXD `null`, or a value equal to the parent.
-2. An omitted shared field on a typed occurrence follows the definition through an HXD dependency.
+1. A local field wins, including a formula, an explicit zero, an allowed HXON `null`, or a value equal to the parent.
+2. An omitted shared field on a typed occurrence follows the definition through an HXON dependency.
 3. An omitted definition field uses the declared fallback. Required fields without a fallback cannot be reset. A type pin equal to its fallback remains an authored field.
 4. Reset removes the field. Literal controls cannot replace or remove formulas. For migrated components, a generator must consume the resolved configuration. It cannot reapply its own editable overrides after evaluation.
 
@@ -38,20 +38,20 @@ Keep recipe ID and version, authored type ID, occurrence ID, CAD definition iden
 
 ### Editing and persistence
 
-A host builds a candidate from the last accepted snapshot, resolves HXD dependencies, runs domain checks and prepares any required derived output. Only a successful candidate replaces the project state. The editor transaction records one source change. Undo and redo restore the associated source and regenerate derived output. A failed candidate leaves history, geometry, mates and BOM untouched.
+A host builds a candidate from the last accepted snapshot, resolves HXON dependencies, runs domain checks and prepares any required derived output. Only a successful candidate replaces the project state. The editor transaction records one source change. Undo and redo restore the associated source and regenerate derived output. A failed candidate leaves history, geometry, mates and BOM untouched.
 
-Desktop hosts should share the [project edit coordinator](../app/src/ProjectEditCoordinator.hx). Stage a fresh CAD document and validate its BOM before swapping projections. Retain the two source snapshots for each edit. The [fixed assembly fixture](../machinekit/tests/authoring/plate-stack.hxd) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machinekit/tests/authoring/motor-mount.hxd) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
+Desktop hosts should share the [project edit coordinator](../app/src/ProjectEditCoordinator.hx). Stage a fresh CAD document and validate its BOM before swapping projections. Retain the two source snapshots for each edit. The [fixed assembly fixture](../machinekit/tests/authoring/plate-stack.hxon) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machinekit/tests/authoring/motor-mount.hxon) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
 
-Standalone CAD retains its document codec, native parameters, sketches, features and undo. For adopted project components, a generated CAD document is disposable. Editing an exported copy has no effect on its HXD source. Geometry-only controls such as preview detail are outside the mechanical recipe contract.
+Standalone CAD retains its document codec, native parameters, sketches, features and undo. For adopted project components, a generated CAD document is disposable. Editing an exported copy has no effect on its HXON source. Geometry-only controls such as preview detail are outside the mechanical recipe contract.
 
 ## Alternatives considered
 
 - A common inspector above two permanent stores improves presentation but leaves regenerated and saved edits competing for authority.
 - Universal CAD definitions would tie the authored type to a geometry representation and require native CAD in workflows that currently run on WebAssembly.
-- Another independent parameter graph would duplicate HXD defaults, expressions and dependency tracking.
+- Another independent parameter graph would duplicate HXON defaults, expressions and dependency tracking.
 
 ## Migration and reversal criteria
 
 Keep the existing mechanical project path working until the new path proves equivalent. Migrate one document at a time. Import explicit overrides, user-edited defaults and stable identities where the evidence exists. Report ambiguous resets or inferred identities to the user. Never silently guess, dual-write, or retire the legacy reader before verifying round trips.
 
-Before production adoption, test project undo, code-generated assemblies, named connectors, make-unique behavior, catalog and optional inputs, migrations and large assembly latency. Reconsider the boundary if topology-dependent edits cannot survive regeneration or if the HXD model needs a second handwritten recipe schema. The [roadmap](ROADMAP.md) tracks those gates.
+Before production adoption, test project undo, code-generated assemblies, named connectors, make-unique behavior, catalog and optional inputs, migrations and large assembly latency. Reconsider the boundary if topology-dependent edits cannot survive regeneration or if the HXON model needs a second handwritten recipe schema. The [roadmap](ROADMAP.md) tracks those gates.

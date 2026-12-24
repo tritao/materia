@@ -7,7 +7,7 @@ import framingkit.WallGuide;
 import std.test.Expect;
 
 function assembly(count:Int):AssemblyPlan {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
   return new AssemblyPlan(frame, new KitLimits(count:, revision: "M2-A01"), new ProductionLimits());
 }
 

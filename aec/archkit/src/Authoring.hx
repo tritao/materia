@@ -8,16 +8,16 @@ import std.json.Json;
 class Authoring {
   public static function template(name:String):Result<Plan, String> {
     return switch name {
-      case "Empty": Plan.load(Embed.text("../examples/empty.hxd"));
-      case "Apartment": Plan.load(Embed.text("../examples/apartment.hxd"));
-      case "House": Plan.load(Embed.text("../examples/house.hxd"));
+      case "Empty": Plan.load(Embed.text("../examples/empty.hxon"));
+      case "Apartment": Plan.load(Embed.text("../examples/apartment.hxon"));
+      case "House": Plan.load(Embed.text("../examples/house.hxon"));
       default: Err("Unknown building template");
     };
   }
 
   static function quote(s:String):String return Json.print(Text(s));
 
-  // Reserve IDs for the whole batch before HXD binds any of its new blocks.
+  // Reserve IDs for the whole batch before HXON binds any of its new blocks.
   internal static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
 
   internal static function reserve(document:std.document.Document):Void->String {
@@ -526,7 +526,7 @@ class Authoring {
     final value = hinge ? (door.hinge == "start" ? "end" : "start") : (door.swing == "in" ? "out" : "in");
     final field = block.field(name);
     if (field != null) return plan.edited(try plan.binding.edit([{field: field, value: Text(value)}]));
-    // An omitted default has no editable field. Insert after the last value using HXD byte offsets.
+    // An omitted default has no editable field. Insert after the last value using HXON byte offsets.
     final at = block.fields[block.fields.length - 1].end;
     final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
     return Plan.load(bytes.getString(0, at) + ' $name = "$value"' + bytes.getString(at, bytes.length - at));

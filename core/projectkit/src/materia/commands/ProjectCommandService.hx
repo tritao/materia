@@ -57,7 +57,7 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct AssemblySourceRequest {
-  /** The text of an `.assembly.hxd` file. */
+  /** The text of an `.assembly.hxon` file. */
   @:minLength(1) public final source:String;
 }
 
@@ -71,7 +71,7 @@ import std.rpc.ServiceDispatch;
   public final components:Int;
   public final joints:Int;
   public final mates:Int;
-  /** Parts with geometry; an assembly opened from HXD has none. */
+  /** Parts with geometry; an assembly opened from HXON has none. */
   public final parts:Int;
   public final views:Int;
   public final procedures:Int;
@@ -112,8 +112,8 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct SaveProjectRequest {
-  /** The file to write: `.mtrg` for a scene, else `.assembly.hxd`, or `.assembly.json` for the bare definition. */
-  @:pattern("\\.(mtrg|assembly\\.hxd|assembly\\.json)$") public final path:String;
+  /** The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. */
+  @:pattern("\\.(mtrg|assembly\\.hxon|assembly\\.json)$") public final path:String;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }
@@ -206,17 +206,17 @@ interface ProjectCommandService {
   @:readOnly @:name("project.list_presentations")
   function listPresentations():Result<PresentationList, CommandError>;
 
-  /** Checks the source of an HXD assembly without opening it. */
-  @:readOnly @:name("project.validate_assembly_hxd")
-  function validateAssemblyHxd(request:AssemblySourceRequest):AssemblyCheck;
+  /** Checks the source of an HXON assembly without opening it. */
+  @:readOnly @:name("project.validate_assembly_hxon")
+  function validateAssemblyHxon(request:AssemblySourceRequest):AssemblyCheck;
 
-  /** Returns the HXD source of the open assembly, with the changes made to it. */
-  @:readOnly @:name("project.read_assembly_hxd")
-  function readAssemblyHxd():Result<AssemblySource, CommandError>;
+  /** Returns the HXON source of the open assembly, with the changes made to it. */
+  @:readOnly @:name("project.read_assembly_hxon")
+  function readAssemblyHxon():Result<AssemblySource, CommandError>;
 
-  /** Compiles the source of an HXD assembly and opens it in place of the current document. */
-  @:mutating @:name("project.compile_assembly_hxd")
-  function compileAssemblyHxd(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>;
+  /** Compiles the source of an HXON assembly and opens it in place of the current document. */
+  @:mutating @:name("project.compile_assembly_hxon")
+  function compileAssemblyHxon(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>;
 
   /** Shows or hides an occurrence by default. It stays in the assembly's physics and wiring. */
   @:mutating @:name("project.set_occurrence_visibility")

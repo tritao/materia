@@ -57,7 +57,7 @@ class VariantBlock {
 }
 
 /**
- * A small file that starts from another HXD document and changes identified blocks.
+ * A small file that starts from another HXON document and changes identified blocks.
  * It knows nothing about the kind of document. The owning kit validates the composed text
  * exactly as it validates a document written by hand.
  */

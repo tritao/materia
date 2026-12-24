@@ -115,19 +115,19 @@
        "name": "validatePlan",
        "kind": "method",
        "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
-       "doc": "Checks HXD building source, or the open plan, and lists its warnings."
+       "doc": "Checks HXON building source, or the open plan, and lists its warnings."
       },
       {
-       "name": "readHxd",
+       "name": "readHxon",
        "kind": "method",
        "signature": "():Result<PlanSource, String>",
-       "doc": "Returns the HXD source of the open plan, with the changes made to it."
+       "doc": "Returns the HXON source of the open plan, with the changes made to it."
       },
       {
-       "name": "applyHxd",
+       "name": "applyHxon",
        "kind": "method",
        "signature": "(request:PlanSource):Result<PlanSummary, String>",
-       "doc": "Opens HXD building source in place of the current plan."
+       "doc": "Opens HXON building source in place of the current plan."
       },
       {
        "name": "resizeRoom",
@@ -177,19 +177,19 @@
        "name": "validatePlan",
        "kind": "method",
        "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
-       "doc": "Checks HXD building source, or the open plan, and lists its warnings."
+       "doc": "Checks HXON building source, or the open plan, and lists its warnings."
       },
       {
-       "name": "readHxd",
+       "name": "readHxon",
        "kind": "method",
        "signature": "():Result<PlanSource, String>",
-       "doc": "Returns the HXD source of the open plan, with the changes made to it."
+       "doc": "Returns the HXON source of the open plan, with the changes made to it."
       },
       {
-       "name": "applyHxd",
+       "name": "applyHxon",
        "kind": "method",
        "signature": "(request:PlanSource):Result<PlanSummary, String>",
-       "doc": "Opens HXD building source in place of the current plan."
+       "doc": "Opens HXON building source in place of the current plan."
       },
       {
        "name": "resizeRoom",
@@ -2161,7 +2161,7 @@
      "name": "DoorTypeInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
-     "doc": "HXD input contract. Physical and topological invariants are checked by Plan.",
+     "doc": "HXON input contract. Physical and topological invariants are checked by Plan.",
      "fields": [
       {
        "name": "operation",
@@ -2335,7 +2335,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(operation:String, lintelHeight:Quantity, lintelBearing:Quantity, handle:String, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, frameFinish:String, header:BlockHeader, width:Quantity, height:Quantity)",
-       "doc": "HXD input contract. Physical and topological invariants are checked by Plan."
+       "doc": "HXON input contract. Physical and topological invariants are checked by Plan."
       }
      ]
     },
@@ -4928,7 +4928,7 @@
      "name": "OpeningTypes",
      "kind": "class",
      "file": "aec/archkit/src/OpeningTypes.hx",
-     "doc": "HXD evaluates shared properties as ordinary dependencies. Position,\nhanding and opening percentage stay on the individual opening.",
+     "doc": "HXON evaluates shared properties as ordinary dependencies. Position,\nhanding and opening percentage stay on the individual opening.",
      "fields": [
       {
        "name": "library",
@@ -5479,7 +5479,7 @@
        "name": "wallBlock",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Resolve the editable HXD block for a physical wall, including generated spans."
+       "doc": "Resolve the editable HXON block for a physical wall, including generated spans."
       },
       {
        "name": "openingTag",
@@ -5756,7 +5756,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The text of a building `.hxd` file."
+       "doc": "The text of a building `.hxon` file."
       },
       {
        "name": "new",
@@ -7240,7 +7240,7 @@
      "name": "RoomNames",
      "kind": "class",
      "file": "aec/archkit/src/RoomNames.hx",
-     "doc": "Per-storey names. Older automatic labels are presented without changing their HXD blocks.",
+     "doc": "Per-storey names. Older automatic labels are presented without changing their HXON blocks.",
      "fields": [
       {
        "name": "new",
@@ -7527,7 +7527,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The building file to write, ending in `.hxd`."
+       "doc": "The building file to write, ending in `.hxon`."
       },
       {
        "name": "overwrite",
@@ -8967,7 +8967,7 @@
      "name": "SteelTemplates",
      "kind": "class",
      "file": "aec/archkit/src/SteelTemplates.hx",
-     "doc": "A template is a named HXD assembly. Its ID is the link shared by all users.",
+     "doc": "A template is a named HXON assembly. Its ID is the link shared by all users.",
      "fields": [
       {
        "name": "list",
@@ -9208,7 +9208,7 @@
        "kind": "method",
        "signature": "(plan:Plan, index:Int, ids:Array<String>, exclusion:Bool = false):Result<Plan, String>",
        "static": true,
-       "doc": "-1 replaces the boundary, other indices edit or append breaklines or exclusion rings.\nEmpty paths remove the specified feature. References use stable HXD IDs."
+       "doc": "-1 replaces the boundary, other indices edit or append breaklines or exclusion rings.\nEmpty paths remove the specified feature. References use stable HXON IDs."
       },
       {
        "name": "flat",
@@ -10017,7 +10017,7 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "The HXD text to check; the open plan when left out."
+       "doc": "The HXON text to check; the open plan when left out."
       },
       {
        "name": "new",

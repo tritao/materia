@@ -127,7 +127,7 @@ class ArchKitPanel {
     if (state.draftError != "" && session.path != null)
       rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
         () -> state.saveLastValid()))], contextBarStyle(tokens))));
-    rows.push(new Keyed("code", new HxdCodePanel(session, state)));
+    rows.push(new Keyed("code", new HxonCodePanel(session, state)));
     return codeKeys(session, state).modify(new Column(rows, style));
   }
 
@@ -283,7 +283,7 @@ class ArchKitPanel {
     };
     return new Column([
       new Keyed("help", new Text("No building is open. Choose Empty, House or Apartment on the Start page, "
-        + "or open an .hxd building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
+        + "or open an .hxon building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
       new Keyed("actions", new Row([
         new Keyed("new", new CommandButton("start.show", displayLabel: "Go to Start page")),
         new Keyed("open", new CommandButton("editor.open", displayLabel: "Open building"))
@@ -608,7 +608,7 @@ class ArchKitPanel {
     }
     final drawing = data.drawing;
     if (drawing != null) {
-      row("source", [label("file", drawing.file), label("note", "Layer mappings are saved in HXD")]);
+      row("source", [label("file", drawing.file), label("note", "Layer mappings are saved in HXON")]);
       for (i in 0...drawing.layers.length) {
         final item = drawing.layers[i];
         final counts = item.points + " points · " + item.lines + " lines";
@@ -1009,7 +1009,7 @@ class ArchKitPanel {
       contextControls.push(new Keyed("cancelGroup", new Button("Cancel", null, () -> state.setTool("Select"))));
       contextControls.push(new Keyed("applyGroup",
         new Button("Apply", null, () -> group.apply(state), count > 0, ButtonVariant.Primary)));
-    } else if (state.tool == "Select" && session.scene.selectedId.startsWith("hxd:")) {
+    } else if (state.tool == "Select" && session.scene.selectedId.startsWith("hxon:")) {
       final id = ArchitectureGeometry.sourceId(session.scene.selectedId);
       final door = state.plan.door(id);
       if (door != null && door.operation != "sliding" && level.walls.exists(w -> w.openings.exists(o -> o.id == id))) {
@@ -1270,7 +1270,7 @@ class ArchKitPanel {
         final slope = archkit.RoofEdit.pitchFor(kind, pitch);
         if (editor.create(archkit.RoofEdit.save(editor.plan, levelId, kind, axis, slope, thickness, overhang))) {
           for (saved in editor.plan.building.roofs) if (saved.spec.level == levelId) {
-            _ = session.scene.select("hxd:" + saved.spec.id);
+            _ = session.scene.select("hxon:" + saved.spec.id);
             break;
           }
         }
@@ -1292,7 +1292,7 @@ class ArchKitPanel {
           null, () -> saveRoof(state, form, ridge == "x" ? "y" : "x"),
           accessibilityLabel: "Turn roof ridge, now along " + ridge.toUpperCase())));
         contextControls.push(new Keyed("inspectRoof", new Button("Edit", null, () -> {
-          _ = session.scene.select("hxd:" + roofId);
+          _ = session.scene.select("hxon:" + roofId);
         }, accessibilityLabel: "Edit roof")));
         final picked = ArchitectureGeometry.sourceId(session.scene.selectedId);
         {
@@ -1307,17 +1307,17 @@ class ArchKitPanel {
         if (current.spec.penetrations.exists(p -> p.id == picked))
           contextControls.push(new Keyed("removePenetration", new Button("Remove opening", null, () -> {
             if (state.create(archkit.RoofEdit.removePenetration(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else if (current.spec.dormers.exists(d -> d.id == picked))
           contextControls.push(new Keyed("removeDormer", new Button("Remove dormer", null, () -> {
             if (state.create(archkit.RoofEdit.removeDormer(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else if (current.spec.skylights.exists(s -> s.id == picked))
           contextControls.push(new Keyed("removeSkylight", new Button("Remove light", null, () -> {
             if (state.create(archkit.RoofEdit.removeSkylight(state.plan, picked))) _ =
-              session.scene.select("hxd:" + roofId);
+              session.scene.select("hxon:" + roofId);
           })));
         else contextControls.push(new Keyed("deleteRoof", new Button("Delete", null, () -> {
           _ = state.create(archkit.RoofEdit.remove(state.plan, roofId));
@@ -1427,7 +1427,7 @@ class ArchKitPanel {
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     }
 
-    final selectedStair = state.tool == "Select" && session.scene.selectedId.startsWith("hxd:")
+    final selectedStair = state.tool == "Select" && session.scene.selectedId.startsWith("hxon:")
       ? state.plan.building.stairs.find(s -> s.spec.id == ArchitectureGeometry.sourceId(session.scene.selectedId))
       : null;
 
@@ -1564,7 +1564,7 @@ class ArchKitPanel {
       new Keyed("types", toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
-    if (scene.selectedId.startsWith("hxd:") || state.code.localRoom != "")
+    if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "")
       headerItems.push(new Keyed("delete", toolbarButton("", IconName.Trash, "Delete selected element", () -> {
         if (state.tool != "Select") state.setTool("Select");
         state.deleteSelected();
@@ -1576,7 +1576,7 @@ class ArchKitPanel {
         about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
     }
     if (openCode != null)
-      headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXD code", openCode)));
+      headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXON code", openCode)));
 
     final rows:Array<Keyed> = [
       new Keyed("header", new Row(headerItems, drawingBarStyle(tokens))),
@@ -1636,7 +1636,7 @@ class ArchKitPanel {
     final propStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     bodyRows.push(new Keyed("inspector",
       new PropertyInspector(null, propStyle, sections: ArchitectureInspector.sections(state, scene.selectedId),
-      label: "HXD properties", labelWidth: 112)));
+      label: "HXON properties", labelWidth: 112)));
     rows.push(new Keyed("body", new Column(bodyRows, bodyWrap)));
     return new Column(rows, style);
   }

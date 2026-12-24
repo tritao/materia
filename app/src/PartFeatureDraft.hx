@@ -1,11 +1,11 @@
 package app;
 
-import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxon;
 
 interface PartFeatureInput {
   public final id:String;
   public final kind:String;
-  public function candidate(doc:DocumentHxd):Result<String, String>;
+  public function candidate(doc:DocumentHxon):Result<String, String>;
 }
 
 /** One unpublished operation. Only a successfully regenerated snapshot can be committed. */
@@ -40,7 +40,7 @@ class PartFeatureDraft implements std.Observable {
 
   public function ready(now:Float):Bool return pending && now >= deadline;
 
-  public function candidate(doc:DocumentHxd):Result<String, String> {
+  public function candidate(doc:DocumentHxon):Result<String, String> {
     pending = false;
     validSource = null;
     return input.candidate(doc);

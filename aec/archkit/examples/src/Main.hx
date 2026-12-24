@@ -5,10 +5,10 @@ import std.io.Stdio;
 import std.process.Environment;
 
 function run(args:Array<String>):Result<Void, String> {
-  if (args.length > 3 || (args.length > 0 && !args[0].endsWith(".hxd"))
+  if (args.length > 3 || (args.length > 0 && !args[0].endsWith(".hxon"))
     || (args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf")))
-    return Err("Usage: archkit-examples [building.hxd [output.svg|output.pdf [sheet-id]]]");
-  var source = Embed.text("../house.hxd");
+    return Err("Usage: archkit-examples [building.hxon [output.svg|output.pdf [sheet-id]]]");
+  var source = Embed.text("../house.hxon");
   if (args.length > 0) switch Files.readText(args[0]) {
     case Ok(text): source = text;
     case Err(error): return Err('Cannot read ${args[0]}: $error');

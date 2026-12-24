@@ -1,6 +1,6 @@
 # FreeCAD to Materia port audit
 
-[Rectangular floor frames](examples/floor.hxd) now share the wall framing pitch rules, machining, fabrication and IFC pipeline. [Lattice floors](examples/lattice.hxd) reuse the same pipeline for Pratt, Howe and Warren trusses. Treat wall strap bracing and built-up jamb packs as new design work.
+[Rectangular floor frames](examples/floor.hxon) now share the wall framing pitch rules, machining, fabrication and IFC pipeline. [Lattice floors](examples/lattice.hxon) reuse the same pipeline for Pratt, Howe and Warren trusses. Treat wall strap bracing and built-up jamb packs as new design work.
 
 ## Scope and evidence
 
@@ -83,7 +83,7 @@ done
 
 1. **Rectangular floor frame implemented.** [Regression tests](tests/src/FloorFramingTests.hx) compare both pitches to the captured members. The editor smoke test covers spacing, profile, history and persistence. Rotation and independent support selection remain open.
 2. **Lattice joists implemented.** [Tests](tests/src/LatticeJoistTests.hx) cover the three captured web patterns, chamfers, stock mass and repeated floors. Check the below-chord clearance and design brace connections before fabrication.
-3. **Ceilings.** Extend the [flat ceiling](examples/ceiling.hxd) with support-aligned lining seams and tapered insulation. Capture an L-shaped room and a perimeter exclusion.
-4. **Rectangular gable cassettes.** [Example](examples/cassettes.hxd) includes both face orientations, repeated trusses and EPS. The [geometry regression](geometry/tests/src/RidgeTests.hx) checks the source overlap and corrected position. Capture cutouts, hips and valleys before expanding coverage.
+3. **Ceilings.** Extend the [flat ceiling](examples/ceiling.hxon) with support-aligned lining seams and tapered insulation. Capture an L-shaped room and a perimeter exclusion.
+4. **Rectangular gable cassettes.** [Example](examples/cassettes.hxon) includes both face orientations, repeated trusses and EPS. The [geometry regression](geometry/tests/src/RidgeTests.hx) checks the source overlap and corrected position. Capture cutouts, hips and valleys before expanding coverage.
 5. **Wall completeness and document quantities.** Extend per-layer trim controls and compare the five additional assemblies with captured FreeCAD output. Reconcile steel, boards, insulation and labor by source ID and SKU. Include mixed projects and duplicate-generation tests.
 6. **Cross-discipline work.** Connect service penetrations first, then broader MEP, construction scheduling and specialist frames. Keep structural review and controller output independently gated by validated reference calculations and machine samples. Specify built-up opening packs and wall bracing as new features.

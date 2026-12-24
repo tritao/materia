@@ -3,7 +3,7 @@ import archkit.Survey;
 import std.test.Expect;
 
 @:test function surveyTerrain():Void {
-  final plan = Plan.load(Embed.text("../../examples/hillside.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/hillside.hxon")).unwrap();
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   Expect.equal(site.faces.length, 8);
   Expect.equal(site.elevationAt(4000, 2500) ?? 0.0, 100000.0);
@@ -20,7 +20,7 @@ import std.test.Expect;
 }
 
 @:test function surveyImport():Void {
-  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final csv = Embed.text("../../examples/hillside.csv");
   final imported = Survey.importText(plan, csv).unwrap();
   final site = imported.building.terrain ?? throw new Exception("Missing terrain");
@@ -51,7 +51,7 @@ import std.test.Expect;
 }
 
 @:test function surveyReview():Void {
-  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final text =
     "Code;North;ID;Height;East\nBM;22000;A;1000;8000\nG;22000;B;1001;9000\nG;24000;C;1002;8000\nG;24000;D;1003;8000";
   final review = archkit.SurveyImport.read(plan, text, "survey.csv").unwrap();
@@ -89,7 +89,7 @@ import std.test.Expect;
 }
 
 @:test function civilSurveyFormats():Void {
-  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final xml =
     '<LandXML><Surfaces><Surface><Definition><Pnts><P id="1">20 10 1</P><P id="2">20 12 1</P><P id="3">22 12 3</P><P id="4">22 10 1</P></Pnts><Faces><F>1 2 4</F><F>2 4 3</F></Faces></Definition></Surface></Surfaces></LandXML>';
   final data = archkit.SurveyImport.read(plan, xml, "surface.xml").unwrap();
@@ -113,7 +113,7 @@ import std.test.Expect;
 }
 
 @:test function surveyControlPlacement():Void {
-  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final source = Embed.text("../../examples/control.csv");
   final data = archkit.SurveyImport.read(plan, source, "control.csv").unwrap();
   data.anchor = "Origin";

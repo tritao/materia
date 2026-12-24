@@ -8,10 +8,10 @@ import std.test.Expect;
 @:test function openingStudyRetainsWallCutsAndSeparatesHardware():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-o1.hxd"),
-    Embed.text("../../examples/housing-t2-o2.hxd"),
-    Embed.text("../../examples/housing-t2-o3.hxd")
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-o1.hxon"),
+    Embed.text("../../examples/housing-t2-o2.hxon"),
+    Embed.text("../../examples/housing-t2-o3.hxon")
   ];
   for (i in 0...models.length) {
     final plan = Plan.load(models[i]).unwrap();

@@ -11,7 +11,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function siteDrainage():Void {
-  final source = Embed.text("../../examples/site-drainage.hxd");
+  final source = Embed.text("../../examples/site-drainage.hxon");
   final plan = Plan.load(source).unwrap();
   final d = flow(plan);
   Expect.equal(d.lows.length, 1);
@@ -26,7 +26,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function finishedDrainage():Void {
-  final source = Embed.text("../../examples/terrace.hxd");
+  final source = Embed.text("../../examples/terrace.hxon");
   final base = Plan.load(source).unwrap();
   Expect.that(base.building.drainage == null);
   final plan = Authoring.foundationOption(base, "e7", "showRunoff", Boolean(true)).unwrap();
@@ -45,7 +45,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function naturalOutlets():Void {
-  final source = Embed.text("../../examples/site-drainage.hxd")
+  final source = Embed.text("../../examples/site-drainage.hxon")
     .replace('drainChannels = "a72 a71 a70" drainOutlets = "a70"', '')
     .replace("elevation = 97m", "elevation = 100m");
   final d = flow(Plan.load(source).unwrap());
@@ -67,7 +67,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function roofToSite():Void {
-  final source = Embed.text("../../examples/roof-to-site.hxd");
+  final source = Embed.text("../../examples/roof-to-site.hxon");
   function drop(plan:Plan):bimkit.core.RoofDrainage.DownpipeEnd
     return plan.building.roofs[0].trim[0].runs[0].discharge ?? throw new Exception("Missing pipe discharge");
   final plan = Plan.load(source).unwrap(), pipe = drop(plan);
@@ -93,14 +93,14 @@ function flow(plan:Plan):terrainkit.Drainage {
   final outside = Plan.load(source.replace("originN = 0m", "originN = 30m")).unwrap();
   Expect.equal(drop(outside).foot.z, 100.0);
   Expect.that(!drop(outside).surveyed && drop(outside).route.length == 0);
-  final bare = Plan.load(Embed.text("../../examples/scuppers.hxd")).unwrap();
+  final bare = Plan.load(Embed.text("../../examples/scuppers.hxon")).unwrap();
   Expect.equal(drop(bare).foot.z, 100.0);
   final change = plan.building.roofs[0].trim[1].volume() - bare.building.roofs[0].trim[1].volume();
   Expect.that(Math.abs(change - (100 - pipe.foot.z) * (80 * 80 - 76 * 76)) < 0.01);
 }
 
 @:test function drainageWarnings():Void {
-  final site = Embed.text("../../examples/site-drainage.hxd");
+  final site = Embed.text("../../examples/site-drainage.hxon");
   final normal = Plan.load(site).unwrap();
   final checks = normal.building.drainageIssues;
   Expect.equal(checks.filter(c -> c.kind == "trapped").length, 1);
@@ -116,7 +116,7 @@ function flow(plan:Plan):terrainkit.Drainage {
     && c.from.y == 8500));
   Expect.equal(Authoring.foundationOption(clash, "e7", "showRunoff",
     Boolean(false)).unwrap().building.drainageIssues.length, 0);
-  final source = Embed.text("../../examples/roof-to-site.hxd");
+  final source = Embed.text("../../examples/roof-to-site.hxon");
   Expect.equal(Plan.load(source).unwrap().building.drainageIssues.length, 0);
   final outside = Plan.load(source.replace("originN = 0m", "originN = 30m")).unwrap();
   Expect.that(outside.building.drainageIssues.exists(c -> c.kind == "disconnected"
@@ -127,7 +127,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function graphicalDrainage():Void {
-  final source = Embed.text("../../examples/site-drainage.hxd");
+  final source = Embed.text("../../examples/site-drainage.hxon");
   final base = Plan.load(source).unwrap();
   final start = archkit.DrainageEdit.begin(base, 1).unwrap().pick("a77").unwrap();
   Expect.that(start.next.contains("a74"));
@@ -153,7 +153,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function channelSections():Void {
-  final source = Embed.text("../../examples/channel-section.hxd");
+  final source = Embed.text("../../examples/channel-section.hxon");
   final plan = Plan.load(source).unwrap();
   function work(p:Plan):terrainkit.Earthworks return p.building.earthworks
     ?? throw new Exception("Missing channel cut");
@@ -198,7 +198,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function channelJunctions():Void {
-  final source = Embed.text("../../examples/channel-section.hxd");
+  final source = Embed.text("../../examples/channel-section.hxon");
   final plan = Plan.load(source).unwrap();
   final site = plan.building.terrain ?? throw new Exception("Missing terrain");
   final channel = [site.vertices[5], site.vertices[4], site.vertices[3]];
@@ -207,7 +207,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final cut = terrainkit.ChannelCut.create([channel, channel], profile).unwrap();
   final union = terrainkit.Earthworks.create(site, [], null, null, null, null, cut).unwrap();
   Expect.that(Math.abs(union.channelM3 - 1.68) < 1e-6);
-  final turn = Plan.load(Embed.text("../../examples/site-drainage.hxd")
+  final turn = Plan.load(Embed.text("../../examples/site-drainage.hxon")
     .replace('drainChannels = "a72 a71 a70"', 'cutChannels = true drainChannels = "a75 a74 a71"').replace("97m",
     "100m")).unwrap();
   final work = turn.building.earthworks ?? throw new Exception("Missing bend");
@@ -223,7 +223,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 
 @:test function channelClashes():Void {
   // The axis at Y=2500 misses the raft at Y=3800 and exterior at Y=3880.
-  final source = Embed.text("../../examples/channel-section.hxd");
+  final source = Embed.text("../../examples/channel-section.hxon");
   function model(width:Int, batter:Int, datum:String):Plan
     return Plan.load(source.replace("channelWidth = 400mm", "channelWidth = " + width + "mm")
       .replace("channelBatter = 1", "channelBatter = " + batter).replace("100.6m", datum)).unwrap();
@@ -263,7 +263,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function channelFootings():Void {
-  final source = Embed.text("../../examples/channel-section.hxd")
+  final source = Embed.text("../../examples/channel-section.hxon")
     .replace("raftThickness = 250mm raftProjection = 200mm", "")
     .replace("raftEdgeWidth = 600mm raftEdgeDrop = 300mm", "")
     .replace("100.6m", "100.2m").replace("channelWidth = 400mm", "channelWidth = 2000mm");
@@ -283,7 +283,7 @@ function flow(plan:Plan):terrainkit.Drainage {
 }
 
 @:test function channelWallBase():Void {
-  final source = Embed.text("../../examples/channel-section.hxd")
+  final source = Embed.text("../../examples/channel-section.hxon")
     .replace("showRunoff = true",
     'gradeSite = true boundedGrade = true platformEdge = "retained" platformRings = "-1000,3200 3000,3200 3000,6200 -1000,6200" wallBase = true wallToe = 600mm showRunoff = true');
   final plan = Plan.load(source).unwrap();

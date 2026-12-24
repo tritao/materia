@@ -41,7 +41,7 @@ function compare(length:Float, operations:Array<MachiningOperation>, capture:Jso
 @:test function matchesMachinedWindowMembers():Void {
   final fixture = Json.parse(Embed.text("../../../tests/fixtures/freecad-details.json")).unwrap().asObject()
     ?? throw new Exception("Expected object");
-  final base = Plan.load(Embed.text("../../../examples/wall.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../../examples/wall.hxon")).unwrap();
   final windows = fixture.array("windows") ?? throw new Exception("Missing windows");
   for (item in windows) {
     final capture = item.asObject() ?? throw new Exception("Expected object");
@@ -82,9 +82,9 @@ function compare(length:Float, operations:Array<MachiningOperation>, capture:Jso
 }
 
 @:test function matchesAuthoredWallGeometryAcrossEdits():Void {
-  checkAuthoredGeometry(Embed.text("../../../examples/authored-machining.hxd"),
+  checkAuthoredGeometry(Embed.text("../../../examples/authored-machining.hxon"),
     Embed.text("../../../tests/fixtures/freecad-authored.json"));
-  checkAuthoredGeometry(Embed.text("../../../examples/wide-machining.hxd"),
+  checkAuthoredGeometry(Embed.text("../../../examples/wide-machining.hxon"),
     Embed.text("../../../tests/fixtures/freecad-authored-c150.json"));
 }
 

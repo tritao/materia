@@ -10,7 +10,7 @@ final base =
 }';
 
 function change(text:String):Result<String, String>
-  return DocumentVariant.compose('variant "Long" { base = "lug.part.hxd" $text }', base);
+  return DocumentVariant.compose('variant "Long" { base = "lug.part.hxon" $text }', base);
 
 function rejects(text:String, reason:String):Void switch change(text) {
   case Ok(_): Expect.that(false);
@@ -49,9 +49,9 @@ function rejects(text:String, reason:String):Void switch change(text) {
 
 @:test function variantNamesOneCompleteBase():Void {
   Expect.that(DocumentVariant.baseOf(base).unwrap() == null);
-  Expect.equal(DocumentVariant.baseOf('variant "A" { base = "lug.part.hxd" }').unwrap() ?? "", "lug.part.hxd");
-  Expect.that(DocumentVariant.baseOf('variant "A" { base = "../lug.part.hxd" }').isErr());
+  Expect.equal(DocumentVariant.baseOf('variant "A" { base = "lug.part.hxon" }').unwrap() ?? "", "lug.part.hxon");
+  Expect.that(DocumentVariant.baseOf('variant "A" { base = "../lug.part.hxon" }').isErr());
   Expect.that(DocumentVariant.baseOf('variant "A" { }').isErr());
-  final nested = 'variant "B" { base = "a.hxd" }';
+  final nested = 'variant "B" { base = "a.hxon" }';
   Expect.that(DocumentVariant.compose(nested, nested).isErr());
 }

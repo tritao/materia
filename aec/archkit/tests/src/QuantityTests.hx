@@ -5,7 +5,7 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 @:test function quantitySchedule():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final schedule = new QuantitySchedule(plan.building);
   final all = schedule.summarize();
   Expect.equal(all.rows.length, 4);
@@ -27,14 +27,14 @@ import std.test.Expect;
 }
 
 @:test function unlinkedQuantities():Void {
-  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxon")).unwrap();
   final summary = new QuantitySchedule(plan.building).summarize();
   Expect.that(!summary.total.complete && summary.total.volumeM3 > 0);
   Expect.that(QuantityExport.csv(summary).contains(",,Unlinked"));
 }
 
 @:test function quantityGeometry():Void {
-  final source = Embed.text("../../examples/materials.hxd");
+  final source = Embed.text("../../examples/materials.hxon");
   final plan = Plan.load(source).unwrap();
   final before = new QuantitySchedule(plan.building);
   final narrower = Plan.load(source.replace("width = 3m height", "width = 2m height")).unwrap();
@@ -56,9 +56,9 @@ import std.test.Expect;
 }
 
 @:test function quantityFile():Void {
-  final plan = Plan.load(Embed.text("../../examples/materials.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/materials.hxon")).unwrap();
   final result = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Slabs));
-  Expect.that(QuantityExport.write(result, "drawing.hxd").isErr());
+  Expect.that(QuantityExport.write(result, "drawing.hxon").isErr());
   final dir = std.fs.TempDir.create("quantity-test-").unwrap();
   defer dir.dispose();
   final path = dir.path.join("floor.csv");
@@ -67,7 +67,7 @@ import std.test.Expect;
 }
 
 @:test function quantityAreasAndFilters():Void {
-  final source = Embed.text("../../examples/materials.hxd");
+  final source = Embed.text("../../examples/materials.hxon");
   final schedule = new QuantitySchedule(Plan.load(source).unwrap().building);
   final query = new QuantityQuery(category: Roofs, material: "project:f7");
   final wood = schedule.summarize(query).total;
@@ -82,7 +82,7 @@ import std.test.Expect;
 }
 
 @:test function quantityValleyRoof():Void {
-  final building = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap().building;
+  final building = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap().building;
   final row = new QuantitySchedule(building).summarize(new QuantityQuery(category: Roofs)).total;
   Expect.that(row.roofProjectedM2 > 0 && !row.complete);
   Expect.that(Math.abs(row.roofSurfaceM2 - row.roofProjectedM2 * Math.sqrt(1.16)) < 1e-7);

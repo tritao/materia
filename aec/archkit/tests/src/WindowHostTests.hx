@@ -4,7 +4,7 @@ import archkit.OpeningTypes;
 import archkit.Plan;
 import std.test.Expect;
 
-function hostStudy():Plan return Plan.load(Embed.text("../../examples/window-hosts.hxd")).unwrap();
+function hostStudy():Plan return Plan.load(Embed.text("../../examples/window-hosts.hxon")).unwrap();
 
 function checkHosts(plan:Plan, depth:Int, width:Int, pinned:Bool):Void {
   final library = OpeningTypes.library(plan);

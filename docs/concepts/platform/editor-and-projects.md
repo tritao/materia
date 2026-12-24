@@ -20,7 +20,7 @@ gantry, a press brake or a welding cell.
 
 ```mermaid
 flowchart TB
-  manifest["materia.project.hxd<br/>build + entrypoints"]
+  manifest["materia.project.hxon<br/>build + entrypoints"]
   generator["Generator<br/>haxeon program,<br/>own process"]
   artifact["Scene artifact<br/>.mtrg"]
   editor["Editor<br/>Design / Simulate"]
@@ -31,7 +31,7 @@ flowchart TB
 
 ### Project manifests
 
-[ProjectKit](../../../core/projectkit/authoring/README.md) reads a single `.project.hxd` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
+[ProjectKit](../../../core/projectkit/authoring/README.md) reads a single `.project.hxon` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
 
 A generator's `project` block names the project and declares the following fields and blocks.
 
@@ -203,7 +203,7 @@ those. See [Web vs. native](web-and-native.md).
   built from (`core/projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
   frames and connectors.
 - **The manifest `cnc` block does not exist.** `app/README.md:224-230`
-  describes a `cnc` field in `materia.project.hxd`; no code reads it, and
+  describes a `cnc` field in `materia.project.hxon`; no code reads it, and
   machining jobs travel in the artifact (`SceneArtifact.machining`).
 - **Motion grips are documented but refused.** `app/README.md:214-219`
   describes `grips` in a project's `robotMotions` file;

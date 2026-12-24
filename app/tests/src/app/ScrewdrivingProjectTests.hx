@@ -52,7 +52,7 @@ class ScrewdrivingProjectTests {
   public static function checkScrewdrivingEquipment(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
     if (tools == null
@@ -84,7 +84,7 @@ class ScrewdrivingProjectTests {
   /** Actual vacuum loss while the arm is moving must stop before a replacement can start. */
   public static function checkScrewdrivingLoss(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (pickup in [true, false]) {
       println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
@@ -162,7 +162,7 @@ class ScrewdrivingProjectTests {
   /** Four actual CAD screws, separate replacements and physical reject-bin recovery. */
   public static function checkScrewdrivingAssembly(root:String, ?selectedBackend:Int, ?selectedDamaged:Bool):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO,
       ApplicationSimulation.DETERMINISTIC]) for (damaged in [false, true]) {
       if (selectedBackend != null
@@ -284,7 +284,7 @@ class ScrewdrivingProjectTests {
    */
   public static function checkScrewPhysicalThread(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
     if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
     definition.screwEngagement = {
@@ -355,7 +355,7 @@ class ScrewdrivingProjectTests {
   /** Register a known displaced CAD fixture by screwdriver touch before its named screws run. */
   public static function checkScrewdriverTouchRegistration(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxon").unwrap().toString();
     var backends = std.process.Environment.variable("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1"
       ? [ApplicationSimulation.DETERMINISTIC] : [
         ApplicationSimulation.MUJOCO,
@@ -453,7 +453,7 @@ class ScrewdrivingProjectTests {
   /** Buffered supply deposits each identified screw; pickup and tightening remain physical. */
   public static function checkScrewFeeder(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxon").unwrap().toString();
     var backendFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND");
     var backends = backendFilter == "mujoco"
       ? [ApplicationSimulation.MUJOCO] : backendFilter == "deterministic" ? [ApplicationSimulation.DETERMINISTIC] : [
@@ -541,7 +541,7 @@ class ScrewdrivingProjectTests {
   /** Air delivery reaches the actual tool socket; the arm never visits a remote pickup nest. */
   public static function checkBlowFeed(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (failure in [
       "none",
       "damaged",
@@ -677,9 +677,9 @@ class ScrewdrivingProjectTests {
   /** MuJoCo contact wrenches must drive the first named CAD fastening into an offset hole. */
   public static function checkScrewEntrySearch(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.force-search.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.force-search.project.hxon").unwrap().toString();
     var registrationManifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.hxd").unwrap()
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.hxon").unwrap()
       .toString();
     var forceCase = std.process.Environment.variable("PROJECT_SOURCE_FORCE_CASE");
     var offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
@@ -910,7 +910,7 @@ class ScrewdrivingProjectTests {
   /** Staged execution shares physical supplies and preserves the installed body's measured engagement. */
   public static function checkScrewdrivingStaged(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.staged.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.staged.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (scenario in 0...5) {
       println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
@@ -1050,7 +1050,7 @@ class ScrewdrivingProjectTests {
 
   public static function checkScrewdrivingOne(root:String, virtualNutrunner:Bool = false):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.drive.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.drive.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (absent in [false, true]) {
       if (virtualNutrunner) println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
       else println('Screwdriving CAD: begin backend $backend, absent $absent');

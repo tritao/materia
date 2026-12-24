@@ -1,6 +1,6 @@
 # Casa Pátio · M3-G01 roof edges and condensation
 
-[Editable house](examples/housing-t2-m3.hxd) · [Moisture check](examples/housing-m3-g01-roof-moisture.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Raft edge](HOUSING-M3-EDGE.md)
+[Editable house](examples/housing-t2-m3.hxon) · [Moisture check](examples/housing-m3-g01-roof-moisture.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Raft edge](HOUSING-M3-EDGE.md)
 
 **Treat the loft as part of the heated house.** The roof panel does the insulating, the wall insulation runs up to meet it, and the ceiling keeps only a thin layer of wool.
 
@@ -55,7 +55,7 @@ Sheet A403 in the [review package](HOUSING-M3-PACKAGE.md) shows the eave, ridge 
 ## Reproduce
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 out=$(mktemp -d)
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --roof-moisture "$house" > "$out/moisture.csv"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$house" > "$out/costs.csv"

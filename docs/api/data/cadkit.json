@@ -7524,7 +7524,7 @@
     {
      "name": "CompileOutput",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
      "fields": [
       {
        "name": "document",
@@ -9608,18 +9608,18 @@
      ]
     },
     {
-     "name": "DocumentHxd",
+     "name": "DocumentHxon",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "implements": [
       "Disposable"
      ],
-     "doc": "Bound `.part.hxd` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
+     "doc": "Bound `.part.hxon` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
      "fields": [
       {
-       "name": "hxd",
+       "name": "hxon",
        "kind": "var",
-       "signature": ":HxdDocument<HxdPart>",
+       "signature": ":HxonDocument<HxonPart>",
        "final": true
       },
       {
@@ -9661,7 +9661,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdPart>"
+       "signature": "(get, never):Binding<HxonPart>"
       },
       {
        "name": "source",
@@ -9671,7 +9671,7 @@
       {
        "name": "part",
        "kind": "var",
-       "signature": "(get, never):HxdPart"
+       "signature": "(get, never):HxonPart"
       },
       {
        "name": "result",
@@ -9682,12 +9682,12 @@
       {
        "name": "timeline",
        "kind": "method",
-       "signature": "():Array<HxdTimelineStep>"
+       "signature": "():Array<HxonTimelineStep>"
       },
       {
        "name": "faceIndex",
        "kind": "method",
-       "signature": "():HxdFaceIndex",
+       "signature": "():HxonFaceIndex",
        "doc": "A pick selects the consuming operation. An explicitly authored cutter can also show its contribution."
       },
       {
@@ -9734,35 +9734,35 @@
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`."
+       "doc": "Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`."
       },
       {
-       "name": "fromHxdDocument",
+       "name": "fromHxonDocument",
        "kind": "method",
-       "signature": "(hxd:HxdDocument<HxdPart>):Result<DocumentHxd, String>",
+       "signature": "(hxon:HxonDocument<HxonPart>):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdPart>` into a fresh live `cadkit.parametric.Document`."
+       "doc": "Compile an already-bound `HxonDocument<HxonPart>` into a fresh live `cadkit.parametric.Document`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxon, String>",
        "static": true,
-       "doc": "Load a `.part.hxd` file from disk and compile it to a live `cadkit.parametric.Document`."
+       "doc": "Load a `.part.hxon` file from disk and compile it to a live `cadkit.parametric.Document`."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "featureByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Feature>",
-       "doc": "Look up the compiled CadKit output `Feature` for an HXD feature block `#id`."
+       "doc": "Look up the compiled CadKit output `Feature` for an HXON feature block `#id`."
       },
       {
        "name": "holeByBlockId",
@@ -9774,66 +9774,66 @@
        "name": "bodyOfBlockId",
        "kind": "method",
        "signature": "(id:String):Null<String>",
-       "doc": "Look up the enclosing `body` label for an HXD feature block `#id`, or `null` if top-level."
+       "doc": "Look up the enclosing `body` label for an HXON feature block `#id`, or `null` if top-level."
       },
       {
        "name": "bodyElementByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Element>",
-       "doc": "Look up the compiled CadKit `Element` created for an HXD `body` block `#id`."
+       "doc": "Look up the compiled CadKit `Element` created for an HXON `body` block `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DocumentHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.editProjected` and `Evaluator.evaluatedKeys()`.\n\nWhen every dirty feature field maps to an editable CadKit feature parameter, only those dirty\nfeatures are updated inside a transactional recompute so clean OCCT features stay cached.\nStructural or non-parameter field edits fall back cleanly to a full rebuild."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DocumentHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.editProjected` and `Evaluator.evaluatedKeys()`.\n\nWhen every dirty feature field maps to an editable CadKit feature parameter, only those dirty\nfeatures are updated inside a transactional recompute so clean OCCT features stay cached.\nStructural or non-parameter field edits fall back cleanly to a full rebuild."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<DocumentHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` (or block path) and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DocumentHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DocumentHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<DocumentHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<DocumentHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<DocumentHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<DocumentHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<DocumentHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<DocumentHxon, String>",
        "doc": "Move a feature block to a different `body` or back to root `part` losslessly."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<DocumentHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<DocumentHxon, String>",
        "doc": "Insert a new child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<DocumentHxd, String>",
+       "signature": "(blockId:String):Result<DocumentHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       },
       {
@@ -9864,14 +9864,14 @@
      ]
     },
     {
-     "name": "DocumentHxdCompiler",
+     "name": "DocumentHxonCompiler",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx"
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx"
     },
     {
-     "name": "DocumentHxdProjection",
+     "name": "DocumentHxonProjection",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx"
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx"
     },
     {
      "name": "DocumentId",
@@ -11257,7 +11257,7 @@
     {
      "name": "FeatureEntry",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
      "fields": [
       {
        "name": "blockId",
@@ -11860,9 +11860,9 @@
      "doc": "The internal thread of a tapped hole: `spec` (designation, major diameter, pitch, hand, starts), cut `length` mm from the\nmouth (to the bottom of the bore when absent). `engagement` is the thread the screw needs, mm: a bore that breaks into\na cavity or a cross hole keeps less thread than its length, and must keep at least this much."
     },
     {
-     "name": "HxdEdgePicks",
+     "name": "HxonEdgePicks",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgePicks.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgePicks.hx",
      "doc": "Indices belong only to this committed producer. Persist names and retain untouched child blocks.",
      "fields": [
       {
@@ -11880,12 +11880,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, producer:String, indices:Array<Int>)"
+       "signature": "(doc:DocumentHxon, producer:String, indices:Array<Int>)"
       },
       {
        "name": "existing",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, id:String):Null<HxdEdgePicks>",
+       "signature": "(doc:DocumentHxon, id:String):Null<HxonEdgePicks>",
        "static": true
       },
       {
@@ -11901,15 +11901,15 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(next:HxdDocument<HxdPart>, id:String):Result<String, String>"
+       "signature": "(next:HxonDocument<HxonPart>, id:String):Result<String, String>"
       }
      ]
     },
     {
-     "name": "HxdEdgeProjection",
+     "name": "HxonEdgeProjection",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgeProjection.hx",
-     "doc": "One unpublished edge selection. Only the query is written to HXD.",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgeProjection.hx",
+     "doc": "One unpublished edge selection. Only the query is written to HXON.",
      "fields": [
       {
        "name": "external",
@@ -11942,9 +11942,9 @@
      ]
     },
     {
-     "name": "HxdEdgeSelector",
+     "name": "HxonEdgeSelector",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdEdgeSelector.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgeSelector.hx",
      "doc": "A single authored pick must resolve to exactly that edge on the source solid.",
      "fields": [
       {
@@ -11968,9 +11968,9 @@
      ]
     },
     {
-     "name": "HxdFaceIndex",
+     "name": "HxonFaceIndex",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "fields": [
       {
        "name": "byStep",
@@ -11991,10 +11991,10 @@
      "doc": "Face indices belong to exactly one evaluated display shape."
     },
     {
-     "name": "HxdFaceSupport",
+     "name": "HxonFaceSupport",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdFaceSupport.hx",
-     "doc": "Both sketch and hole authoring must resolve the same face when HXD is reopened.",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonFaceSupport.hx",
+     "doc": "Both sketch and hole authoring must resolve the same face when HXON is reopened.",
      "fields": [
       {
        "name": "normal",
@@ -12023,7 +12023,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doc:DocumentHxd, index:Int, xDirection:(Vector) -> Vector)"
+       "signature": "(doc:DocumentHxon, index:Int, xDirection:(Vector) -> Vector)"
       },
       {
        "name": "fields",
@@ -12033,9 +12033,9 @@
      ]
     },
     {
-     "name": "HxdPickTarget",
+     "name": "HxonPickTarget",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx",
      "fields": [
       {
        "name": "field",
@@ -12065,21 +12065,21 @@
      ]
     },
     {
-     "name": "HxdReferenceRepair",
+     "name": "HxonReferenceRepair",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx",
      "doc": "Repair is scoped to the original input solid. Only literal named picks are replaceable.",
      "fields": [
       {
        "name": "target",
        "kind": "var",
-       "signature": ":HxdPickTarget",
+       "signature": ":HxonPickTarget",
        "final": true
       },
       {
        "name": "support",
        "kind": "var",
-       "signature": ":DocumentHxd",
+       "signature": ":DocumentHxon",
        "final": true
       },
       {
@@ -12091,27 +12091,27 @@
       {
        "name": "targets",
        "kind": "method",
-       "signature": "(owner:Block):Array<HxdPickTarget>",
+       "signature": "(owner:Block):Array<HxonPickTarget>",
        "static": true
       },
       {
        "name": "broken",
        "kind": "method",
-       "signature": "(source:String):Array<HxdPickTarget>",
+       "signature": "(source:String):Array<HxonPickTarget>",
        "static": true,
        "doc": "Probe each available producer once. Blocked consumers are retried after upstream repairs."
       },
       {
        "name": "preview",
        "kind": "method",
-       "signature": "(source:String, feature:String):Result<DocumentHxd, String>",
+       "signature": "(source:String, feature:String):Result<DocumentHxon, String>",
        "static": true,
        "doc": "A temporary evaluation for display only. The caller owns the returned document."
       },
       {
        "name": "open",
        "kind": "method",
-       "signature": "(source:String, ownerId:String, id:String):Result<HxdReferenceRepair, String>",
+       "signature": "(source:String, ownerId:String, id:String):Result<HxonReferenceRepair, String>",
        "static": true
       },
       {
@@ -12127,9 +12127,9 @@
      ]
     },
     {
-     "name": "HxdSketch",
+     "name": "HxonSketch",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdSketch.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonSketch.hx",
      "doc": "Project the typed part schema onto the same authored model used by SketchEditor.",
      "fields": [
       {
@@ -12141,15 +12141,15 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(data:HxdPartConstrained, plane:Plane, units:String, projections:Array<{key:String, recipe:SelectionRecipe, source:Feature}>, ?attachment:{recipe:SelectionRecipe, source:Feature, x:Vector}, ?owner:Block):ConstrainedSketchFeature",
+       "signature": "(data:HxonPartConstrained, plane:Plane, units:String, projections:Array<{key:String, recipe:SelectionRecipe, source:Feature}>, ?attachment:{recipe:SelectionRecipe, source:Feature, x:Vector}, ?owner:Block):ConstrainedSketchFeature",
        "static": true
       }
      ]
     },
     {
-     "name": "HxdSketchPatch",
+     "name": "HxonSketchPatch",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/HxdSketchPatch.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonSketchPatch.hx",
      "doc": "Translate an authored sketch delta once at Apply. Only previously unseen items receive new IDs.",
      "fields": [
       {
@@ -12160,7 +12160,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(part:DocumentHxd, sketchId:String, original:ConstrainedSketch, candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>, ?newBlock:String):Result<HxdSketchPatch, String>",
+       "signature": "(part:DocumentHxon, sketchId:String, original:ConstrainedSketch, candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxonEdgeProjection>, ?newBlock:String):Result<HxonSketchPatch, String>",
        "static": true
       },
       {
@@ -12171,9 +12171,9 @@
      ]
     },
     {
-     "name": "HxdTimelineStep",
+     "name": "HxonTimelineStep",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx",
      "fields": [
       {
        "name": "active",
@@ -13299,7 +13299,7 @@
     {
      "name": "ProjectionResult",
      "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx",
      "fields": [
       {
        "name": "canApplyInPlace",
@@ -13319,7 +13319,7 @@
       {
        "name": "projected",
        "kind": "var",
-       "signature": ":Null<HxdPart>"
+       "signature": ":Null<HxonPart>"
       }
      ]
     },

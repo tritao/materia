@@ -17,7 +17,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 }
 
 @:test function roofWaterReachesTheChamberClearOfTheRaft():Void {
-  final rows = review(Embed.text("../../examples/housing-t2-m3.hxd"));
+  final rows = review(Embed.text("../../examples/housing-t2-m3.hxon"));
   Expect.equal(rows.length, 9);
   for (row in rows) Expect.equal(row[row.length - 1], "OK");
   final gutters = rows.filter(r -> r[0] == "gutter");
@@ -36,7 +36,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 }
 
 @:test function reviewFlagsUndersizedAndDisconnectedParts():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   final small = review(source.replace("gutterDepth = 100mm", "gutterDepth = 70mm"));
   Expect.equal(status(small, "f9/1", "gutter"), "REVIEW");
   final close = review(source.replace("downpipeGap = 100mm", "downpipeGap = 25mm"));
@@ -57,19 +57,19 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 }
 
 @:test function rainDrainsDescendAndGapsStayOutside():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   Expect.that(Plan.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
   final uphill = Plan.load(source.replace("y = 9400mm z = -519mm", "y = 9400mm z = -500mm"));
   Expect.that(uphill.isErr() || HousingMeasures.read(uphill.unwrap()).isErr());
 }
 
 @:test function rainwaterIsPricedOutsideTheHouseSubtotal():Void {
-  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap()).unwrap();
+  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
   Expect.that(Math.abs(m.get("rain_m") - 13.897575) < 0.00001);
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   Expect.equal(new HousingCost(m, rates).get("self_house"), 128723.08);
-  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap()).unwrap();
+  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

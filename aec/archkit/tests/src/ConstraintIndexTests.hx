@@ -4,7 +4,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function releaseFromDriver():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final linked = OpeningAlignment.link(base, "d6", "d4").unwrap();
   final rules = linked.constraints();
   final key = rules.entries("d4")[0].id;
@@ -23,7 +23,7 @@ import std.test.Expect;
 }
 
 @:test function releaseOneLockOnly():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final locked = DimensionLock.pin(base, 0, "a7", "opening", true).unwrap();
   final both = DimensionLock.pin(locked, 0, "a7", "offset", true).unwrap();
   final rules = both.constraints();
@@ -35,7 +35,7 @@ import std.test.Expect;
 }
 
 @:test function releaseRoomAlignmentAfterPropagation():Void {
-  final base = Plan.load(Embed.text("../../examples/stack.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/stack.hxon")).unwrap();
   final linked = archkit.Alignment.link(base, "a1", North, "a0", North).unwrap();
   final moved = linked.setLength("a0", "depth", 3500).unwrap();
   final rules = moved.constraints();

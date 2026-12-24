@@ -9,8 +9,8 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/tests/src" "$work/componentkit"
 cp -R "$root/core/componentkit/src" "$work/componentkit/"
 cp "$root/core/componentkit/tests/src/"*.hx "$root/core/componentkit/compatibility/Fixtures.hx" "$work/tests/src/"
-cp "$root/aec/archkit/examples/window-hosts.hxd" "$root/aec/archkit/schemas/building.schema.hxd" \
-   "$root/manufacturing/machinekit/tests/authoring/motor-mount.hxd" "$bt/libs/document-procedural/examples/boxes.bt" "$work/tests/"
+cp "$root/aec/archkit/examples/window-hosts.hxon" "$root/aec/archkit/schemas/building.schema.hxon" \
+   "$root/manufacturing/machinekit/tests/authoring/motor-mount.hxon" "$bt/libs/document-procedural/examples/boxes.bt" "$work/tests/"
 ln -s "$sdk/packages" "$work/packages"
 cat > "$work/componentkit/haxeon.toml" <<'TOML'
 version = 1

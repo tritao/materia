@@ -442,11 +442,11 @@ def buildings(editor):
     check(shown() == "2800", "redo changes it again")
     downloads = tempfile.mkdtemp(prefix="materia-tour-")
     try:
-        target = save(editor, downloads, "Untitled.hxd")
+        target = save(editor, downloads, "Untitled.hxon")
         with open(target, encoding="utf-8") as handle:
             source = handle.read()
         check(source.lstrip().startswith("Building ") and "height = 2.8m" in source,
-              "Save downloads it as HXD, with the edit")
+              "Save downloads it as HXON, with the edit")
         editor.click(role="button", label="New")
         wait_for(editor, lambda: lgs(editor.report()) is None, "an empty scene")
         open_file(editor, target)

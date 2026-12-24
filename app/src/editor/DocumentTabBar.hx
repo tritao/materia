@@ -36,7 +36,7 @@ typedef DocumentTab = {
  */
 class DocumentTabBar {
   /** The file name most projects share, which says nothing without its folder. */
-  static inline final PROJECT_FILE_NAME = "materia.project.hxd";
+  static inline final PROJECT_FILE_NAME = "materia.project.hxon";
 
   /** The widest a tab's label button gets; a longer title is shortened in the middle. */
   static inline final MAX_LABEL_WIDTH = 200.0;

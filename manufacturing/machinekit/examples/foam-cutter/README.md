@@ -31,7 +31,7 @@ home/limit switches, drag chains with coupled half-speed folds, and an interlock
   - Mach3-style homing: `x`/`u` home at the low end and `y`/`v` at the top end via `AxisSwitchRole.HomeAndLimit`,
     with dedicated far-end `Limit` switches sharing one cam flag per axis.
 
-## Project Entrypoints (`materia.project.hxd`)
+## Project Entrypoints (`materia.project.hxon`)
 
 | Variant / Entrypoint | Function | Description |
 | --- | --- | --- |

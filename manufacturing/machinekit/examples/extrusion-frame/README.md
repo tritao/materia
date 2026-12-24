@@ -7,7 +7,7 @@ recipe; the project reconciles the saved recipe document when rebuilding.
 
 ```sh
 ./haxeon/scripts/haxeon build --project app/haxeon.toml
-./app/run-built.sh --project=./manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon
 ```
 
 The Start page also lists **Aluminium extrusion frame** under **CAD & design**.

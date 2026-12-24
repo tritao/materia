@@ -8,7 +8,7 @@ import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 import machinekit.authoring.RecipeDocument;
 
-/** Mechanical HXD projects use the normal perspective viewport and source-owned placements. */
+/** Mechanical HXON projects use the normal perspective viewport and source-owned placements. */
 class RecipeDomain implements EditorDomain {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;

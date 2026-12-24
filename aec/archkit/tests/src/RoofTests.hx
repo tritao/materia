@@ -3,7 +3,7 @@ import archkit.RoofEdit;
 import bimkit.core.Orthographic;
 import std.test.Expect;
 
-function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).unwrap();
+function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).unwrap();
 
 @:test function roofProjection():Void {
   final plan = studio();
@@ -120,7 +120,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
   Expect.that(transverse.pick(7800, 3700) == null);
   final flat = RoofEdit.save(plan, "10", "flat", "x", 0, 200, 400).unwrap();
   Expect.that(!flat.building.roofs[0].heads.keys().hasNext());
-  final house = Plan.load(Embed.text("../../examples/house.hxd")).unwrap();
+  final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
   final upper = RoofEdit.save(house, "20", "gable", "x", 25, 200, 400).unwrap();
   final heads = upper.building.roofs[0].heads;
   for (w in upper.levels[1].walls) Expect.equal(heads.exists(w.id), w.neighbor == "" && !w.independent());
@@ -128,7 +128,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
 }
 
 @:test function valleyRoof():Void {
-  final plan = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   Expect.equal(roof.volume(), 65000000.0 * 200);
   Expect.equal(roof.peak(), 4040.0);
@@ -136,7 +136,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
 }
 
 @:test function valleyCuts():Void {
-  final plan = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   final east = new Orthographic(plan.building, Cut(false, 6000));
   Expect.equal(east.pick(2000, 3900) ?? "", "c1");
@@ -245,7 +245,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
   Expect.equal(mono.building.roofs[0].peak(), 5440.0);
   Expect.that(toggle(mono, "south").isErr());
   Expect.equal(mono.building.roofs[0].ends.filter(e -> e.gableId != null).length, 3);
-  final wings = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final wings = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   Expect.equal(wings.building.roofs[0].ends.length, 4);
   final mixed = toggle(wings, "north").unwrap();
   final roof = mixed.building.roofs[0];
@@ -287,7 +287,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
 }
 
 @:test function asymmetricWings():Void {
-  final plan = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final north = plan.building.roofs[0].ends.find(e -> e.face == "north");
   if (north == null) throw new Exception("Missing north end");
   final mixed = RoofEdit.setPitch(plan, "c1", north, 53).unwrap();
@@ -346,7 +346,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function wingOverhangs():Void {
-  final p = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final p = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final larger = RoofEdit.setOverhang(p, "c1", roofEdge(p, "north"), 900).unwrap();
   final mixed = RoofEdit.setOverhang(larger, "c1", roofEdge(larger, "east"), 200).unwrap();
   final roof = mixed.building.roofs[0];
@@ -377,7 +377,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function layeredRoof():Void {
-  final source = Embed.text("../../examples/layered-roof.hxd");
+  final source = Embed.text("../../examples/layered-roof.hxon");
   final p = Plan.load(source).unwrap();
   final roof = p.building.roofs[0];
   Expect.equal(roof.spec.thickness, 200);
@@ -405,7 +405,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function edgeBoards():Void {
-  final plan = Plan.load(Embed.text("../../examples/roof-trim.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/roof-trim.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   Expect.equal(roof.trim.length, 2);
   final fascia = roof.trim[0], soffit = roof.trim[1];
@@ -435,13 +435,13 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.that(archkit.Authoring.roofTrim(enabled, "c1", "fasciaMaterial", Text("missing")).isErr());
   final flush = RoofEdit.save(plan, "10", "flat", "x", 0, 200, 0).unwrap();
   Expect.equal(flush.building.roofs[0].trim.length, 1);
-  final valley = Plan.load(Embed.text("../../examples/valley.hxd").replace("overhang = 400mm",
+  final valley = Plan.load(Embed.text("../../examples/valley.hxon").replace("overhang = 400mm",
     'overhang = 400mm fascia = true soffit = "sloped"')).unwrap();
   Expect.equal(valley.building.roofs[0].trim.length, 2);
 }
 
 @:test function roofDrainage():Void {
-  final source = Embed.text("../../examples/roof-drainage.hxd");
+  final source = Embed.text("../../examples/roof-drainage.hxon");
   final plan = Plan.load(source).unwrap();
   final roof = plan.building.roofs[0];
   Expect.equal(roof.trim.length, 4);
@@ -479,7 +479,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function parametricSkylights():Void {
-  final source = Embed.text("../../examples/skylights.hxd");
+  final source = Embed.text("../../examples/skylights.hxon");
   final p = Plan.load(source).unwrap();
   final roof = p.building.roofs[0];
   Expect.equal(roof.netArea, 52320000.0);
@@ -516,7 +516,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function dormerOpenings():Void {
-  final source = Embed.text("../../examples/dormers.hxd")
+  final source = Embed.text("../../examples/dormers.hxon")
     .replace('pitch = 20 junction = "intersect"', 'pitch = 35 junction = "box"')
     .replace('height = 1250mm', 'height = 1450mm');
   final p = Plan.load(source).unwrap();
@@ -566,7 +566,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function dormerValleys():Void {
-  final source = Embed.text("../../examples/dormers.hxd");
+  final source = Embed.text("../../examples/dormers.hxon");
   final plan = Plan.load(source).unwrap();
   final roof = plan.building.roofs[0], cut = roof.openings[0];
   final apex = 300 + 1570 / 0.6;
@@ -613,7 +613,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function roofPenetrations():Void {
-  final source = Embed.text("../../examples/roof-penetrations.hxd");
+  final source = Embed.text("../../examples/roof-penetrations.hxon");
   final p = Plan.load(source).unwrap();
   final roof = p.building.roofs[0];
   Expect.equal(roof.openings.length, 3);
@@ -665,7 +665,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function flatRoofParapets():Void {
-  final source = Embed.text("../../examples/parapet.hxd");
+  final source = Embed.text("../../examples/parapet.hxon");
   final plan = Plan.load(source).unwrap();
   final roof = plan.building.roofs[0], wall = roof.trim[0];
   Expect.equal(wall.panels.faces.length, 4);
@@ -689,7 +689,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.that(archkit.Authoring.roofTrim(studio(), "c1", "parapet", Boolean(true)).isErr());
   Expect.that(Plan.load(source.replace("parapet = true",
     'parapet = true skylight "Light" #bb { x = 4m y = 500mm width = 1m depth = 1m }')).isErr());
-  final wings = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final wings = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final flat = RoofEdit.save(wings, "10", "flat", "x", 0, 200, 400).unwrap();
   final l = archkit.Authoring.roofTrim(flat, "c1", "parapet", Boolean(true)).unwrap().building.roofs[0];
   Expect.equal(l.trim[0].panels.faces.length, 6);
@@ -697,7 +697,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 }
 
 @:test function parapetScuppers():Void {
-  final source = Embed.text("../../examples/scuppers.hxd");
+  final source = Embed.text("../../examples/scuppers.hxon");
   final plan = Plan.load(source).unwrap(), roof = plan.building.roofs[0];
   final box = roof.trim[0], pipe = roof.trim[1], wall = roof.trim[2];
   Expect.equal(box.runs.length, 1);
@@ -711,7 +711,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final section = new Orthographic(plan.building, Cut(false, (at).toInt()));
   Expect.that(section.pick(-25, 3240) == null);
   Expect.equal(section.pick(-25, 3300) ?? "", "c1");
-  final solid = Plan.load(Embed.text("../../examples/parapet.hxd")).unwrap().building.roofs[0].trim[0];
+  final solid = Plan.load(Embed.text("../../examples/parapet.hxon")).unwrap().building.roofs[0].trim[0];
   Expect.equal(solid.volume() - wall.volume(), 140.0 * 90 * 150);
   final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.knownKg - wall.volume() * 2200 / 1e9) < 0.001);

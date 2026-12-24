@@ -4,7 +4,7 @@ See [M3-C01](HOUSING-M3-INSTALLATION.md) for the installation parts added to the
 
 ## M3-B01 · revised coordination model
 
-[Illustrated B01 review](examples/housing-m3-b01.html) · [Editable M3](examples/housing-t2-m3.hxd) · [Corner checks](examples/housing-m3-b01-corners.csv) · [Frame to lining](examples/housing-m3-b01-openings.csv) · [IFC voids](examples/housing-m3-b01-voids.csv) · [Terrace](examples/housing-m3-b01-deck.csv) · [Quantities and pricing](examples/housing-m3-b01-costs.csv)
+[Illustrated B01 review](examples/housing-m3-b01.html) · [Editable M3](examples/housing-t2-m3.hxon) · [Corner checks](examples/housing-m3-b01-corners.csv) · [Frame to lining](examples/housing-m3-b01-openings.csv) · [IFC voids](examples/housing-m3-b01-voids.csv) · [Terrace](examples/housing-m3-b01-deck.csv) · [Quantities and pricing](examples/housing-m3-b01-costs.csv)
 
 **Hold fabrication.** The 10 mm joint and 76 mm deck offset are editable trial values. The supplier, building designer and engineer still need to confirm installation tolerances, shims and bearing, threshold waterproofing, access, insulation and drainage.
 
@@ -35,7 +35,7 @@ The following sheets show the previous geometry and trial solution. Use the B01 
 
 [Six annotated sheets](examples/housing-m3-envelope.html) · [Open actions](examples/housing-m3-envelope-actions.csv) · [Opening checks](examples/housing-m3-envelope-openings.csv) · [Terrace check](examples/housing-m3-envelope-deck.csv)
 
-This study uses the [editable M3 house](examples/housing-t2-m3.hxd) and [foundation review](HOUSING-M3-FOUNDATION.md). Hold fabrication pending design review. The sketches leave M3 and its estimate unchanged.
+This study uses the [editable M3 house](examples/housing-t2-m3.hxon) and [foundation review](HOUSING-M3-FOUNDATION.md). Hold fabrication pending design review. The sketches leave M3 and its estimate unchanged.
 
 ### Original issues
 
@@ -50,7 +50,7 @@ E04–E06 record unresolved thermal, air, weather, moisture and supplier decisio
 From the repository root follow [M3 regeneration](HOUSING-M3.md#regenerate) for matching frame.ifc and openings.csv. Use Python with IfcOpenShell, NumPy and Shapely 2. Run
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 python3 aec/archkit/ifc/tools/m3_envelope.py "$out/frame.ifc" "$out/openings.csv" "$out/envelope"
 "$hx" run --project aec/framingkit/examples -- --deck-raft "$house" > "$out/envelope/deck.csv"
 python3 -m unittest discover -s aec/archkit/ifc/tools
@@ -59,4 +59,4 @@ python3 -m unittest discover -s aec/archkit/ifc/tools
 
 The Python tool slices selected IFC4 bodies in metres at fixed M3 stations and writes nine SVGs in mm and corner, lining and void checks. It matches exterior frame sides by location and dimensions. Gaps are measured along increasing world X or Y and vertically, subtracting scheduled sill and threshold depths at the base. Negative values indicate overlap. Reveal depth comes from the schedule. These checks assume the M3 naming scheme, axes and a matching export.
 
-The terrace overlay uses HXD floor courses because this IFC lacks a terrace body. The separate command sums intersections with the rectangular raft parts and ignores face contact. The sheets and review notes are annotated snapshots. Reconcile them manually after any revision.
+The terrace overlay uses HXON floor courses because this IFC lacks a terrace body. The separate command sums intersections with the rectangular raft parts and ignores face contact. The sheets and review notes are annotated snapshots. Reconcile them manually after any revision.

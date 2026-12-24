@@ -6,8 +6,8 @@ import framingkit.PurlinRoof;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
-final base = Embed.text("../../examples/housing-t2-m3.hxd");
-final change = Embed.text("../../examples/housing-t2-m3-z-roof.hxd");
+final base = Embed.text("../../examples/housing-t2-m3.hxon");
+final change = Embed.text("../../examples/housing-t2-m3-z-roof.hxon");
 
 function house(variant:String):Result<Plan, String> return Plan.load(DocumentVariant.compose(variant, base).unwrap());
 

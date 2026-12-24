@@ -12,7 +12,7 @@ import std.json.Json;
 import std.schema.Binding;
 import std.schema.Schema;
 
-/** HXD evaluates shared properties as ordinary dependencies. Position,
+/** HXON evaluates shared properties as ordinary dependencies. Position,
     handing and opening percentage stay on the individual opening. */
 class OpeningTypes {
   static final families = [new TypeFamily("doorType", "door"), new TypeFamily("windowType", "window")];
@@ -99,7 +99,7 @@ class OpeningTypes {
       }
       switch field.expression {
         case Decimal(_, _), Negative(Decimal(_, _)): edits.push({field: field, value: Number(mm, "length")});
-        default: return Err('Edit the $name expression in HXD');
+        default: return Err('Edit the $name expression in HXON');
       }
     }
     var binding = try plan.binding.edit(edits);

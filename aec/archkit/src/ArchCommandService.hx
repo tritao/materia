@@ -61,7 +61,7 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct ValidatePlanRequest {
-  /** The HXD text to check; the open plan when left out. */
+  /** The HXON text to check; the open plan when left out. */
   @:minLength(1) public final source:Null<String> = null;
 }
 
@@ -82,13 +82,13 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct PlanSource {
-  /** The text of a building `.hxd` file. */
+  /** The text of a building `.hxon` file. */
   @:minLength(1) public final source:String;
 }
 
 @:wire struct SavePlanRequest {
-  /** The building file to write, ending in `.hxd`. */
-  @:pattern("\\.hxd$") public final path:String;
+  /** The building file to write, ending in `.hxon`. */
+  @:pattern("\\.hxon$") public final path:String;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }
@@ -127,17 +127,17 @@ interface ArchCommandService {
   @:readOnly @:name("arch.inspect_plan")
   function inspectPlan():Result<PlanSummary, String>;
 
-  /** Checks HXD building source, or the open plan, and lists its warnings. */
+  /** Checks HXON building source, or the open plan, and lists its warnings. */
   @:readOnly @:name("arch.validate_plan")
   function validatePlan(request:ValidatePlanRequest):Result<PlanCheck, String>;
 
-  /** Returns the HXD source of the open plan, with the changes made to it. */
-  @:readOnly @:name("arch.read_hxd")
-  function readHxd():Result<PlanSource, String>;
+  /** Returns the HXON source of the open plan, with the changes made to it. */
+  @:readOnly @:name("arch.read_hxon")
+  function readHxon():Result<PlanSource, String>;
 
-  /** Opens HXD building source in place of the current plan. */
-  @:mutating @:name("arch.apply_hxd")
-  function applyHxd(request:PlanSource):Result<PlanSummary, String>;
+  /** Opens HXON building source in place of the current plan. */
+  @:mutating @:name("arch.apply_hxon")
+  function applyHxon(request:PlanSource):Result<PlanSummary, String>;
 
   /** Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow. */
   @:mutating @:name("arch.resize_room")

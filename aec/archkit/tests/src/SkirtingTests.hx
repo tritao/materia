@@ -16,7 +16,7 @@ function checkBoard(value:Float, expected:Float):Void {
 }
 
 @:test function roomSkirting():Void {
-  final source = Embed.text("../../examples/room-finishes.hxd");
+  final source = Embed.text("../../examples/room-finishes.hxon");
   final plan = Plan.load(source).unwrap();
   final studio = 2 * (4.82 + 3.76) - 1 - 0.9, kitchen = 2 * (2.82 + 3.76) - 0.9;
   checkBoard(boardLength(plan, "a1"), studio);
@@ -49,7 +49,7 @@ function checkBoard(value:Float, expected:Float):Void {
 }
 
 @:test function skirtingSharedAngle():Void {
-  final source = Embed.text("../../examples/shared-angled-wall.hxd")
+  final source = Embed.text("../../examples/shared-angled-wall.hxon")
     .replace('level "Ground"', 'assembly "Trim" #e0 { layer "Oak" #e1 { thickness = 14mm } } level "Ground"')
     .replace('thickness = 200mm', 'thickness = 200mm skirtingAssembly = "e0"');
   final plan = Plan.load(source).unwrap();
@@ -64,12 +64,12 @@ function checkBoard(value:Float, expected:Float):Void {
 }
 
 @:test function skirtingClearFaces():Void {
-  final source = Embed.text("../../examples/studio.hxd").replace('level "Ground"',
+  final source = Embed.text("../../examples/studio.hxon").replace('level "Ground"',
     'assembly "Trim" #e7 { layer "Oak" #e71 { thickness = 16mm } } level "Ground"');
   final plan = AssemblyEdit.roomAssembly(Plan.load(source).unwrap(), "a1", "e7", "skirtingAssembly").unwrap();
   final level = plan.levels[0];
   checkBoard(boardLength(plan, "a1"), plan.roomMeasure(level, level.spaces[0]).perimeterM - 0.9);
-  final open = Embed.text("../../examples/room-finishes.hxd")
+  final open = Embed.text("../../examples/room-finishes.hxon")
     .replace('door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }', 'open = true');
   final connected = Plan.load(open).unwrap();
   checkBoard(boardLength(connected, "a1"), 2 * 4.88 + 3.76 - 1);

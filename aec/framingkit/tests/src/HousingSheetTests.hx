@@ -15,7 +15,7 @@ function labels(view:Viewport):Array<String> {
 }
 
 @:test function everyM3SheetCanBeIssued():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   Expect.equal(plan.binding.value.sheet.length, 11);
   for (s in plan.binding.value.sheet) {
     final page = Sheets.compose(plan, s.header.id ?? "").unwrap();
@@ -25,7 +25,7 @@ function labels(view:Viewport):Array<String> {
 }
 
 @:test function edgeDetailsNameBuiltThicknesses():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   final page = Sheets.compose(Plan.load(source).unwrap(), "dea0").unwrap();
   final raft = labels(page.views[0]), eave = labels(page.views[1]);
   // Upright strips are 480 mm tall. The note must give the 60 mm that is bought.
@@ -41,7 +41,7 @@ function labels(view:Viewport):Array<String> {
 }
 
 @:test function everyDeviceTagIsReadable():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   final devices = ElectricalLayout.csv(plan).trim().split("\n").length - 1;
   var shown = 0;
   for (id in ["ef91", "ef95"]) {
@@ -61,7 +61,7 @@ function labels(view:Viewport):Array<String> {
 }
 
 @:test function overallDimensionsMeasureTheHouseWithoutItsTerrace():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   final marks = Sheets.compose(plan, "a11").unwrap().views[0].marks;
   final upright = [for (m in marks) switch m {
     case VerticalLabel(_, _, text, _, _): text;
@@ -71,7 +71,7 @@ function labels(view:Viewport):Array<String> {
 }
 
 @:test function invalidDetailsAreRejected():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final source = Embed.text("../../examples/housing-t2-m3.hxon");
   Expect.that(source.contains("cropLeft = 3650mm cropBottom = 3570mm cropWidth = 1100mm"));
   Expect.that(Plan.load(source.replace("cropBottom = 3570mm cropWidth = 1100mm", "cropBottom = 3570mm")).isErr());
   Expect.that(Plan.load(source.replace('#dea3 { view = "f3"', '#dea3 { view = "f5"')).isErr());

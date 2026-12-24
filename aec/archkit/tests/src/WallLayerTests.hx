@@ -5,7 +5,7 @@ import bimkit.core.WallLayer;
 import std.test.Expect;
 
 @:test function layeredCornersAndReveals():Void {
-  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxd").replace('exterior = "e0"',
+  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxon").replace('exterior = "e0"',
     'exterior = "e2"')).unwrap();
   final level = plan.levels[0];
   for (w in level.walls) {
@@ -41,7 +41,7 @@ import std.test.Expect;
 }
 
 @:test function layeredTee():Void {
-  final blank = Plan.load(Embed.text("../../examples/empty.hxd").replace('layer "Interior" #e11 { thickness = 120mm }',
+  final blank = Plan.load(Embed.text("../../examples/empty.hxon").replace('layer "Interior" #e11 { thickness = 120mm }',
     'layer "A" #e11 { thickness = 40mm } layer "B" #e12 { thickness = 80mm }')).unwrap();
   final main = Authoring.wall(blank, "10", 0, 0, 6000, 0, "e1").unwrap();
   final tee = Authoring.wall(main, "10", 3200, 0, 3200, -2500, "e1").unwrap();
@@ -53,7 +53,7 @@ import std.test.Expect;
 }
 
 @:test function recessedOpenings():Void {
-  final source = Embed.text("../../examples/openings.hxd");
+  final source = Embed.text("../../examples/openings.hxon");
   final studio = Plan.load(source).unwrap();
   final entry = studio.levels[0].walls[0];
   final door = entry.openings[0], window = entry.openings[1];
@@ -79,7 +79,7 @@ import std.test.Expect;
 }
 
 @:test function doorCasingsAndThresholds():Void {
-  final source = Embed.text("../../examples/openings.hxd");
+  final source = Embed.text("../../examples/openings.hxon");
   final studio = Plan.load(source).unwrap();
   final opening = studio.levels[0].walls[0].openings[0];
   final trim = opening.trim;

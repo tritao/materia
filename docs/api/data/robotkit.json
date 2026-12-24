@@ -4149,7 +4149,7 @@
     {
      "name": "DeviceBoardSpec",
      "kind": "typedef",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
      "fields": [
       {
        "name": "channelCount",
@@ -4187,7 +4187,7 @@
        "signature": ":Null<String>"
       }
      ],
-     "doc": "Board-level controller metadata compiled from a device layout HXD document."
+     "doc": "Board-level controller metadata compiled from a device layout HXON document."
     },
     {
      "name": "DeviceChannel",
@@ -4237,7 +4237,7 @@
     {
      "name": "DeviceEncoderSpec",
      "kind": "typedef",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
      "fields": [
       {
        "name": "actuator",
@@ -4275,7 +4275,7 @@
        "signature": ":Null<Float>"
       }
      ],
-     "doc": "Encoder wiring metadata compiled from a device layout HXD document."
+     "doc": "Encoder wiring metadata compiled from a device layout HXON document."
     },
     {
      "name": "DeviceHomingSides",
@@ -4456,7 +4456,7 @@
        "kind": "method",
        "signature": "(path:String):DeviceLayout",
        "static": true,
-       "doc": "Load a device layout from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
+       "doc": "Load a device layout from disk, dispatching `.hxon` (Haxeon Document) and `.json`."
       },
       {
        "name": "decode",
@@ -4467,15 +4467,15 @@
      ]
     },
     {
-     "name": "DeviceLayoutHxd",
+     "name": "DeviceLayoutHxon",
      "kind": "class",
-     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
-     "doc": "Bound HXD device layout compiled to a validated DeviceLayout with lossless editing support.",
+     "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceLayoutHxon.hx",
+     "doc": "Bound HXON device layout compiled to a validated DeviceLayout with lossless editing support.",
      "fields": [
       {
        "name": "document",
        "kind": "var",
-       "signature": ":HxdDocument<HxdDeviceLayout>",
+       "signature": ":HxonDocument<HxonDeviceLayout>",
        "final": true
       },
       {
@@ -4511,7 +4511,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdDeviceLayout>"
+       "signature": "(get, never):Binding<HxonDeviceLayout>"
       },
       {
        "name": "source",
@@ -4521,87 +4521,87 @@
       {
        "name": "data",
        "kind": "var",
-       "signature": "(get, never):HxdDeviceLayout"
+       "signature": "(get, never):HxonDeviceLayout"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Parse an HXD device layout source string and compile it to a validated DeviceLayout."
+       "doc": "Parse an HXON device layout source string and compile it to a validated DeviceLayout."
       },
       {
        "name": "fromDocument",
        "kind": "method",
-       "signature": "(document:HxdDocument<HxdDeviceLayout>):Result<DeviceLayoutHxd, String>",
+       "signature": "(document:HxonDocument<HxonDeviceLayout>):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdDeviceLayout>` into a validated DeviceLayout."
+       "doc": "Compile an already-bound `HxonDocument<HxonDeviceLayout>` into a validated DeviceLayout."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxon, String>",
        "static": true,
-       "doc": "Load an HXD device layout file from disk and compile it to a validated DeviceLayout."
+       "doc": "Load an HXON device layout file from disk and compile it to a validated DeviceLayout."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the DeviceLayout."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the DeviceLayout."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DeviceLayoutHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DeviceLayoutHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<DeviceLayoutHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<DeviceLayoutHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<DeviceLayoutHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<DeviceLayoutHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the DeviceLayout."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<DeviceLayoutHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<DeviceLayoutHxon, String>",
        "doc": "Move a block (e.g. an axis or input) to a new parent board losslessly, preserving comments and formatting."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<DeviceLayoutHxon, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<DeviceLayoutHxd, String>",
+       "signature": "(blockId:String):Result<DeviceLayoutHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       }
      ]
@@ -15556,7 +15556,7 @@
        "kind": "method",
        "signature": "(path:String):PolicySpec",
        "static": true,
-       "doc": "Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
+       "doc": "Load a policy specification from disk, dispatching `.hxon` (Haxeon Document) and `.json`."
       },
       {
        "name": "parse",
@@ -15567,15 +15567,15 @@
      ]
     },
     {
-     "name": "PolicySpecHxd",
+     "name": "PolicySpecHxon",
      "kind": "class",
-     "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicySpecHxd.hx",
-     "doc": "Bound HXD policy document compiled to a validated PolicySpec with lossless editing support.",
+     "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicySpecHxon.hx",
+     "doc": "Bound HXON policy document compiled to a validated PolicySpec with lossless editing support.",
      "fields": [
       {
        "name": "document",
        "kind": "var",
-       "signature": ":HxdDocument<HxdPolicy>",
+       "signature": ":HxonDocument<HxonPolicy>",
        "final": true
       },
       {
@@ -15587,7 +15587,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdPolicy>"
+       "signature": "(get, never):Binding<HxonPolicy>"
       },
       {
        "name": "source",
@@ -15597,87 +15597,87 @@
       {
        "name": "policy",
        "kind": "var",
-       "signature": "(get, never):HxdPolicy"
+       "signature": "(get, never):HxonPolicy"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Parse an HXD policy source string and compile it to a validated PolicySpec."
+       "doc": "Parse an HXON policy source string and compile it to a validated PolicySpec."
       },
       {
        "name": "fromDocument",
        "kind": "method",
-       "signature": "(document:HxdDocument<HxdPolicy>):Result<PolicySpecHxd, String>",
+       "signature": "(document:HxonDocument<HxonPolicy>):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdPolicy>` into a validated PolicySpec."
+       "doc": "Compile an already-bound `HxonDocument<HxonPolicy>` into a validated PolicySpec."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxon, String>",
        "static": true,
-       "doc": "Load an HXD policy file from disk and compile it to a validated PolicySpec."
+       "doc": "Load an HXON policy file from disk and compile it to a validated PolicySpec."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the PolicySpec."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the PolicySpec."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<PolicySpecHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<PolicySpecHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<PolicySpecHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<PolicySpecHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<PolicySpecHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<PolicySpecHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the PolicySpec."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<PolicySpecHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<PolicySpecHxon, String>",
        "doc": "Move a block to a new parent block losslessly and recompile."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<PolicySpecHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<PolicySpecHxon, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<PolicySpecHxd, String>",
+       "signature": "(blockId:String):Result<PolicySpecHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       }
      ]

@@ -508,7 +508,7 @@ named fix. Example paths are under `manufacturing/machinekit/examples/`.
 
 ### M1. `machineAxisTravel`
 
-Fixture: `bench-mill/materia.bench.project.hxd`. Covers P0-1, P0-7, P1-2.
+Fixture: `bench-mill/materia.bench.project.hxon`. Covers P0-1, P0-7, P1-2.
 
 1. Open it. Check that the **Machine** tab is in front and lists the axes.
 2. Drag the first linear slider. Check that the joint moved and one Undo restores it.
@@ -524,7 +524,7 @@ Today: 1-3 and 5 should pass; 4 and 6 fail.
 
 ### M2. `machineDetentsAndDial`
 
-Fixture: `pendant/materia.project.hxd`, if its rotary switch is listed in the Machine
+Fixture: `pendant/materia.project.hxon`, if its rotary switch is listed in the Machine
 panel; otherwise a small assembly with one detented rotary joint. Covers P0-6, P1-1.
 
 1. Drag the dial by less than half a position and release. Check that the joint stayed.
@@ -539,7 +539,7 @@ Today: 2 should pass, as should pointer cancel in 5; 1, 3 and 4 fail. Escape is 
 
 ### M3. `geometryPreviewScrub`
 
-Fixture: `printer/materia.project.hxd`. Covers P0-2 to P0-5.
+Fixture: `printer/materia.project.hxon`. Covers P0-2 to P0-5.
 
 1. Open it and press **Preview**. Check "Kinematic · geometry only".
 2. Press F5, note the time, press F5 again. **(new)** The same preview resumes.
@@ -549,13 +549,13 @@ Fixture: `printer/materia.project.hxd`. Covers P0-2 to P0-5.
    wait. **(new)** It does not ask again.
 5. **(new)** Check that the Machine panel's axis controls are locked and give a reason.
 6. Press **Stop**. Check that the design pose and editing are back.
-7. Open `cnc-router/materia.project.hxd`. **(new)** Kinematic is disabled, with a reason.
+7. Open `cnc-router/materia.project.hxon`. **(new)** Kinematic is disabled, with a reason.
 
 Today: 1 and 6 should pass; the rest fail.
 
 ### M4. `missionRunAndRecover`
 
-Fixture: `robot-welder/materia.project.hxd`, plus the failing fixture. Covers P0-10, P1-8,
+Fixture: `robot-welder/materia.project.hxon`, plus the failing fixture. Covers P0-10, P1-8,
 P1-11.
 
 1. Check the Mission panel's steps and "Ready · Play to start".
@@ -572,7 +572,7 @@ checks fail.
 
 ### M5. `cncHoldAndRestart`
 
-Fixture: `cnc-router/materia.project.hxd`. Covers P0-11, P1-5, P1-6.
+Fixture: `cnc-router/materia.project.hxon`. Covers P0-11, P1-5, P1-6.
 
 1. Open the CNC panel. Check the program and "Ready · Play to start".
 2. Press Play, then **Hold**. Check "Held" while the simulation still runs, then **Resume**.
@@ -587,8 +587,8 @@ width.
 
 ### M6. `variantsCameraAndTelemetry`
 
-Fixtures: `app/tests/fixtures/project-variants/materia.project.hxd` for steps 1-3, and
-`bench-mill/materia.project.hxd` for the rest. Covers P0-8, P0-9, P1-3, P1-10.
+Fixtures: `app/tests/fixtures/project-variants/materia.project.hxon` for steps 1-3, and
+`bench-mill/materia.project.hxon` for the rest. Covers P0-8, P0-9, P1-3, P1-10.
 
 1. Choose another configuration, then **Cancel** while it loads. Check that the scene and
    selection are unchanged.

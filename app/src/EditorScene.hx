@@ -198,7 +198,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   final runtimeOriginalGeometry:Map<String, Geometry> = new Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
-  @:allow(app.HxdPartProject) public private(set) var part:Null<HxdPartProject>;
+  @:allow(app.HxonPartProject) public private(set) var part:Null<HxonPartProject>;
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   final runtimeSources:Map<String, {node:NodeId, source:String}> = new Map();
   final generatedGeometry:Map<String, GeometryData>;
@@ -344,7 +344,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   @:allow(app.editor.InspectorPanel) var selectedFeatureKey:Null<String> {
     get return selection.selectedFeatureKey;
   }
-  @:allow(app.HxdPartProject) final sketchController:SketchEditController;
+  @:allow(app.HxonPartProject) final sketchController:SketchEditController;
   var activeSketchEdit:Null<CadSketchEditSession>;
   var activeSketchObjectId:Null<String>;
   var sketchPointDrag:Null<String>;
@@ -2079,7 +2079,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
-  @:allow(app.HxdPartProject) function partFocusChanged():Void {
+  @:allow(app.HxonPartProject) function partFocusChanged():Void {
     final project = part;
     if (project == null) return;
     if (select(project.focusedStep == null ? "scene" : project.objectId)) return;
@@ -2123,7 +2123,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
   }
 
-  @:allow(app.HxdPartProject)
+  @:allow(app.HxonPartProject)
   function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void {
     final old = generatedGeometry.copy();
     generatedGeometry.clear();
@@ -2244,7 +2244,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
-  public function canMoveObject(id:String):Bool return !viewOnly && !id.startsWith("hxd:") && part == null
+  public function canMoveObject(id:String):Bool return !viewOnly && !id.startsWith("hxon:") && part == null
     && object(id) != null && !kinematicOccurrences.exists(id)
     && !extrusionPlacement.isMounted(id);
 
@@ -2823,7 +2823,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return selectHit(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
   }
 
-  @:allow(app.HxdPartProject)
+  @:allow(app.HxonPartProject)
   function showPartEdges(id:String, indices:Array<Int>):Void {
     select(id);
     clearSelectedCadFace();

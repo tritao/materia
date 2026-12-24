@@ -105,7 +105,7 @@ class ProjectFiles {
   public static function create(path:Path, name:String, label:String, source:String,
       ?template:String):Result<ProjectFiles, String> {
     final directory = path.parent();
-    if (directory == null || !path.name().endsWith(".project.hxd")) return Err("Expected a .project.hxd file");
+    if (directory == null || !path.name().endsWith(".project.hxon")) return Err("Expected a .project.hxon file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final id = freshId(null);
     final design = try designDocument(root, source, template);

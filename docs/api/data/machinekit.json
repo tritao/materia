@@ -9436,7 +9436,7 @@
        "kind": "method",
        "signature": "(recipes:Map<String, ComponentType>, ?validation:AssemblyValidation):Result<RecipeContract, String>",
        "static": true,
-       "doc": "Aliases are host-defined HXD identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
+       "doc": "Aliases are host-defined HXON identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
       }
      ]
     },
@@ -9524,7 +9524,7 @@
        "name": "project",
        "kind": "method",
        "signature": "(?issues:Array<ComponentDiagnostic>):Result<Document, String>",
-       "doc": "Caller owns the export. No changes to it flow back into the HXD source."
+       "doc": "Caller owns the export. No changes to it flow back into the HXON source."
       }
      ]
     },

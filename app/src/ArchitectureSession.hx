@@ -13,6 +13,7 @@ import bimkit.geometry.LiveModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.document.Block;
+import std.document.Document;
 
 /** A check of the whole building that did not pass, and the element it is about. */
 typedef BuildingWarning = {
@@ -53,7 +54,7 @@ typedef BuildingWarning = {
       : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
   }
 
-  public final code = new HxdCodePanel.HxdCodeState();
+  public final code = new HxonCodePanel.HxonCodeState();
   public final section = new SectionSettings();
   public final elevation = new ElevationSettings();
   public final quantities = new QuantityPanel();
@@ -349,7 +350,7 @@ typedef BuildingWarning = {
     final element = locateWarned(warning);
     // A room without a floor of its own is selected in the plan alone.
     code.localRoom = element == null ? warning.elementId : "";
-    _ = session.scene.select(element == null ? "scene" : "hxd:" + element);
+    _ = session.scene.select(element == null ? "scene" : "hxon:" + element);
   }
 
   /** Goes to a room that needs a door, ready to place one. */
@@ -585,9 +586,9 @@ typedef BuildingWarning = {
     if (key.startsWith("arch:storey:"))
       return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && code.localRoom != "") return Ok(code.localRoom);
-    if (!key.startsWith("hxd:")) return Err("Select an element to delete");
+    if (!key.startsWith("hxon:")) return Err("Select an element to delete");
     final id = ArchitectureGeometry.sourceId(key);
-    final part = key.substr(4 + id.length);
+    final part = key.substr("hxon:".length + id.length);
     if (part != "" && ![":derived:frame", ":derived:trim", ":derived:casing", ":derived:threshold"].contains(part))
       return Err("This part is generated. Select the element it belongs to, or change it in the Inspector");
     for (level in plan.levels) {
@@ -725,13 +726,13 @@ typedef BuildingWarning = {
       if (sep > 0) selectFloor(rest.substr(0, sep));
       return;
     }
-    if (!selected.startsWith("hxd:")) return;
+    if (!selected.startsWith("hxon:")) return;
     final id = ArchitectureGeometry.sourceId(selected);
     for (s in plan.building.stairs) if (s.spec.id == id) {
       if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
       return;
     }
-    for (r in plan.building.roofs) if (r.spec.id == selected.substr(4)) {
+    for (r in plan.building.roofs) if (r.spec.id == selected.substr("hxon:".length)) {
       selectFloor(r.spec.level);
       return;
     }
@@ -881,6 +882,19 @@ typedef BuildingWarning = {
     restored = false;
     pending = true;
     deadline = std.time.Clock.unixTime() + 0.4;
+  }
+
+  /** Writes the text in Code in HXON's canonical layout. As with typed text, Apply takes it over and Undo brings the old one back. */
+  public function formatDraft():Void {
+    final formatted = Document.parse(draft).andThen(document -> document.format());
+    switch formatted {
+      case Err(problem):
+        pending = false;
+        draftError = problem.describe(draft);
+      case Ok(document):
+        if (document.source == draft) status = "The text is already formatted.";
+        else input(document.source);
+    }
   }
 
   /** Returns true when the draft can come back with Redo, false when with Undo. */

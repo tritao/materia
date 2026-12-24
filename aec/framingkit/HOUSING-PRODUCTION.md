@@ -1,6 +1,6 @@
 # M2 · Steel purchasing and delivery
 
-[House model](examples/housing-t2-m2.hxd) · [Member register](examples/housing-part-register.csv) · [Manufacturing audit](HOUSING-MANUFACTURING.md)
+[House model](examples/housing-t2-m2.hxon) · [Member register](examples/housing-part-register.csv) · [Manufacturing audit](HOUSING-MANUFACTURING.md)
 
 **Ask for a continuous-feed quote and a fixed-bar alternative that yields four 2,997 mm studs per bar.** All scenarios use the same 817 finished members and the same machining schedule. The [standard report](examples/housing-production.md) and [extended-stock report](examples/housing-production-12010.md) cover five channel batches and five sheet batches.
 
@@ -42,7 +42,7 @@ The planner compares separate family runs with best-fit decreasing cuts pooled b
 The [Portuguese request](PATAIAS-RFQ.md) uses the current M3 totals. Generate matching attachments from the Materia root on the day you send it.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 out=$(mktemp -d)
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --part-register "$house" > "$out/part-register.csv"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --machining "$house" > "$out/machining.csv"
@@ -53,7 +53,7 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --machining "$hou
 Run from the Materia root. Dimensions are millimetres. Payload is the available allowance for steel in kg. Use the same options for the report and its schedule.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m2.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m2.hxon"
 out=aec/framingkit/build/housing/production
 mkdir -p "$out"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --production "$house" > "$out/standard.md"

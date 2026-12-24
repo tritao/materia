@@ -3,7 +3,7 @@ import archkit.SteelLayout;
 import archkit.SteelLayout.SteelRules;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/automatic-floor.hxd");
+function source():String return Embed.text("../../examples/automatic-floor.hxon");
 function rules():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41");
 function layout(text:String, settings:SteelRules):SteelLayout
   return SteelLayout.preview(Plan.load(text).unwrap(), settings).unwrap();
@@ -53,7 +53,7 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
 }
 
 @:test function beamFloor():Void {
-  final text = Embed.text("../../examples/beam-bearings.hxd").replace(' floorProfile = "C90S41" joistAxis = "x"', '')
+  final text = Embed.text("../../examples/beam-bearings.hxon").replace(' floorProfile = "C90S41" joistAxis = "x"', '')
     .split("\n").filter(line -> !line.contains("frameFixing")).join("\n");
   final p = layout(text, onlyFloor());
   Expect.equal(p.frame.floors[0].panel.turned, true);
@@ -69,7 +69,7 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
   final preserve = layout(slab, onlyFloor());
   Expect.equal(preserve.supports.floors.length, 0);
   Expect.equal(preserve.accept(preserve.base, preserve.rules).isErr(), true);
-  final opening = Embed.text("../../examples/automatic-storeys.hxd").replace('    partition "Spine"',
+  final opening = Embed.text("../../examples/automatic-storeys.hxon").replace('    partition "Spine"',
     '    floorVoid "Void" #d5 { x = 1200mm y = 800mm width = 1400mm depth = 900mm }\n    partition "Spine"');
   final p = layout(opening, onlyFloor().with(joistAxis: "x", joistSpacing: 400, replaceFloors: true));
   Expect.equal(p.supports.floors.length, 4);
@@ -84,7 +84,7 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
 
 @:test function preserveAuthoredFloors():Void {
   final opts = onlyFloor().with(replaceFloors: true);
-  final fixed = Embed.text("../../examples/beam-bearings.hxd");
+  final fixed = Embed.text("../../examples/beam-bearings.hxon");
   final formula = source().replace('elevation = 3000mm height = 3000mm',
     'elevation = 3000mm height = 3000mm slab = 100mm + 80mm');
   for (input in [fixed, formula]) {
@@ -101,7 +101,7 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
 }
 
 @:test function manualSupportLineLimitsDirection():Void {
-  final text = Embed.text("../../examples/automatic-storeys.hxd").replace('    partition "Spine"',
+  final text = Embed.text("../../examples/automatic-storeys.hxon").replace('    partition "Spine"',
     '    floorSupport "Bearing" #e7 { y = 1950mm }\n    partition "Spine"');
   final opts = onlyFloor().with(replaceFloors: true);
   final p = layout(text, opts);

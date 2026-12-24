@@ -205,8 +205,8 @@ class MaterialPanel implements Observable {
           asked();
         }))]);
     }
-    if (pending) text("pending", form ? "Apply or revert the HXD draft first. The material form is kept."
-      : "Apply or revert the HXD draft first.");
+    if (pending) text("pending", form ? "Apply or revert the HXON draft first. The material form is kept."
+      : "Apply or revert the HXON draft first.");
     else if (form) {
       final missing = editing != "" && !exists(plan, editing);
       final submit = (_:String) -> save(editor);

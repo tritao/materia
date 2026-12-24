@@ -10,7 +10,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function typedFrameProperties():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final finish = OpeningTypes.setProperty(base, "e5", "frameFinish", Text("white")).unwrap();
   final grid = OpeningTypes.setProperty(finish, "e5", "mullions", Number(2, "")).unwrap();
   final frame = OpeningTypes.setProperty(grid, "e5", "frameWidth", Number(65, "length")).unwrap();
@@ -32,7 +32,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function frameLifeCycle():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final depth = OpeningTypes.setProperty(base, "e5", "frameDepth", Number(80, "length")).unwrap();
   final custom = OpeningTypes.setProperty(depth, "e5", "framePosition", Text("custom")).unwrap();
   final placed = OpeningTypes.setProperty(custom, "e5", "setback", Number(30, "length")).unwrap();
@@ -57,7 +57,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function frameFormulasAndUnusedTypes():Void {
-  final source = Embed.text("../../examples/opening-types.hxd").replace('windowType "Studio" #e5 {',
+  final source = Embed.text("../../examples/opening-types.hxon").replace('windowType "Studio" #e5 {',
     'windowType "Studio" #e5 { frameWidth = 30mm + 30mm');
   final plan = Plan.load(source).unwrap();
   Expect.that(OpeningTypes.setProperty(plan, "e5", "frameWidth", Number(70, "length")).isErr());
@@ -72,7 +72,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function frameStudyFixture():Void {
-  final plan = Plan.load(Embed.text("../../examples/frame-types.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final grid = OpeningTypes.setProperty(plan, "e3", "mullions", Number(3, "")).unwrap();
   final next = OpeningTypes.setProperty(grid, "e3", "frameFinish", Text("timber")).unwrap();
   Expect.equal(familyOpening(next, "d2").mullions, 3);
@@ -82,7 +82,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function sharedJoineryAndMaterials():Void {
-  final base = Plan.load(Embed.text("../../examples/frame-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final plan = archkit.MaterialLibrary.save(base, "", "Oak", "#977352", 650).unwrap();
   final id = plan.binding.value.material[0].header.id ?? "";
   final changes = new Map<String, std.expression.Value>();
@@ -109,7 +109,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 }
 
 @:test function sharedWindowDetails():Void {
-  final base = Plan.load(Embed.text("../../examples/frame-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final local = OpeningTypes.setProperty(base, "d4", "operation", Text("fixed")).unwrap();
   final changes = new Map<String, std.expression.Value>();
   changes.set("operation", Text("casement"));

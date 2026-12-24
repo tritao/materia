@@ -5,7 +5,7 @@ aluminium stock clamped on its bed. From the repository root:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxon
 ```
 
 Or open **Desktop CNC router** from the Start page and press **Play**: the

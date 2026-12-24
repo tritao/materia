@@ -1,6 +1,6 @@
 # Casa Pátio · M3-F01 raft edge, ground level and waterproofing
 
-[Editable house](examples/housing-t2-m3.hxd) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Drain checks](examples/housing-m3-f01-rainwater.csv) · [Roof drainage](HOUSING-M3-RAINWATER.md)
+[Editable house](examples/housing-t2-m3.hxon) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Drain checks](examples/housing-m3-f01-rainwater.csv) · [Roof drainage](HOUSING-M3-RAINWATER.md)
 
 The raft used to project 25.5 mm past the finished wall. That left a concrete ledge at the level of the steel track, where rain running down the façade would collect. The raft edge was also uninsulated and the ground had no set level. **The raft now stops under the wall sheathing, insulation covers its edge, and the ground sits 150 mm lower.**
 
@@ -60,7 +60,7 @@ These totals precede the [roof edge](HOUSING-M3-ROOF.md) work, which the linked 
 ## Reproduce
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 out=$(mktemp -d)
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --base-detail b7 "$house" > "$out/b7.svg"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$house" > "$out/costs.csv"

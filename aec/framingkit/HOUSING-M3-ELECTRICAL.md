@@ -1,6 +1,6 @@
 # Casa Pátio · Electrical and telecom layout
 
-[Editable house](examples/housing-t2-m3.hxd) · [Quantities and costs](examples/housing-m3-h01-costs.csv) · [Request text](PATAIAS-SERVICOS.md) · [Review package](HOUSING-M3-PACKAGE.md)
+[Editable house](examples/housing-t2-m3.hxon) · [Quantities and costs](examples/housing-m3-h01-costs.csv) · [Request text](PATAIAS-SERVICOS.md) · [Review package](HOUSING-M3-PACKAGE.md)
 
 **The model now has a complete set of points for electricians to price.** It is a proposal. An electrical designer still has to confirm loads, protection and the telecom rules.
 

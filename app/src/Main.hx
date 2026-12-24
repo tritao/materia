@@ -998,7 +998,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (chooser == null || documents.blocked() || simulation.isActive()) return;
     final current = session;
     final dialogs:SceneFileDialogs = chooser;
-    dialogs.chooseImport("Choose the startup HXD building, assembly or part", (design, error) -> {
+    dialogs.chooseImport("Choose the startup HXON building, assembly or part", (design, error) -> {
       if (current != session || documents.blocked() || simulation.isActive()) return;
       if (error != null) {
         documents.fail(error);
@@ -1021,7 +1021,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final chooser = files;
     if (chooser == null || documents.blocked() || simulation.isActive()) return;
     final current = session;
-    chooser.chooseExport("Create project and startup design", name + ".project.hxd", (destination, failure) -> {
+    chooser.chooseExport("Create project and startup design", name + ".project.hxon", (destination, failure) -> {
       if (current != session || documents.blocked() || simulation.isActive()) return;
       if (failure != null) documents.fail(failure);
       else if (destination != null) createProject(destination, Template(kind));
@@ -1447,7 +1447,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     thumbnails = new app.editor.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
     appearance = new EditorAppearance(theme != null ? theme : savedThemeFor(preferences));
-    if (fonts != null) HxdCodePanel.loadFont(fonts);
+    if (fonts != null) HxonCodePanel.loadFont(fonts);
     ui = new UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;

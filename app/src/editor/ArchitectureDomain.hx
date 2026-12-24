@@ -7,7 +7,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
-/** Architecture (.hxd) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
+/** Architecture (.hxon) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
 class ArchitectureDomain implements EditorDomain {
   public function new() {}
 
@@ -21,10 +21,10 @@ class ArchitectureDomain implements EditorDomain {
       getSession:Void->ProjectDocumentSession,
       files:Null<SceneFileDialogs>):Void {
     workspace.register(new DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
-    workspace.register(new DockPanelDescriptor("hxd-source", "Code", true, true, IconName.Terminal));
+    workspace.register(new DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
     contents.push(DockPanelContent.observing("floor-plan",
       context -> ArchKitPanel.plan(getSession(), files, context.theme.tokens)));
-    contents.push(DockPanelContent.observing("hxd-source", _ -> ArchKitPanel.build(getSession(), true)));
+    contents.push(DockPanelContent.observing("hxon-source", _ -> ArchKitPanel.build(getSession(), true)));
   }
 
   public function syncLayout(workspace:DockWorkspaceModel,
@@ -210,11 +210,11 @@ class ArchitectureDomain implements EditorDomain {
     // 5. Source
     final sourceItems:Array<ProjectBrowserItem> = [
       {
-        id: "source-hxd",
+        id: "source-hxon",
         label: session.label() + " (Code)",
         icon: IconName.Terminal,
         active: false,
-        onSelect: () -> openPanel("hxd-source")
+        onSelect: () -> openPanel("hxon-source")
       }
     ];
 

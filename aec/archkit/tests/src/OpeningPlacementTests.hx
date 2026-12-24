@@ -6,7 +6,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function placeRepeatedTypedOpenings():Void {
-  final plan = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final window = OpeningSpec.resolve(plan, false, "e5").unwrap();
   Expect.equal(window.width, 1500);
   Expect.equal(window.sill, 900);
@@ -31,7 +31,7 @@ import std.test.Expect;
 }
 
 @:test function placeOnGeneratedWall():Void {
-  final plan = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final door = OpeningSpec.resolve(plan, true, "e4").unwrap();
   final wall = plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "west");
   if (wall == null) throw new Exception("Missing west wall");

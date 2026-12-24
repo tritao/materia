@@ -2,9 +2,9 @@
 
 ## Ownership and editing
 
-The source owns design intent. HXD parses and validates it, binds typed fields, and maintains references and evaluation snapshots. ArchKit validates physical quantities, resolves storeys and produces spatial topology. The headless package has no GUI, CAD, OCCT or IFC dependency.
+The source owns design intent. HXON parses and validates it, binds typed fields, and maintains references and evaluation snapshots. ArchKit validates physical quantities, resolves storeys and produces spatial topology. The headless package has no GUI, CAD, OCCT or IFC dependency.
 
-A plan retains its binding so the host can relate an ID to its source block. An edit creates a candidate binding. ArchKit accepts the candidate only after all levels and boundaries resolve. Keep the previous plan to undo or to handle a rejected edit. Expression results carry forward through HXD. The editor reuses meshes with unchanged geometry inputs. Treat the exposed arrays and records as read-only snapshots.
+A plan retains its binding so the host can relate an ID to its source block. An edit creates a candidate binding. ArchKit accepts the candidate only after all levels and boundaries resolve. Keep the previous plan to undo or to handle a rejected edit. Expression results carry forward through HXON. The editor reuses meshes with unchanged geometry inputs. Treat the exposed arrays and records as read-only snapshots.
 
 ## Plan drawings
 
@@ -34,7 +34,7 @@ The final pass compares the proposed and corrected outlines using signed corners
 
 ## Moving shared boundaries
 
-`RoomResize.moveBoundary(plan, id, face, target)` moves the connected shared spans to an absolute millimetre coordinate. The initial move holds far edges fixed. A locked room can then move its opposite interior divider to preserve its clear span. The same coordinated HXD edit is proposed from either side. An exposed portion on the moving line blocks the operation.
+`RoomResize.moveBoundary(plan, id, face, target)` moves the connected shared spans to an absolute millimetre coordinate. The initial move holds far edges fixed. A locked room can then move its opposite interior divider to preserve its clear span. The same coordinated HXON edit is proposed from either side. An exposed portion on the moving line blocks the operation.
 
 ArchKit compares the oriented exterior of every storey after resolution. For each outward face it counts the signed starts and ends of exposed segments. A split along a straight run cancels at the join. A displaced recess, opening in the footprint or changed dependent level leaves unmatched endpoints and rejects the candidate.
 
@@ -42,9 +42,9 @@ ArchKit compares the oriented exterior of every storey after resolution. For eac
 
 [RoomResize.move](src/RoomResize.hx) takes a plan, persistent space ID, face and absolute target coordinate in millimetres. It returns a validated candidate or an error. For example, moving the Kitchen west edge to 6500 mm keeps its east edge fixed.
 
-The operation follows connected shared spans on the same line, including T-junctions. It adjusts literal origins and dimensions together and follows direct aliases to the same property. A neighbour positioned by a formula can move with the edge. If no writable dimension drives the edge from the west or south, the operation tries resizing the opposite neighbours against their far edges. HXD evaluates all expressions. The operation verifies the resulting shared coordinates and the selected room's opposite edge before returning.
+The operation follows connected shared spans on the same line, including T-junctions. It adjusts literal origins and dimensions together and follows direct aliases to the same property. A neighbour positioned by a formula can move with the edge. If no writable dimension drives the edge from the west or south, the operation tries resizing the opposite neighbours against their far edges. HXON evaluates all expressions. The operation verifies the resulting shared coordinates and the selected room's opposite edge before returning.
 
-Omitted origins are zero. The editor materializes them only in a private candidate using HXD field byte offsets. The host publishes the final plan as one undoable edit. Arithmetic expressions are never replaced with literals or inverted by a general equation solver.
+Omitted origins are zero. The editor materializes them only in a private candidate using HXON field byte offsets. The host publishes the final plan as one undoable edit. Arithmetic expressions are never replaced with literals or inverted by a general equation solver.
 
 ## Spaces, boundaries and construction
 
@@ -54,27 +54,27 @@ For each level, reject overlapping interiors before comparing collinear edges. S
 
 Persistent IDs belong to authored objects. Derived segments can split and merge, so array indexes and endpoint coordinates are unsuitable as permanent CAD identities. Shared wall IDs use owner, face and neighboring space. Repeated faces use the IDs of the parts at the beginning of the run to distinguish them. Exposed spans use the owner, face and IDs of contacts at the ends, with markers at free corners. Moving a contact preserves its identity. A split or merge that changes these keys retires the old wall and adds new walls.
 
-[WallIdentity](src/WallIdentity.hx) derives physical wall IDs before applying overrides. The editor records a span selector on the first opening added to a generated wall. The wall keeps its physical ID and the HXD block receives its own ID for references. `Plan.wallBlock` resolves that mapping. A duplicated storey remaps the selector to the copied rooms. Wall blocks without selectors keep the original convention of using the block ID as their physical ID.
+[WallIdentity](src/WallIdentity.hx) derives physical wall IDs before applying overrides. The editor records a span selector on the first opening added to a generated wall. The wall keeps its physical ID and the HXON block receives its own ID for references. `Plan.wallBlock` resolves that mapping. A duplicated storey remaps the selector to the copied rooms. Wall blocks without selectors keep the original convention of using the block ID as their physical ID.
 
 ## Storey walls
 
-`Authoring.wall` inserts one level-owned `partition` block. The endpoint fields retain the direction of the stroke and support scalar HXD expressions. Construction normalizes the physical wall from west to east or south to north and uses the block ID directly. Storey walls use the same wall network, junction rules, openings and geometry as boundary walls. They do not contribute room boundaries. Only authored spaces contribute to building floor area. The plan camera and SVG use `PlanDrawing.bounds` to fit standalone walls and rooms together.
+`Authoring.wall` inserts one level-owned `partition` block. The endpoint fields retain the direction of the stroke and support scalar HXON expressions. Construction normalizes the physical wall from west to east or south to north and uses the block ID directly. Storey walls use the same wall network, junction rules, openings and geometry as boundary walls. They do not contribute room boundaries. Only authored spaces contribute to building floor area. The plan camera and SVG use `PlanDrawing.bounds` to fit standalone walls and rooms together.
 
 ### Detected enclosures
 
 `Plan.enclosures(levelIndex)` caches measurements per immutable snapshot. `Enclosure.detect(storey)` considers only independent wall centrelines. It sweeps horizontal bands between endpoint Y coordinates, partitions each band at vertical walls and connects adjacent strips through positive-width gaps. Unbounded strips share one exterior component. Corner contact alone cannot connect two interiors.
 
-Each remaining component supplies rectangular parts in millimetres, a label anchor, area in square metres and perimeter in metres. Shared edges of the same component cancel, including dangling walls. A nested loop contributes its perimeter to both adjacent faces. Components overlapping authored room interiors are suppressed. Ordering starts in the south and proceeds west to east within a band. The indices are presentation order only. Detection creates no HXD blocks, spatial identities or solids.
+Each remaining component supplies rectangular parts in millimetres, a label anchor, area in square metres and perimeter in metres. Shared edges of the same component cancel, including dangling walls. A nested loop contributes its perimeter to both adjacent faces. Components overlapping authored room interiors are suppressed. Ordering starts in the south and proceeds west to east within a band. The indices are presentation order only. Detection creates no HXON blocks, spatial identities or solids.
 
 ### Named enclosures
 
 `Authoring.promote` inserts one level-owned `room` block with an ID, label, use and point. Construction first resolves the explicit `space` layout and joins its walls with independent walls. It then resolves room points against the available enclosures before building slabs. This order keeps room footprints out of wall generation. A missing or multiply claimed enclosure invalidates the candidate snapshot.
 
-Adjacent strips with identical horizontal extents merge vertically into floor panels. The resulting BIM spaces participate in storey area and floor picking. Derived panel subdivisions can change with topology. Only the room ID persists in HXD. Wall insertion, removal and baseline edits use `RoomEdit.reconcile`. A temporary construction pass defers point assignment on the edited storey. Old rooms match candidate faces by positive shared floor area outside the strips swept by translated walls. This keeps identities on their respective sides even when a divider passes a point.
+Adjacent strips with identical horizontal extents merge vertically into floor panels. The resulting BIM spaces participate in storey area and floor picking. Derived panel subdivisions can change with topology. Only the room ID persists in HXON. Wall insertion, removal and baseline edits use `RoomEdit.reconcile`. A temporary construction pass defers point assignment on the edited storey. Old rooms match candidate faces by positive shared floor area outside the strips swept by translated walls. This keeps identities on their respective sides even when a divider passes a point.
 
-One room can match multiple faces after a split. Its point chooses the retained face, with largest area then plan order as fallback. Siblings inherit use and receive fresh IDs. Multiple rooms can match one face after divider deletion. The earliest room in HXD order survives. Unrelated unclaimed faces stay unclaimed. An open room or ambiguous move rejects the transaction.
+One room can match multiple faces after a split. Its point chooses the retained face, with largest area then plan order as fallback. Siblings inherit use and receive fresh IDs. Multiple rooms can match one face after divider deletion. The earliest room in HXON order survives. Unrelated unclaimed faces stay unclaimed. An open room or ambiguous move rejects the transaction.
 
-Displaced literal points relocate inside a footprint strip. HXD formulas remain authoritative. The final binding is resolved again before the app publishes one history entry. Loading source directly always validates the supplied room blocks without adding or removing them.
+Displaced literal points relocate inside a footprint strip. HXON formulas remain authoritative. The final binding is resolved again before the app publishes one history entry. Loading source directly always validates the supplied room blocks without adding or removing them.
 
 ### Editing independent walls
 
@@ -86,7 +86,7 @@ The edit walks the storey wall network from the moving junctions. It translates 
 
 ## Construction snapshots
 
-Plan.resolve runs the architectural construction rules and produces a single [BimKit Core](../bimkit/core) Building. Plan keeps the HXD binding alongside that building. Its levels property exposes the same storeys, including boundaries, spaces, slab panels and joined walls. Opening IDs come from their authored blocks. Preview and the optional [BimKit adapter](../bimkit/geometry) consume this same snapshot directly.
+Plan.resolve runs the architectural construction rules and produces a single [BimKit Core](../bimkit/core) Building. Plan keeps the HXON binding alongside that building. Its levels property exposes the same storeys, including boundaries, spaces, slab panels and joined walls. Opening IDs come from their authored blocks. Preview and the optional [BimKit adapter](../bimkit/geometry) consume this same snapshot directly.
 
 [Junctions](src/Junctions.hx) uses BimKit Core’s wall network to resolve signed start and end trims. The original boundary length and opening coordinates stay available for editing. A positive trim shortens the wall. A negative trim extends it. The adapter subtracts the start trim from an opening's authored distance to find its local position. The preview draws each wall from its start trim to its length minus the end trim.
 
@@ -96,7 +96,7 @@ LiveModel applies edits in one CadKit transaction. It retains existing elements 
 
 PlanTransaction dispatches room edges and wall axes against one immutable base. A user motion starts one lock propagation pass. Corrective motions reuse the proposal step and the outer conflict set. The result must preserve the proposed outline and satisfy every lock. ClearDimension checks the measured endpoints again after propagation. Structural changes reconcile affected rooms and validate strictly, as do source loads after binding. Only successful results enter editor history.
 
-Wall seams use HXD subtree moves so references to surviving openings remain valid throughout a host change. ArchKit owns the geometric checks and HXD owns source ranges and reference rewriting.
+Wall seams use HXON subtree moves so references to surviving openings remain valid throughout a host change. ArchKit owns the geometric checks and HXON owns source ranges and reference rewriting.
 
 ### Incremental room previews
 

@@ -6,8 +6,8 @@ import framingkit.WallSheathing;
 import std.test.Expect;
 
 @:test function floorAnchorsCarryRoofRoutes():Void {
-  final input = Embed.text("../../examples/roof-to-foundation.hxd");
-  for (text in [input, input.replace("C90S41", "C150S41"), Embed.text("../../examples/lattice-foundation.hxd")]) {
+  final input = Embed.text("../../examples/roof-to-foundation.hxon");
+  for (text in [input, input.replace("C90S41", "C150S41"), Embed.text("../../examples/lattice-foundation.hxon")]) {
     final plan = Plan.load(text).unwrap();
     final frame = new ResolvedFraming(plan.building);
     final floor = frame.floors[0];
@@ -41,7 +41,7 @@ import std.test.Expect;
 }
 
 @:test function floorFoundationIsOptInAndGroundOnly():Void {
-  final src = Embed.text("../../examples/lattice-foundation.hxd");
+  final src = Embed.text("../../examples/lattice-foundation.hxon");
   final disabled = Plan.load(src.replace("180mm", "0mm")).unwrap();
   Expect.equal(new ResolvedFraming(disabled.building).floors[0].foundations.length, 0);
   for (bad in [
@@ -58,7 +58,7 @@ import std.test.Expect;
 }
 
 @:test function standaloneFloorHasConsistentTakeoffColumns():Void {
-  final input = Embed.text("../../examples/floor.hxd").replace("joistSpacing =",
+  final input = Embed.text("../../examples/floor.hxon").replace("joistSpacing =",
     "floorFoundation = 180mm joistSpacing =");
   final plan = Plan.load(input).unwrap();
   final frame = new ResolvedFraming(plan.building);

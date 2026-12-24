@@ -71,8 +71,8 @@ import std.fs.Files;
     var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
     var editor = createEditor(folder);
     // The shipped example, under the name the panel looks for beside its project.
-    var shipped = TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json");
-    var project = folder + "/materia.project.hxd", path = project + ".sheet.json";
+    var shipped = TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json");
+    var project = folder + "/materia.project.hxon", path = project + ".sheet.json";
     Files.writeText(path, Files.readText(shipped).unwrap()).unwrap();
     editor.session.projectReference = project;
     showInspector(editor);
@@ -137,7 +137,7 @@ import std.fs.Files;
     _ = editor.commands.execute("sheet.create-plan");
     check(shows(editor, "Save the project first"), "creating without a file only explains");
 
-    var project = folder + "/materia.project.hxd", path = project + ".sheet.json";
+    var project = folder + "/materia.project.hxon", path = project + ".sheet.json";
     editor.session.projectReference = project;
     press(editor, "Create cutting plan");
     var made = SheetInventory.open(path);
@@ -150,7 +150,7 @@ import std.fs.Files;
 
     // The example's parts, written to the file by hand.
     Files.writeText(path,
-      Files.readText(TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json"))
+      Files.readText(TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json"))
       .unwrap()).unwrap();
     press(editor, "Reload plan file");
     check(shows(editor, "operator-bench/worktop"), "reloading reads the edited file");
@@ -160,8 +160,8 @@ import std.fs.Files;
   static function drawingSheets():Void {
     var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
     var editor = createEditor(folder);
-    var copy = folder + "/house.hxd";
-    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxd")).unwrap()).unwrap();
+    var copy = folder + "/house.hxon";
+    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
     var editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
     var sheets = editing.sheets;
@@ -212,8 +212,8 @@ import std.fs.Files;
   /** The form outlives edits of the building, and asks before it loses typed values. */
   static function materialForm():Void {
     var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
-    var editor = createEditor(folder), copy = folder + "/house.hxd";
-    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxd")).unwrap()).unwrap();
+    var editor = createEditor(folder), copy = folder + "/house.hxon";
+    Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
     var editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
     var panel = new MaterialPanel(), count = editing.plan.binding.value.material.length;

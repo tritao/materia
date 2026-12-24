@@ -280,7 +280,7 @@ import haxeon.ui.widgets.text.TextField;
     final node = part.current.sceneNode(constraint.id);
     // A constraint added in this draft is not in the source yet.
     if (node == null) return true;
-    final field = cadkit.parametric.HxdSketch.dimensionField(node.kind);
+    final field = cadkit.parametric.HxonSketch.dimensionField(node.kind);
     return field != null && part.current.inspectorRow(node.id, field)?.isEditableLiteral == true;
   }
 

@@ -10,7 +10,7 @@ import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
 
-/** Opt-in host for one HXD recipe project. History retains only authoring snapshots. */
+/** Opt-in host for one HXON recipe project. History retains only authoring snapshots. */
 class RecipeProject {
   public final document:EditorDocument;
   public private(set) var current:RecipeProjection;

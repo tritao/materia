@@ -56,7 +56,7 @@ import haxeon.ui.widgets.text.Text;
     ];
     #if !wasm
     shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
-      ["Start from an HXD design"], null, interactive && app.files != null && !app.simulation.isActive(),
+      ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
       app.requestNewProject)));
     #end
     rows.push(new Keyed("new", cardRow(shortcuts)));

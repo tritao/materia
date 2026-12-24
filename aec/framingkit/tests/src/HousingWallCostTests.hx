@@ -7,10 +7,10 @@ import std.test.Expect;
 @:test function wallStudySeparatesSpacingReinforcementAndSection():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final models = [for (source in [
-    Embed.text("../../examples/housing-t2-r2.hxd"),
-    Embed.text("../../examples/housing-t2-w1.hxd"),
-    Embed.text("../../examples/housing-t2-w2.hxd"),
-    Embed.text("../../examples/housing-t2-w3.hxd")
+    Embed.text("../../examples/housing-t2-r2.hxon"),
+    Embed.text("../../examples/housing-t2-w1.hxon"),
+    Embed.text("../../examples/housing-t2-w2.hxon"),
+    Embed.text("../../examples/housing-t2-w3.hxon")
   ]) HousingMeasures.read(Plan.load(source).unwrap()).unwrap()];
   for (i in 0...models.length) {
     final m = models[i];
@@ -36,7 +36,7 @@ import std.test.Expect;
 }
 
 @:test function wallStudyRejectsUnpricedEpsAndLowDoubledSill():Void {
-  final source = Embed.text("../../examples/housing-t2-w1.hxd");
+  final source = Embed.text("../../examples/housing-t2-w1.hxon");
   final changed = source.replace('thickness = 80mm material = "cc4"', 'thickness = 100mm material = "cc4"');
   Expect.that(HousingMeasures.read(Plan.load(changed).unwrap()).isErr());
   Expect.that(Plan.load(source.replace('mark = "D02"', 'steelReinforced = true mark = "D02"')).isErr());

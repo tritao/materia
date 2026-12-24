@@ -81,7 +81,7 @@ the leftovers in P1-10, P1-9 and F-4.
 
 ### P0-1. Document actions silently drop an open sketch (*trace*)
 
-Applies to sketches in scene documents, not `.part.hxd` parts.
+Applies to sketches in scene documents, not `.part.hxon` parts.
 
 - `cancelActiveDrag` does more than cancel a drag: it calls
   `scene.cancelSelectedSketchEdit()` (`Main.hx:3537-3543`), which closes the
@@ -321,7 +321,7 @@ trust prompt, a `.toml` project loads synchronously
 (`SceneDocumentController.hx:81-91`, `121-133`), with no progress or Cancel.
 Examples and `.mtrg` files load in the background with both (`Main.hx:870`,
 `1946-1955`). *Fix:* use the background path after trust is granted. *Done*
-for manifests: once trusted, a `.project.hxd` builds in the background with
+for manifests: once trusted, a `.project.hxon` builds in the background with
 progress and Cancel, and the reviewed manifest is checked again before its code
 runs. Remaining: a saved `.materia` document that belongs to a source project still
 loads in place (`SceneDocumentController.openAccepted`).
@@ -390,7 +390,7 @@ editor.
 
 **F-2. In a part document, modelling tools crowd out the Hierarchy.** The left
 panel starts with the active sketch, Edit sketch and up to nine modelling
-buttons, and the tree comes last. In the `lug.part.hxd` capture at 1600 × 1000
+buttons, and the tree comes last. In the `lug.part.hxon` capture at 1600 × 1000
 the tools take about 360 px above a one-row tree, which leaves little room for it
 in a small window. *Fix:* move the modelling tools to their own place, such as a
 toolbar over the 3D view or a collapsible section, and keep the tree at the top of

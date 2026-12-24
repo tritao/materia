@@ -1,6 +1,6 @@
 # Casa Pátio T2 · M2 manufacturing review
 
-[Audit and trial results](examples/housing-manufacturing.md) · [Member register](examples/housing-part-register.csv) · [Standardisation comparisons](examples/housing-standardisation.csv) · [Editable house](examples/housing-t2-m2.hxd)
+[Audit and trial results](examples/housing-manufacturing.md) · [Member register](examples/housing-part-register.csv) · [Standardisation comparisons](examples/housing-standardisation.csv) · [Editable house](examples/housing-t2-m2.hxon)
 
 ## Decisions for the first supplier enquiry
 
@@ -27,10 +27,10 @@ The seat trial reduces the full-house count from 113 to 112 families. Steel mass
 
 ## Regenerate from Materia
 
-Run the following commands at the repository root with the workspace Haxeon SDK. Substitute another framed HXD to review a different design. The report and register read the same resolved wall, floor and roof schedules as the machining export.
+Run the following commands at the repository root with the workspace Haxeon SDK. Substitute another framed HXON to review a different design. The report and register read the same resolved wall, floor and roof schedules as the machining export.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m2.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m2.hxon"
 out=aec/framingkit/build/housing/manufacturing
 mkdir -p "$out"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --manufacturing "$house" 15 > "$out/review.md"

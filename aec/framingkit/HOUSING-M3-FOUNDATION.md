@@ -23,7 +23,7 @@ Use the [M3 export workflow](HOUSING-M3.md#regenerate). The first directory cont
 
 ```sh
 python3 aec/archkit/ifc/tools/m3_foundation.py "$out" "$out/coordination" "$out/foundation"
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --base-detail b7 "$PWD/aec/framingkit/examples/housing-t2-m3.hxd" > "$out/foundation/b7.svg"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --base-detail b7 "$PWD/aec/framingkit/examples/housing-t2-m3.hxon" > "$out/foundation/b7.svg"
 python3 -m unittest discover -s aec/archkit/ifc/tools
 ```
 

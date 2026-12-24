@@ -1,8 +1,8 @@
 # Compact VMC capacity study
 
 This is the larger capacity configuration of the shared mill assembly, alongside
-the 250 × 160 × 250 mm Small configuration. Open the `compact-vmc` entrypoint of `materia.project.hxd` (the old
-`materia.capacity.project.hxd` remains a compatibility shortcut), or run from the repository root:
+the 250 × 160 × 250 mm Small configuration. Open the `compact-vmc` entrypoint of `materia.project.hxon` (the old
+`materia.capacity.project.hxon` remains a compatibility shortcut), or run from the repository root:
 
 ```sh
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/bench-mill/haxeon.capacity.json

@@ -1,0 +1,19 @@
+part "Drafted tray" #aa10 {
+  output = "b3"
+
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #b2 {
+    source = "b1"
+    face_axis = [1, 0, 0]
+    face_name = "hxon-b1:box.+x"
+    pull = [0, 0, 1]
+    offset = 0mm
+    angle = 8deg
+  }
+  shell "Open top" #b3 {
+    source = "b2"
+    face_axis = [0, 0, 1]
+    face_name = "hxon-b1:box.+z"
+    thickness = -2mm
+  }
+}

@@ -222,7 +222,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** An untitled part, with its first sketch open for drawing. */
   public function newPart():Void {
-    openPart(null, HxdPartProject.EMPTY_SOURCE);
+    openPart(null, HxonPartProject.EMPTY_SOURCE);
     scene.part?.beginProfile("XY");
   }
 
@@ -272,7 +272,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(document): document;
       case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
     };
-    if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");
+    if (parsed.roots.length != 1) throw new Exception("Expected one HXON document root");
     final root = parsed.roots[0];
     if (root.kind == "Building") {
       openBuilding(absolute, source);
@@ -309,7 +309,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
-    final part = HxdPartProject.open(source, owner);
+    final part = HxonPartProject.open(source, owner);
     try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
     catch (failure:Exception) {
       part.close();
@@ -335,8 +335,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public function tryOpenDesign(file:String):Bool {
-    if (!file.endsWith(".hxd")) return false;
-    if (file.endsWith(".project.hxd")) {
+    if (!file.endsWith(".hxon")) return false;
+    if (file.endsWith(".project.hxon")) {
       final selection = DesignProject.inspect(file);
       if (selection == null) return false;
       openLinked(selection);
@@ -346,7 +346,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function open(file:String):Void {
     var absolute = checkedPath(file);
-    if (absolute.endsWith(".part.hxd")) {
+    if (absolute.endsWith(".part.hxon")) {
       openPart(absolute, FileAccess.readText(absolute));
       return;
     }
@@ -355,13 +355,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(content): content;
       case Err(error): throw 'Could not read scene "$absolute": ${error.describe()}';
     };
-    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
+    if (absolute.endsWith(".hxon")) openDesign(absolute, text);
     else openContent(absolute, text);
   }
 
   /** Open a bundled example as an untitled document so Save requests a new path. */
   public function openExample(file:String):Void {
-    if (file.endsWith(".part.hxd")) {
+    if (file.endsWith(".part.hxon")) {
       open(file);
       path = null;
       return;
@@ -372,7 +372,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(content): content;
       case Err(error): throw 'Could not read scene example "$absolute": ${error.describe()}';
     };
-    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
+    if (absolute.endsWith(".hxon")) openDesign(absolute, text);
     else openContent(absolute, text);
     path = null;
   }
@@ -1661,7 +1661,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var absolute = checkedPath(destination);
     final part = scene.part;
     if (part != null) {
-      if (!absolute.endsWith(".part.hxd")) throw "Save a part with the .part.hxd extension";
+      if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
       if (part.recovering)
         throw new Exception("Repair the unresolved references and apply the rebuilt part before saving");
       if (part.hasDraftChanges) throw new Exception("Apply or cancel feature edits before saving");
@@ -1673,11 +1673,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       scene.markSaved();
       return;
     }
-    if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
+    if (mechanical != null) throw new Exception("Mechanical HXON projects are read-only");
     final editing = architecture;
     if (editing != null) {
-      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")
-        || absolute.endsWith(".project.hxd")) throw "Choose a building .hxd file";
+      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
+        || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       AtomicWrite.text(absolute, editing.accepted);
@@ -1686,7 +1686,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       scene.markSaved();
       return;
     }
-    if (absolute.endsWith(".hxd")) throw "A scene cannot overwrite an HXD document";
+    if (absolute.endsWith(".hxon")) throw "A scene cannot overwrite an HXON document";
     var project = projectReference == null ? null : projectSaveData(absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(scene,

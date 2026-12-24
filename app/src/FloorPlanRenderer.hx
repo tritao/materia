@@ -223,7 +223,8 @@ class FloorPlanRenderer {
     final scale = frame.view.scale;
     final selectedFill = Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.16).compositeOver(t.surfaceRaised);
     for (deck in level.decks) {
-      final picked = view.selectedId == "hxd:" + deck.id || view.selectedId.startsWith("hxd:" + deck.id + ":derived:");
+      final picked = view.selectedId == "hxon:" + deck.id
+        || view.selectedId.startsWith("hxon:" + deck.id + ":derived:");
       final ink = picked ? t.accent : t.textSecondary;
       final x = frame.x(deck.west), y = frame.y(deck.north);
       final w = (deck.east - deck.west) * scale, h = (deck.north - deck.south) * scale;
@@ -453,7 +454,7 @@ class FloorPlanRenderer {
       if (drain != null && drain.next.contains(p.id))
         canvas.drawRectBorder(new Rect(x - 10, y - 10, 20, 20), 2, t.success);
       final active = drain != null ? drain.ids.contains(p.id) : view.lineIndex == -2 ? view.selectedId
-        == "hxd:" + p.id : view.lineDraft.contains(i);
+        == "hxon:" + p.id : view.lineDraft.contains(i);
       final radius = active ? 7 : 5;
       canvas.fillRoundedRect(new Rect(x - radius, y - radius, radius * 2, radius * 2), radius, t.surfaceRaised);
       canvas.fillRoundedRect(new Rect(x - radius + 1, y - radius + 1, radius * 2 - 2, radius * 2 - 2), radius - 1,
@@ -473,7 +474,7 @@ class FloorPlanRenderer {
       rotation:Float, editable:Bool):Void {
     final frame = view.frame, scale = frame.view.scale, selectedId = view.selectedId;
     final size = o.width * scale;
-    final mark = selectedId == "hxd:" + o.id || view.hotId == o.id ? t.accent : t.textSecondary;
+    final mark = selectedId == "hxon:" + o.id || view.hotId == o.id ? t.accent : t.textSecondary;
     canvas.save();
     canvas.translate(frame.x(symbol.x), frame.y(symbol.y));
     if (rotation != 0) canvas.rotate(rotation);
@@ -519,9 +520,9 @@ class FloorPlanRenderer {
     for (u in o.uprights())
       canvas.drawRectBorder(new Rect(u * scale, -frameBreadth / 2, o.frame() * scale, frameBreadth), 1, mark);
     canvas.restore();
-    if (selectedId == "hxd:" + o.id || view.hotId == o.id) {
+    if (selectedId == "hxon:" + o.id || view.hotId == o.id) {
       canvas.drawRectBorder(new Rect(-2, -breadth / 2 - 2, size + 4, breadth + 4), 2, t.accent);
-      if (editable && selectedId == "hxd:" + o.id) {
+      if (editable && selectedId == "hxon:" + o.id) {
         final inset = Math.max(0, (24 - size) / 2);
         for (end in [-inset, size + inset]) {
           canvas.fillRoundedRect(new Rect(end - 6, -6, 12, 12), 3, t.surfaceRaised);
@@ -543,13 +544,13 @@ class FloorPlanRenderer {
     for (pad in plan.building.pads) if (pad.column.base == level.id) {
       final p = pad.footprint;
       final r = new Rect(frame.x(p.west), frame.y(p.north), (p.east - p.west) * scale, (p.north - p.south) * scale);
-      final active = selectedId == "hxd:" + pad.id || selectedId == "hxd:" + pad.column.id;
+      final active = selectedId == "hxon:" + pad.id || selectedId == "hxon:" + pad.column.id;
       canvas.fillRect(r, Color.rgba(0.34, 0.4, 0.47, 0.22));
       canvas.drawRectBorder(r, active ? 2 : 1, active ? t.accent : t.borderStrong);
     }
     final raft = plan.building.raft;
     if (raft != null && raft.spec.level == level.id) {
-      final active = selectedId == "hxd:" + raft.id;
+      final active = selectedId == "hxon:" + raft.id;
       for (p in raft.footprint) batch.add(frame.x(p.west), frame.y(p.north), (p.east - p.west) * scale,
         (p.north - p.south) * scale);
       batch.flush(canvas,
@@ -564,7 +565,7 @@ class FloorPlanRenderer {
       for (p in strip.parts) batch.add(frame.x(p.west), frame.y(p.north), (p.east - p.west) * scale,
         (p.north - p.south) * scale);
       batch.flush(canvas,
-        selectedId == "hxd:" + strip.id ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.42)
+        selectedId == "hxon:" + strip.id ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.42)
         : Color.rgba(0.34, 0.4, 0.47, 0.22));
       if (strip.risers.length > 0) {
         final steps = new PathBuilder();
@@ -572,7 +573,7 @@ class FloorPlanRenderer {
           steps.moveTo(frame.x(r.west), frame.y(r.south));
           steps.lineTo(frame.x(r.east), frame.y(r.north));
         }
-        canvas.strokeTransient(steps.build(), selectedId == "hxd:" + strip.id ? t.accent : t.textSecondary, 1.8);
+        canvas.strokeTransient(steps.build(), selectedId == "hxon:" + strip.id ? t.accent : t.textSecondary, 1.8);
       }
     }
     final reference = frame.reference;
@@ -605,9 +606,9 @@ class FloorPlanRenderer {
       final dx = w.vertical ? breadth : length, dy = w.vertical ? length : breadth;
       // Door swings may extend into the clip even when the host is outside.
       if (w.openings.length == 0 && (x > width || y > height || x + dx < 0 || y + dy < 0)) continue;
-      if (selectedId == "hxd:" + w.id || view.hotId == w.id) {
+      if (selectedId == "hxon:" + w.id || view.hotId == w.id) {
         batch.flush(canvas, t.textPrimary);
-        final ink = selectedId == "hxd:" + w.id ? t.accent
+        final ink = selectedId == "hxon:" + w.id ? t.accent
           : Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.6).compositeOver(t.textPrimary);
         canvas.fillRect(new Rect(x, y, dx, dy), ink);
       } else batch.add(x, y, dx, dy);
@@ -629,7 +630,7 @@ class FloorPlanRenderer {
           canvas.strokeTransient(path.build(), t.textSecondary, 1);
         }
         if (cx < -tag.width || cx > width + tag.width || cy < -tag.height || cy > height + tag.height) continue;
-        final active = selectedId == "hxd:" + tag.id || view.hotId == tag.id;
+        final active = selectedId == "hxon:" + tag.id || view.hotId == tag.id;
         final left = cx - tag.width / 2, top = cy - tag.height / 2;
         if (view.showConstraints) occupied.push(new Rect(left, top, tag.width, tag.height));
         canvas.fillRoundedRect(new Rect(left, top, tag.width, tag.height), 4, active ? t.accent : t.borderStrong);
@@ -688,8 +689,8 @@ class FloorPlanRenderer {
   function drawOpeningAlignment(width:Float, height:Float):Void {
     final frame = view.frame;
     final reference = frame.reference;
-    if (reference == null || !view.selectedId.startsWith("hxd:")) return;
-    final link = archkit.OpeningAlignment.find(view.plan, view.selectedId.substr(4));
+    if (reference == null || !view.selectedId.startsWith("hxon:")) return;
+    final link = archkit.OpeningAlignment.find(view.plan, view.selectedId.substr("hxon:".length));
     if (link == null) return;
     for (wall in reference.walls) for (cut in wall.openings) if (cut.id == link.driver) {
       final side = archkit.OpeningAlignment.driverSide(link);
@@ -721,7 +722,7 @@ class FloorPlanRenderer {
     final extent = wall.vertical ? width : height;
     var outside = opening.labelOffset(frame) > 0;
     if (view.tool == "Select") for (cut in wall.openings) {
-      if (cut.kind != "door" || view.selectedId != "hxd:" + cut.id) continue;
+      if (cut.kind != "door" || view.selectedId != "hxon:" + cut.id) continue;
       final positive = PlanDrawing.symbol(wall, cut, view.plan).side < 0;
       if (positive ? cross + half + 32 < extent : cross - half - 32 > 0) outside = positive;
     }
@@ -934,7 +935,7 @@ class FloorPlanRenderer {
       final strip = plan.building.foundation;
       final raft = plan.building.raft;
       if (!floor && raft != null && raft.spec.level == level.id && raft.polygon != null) {
-        final activeMat = view.selectedId == "hxd:" + raft.id;
+        final activeMat = view.selectedId == "hxon:" + raft.id;
         for (shape in [raft.polygon.deck, raft.polygon.rim]) if (shape != null) {
           final path = new PathBuilder();
           for (ring in shape.rings) {
@@ -954,7 +955,7 @@ class FloorPlanRenderer {
           for (i in 1...ring.length) paths.lineTo(frame.x(ring[i].x), frame.y(ring[i].y));
           paths.close();
         }
-        canvas.fillTransient(paths.build(), view.selectedId == "hxd:" + strip.id
+        canvas.fillTransient(paths.build(), view.selectedId == "hxon:" + strip.id
           ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.42) : Color.rgba(0.34, 0.4, 0.47, 0.22));
       }
       for (polygon in level.polygons) {
@@ -963,14 +964,14 @@ class FloorPlanRenderer {
           path.moveTo(frame.x(part.path[0].x), frame.y(part.path[0].y));
           for (i in 1...part.path.length) path.lineTo(frame.x(part.path[i].x), frame.y(part.path[i].y));
           path.close();
-          final picked = view.selectedId == "hxd:" + part.id || view.hotId == part.id;
+          final picked = view.selectedId == "hxon:" + part.id || view.hotId == part.id;
           canvas.fillTransient(path.build(), part.floor
             ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue,
             picked ? 0.18 : 0.06).compositeOver(t.surfaceRaised)
             : picked ? t.accent : t.textPrimary);
         }
         if (floor) {
-          if (view.selectedId != "hxd:" + polygon.id) drawFinish(polygon.id);
+          if (view.selectedId != "hxon:" + polygon.id) drawFinish(polygon.id);
           continue;
         }
         for (part in polygon.parts) for (o in part.openings) {
@@ -1004,24 +1005,24 @@ class FloorPlanRenderer {
     drawRooms(width, height - 30, editingWall);
     drawWalls(width, height - 30);
     for (s in plan.building.stairs) if (s.visible(level.id))
-      drawStair(s, level.id == s.spec.top, (view.selectedId.startsWith("hxd:")
+      drawStair(s, level.id == s.spec.top, (view.selectedId.startsWith("hxon:")
       && ArchitectureGeometry.sourceId(view.selectedId) == s.spec.id) || view.hotId == s.spec.id
       ? t.accent : t.textPrimary);
     for (b in plan.building.beams) if (b.spec.level == level.id) {
       final r = new Rect(frame.x(b.left), frame.y(b.south + b.sizeY()),
         b.sizeX() * frame.view.scale, b.sizeY() * frame.view.scale);
       // Overhead members may cross the centre of a room label.
-      canvas.fillRect(r, view.selectedId == "hxd:" + b.spec.id
+      canvas.fillRect(r, view.selectedId == "hxon:" + b.spec.id
         ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.6) : Color.rgba(0.24, 0.39, 0.5, 0.36));
     }
     for (c in plan.building.columns) if (c.crosses(level)) {
       final w = Math.max(2, c.width * frame.view.scale), h = Math.max(2, c.depth * frame.view.scale);
       final r = new Rect(frame.x(c.x) - w / 2, frame.y(c.y) - h / 2, w, h);
-      canvas.fillRect(r, view.selectedId == "hxd:" + c.id ? t.accent : Color.rgba(0.71, 0.46, 0.25, 1));
+      canvas.fillRect(r, view.selectedId == "hxon:" + c.id ? t.accent : Color.rgba(0.71, 0.46, 0.25, 1));
       canvas.drawRectBorder(r, 1, t.textPrimary);
       if (view.beamStart == c.id) canvas.drawRectBorder(new Rect(r.x - 3, r.y - 3, w + 6, h + 6), 2, t.accent);
     }
-    final pickedWall = level.walls.find(w -> w.independent() && view.selectedId == "hxd:" + w.id);
+    final pickedWall = level.walls.find(w -> w.independent() && view.selectedId == "hxon:" + w.id);
     if (tool == "Select" && pickedWall != null && view.editable) {
       for (finish in [false, true]) {
         final sx = frame.x(finish ? pickedWall.endX() : pickedWall.x);
@@ -1338,7 +1339,7 @@ class FloorPlanRenderer {
       }
     }
     if (view.stairInset && width >= 520 && height >= 340 && (tool == "Select" || tool == "Stair")) {
-      final selected = tool == "Select" && view.selectedId.startsWith("hxd:")
+      final selected = tool == "Select" && view.selectedId.startsWith("hxon:")
         ? plan.building.stairs.find(s -> s.spec.id == ArchitectureGeometry.sourceId(view.selectedId)
         && s.visible(level.id)) : null;
       final stair = tool == "Select" ? selected : view.creation?.stair;
@@ -1393,7 +1394,8 @@ class FloorPlanRenderer {
           badge(frame.x(wall.x + (wall.vertical ? 0.0 : centre)), frame.y(wall.y + (wall.vertical ? centre : 0.0)));
         }
         if (reason == null && active != null) reason = checks.get(active.id);
-        if (reason == null && view.selectedId.startsWith("hxd:")) reason = checks.get(view.selectedId.substr(4));
+        if (reason == null
+          && view.selectedId.startsWith("hxon:")) reason = checks.get(view.selectedId.substr("hxon:".length));
         if (reason != null || (active == null && pickedWall == null && opening == null && chain.length == 0)) {
           caption = reason
             ?? (checks.count + (checks.count == 1 ? " warning" : " warnings") + " on this level  ·  Hover for details");

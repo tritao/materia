@@ -5,7 +5,7 @@
   "sensors": null,
   "project": {
     "version": 1,
-    "reference": "materia.project.hxd",
+    "reference": "materia.project.hxon",
     "overrides": [],
     "removed": [],
     "instances": []

@@ -7,7 +7,7 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function blindBoresMatchAnchorsAndCatchOffset():Void {
-  final plan = Plan.load(Embed.text("../../../examples/foundation.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../examples/foundation.hxon")).unwrap();
   final result = new ResolvedFraming(plan.building);
   final a = result.anchors[0];
   final panel = a.run.storey.slabs.find(p -> p.id == a.supportId) ?? throw new Exception("Missing anchor slab");
@@ -36,8 +36,8 @@ import std.test.Expect;
 
 @:test function floorBoltAndSpacerClearLowerChordAndConcrete():Void {
   for (input in [
-    Embed.text("../../../examples/lattice-foundation.hxd"),
-    Embed.text("../../../examples/roof-to-foundation.hxd")
+    Embed.text("../../../examples/lattice-foundation.hxon"),
+    Embed.text("../../../examples/roof-to-foundation.hxon")
   ]) {
     final floor = new ResolvedFraming(Plan.load(input).unwrap().building).floors[0];
     final panel = floor.panel, a = floor.foundations[0];
@@ -67,7 +67,7 @@ import std.test.Expect;
 }
 
 @:test function clippedPadBore():Void {
-  final plan = Plan.load(Embed.text("../../../../archkit/examples/polygon-pad.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../../../archkit/examples/polygon-pad.hxon")).unwrap();
   final pad = plan.building.pads[0];
   final pin = new framingkit.ConcreteJoint("pin", "post", pad.id, "z", 3550, 2500, -200);
   var volume = 0.0;
@@ -80,7 +80,7 @@ import std.test.Expect;
 }
 
 @:test function perimeterBoresFollowRealCourses():Void {
-  final strip = Embed.text("../../../examples/automatic-perimeter.hxd");
+  final strip = Embed.text("../../../examples/automatic-perimeter.hxon");
   for (input in [
     strip,
     strip.replace("stripWidth = 600mm stripDepth = 300mm", "raftThickness = 90mm raftEdgeDrop = 250mm")

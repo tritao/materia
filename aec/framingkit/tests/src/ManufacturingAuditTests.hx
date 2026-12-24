@@ -47,14 +47,14 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
 }
 
 @:test function blockingAndClipsHaveStockMass():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   final audit = ManufacturingAudit.resolve(frame);
   for (role in ["blocking", "block-clip"])
     Expect.that(audit.families.exists(f -> f.parts[0].entry.member.role == role && f.kgPerMetre > 0));
 }
 
 @:test function m2AuditAndCentredSeatTrial():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final original = SteelFraming.machiningSchedule(plan.building, frame);
   final audit = ManufacturingAudit.resolve(frame);

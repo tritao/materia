@@ -42,7 +42,7 @@ Other CLI subcommands on `CabinetAssembly`:
 - `fastening-map OUTPUT.json` — export discovered controller M3 fastening connections
 - `ui-extension REQUEST.json RESPONSE.json` — stateless `materia.project-ui.v1` walkthrough panel
 
-## Project Entrypoints (`materia.project.hxd`)
+## Project Entrypoints (`materia.project.hxon`)
 
 - `backplate` (default variant): populated backplate on fixture with walkthrough UI extension
 - `assembled`: finished concept cabinet with final mates

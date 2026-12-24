@@ -6,7 +6,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.commands.McpProtocol;
 import materia.commands.ProjectCommandHandler;
-import materia.hxd.AssemblyHxd;
+import materia.hxon.AssemblyHxon;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import std.fs.Files;
@@ -35,8 +35,8 @@ function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoE
 /** Opens a project file of any kind that `project.save` writes. */
 function openProject(path:Null<String>):Result<Null<ProjectDocument>, String> {
   if (path == null) return Ok(null);
-  if (path.endsWith(".assembly.hxd"))
-    return Ok(try ProjectDocument.ofAssembly(try AssemblyHxd.loadFile(path)).mapErr(error -> error.toString()));
+  if (path.endsWith(".assembly.hxon"))
+    return Ok(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)).mapErr(error -> error.toString()));
   if (path.endsWith(".assembly.json")) {
     final source = try Files.readText(path).mapErr(error -> 'Cannot read $path: $error');
     final definition = try AssemblyDefinitionCodec.tryDecode(source).mapErr(AssemblyDefinitionErrors.format);
@@ -61,8 +61,8 @@ function openPart(part:Null<String>):Result<Null<Document>, String> {
 function run():Result<Void, String> {
   final arguments = new ArgumentParser("materia-mcp",
     "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output.")
-    .option("project", "Open a scene artifact (.mtrg), an .assembly.hxd file or an .assembly.json definition")
-    .option("building", "Open a building .hxd file")
+    .option("project", "Open a scene artifact (.mtrg), an .assembly.hxon file or an .assembly.json definition")
+    .option("building", "Open a building .hxon file")
     .option("part", "Open the JSON of a parametric CAD document");
   final given = switch arguments.parse(Environment.arguments()) {
     case Ok(parsed): parsed;

@@ -7,7 +7,7 @@ import framingkit.ResolvedFraming;
 import std.test.Expect;
 
 @:test function manualIndexesSharedJointsOnce():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
   final plan = new AssemblyPlan(frame, new KitLimits(revision: "M2-A01"), new ProductionLimits());
   final book = new HouseManual(plan);
   Expect.equal(book.walls.length, 18);

@@ -55,7 +55,7 @@ function channel(id:String, length:Float):ShopPart {
 }
 
 @:test function m2ProductionReconcilesAndPreservesLongMembers():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
   final audit = ManufacturingAudit.resolve(frame);
   final plan = new ProductionPlan(audit, new ProductionLimits());
   Expect.equal(plan.batches.length, 10);

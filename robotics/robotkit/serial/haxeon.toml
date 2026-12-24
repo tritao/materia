@@ -11,7 +11,7 @@ haxeon-schema = { workspace = true }
 robotkit-core = { workspace = true }
 
 [[generate]]
-kind = "hxd-schema"
-input = "schemas/device_layout.schema.hxd"
+kind = "hxon-schema"
+input = "schemas/device_layout.schema.hxon"
 package = "robotkit.device"
-name = "DeviceLayoutHxdSchema"
+name = "DeviceLayoutHxonSchema"

@@ -45,7 +45,7 @@ class WireCamPlayerTests {
   /** The canonical project gate uses the same selectable entries as the app. */
   public static function project(root:String):Void {
     var manifest =
-      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
+      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").unwrap().toString();
     for (name in ["star", "wing"]) play(name, MateriaProjectRunner.loadProject(manifest, null, null, name));
   }
 

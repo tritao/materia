@@ -2257,7 +2257,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The text of an `.assembly.hxd` file."
+       "doc": "The text of an `.assembly.hxon` file."
       },
       {
        "name": "new",
@@ -2808,22 +2808,22 @@
        "doc": "Lists the open document's views and its assembly and service procedures."
       },
       {
-       "name": "validateAssemblyHxd",
+       "name": "validateAssemblyHxon",
        "kind": "method",
        "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXD assembly without opening it."
+       "doc": "Checks the source of an HXON assembly without opening it."
       },
       {
-       "name": "readAssemblyHxd",
+       "name": "readAssemblyHxon",
        "kind": "method",
        "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXD source of the open assembly, with the changes made to it."
+       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
       },
       {
-       "name": "compileAssemblyHxd",
+       "name": "compileAssemblyHxon",
        "kind": "method",
        "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXD assembly and opens it in place of the current document."
+       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
       },
       {
        "name": "setOccurrenceVisibility",
@@ -2894,22 +2894,22 @@
        "doc": "Lists the open document's views and its assembly and service procedures."
       },
       {
-       "name": "validateAssemblyHxd",
+       "name": "validateAssemblyHxon",
        "kind": "method",
        "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXD assembly without opening it."
+       "doc": "Checks the source of an HXON assembly without opening it."
       },
       {
-       "name": "readAssemblyHxd",
+       "name": "readAssemblyHxon",
        "kind": "method",
        "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXD source of the open assembly, with the changes made to it."
+       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
       },
       {
-       "name": "compileAssemblyHxd",
+       "name": "compileAssemblyHxon",
        "kind": "method",
        "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXD assembly and opens it in place of the current document."
+       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
       },
       {
        "name": "setOccurrenceVisibility",
@@ -2999,9 +2999,9 @@
       {
        "name": "ofAssembly",
        "kind": "method",
-       "signature": "(assembly:AssemblyHxd, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
+       "signature": "(assembly:AssemblyHxon, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
        "static": true,
-       "doc": "The document of a compiled HXD assembly, with the default view unless `presentation` gives others."
+       "doc": "The document of a compiled HXON assembly, with the default view unless `presentation` gives others."
       },
       {
        "name": "ofDefinition",
@@ -3019,13 +3019,13 @@
        "name": "withDefinition",
        "kind": "method",
        "signature": "(next:AssemblyDefinition):Result<ProjectDocument, CommandError>",
-       "doc": "The document with its assembly changed to `next`: in its HXD source, or in the scene, which must have the geometry of\nevery component. Authored views stay."
+       "doc": "The document with its assembly changed to `next`: in its HXON source, or in the scene, which must have the geometry of\nevery component. Authored views stay."
       },
       {
-       "name": "hxd",
+       "name": "hxon",
        "kind": "method",
        "signature": "():Result<String, CommandError>",
-       "doc": "The HXD source of the assembly, written anew for one that was not opened from HXD."
+       "doc": "The HXON source of the assembly, written anew for one that was not opened from HXON."
       },
       {
        "name": "encode",
@@ -3037,7 +3037,7 @@
        "name": "withVisibility",
        "kind": "method",
        "signature": "(id:String, visible:Bool):Result<ProjectDocument, CommandError>",
-       "doc": "The document with an occurrence shown or hidden by default: in its HXD source, or in the scene's assembly."
+       "doc": "The document with an occurrence shown or hidden by default: in its HXON source, or in the scene's assembly."
       },
       {
        "name": "occurrence",
@@ -3058,9 +3058,9 @@
      "doc": "Where a document's assembly was read from, and so where a change to it is written.",
      "fields": [
       {
-       "name": "Hxd",
+       "name": "Hxon",
        "kind": "case",
-       "signature": "(assembly:AssemblyHxd)"
+       "signature": "(assembly:AssemblyHxon)"
       },
       {
        "name": "Scene",
@@ -3129,7 +3129,7 @@
        "kind": "var",
        "signature": ":Int",
        "final": true,
-       "doc": "Parts with geometry; an assembly opened from HXD has none."
+       "doc": "Parts with geometry; an assembly opened from HXON has none."
       },
       {
        "name": "views",
@@ -3160,7 +3160,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxd`, or `.assembly.json` for the bare definition."
+       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition."
       },
       {
        "name": "overwrite",
@@ -4422,12 +4422,12 @@
    ]
   },
   {
-   "name": "materia.hxd",
+   "name": "materia.hxon",
    "types": [
     {
      "name": "AssemblyComponentMetadata",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hxd/AssemblyHxd.hx",
+     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
      "fields": [
       {
        "name": "id",
@@ -4448,15 +4448,15 @@
      "doc": "Authored component metadata alongside the compiled `AssemblyComponentDefinition`."
     },
     {
-     "name": "AssemblyHxd",
+     "name": "AssemblyHxon",
      "kind": "class",
-     "file": "core/projectkit/src/materia/hxd/AssemblyHxd.hx",
-     "doc": "Bound `.assembly.hxd` document compiled to validated `AssemblyDefinition` + `AssemblyStateRecord` with lossless editing.",
+     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
+     "doc": "Bound `.assembly.hxon` document compiled to validated `AssemblyDefinition` + `AssemblyStateRecord` with lossless editing.",
      "fields": [
       {
        "name": "document",
        "kind": "var",
-       "signature": ":HxdDocument<HxdAssembly>",
+       "signature": ":HxonDocument<HxonAssembly>",
        "final": true
       },
       {
@@ -4474,13 +4474,13 @@
       {
        "name": "metadata",
        "kind": "var",
-       "signature": ":AssemblyHxdMetadata",
+       "signature": ":AssemblyHxonMetadata",
        "final": true
       },
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdAssembly>"
+       "signature": "(get, never):Binding<HxonAssembly>"
       },
       {
        "name": "source",
@@ -4490,108 +4490,108 @@
       {
        "name": "data",
        "kind": "var",
-       "signature": "(get, never):HxdAssembly"
+       "signature": "(get, never):HxonAssembly"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<AssemblyHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<AssemblyHxon, String>",
        "static": true,
-       "doc": "Parse an `.assembly.hxd` source string and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
+       "doc": "Parse an `.assembly.hxon` source string and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
       },
       {
        "name": "fromDocument",
        "kind": "method",
-       "signature": "(document:HxdDocument<HxdAssembly>):Result<AssemblyHxd, String>",
+       "signature": "(document:HxonDocument<HxonAssembly>):Result<AssemblyHxon, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdAssembly>` into validated `AssemblyDefinition` + `AssemblyStateRecord`."
+       "doc": "Compile an already-bound `HxonDocument<HxonAssembly>` into validated `AssemblyDefinition` + `AssemblyStateRecord`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<AssemblyHxd, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<AssemblyHxon, String>",
        "static": true,
-       "doc": "Load an `.assembly.hxd` file from disk and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
+       "doc": "Load an `.assembly.hxon` file from disk and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<AssemblyHxd, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the assembly."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<AssemblyHxon, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the assembly."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<AssemblyHxd, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<AssemblyHxon, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<AssemblyHxd, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<AssemblyHxon, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<AssemblyHxd, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<AssemblyHxon, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<AssemblyHxd, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<AssemblyHxon, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the assembly."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<AssemblyHxd, String>",
+       "signature": "(blockId:String, newLabel:String):Result<AssemblyHxon, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<AssemblyHxd, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<AssemblyHxon, String>",
        "doc": "Move a block (such as an occurrence between groups or a connector between components) losslessly."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<AssemblyHxd, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<AssemblyHxon, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<AssemblyHxd, String>",
+       "signature": "(blockId:String):Result<AssemblyHxon, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       },
       {
        "name": "withDefinition",
        "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<AssemblyHxd, String>",
+       "signature": "(next:AssemblyDefinition):Result<AssemblyHxon, String>",
        "doc": "The assembly changed to `next`, whose components, connectors, occurrences, mates and joint defaults may differ. Only the fields that\ndiffer change in the source. `Err` for a difference this does not write, such as a joint's changed limits."
       },
       {
        "name": "ofDefinition",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition):Result<AssemblyHxd, String>",
+       "signature": "(definition:AssemblyDefinition):Result<AssemblyHxon, String>",
        "static": true,
-       "doc": "New HXD source for an assembly of components, occurrences and mates. `Err` when it has more than those, such as joints\nor nested assemblies."
+       "doc": "New HXON source for an assembly of components, occurrences and mates. `Err` when it has more than those, such as joints\nor nested assemblies."
       }
      ]
     },
     {
-     "name": "AssemblyHxdMetadata",
+     "name": "AssemblyHxonMetadata",
      "kind": "typedef",
-     "file": "core/projectkit/src/materia/hxd/AssemblyHxd.hx",
+     "file": "core/projectkit/src/materia/hxon/AssemblyHxon.hx",
      "fields": [
       {
        "name": "author",
@@ -4609,7 +4609,7 @@
        "signature": ":Null<String>"
       }
      ],
-     "doc": "Authored assembly metadata compiled from an `.assembly.hxd` header."
+     "doc": "Authored assembly metadata compiled from an `.assembly.hxon` header."
     }
    ]
   },
@@ -12934,7 +12934,7 @@
      "name": "DocumentVariant",
      "kind": "class",
      "file": "core/projectkit/authoring/src/DocumentVariant.hx",
-     "doc": "A small file that starts from another HXD document and changes identified blocks.\nIt knows nothing about the kind of document. The owning kit validates the composed text\nexactly as it validates a document written by hand.",
+     "doc": "A small file that starts from another HXON document and changes identified blocks.\nIt knows nothing about the kind of document. The owning kit validates the composed text\nexactly as it validates a document written by hand.",
      "fields": [
       {
        "name": "open",
@@ -13240,7 +13240,7 @@
        "static": true
       },
       {
-       "name": "parseHxd",
+       "name": "parseHxon",
        "kind": "method",
        "signature": "(source:String):Result<ProjectModel, String>",
        "static": true

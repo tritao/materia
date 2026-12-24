@@ -543,7 +543,7 @@ class BimKitSmoke {
       "level-driven hosting and repeated windows survive reload");
     repeatedReload.close();
     repeated.close();
-    BimHxdTests.run();
+    BimHxonTests.run();
   }
 
   static function withField(object:JsonObject, name:String, value:JsonValue):JsonValue {

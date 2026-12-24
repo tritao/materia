@@ -13,7 +13,7 @@ import haxeon.ui.core.UiKey;
     final editing = app.session.architecture, viewport = app.perspectiveViewport;
     if (editing == null || app.documents.blocked() || (viewport != null && viewport.dragging())) return false;
     final key = app.scene.treeSelectionKey();
-    return key.startsWith("hxd:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
+    return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
   }
 
   /** Deletes the selected building element, as the Inspector's Delete button does. */

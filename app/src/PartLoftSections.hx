@@ -1,7 +1,7 @@
 package app;
 
 import app.PartSolidDraft.SolidOption;
-import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.LoftFeature;
 import std.json.Json;
@@ -13,7 +13,7 @@ class PartLoftSections implements std.Observable {
   public final values:Array<String> = [];
   final original:Array<String>;
 
-  public function new(doc:DocumentHxd, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>,
+  public function new(doc:DocumentHxon, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>,
       reference:Feature->String) {
     if (options.length < 2) throw new Exception("Choose at least two sections");
     this.options = options;

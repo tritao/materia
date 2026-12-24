@@ -1,0 +1,138 @@
+// Mechanical assembly schema for Haxeon Document (HXON).
+// Uses fixed 2-segment <kind>.<slug> block paths so StructureTransaction
+// Rename and Move operations rewrite references losslessly across edits.
+schema "assembly" {
+  block "assembly" {
+    labels = 1
+    children = ["param", "component", "group", "occurrence", "mate", "joint", "coupling", "state"]
+    field "version" { type = "Int" default = 13 }
+    field "length_unit" { type = "String" default = "mm" }
+    field "description" { type = "String" required = false }
+    field "author" { type = "String" required = false }
+  }
+
+  block "param" {
+    labels = 1
+    // Dimensional quantity (length, angle, force, torque, etc.).
+    field "value" { type = "Any" required = false }
+    // Dimensionless scalar value (counts, ratios, scale factors).
+    field "number" { type = "Float" required = false }
+    field "description" { type = "String" required = false }
+  }
+
+  block "component" {
+    labels = 1
+    children = ["connector"]
+    field "id" { type = "String" required = false }
+    field "part_source" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "robot_flange_connector" { type = "String" required = false }
+  }
+
+  block "connector" {
+    labels = 1
+    field "name" { type = "String" required = false }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "rx" { type = "quantity:angle" default = 0deg }
+    field "ry" { type = "quantity:angle" default = 0deg }
+    field "rz" { type = "quantity:angle" default = 0deg }
+    field "quaternion" { type = "List<Float>" required = false }
+    field "reference" { type = "String" required = false }
+  }
+
+  block "group" {
+    labels = 1
+    children = ["occurrence"]
+    field "path" { type = "String" required = false }
+  }
+
+  block "occurrence" {
+    labels = 1
+    field "id" { type = "String" required = false }
+    field "component" { type = "String" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "rx" { type = "quantity:angle" default = 0deg }
+    field "ry" { type = "quantity:angle" default = 0deg }
+    field "rz" { type = "quantity:angle" default = 0deg }
+    field "quaternion" { type = "List<Float>" required = false }
+    field "grounded" { type = "Bool" required = false }
+    field "visible" { type = "Bool" required = false }
+    field "group_path" { type = "String" required = false }
+  }
+
+  block "mate" {
+    labels = 1
+    field "id" { type = "String" required = false }
+    field "kind" { type = "String" }
+    field "first" { type = "String" }
+    field "first_connector" { type = "String" }
+    field "second" { type = "String" }
+    field "second_connector" { type = "String" }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "offset" { type = "quantity:length" required = false }
+    field "angle" { type = "quantity:angle" required = false }
+  }
+
+  block "joint" {
+    labels = 1
+    field "id" { type = "String" required = false }
+    field "type" { type = "String" }
+    field "role" { type = "String" default = "tree" }
+    field "parent" { type = "String" }
+    field "parent_connector" { type = "String" }
+    field "child" { type = "String" }
+    field "child_connector" { type = "String" }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    // Dimensional length (prismatic) or angle (revolute/continuous).
+    field "default_value" { type = "Any" required = false }
+    field "lower" { type = "Any" required = false }
+    field "upper" { type = "Any" required = false }
+    // Dimensional linear_velocity (prismatic) or angular_velocity (revolute/continuous).
+    field "velocity" { type = "Any" required = false }
+    // Dimensional force (prismatic) or torque (revolute/continuous).
+    field "effort" { type = "Any" required = false }
+    field "driven" { type = "Bool" required = false }
+    field "passive" { type = "Bool" required = false }
+    field "closure_tolerance" { type = "quantity:length" required = false }
+    // Dimensional force (prismatic) or torque (revolute/continuous).
+    field "bias_force" { type = "Any" required = false }
+  }
+
+  block "coupling" {
+    labels = 1
+    field "id" { type = "String" required = false }
+    field "source" { type = "String" }
+    field "target" { type = "String" }
+    field "ratio" { type = "Float" }
+    field "offset" { type = "Float" default = 0 }
+    field "efficiency" { type = "Float" required = false }
+  }
+
+  block "state" {
+    labels = 1
+    children = ["joint_coordinate", "root_pose"]
+  }
+
+  block "joint_coordinate" {
+    labels = 1
+    field "joint" { type = "String" }
+    // Dimensional length (prismatic) or angle (revolute/continuous).
+    field "value" { type = "Any" }
+  }
+
+  block "root_pose" {
+    labels = 1
+    field "occurrence" { type = "String" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "rx" { type = "quantity:angle" default = 0deg }
+    field "ry" { type = "quantity:angle" default = 0deg }
+    field "rz" { type = "quantity:angle" default = 0deg }
+    field "quaternion" { type = "List<Float>" required = false }
+  }
+}

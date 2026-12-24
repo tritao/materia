@@ -38,7 +38,7 @@ class OpeningLibrary implements std.Observable {
     open = true;
     base = null;
     error = "";
-    final block = plan.binding.document.byId(selected.startsWith("hxd:") ? selected.substr(4) : "");
+    final block = plan.binding.document.byId(selected.startsWith("hxon:") ? selected.substr("hxon:".length) : "");
     active = block == null ? "" : OpeningTypes.typeId(block);
   }
 
@@ -101,7 +101,7 @@ class OpeningLibrary implements std.Observable {
     }, true, "Back to properties"),
       new Keyed("title", new Text("Opening types")), button("view", axon ? "2D" : "3D", () -> axon = !axon, true,
       axon ? "Preview type in 2D" : "Preview type in 3D")]);
-    if (pending) text("pending", "Apply or revert the HXD draft first.");
+    if (pending) text("pending", "Apply or revert the HXON draft first.");
     else if (base == plan && action == "delete" && item != null) {
       final target = item.id;
       text("question", "Delete " + item.name + " #" + item.id + " from the building?");
@@ -214,10 +214,10 @@ class OpeningLibrary implements std.Observable {
           final overrides =
             [for (key in OpeningTypes.properties(item.kind)) if (user.field(key) != null) OpeningFields.label(key)];
           rows.push(button("instance:" + id, user.labels[0] + " " + plan.openingTag(id) + " #" + id, () -> {
-            if (scene.select("hxd:" + id)) {
+            if (scene.select("hxon:" + id)) {
               open = false;
               editor.setTool("Select");
-              editor.followSelection("hxd:" + id);
+              editor.followSelection("hxon:" + id);
             }
           }));
           text("overrides:" + id,

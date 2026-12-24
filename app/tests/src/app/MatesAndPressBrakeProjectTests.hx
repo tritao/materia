@@ -52,7 +52,7 @@ class MatesAndPressBrakeProjectTests {
    */
   public static function checkMates(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxd").unwrap().toString();
+      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
@@ -299,7 +299,7 @@ class MatesAndPressBrakeProjectTests {
   }
 
   public static function checkPressBrake(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";
@@ -545,7 +545,7 @@ class MatesAndPressBrakeProjectTests {
 
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
   public static function checkBendingStock(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
@@ -644,7 +644,7 @@ class MatesAndPressBrakeProjectTests {
 
   /** Both real controller runtimes receive their own channels and safe startup image. */
   public static function checkBendingControllers(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxd";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);

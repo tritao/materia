@@ -4,7 +4,7 @@ import std.json.Json;
 import std.json.JsonValue;
 import std.test.Expect;
 
-function example():Plan return Plan.load(Embed.text("../../examples/kitchen.hxd")).unwrap();
+function example():Plan return Plan.load(Embed.text("../../examples/kitchen.hxon")).unwrap();
 
 function jsonText(value:JsonValue):String return switch value {
   case Text(s): s;

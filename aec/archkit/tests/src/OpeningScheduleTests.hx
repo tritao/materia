@@ -5,7 +5,7 @@ import archkit.Schedules;
 import std.test.Expect;
 
 @:test function openingSchedules():Void {
-  final plan = Plan.load(Embed.text("../../examples/opening-schedules.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/opening-schedules.hxon")).unwrap();
   final doors = new OpeningSchedule(plan, new OpeningQuery("doors"));
   Expect.equal(doors.count, 2);
   Expect.equal(doors.lines.length, 3);
@@ -47,7 +47,7 @@ import std.test.Expect;
 }
 
 @:test function savedOpeningSchedules():Void {
-  final plan = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final windows = new OpeningSchedule(plan, new OpeningQuery("windows", "10", "none"));
   Expect.equal(windows.count, 2);
   Expect.equal(windows.lines.length, 2);
@@ -62,7 +62,7 @@ import std.test.Expect;
 }
 
 @:test function persistentOpeningMarks():Void {
-  final source = Embed.text("../../examples/opening-schedules.hxd");
+  final source = Embed.text("../../examples/opening-schedules.hxon");
   final base = Plan.load(source).unwrap();
   final removed = archkit.Authoring.remove(base, "d1").unwrap();
   final kept = Plan.load(removed.binding.document.source).unwrap();

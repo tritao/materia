@@ -1,8 +1,8 @@
 # Casa Pátio T2 · Shared wet core
 
-Open the [variant](examples/housing-t2-wet-core.hxd) in Materia, choose
+Open the [variant](examples/housing-t2-wet-core.hxon) in Materia, choose
 **Quantities → Compare costs · Pataias → Load baseline** and select the
-[original house](examples/housing-t2.hxd). Both designs retain 84.823 m²
+[original house](examples/housing-t2.hxon). Both designs retain 84.823 m²
 usable space, the 8.64 m² terrace and the same frame and openings.
 
 ## What moved
@@ -61,11 +61,11 @@ The screen does not validate plumbing performance, appliance clearances,
 reinforcement or installation tolerances.
 
 Run the [pilot export steps](HOUSING-PILOT.md#first-checks-completed) with
-`house=framingkit/examples/housing-t2-wet-core.hxd` and a new output directory.
+`house=framingkit/examples/housing-t2-wet-core.hxon` and a new output directory.
 Generate the cost report from the Materia repository root.
 
 ```sh
 haxeon/scripts/haxeon run --project framingkit/examples -- --costs \
-  --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2.hxd \
-  framingkit/examples/housing-t2-wet-core.hxd > comparison.csv
+  --prices archkit/catalogs/pataias-pt.tsv framingkit/examples/housing-t2.hxon \
+  framingkit/examples/housing-t2-wet-core.hxon > comparison.csv
 ```

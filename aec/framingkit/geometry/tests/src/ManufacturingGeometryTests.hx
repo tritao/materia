@@ -9,7 +9,7 @@ import framingkit.geometry.WallInterference;
 import std.test.Expect;
 
 @:test function m2CentredFeetClearSouthTrackAndStuds():Void {
-  final model = Plan.load(Embed.text("../../../examples/housing-t2-m2.hxd")).unwrap().building;
+  final model = Plan.load(Embed.text("../../../examples/housing-t2-m2.hxon")).unwrap().building;
   final trial = new ResolvedFraming(model, true);
   final run = trial.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing south wall");
   final unit = trial.cassettes.find(u -> u.id == "f9/cassette/1") ?? throw new Exception("Missing cassette");

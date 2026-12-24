@@ -6,7 +6,7 @@ mechanical mill frame and XY stage, with detailed pinned HGH15CA reference
 carriages on both X and Y, preserving 160 mm Y travel and the X return
 drive. The original generic layout remains the default for existing callers.
 
-Open `materia.y-servo.project.hxd`, or run from the repository root:
+Open `materia.y-servo.project.hxon`, or run from the repository root:
 
 ```sh
 python3 manufacturing/machinekit/examples/linear-rail-reference/prepare.py

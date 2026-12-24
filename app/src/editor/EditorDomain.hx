@@ -5,7 +5,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 
 /**
- * Runtime editor domain (e.g. Architecture/.hxd, future PCB/CNC/Mechanical modes).
+ * Runtime editor domain (e.g. Architecture/.hxon, future PCB/CNC/Mechanical modes).
  * Keeps Main.hx domain-agnostic by encapsulating panels, layout sync, tree providers,
  * viewport handles, and selection sync in one cohesive contract.
  */

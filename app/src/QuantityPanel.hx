@@ -46,7 +46,7 @@ class QuantityPanel {
 
   function highlight(scene:EditorScene):Void {
     if (state.openingId != "") {
-      scene.highlightObjects(["hxd:" + state.openingId]);
+      scene.highlightObjects(["hxon:" + state.openingId]);
       return;
     }
     if (state.roomId != "") {
@@ -379,7 +379,7 @@ class QuantityPanel {
           if (active) rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
             editor.setTool("Select");
             editor.selectFloor(row.level);
-            _ = scene.select("hxd:" + row.id);
+            _ = scene.select("hxon:" + row.id);
           })));
         }
       }

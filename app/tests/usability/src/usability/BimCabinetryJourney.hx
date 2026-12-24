@@ -17,9 +17,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimCabinetryJourney {
-  static inline var KITCHEN = "aec/cabinetrykit/examples/kitchen.hxd";
+  static inline var KITCHEN = "aec/cabinetrykit/examples/kitchen.hxon";
   static inline var PLAN = "2D floor plan";
-  static inline var PROPERTIES = "HXD properties";
+  static inline var PROPERTIES = "HXON properties";
   /** The strip below the drawing that holds the plan's caption. */
   static inline var CAPTION_HEIGHT = 30.0;
 
@@ -29,7 +29,7 @@ class BimCabinetryJourney {
   static inline var ALONG = "Along (mm)";
   static inline var SIDE = "Side";
   /** How the scene names the panels of the run's cabinets; the cabinet's number and the panel follow. */
-  static inline var PANELS = "hxd:a1:derived:c1/cabinet/";
+  static inline var PANELS = "hxon:a1:derived:c1/cabinet/";
   /** A cabinet's two sides, bottom, top, back and plinth rail. */
   static inline var PANELS_EACH = 6;
   static inline var LEFT_SIDE = "Left side";
@@ -43,7 +43,7 @@ class BimCabinetryJourney {
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    final folder = suite.newFolder(), path = folder + "/kitchen.hxd";
+    final folder = suite.newFolder(), path = folder + "/kitchen.hxon";
     std.fs.Files.writeText(path, UsabilitySuite.readRepository(KITCHEN)).unwrap();
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the kitchen to open", _ -> editor.visible(PLAN, AccessibilityRole.Image));

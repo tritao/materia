@@ -4,7 +4,7 @@ import archkit.WallEdit;
 import std.test.Expect;
 
 @:test function persistentOpeningOffsets():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final start = DimensionLock.pin(base, 0, "a7", "offset", true).unwrap();
   final end = DimensionLock.pin(start, 0, "a8", "end", true).unwrap();
   final shorter = WallEdit.move(end, "a2", 4600).unwrap();
@@ -22,7 +22,7 @@ import std.test.Expect;
 }
 
 @:test function midpointFollowsHost():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final locked = DimensionLock.pin(base, 0, "a9", "centred", true).unwrap();
   final longer = WallEdit.move(locked, "a3", 3400).unwrap();
   final opened = Plan.load(longer.binding.document.source).unwrap();
@@ -35,7 +35,7 @@ import std.test.Expect;
 }
 
 @:test function typedCentreDistance():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final left = DimensionLock.pin(base, 1, "d5", "centreOffset", true).unwrap();
   final both = DimensionLock.pin(left, 1, "d6", "centreEnd", true).unwrap();
   final wider = both.setLength("e5", "width", 1600).unwrap();
@@ -51,7 +51,7 @@ import std.test.Expect;
 }
 
 @:test function lockPlacementAndRelease():Void {
-  final base = Plan.load(Embed.text("../../examples/opening-types.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final spec = archkit.OpeningSpec.resolve(base, false, "e5").unwrap();
   final position = new archkit.OpeningPosition(10000, 1500, 4250);
   final placed = position.edit(base, 1, "c4", 4250, "", "centred", spec).unwrap();
@@ -69,7 +69,7 @@ import std.test.Expect;
 }
 
 @:test function expressionIsNeverRewritten():Void {
-  final source = Embed.text("../../examples/enclosure.hxd").replace("along = 900mm", "along = 800mm + 100mm");
+  final source = Embed.text("../../examples/enclosure.hxon").replace("along = 900mm", "along = 800mm + 100mm");
   final plan = Plan.load(source).unwrap();
   final locked = DimensionLock.pin(plan, 0, "a9", "centred", true).unwrap();
   Expect.that(WallEdit.move(locked, "a3", 3400).isErr());

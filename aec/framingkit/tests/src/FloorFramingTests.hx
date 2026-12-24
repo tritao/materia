@@ -6,7 +6,7 @@ import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
 
-function floorSource():String return Embed.text("../../examples/floor.hxd");
+function floorSource():String return Embed.text("../../examples/floor.hxon");
 
 @:test function rectangularFloorsMatchCapturedMembersAndIncludeJoistsInTakeoff():Void {
   final captures = Json.parse(Embed.text("../fixtures/freecad-joists.json")).unwrap().asList()

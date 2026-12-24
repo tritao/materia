@@ -16,7 +16,7 @@ function marks(sheet:Sheet):Array<String> {
 }
 
 @:test function windowElevationAndSchedulesUseStableMemberMarks():Void {
-  final original = Plan.load(Embed.text("../../examples/authored-machining.hxd")).unwrap();
+  final original = Plan.load(Embed.text("../../examples/authored-machining.hxon")).unwrap();
   final moved = original.setLength("b1", "along", 3800).unwrap();
   for (plan in [original, moved]) {
     final level = plan.levels[0], wall = level.walls[0];
@@ -49,7 +49,7 @@ function marks(sheet:Sheet):Array<String> {
 }
 
 @:test function teeStationFollowsConnectedWall():Void {
-  final before = Plan.load(Embed.text("../../examples/wall-returns.hxd")).unwrap();
+  final before = Plan.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
   final moved = WallEdit.move(before, "d2", 2400).unwrap();
   final first = FabricationSheets.pages(before.building);
   final second = FabricationSheets.pages(moved.building);

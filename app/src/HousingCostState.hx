@@ -58,7 +58,7 @@ class HousingCostState implements std.Observable {
   public function load(editor:ArchitectureSession, files:Null<SceneFileDialogs>, design:Bool):Void {
     if (files == null) return;
     final snapshot = current;
-    files.chooseImport(design ? "Comparison baseline · HXD" : "Pataias prices · TSV", (path, error) -> {
+    files.chooseImport(design ? "Comparison baseline · HXON" : "Pataias prices · TSV", (path, error) -> {
       if (error != null) {
         message = error;
         return;

@@ -50,7 +50,7 @@ class DesignProject implements Observable {
 
   public static function designName(file:Path):String {
     final name = file.name();
-    final suffix = name.endsWith(".part.hxd") ? ".part.hxd" : ".hxd";
+    final suffix = name.endsWith(".part.hxon") ? ".part.hxon" : ".hxon";
     final end = name.findLast(suffix);
     return end == null ? name : name.slice(name.startIndex(), end);
   }
@@ -59,7 +59,7 @@ class DesignProject implements Observable {
     final parent = destination.parent() ?? throw new Exception("Choose a project folder");
     final folder = FileAccess.canonical(parent);
     final name = destination.name();
-    final suffix = ".project.hxd";
+    final suffix = ".project.hxon";
     final end = name.findLast(suffix);
     final title = name.endsWith(suffix) && end != null ? name.slice(name.startIndex(), end) : name;
     final path = folder.join(title + suffix);
@@ -78,9 +78,9 @@ class DesignProject implements Observable {
 
   public static function extension(kind:DocumentKind):String {
     return switch kind {
-      case Building: ".building.hxd";
-      case Assembly: ".assembly.hxd";
-      case Part: ".part.hxd";
+      case Building: ".building.hxon";
+      case Assembly: ".assembly.hxon";
+      case Part: ".part.hxon";
     };
   }
 
@@ -98,8 +98,8 @@ class DesignProject implements Observable {
   static function template(kind:DocumentKind):String {
     return switch kind {
       case Building: buildingTemplate("Empty");
-      case Assembly: Embed.text("../templates/motor.assembly.hxd");
-      case Part: Embed.text("../../core/cadkit/examples/lug.part.hxd");
+      case Assembly: Embed.text("../templates/motor.assembly.hxon");
+      case Part: Embed.text("../../core/cadkit/examples/lug.part.hxon");
     };
   }
 

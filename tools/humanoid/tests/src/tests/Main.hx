@@ -5,7 +5,7 @@ class Main {
   public static function main():Void {
     OnnxPolicyTests.run();
     PolicyRuntimeTests.run();
-    PolicyHxdTests.run();
+    PolicyHxonTests.run();
     WalkTests.run();
     println("humanoid tests passed");
   }

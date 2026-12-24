@@ -3,7 +3,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 @:test function assemblyAuthoring():Void {
-  final plan = Plan.load(Embed.text("../../examples/roof.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/roof.hxon")).unwrap();
   final added = AssemblyEdit.create(plan, "Warm roof", "Deck", 50).unwrap();
   final id = added.binding.value.assembly[1].header.id ?? "";
   final next = AssemblyEdit.add(added, id, "Insulation", 120).unwrap();
@@ -25,7 +25,7 @@ import std.test.Expect;
 }
 
 @:test function wallAssignments():Void {
-  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/layered-roof.hxon")).unwrap();
   final entry = AssemblyEdit.assign(plan, "b1", "e2").unwrap();
   Expect.equal(AssemblyEdit.current(entry, "b1"), "e2");
   Expect.that(entry.binding.document.byId("b2") != null);
@@ -42,7 +42,7 @@ import std.test.Expect;
 }
 
 @:test function assemblyExpressions():Void {
-  final p = Plan.load(Embed.text("../../examples/layered-roof.hxd").replace("140mm",
+  final p = Plan.load(Embed.text("../../examples/layered-roof.hxon").replace("140mm",
     "100mm + 40mm /* keep */")).unwrap();
   Expect.that(AssemblyEdit.edit(p, "e4", "Wool", 130).isErr());
   final renamed = AssemblyEdit.edit(p, "e4", "Wool", 140).unwrap();
@@ -50,7 +50,7 @@ import std.test.Expect;
   final next = AssemblyEdit.move(p, "e2", "e4", 1).unwrap();
   Expect.that(next.binding.document.source.contains("100mm + 40mm /* keep */"));
   Expect.equal(next.building.roofs[0].layers[2].layer.id, "e4");
-  final old = Plan.load(Embed.text("../../examples/roof.hxd").replace("thickness = 200mm",
+  final old = Plan.load(Embed.text("../../examples/roof.hxon").replace("thickness = 200mm",
     "thickness = 100mm + 100mm")).unwrap();
   Expect.that(AssemblyEdit.assign(old, "c1", "e0").isErr());
 }

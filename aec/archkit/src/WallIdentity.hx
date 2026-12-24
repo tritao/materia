@@ -4,7 +4,7 @@ import bimkit.core.Boundary;
 import bimkit.core.Space;
 import bimkit.core.Wall;
 
-/** Derived IDs follow the contact topology, independent of coordinates and HXD override blocks. */
+/** Derived IDs follow the contact topology, independent of coordinates and HXON override blocks. */
 internal class WallIdentity {
   public static function generated(owner:String, side:String, neighbor:String, span:String):String
     return 'auto-$owner-$side-' + (neighbor == "" ? span : neighbor + (span == "shared" ? "" : "-" + span));

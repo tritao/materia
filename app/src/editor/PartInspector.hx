@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.HxdPartProject;
+import app.HxonPartProject;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -12,7 +12,7 @@ class PartInspector {
    * The dimensions of the shown steps. A name that several sections use is led by its section, as in
    * "Body: Amount", so that every field can be told apart by name; the step the view stands at keeps its plain names.
    */
-  public static function rows(project:HxdPartProject):Array<PropertyDescriptor> {
+  public static function rows(project:HxonPartProject):Array<PropertyDescriptor> {
     final session = project.current;
     final revision = project.revision;
     final fields:Array<{id:String, label:String, current:Bool, value:Float, options:PropertyDescriptorOptions}> = [];
@@ -33,7 +33,7 @@ class PartInspector {
       if (!visible) continue;
       // Solver seeds are not driving dimensions.
       if (node.kind == "point" || node.kind == "circle") continue;
-      if (cadkit.parametric.HxdSketch.dimensionField(node.kind) != null
+      if (cadkit.parametric.HxonSketch.dimensionField(node.kind) != null
         && session.isReferenceDimension(node.id)) continue;
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;

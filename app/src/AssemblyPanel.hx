@@ -40,7 +40,7 @@ class AssemblyPanel implements Observable {
     library.open = false;
     open = true;
     base = null;
-    active = AssemblyEdit.current(plan, selected.startsWith("hxd:") ? selected.substr(4) : "");
+    active = AssemblyEdit.current(plan, selected.startsWith("hxon:") ? selected.substr("hxon:".length) : "");
   }
 
   function start(plan:Plan, action:String, id:String, label:String, mm:String, role:String = ""):Void {
@@ -97,7 +97,7 @@ class AssemblyPanel implements Observable {
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    final target = scene.selectedId.startsWith("hxd:") ? scene.selectedId.substr(4) : "";
+    final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.substr("hxon:".length) : "";
     final assigned = AssemblyEdit.current(plan, target);
     final floor = AssemblyEdit.slabLevel(plan, target) != "";
     final eligible = floor || assigned != "" || plan.building.roofs.exists(r -> r.spec.id == target);
@@ -111,7 +111,7 @@ class AssemblyPanel implements Observable {
     })),
       new Keyed("new", new Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
     if (!editing) rows.push(new Keyed("materials", new Button("Material library", null, () -> library.show("", ""))));
-    if (editor.draft != editor.accepted) text("pending", "Apply or revert the HXD draft first.");
+    if (editor.draft != editor.accepted) text("pending", "Apply or revert the HXON draft first.");
     else if (editing) {
       text("heading", switch mode {
         case "new": "New assembly and first layer";

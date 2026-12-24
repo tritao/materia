@@ -25,10 +25,10 @@ a demo or a preview goes straight to the model instead.
 ## Open a project from the command line
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxd
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
 ```
 
-`--project` takes a `materia.project.hxd` manifest or a prebuilt `.mtrg`
+`--project` takes a `materia.project.hxon` manifest or a prebuilt `.mtrg`
 artifact. The window appears first, then the project builds in the
 background. While it builds, the lower toolbar row shows a spinner, the
 project's name, the current phase and the elapsed seconds, with a **Cancel**
@@ -162,15 +162,15 @@ Projects cannot add themselves to it; open any other project with `--project`.
 
 New, Open and Save are on the left of the top toolbar; New part and Save As are in
 **More**. Open and Save use the system file chooser. Save suggests
-`Untitled.materia` for a scene that has never been saved, and `Untitled.part.hxd`
-for a part. A part must keep the `.part.hxd` extension.
+`Untitled.materia` for a scene that has never been saved, and `Untitled.part.hxon`
+for a part. A part must keep the `.part.hxon` extension.
 
 **Open** accepts:
 
 - a `.materia` scene document saved by the editor;
-- a project manifest (`materia.project.hxd`), after the prompt described under
+- a project manifest (`materia.project.hxon`), after the prompt described under
   **Running project code** below;
-- an HXD design (`.hxd`), such as a part or a building;
+- an HXON design (`.hxon`), such as a part or a building;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
 Once you accept the prompt, a project manifest builds in the background like
@@ -245,9 +245,9 @@ Selection, camera, undo history and panel layout are not saved in documents.
 
 | File | What it is | Written by |
 |---|---|---|
-| `materia.project.hxd` | A project manifest | The project's author |
+| `materia.project.hxon` | A project manifest | The project's author |
 | `*.materia` | A saved scene or project document | Save |
-| `*.part.hxd` | A CAD part | Save, in a part document |
+| `*.part.hxon` | A CAD part | Save, in a part document |
 | `*.mtrg` | A scene artifact produced by a project | The project build; the browser build's exports |
 | `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
 | `~/.config/Materia/settings.json` | Settings, shortcuts and recent files | The editor, automatically |

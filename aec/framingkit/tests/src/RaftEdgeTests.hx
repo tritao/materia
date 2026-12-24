@@ -5,7 +5,7 @@ import framingkit.RoomCourse;
 import std.test.Expect;
 
 @:test function raftEdgeCoursesWrapTheRaftUnderTheFacade():Void {
-  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap().building;
+  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
   final raft = building.raft ?? throw new Exception("Expected a raft");
   Expect.equal(building.raftEdge.length, 12);
   var volume = 0.0;
@@ -29,7 +29,7 @@ import std.test.Expect;
 }
 
 @:test function raftExposureLowersTheDownpipeFoot():Void {
-  final src = Embed.text("../../examples/housing-t2-m3.hxd");
+  final src = Embed.text("../../examples/housing-t2-m3.hxon");
   function foot(text:String):Float {
     for (part in Plan.load(text).unwrap().building.roofs[0].trim) for (run in part.runs) {
       final end = run.discharge;
@@ -45,7 +45,7 @@ import std.test.Expect;
 }
 
 @:test function raftEdgeIsMeasuredOnceForPricing():Void {
-  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap()).unwrap();
+  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
   // Middle of the insulation, 32 mm outside the raft face.
   final perimeter = 2 * (10.98 + 8.58) + 4 * 2 * 0.032;
   Expect.that(Math.abs(m.get("raft_edge_insulation_m2") - perimeter * 0.48) < 0.0001);

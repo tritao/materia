@@ -389,18 +389,18 @@
      ]
     },
     {
-     "name": "BimHxdDocument",
+     "name": "BimHxonDocument",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimHxdDocument.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimHxonDocument.hx",
      "implements": [
       "Disposable"
      ],
-     "doc": "Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
+     "doc": "Bound HXON BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
      "fields": [
       {
-       "name": "hxd",
+       "name": "hxon",
        "kind": "var",
-       "signature": ":HxdDocument<HxdFacility>",
+       "signature": ":HxonDocument<HxonFacility>",
        "final": true
       },
       {
@@ -412,7 +412,7 @@
       {
        "name": "binding",
        "kind": "var",
-       "signature": "(get, never):Binding<HxdFacility>"
+       "signature": "(get, never):Binding<HxonFacility>"
       },
       {
        "name": "source",
@@ -422,99 +422,99 @@
       {
        "name": "facility",
        "kind": "var",
-       "signature": "(get, never):HxdFacility"
+       "signature": "(get, never):HxonFacility"
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Parse an HXD facility source string and compile it to a live BimDocument."
+       "doc": "Parse an HXON facility source string and compile it to a live BimDocument."
       },
       {
-       "name": "fromHxdDocument",
+       "name": "fromHxonDocument",
        "kind": "method",
-       "signature": "(hxd:HxdDocument<HxdFacility>):Result<BimHxdDocument, String>",
+       "signature": "(hxon:HxonDocument<HxonFacility>):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Compile an already-bound `HxdDocument<HxdFacility>` into a live BimDocument."
+       "doc": "Compile an already-bound `HxonDocument<HxonFacility>` into a live BimDocument."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
        "static": true,
-       "doc": "Load an HXD facility file from disk and compile it to a live BimDocument."
+       "doc": "Load an HXON facility file from disk and compile it to a live BimDocument."
       },
       {
        "name": "blockById",
        "kind": "method",
        "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXD block by its `#id`."
+       "doc": "Look up an authored HXON block by its `#id`."
       },
       {
        "name": "elementByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Element>",
-       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXD block `#id`."
+       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXON block `#id`."
       },
       {
        "name": "definitionByBlockId",
        "kind": "method",
        "signature": "(id:String):Null<Definition>",
-       "doc": "Look up the compiled opening definition corresponding to an HXD type block `#id`."
+       "doc": "Look up the compiled opening definition corresponding to an HXON type block `#id`."
       },
       {
        "name": "edit",
        "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxdDocument, String>",
-       "doc": "Apply lossless literal field edits via `HxdDocument.edit` and recompile the BIM model."
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxonDocument, String>",
+       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the BIM model."
       },
       {
        "name": "editField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxonDocument, String>",
        "doc": "Losslessly edit a single literal field by block `#id` and field name."
       },
       {
        "name": "setField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxdDocument, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile."
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxonDocument, String>",
+       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
       },
       {
        "name": "removeField",
        "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<BimHxdDocument, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile."
+       "signature": "(blockId:String, fieldName:String):Result<BimHxonDocument, String>",
+       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
       },
       {
        "name": "restructure",
        "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<BimHxdDocument, String>",
+       "signature": "(changes:Array<StructureEdit>):Result<BimHxonDocument, String>",
        "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the BIM model."
       },
       {
        "name": "renameBlock",
        "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, newLabel:String):Result<BimHxonDocument, String>",
        "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
       },
       {
        "name": "moveBlock",
        "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String, targetParentId:String):Result<BimHxonDocument, String>",
        "doc": "Move a block to a new parent block losslessly, preserving its `#id`, comments, and formatting."
       },
       {
        "name": "insertBlock",
        "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<BimHxdDocument, String>",
+       "signature": "(parentBlockId:String, blockSource:String):Result<BimHxonDocument, String>",
        "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
       },
       {
        "name": "deleteBlock",
        "kind": "method",
-       "signature": "(blockId:String):Result<BimHxdDocument, String>",
+       "signature": "(blockId:String):Result<BimHxonDocument, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
       },
       {

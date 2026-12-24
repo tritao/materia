@@ -4,7 +4,7 @@ import archkit.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function source():String return Embed.text("../../examples/automatic-storeys.hxd");
+function source():String return Embed.text("../../examples/automatic-storeys.hxon");
 function layout(text:String):SteelLayout {
   final plan = Plan.load(text).unwrap();
   return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
@@ -126,7 +126,7 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function absentJointKeepsItsInspectionPoint():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/junction-foundation.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/junction-foundation.hxon")).unwrap().building);
   final id = "a4/fastener/tee/a2/1";
   final expected = new framingkit.ConnectionAudit(frame).borePoint(id) ?? throw new Exception("Missing tee hole");
   for (run in frame.walls) {
@@ -145,7 +145,7 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function inspectConcreteRoute():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/beam-to-pad.hxd")).unwrap().building);
+  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/beam-to-pad.hxon")).unwrap().building);
   final audit = new framingkit.ConnectionAudit(frame);
   final steps = audit.steps("slab-a2/rim/start");
   Expect.equal(steps.length, 3);

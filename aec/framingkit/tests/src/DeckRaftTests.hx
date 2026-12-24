@@ -3,7 +3,7 @@ import framingkit.DeckRaftReview;
 import std.test.Expect;
 
 @:test function terraceChecksOverlapAndFaceContact():Void {
-  final src = Embed.text("../../examples/housing-t2-m3.hxd");
+  final src = Embed.text("../../examples/housing-t2-m3.hxon");
   function check(text:String):String return DeckRaftReview.csv(Plan.load(text).unwrap().building);
   Expect.that(!check(src).contains("INTERSECTION"));
   Expect.that(Plan.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
@@ -21,7 +21,7 @@ import std.test.Expect;
 }
 
 @:test function outdoorCoursesSlopeAwayFromBothDoors():Void {
-  final src = Embed.text("../../examples/housing-t2-m3.hxd");
+  final src = Embed.text("../../examples/housing-t2-m3.hxon");
   final building = Plan.load(src).unwrap().building;
   final decks = building.storeys[0].decks;
   Expect.equal(decks.length, 2);
@@ -51,7 +51,7 @@ import std.test.Expect;
 }
 
 @:test function fallFollowsTheHostFace():Void {
-  final src = Embed.text("../../../archkit/examples/balcony.hxd");
+  final src = Embed.text("../../../archkit/examples/balcony.hxon");
   for (face in ["south", "north", "east", "west"]) {
     final vertical = face == "east" || face == "west";
     final positive = face == "east" || face == "north";

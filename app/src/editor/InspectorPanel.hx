@@ -36,7 +36,7 @@ import spatialkit.Radians;
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final architecture = app.session.architecture;
     if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, app.files);
-    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxd-source"),
+    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxon-source"),
       app.files, context.theme.tokens);
     var appearance = app.appearance;
     var scene = app.scene;

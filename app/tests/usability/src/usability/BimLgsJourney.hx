@@ -14,9 +14,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 @:access(usability.UsabilitySuite) class BimLgsJourney {
   static inline var EXAMPLES = "aec/framingkit/examples/";
   /** Steel walls between a steel floor and steel roof cassettes. */
-  static inline var FRAMED = "roof-to-foundation.hxd";
+  static inline var FRAMED = "roof-to-foundation.hxon";
   /** Five unframed walls and a framed one, with a system for each kind of wall. */
-  static inline var UNFRAMED = "automatic-walls.hxd";
+  static inline var UNFRAMED = "automatic-walls.hxon";
 
   static inline var PLAN = "2D floor plan";
   static inline var TOGGLE = "Toggle framing controls";
@@ -226,7 +226,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** The framing controls leave the selected element's properties a place. */
   function checkProperties(at:String):Void
-    UsabilitySuite.check(editor.visible("HXD properties", AccessibilityRole.ScrollArea),
+    UsabilitySuite.check(editor.visible("HXON properties", AccessibilityRole.ScrollArea),
       "the properties stay in sight" + at);
 
   function value(list:String):String {

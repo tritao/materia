@@ -223,7 +223,7 @@ struct LevelInput {
   public final space:Array<SpaceInput>;
 }
 
-/** HXD input contract. Physical and topological invariants are checked by Plan. */
+/** HXON input contract. Physical and topological invariants are checked by Plan. */
 struct DoorTypeInput {
   public final operation:String;
   public final lintelHeight:Quantity;

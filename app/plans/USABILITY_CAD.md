@@ -1,6 +1,6 @@
 # Usability: CAD part authoring basics
 
-Scope: editing a `.part.hxd` part: dimensions, sketching, the feature timeline,
+Scope: editing a `.part.hxon` part: dimensions, sketching, the feature timeline,
 rollback, suppress and reorder, face picking, and recovery from broken references.
 General editor basics are in [USABILITY_BASICS.md](USABILITY_BASICS.md).
 
@@ -20,7 +20,7 @@ passed `--strict` with 0 findings; it was not run again for this update. The "Do
 checks and scenarios C1 to C6 were not gone through in full.
 
 Waves 10 to 15 changed no status here. In wave 15, the message for a dimension that cannot
-be edited started to name the `.part.hxd` file to change; parts still have no Code panel
+be edited started to name the `.part.hxon` file to change; parts still have no Code panel
 (Code P1-3). For all six plans, see the table in [USABILITY_BASICS.md](USABILITY_BASICS.md).
 
 Wave 7 also fixed seven Start page examples: flexspline hobber, machine tending, machine
@@ -35,7 +35,7 @@ Paths are relative to `app/src/`. "Sketch core" means
 
 | Code | Used for |
 |---|---|
-| `HxdPartProject`, `HxdSketchDraft`, `PartFeatureDraft` | `.part.hxd` parts: the subject here |
+| `HxonPartProject`, `HxonSketchDraft`, `PartFeatureDraft` | `.part.hxon` parts: the subject here |
 | `CadDocumentSession`, `CadSketchEditSession` | CAD parts inside scene documents |
 | `DimensionEdit` | Floor-plan dimensions only (its imports are ArchKit and BimKit) |
 | `SketchEditController`, `editor/SketchPanel`, sketch core | Sketching in both kinds of part |
@@ -75,12 +75,12 @@ journey for P0-4.
 ### P0-1. Clicking a failed step erases the failure (*trace*)
 
 An Inspector edit that breaks a later feature is refused, but its source is kept
-in `failedSource` so that a repair can include it (`HxdPartProject.hx:359-362`,
+in `failedSource` so that a repair can include it (`HxonPartProject.hx:359-362`,
 `901-904`; used at `318`). The timeline marks the step red (`editor/PartTimeline.hx:154-156`)
 and the Hierarchy offers the repairs (`editor/HierarchyPanel.hx:151-162`).
 
 The natural next move is to click the red step. That calls `focusStep`, which calls
-`clearFailure` (`HxdPartProject.hx:51-60`) and drops the broken picks, the kept
+`clearFailure` (`HxonPartProject.hx:51-60`) and drops the broken picks, the kept
 source and the message (`364-370`). Picking a different feature's face does the
 same (`41-49`), and so does moving the history slider (`85`).
 
@@ -95,7 +95,7 @@ Clicking a red step should select it and keep its reason and repairs in view.
 **Done when.** After a refused edit, clicking the red step, another step, a face
 and empty space all keep the marker, the message and the repair buttons.
 
-**Status: Done.** `focusStep`, `focusPickedFace` and `showStep` in `HxdPartProject.hx`
+**Status: Done.** `focusStep`, `focusPickedFace` and `showStep` in `HxonPartProject.hx`
 no longer clear a failure, and its reason is kept in `failureReason`, apart from passing
 messages. Opening a draft sets the failure aside (`holdFailure`), and cancelling brings it
 back (`restoreFailure`). It ends with a successful edit, an undo, or **Discard failed
@@ -125,14 +125,14 @@ changed draft, and proceed without comment with an unchanged one.
 **Status: Done.** `SceneDocumentController.save` checks for an unfinished edit before
 any file dialog. The prompt names the feature and offers **Apply and save**, **Discard
 edit and save** and **Cancel**, plus **Don't save** when closing. Only a changed draft
-counts (`HxdPartProject.hasDraftChanges`); saving closes an unchanged one
+counts (`HxonPartProject.hasDraftChanges`); saving closes an unchanged one
 (`ProjectDocumentSession.save`). If applying fails, the reason is shown and the draft stays
 open.
 
 ### P0-3. Enter does not finish a dimension edit
 
 Double-clicking a dimension opens a whole sketch draft
-(`EditorPerspectiveViewport.hx:2866-2867`, `HxdPartProject.hx:584-602`). Enter
+(`EditorPerspectiveViewport.hx:2866-2867`, `HxonPartProject.hx:584-602`). Enter
 sets the number and ends typing, nothing more (sketch core `SketchEditor.hx:370-381`).
 The dimension reads 75 while the solid is still 60, until the user finds **Apply**
 at the top of the viewport.
@@ -145,7 +145,7 @@ The editor also contradicts itself:
 - The Hierarchy says "Enter to preview · Esc to stop typing"
   (`editor/HierarchyPanel.hx:363-364`).
 - The Inspector commits the same dimension at once, as its own undo step
-  (`editor/PartInspector.hx:43-49`, `HxdPartProject.hx:634-648`).
+  (`editor/PartInspector.hx:43-49`, `HxonPartProject.hx:634-648`).
 
 **Fix.** When a double-click on a dimension opened the draft and it is the only
 edit, Enter should apply and leave, and Escape should cancel and leave. If the user
@@ -155,7 +155,7 @@ was already sketching, keep today's behaviour. Correct the Console text either w
 undo step, and double-click, Escape leaves no draft.
 
 **Status: Done.** When the double-click opened the draft, `EditorScene.sketchInput` sends
-Enter and Escape to `HxdPartProject.finishDimension`, which applies or cancels the whole
+Enter and Escape to `HxonPartProject.finishDimension`, which applies or cancels the whole
 draft. A refused number or rebuild keeps it open. In a sketch that was already open, Enter
 and Escape work as before. The Console text is now true, and the Hierarchy says "Enter to
 apply · Esc to cancel" for this case.
@@ -174,11 +174,11 @@ constraints that were in the file (`editor/SketchDraft.hx:17-21`). A wrong
 Horizontal, once applied, can only be undone or edited in source.
 
 Writing deletions back is already supported for plain values
-(`core/cadkit/haxe/src/cadkit/parametric/HxdSketchPatch.hx:237-251`), and the shared
+(`core/cadkit/haxe/src/cadkit/parametric/HxonSketchPatch.hx:237-251`), and the shared
 editor can delete a selection (`SketchEditor.hx:199-210`).
 
 **Fix.** Allow deleting selected constraints first, then curves. Keep Remove contour
-as a tool, reached by its button. Report `HxdSketchPatch` refusals as they are.
+as a tool, reached by its button. Report `HxonSketchPatch` refusals as they are.
 
 **Done when.** Selecting a constraint and pressing Delete removes it, sketch Undo
 restores it, and Apply writes the change.
@@ -194,27 +194,27 @@ now only a tool.
 ### P0-5. A feature cannot be deleted
 
 The actions for a selected step are Edit feature, Suppress or Restore, Earlier and
-Later (`editor/HierarchyPanel.hx:313-339`). `HxdPartProject` has no delete, and
+Later (`editor/HierarchyPanel.hx:313-339`). `HxonPartProject` has no delete, and
 the scene's Delete command is off in part documents (`editor/SceneObjectCommands.hx:190-193`
 through `Main.hx:3747-3749`). Once undo history is gone, a mistaken pad can only be
 suppressed forever or removed in a text editor. There is no rename either, so
-generated names such as "Pad 1" stay (`HxdPartProject.hx:678-682`).
+generated names such as "Pad 1" stay (`HxonPartProject.hx:678-682`).
 
 **Fix.** Add **Delete** beside Suppress, using the same dependency check as
-`toggleSource` (`DocumentHxd.hx:151-167`) and naming what depends on the step.
+`toggleSource` (`DocumentHxon.hx:151-167`) and naming what depends on the step.
 Deleting the output feature must also move `output` to its base solid. Add Rename.
 
 **Done when.** Delete removes an unused step in one undo step, and refuses a used
 one by naming its dependents.
 
-**Status: Done.** The Hierarchy has **Delete** below Suppress. `HxdPartProject.deleteStep`
-publishes it as one undo step, and `DocumentHxd.deleteSource` refuses a used step by name:
+**Status: Done.** The Hierarchy has **Delete** below Suppress. `HxonPartProject.deleteStep`
+publishes it as one undo step, and `DocumentHxon.deleteSource` refuses a used step by name:
 "Delete Drill first • it depends on Drill pattern". Suppressed dependents count too.
 Deleting the output moves `output` to the solid the step modified; an output written as an
 expression is refused.
 
 **Rename: Done** in `f060289d36`. **Rename** beside Suppress opens a name field: Enter or
-**Rename** applies it as one undo step, Escape or **Cancel** leaves it. `DocumentHxd.renameSource`
+**Rename** applies it as one undo step, Escape or **Cancel** leaves it. `DocumentHxon.renameSource`
 updates formulas that read the name, and points fields that named the feature at its ID. An
 empty, duplicate or too similar name is refused with the reason, and the field stays open. A
 feature without an ID or a name in the source must get one there first.
@@ -223,13 +223,13 @@ feature without an ID or a name in the source must get one there first.
 
 **New** creates a scene. The Start page offers an empty scene, a file or a building
 (`editor/StartPanel.hx:47-75`), and **Add > Empty part** makes a scene object, not a
-`.part.hxd` file. The bundled examples list projects, not parts
+`.part.hxon` file. The bundled examples list projects, not parts
 (`editor/ExampleCatalog.hx`), so finding the part editor means knowing a path.
 
 Inside a part, the only sketches that can be started are open paths on a plane
-(`HxdPartProject.hx:526-543`) and profiles on an existing face (`545-566`). A first
+(`HxonPartProject.hx:526-543`) and profiles on an existing face (`545-566`). A first
 closed profile, and therefore a first solid, cannot be drawn. Opening a part with
-no evaluated shape also throws (`HxdPartProject.hx:251`).
+no evaluated shape also throws (`HxonPartProject.hx:251`).
 
 **Fix.** Add **New part** to the Start page, allow a closed sketch on XY, XZ or YZ,
 and let Pad extrude it into a first body. Until then, start New part from a small
@@ -239,11 +239,11 @@ template block. Add two example parts to the Start page.
 without leaving the editor.
 
 **Status: Done.** **New part** (`editor.new-part`) is on the Start page and in **More**. An
-empty part has no features (`HxdPartProject.EMPTY_SOURCE`) and opens with a sketch on XY;
+empty part has no features (`HxonPartProject.EMPTY_SOURCE`) and opens with a sketch on XY;
 **Sketch XY**, **XZ** and **YZ** in the Hierarchy start closed profiles
 (`beginProfile`). **Pad** makes the first solid from one, along the plane's normal
 (`canPad`); Pocket stays disabled until there is a solid to cut. Save suggests
-`Untitled.part.hxd`. Remaining: no example parts were added to the Start page.
+`Untitled.part.hxon`. Remaining: no example parts were added to the Start page.
 
 ### P0-7. A failed sketch Apply is reported elsewhere
 
@@ -280,12 +280,12 @@ Hierarchy shows both **Edit feature** and **Edit sketch**
 (`editor/HierarchyPanel.hx:326-330`, `359-362`). Edit feature shows the model at
 that step and keeps the timeline. Edit sketch calls `beginSketch` directly, so
 `historyStep` stays null, the finished model stays in view, and the timeline
-disappears (`HxdPartProject.hx:396-408`, `568-573`; `Main.hx:3285`).
+disappears (`HxonPartProject.hx:396-408`, `568-573`; `Main.hx:3285`).
 *Fix:* one action, always at the sketch's own step, with the timeline visible but
 disabled.
 
 **Status: Done.** A sketch step has only **Edit sketch**, which opens it at its own step
-(`HxdPartProject.editActiveSketch`) with the timeline visible but disabled.
+(`HxonPartProject.editActiveSketch`) with the timeline visible but disabled.
 
 **P1-2. No Look at sketch in parts.** The automatic turn to face the sketch is
 skipped (`Main.hx:1850`), the button is hidden (`editor/SketchPanel.hx:173-177`), and
@@ -368,14 +368,14 @@ tooltips name the feature to apply or cancel first (`EditorDocumentCommands.hist
 
 **P1-7. Pad and Pocket commit at once.** Every other feature opens a draft with a
 preview, Apply and Cancel. Pad and Pocket publish directly from a depth field
-(`editor/HierarchyPanel.hx:373-380`, `HxdPartProject.hx:661-685`). The buttons
+(`editor/HierarchyPanel.hx:373-380`, `HxonPartProject.hx:661-685`). The buttons
 appear only when the sketch sits on the current output (`HierarchyPanel.hx:366`,
 `PartSketch.hx:25-26`), and vanish without a reason otherwise.
 *Fix:* open a `PartFeatureDraft` like the others. When unavailable, show the buttons
 disabled with the reason.
 
 **Status: Done.** Both open a draft with a preview, starting at 5 mm
-(`HxdPartProject.beginExtrusion`). When unavailable they stay visible, disabled, with the
+(`HxonPartProject.beginExtrusion`). When unavailable they stay visible, disabled, with the
 reason on hover (`extrusionBlock`).
 
 **P1-11. Face tools.** **Sketch on face** and **Hole** are the last rows of a
@@ -383,13 +383,13 @@ scrolling list, below every other tool and three Path buttons
 (`editor/HierarchyPanel.hx:395-415`). They are enabled for any picked face
 (`EditorScene.hx:919`), so a cylindrical face enables them, hides the "Select a flat
 face" hint, and then fails (rejection covered at
-`app/tests/src/app/HxdDocumentSessionTests.hx:1846`).
+`app/tests/src/app/HxonDocumentSessionTests.hx:1846`).
 *Fix:* after a face pick, show the face tools first, and check for a flat face
 before enabling them, as scene parts do (`EditorScene.hx:926`).
 
 **Status: Done.** With a flat face picked, **Sketch on face** and **Hole** come before the
 solid tools. A curved face leaves them disabled, with "The picked face is not flat"
-(`HxdPartProject.flatFacePicked`).
+(`HxonPartProject.flatFacePicked`).
 
 ### Timeline
 
@@ -409,32 +409,32 @@ the tooltip and caption.
 
 **P1-9. Silent double-clicks.** When rolled back, a second click on a step just
 deselects it (`editor/PartTimeline.hx:141-142`). On a suppressed or unsupported
-step, `beginFeature` returns false with no message (`HxdPartProject.hx:396-399`). The
+step, `beginFeature` returns false with no message (`HxonPartProject.hx:396-399`). The
 viewport double-click ignores both cases too (`EditorPerspectiveViewport.hx:1730`).
 *Fix:* say why: "Return to the end to edit", "Restore this feature to edit it".
 
 **Status: Done.** A double-click in the timeline or viewport reports why the step cannot be
-edited: return to the end, restore it, or use the Inspector (`HxdPartProject.editingBlock`).
+edited: return to the end, restore it, or use the Inspector (`HxonPartProject.editingBlock`).
 
 **P1-10. Actions that will be refused.** Suppress, Earlier and Later are enabled
 without checking dependencies (`editor/HierarchyPanel.hx:331-338`), and the reason
 arrives only after the click. Dragging does it well: it shows every blocked position
 and why (`editor/PartTimeline.hx:152`, `170-173`). A chain must be suppressed one
-step at a time, last first (`DocumentHxd.hx:158-165`).
+step at a time, last first (`DocumentHxon.hx:158-165`).
 *Fix:* reuse `moveTargets` for the buttons and explain the block in a tooltip. Offer
 "Suppress with 2 dependents" as one undo step.
 
 **Status: Partly done.** **Earlier** and **Later** are disabled when the move is blocked, with
-the reason on hover (`HxdPartProject.moveBlock`). Remaining: Suppress is still refused only
+the reason on hover (`HxonPartProject.moveBlock`). Remaining: Suppress is still refused only
 after the click, and there is no "Suppress with dependents".
 
 ### Recovery
 
 **P1-12. What broke, and repeated picks.**
 - Recovery opens with "Repair named references to restore the part"
-  (`HxdPartProject.hx:193-199`). It gives neither the reason nor the missing name.
+  (`HxonPartProject.hx:193-199`). It gives neither the reason nor the missing name.
   `broken` discards each exception
-  (`core/cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx:107`).
+  (`core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx:107`).
 - While picking, the help is "Pick a replacement edge"
   (`editor/HierarchyPanel.hx:179`), without the required curve type or what the edge
   is for.
@@ -443,9 +443,9 @@ after the click, and there is no "Suppress with dependents".
 - With one of two repairs staged, Apply is disabled and the only cue is "Staged •
   choose next repair above" (`HierarchyPanel.hx:185-186`, `307`).
 - **Cancel** then discards every staged repair, not just the current one
-  (`HxdPartProject.hx:520-524`), without warning.
+  (`HxonPartProject.hx:520-524`), without warning.
 
-*Fix:* carry a reason in `HxdPickTarget`, for example "Outer bend lost its path: a
+*Fix:* carry a reason in `HxonPickTarget`, for example "Outer bend lost its path: a
 circular edge of Bend guide". Offer the same pick to other references with the same
 producer and lost name. Show "1 of 2 repaired", and separate "Undo last pick" from
 "Discard all repairs".
@@ -464,14 +464,14 @@ Keep these while fixing the above:
 - A sketch Apply is one undo step, and sketch undo is separate from document undo.
 - Dragging a step explains each blocked position before the drop.
 - Recovery never saves a partial repair, and undo returns to the recovery view
-  (`HxdDocumentSessionTests.recoverElbow`).
+  (`HxonDocumentSessionTests.recoverElbow`).
 - Refused edits show above the scrolling tools, so they stay in sight in the
   Hierarchy (`editor/HierarchyPanel.hx:418-424`).
 
 ## 3. Scenarios C1-C6
 
 For `app/tests/usability/src/usability/UsabilitySuite.hx`, one journey each.
-Geometry and undo are already covered below the UI by `HxdDocumentSessionTests`.
+Geometry and undo are already covered below the UI by `HxonDocumentSessionTests`.
 These journeys check that a person can find the controls and understand the result.
 
 ### Harness work needed first
@@ -496,7 +496,7 @@ At the audit, the suite could not reach these screens:
 
 1. **Open a part.** `UiDriver` starts an empty editor (`UiDriver.hx:36-45`). Add an
    optional file, passed as the `projectPath` constructor argument, which already
-   opens HXD files (`Main.hx:1291`, `1330`). Copy fixtures to the journey's
+   opens HXON files (`Main.hx:1291`, `1330`). Copy fixtures to the journey's
    workspace first, so Save never touches the examples.
 2. **Show the viewport.** Without a host, the 3D panel is one line of text
    (`Main.hx:3480-3485`), so the timeline, the tool strip and Apply/Cancel are
@@ -514,7 +514,7 @@ need the named fix.
 
 ### C1. `cadDimensionEdit`
 
-Fixture: `two-sketch-lug.part.hxd`. Covers P0-2, P0-3, P1-5.
+Fixture: `two-sketch-lug.part.hxon`. Covers P0-2, P0-3, P1-5.
 
 1. Double-click **60**, type `75`, press Enter. Check that the sketch shows 75.
 2. Click **Apply**. Check `length = 75mm` in the source, a larger volume, and no
@@ -529,7 +529,7 @@ Today: 1-4 and 7 should pass; 5 and 6 fail.
 
 ### C2. `cadSketchOnFacePadPocket`
 
-Fixture: `two-sketch-lug.part.hxd`. Covers P0-7, P1-2, P1-7, P1-11.
+Fixture: `two-sketch-lug.part.hxon`. Covers P0-7, P1-2, P1-7, P1-11.
 
 1. Click the top face. Check that **Body** is selected and **Sketch on face** is
    enabled and on screen without scrolling **(new)**.
@@ -547,7 +547,7 @@ Today: the actions should work; the **(new)** checks fail.
 
 ### C3. `cadSketchConstraints`
 
-Fixture: `two-sketch-lug.part.hxd`, Outline sketch. Covers P0-4, P1-1, P1-3, P1-4.
+Fixture: `two-sketch-lug.part.hxon`, Outline sketch. Covers P0-4, P1-1, P1-3, P1-4.
 
 1. Select step 1. **(new)** Exactly one button edits the sketch.
 2. Open it. Check that the solver status is visible, **(new)** beside Apply.
@@ -564,7 +564,7 @@ Today: 4, 5 and 7 should pass; the rest fail wholly or in part.
 
 ### C4. `cadTimeline`
 
-Fixture: `face-sketch-lug.part.hxd`. Covers P0-5, P1-8, P1-9, P1-10.
+Fixture: `face-sketch-lug.part.hxon`. Covers P0-5, P1-8, P1-9, P1-10.
 
 1. Drag the history marker to step 3. Check "3 / 6", the read-only notice, and that
    the document is not modified.
@@ -583,8 +583,8 @@ Today: 1 and 3-6 should pass, as should the refusal in 7; the rest fail.
 
 ### C5. `cadRecoverTubeElbow`
 
-Fixture: `tube-elbow.part.hxd` with `hxd-b1:side` replaced by `hxd-dead:side`, as in
-`HxdDocumentSessionTests.hx:1100`. Covers P1-12.
+Fixture: `tube-elbow.part.hxon` with `hxon-b1:side` replaced by `hxon-dead:side`, as in
+`HxonDocumentSessionTests.hx:1100`. Covers P1-12.
 
 1. Open it. Check the Recovery heading, "Unresolved picks • 2", and red steps 5 and
    6. **(new)** Each repair says what it lost.
@@ -602,8 +602,8 @@ Today: the main path should pass; the **(new)** checks fail.
 
 ### C6. `cadFailedEditKeepsWork`
 
-Fixture: `stepped-plate.part.hxd`. Covers P0-1, P0-2. The first steps follow
-`referenceRepairs` (`HxdDocumentSessionTests.hx:1715-1747`).
+Fixture: `stepped-plate.part.hxon`. Covers P0-1, P0-2. The first steps follow
+`referenceRepairs` (`HxonDocumentSessionTests.hx:1715-1747`).
 
 1. Pick the top of the boss, choose **Hole**, Apply.
 2. Select **Boss** and change **To** from 18 to 9.5 mm in the Inspector. Check that
@@ -625,5 +625,5 @@ Today: 1, 2, 4 and 5 should pass if step 3 is skipped; 3 and 6 fail.
   the history slider. These need the running editor.
 - Whether the Inspector keeps a rejected value on screen.
 - Loft, patterns, shell and draft beyond the form behaviour they share.
-- HXD that cannot be recovered. It still needs a source edit, and the source panel
+- HXON that cannot be recovered. It still needs a source edit, and the source panel
   exists only for buildings (`ArchKitPanel.hx:1369`).

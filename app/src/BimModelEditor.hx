@@ -153,7 +153,7 @@ class BimModelEditor implements Observable {
         new Text("This panel lists and edits the storeys, walls, openings and types saved in a scene. "
         + "It does not add new ones.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
       new Keyed("building", new Text("To draw a building, choose Empty, House or Apartment on the Start page, "
-        + "or open an .hxd building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
+        + "or open an .hxon building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
       new Keyed("actions", new Row([
         new Keyed("new", new CommandButton("start.show", displayLabel: "Go to Start page")),
         new Keyed("open", new CommandButton("editor.open", displayLabel: "Open building"))

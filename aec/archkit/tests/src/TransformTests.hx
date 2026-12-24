@@ -3,7 +3,7 @@ import archkit.PlanTransform;
 import std.test.Expect;
 
 function layout():Plan {
-  return Plan.load(Embed.text("../../examples/empty.hxd").replace("slab = 200mm",
+  return Plan.load(Embed.text("../../examples/empty.hxon").replace("slab = 200mm",
     'slab = 200mm
     space "Kitchen" #a1 { use = "kitchen" width = 4m depth = 3m }
     space "Dining" #a2 { use = "dining" x = 4m width = 2m depth = 3m }')
@@ -40,7 +40,7 @@ function layout():Plan {
 }
 
 @:test function polygonTransform():Void {
-  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final copy = new PlanTransform(plan.levels[0], ["a1"], 8000, 0, true, "x").apply(plan).unwrap();
   Expect.equal(copy.levels[0].polygons.length, 2);
   Expect.equal(copy.levels[0].polygons[1].corners[0].x, 15000.0);
@@ -76,13 +76,13 @@ function layout():Plan {
   Expect.equal(new archkit.TransformBox(-20, -20, 4200, 3100).select(plan, level).join(","), "a1");
   Expect.equal(new archkit.TransformBox(4200, 3100, -20, -20).select(plan, level).join(","), "a1,a2");
   Expect.equal(new archkit.TransformBox(2400, 600, 2300, 800).select(plan, level).join(","), "a1");
-  final studio = Plan.load(Embed.text("../../examples/studio.hxd")).unwrap();
+  final studio = Plan.load(Embed.text("../../examples/studio.hxon")).unwrap();
   function studioBox(x:Float, y:Float, u:Float, v:Float):Int
     return new archkit.TransformBox(x, y, u, v).select(studio, studio.levels[0]).length;
   Expect.equal(studioBox(-1, -1, 6100, 3100), 0);
   Expect.equal(studioBox(6100, 3100, -1, -1), 1);
   Expect.equal(studioBox(4500, 4100, 4000, 4200), 0);
-  final polygon = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final polygon = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   Expect.equal(new archkit.TransformBox(6200, 3950, 5800, 4050).select(polygon, polygon.levels[0]).length, 1);
   Expect.equal(new archkit.TransformBox(6900, 4600, 6600, 4900).select(polygon, polygon.levels[0]).length, 0);
 }
@@ -109,7 +109,7 @@ function layout():Plan {
 }
 
 @:test function mirroredWallSnap():Void {
-  final base = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final plan = archkit.Authoring.polygonRoom(base, "10",
     [{x: 9000, y: 0}, {x: 10000, y: 0}, {x: 9000, y: 1000}]).unwrap();
   final level = plan.levels[0];
@@ -148,7 +148,7 @@ function layout():Plan {
   final edit = new PlanTransform(level, [id], 300, 250, false, "x", 1);
   final wall = edit.apply(plan).unwrap().levels[0].walls[0];
   Expect.that(wall.vertical && wall.length == 5001 && wall.x == edit.point(0, 0).x && wall.y == edit.point(5001, 0).y);
-  final poly = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final poly = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final turned = new PlanTransform(poly.levels[0], ["a1"], 0, 0, false, "", 1).apply(poly).unwrap();
   final start = turned.levels[0].polygons[0].corners[0];
   Expect.that(start.x == 6000 && start.y == -1000 && turned.areaM2() == poly.areaM2());
@@ -171,7 +171,7 @@ function layout():Plan {
 }
 
 @:test function alignSelection():Void {
-  final plan = Plan.load(Embed.text("../../examples/empty.hxd").replace("slab = 200mm",
+  final plan = Plan.load(Embed.text("../../examples/empty.hxon").replace("slab = 200mm",
     'slab = 200mm
     space "Kitchen" #a1 { use = "kitchen" width = 4m depth = 3m }
     space "Dining" #a2 { use = "dining" x = 6m y = 7m width = 2m depth = 1m }'))
@@ -262,7 +262,7 @@ function layout():Plan {
   Expect.equal(labels(row), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
   final moved = new PlanTransform(plan.levels[0], ids, 0, 500, false, "").apply(plan).unwrap();
   Expect.equal(labels(moved), "Kitchen,Dining");
-  final outline = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap();
+  final outline = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
   final polygons = new PlanTransform(outline.levels[0], ["a1"], 8000, 0, true, "").apply(outline).unwrap()
     .levels[0].polygons;
   Expect.equal(polygons[1].label, polygons[0].label + " copy");

@@ -672,7 +672,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   var sketchGesture:Bool = false;
   @:unobservable var lastPartClick:Null<{
-    step:cadkit.parametric.DocumentHxd.HxdTimelineStep,
+    step:cadkit.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
     x:Float,
     y:Float,

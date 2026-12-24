@@ -76,7 +76,7 @@ import robotkit.world.RobotWorld;
     for (housingOnly in stages) for (backend in backends) {
       var manifest =
         std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/robot-screwdriver/" + (housingOnly
-        ? "materia.housing-handling.project.hxd" : "materia.pick-place.project.hxd")).unwrap().toString();
+        ? "materia.housing-handling.project.hxon" : "materia.pick-place.project.hxon")).unwrap().toString();
       printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
@@ -274,7 +274,7 @@ import robotkit.world.RobotWorld;
   /** Diagnostic only: commission handling of the CAD-seated rigid assembly without claiming fastening acceptance. */
   static function checkUnload(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxd").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var programs = Present.of(generated.missions);
     var handler = [for (program in Present.of(programs)) if (program.controllerId == "handlingController") program][0];
@@ -370,7 +370,7 @@ import robotkit.world.RobotWorld;
   /** Recover the actual controller and measured pocket wait, without a machine-reset output. */
   static function checkHousingRecovery(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxd").unwrap()
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());

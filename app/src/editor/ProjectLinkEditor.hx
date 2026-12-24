@@ -109,8 +109,8 @@ class ProjectLinkEditor implements Observable {
         field.width = LayoutAxis.grow();
         if (mode == Add) {
           rows.push(new Keyed("path",
-            new TextField(source, value -> source = value, field, "Project-relative HXD path",
-            placeholder: "Project-relative HXD path")));
+            new TextField(source, value -> source = value, field, "Project-relative HXON path",
+            placeholder: "Project-relative HXON path")));
           if (files != null) {
             final chooser:SceneFileDialogs = files;
             button("browse", "Browse…", () -> browse(chooser, project));

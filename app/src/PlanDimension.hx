@@ -96,9 +96,9 @@ class PlanDimension {
   /** Pixel centres and visibility are shared by drawing, hover and click. */
   public static function polygonLabels(plan:Plan, index:Int, frame:PlanFrame, selected:String):Array<PlanDimension> {
     final result:Array<PlanDimension> = [];
-    if (!selected.startsWith("hxd:")) return result;
+    if (!selected.startsWith("hxon:")) return result;
     final scale = frame.view.scale;
-    for (room in frame.level.polygons) for (wall in room.parts) if (!wall.floor && selected == "hxd:" + wall.id) {
+    for (room in frame.level.polygons) for (wall in room.parts) if (!wall.floor && selected == "hxon:" + wall.id) {
       final angle = new archkit.PolygonAngle(room, wall);
       if (wall.length() * scale > 125) {
         final inset = wall.depth * scale / 2 + 16 + Math.abs(wall.uy()) * 32;
@@ -123,8 +123,8 @@ class PlanDimension {
   public static function chain(plan:Plan, index:Int, frame:PlanFrame, selected:String,
       showTags:Bool = true):Array<PlanDimension> {
     final result:Array<PlanDimension> = [];
-    if (!selected.startsWith("hxd:")) return result;
-    final id = selected.substr(4);
+    if (!selected.startsWith("hxon:")) return result;
+    final id = selected.substr("hxon:".length);
     for (wall in frame.level.walls) {
       final item = wall.openings.find(o -> o.id == id);
       if (wall.id != id && item == null) continue;

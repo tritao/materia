@@ -1,6 +1,6 @@
 # Casa Pátio · M3 review package
 
-[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv) · [Electrical layout](HOUSING-M3-ELECTRICAL.md) · [Savings](HOUSING-M3-SAVINGS.md)
+[Editable house](examples/housing-t2-m3.hxon) · [Open decisions](examples/housing-m3-release-review.csv) · [Electrical layout](HOUSING-M3-ELECTRICAL.md) · [Savings](HOUSING-M3-SAVINGS.md)
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 
@@ -9,7 +9,7 @@
 Run from the Materia root. PDF export needs `uv`.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 out="$PWD/aec/framingkit/build/housing/package"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$out"
 cp aec/framingkit/examples/housing-m3-release-review.csv "$out/open-decisions.csv"

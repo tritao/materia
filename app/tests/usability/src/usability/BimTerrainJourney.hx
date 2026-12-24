@@ -19,9 +19,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 class BimTerrainJourney {
   static inline var EXAMPLES = "aec/archkit/examples/";
   /** A studio whose downpipe runs into a channel, on ground without earthworks. */
-  static inline var GARDEN = "roof-to-site.hxd";
+  static inline var GARDEN = "roof-to-site.hxon";
   /** Two rooms on a raft, beside a hollow that no channel reaches. */
-  static inline var DRAINAGE = "site-drainage.hxd";
+  static inline var DRAINAGE = "site-drainage.hxon";
 
   static inline var PLAN = "2D floor plan";
   static inline var TERRAIN = "Import or edit site terrain";
@@ -345,7 +345,7 @@ class BimTerrainJourney {
     suite.checkUsable(editor, ["Place building", "Remove site", "Done"], at);
     for (name in [TARGET, LINES]) checkReached(name, AccessibilityRole.ComboBox, at);
     UsabilitySuite.check(editor.visible(PLAN, AccessibilityRole.Image), "the plan stays in sight" + at);
-    UsabilitySuite.check(editor.visible("HXD properties", AccessibilityRole.ScrollArea),
+    UsabilitySuite.check(editor.visible("HXON properties", AccessibilityRole.ScrollArea),
       "the properties stay in sight" + at);
   }
 

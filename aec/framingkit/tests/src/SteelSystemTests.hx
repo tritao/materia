@@ -3,7 +3,7 @@ import archkit.SteelTemplates;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 
-function systems():String return Embed.text("../../examples/wall-systems.hxd");
+function systems():String return Embed.text("../../examples/wall-systems.hxon");
 function panel(plan:Plan, id:String):bimkit.core.Wall
   return plan.levels[0].walls.find(w -> w.id == id) ?? throw new Exception("Missing wall");
 
@@ -41,7 +41,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 }
 
 @:test function saveSteelSystem():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-bracing.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap();
   final saved = SteelTemplates.capture(plan, panel(plan, "a3"), "Braced").unwrap();
   final key = SteelTemplates.list(saved)[0].id;
   final changed = SteelTemplates.apply(saved, ["a2"], key).unwrap();
@@ -56,7 +56,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 }
 
 @:test function implicitSteelSystem():Void {
-  final source = Embed.text("../../examples/wall-workbench.hxd").replace('assembly "Standard wall" #e0 {',
+  final source = Embed.text("../../examples/wall-workbench.hxon").replace('assembly "Standard wall" #e0 {',
     'assembly "Standard wall" #e0 { steelPreset = "C150S41" studSpacing = 600mm wallContribution = "lgs-90"');
   final plan = Plan.load(source).unwrap();
   for (w in plan.levels[0].walls) Expect.equal(w.studSpacing, 600);
@@ -67,7 +67,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 }
 
 @:test function starterSystemsOnPlainWalls():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-workbench.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();
   final added = SteelTemplates.addStarters(plan).unwrap();
   final systems = SteelTemplates.list(added);
   Expect.equal(systems.length, 2);

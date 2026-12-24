@@ -217,7 +217,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     proposal = null;
     if (!enabled || !automatic) return;
     if (state.draft != state.accepted) {
-      state.reportFramingStatus("Resolve or revert the HXD draft first.");
+      state.reportFramingStatus("Resolve or revert the HXON draft first.");
       return;
     }
     switch SteelLayout.preview(state.plan, rules(), framingkit.geometry.WallInterference.check) {
@@ -298,7 +298,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       return;
     }
     if (selected != null && !scene.isVisible(scene.selectedId)) {
-      final host = "hxd:" + selected.id;
+      final host = "hxon:" + selected.id;
       if (scene.isVisible(host)) _ = scene.select(host);
       else {
         final first = scene.items().find(item -> item.id.startsWith(host + ":derived:") && scene.isVisible(item.id));
@@ -313,30 +313,30 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final steel:Map<String, Bool> = [], hosts:Map<String, Bool> = [], skins:Map<String, Bool> = [];
     function part(key:String):String {
       final i = key.indexOf("/");
-      return "hxd:" + key.substr(0, i) + ":derived:" + key.substr(i + 1);
+      return "hxon:" + key.substr(0, i) + ":derived:" + key.substr(i + 1);
     }
     if (frame != null) {
       for (run in frame.walls) {
-        final key = "hxd:" + run.wall.id;
+        final key = "hxon:" + run.wall.id;
         hosts.set(key, true);
         for (e in run.schedule) steel.set(key + ":derived:" + e.member.component.id, true);
         for (p in run.sheathing) skins.set(key + ":derived:" + p.component.id, true);
         for (pin in run.rivets) steel.set(part(pin.id), true);
       }
       for (f in frame.floors) {
-        final key = "hxd:" + f.panel.id;
+        final key = "hxon:" + f.panel.id;
         if (f.panel.ceiling == null) hosts.set(key, true);
         for (e in f.schedule) steel.set(key + ":derived:" + e.member.component.id, true);
         for (p in f.rivets) steel.set(part(p.id), true);
         for (a in f.foundations) steel.set(part(a.id), true);
       }
       for (unit in frame.cassettes) {
-        hosts.set("hxd:" + unit.roof.spec.id, true);
+        hosts.set("hxon:" + unit.roof.spec.id, true);
         for (e in unit.schedule) steel.set(part(unit.id + "/" + e.member.component.id), true);
         for (pin in unit.rivets) steel.set(part(pin.id), true);
       }
       for (roof in frame.purlins) {
-        hosts.set("hxd:" + roof.roof.spec.id, true);
+        hosts.set("hxon:" + roof.roof.spec.id, true);
         for (p in roof.parts) steel.set(ArchitectureGeometry.roofSteelId(roof, p), true);
       }
       for (a in frame.anchors) steel.set(part(a.id), true);
@@ -344,7 +344,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       for (p in frame.dowels) steel.set(part(p.id), true);
     }
     final prior = [for (s in saved) s.id => s];
-    final valid = hosts.exists("hxd:" + isolated);
+    final valid = hosts.exists("hxon:" + isolated);
     final hasSteel = steel.iterator().hasNext();
     for (item in records) {
       final old = prior.get(item.id);
@@ -381,14 +381,14 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final w = wall(state, scene);
     final ids = batch.length > 0 ? batch : w == null ? [] : [w.id];
     if (state.draft != state.accepted) {
-      state.reportFramingStatus("Resolve the HXD draft first.");
+      state.reportFramingStatus("Resolve the HXON draft first.");
       return;
     }
     final next = useSystem ? SteelTemplates.apply(state.plan, ids, systemId) : SteelEdit.frame(state.plan, ids, profile,
       spacing);
     if (!state.create(next)) return;
     batch = [];
-    _ = scene.select("hxd:" + ids[0]);
+    _ = scene.select("hxon:" + ids[0]);
     view(state, scene, "Steel");
   }
 
@@ -417,7 +417,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final result:Array<String> = [];
     final frame = state.geometry.framing;
     if (frame == null || !selected.contains(":derived:")) return result;
-    final key = selected.substr(4).replace(":derived:", "/");
+    final key = selected.substr("hxon:".length).replace(":derived:", "/");
     for (r in frame.walls) for (e in r.schedule)
       if (e.operations.exists(o -> o.bore?.id == key)) result.push(r.wall.id + "/" + e.member.component.id);
     for (f in frame.floors) for (e in f.schedule)
@@ -684,7 +684,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
           wall.label + " #" + wall.id + " / " + wall.assembly.label + " (" + run.schedule.length + ")", wall.id));
       }
       function focus(id:String):Void {
-        if (id != "" && scene.object("hxd:" + id) != null) _ = scene.select("hxd:" + id);
+        if (id != "" && scene.object("hxon:" + id) != null) _ = scene.select("hxon:" + id);
       }
       rows.push([menu("affected", "Affected walls and member counts", affected, "", 320, focus)]);
       if (p.rules.autoBase || p.supports.reviews.length > 0) {
@@ -850,7 +850,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       s -> view(state, scene, s)),
       menu("wall", "Wall", walls, w == null ? "" : w.id, 150, s -> {
         if (s == "") return;
-        _ = scene.select("hxd:" + s);
+        _ = scene.select("hxon:" + s);
         if (mode == "Isolate") view(state, scene, "Isolate");
       })]);
     rows.push([
@@ -894,15 +894,15 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final run = frame == null ? null : frame.walls.find(r -> r.wall.id == ArchitectureGeometry.sourceId(selected));
     if (run != null) {
       final host = run.wall.id;
-      final parts = [new SelectOption<String>("host", "Wall properties", "hxd:" + host)];
+      final parts = [new SelectOption<String>("host", "Wall properties", "hxon:" + host)];
       for (e in run.schedule) {
         final key = e.member.component.id;
         parts.push(new SelectOption<String>(key, e.member.mark() + " / " + e.member.component.label,
-          "hxd:" + host + ":derived:" + key));
+          "hxon:" + host + ":derived:" + key));
       }
-      final m = run.schedule.find(e -> selected == "hxd:" + host + ":derived:" + e.member.component.id)?.member;
+      final m = run.schedule.find(e -> selected == "hxon:" + host + ":derived:" + e.member.component.id)?.member;
       // Without an option of its own a fastener or a board would show as the wall, which could then not be chosen.
-      final other = m == null && selected != "hxd:" + host ? scene.object(selected) : null;
+      final other = m == null && selected != "hxon:" + host ? scene.object(selected) : null;
       if (other != null) parts.push(new SelectOption<String>("selected", other.label, selected));
       final tools = [menu("member", "Wall member", parts, selected, 164, s -> {
         if (s.contains(":derived:") && !scene.isVisible(s)) view(state, scene, "Steel");

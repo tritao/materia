@@ -1,6 +1,6 @@
 # BimKit Core
 
-`bimkit.core` defines the shared building snapshot in pure Haxeon. Its only dependency is [MaterialKit](../../materialkit). A linked layer exposes the shared `materialkit.MaterialDef` through `definition`. An HXD document, an importer and a programmatic author can all produce a [Building](src/Building.hx).
+`bimkit.core` defines the shared building snapshot in pure Haxeon. Its only dependency is [MaterialKit](../../materialkit). A linked layer exposes the shared `materialkit.MaterialDef` through `definition`. An HXON document, an importer and a programmatic author can all produce a [Building](src/Building.hx).
 
 ```haxe
 import bimkit.core.Building;
@@ -24,7 +24,7 @@ A standalone wall belongs directly to a storey and has empty owner, face and nei
 
 Call `storey.wallNetwork()` once per snapshot to inspect wall connectivity. `along(wallId)` lists junctions in baseline order, `at(x, y)` looks up a junction in millimetres and `neighbors(wallId)` returns adjacent wall IDs. A continuous wall contributes two directions at an interior contact. Junctions distinguish free ends, straight continuations, corners, tees and crosses. Their IDs use incident wall IDs and contact roles, so moving a junction with the same connections preserves its ID. Physical trims and openings leave the baseline network intact. The network describes intersections even when an authoring system would reject the corresponding solids.
 
-The [geometry package](../geometry) projects the snapshot into a native document. [ArchKit](../../archkit) generates it from HXD. Neither package is needed to run the core tests.
+The [geometry package](../geometry) projects the snapshot into a native document. [ArchKit](../../archkit) generates it from HXON. Neither package is needed to run the core tests.
 
 ```sh
 haxeon/scripts/haxeon test --project bimkit/core -W error

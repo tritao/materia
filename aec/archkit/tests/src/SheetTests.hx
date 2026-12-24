@@ -4,7 +4,7 @@ import drawingkit.Sheet;
 import drawingkit.SheetSvg;
 import std.test.Expect;
 
-function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxd")).unwrap();
+function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
 
 @:test function paperScale():Void {
   final model = sheetHouse();
@@ -148,7 +148,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 }
 
 @:test function drawingSet():Void {
-  final base = Plan.load(Embed.text("../../examples/stack.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/stack.hxon")).unwrap();
   final plan = archkit.DrawingSet.create(base).unwrap();
   Expect.equal(base.binding.value.sheet.length, 0);
   final elevations = archkit.NamedElevation.list(plan);
@@ -218,7 +218,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 }
 
 @:test function drawingSetNeedsRooms():Void {
-  final empty = Plan.load(Embed.text("../../examples/empty.hxd")).unwrap();
+  final empty = Plan.load(Embed.text("../../examples/empty.hxon")).unwrap();
   final reason = switch archkit.DrawingSet.create(empty) {
     case Ok(_): "";
     case Err(text): text;

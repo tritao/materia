@@ -8,7 +8,7 @@ import materia.commands.McpProtocol;
 import materia.commands.ProjectCommandHandler;
 import materia.commands.ProjectCommandService;
 import materia.commands.ProjectCommandService.projectCommands;
-import materia.hxd.AssemblyHxd;
+import materia.hxon.AssemblyHxon;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -36,10 +36,10 @@ class CommandTests {
     case Err(error): same(error.code, code, "refusal");
   }
 
-  static function source():String return Embed.text("../../examples/bracket-assembly.assembly.hxd");
+  static function source():String return Embed.text("../../examples/bracket-assembly.assembly.hxon");
 
   static function opened():ProjectCommandHandler
-    return new ProjectCommandHandler(ProjectDocument.ofAssembly(AssemblyHxd.parse(source()).unwrap()).unwrap());
+    return new ProjectCommandHandler(ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap());
 
   static function server(handler:ProjectCommandHandler):McpProtocol {
     final registry = new CommandRegistry();
@@ -138,7 +138,7 @@ class CommandTests {
     }
     same([for (name => item in byName)
       if (item.field("annotations")?.field("readOnlyHint")?.asBool() == false) name].join(" "),
-      "project.compile_assembly_hxd project.set_occurrence_visibility project.apply_presentation_edit project.save "
+      "project.compile_assembly_hxon project.set_occurrence_visibility project.apply_presentation_edit project.save "
       + "project.undo project.redo", "the tools without readOnlyHint");
     same(byName.get("project.set_occurrence_visibility")?.field("inputSchema")?.toString() ?? "",
       '{"type":"object","properties":{"occurrence":{"type":"string","minLength":1,"description":"An occurrence of the document\'s own '
@@ -154,7 +154,7 @@ class CommandTests {
       "MCP and a typed call answer alike");
     same(typed.joints.map(joint -> joint.id).join(","), "arm_pivot", "the arm's joints");
     same(typed.connectors.map(item -> item.name).join(","), "pivot_bore,tip_flange", "the arm's connectors");
-    check(typed.part == null, "an HXD assembly has no geometry");
+    check(typed.part == null, "an HXON assembly has no geometry");
 
     same(tool(mcp, "project.inspect_occurrence", object([JsonField("occurrence", Text("leg"))]), true),
       'unknown_occurrence: No occurrence "leg"', "a refusal");
@@ -176,18 +176,18 @@ class CommandTests {
       "a typed undo reaches MCP");
   }
 
-  static function hxdCommands():Void {
+  static function hxonCommands():Void {
     final handler = new ProjectCommandHandler();
     refused(handler.summarizeScene(), "no_document");
     refused(handler.undo(), "no_document");
-    check(handler.validateAssemblyHxd(AssemblySourceRequest(source())).summary?.occurrences == 4, "a valid source");
+    check(handler.validateAssemblyHxon(AssemblySourceRequest(source())).summary?.occurrences == 4, "a valid source");
     final broken = source().replace('component = "swivel_arm"', 'component = "missing"');
-    final invalid = handler.validateAssemblyHxd(AssemblySourceRequest(broken));
+    final invalid = handler.validateAssemblyHxon(AssemblySourceRequest(broken));
     check(!invalid.valid && invalid.summary == null && (invalid.problem ?? "").contains("missing"),
       "an invalid source");
     check(handler.document == null, "checking opens nothing");
-    refused(handler.compileAssemblyHxd(AssemblySourceRequest(broken)), "invalid_source");
-    check(handler.compileAssemblyHxd(AssemblySourceRequest(source())).unwrap().joints == 2, "compiled");
+    refused(handler.compileAssemblyHxon(AssemblySourceRequest(broken)), "invalid_source");
+    check(handler.compileAssemblyHxon(AssemblySourceRequest(source())).unwrap().joints == 2, "compiled");
     refused(handler.undo(), "nothing_to_undo");
 
     final page = handler.listOccurrences(ListOccurrencesRequest(offset: 1, limit: 2)).unwrap();
@@ -201,14 +201,14 @@ class CommandTests {
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", true)).unwrap();
     check(handler.document == before, "showing what is shown changes nothing");
     check(!handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap().visible, "hidden");
-    final edited = handler.readAssemblyHxd().unwrap().source;
+    final edited = handler.readAssemblyHxon().unwrap().source;
     check(edited.contains("visible = false") && edited.contains("// primary carriage travel"),
       "the change is written to the source, which keeps its comments");
-    check(AssemblyHxd.parse(edited).unwrap().definition.occurrences[3].visible == false, "the source compiles hidden");
+    check(AssemblyHxon.parse(edited).unwrap().definition.occurrences[3].visible == false, "the source compiles hidden");
     handler.undo().unwrap();
-    same(handler.readAssemblyHxd().unwrap().source, source(), "undo restores the source");
+    same(handler.readAssemblyHxon().unwrap().source, source(), "undo restores the source");
     handler.redo().unwrap();
-    same(handler.readAssemblyHxd().unwrap().source, edited, "redo repeats the change");
+    same(handler.readAssemblyHxon().unwrap().source, edited, "redo repeats the change");
     refused(handler.redo(), "nothing_to_redo");
     handler.undo().unwrap();
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("base", false)).unwrap();
@@ -217,9 +217,9 @@ class CommandTests {
 
   /** A changed definition is written into the source it came from, where only what differs changes. */
   static function definitionEdits():Void {
-    final document = ProjectDocument.ofAssembly(AssemblyHxd.parse(source()).unwrap()).unwrap();
+    final document = ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap();
     final before = document.definition, still = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
-    same(document.withDefinition(before).unwrap().hxd().unwrap(), source(),
+    same(document.withDefinition(before).unwrap().hxon().unwrap(), source(),
       "no difference leaves the source as it was");
 
     final turned = new AssemblyFrame(1.5, -2, 0, 0, 0, 1, 0);
@@ -238,7 +238,7 @@ class CommandTests {
         secondConnector: "face", axis: new AssemblyVector(0, 0, 1), value: 0.5
       }]
     }).unwrap();
-    final text = next.hxd().unwrap(), read = AssemblyHxd.parse(text).unwrap().definition;
+    final text = next.hxon().unwrap(), read = AssemblyHxon.parse(text).unwrap().definition;
     check(AssemblyDefinitionCodec.same(read, next.definition), "the source compiles to the document's definition");
     same(read.occurrences.map(item -> item.id).join(","), "spare,base,aux_sensor,carriage,arm", "occurrences");
     final arm = read.occurrences.find(item -> item.id == "arm");
@@ -253,28 +253,28 @@ class CommandTests {
 
     refused(document.withDefinition(before with {joints: []}), "edit_failed");
     final anonymous = source().replace('occurrence "Arm" #0503', 'occurrence "Arm"');
-    refused(ProjectDocument.ofAssembly(AssemblyHxd.parse(anonymous).unwrap()).unwrap()
+    refused(ProjectDocument.ofAssembly(AssemblyHxon.parse(anonymous).unwrap()).unwrap()
       .withDefinition(next.definition), "edit_failed");
   }
 
   static function saving():Void {
     final directory = TempDir.create().unwrap();
     defer directory.dispose();
-    final handler = opened(), path = '${directory.path}/arm.assembly.hxd';
+    final handler = opened(), path = '${directory.path}/arm.assembly.hxon';
     refused(new ProjectCommandHandler().save(SaveProjectRequest(path)), "no_document");
     _ = handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
     check(handler.save(SaveProjectRequest(path)).unwrap().leftOut == null, "everything is saved");
-    same(Files.readText(path).unwrap(), handler.readAssemblyHxd().unwrap().source, "the file is the edited source");
+    same(Files.readText(path).unwrap(), handler.readAssemblyHxon().unwrap().source, "the file is the edited source");
     refused(handler.save(SaveProjectRequest(path)), "file_exists");
     check(handler.save(SaveProjectRequest(path, overwrite: true)).isOk(), "replaces a file when asked to");
-    refused(handler.save(SaveProjectRequest('${directory.path}/none/a.assembly.hxd')), "save_failed");
+    refused(handler.save(SaveProjectRequest('${directory.path}/none/a.assembly.hxon')), "save_failed");
     refused(handler.save(SaveProjectRequest('${directory.path}/arm.mtrg')), "wrong_format");
     final json = '${directory.path}/arm.assembly.json';
     _ = handler.save(SaveProjectRequest(json)).unwrap();
     final definition = AssemblyDefinitionCodec.decode(Files.readText(json).unwrap());
     check(definition.occurrences.count(item -> item.visible == false) == 1, "the bare definition has the change");
-    // It has joints, which are not written to new HXD source.
-    refused(ProjectDocument.ofDefinition(definition).unwrap().hxd(), "not_hxd");
+    // It has joints, which are not written to new HXON source.
+    refused(ProjectDocument.ofDefinition(definition).unwrap().hxon(), "not_hxon");
 
     final view = new PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
       [], 0.5);
@@ -313,7 +313,7 @@ class CommandTests {
 
   static function sceneCommands(scene:SceneArtifactData):Void {
     refused(ProjectDocument.ofScene(scene), "no_assembly");
-    final definition = AssemblyHxd.parse(source()).unwrap().definition;
+    final definition = AssemblyHxon.parse(source()).unwrap().definition;
     final placed = scene with {
       assemblyDefinition: definition,
       parts: [scene.parts[0] with {id: "swivel_arm", materialId: "steel-c45"}]
@@ -321,7 +321,7 @@ class CommandTests {
     final handler = new ProjectCommandHandler(ProjectDocument.ofScene(placed).unwrap());
     final part = handler.inspectOccurrence(InspectOccurrenceRequest("arm")).unwrap().part;
     check(part != null && part.triangles == 4 && part.massKg == 2.4 && part.material == "steel-c45", "the arm's part");
-    refused(handler.readAssemblyHxd(), "not_hxd");
+    refused(handler.readAssemblyHxon(), "not_hxon");
     handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
     final hidden = switch handler.document?.origin {
       case Scene(next): (next.assemblyDefinition?.occurrences ?? []).count(item -> item.visible == false);
@@ -363,7 +363,7 @@ class CommandTests {
     protocol();
     toolList();
     toolCalls();
-    hxdCommands();
+    hxonCommands();
     definitionEdits();
     saving();
     presentationEdits();

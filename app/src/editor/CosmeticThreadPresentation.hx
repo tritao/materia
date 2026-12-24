@@ -237,11 +237,7 @@ private typedef ThreadGroup = {
         'no driver "$driver" for the live display "$face" on $id in this editor; it stays blank');
       return null;
     }
-    if (sampler == null) {
-      sampler = owner.scene.createSampler();
-      owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
-        NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
-    }
+    ensureSampler(owner);
     var image = owner.scene.createImage();
     owner.scene.setImageData(image, black(source));
     var texture = owner.scene.createTexture();
@@ -415,14 +411,19 @@ private typedef ThreadGroup = {
     if (!shared.keys().hasNext()) overlays.remove(source);
   }
 
+  /** Creates the repeating sampler every overlay's textures share, for the first one that needs it. */
+  function ensureSampler(owner:EditorScene):Void {
+    if (sampler != null) return;
+    final created = owner.scene.createSampler();
+    owner.scene.setSamplerData(created, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
+      NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
+    sampler = created;
+  }
+
   function acquire(owner:EditorScene, key:String, color:() -> ImageData, normal:() -> ImageData):ThreadTextures {
     var pair = textures.get(key);
     if (pair == null) {
-      if (sampler == null) {
-        sampler = owner.scene.createSampler();
-        owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
-          NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
-      }
+      ensureSampler(owner);
       var colorImage = owner.scene.createImage(), normalImage = owner.scene.createImage();
       owner.scene.setImageData(colorImage, color());
       owner.scene.setImageData(normalImage, normal());

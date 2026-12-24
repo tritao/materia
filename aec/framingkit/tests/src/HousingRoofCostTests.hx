@@ -9,10 +9,10 @@ import std.test.Expect;
 @:test function roofStudyIsolatesSpacingCoverAndHighWall():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final roofs = [for (s in [
-    Embed.text("../../examples/housing-t2.hxd"),
-    Embed.text("../../examples/housing-t2-r1.hxd"),
-    Embed.text("../../examples/housing-t2-r2.hxd"),
-    Embed.text("../../examples/housing-t2-r3.hxd")
+    Embed.text("../../examples/housing-t2.hxon"),
+    Embed.text("../../examples/housing-t2-r1.hxon"),
+    Embed.text("../../examples/housing-t2-r2.hxon"),
+    Embed.text("../../examples/housing-t2-r3.hxon")
   ]) HousingMeasures.read(Plan.load(s).unwrap()).unwrap()];
   final costs = roofs.map(m -> new HousingCost(m, prices));
   for (i in 0...4) {
@@ -42,7 +42,7 @@ import std.test.Expect;
 }
 
 @:test function panelSplicesNeedChordAndLapAllowance():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-r3.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-r3.hxon")).unwrap();
   final unit = new ResolvedFraming(plan.building).cassettes[0];
   final layout = new RoofPanelLayout(RoofPanelLayout.catalog()[1]);
   final rows = RoofPanelLayout.supports(unit);

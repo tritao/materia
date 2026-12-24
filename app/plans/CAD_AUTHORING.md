@@ -7,7 +7,7 @@ must still refer to the intended geometry.
 
 ## Ownership
 
-- HXD is the editable source for a part. Store stable block IDs, units, formulas
+- HXON is the editable source for a part. Store stable block IDs, units, formulas
   and named references or geometric queries. Keep transient picks, rollback and previews in memory.
 - CadKit evaluates the feature graph, solves sketches and resolves topology.
   Use the [shared sketch editor](SKETCH_UNIFICATION.md) for all sketch owners.
@@ -48,17 +48,17 @@ must still refer to the intended geometry.
 - [x] Sweep along a profile or named edge and loft ordered profiles with smooth or ruled spans.
 - [x] [Review the reducer and tube elbow](CAD_WORKFLOW_REVIEW.md) through
   upstream edits, reference failures, repair, save and reopen.
-- [x] Share typed HXD indexing between root and body features. Extract ordered
+- [x] Share typed HXON indexing between root and body features. Extract ordered
   section editing while retaining the existing preview and transaction.
 - [ ] Highlight the selected guide curve and section origin during a sweep.
 - [x] Support planar multi-edge guides through the shared constrained sketch.
-  Verify [the bent tube](../../cadkit/examples/bent-tube.part.hxd) through
+  Verify [the bent tube](../../cadkit/examples/bent-tube.part.hxon) through
   dimension changes, rollback, undo and reopening.
 - [ ] Extend guide authoring to non-planar paths and explicit section orientation.
 
 ## 3. Regeneration and repair
 
-The [tube elbow](../../cadkit/examples/tube-elbow.part.hxd) exercises two
+The [tube elbow](../../cadkit/examples/tube-elbow.part.hxon) exercises two
 sweeps with a shared guide. Opening the broken file, cancelling, staging
 both picks, undoing, redoing and saving are covered by `recoverElbow`.
 A blocked consumer is checked again after its producer is repaired.
@@ -87,5 +87,5 @@ dependent outputs.
 
 Preview without changing committed source. Reject invalid input without losing
 the last valid shape. Cancel must restore the original model. Apply must make
-one undoable edit and preserve unrelated HXD text. Save and reopen, compare
+one undoable edit and preserve unrelated HXON text. Save and reopen, compare
 geometry and references, then test the command in the desktop viewport.

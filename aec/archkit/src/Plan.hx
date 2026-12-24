@@ -11,7 +11,7 @@ import std.document.Block;
 import std.expression.Context;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.Hxon;
 import std.schema.Quantity;
 import std.schema.Schema;
 
@@ -104,7 +104,7 @@ class Plan {
 
   final overrides = new Map<String, String>();
 
-  /** Resolve the editable HXD block for a physical wall, including generated spans. */
+  /** Resolve the editable HXON block for a physical wall, including generated spans. */
   public function wallBlock(id:String):Null<Block> return binding.document.byId(overrides.get(id) ?? id);
 
   public final marks:OpeningMarks;
@@ -164,7 +164,7 @@ class Plan {
     return id == null ? "missing_" + block.start : block.kind + ".id_" + id;
   }
 
-  static final contract = OpeningTypes.contract(Embed.text("../schemas/building.schema.hxd"));
+  static final contract = OpeningTypes.contract(Embed.text("../schemas/building.schema.hxon"));
 
   public static function schema():Result<Schema, String> return contract;
 
@@ -176,7 +176,7 @@ class Plan {
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
-    return Hxd.bind<BuildingInput>(source, schema, ctx, path);
+    return Hxon.bind<BuildingInput>(source, schema, ctx, path);
   }
 
   public static function identity(header:BlockHeader):Result<String, String> {

@@ -26,7 +26,7 @@ See [electrical coordination](HOUSING-PILOT.md#electrical-coordination) for E101
 See the [wet core study](HOUSING-PILOT.md#wet-core-and-services-study) for the service schedule, IFC overlay and crossing checks.
 See the [FreeCAD port audit](FREECAD-PORT.md) for historical source coverage and reference captures.
 
-FramingKit resolves the `lgs-90` wall contribution in an HXD assembly to
+FramingKit resolves the `lgs-90` wall contribution in an HXON assembly to
 straight-wall components and CSV cut lengths. The architecture editor displays
 selectable lipped channels from the same resolver. A door at the wall datum interrupts
 the bottom track. A raised threshold above a room finish generates a sill
@@ -35,7 +35,7 @@ and short studs.
 
 ### Ground floor on a raft
 
-In [Casa Pátio](examples/housing-t2.hxd) the level elevation is the top
+In [Casa Pátio](examples/housing-t2.hxon) the level elevation is the top
 of the concrete. Assign a room `floorFinish` to build up from this plane.
 The tracks stay on the raft. Doors, skirting, room ceilings and the terrace
 follow the finished floor. Recheck authored window sills after an edit.
@@ -45,7 +45,7 @@ the following command. Select an exterior U-track wall with a clear raft
 anchor away from openings and corner returns.
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples -- --base-detail b1 framingkit/examples/housing-t2.hxd > base.svg
+haxeon/scripts/haxeon run --project framingkit/examples -- --base-detail b1 framingkit/examples/housing-t2.hxon > base.svg
 ```
 
 The takeoff uses the `wall` column for the host key. Each room course
@@ -62,7 +62,7 @@ and floor-dependent heights are included. Each `id` matches the ArchKit source
 property on the IFC filling. Use `tag` to find the unit on the plan.
 
 ```sh
-haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit/examples/housing-t2.hxd > openings.csv
+haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit/examples/housing-t2.hxon > openings.csv
 ```
 
 The nominal base is the sill or finished floor. The wall cut starts below
@@ -73,7 +73,7 @@ before using the dimensions. They are provisional design sizes.
 
 ## Edit walls in Materia
 
-Open [wall-workbench.hxd](examples/wall-workbench.hxd) and use **LGS** in the
+Open [wall-workbench.hxon](examples/wall-workbench.hxon) and use **LGS** in the
 BIM inspector or **Open LGS** on the plan ribbon’s **LGS** tab.
 
 1. Choose wall `a2` in the inspector. For a batch, **Mark** each target.
@@ -97,7 +97,7 @@ BIM inspector or **Open LGS** on the plan ribbon’s **LGS** tab.
 5. Follow a member’s connections to a fastener, inspect its diameter and grip,
    then use **Connected members** to select a part it joins.
 
-Model edits support undo and redo. Save the HXD project to retain the layout.
+Model edits support undo and redo. Save the HXON project to retain the layout.
 Closing LGS restores the previous view and selection where available.
 
 The built-in [LGS workbench](../app/src/plugins/LgsWorkbench.hx) implements
@@ -107,7 +107,7 @@ External project UI workers keep their existing protocol.
 
 ## Wall systems and templates
 
-Open [wall-systems.hxd](examples/wall-systems.hxd) and enable **LGS**.
+Open [wall-systems.hxon](examples/wall-systems.hxon) and enable **LGS**.
 Both walls share the interior system. Select **Standard** and change
 **System spacing (mm)** to 450. The second wall retains its explicit
 400 mm spacing. **Wall spacing (mm)** edits just the selected wall.
@@ -128,13 +128,13 @@ Both walls share the interior system. Select **Standard** and change
   panel breaks, anchorage, bearing, exterior orientation and roof fitting
   stay with the wall.
 
-A system is an HXD assembly with a `steelPreset`. The usual assembly ID
-links each wall to its defaults. Edit the assembly in HXD to change shared
+A system is an HXON assembly with a `steelPreset`. The usual assembly ID
+links each wall to its defaults. Edit the assembly in HXON to change shared
 settings. Explicit wall values take precedence, even if they equal a schema
 default. For example, the following assembly uses the 153 mm track with a
 150 mm stud. The ID must be unique within the project.
 
-```hxd
+```hxon
 assembly "Exterior 153 / EPS" #c2 {
   steelAssembly = "ExteriorWithEPS60" steelCore = 153mm
   steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm
@@ -143,7 +143,7 @@ assembly "Exterior 153 / EPS" #c2 {
 
 ## Automatic wall framing
 
-Open [automatic-walls.hxd](examples/automatic-walls.hxd), enable **LGS** and
+Open [automatic-walls.hxon](examples/automatic-walls.hxon), enable **LGS** and
 select **Auto frame**. In a project without systems, add the starter systems
 first. Choose one storey or the whole building. Each category starts at
 **Skip**. The north wall already uses the 90 mm steel system. To update
@@ -197,7 +197,7 @@ to change their systems while retaining local overrides and manual stud moves.
 Incompatible settings can prevent generation. Walls already using the chosen
 system keep their assembly and can receive missing base attachments. **Cancel** discards the preview. **Apply** links all
 changed walls to their systems in one undoable edit. These links persist in
-HXD. Run the command again for newly created walls.
+HXON. Run the command again for newly created walls.
 
 ### Automatic base attachments
 
@@ -225,20 +225,20 @@ With the assignments above, the example proposes seven anchors for the
 ground-floor divider. The exterior tracks have insufficient concrete edge
 clearance and the upper partition has no steel floor. The audit reports
 ten members with a verified connection path and 73 without one. Apply,
-undo and redo operate on framing and attachments together. HXD stores the
+undo and redo operate on framing and attachments together. HXON stores the
 base mode, and the framing engine regenerates the holes and positions.
 For the core API, pass `autoBase: true` in `SteelRules` to opt in.
 
 ### Direct strip and raft anchors
 
-Open [automatic-perimeter.hxd](examples/automatic-perimeter.hxd) and use
+Open [automatic-perimeter.hxon](examples/automatic-perimeter.hxon) and use
 the same **Auto frame** assignments with **Auto anchors** enabled. The
 ground level has `stripWidth = 600mm stripDepth = 300mm` and no slab.
 The four exterior tracks can fasten to the strip. The divider sits over
 the opening inside the strip and stays unanchored. Replace both strip
 fields with `raftThickness = 180mm` to support the divider as well.
 
-HXD records direct attachments as `steelBase = "strip"` or
+HXON records direct attachments as `steelBase = "strip"` or
 `steelBase = "raft"`. The existing `"foundation"` mode anchors into a
 concrete slab. Direct anchoring requires the track to touch the top of
 the foundation. A slab above it lowers that top, and Auto frame will
@@ -253,7 +253,7 @@ Structural capacity still requires engineering review.
 
 ### Generating upper floors with Auto frame
 
-Open [automatic-floor.hxd](examples/automatic-floor.hxd). Its upper space
+Open [automatic-floor.hxon](examples/automatic-floor.hxon). Its upper space
 has no deck yet. In **LGS → Auto frame**, choose the whole building,
 **Include existing steel**, Exterior 153, Interior 90 and Bearing 150.
 Under **Upper floors**, change **Skip floors** to **C90S41**. Leave
@@ -289,7 +289,7 @@ For the core API, set `floorProfile`, `joistAxis`, `joistSpacing` and
 
 ### Inspecting and repairing a floor rim
 
-Open [rim-repair.hxd](examples/rim-repair.hxd) and use the whole-building
+Open [rim-repair.hxon](examples/rim-repair.hxon) and use the whole-building
 settings above. Set **Span** to **y** and choose **Preview**. The upper
 floor's north rim is red because the wall below is explicitly nonbearing.
 Select the rim review from the support menu to focus the camera on the
@@ -314,7 +314,7 @@ a new direction. The checks cover geometry and modeled connections.
 
 ### Framing a roof through to the foundation
 
-Open [automatic-roof.hxd](examples/automatic-roof.hxd) and use the whole
+Open [automatic-roof.hxon](examples/automatic-roof.hxon) and use the whole
 building settings above, including the C90S41 upper floor and **Auto
 anchors**. In **Gable and mono roofs**, choose **WARREN** and leave roof joist
 spacing at 600 mm. Preview both slopes, the eave fixings and the framing
@@ -337,7 +337,7 @@ Verify loads, member and fixing capacity, and support spacing separately.
 
 ### Connecting upper walls through a steel floor
 
-Open [automatic-storeys.hxd](examples/automatic-storeys.hxd). Use **Auto
+Open [automatic-storeys.hxon](examples/automatic-storeys.hxon). Use **Auto
 frame** across all storeys with **Include existing steel** and **Auto
 anchors** enabled. Assign Exterior 153, Interior 90 and Bearing 150.
 The example already contains a raft and a steel floor. Auto frame leaves
@@ -384,7 +384,7 @@ From the Materia root, generate a cut list or load the sample building:
 
 ```sh
 haxeon/scripts/haxeon run --project framingkit/examples --quiet -- > wall-cut-list.csv
-haxeon/scripts/haxeon run --project app --define archkit_editor -- --project="$PWD/framingkit/examples/wall.hxd"
+haxeon/scripts/haxeon run --project app --define archkit_editor -- --project="$PWD/framingkit/examples/wall.hxon"
 haxeon/scripts/haxeon test --project framingkit
 ```
 
@@ -413,9 +413,9 @@ To exercise the editor transaction with the same fixture:
 
 ```sh
 out=$(mktemp -d)
-ARCHKIT_FRAMING_TEST_OUTPUT="$out/moved.hxd" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
+ARCHKIT_FRAMING_TEST_OUTPUT="$out/moved.hxon" REFERENCE_EDITOR_WORKSPACE="$out/workspace.json" \
   haxeon/scripts/haxeon run --project app/tests/archkit -- \
-  --snapshot --project="$PWD/framingkit/examples/wall.hxd"
+  --snapshot --project="$PWD/framingkit/examples/wall.hxon"
 ```
 
 The junction capture gives FreeCAD square-cut corner runs and a T branch that
@@ -428,7 +428,7 @@ and `freecad-junctions.json`.
 To exercise the T-junction move through the editor, use the same smoke command
 with `ARCHKIT_JUNCTION_TEST_OUTPUT` in place of
 `ARCHKIT_FRAMING_TEST_OUTPUT` and open
-`framingkit/tests/fixtures/junctions.hxd`.
+`framingkit/tests/fixtures/junctions.hxon`.
 
 ## Machining schedule
 
@@ -436,7 +436,7 @@ with `ARCHKIT_JUNCTION_TEST_OUTPUT` in place of
 haxeon/scripts/haxeon run --project framingkit/examples --quiet -- --machining > wall-machining.csv
 ```
 
-The optional HXD path can be supplied alongside `--machining`. The CSV links
+The optional HXON path can be supplied alongside `--machining`. The CSV links
 operations to the same member IDs as the cut list and includes member placement,
 flip, and the applicable tool dimensions. Stations are in millimetres measured
 along the profile from its local origin before orientation. The schedule keeps
@@ -471,8 +471,8 @@ with `FRAMINGKIT_DETAIL_OUTPUT` in place of `FRAMINGKIT_FIXTURE_OUTPUT`,
 ### Reinforced steel openings
 
 Select a door or window on a steel wall and enable **steelReinforced**
-under **Steel framing**. In HXD set `steelReinforced = true` on the placed
-opening. The option defaults to false. The [example](examples/reinforced.hxd)
+under **Steel framing**. In HXON set `steelReinforced = true` on the placed
+opening. The option defaults to false. The [example](examples/reinforced.hxon)
 has a door and a window on the same anchored wall.
 
 Each jamb uses a full-height king stud (KL or KR) and a shorter jack
@@ -502,7 +502,7 @@ channel web above the storey datum. Zero disables blocking. Set
 upwards. Rows stop 100 mm below the clear ceiling. The first row must
 clear the floor by at least 100 mm. Both settings use whole millimetres.
 
-The [blocking example](examples/wall-blocking.hxd) has rows at 1000 and
+The [blocking example](examples/wall-blocking.hxon) has rows at 1000 and
 2500 mm. The lower row stops at the window jambs. The upper row fits the
 cripple studs above the header. Each panel gets independent channels.
 The perpendicular wall combines an external strap and internal blocking.
@@ -529,10 +529,10 @@ with the fabricator and engineer before manufacture.
 ### Wall straps and bridging
 
 Open **Steel bracing** on a steel wall or partition. The
-[bracing example](examples/wall-bracing.hxd) includes a cross on one wall
+[bracing example](examples/wall-bracing.hxon) includes a cross on one wall
 and a falling strap with horizontal bridging on a perpendicular wall.
 
-| HXD setting | Default | Use |
+| HXON setting | Default | Use |
 | --- | --- | --- |
 | `steelBrace` | `"none"` | Select `"rising"`, `"falling"` or `"cross"` from left to right in local elevation. |
 | `steelBraceWidth` | `30mm` | Whole millimetres from 20 to 40. Allow at least twice the rivet edge distance. |
@@ -562,7 +562,7 @@ drilled solid volume.
 ### Steel wall fastening settings
 
 Select a steel wall or partition in the editor and open **Steel fastening**.
-The [four-way example](examples/fastening.hxd) shows all six HXD fields.
+The [four-way example](examples/fastening.hxon) shows all six HXON fields.
 
 | Field | Default | Effect |
 | --- | --- | --- |
@@ -618,7 +618,7 @@ end and chamfer margins (8 mm by default), and 12 mm between neighbouring dimple
 centres. Pairs without clearance appear as
 `UNRESOLVED_FLANGE` in the audit. An invalid or missing scheduled rivet
 cannot contribute a hardware path. Use the
-[roof-to-foundation fixture](examples/roof-to-foundation.hxd) to check a
+[roof-to-foundation fixture](examples/roof-to-foundation.hxon) to check a
 building with explicit hardware from roof cassettes through walls and
 floor joists to concrete.
 
@@ -626,7 +626,7 @@ floor joists to concrete.
 
 Add a `steelMachining` block inside a framed `partition` or `wall`:
 
-```hxd
+```hxon
 steelMachining "Service and end cuts" #e2 {
   studServiceRun "Horizontal service route" #e21 {
     from = 3450mm to = 5100mm elevation = 1400mm
@@ -650,7 +650,7 @@ The far-end station follows the member's current cut length.
 
 ```sh
 haxeon/scripts/haxeon run --project framingkit/examples --quiet -- \
-  --machining "$PWD/framingkit/examples/authored-machining.hxd" > authored-machining.csv
+  --machining "$PWD/framingkit/examples/authored-machining.hxon" > authored-machining.csv
 ```
 
 The authored-wall reference captures the original wall, the moved window and
@@ -661,13 +661,13 @@ shared sketch. To recapture, use the FreeCAD command above with
 `freecad-authored.json`.
 
 For the editor smoke check, set `ARCHKIT_AUTHORED_FRAMING_TEST_OUTPUT` to a
-temporary output HXD file and open `framingkit/examples/authored-machining.hxd`
+temporary output HXON file and open `framingkit/examples/authored-machining.hxon`
 with the same editor test command.
 
 ## Wall-system presets
 
 Choose **Stud profile** and **Track profile** on an authored steel wall.
-The [section example](examples/sections.hxd) shows the additional profiles.
+The [section example](examples/sections.hxon) shows the additional profiles.
 The `lgs-90` provider accepts these `steelPreset` values on a partition or wall.
 
 | Stud | Web × flange × lip (mm) | Thickness (mm) |
@@ -698,7 +698,7 @@ capacity require separate validation. [SteelKit](../steelkit/README.md)
 documents section properties and stock mass.
 
 See
-[`wide-machining.hxd`](examples/wide-machining.hxd) for the 150 mm variant of
+[`wide-machining.hxon`](examples/wide-machining.hxon) for the 150 mm variant of
 the authored machining example. To regenerate its FreeCAD reference, use the
 authored capture command with `FRAMINGKIT_PROFILE=C150S41` and set
 `FRAMINGKIT_AUTHORED_OUTPUT` to `freecad-authored-c150.json`.
@@ -712,9 +712,9 @@ to change thickness or face, **Material** to link a library entry, and
 for a finish, cavity batt or opening liner. Decimal millimetres are supported.
 Save a separate framing template first if you need to retain the original wall.
 
-The [T2](examples/housing-t2.hxd) uses this editable format. A minimal example is
+The [T2](examples/housing-t2.hxon) uses this editable format. A minimal example is
 
-```hxd
+```hxon
 assembly "Insulated wall" #c2 {
   steelAssembly = "Custom" steelCore = 153mm
   steelPreset = "FERMAC-LSF04" steelTrack = "FERMAC-LSF03"
@@ -739,7 +739,7 @@ piece counts represent modeled subdivisions, not purchase units.
 ### Catalog presets
 
 Choose the assembly in the inspector on a wall that uses a steel catalog
-assembly, or set `steelAssembly` in HXD. Layers below run from the steel out.
+assembly, or set `steelAssembly` in HXON. Layers below run from the steel out.
 All dimensions are in mm.
 
 | Assembly | Interior | Cavity | Exterior |
@@ -752,7 +752,7 @@ All dimensions are in mm.
 | `ExteriorWithCavityRockWool80` | 12.5 gypsum | 80 rock wool | 12 MGO |
 | `ExteriorWithCavityRockWool80AndVaporBarrier` | 0.2 polyethylene, 12.5 gypsum | 80 rock wool | 12 MGO |
 
-The [catalog example](examples/wall-catalog.hxd) shows the five additional
+The [catalog example](examples/wall-catalog.hxon) shows the five additional
 assemblies with identical windows. Rock wool is centred in the stud depth.
 It adds no wall thickness. Installed batts use the clear rectangular spaces
 between member envelopes, including blocking and its clips. Maximum cut size
@@ -786,7 +786,7 @@ The corresponding stud stations move from 6.8236 to 8.8236 mm.
 Use **Export material takeoff** or run the FramingKit example with
 `--takeoff` to get installed piece counts, steel cut lengths, and net board
 and insulation area and volume by wall. The takeoff excludes stock waste,
-fasteners, and machining deductions. See the [wall assemblies example](examples/wall-assemblies.hxd).
+fasteners, and machining deductions. See the [wall assemblies example](examples/wall-assemblies.hxon).
 
 Catalog walls receive end caps at free ends. At a convex corner between two
 EPS walls, the horizontal wall owns the exterior wrap in ArchKit's square-cut
@@ -796,7 +796,7 @@ gypsum and the terminating wall keep their butt joints. At tees and crossings, e
 full-height slot the width of its core in the host lining on its side.
 Moving the branch relocates that slot and recalculates the takeoff.
 
-See the [end and junction example](examples/wall-returns.hxd). Automatic wraps
+See the [end and junction example](examples/wall-returns.hxon). Automatic wraps
 cover the two EPS walls at convex orthogonal corners.
 
 The parity fixture captures FreeCAD's rectangular panel layout and opening
@@ -815,12 +815,12 @@ branch move. Its capture uses `capture_freecad_returns.py`,
 
 ## IFC export
 
-Run the ArchKit IFC command from the Materia root with a catalog-wall HXD
+Run the ArchKit IFC command from the Materia root with a catalog-wall HXON
 building and an output path:
 
 ```sh
 haxeon/scripts/haxeon run --project archkit/ifc -- \
-  framingkit/examples/wall-assemblies.hxd wall-assemblies.ifc
+  framingkit/examples/wall-assemblies.hxon wall-assemblies.ifc
 ```
 
 Steel walls export as `IfcWall` parents with individually placed
@@ -860,11 +860,11 @@ captures. Export the authored machining example as
 ## Fabrication issue
 
 Run the ArchKit exporter with `--fabrication` to issue all the steel walls
-in one HXD building. Use Haxeon and uv, as with DrawingKit's PDF export.
+in one HXON building. Use Haxeon and uv, as with DrawingKit's PDF export.
 
 ```sh
 haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication \
-  "$PWD/framingkit/examples/authored-machining.hxd" "$PWD/window-wall.zip"
+  "$PWD/framingkit/examples/authored-machining.hxon" "$PWD/window-wall.zip"
 ```
 
 The ZIP includes A3 landscape elevations, the cut list, the machining
@@ -893,7 +893,7 @@ tee branch extends through the host's finish to the face of the host profile,
 using the selected core depth. The same runs drive the cut list, connection
 machining and IFC.
 
-The [junction framing example](examples/junction-framing.hxd) pairs a catalog
+The [junction framing example](examples/junction-framing.hxon) pairs a catalog
 EPS wall with a lined C90 corner return and shows C90 tee branches approaching
 a C150 wall from both sides. The FreeCAD fixture checks every member position,
 length, profile, flip and machining station before and after the return and
@@ -925,8 +925,8 @@ obstructed, the audit reports `WALL_JOINT`. Only matched hardware links
 the two walls. The connectivity audit does not establish structural capacity.
 Review spacing, installation access and load transfer before fabrication.
 
-See [anchored corner and tee](examples/junction-foundation.hxd) and
-[mixed wall gauges](examples/junction-framing.hxd).
+See [anchored corner and tee](examples/junction-foundation.hxon) and
+[mixed wall gauges](examples/junction-framing.hxon).
 
 ### Split hosts and four-way crossings
 
@@ -944,7 +944,7 @@ the centre. Two uninterrupted walls intersecting inside their spans
 remain invalid. Split at least one of them at the intersection.
 
 Each branch owns one `cross` row per host segment. A continuous host can
-share one backing stud between opposite branches. The [four-way example](examples/four-way.hxd)
+share one backing stud between opposite branches. The [four-way example](examples/four-way.hxon)
 has four branch rows and one splice row, each with six rivets. The shop
 schedule records two holes per rivet. Splitting a wall in the editor
 copies its steel base, preset, exterior side and roof fitting expressions
@@ -956,7 +956,7 @@ Add a `panelBreak` child to a steel partition or wall to split its framing
 into two shop panels. Its `along` dimension is measured from the normalized
 wall start, like an opening.
 
-```hxd
+```hxon
 panelBreak "Second panel" #c1 { along = 3900mm }
 ```
 
@@ -987,13 +987,13 @@ from the bottom. The two `CONNECTION_HOLE` rows share that ID. Measure
 contact face. Local X runs along the wall, so the axis is (1, 0, 0) in
 `axis_x`, `axis_y`, `axis_z`, including for a wall running along world Y.
 Horizontal bars mark these joints on the elevation. The takeoff counts
-each installed rivet once. See [the supported panel example](examples/roof-panels.hxd)
+each installed rivet once. See [the supported panel example](examples/roof-panels.hxon)
 for two divided bearing walls on a steel floor anchored to concrete.
 
 The drawing shows the break and both panel IDs. The steel CSVs have a
 `panel` column, and IFC writes the same ID in `Pset_MateriaPart.Panel`.
 One resolved framing result supplies the entire fabrication ZIP. Try the
-[panel break example](examples/panel-break.hxd) with the fabrication export
+[panel break example](examples/panel-break.hxon) with the fabrication export
 command above.
 
 ## Authored backing studs
@@ -1001,7 +1001,7 @@ command above.
 Add a `backingStud` child to a steel partition or wall to place a full-height
 stud in a clear bay.
 
-```hxd
+```hxon
 backingStud "Window backing stud" #d1 { along = 2510mm facing = "start" }
 ```
 
@@ -1013,7 +1013,7 @@ Generated stud spacing stays as laid out.
 
 The authored ID drives the member ID and mark (`backing/d1` and `BS-D1` here).
 Moving the backing stud keeps that identity and updates the track machining
-and the exported geometry. The [backing stud example](examples/backing-stud.hxd)
+and the exported geometry. The [backing stud example](examples/backing-stud.hxon)
 adds the stud beside a window in a two-panel wall.
 
 ## Generated stud overrides
@@ -1022,7 +1022,7 @@ Use `moveStud` or `suppressStud` on a full-height intermediate stud.
 Copy the member ID and bay end from the framing inspector or the `member`
 and `bay_end` columns in the steel schedules.
 
-```hxd
+```hxon
 moveStud "Stud shifted for a service route" #d1 {
   member = "end-start/stud/1"
   bayEnd = "b1/jamb-start"
@@ -1042,7 +1042,7 @@ generated stud stations are preserved.
 The bay end guards against reusing a member ID in a different bay after an
 opening or panel edit. A stale override needs a current member ID and bay
 end before the layout can resolve again. Jambs, end studs and cripples follow
-the automatic framing rules. See the [override example](examples/stud-overrides.hxd).
+the automatic framing rules. See the [override example](examples/stud-overrides.hxon).
 
 ## Mono-pitch roof heads
 
@@ -1066,9 +1066,9 @@ the web datum on a rising track. The stud swage extends from the lower
 corner of the track lip to the long point of the stud. Check the signed
 stations and angled end cuts against the machine setup before production.
 
-See the [sloped wall example](examples/sloped-wall.hxd). For a catalog wall,
+See the [sloped wall example](examples/sloped-wall.hxon). For a catalog wall,
 the face sheets follow the roof underside and the cavity pieces stop below
-the top track. The [insulated gable](examples/gable-wool.hxd) shows a ridge,
+the top track. The [insulated gable](examples/gable-wool.hxon) shows a ridge,
 a moved stud and a lined window. IFC and takeoff use the same clipped areas.
 
 ## Gable roof heads
@@ -1081,12 +1081,12 @@ An authored panel break at the ridge shares the same track cut and uses
 the panel end studs. Leave clearance between the ridge and nearby jambs
 or offset panel breaks.
 
-The [gable wall example](examples/gable-wall.hxd) combines a window
+The [gable wall example](examples/gable-wall.hxon) combines a window
 under the ridge with a separate panel break and a moved stud.
 
 ## Solid-web floor framing
 
-Open [floor.hxd](examples/floor.hxd) in Materia. On a level without a solid
+Open [floor.hxon](examples/floor.hxon) in Materia. On a level without a solid
 slab or slab assembly, choose `floorProfile` (`C90S41`, `C90S41-0.838` or `C150S41`) and
 `joistSpacing` (default 600 mm). An empty profile disables framing.
 Selecting a joist exposes its cut length, mark, connection operations and
@@ -1098,10 +1098,10 @@ depth. Joist swages start at the ends and dimple centres align with the
 rim dimples. Stations are measured from the cut origin of each member.
 
 Add openings and support lines to the level in absolute plan coordinates.
-See [floor-opening.hxd](examples/floor-opening.hxd) and
-[floor-support.hxd](examples/floor-support.hxd).
+See [floor-opening.hxon](examples/floor-opening.hxon) and
+[floor-support.hxon](examples/floor-support.hxon).
 
-```hxd
+```hxon
 floorVoid "Stair opening" #d1 { x = 1450mm y = 1700mm width = 1800mm depth = 1200mm }
 floorSupport "Bearing" #e1 { x = 3800mm }
 ```
@@ -1127,8 +1127,8 @@ The `wall` column identifies the host, e.g. `slab-a1`. The plan appears in
 the machined members under an IfcSlab without a second solid slab body.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/floor.hxd floor.zip
-ARCHKIT_FLOOR_TEST_OUTPUT=/tmp/floor-edited.hxd haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/floor.hxd"
+haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/floor.hxon floor.zip
+ARCHKIT_FLOOR_TEST_OUTPUT=/tmp/floor-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/floor.hxon"
 ```
 
 ## Floor bearings and ceiling suspension
@@ -1138,7 +1138,7 @@ exact bay ID in `frame`. The start rim sits at the low end of the joist
 span and the end rim at the high end. For example, on an X-span ceiling
 the start rim is on the west side. Split lines alone create no attachments.
 
-```hxd
+```hxon
 frameFixing "West rods" #d1 {
   frame = "c1" rim = "start" mode = "hanger" target = "slab-a2"
 }
@@ -1152,10 +1152,10 @@ frameFixing "West rods" #d1 {
 | `hanger` | Ceiling top flange | Overhead solid-web floor bay ID. Rods run vertically to the lower joist flanges |
 
 For floor rims, add one `frameFixing` per target. In
-[split-rim.hxd](examples/split-rim.hxd), two entries share the start
+[split-rim.hxon](examples/split-rim.hxon), two entries share the start
 rim. The solver places rivets on both top tracks and moves neighbouring
 fixings together to clear the joint. In
-[split-beam-rim.hxd](examples/split-beam-rim.hxd), the flush head of
+[split-beam-rim.hxon](examples/split-beam-rim.hxon), the flush head of
 the shared column completes the contact between beams. Anchors stay at
 least 60 mm inside each beam. A plain beam anchor still needs a review
 of the beam's own support.
@@ -1175,12 +1175,12 @@ changes the rod length. The model uses simplified cylindrical nuts and
 washers. Hardware dimensions are modeling defaults pending engineering
 review and manufacturer qualification.
 
-Open [frame-bearings.hxd](examples/frame-bearings.hxd) for a ceiling
+Open [frame-bearings.hxon](examples/frame-bearings.hxon) for a ceiling
 suspended from a deck on two anchored steel walls. The shop plans mark
 the fixings. `anchors.csv` lists the target, contact coordinates, bore
 and grip. `connection-audit.csv` follows each verified hardware path.
 Removing the wall anchors breaks the path through the deck and ceiling.
-[beam-bearings.hxd](examples/beam-bearings.hxd) demonstrates the other
+[beam-bearings.hxon](examples/beam-bearings.hxon) demonstrates the other
 bearing type. A drilled beam leaves `BEAM_SUPPORT` and foundation path
 checks open because its column joints have no modeled fasteners.
 A connected path establishes geometric connectivity only. Check loads,
@@ -1188,12 +1188,12 @@ capacity, deflection, stability and substrate suitability separately.
 
 ### Concrete beam ends and column bases
 
-Open [beam-to-pad.hxd](examples/beam-to-pad.hxd) for the same deck with
+Open [beam-to-pad.hxon](examples/beam-to-pad.hxon) for the same deck with
 explicit concrete joints. Enable `padFootings = true` on the ground level
 or `pad = "yes"` on each participating column. Use this fixing on the
 deck level and provide a second fixing for the opposite rim.
 
-```hxd
+```hxon
 frameFixing "West" #f1 {
   frame = "slab-a2" rim = "start" target = "b1" mode = "dowelledBeam"
 }
@@ -1220,11 +1220,11 @@ joint design and foundation capacity before construction.
 
 ## Flat ceiling framing
 
-Open [ceiling.hxd](examples/ceiling.hxd) and select a joist or lining board
+Open [ceiling.hxon](examples/ceiling.hxon) and select a joist or lining board
 to edit the ceiling in the inspector. To create a ceiling, add a block to
-its level in HXD. This example follows the footprint of space or room #a1.
+its level in HXON. This example follows the footprint of space or room #a1.
 
-```hxd
+```hxon
 ceiling "Studio ceiling" #c1 {
   source = "a1" elevation = 2700mm
   profile = "C90S41" spacing = 600mm
@@ -1244,8 +1244,8 @@ ceiling "Studio ceiling" #c1 {
   600 × 2400 mm, centred in the steel depth.
 - Add a `ceilingVoid` with `x`, `y`, `width` and `depth` to clip an opening.
   A `ceilingSupport` uses `y` for Y spans or `x` for X spans. See
-  [ceiling-opening.hxd](examples/ceiling-opening.hxd).
-  Coordinates are absolute plan millimetres. See [ceiling-zones.hxd](examples/ceiling-zones.hxd).
+  [ceiling-opening.hxon](examples/ceiling-opening.hxon).
+  Coordinates are absolute plan millimetres. See [ceiling-zones.hxon](examples/ceiling-zones.hxon).
   Each remaining rectangle gets a separate perimeter frame. A fragment
   too narrow for joists or machining clearance rejects the edit.
 
@@ -1261,13 +1261,13 @@ as an IfcCovering of type CEILING with its members, fasteners, insulation
 and lining underneath the storey.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/ceiling.hxd ceiling.zip
-ARCHKIT_CEILING_OUTPUT=/tmp/ceiling-edited.hxd haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/ceiling.hxd"
+haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/ceiling.hxon ceiling.zip
+ARCHKIT_CEILING_OUTPUT=/tmp/ceiling-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/ceiling.hxon"
 ```
 
 ## Lattice floors
 
-Open [lattice.hxd](examples/lattice.hxd). Select a brace and change the
+Open [lattice.hxon](examples/lattice.hxon). Select a brace and change the
 level's `latticePattern` to `PRATT` (descending), `HOWE` (rising) or
 `WARREN` (alternating, rising first). The empty value restores solid-web
 joists. The pattern applies to each rectangular part of the level.
@@ -1314,23 +1314,23 @@ and steel density of 7850 kg/m³ before machining. IFC exports the machined
 solids and their net volumes.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/lattice.hxd lattice.zip
-ARCHKIT_LATTICE_TEST_OUTPUT=/tmp/lattice-edited.hxd haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/lattice.hxd"
+haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/lattice.hxon lattice.zip
+ARCHKIT_LATTICE_TEST_OUTPUT=/tmp/lattice-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/lattice.hxon"
 ```
 
 ## Rectangular gable and mono-pitch roof cassettes
 
-Open [cassettes.hxd](examples/cassettes.hxd) and select the roof or one
+Open [cassettes.hxon](examples/cassettes.hxon) and select the roof or one
 of its derived parts. Set `cassettePattern` to `WARREN`, `PRATT` or `HOWE`
 on a rectangular gable or mono roof with an explicit thickness and no roof assembly.
 An empty string restores the ordinary roof. Set `cassetteSpacing` for the
 joist rows (default 600 mm). The ridge can run along X or Y. The pitch
 is a percentage. Each face uses C90S41 profiles and a 600 mm brace pitch.
 
-[Mono roof](examples/mono-roof.hxd) has one cassette. The sign of the
+[Mono roof](examples/mono-roof.hxon) has one cassette. The sign of the
 pitch selects the high side. With ridge axis X a positive pitch rises
 north, and with axis Y it rises east. A negative pitch reverses the slope.
-For an Auto frame example, use [automatic-mono.hxd](examples/automatic-mono.hxd)
+For an Auto frame example, use [automatic-mono.hxon](examples/automatic-mono.hxon)
 with the same settings as the gable above. The exterior rake walls follow
 the slope. The high wall rises to meet the roof underside at the downhill
 edge of its top track. These heights are derived when the cassette is active.
@@ -1358,7 +1358,7 @@ Y max. The material takeoff includes steel stock and tapered EPS volumes.
 IFC groups the machined members and insulation under the host roof.
 
 For an uninterrupted rectangular gable or mono cassette, set
-`cassetteCover = "da1" ventGap = 40mm` as in [Casa Pátio](examples/housing-t2.hxd).
+`cassetteCover = "da1" ventGap = 40mm` as in [Casa Pátio](examples/housing-t2.hxon).
 The referenced assembly replaces the tapered EPS. List the layers from the
 gap outward. Both the optional gap and layer depths are normal to the slope.
 Changing them moves the finished roof and trim while retaining the steel
@@ -1368,9 +1368,9 @@ Roofs with openings currently require the default cassette treatment.
 
 ### Rectangular roof openings
 
-Open the [mono-pitch skylight](examples/roof-light.hxd) or
-[gable chimney](examples/roof-flue.hxd). Add a `skylight` or rectangular
-`penetration` inside the HXD roof block. Auto frame also resolves existing
+Open the [mono-pitch skylight](examples/roof-light.hxon) or
+[gable chimney](examples/roof-flue.hxon). Add a `skylight` or rectangular
+`penetration` inside the HXON roof block. Auto frame also resolves existing
 skylights and rectangular penetrations. Keep each opening and its
 flashing on one face, clear of the bearing rows and ridge.
 
@@ -1427,13 +1427,13 @@ and bearing before fabrication. Roof openings, hips, valleys, sheathing and
 support selection remain outside this example.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/cassettes.hxd roof.zip
-ARCHKIT_CASSETTE_TEST_OUTPUT=/tmp/cassettes-edited.hxd haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/cassettes.hxd"
+haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/cassettes.hxon roof.zip
+ARCHKIT_CASSETTE_TEST_OUTPUT=/tmp/cassettes-edited.hxon haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/cassettes.hxon"
 ```
 
 ### Eave bearings on steel walls
 
-Open `framingkit/examples/eaves.hxd` for two C90 walls supporting a gable
+Open `framingkit/examples/eaves.hxon` for two C90 walls supporting a gable
 cassette pair. Building-aware resolution finds exterior LGS walls parallel
 to each eave on the roof storey. The outside face must line up with the
 roof edge less the overhang. Freestanding, interior and rake walls do not
@@ -1463,7 +1463,7 @@ a load path or validate wall capacity, seat spacing, uplift resistance,
 fasteners, bend deductions or other structural requirements.
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/eaves.hxd eaves.zip
+haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/examples/eaves.hxon eaves.zip
 python3 archkit/ifc/tests/fixtures/verify_fabrication_issue.py eaves.zip
 ```
 
@@ -1521,14 +1521,14 @@ connection capacity or structural approval is implied.
 ### Bottom-track anchorage
 
 Select an authored LGS wall or a partition and set `steelBase` in the
-inspector or HXD. The default `"none"` preserves unconnected framing.
+inspector or HXON. The default `"none"` preserves unconnected framing.
 
 * `"floor"` connects the bottom web to a rim or joist top flange, or the
   upper chord of a lattice panel on the same storey. See
-  [wall-floor.hxd](examples/wall-floor.hxd). Each 4.8 mm rivet has two
+  [wall-floor.hxon](examples/wall-floor.hxon). Each 4.8 mm rivet has two
   matching 5.1 mm holes. Grip uses both profile gauges.
 * `"foundation"` explicitly treats the plain slab under the wall on the
-  lowest storey as concrete. See [foundation.hxd](examples/foundation.hxd).
+  lowest storey as concrete. See [foundation.hxon](examples/foundation.hxon).
   The study uses a 10 mm shank with a washer and head, 80 mm embedment
   and a 12 mm diameter, 90 mm deep blind bore. The placement filter
   leaves 20 mm below the bore and 60 mm from its centre to panel edges.
@@ -1566,13 +1566,13 @@ part below the steel. The steel depth and level elevation stay unchanged.
 The model requires at least 110 mm of concrete and rejects threshold pockets
 on these panels. A new upper storey does not inherit this setting.
 
-- [Roof to foundation](examples/roof-to-foundation.hxd) combines
+- [Roof to foundation](examples/roof-to-foundation.hxon) combines
   `floorFoundation = 180mm` with `steelBase = "floor"` on the walls.
   Solid-web joists bear directly on the concrete. The bolts pass through
   the bottom flanges of interior joists. Edge joists outside the 60 mm
   drill margin rely on the rim connections. A panel without an eligible
   interior joist fails validation.
-- [Lattice foundation](examples/lattice-foundation.hxd) anchors each
+- [Lattice foundation](examples/lattice-foundation.hxon) anchors each
   lower chord. The bolt assembly includes a 25 mm high, 30 mm diameter
   spacer to clear the projecting diagonal tips. Check bearing and the
   actual fixing detail before fabrication.
@@ -1594,7 +1594,7 @@ all findings. The fabrication ZIP includes the same `connection-audit.csv`.
 To inspect an accepted plan without generating solids, run from the repository root
 
 ```sh
-haxeon/scripts/haxeon run --project archkit/ifc -- --audit framingkit/examples/foundation.hxd foundation.csv
+haxeon/scripts/haxeon run --project archkit/ifc -- --audit framingkit/examples/foundation.hxon foundation.csv
 ```
 
 Each member has one path result. Combine `host` and `member` with a slash

@@ -371,7 +371,7 @@ internal class Construction {
           backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
           bracing: straps, bearing:, steelTrack:, studSpacing:), definition));
       }
-      // Normalize only the physical baseline. HXD retains the authored direction.
+      // Normalize only the physical baseline. HXON retains the authored direction.
       for (p in level.partitions) {
         final key = try Plan.identity(p.header);
         final assembly = assemblies.get(p.assembly);

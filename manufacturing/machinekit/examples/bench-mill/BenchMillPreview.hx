@@ -606,10 +606,10 @@ class EnclosedMillChecks {
       if (sensor.id == "door-closed" && sensor.kind == "joint_switch"
         && sensor.windowLower != null) seenDoorClosed = Math.abs(sensor.windowLower + doorOvertravel) < 1e-9;
       if (sensor.id == "door-open" && sensor.kind == "joint_switch") seenDoorOpen = true;
-      if (sensor.id == "vise-clamped"
-        && sensor.kind == "joint_switch" && sensor.windowLower != null && sensor.windowUpper != null) {
+      final lower = sensor.windowLower, upper = sensor.windowUpper;
+      if (sensor.id == "vise-clamped" && sensor.kind == "joint_switch" && lower != null && upper != null) {
         var grip = vise.grippedPosition;
-        seenViseClamp = sensor.windowLower < grip && grip < sensor.windowUpper && sensor.windowUpper < vise.stroke;
+        seenViseClamp = lower < grip && grip < upper && upper < vise.stroke;
       }
       if (sensor.id == "stock-present" && sensor.kind == "presence") seenStock = true;
     }

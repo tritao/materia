@@ -36,7 +36,7 @@ import materia.project.CanonicalJson;
   }
 
   static function run():Void {
-    var manifest = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxd");
+    var manifest = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
     var manifestText = std.fs.Files.readText(manifest).unwrap();
     var root = ProjectVariants.parse(manifestText);
     var jobs = root.variants;
@@ -57,7 +57,8 @@ import materia.project.CanonicalJson;
         default:
           throw "Not a project";
       };
-      check(source == "manufacturing/machinekit/examples/robot-welder/materia.project.hxd", "presets share one source");
+      check(source == "manufacturing/machinekit/examples/robot-welder/materia.project.hxon",
+        "presets share one source");
       var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
       check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
         "loader selects the requested entrypoint");
@@ -74,7 +75,7 @@ import materia.project.CanonicalJson;
     var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
-    var source = directory + "/materia.project.hxd";
+    var source = directory + "/materia.project.hxon";
     std.fs.Files.writeText(source,
       manifestText.replace('manifest = "haxeon.toml"', 'manifest = "missing-haxeon.toml"')).unwrap();
     var fonts = haxeon.ui.FontCollection.create();

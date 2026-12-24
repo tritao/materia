@@ -5,7 +5,7 @@ import bimkit.core.Orthographic;
 import std.test.Expect;
 
 @:test function layeredSlab():Void {
-  final original = Plan.load(Embed.text("../../examples/layered-roof.hxd")).unwrap();
+  final original = Plan.load(Embed.text("../../examples/layered-roof.hxon")).unwrap();
   final id = original.levels[0].slabs[0].id;
   final p = AssemblyEdit.assign(original, id, "e2").unwrap();
   Expect.equal(AssemblyEdit.current(p, id), "e2");
@@ -22,7 +22,7 @@ import std.test.Expect;
 }
 
 @:test function slabConstraints():Void {
-  final source = Embed.text("../../examples/layered-roof.hxd");
+  final source = Embed.text("../../examples/layered-roof.hxon");
   Expect.that(Plan.load(source.replace("slab = 200mm", 'slabAssembly = "missing"')).isErr());
   Expect.that(Plan.load(source.replace("slab = 200mm", 'slab = 200mm slabAssembly = "e2"')).isErr());
   final p = Plan.load(source.replace("slab = 200mm", "slab = 100mm + 100mm")).unwrap();

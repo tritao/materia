@@ -1,6 +1,6 @@
 # Casa Pátio T2 · M3 services review
 
-[Compare the plans and enter quotes](examples/housing-m3-review.html) · [Editable M3](examples/housing-t2-m3.hxd) · [Zone dimensions](examples/housing-m3-zones.csv) · [M2 audit](HOUSING-BUILDABILITY.md)
+[Compare the plans and enter quotes](examples/housing-m3-review.html) · [Editable M3](examples/housing-t2-m3.hxon) · [Zone dimensions](examples/housing-m3-zones.csv) · [M2 audit](HOUSING-BUILDABILITY.md)
 
 **Use M3 for the next services review. Keep M2 as the price baseline.** The working design moves the water pipes out of fixture footprints and provides space for the exposed extract runs. The [17 decisions in the M2 tracker](examples/housing-release-review.csv) remain open until the responsible reviewers accept the design. This iteration deals with M2-02 through M2-04.
 
@@ -29,7 +29,7 @@ The [audit rows](examples/housing-m3-buildability.csv) retain handling, stock, w
 | Potential service clashes or steel contacts | 0 | 0 |
 | Penetration review rows / locations | 54 / 49 | 54 / 49 |
 
-The M3 frame was exported from the revised HXD. The 817 members, 1,874 fasteners, machining schedule, opening schedule, waste coordinates and device list reconcile with M2. A fresh IFC read verified 143 service solids, all device positions and circuit assignments and the bounds of seven reservation volumes. The expanded 10 mm non-host screen found no additional contacts. These screens use nominal envelopes, without fitting bodies or required installation tolerances.
+The M3 frame was exported from the revised HXON. The 817 members, 1,874 fasteners, machining schedule, opening schedule, waste coordinates and device list reconcile with M2. A fresh IFC read verified 143 service solids, all device positions and circuit assignments and the bounds of seven reservation volumes. The expanded 10 mm non-host screen found no additional contacts. These screens use nominal envelopes, without fitting bodies or required installation tolerances.
 
 Use the M3 penetration register with revision prefix `4cbe6b0921ab` for this export. The register identifies the frame and route bytes. Keep the companion zone CSV together with the IFC because the register hash does not include that CSV. The archived M2 manual is reference material only.
 
@@ -48,11 +48,11 @@ The €29.44 covers the measured runs. The [comparison](examples/housing-m3-revi
 
 ## Regenerate
 
-Use the [audit workflow](HOUSING-BUILDABILITY.md#repeat-the-screen) in a fresh directory, substituting `housing-t2-m3.hxd` and `M3-A01`. Use the following commands in place of its final coordination and IFC verification commands. Run from the Materia root. A checkout based on 08d700486 requires the upstream compiler compatibility fixes described in that workflow.
+Use the [audit workflow](HOUSING-BUILDABILITY.md#repeat-the-screen) in a fresh directory, substituting `housing-t2-m3.hxon` and `M3-A01`. Use the following commands in place of its final coordination and IFC verification commands. Run from the Materia root. A checkout based on 08d700486 requires the upstream compiler compatibility fixes described in that workflow.
 
 ```sh
 zones=aec/framingkit/examples/housing-m3-zones.csv
-"$hx" run --project aec/framingkit/examples -- --costs "$PWD/aec/framingkit/examples/housing-t2-m2.hxd" "$house" > "$out/comparison.csv"
+"$hx" run --project aec/framingkit/examples -- --costs "$PWD/aec/framingkit/examples/housing-t2-m2.hxon" "$house" > "$out/comparison.csv"
 python3 aec/archkit/ifc/tools/coordinate_services.py "$out/frame.ifc" "$out/services.csv" "$out/coordination" --electrical "$out/electrical.csv" --zones "$zones"
 python3 aec/archkit/ifc/tests/fixtures/verify_housing_services.py "$out/coordination/housing-services.ifc" "$out/services.csv" "$out/electrical.csv" "$zones"
 ```

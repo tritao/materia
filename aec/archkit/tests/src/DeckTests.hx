@@ -11,7 +11,7 @@ function nearDeck(value:Float, expected:Float):Void {
 }
 
 @:test function outdoorDecks():Void {
-  final plan = Plan.load(Embed.text("../../examples/balcony.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/balcony.hxon")).unwrap();
   final ground = plan.levels[0], upper = plan.levels[1];
   final terrace = ground.decks[0], balcony = upper.decks[0];
   nearDeck(terrace.areaM2(), 15);
@@ -39,7 +39,7 @@ function nearDeck(value:Float, expected:Float):Void {
 }
 
 @:test function deckAuthoring():Void {
-  final source = Embed.text("../../examples/room-finishes.hxd");
+  final source = Embed.text("../../examples/room-finishes.hxon");
   final plan = Plan.load(source).unwrap();
   final w = plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "west") ?? throw new Exception("Missing host");
   final next = Authoring.deck(plan, w.id, "balcony", 2000).unwrap();
@@ -56,7 +56,7 @@ function nearDeck(value:Float, expected:Float):Void {
 }
 
 @:test function deckProjectionAndFinishes():Void {
-  final source = Embed.text("../../examples/balcony.hxd");
+  final source = Embed.text("../../examples/balcony.hxon");
   final north = Plan.load(source.replace('face = "south"', 'face = "north"')).unwrap();
   nearDeck(north.levels[1].decks[0].south, 4120);
   nearDeck(north.levels[1].decks[0].north, 5720);
@@ -75,7 +75,7 @@ function nearDeck(value:Float, expected:Float):Void {
 }
 
 @:test function balconyRailings():Void {
-  final plan = Plan.load(Embed.text("../../examples/balcony.hxd")).unwrap();
+  final plan = Plan.load(Embed.text("../../examples/balcony.hxon")).unwrap();
   final glass = Authoring.deckOption(plan, "c2", "guard", Text("glass")).unwrap();
   final metal = Authoring.deckOption(glass, "c2", "guard", Text("metal")).unwrap();
   for (model in [glass, metal]) {

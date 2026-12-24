@@ -7,7 +7,7 @@ import std.expression.Value;
 import std.json.Json;
 import std.schema.Schema;
 
-/** A flat HXD definition supplies defaults for matching instance fields.
+/** A flat HXON definition supplies defaults for matching instance fields.
     The host owns reference paths, units, validation and publication. */
 struct TypeFamily {
   public final definition:String;
@@ -77,7 +77,7 @@ struct TypeFamily {
     final block = doc.byId(id);
     if (block == null) return Err('Missing object #$id');
     final existing = block.field(name);
-    if (existing != null && !literal(existing.expression)) return Err('Edit the $name expression in HXD');
+    if (existing != null && !literal(existing.expression)) return Err('Edit the $name expression in HXON');
     final edit = if (text != null) doc.setField(block, name, text)
       else if (existing != null) doc.removeField(existing) else Ok(doc);
     return switch edit {

@@ -51,7 +51,7 @@ class RoomNumbering {
             case Text(_): true;
             default: false;
           };
-          if (block == null || !editable) issues.push("Missing number (edit in HXD)");
+          if (block == null || !editable) issues.push("Missing number (edit in HXON)");
           else {
             issues.push("Missing number");
             do {
@@ -91,7 +91,7 @@ class RoomNumbering {
       final item = checks.get(room.id);
       final expected = item != null && item.proposal != "" ? item.proposal : base.roomNumber(room.id);
       if (result.roomNumber(room.id) != expected)
-        return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXD.");
+        return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXON.");
     }
     return Ok(result);
   }

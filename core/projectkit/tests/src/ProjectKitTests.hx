@@ -33,7 +33,7 @@ class ProjectKitTests {
     AssemblyDefinitionTests.homeSwitchLimit();
     MaterialLibraryTests.customMaterials();
     HardwareWireTests.run();
-    AssemblyHxdTests.run();
+    AssemblyHxonTests.run();
     AssemblyDefinitionCodecResultTests.run();
     println('ProjectKit tests passed (${ProjectKitTestSupport.assertions} assertions)');
   }

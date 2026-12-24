@@ -161,8 +161,8 @@ class QuantityState implements std.Observable {
       final plan = current;
       final parts = marker < 0 || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
         ? plan.building.roomCeilings : plan.building.floorFinishes).get(id.substr(0, marker));
-      if (parts == null) ids.push("hxd:" + id);
-      else for (part in parts) ids.push("hxd:" + part.id);
+      if (parts == null) ids.push("hxon:" + id);
+      else for (part in parts) ids.push("hxon:" + part.id);
     }
     return ids;
   }
@@ -172,9 +172,9 @@ class QuantityState implements std.Observable {
     final plan = current;
     if (plan == null || roomId == "") return ids;
     for (level in plan.levels) for (panel in level.slabs)
-      if (panel.space.id == roomId) ids.push("hxd:" + panel.id);
+      if (panel.space.id == roomId) ids.push("hxon:" + panel.id);
     if (ids.length == 0) for (level in plan.levels) for (wall in level.walls)
-      if (wall.owner == roomId || wall.neighbor == roomId) ids.push("hxd:" + wall.id);
+      if (wall.owner == roomId || wall.neighbor == roomId) ids.push("hxon:" + wall.id);
     return ids;
   }
 

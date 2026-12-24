@@ -1,5 +1,5 @@
 version = 1
-entry = "BimHxdTests"
+entry = "BimHxonTests"
 sourceRoots = ["src"]
 outputDir = "build/tests"
 

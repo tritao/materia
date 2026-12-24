@@ -481,7 +481,7 @@ For `app/tests/usability/src/usability/UsabilitySuite.hx`, at 1600 x 1000 and 90
 
 ### V1. `printerConnectAndPrint`
 
-Fixture: `manufacturing/machinekit/examples/printer/materia.project.hxd` and the fake printer.
+Fixture: `manufacturing/machinekit/examples/printer/materia.project.hxon` and the fake printer.
 Covers P0-2, P0-4, P1-1, P1-2.
 
 1. Run **Printer: Connect** without an address, with the Console closed. **(new)** The status bar
@@ -518,7 +518,7 @@ Today: 1, 3 and 4 fail. 2 and 5 depend on the edits before them.
 
 ### V4. `assemblySensors`
 
-Fixture: `manufacturing/machinekit/examples/bench-mill/materia.project.hxd`. Covers P0-8, P0-9.
+Fixture: `manufacturing/machinekit/examples/bench-mill/materia.project.hxon`. Covers P0-8, P0-9.
 
 1. Open Sensors. **(new)** The add buttons are disabled with a reason.
 2. Press Play and click the assembly's robot row. Check that the document is unmodified.

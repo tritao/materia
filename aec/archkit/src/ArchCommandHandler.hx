@@ -52,10 +52,10 @@ class ArchCommandHandler implements ArchCommandService {
       PlanWarning(level.id, warning.id, warning.reason)]));
   }
 
-  public function readHxd():Result<PlanSource, String>
+  public function readHxon():Result<PlanSource, String>
     return Ok(PlanSource((try current()).binding.document.source));
 
-  public function applyHxd(request:PlanSource):Result<PlanSummary, String> {
+  public function applyHxon(request:PlanSource):Result<PlanSummary, String> {
     final loaded = try Plan.load(request.source);
     open(loaded);
     return Ok(summarize(loaded));

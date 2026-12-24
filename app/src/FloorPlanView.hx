@@ -119,14 +119,14 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final id = scene.selectedId;
     return id.endsWith(":derived:frame") || id.endsWith(":derived:trim")
       || id.endsWith(":derived:casing")
-      || id.endsWith(":derived:threshold") ? "hxd:" + ArchitectureGeometry.sourceId(id) : id;
+      || id.endsWith(":derived:threshold") ? "hxon:" + ArchitectureGeometry.sourceId(id) : id;
   }
 
   function selected(level:Storey):Null<Space> {
     if (scene.selectedId.contains(":derived:finish-") || scene.selectedId.contains(":derived:ceiling-")
       || scene.selectedId.contains(":derived:skirting-"))
       return level.spaces.find(s -> s.id == ArchitectureGeometry.sourceId(scene.selectedId));
-    for (panel in level.slabs) if ("hxd:" + panel.id == scene.selectedId) return panel.space;
+    for (panel in level.slabs) if ("hxon:" + panel.id == scene.selectedId) return panel.space;
     if (scene.selectedId == "scene") for (s in level.spaces) if (s.id == editor.code.localRoom) return s;
     return null;
   }
@@ -138,13 +138,13 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: PolygonCorner(p)};
     }
     for (wall in frame.level.walls) {
-      if (wall.independent() && scene.selectedId == "hxd:" + wall.id) for (finish in [false, true]) {
+      if (wall.independent() && scene.selectedId == "hxon:" + wall.id) for (finish in [false, true]) {
         final sx = frame.x(finish ? wall.endX() : wall.x);
         final sy = frame.y(finish ? wall.endY() : wall.y);
         if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
           return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
       }
-      for (cut in wall.openings) if (planSelection() == "hxd:" + cut.id) {
+      for (cut in wall.openings) if (planSelection() == "hxon:" + cut.id) {
         final length = cut.width * frame.view.scale;
         final inset = Math.max(0, (24 - length) / 2);
         for (finish in [false, true]) {
@@ -531,17 +531,17 @@ class FloorPlanView implements Stateful<FloorPlanState> {
             if (editor.create(candidate)) {
               editor.roofPlacement = "";
               for (r in editor.plan.building.roofs) if (r.spec.id == roof.spec.id)
-                for (s in r.openings) if (s.x == cx && s.y == cy) _ = scene.select("hxd:" + s.id);
+                for (s in r.openings) if (s.x == cx && s.y == cy) _ = scene.select("hxon:" + s.id);
             }
             return;
           }
           for (s in roof.openings) if (s.contains(u, v)) {
-            _ = scene.select("hxd:" + s.id);
+            _ = scene.select("hxon:" + s.id);
             return;
           }
           final end = RoofHandles.pick(frame, roof, x, y);
           if (end != null && editor.create(archkit.RoofEdit.toggleEnd(editor.plan, roof.spec.id, end)))
-            _ = scene.select("hxd:" + roof.spec.id);
+            _ = scene.select("hxon:" + roof.spec.id);
         }
         return;
       }
@@ -562,7 +562,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
             final deck =
               editor.plan.levels[editor.floorIndex].decks.find(d -> !level.decks.exists(old -> old.id == d.id));
             editor.setTool("Select");
-            if (deck != null) _ = scene.select("hxd:" + deck.id);
+            if (deck != null) _ = scene.select("hxon:" + deck.id);
           }
         } else if (editor.create(PlanCreation.click(editor, frame, x, y)) && editor.tool == "Promote") {
           editor.roomName = "";
@@ -581,7 +581,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       final tag = pickTag(frame, x, y);
       if (tag != null) {
         editor.code.localRoom = "";
-        _ = scene.select("hxd:" + tag.id);
+        _ = scene.select("hxon:" + tag.id);
         if (editor.draft == editor.accepted) {
           state.tagDrag = {tag: tag, base: editor.plan, frame: frame, x: x, y: y};
           state.tagDx = 0;
@@ -600,7 +600,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       if (member == null) member = PlanDrawing.beam(editor.plan, level, wx, wy);
       if (member != null) {
         editor.code.localRoom = "";
-        _ = scene.select("hxd:" + member);
+        _ = scene.select("hxon:" + member);
         return;
       }
       final editable = editor.draft == editor.accepted;
@@ -627,14 +627,14 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         final hit = frame.hit(level, x, y);
         final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
         if (target != null && editable) for (wall in level.walls) for (cut in wall.openings) if (cut.id == target) {
-          _ = scene.select("hxd:" + cut.id);
+          _ = scene.select("hxon:" + cut.id);
           editor.code.localRoom = "";
           state.drag = FloorPlanEdit.opening(editor.plan, wall, cut, frame, false, x, y, step);
           event.capturePointer();
           return;
         }
         editor.code.localRoom = target == null && hit != null ? hit.id : "";
-        _ = scene.select(target == null ? "scene" : "hxd:" + target);
+        _ = scene.select(target == null ? "scene" : "hxon:" + target);
         if (target != null && editor.draft == editor.accepted) {
           final wall = level.walls.find(w -> w.id == target && (w.independent() || w.neighbor != ""));
           if (wall != null && wall.independent()) {
@@ -1064,7 +1064,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       controls: editor.controlData?.check, controlIndex: editor.controlIndex,
       editingParcel: editor.editingParcel, ringDraft: editor.ringDraft, ringIndex: editor.ringIndex,
       lineDraft: editor.lineDraft, lineIndex: editor.lineIndex, editingExclusion: editor.editingExclusion,
-      selectedId: editor.tool == "Terrain" ? "hxd:" + editor.surveyPoint : planSelection(),
+      selectedId: editor.tool == "Terrain" ? "hxon:" + editor.surveyPoint : planSelection(),
       editable: editor.draft == editor.accepted, clearMode: editor.clearFaces,
       showConstraints: editor.showConstraints, showTags: editor.showTags,
       movingTag: movingTag == null ? "" : movingTag.tag.id, tagDx: state.tagDx, tagDy: state.tagDy,

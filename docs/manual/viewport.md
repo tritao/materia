@@ -70,7 +70,7 @@ Commands that do not apply are greyed, and shortcuts are shown beside the items
 that have one. Escape or a click outside closes it. To add objects use **Add** in
 the Hierarchy; grid and overlay options are in the viewport toolbar.
 
-In a part document (`.part.hxd`) the right click leaves the selection as it is.
+In a part document (`.part.hxon`) the right click leaves the selection as it is.
 The menu does not open while you edit a sketch or pick a face for a mate.
 
 ## Move things

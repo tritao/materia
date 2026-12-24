@@ -1,0 +1,170 @@
+// Unitree G1 12-DoF locomotion policy specification in Haxeon Document (HXON).
+// Mirrors robotkit/policy/models/unitree-g1/policy.json with dimensional units
+// and per-joint blocks so default_pose, kp, and kd cannot drift across arrays.
+policy "unitree-g1-walk" #0001 {
+  version = 1
+  model = "policy.onnx"
+  control_rate = 50Hz // 20ms control tick (10x 2ms physics substeps)
+  history_length = 1
+  action_scale = 0.25
+
+  provenance "repository" #0010 { value = "https://github.com/unitreerobotics/unitree_rl_gym" }
+  provenance "commit" #0011 { value = "276801e46c5d433564f24658bac64f254b7d2d4b" }
+  provenance "file" #0012 { value = "deploy/pre_train/g1/motion.pt" }
+  provenance "licence" #0013 { value = "BSD-3-Clause, Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (Unitree Robotics); see LICENSE" }
+  provenance "trainedIn" #0014 { value = "Isaac Gym (legged_gym), PPO with an LSTM actor, on g1_12dof.urdf; deploy/deploy_mujoco is Unitree's own sim-to-sim run" }
+  provenance "conversion" #0015 { value = "robotkit/policy/models/export_unitree_g1.py: TorchScript to ONNX with the LSTM state as explicit inputs and outputs" }
+  provenance "note" #0016 { value = "the policy turns clockwise for a positive yaw command, in Unitree's own plain-MuJoCo run as well, so the yaw scale is negative: RobotKit commands follow REP-103 (positive turns counter-clockwise seen from above)" }
+
+  // Left leg joints (authoritative gains & standing pose; right leg mirrors via formulas)
+  joint "left_hip_pitch" #0101 {
+    id = "joint/left_hip_pitch_joint"
+    default_pose = -0.1rad // standing knee-bend crouch
+    kp = 100Nm_rad
+    kd = 2Nms_rad
+  }
+
+  joint "left_hip_roll" #0102 {
+    id = "joint/left_hip_roll_joint"
+    default_pose = 0.0rad
+    kp = joint.left_hip_pitch.kp
+    kd = joint.left_hip_pitch.kd
+  }
+
+  joint "left_hip_yaw" #0103 {
+    id = "joint/left_hip_yaw_joint"
+    default_pose = 0.0rad
+    kp = joint.left_hip_pitch.kp
+    kd = joint.left_hip_pitch.kd
+  }
+
+  joint "left_knee" #0104 {
+    id = "joint/left_knee_joint"
+    default_pose = 0.3rad
+    kp = 150Nm_rad // primary weight-bearing knee stiffness
+    kd = 4Nms_rad
+  }
+
+  joint "left_ankle_pitch" #0105 {
+    id = "joint/left_ankle_pitch_joint"
+    default_pose = -0.2rad
+    kp = 40Nm_rad
+    kd = 2Nms_rad
+  }
+
+  joint "left_ankle_roll" #0106 {
+    id = "joint/left_ankle_roll_joint"
+    default_pose = 0.0rad
+    kp = joint.left_ankle_pitch.kp
+    kd = joint.left_ankle_pitch.kd
+  }
+
+  // Right leg joints (symmetric with left leg)
+  joint "right_hip_pitch" #0107 {
+    id = "joint/right_hip_pitch_joint"
+    default_pose = joint.left_hip_pitch.default_pose
+    kp = joint.left_hip_pitch.kp
+    kd = joint.left_hip_pitch.kd
+  }
+
+  joint "right_hip_roll" #0108 {
+    id = "joint/right_hip_roll_joint"
+    default_pose = joint.left_hip_roll.default_pose
+    kp = joint.left_hip_roll.kp
+    kd = joint.left_hip_roll.kd
+  }
+
+  joint "right_hip_yaw" #0109 {
+    id = "joint/right_hip_yaw_joint"
+    default_pose = joint.left_hip_yaw.default_pose
+    kp = joint.left_hip_yaw.kp
+    kd = joint.left_hip_yaw.kd
+  }
+
+  joint "right_knee" #010a {
+    id = "joint/right_knee_joint"
+    default_pose = joint.left_knee.default_pose
+    kp = joint.left_knee.kp
+    kd = joint.left_knee.kd
+  }
+
+  joint "right_ankle_pitch" #010b {
+    id = "joint/right_ankle_pitch_joint"
+    default_pose = joint.left_ankle_pitch.default_pose
+    kp = joint.left_ankle_pitch.kp
+    kd = joint.left_ankle_pitch.kd
+  }
+
+  joint "right_ankle_roll" #010c {
+    id = "joint/right_ankle_roll_joint"
+    default_pose = joint.left_ankle_roll.default_pose
+    kp = joint.left_ankle_roll.kp
+    kd = joint.left_ankle_roll.kd
+  }
+
+  // Observation layout (47 values in training order)
+  observation "angular_velocity" #0201 {
+    term = "angularVelocity"
+    scale = [0.25]
+  }
+
+  observation "projected_gravity" #0202 {
+    term = "projectedGravity"
+  }
+
+  observation "velocity_command" #0203 {
+    term = "velocityCommand"
+    scale = [2.0, 2.0, -0.25]
+  }
+
+  observation "joint_position" #0204 {
+    term = "jointPosition"
+    scale = [1.0]
+  }
+
+  observation "joint_velocity" #0205 {
+    term = "jointVelocity"
+    scale = [0.05]
+  }
+
+  observation "last_action" #0206 {
+    term = "lastAction"
+  }
+
+  observation "gait_phase" #0207 {
+    term = "gaitPhase"
+    period = 0.8s
+  }
+
+  io #0301 {
+    observation = "obs"
+    action = "action"
+  }
+
+  recurrent "lstm_h" #0401 {
+    input = "h_in"
+    output = "h_out"
+  }
+
+  recurrent "lstm_c" #0402 {
+    input = "c_in"
+    output = "c_out"
+  }
+
+  imu "pelvis_imu" #0501 {
+    link = "link/pelvis"
+    x = 0m
+    y = 0m
+    z = 0m
+    rotation = [0.0, 0.0, 0.0, 1.0]
+  }
+
+  command #0601 {
+    max_vx = 1.0m_s
+    max_vy = 1.0m_s
+    max_wz = 1.0rad_s
+    accel_vx = 1.0m_s2
+    accel_vy = 1.0m_s2
+    accel_wz = 2.0rad_s2
+  }
+}

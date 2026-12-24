@@ -7,7 +7,7 @@ import bimkit.core.Wall;
 import haxeon.ui.icons.IconName;
 
 /**
- * Semantic tree grouping provider for architecture (HXD) scenes:
+ * Semantic tree grouping provider for architecture (HXON) scenes:
  * Storeys -> Spaces -> Slabs & Walls -> Openings & derived parts,
  * plus building-level Roofs, Stairs, and Structure groups.
  */
@@ -31,11 +31,11 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
     var available:Map<String, Bool> = [];
     for (id in objectIds) available.set(id, true);
 
-    // Index derived objects by their base host ID (the part between "hxd:" and ":derived:").
+    // Index derived objects by their base host ID (the part between "hxon:" and ":derived:").
     var derivedByHost:Map<String, Array<String>> = [];
     for (id in objectIds) {
-      if (!id.startsWith("hxd:")) continue;
-      var raw = id.substr(4);
+      if (!id.startsWith("hxon:")) continue;
+      var raw = id.substr("hxon:".length);
       var sep = raw.indexOf(":derived:");
       if (sep < 0) continue;
       var hostId = raw.substr(0, sep);
@@ -99,7 +99,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       var list = derivedByHost.get(hostRawId);
       if (list == null) return;
       for (id in list) {
-        var suffix = id.substr(4 + hostRawId.length + 9); // after ":derived:"
+        var suffix = id.substr("hxon:".length + hostRawId.length + 9); // after ":derived:"
         var explicit = labelFn != null ? labelFn(suffix) : null;
         attach(id, parent, explicit ?? derivedLeafLabel(id));
       }
@@ -109,7 +109,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
     function cabinetParts(wall:Wall, parent:String, path:String):Void {
       final run = wall.cabinetRun, ids = derivedByHost.get(wall.id);
       if (run == null || ids == null) return;
-      final prefix = "hxd:" + wall.id + ":derived:" + run.id + "/cabinet/";
+      final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
       for (id in ids) {
         if (!id.startsWith(prefix)) continue;
         final rest = id.substr(prefix.length), slash = rest.indexOf("/");
@@ -139,10 +139,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     final site = building.terrain;
     if (site != null) {
-      attach("hxd:" + site.id, "scene", building.earthworks?.label() ?? "Existing terrain");
+      attach("hxon:" + site.id, "scene", building.earthworks?.label() ?? "Existing terrain");
       final work = building.earthworks;
       if (work != null && work.wallFaces.length > 0)
-        attach("hxd:" + site.id + ":derived:retaining", "hxd:" + site.id, "Retaining walls");
+        attach("hxon:" + site.id + ":derived:retaining", "hxon:" + site.id, "Retaining walls");
     }
 
     // 1. Storeys -> Spaces -> Slabs & Walls (+ openings & derived)
@@ -162,38 +162,38 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
       for (deck in storey.decks) {
         ensureStorey();
-        attach("hxd:" + deck.id, storeyKey, deck.label);
+        attach("hxon:" + deck.id, storeyKey, deck.label);
         if (deck.framed()) {
           final group = "arch:guard:" + deck.id;
-          ensureGroup(group, "Railing", storey.label + "/" + deck.label + "/Railing", "hxd:" + deck.id, "Railing",
+          ensureGroup(group, "Railing", storey.label + "/" + deck.label + "/Railing", "hxon:" + deck.id, "Railing",
             IconName.Grid);
           for (p in deck.parts) if (p.id.contains(":derived:guard-"))
-            attach("hxd:" + p.id, group, derivedLeafLabel("hxd:" + p.id));
+            attach("hxon:" + p.id, group, derivedLeafLabel("hxon:" + p.id));
         }
-        attachDerived(deck.id, "hxd:" + deck.id);
+        attachDerived(deck.id, "hxon:" + deck.id);
       }
       for (room in storey.polygons) {
         ensureStorey();
-        attach("hxd:" + room.id, storeyKey, room.label);
-        roomParts(room.id, "hxd:" + room.id, storey.label + "/" + room.label);
+        attach("hxon:" + room.id, storeyKey, room.label);
+        roomParts(room.id, "hxon:" + room.id, storey.label + "/" + room.label);
         for (part in room.parts) if (!part.floor) {
-          attach("hxd:" + part.id, "hxd:" + room.id, part.label);
+          attach("hxon:" + part.id, "hxon:" + room.id, part.label);
           for (o in part.openings) {
-            attach("hxd:" + o.id, "hxd:" + part.id, o.label);
-            attachDerived(o.id, "hxd:" + o.id);
+            attach("hxon:" + o.id, "hxon:" + part.id, o.label);
+            attachDerived(o.id, "hxon:" + o.id);
           }
         }
       }
       final raft = building.raft;
-      if (raft != null && raft.spec.level == storey.id && available.exists("hxd:" + raft.id)) {
+      if (raft != null && raft.spec.level == storey.id && available.exists("hxon:" + raft.id)) {
         ensureStorey();
-        attach("hxd:" + raft.id, storeyKey, "Raft foundation");
-        for (part in building.raftEdge) attach("hxd:" + part.id, "hxd:" + raft.id, part.label);
+        attach("hxon:" + raft.id, storeyKey, "Raft foundation");
+        for (part in building.raftEdge) attach("hxon:" + part.id, "hxon:" + raft.id, part.label);
       }
       final strip = building.foundation;
-      if (strip != null && strip.spec.level == storey.id && available.exists("hxd:" + strip.id)) {
+      if (strip != null && strip.spec.level == storey.id && available.exists("hxon:" + strip.id)) {
         ensureStorey();
-        attach("hxd:" + strip.id, storeyKey, "Strip foundation");
+        attach("hxon:" + strip.id, storeyKey, "Strip foundation");
       }
       for (space in storey.spaces) {
         var spaceLabel = spaceNames.get(space.id) ?? space.label;
@@ -210,7 +210,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
         for (panel in storey.slabs) {
           if (panel.space.id != space.id) continue;
-          var slabId = "hxd:" + panel.id;
+          var slabId = "hxon:" + panel.id;
           var derived = derivedByHost.get(panel.id);
           var hasMain = available.exists(slabId);
           var hasDerived = derived != null && derived.length > 0;
@@ -232,10 +232,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
         for (wall in storey.walls) {
           if (wall.owner != space.id) continue;
-          var wallId = "hxd:" + wall.id;
+          var wallId = "hxon:" + wall.id;
           var derived = derivedByHost.get(wall.id);
           var hasOpenings = false;
-          for (opening in wall.openings) if (available.exists("hxd:" + opening.id)) {
+          for (opening in wall.openings) if (available.exists("hxon:" + opening.id)) {
             hasOpenings = true;
             break;
           }
@@ -248,7 +248,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
             wallParent = wallId;
           }
           for (opening in wall.openings) {
-            var openingId = "hxd:" + opening.id;
+            var openingId = "hxon:" + opening.id;
             var openingLabel = opening.label + " " + opening.kind;
             var openingParent = wallParent;
             if (available.exists(openingId)) {
@@ -270,10 +270,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       // Standalone walls not owned by a space.
       for (wall in storey.walls) {
         if (wall.owner != "") continue;
-        var wallId = "hxd:" + wall.id;
+        var wallId = "hxon:" + wall.id;
         var derived = derivedByHost.get(wall.id);
         var hasOpenings = false;
-        for (opening in wall.openings) if (available.exists("hxd:" + opening.id)) {
+        for (opening in wall.openings) if (available.exists("hxon:" + opening.id)) {
           hasOpenings = true;
           break;
         }
@@ -285,7 +285,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           wallParent = wallId;
         }
         for (opening in wall.openings) {
-          var openingId = "hxd:" + opening.id;
+          var openingId = "hxon:" + opening.id;
           var openingLabel = opening.label + " " + opening.kind;
           var openingParent = wallParent;
           if (available.exists(openingId)) {
@@ -309,7 +309,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       var roofsKey = "arch:roofs";
       var roofsCreated = false;
       for (roof in building.roofs) {
-        var roofId = "hxd:" + roof.spec.id;
+        var roofId = "hxon:" + roof.spec.id;
         var derived = derivedByHost.get(roof.spec.id);
         if (!available.exists(roofId) && (derived == null || derived.length == 0)) continue;
         if (!roofsCreated) {
@@ -323,7 +323,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
         if (derived != null) {
           for (id in derived) {
-            var suffix = id.substr(4 + roof.spec.id.length + 9);
+            var suffix = id.substr("hxon:".length + roof.spec.id.length + 9);
             if (suffix.startsWith("cassette/")) {
               var rest = suffix.substr(9);
               var slash = rest.indexOf("/");
@@ -347,7 +347,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       var stairsKey = "arch:stairs";
       var stairsCreated = false;
       for (stair in building.stairs) {
-        var stairId = "hxd:" + stair.spec.id;
+        var stairId = "hxon:" + stair.spec.id;
         var derived = derivedByHost.get(stair.spec.id);
         if (!available.exists(stairId) && (derived == null || derived.length == 0)) continue;
         if (!stairsCreated) {
@@ -379,13 +379,13 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
       }
       for (beam in building.beams) {
-        var id = "hxd:" + beam.spec.id;
+        var id = "hxon:" + beam.spec.id;
         if (!available.exists(id)) continue;
         ensureStructure();
         attach(id, structureKey, beam.spec.label + " beam");
       }
       for (col in building.columns) {
-        var id = "hxd:" + col.id;
+        var id = "hxon:" + col.id;
         if (!available.exists(id)) continue;
         ensureStructure();
         attach(id, structureKey, col.label + " column");

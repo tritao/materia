@@ -24,7 +24,7 @@ class WireCamJobTests {
 
   public static function run(root:String):Void {
     checks = 0;
-    var manifestPath = root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd";
+    var manifestPath = root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon";
     var manifest = ProjectVariants.parse(Files.readText(manifestPath).unwrap());
     check([for (variant in manifest.variants) variant.id].join(",") == "cutter,star,wing",
       "machine, star and wing are selectable project variants");

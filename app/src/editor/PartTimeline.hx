@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.HxdPartProject;
+import app.HxonPartProject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -28,7 +28,7 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 class PartTimeline {
-  public static function build(part:HxdPartProject, enabled:Bool, changed:Void->Void):View {
+  public static function build(part:HxonPartProject, enabled:Bool, changed:Void->Void):View {
     final steps = part.timeline;
     final at = part.shownIndex;
     final last = steps.length - 1;
@@ -73,7 +73,7 @@ private class StripDrag implements Observable {
   @:unobservable public var startX:Float = 0;
   @:unobservable public var startY:Float = 0;
   @:unobservable public var revision:Int = -1;
-  @:unobservable public var project:Null<HxdPartProject>;
+  @:unobservable public var project:Null<HxonPartProject>;
   @:unobservable public var targets:Array<Null<String>> = [];
   public var hover:Int = -2; // -2 idle, -1 outside the strip
 
@@ -90,11 +90,11 @@ private class StripDrag implements Observable {
 /** Measure actual button bounds so dragging also works in a scrolled strip. */
 private class FeatureStrip implements Stateful<StripDrag> {
   public static final Kind = new StyleType("part-feature-strip");
-  final part:HxdPartProject;
+  final part:HxonPartProject;
   final enabled:Bool;
   final changed:Void->Void;
 
-  public function new(part:HxdPartProject, enabled:Bool, changed:Void->Void) {
+  public function new(part:HxonPartProject, enabled:Bool, changed:Void->Void) {
     this.part = part;
     this.enabled = enabled;
     this.changed = changed;

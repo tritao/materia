@@ -141,7 +141,7 @@ class MaterialLibrary {
       if (field == null) return Err("Missing material color");
       switch field.expression {
         case Text(_): changes.push({field: field, value: Text(color)});
-        default: return Err("Edit the color expression in HXD");
+        default: return Err("Edit the color expression in HXON");
       }
     }
     if (old.density != density) {
@@ -149,7 +149,7 @@ class MaterialLibrary {
       if (field == null) return Err("Missing material density");
       switch field.expression {
         case Decimal(_, _): changes.push({field: field, value: Number(density, "")});
-        default: return Err("Edit the density expression in HXD");
+        default: return Err("Edit the density expression in HXON");
       }
     }
     if (changes.length == 0 && name == block.labels[0]) return Ok(plan);
@@ -169,7 +169,7 @@ class MaterialLibrary {
     final field = block.field("material");
     if (field != null) switch field.expression {
       case Text(_):
-      default: return Err("Edit the material expression in HXD");
+      default: return Err("Edit the material expression in HXON");
     }
     return switch doc.setField(block, "material", quote(id == "" ? "" : reference(plan, id).key())) {
       case Err(problem): Err(problem.message);
