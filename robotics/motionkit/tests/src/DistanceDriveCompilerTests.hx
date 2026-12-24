@@ -109,7 +109,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     0.1);
   static function driven(path:PosePath,
       joint:Int = 4, rate:Float = 1000):PosePath return path.withDrive(new DistanceDrive(joint,
-    [{start: 0.0, end: path.length(), rate: rate}],
+    [new DriveInterval(start: 0.0, end: path.length(), rate:)],
     path.length(),
     0.002));
   static function compiler(?planner:JointPathPlanner, coupled:Bool = true, maximum:Float = 1000):ProgramCompiler {
@@ -219,7 +219,8 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
   public function failedColumnsInvalidateProof():Void {
     var curve = new JointPathSamples([0.0, 0.1], [[0.0], [0.0]], [[0.0], [0.0]], [[0.0], [0.0]]);
     curve.clearanceProof = new OldProcessProof();
-    var columns = new DistanceDriveColumns(new DistanceDrive(0, [{start: 0.0, end: 0.1, rate: 1e308}], 0.1, 0.002),
+    var columns = new DistanceDriveColumns(new DistanceDrive(0, [new DriveInterval(start: 0.0, end: 0.1, rate: 1e308)],
+      0.1, 0.002),
       [0.0],
       null);
     fails(() -> columns.applyOwned(curve), "non-finite");

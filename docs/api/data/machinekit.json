@@ -677,40 +677,55 @@
     },
     {
      "name": "CollisionDiagnostic",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
-       "name": "errorRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "instanceId",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "warning",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "errorRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(instanceId:String, warning:Null<String>, errorRatio:Float)"
       }
      ]
     },
     {
      "name": "CollisionPiece",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
        "name": "memberIds",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":Array<String>",
+       "final": true
       },
       {
        "name": "vertices",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(memberIds:Array<String>, vertices:Array<Float>)"
       }
      ]
     },
@@ -2319,7 +2334,7 @@
       {
        "name": "axisDirection",
        "kind": "method",
-       "signature": "(id:String):Array<Float>",
+       "signature": "(id:String):ReadonlyArray<Float>",
        "doc": "The world direction axis `id` moves its block as its coordinate grows (see `slide`)."
       },
       {
@@ -2331,7 +2346,7 @@
       {
        "name": "orient",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, up:Array<Float>, along:Array<Float>):AssemblyFrame",
+       "signature": "(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame",
        "static": true,
        "doc": "Frame whose local +Y points along `up` and local +Z along `along`: perpendicular unit vectors (a parallel pair is refused)."
       },
@@ -5959,7 +5974,7 @@
       {
        "name": "subassemblies",
        "kind": "method",
-       "signature": "():Array<MachineSubassembly>"
+       "signature": "():ReadonlyArray<MachineSubassembly>"
       },
       {
        "name": "addMate",
@@ -7921,7 +7936,7 @@
       {
        "name": "layout",
        "kind": "method",
-       "signature": "(axis:AxisSpec, direction:Array<Float>, pinion:MachineComponent, pose:AssemblyFrame, datum:AssemblyFrame, rack:MachineComponent, phaseOffsetMm:Float = 0):{pose:AssemblyFrame, sense:Sense}",
+       "signature": "(axis:AxisSpec, direction:ReadonlyArray<Float>, pinion:MachineComponent, pose:AssemblyFrame, datum:AssemblyFrame, rack:MachineComponent, phaseOffsetMm:Float = 0):{pose:AssemblyFrame, sense:Sense}",
        "static": true
       }
      ]
@@ -10135,7 +10150,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     },
@@ -10148,7 +10163,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "metadata",
@@ -10275,7 +10290,7 @@
       {
        "name": "designations",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "metadata",
@@ -10293,7 +10308,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<MotedisProduct>",
+       "signature": "():ReadonlyArray<MotedisProduct>",
        "static": true
       },
       {
@@ -11567,7 +11582,7 @@
       {
        "name": "variants",
        "kind": "method",
-       "signature": "():Array<ManufacturingVariant>"
+       "signature": "():ReadonlyArray<ManufacturingVariant>"
       },
       {
        "name": "variant",
@@ -11729,7 +11744,7 @@
       {
        "name": "Choice",
        "kind": "case",
-       "signature": "(options:Array<String>)"
+       "signature": "(options:ReadonlyArray<String>)"
       },
       {
        "name": "CatalogDesignation",
@@ -11790,7 +11805,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(parameters:Array<ComponentParameter>, ?overrides:ComponentValues, allowMaterial:Bool = true):ComponentValues",
+       "signature": "(parameters:ReadonlyArray<ComponentParameter>, ?overrides:ComponentValues, allowMaterial:Bool = true):ComponentValues",
        "static": true,
        "doc": "Resolve direct-constructor inputs using the same schema as recipe creation.\nMaterial is an optional reserved override for constructors; ComponentType already declares it."
       },
@@ -11922,7 +11937,7 @@
       {
        "name": "choice",
        "kind": "method",
-       "signature": "(name:String, options:Array<String>, value:String):ComponentParameter",
+       "signature": "(name:String, options:ReadonlyArray<String>, value:String):ComponentParameter",
        "static": true
       },
       {
@@ -12054,7 +12069,7 @@
       {
        "name": "categoryNames",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "():ReadonlyArray<String>",
        "doc": "Every category, in the order types were first filed under it (the display order)."
       },
       {
@@ -12071,7 +12086,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<ComponentType>",
+       "signature": "():ReadonlyArray<ComponentType>",
        "doc": "Registered types in registration order."
       }
      ]
@@ -12116,7 +12131,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, inputs:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, materialInDesignation:Bool = false, ?bomExcludedInputs:Array<String>, materialEditable:Bool = true, ?metadataInputs:ComponentValues)"
+       "signature": "(id:String, inputs:ReadonlyArray<ComponentParameter>, build:(ComponentValues) -> MachineComponent, keepDesignation:Bool = false, materialInDesignation:Bool = false, ?bomExcludedInputs:Array<String>, materialEditable:Bool = true, ?metadataInputs:ComponentValues)"
       },
       {
        "name": "hasDefaultPart",
@@ -12127,12 +12142,12 @@
       {
        "name": "parameters",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>"
+       "signature": "():ReadonlyArray<ComponentParameter>"
       },
       {
        "name": "declaredInputs",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>",
+       "signature": "():ReadonlyArray<ComponentParameter>",
        "doc": "The inputs as declared, without the material input: what a part's own construction may read. They never build a part,\nso a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again."
       },
       {
@@ -12932,7 +12947,7 @@
       {
        "name": "facets",
        "kind": "method",
-       "signature": "():Array<ComponentFacet>",
+       "signature": "():ReadonlyArray<ComponentFacet>",
        "doc": "The typed facts this part states about itself; look one kind up with its class's `of`."
       },
       {
@@ -12984,13 +12999,13 @@
       {
        "name": "machine",
        "kind": "method",
-       "signature": "(cuts:Array<HoleSpec>):Void",
+       "signature": "(cuts:ReadonlyArray<HoleSpec>):Void",
        "doc": "Records the holes derived for this part, once; they are cut by `machined`."
       },
       {
        "name": "machinedCuts",
        "kind": "method",
-       "signature": "():Array<HoleSpec>"
+       "signature": "():ReadonlyArray<HoleSpec>"
       },
       {
        "name": "derivedRouteHoles",
@@ -13253,7 +13268,7 @@
       {
        "name": "connectors",
        "kind": "method",
-       "signature": "():Array<Connector>"
+       "signature": "():ReadonlyArray<Connector>"
       },
       {
        "name": "connector",
@@ -13263,7 +13278,7 @@
       {
        "name": "ports",
        "kind": "method",
-       "signature": "():Array<ComponentPort>"
+       "signature": "():ReadonlyArray<ComponentPort>"
       },
       {
        "name": "hasPort",
@@ -13278,12 +13293,12 @@
       {
        "name": "bridges",
        "kind": "method",
-       "signature": "():Array<PortBridge>"
+       "signature": "():ReadonlyArray<PortBridge>"
       },
       {
        "name": "conversions",
        "kind": "method",
-       "signature": "():Array<PortBridge>"
+       "signature": "():ReadonlyArray<PortBridge>"
       },
       {
        "name": "addTo",
@@ -13565,7 +13580,7 @@
       {
        "name": "pendingChecks",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     },
@@ -14691,13 +14706,13 @@
       {
        "name": "connectors",
        "kind": "method",
-       "signature": "(a:Array<Connector>, b:Array<Connector>):Bool",
+       "signature": "(a:ReadonlyArray<Connector>, b:ReadonlyArray<Connector>):Bool",
        "static": true
       },
       {
        "name": "ports",
        "kind": "method",
-       "signature": "(a:Array<ComponentPort>, b:Array<ComponentPort>):Bool",
+       "signature": "(a:ReadonlyArray<ComponentPort>, b:ReadonlyArray<ComponentPort>):Bool",
        "static": true
       },
       {
@@ -14894,7 +14909,7 @@
       {
        "name": "parameters",
        "kind": "method",
-       "signature": "():Array<ComponentParameter>"
+       "signature": "():ReadonlyArray<ComponentParameter>"
       },
       {
        "name": "defaults",
@@ -15675,7 +15690,7 @@
       {
        "name": "axisDirection",
        "kind": "method",
-       "signature": "(id:String):Array<Float>"
+       "signature": "(id:String):ReadonlyArray<Float>"
       },
       {
        "name": "attach",
@@ -15907,7 +15922,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "():Array<WayCoverRow>",
+       "signature": "():ReadonlyArray<WayCoverRow>",
        "static": true
       },
       {
@@ -16596,7 +16611,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "():Array<WayWiperRow>",
+       "signature": "():ReadonlyArray<WayWiperRow>",
        "static": true
       },
       {
@@ -18161,7 +18176,7 @@
       {
        "name": "facets",
        "kind": "method",
-       "signature": "():Array<ComponentFacet>",
+       "signature": "():ReadonlyArray<ComponentFacet>",
        "doc": "Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies."
       },
       {
@@ -34768,41 +34783,53 @@
     },
     {
      "name": "GuideBlockLoad",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/GuideSupport.hx",
+     "doc": "Load transmitted to one block, in the support's local frame. Positions are metres.",
      "fields": [
-      {
-       "name": "fx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "magnitude",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "magnitude",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, z:Float, fx:Float, fy:Float, fz:Float, magnitude:Float)",
+       "doc": "Load transmitted to one block, in the support's local frame. Positions are metres."
       }
-     ],
-     "doc": "Load transmitted to one block, in the support's local frame. Positions are metres."
+     ]
     },
     {
      "name": "GuideSupport",
@@ -34859,41 +34886,53 @@
     },
     {
      "name": "GuideSupportWrench",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/GuideSupport.hx",
+     "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane.",
      "fields": [
       {
        "name": "fx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "fy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "fz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "mx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "my",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "mz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fx:Float, fy:Float, fz:Float, mx:Float, my:Float, mz:Float)",
+       "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane."
       }
-     ],
-     "doc": "A wrench at the centre of a rectangular four-block support. Forces are N, moments N m.\nLocal X spans the rails, Z follows travel, and Y is normal to the mounting plane."
+     ]
     },
     {
      "name": "HgReferenceData",
@@ -34952,26 +34991,35 @@
     },
     {
      "name": "HousingStep",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/RoundHousing.hx",
+     "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1.",
      "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "z0",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z1",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(z0:Float, z1:Float, diameter:Float)",
+       "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1."
       }
-     ],
-     "doc": "One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1."
+     ]
     },
     {
      "name": "HzMotionDrawingScrew",
@@ -39064,7 +39112,7 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<PrecisionError>"
+       "signature": "():ReadonlyArray<PrecisionError>"
       },
       {
        "name": "check",
@@ -49988,7 +50036,7 @@
       {
        "name": "stations",
        "kind": "method",
-       "signature": "():Array<ToolStation>"
+       "signature": "():ReadonlyArray<ToolStation>"
       }
      ]
     },
@@ -50128,7 +50176,7 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<ToolProfilePoint>"
+       "signature": "():ReadonlyArray<ToolProfilePoint>"
       },
       {
        "name": "convexPieces",
@@ -50282,17 +50330,17 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(segments:Array<ToolSegment>, gaps:Array<Float>)"
+       "signature": "(segments:ReadonlyArray<ToolSegment>, gaps:Array<Float>)"
       },
       {
        "name": "segments",
        "kind": "method",
-       "signature": "():Array<ToolSegment>"
+       "signature": "():ReadonlyArray<ToolSegment>"
       },
       {
        "name": "gaps",
        "kind": "method",
-       "signature": "():Array<Float>"
+       "signature": "():ReadonlyArray<Float>"
       },
       {
        "name": "placements",
@@ -50674,7 +50722,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "of",
@@ -50704,7 +50752,7 @@
       {
        "name": "steps",
        "kind": "method",
-       "signature": "():Array<BendProgramStep>"
+       "signature": "():ReadonlyArray<BendProgramStep>"
       },
       {
        "name": "finalState",
@@ -50783,7 +50831,7 @@
       {
        "name": "contacts",
        "kind": "method",
-       "signature": "():Array<Vector>"
+       "signature": "():ReadonlyArray<Vector>"
       },
       {
        "name": "plan",
@@ -51023,7 +51071,7 @@
       {
        "name": "completed",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "sameReason",
@@ -51143,7 +51191,7 @@
       {
        "name": "stroke",
        "kind": "method",
-       "signature": "():Array<PressSheetPose>"
+       "signature": "():ReadonlyArray<PressSheetPose>"
       }
      ]
     },
@@ -51320,7 +51368,7 @@
       {
        "name": "vertices",
        "kind": "method",
-       "signature": "():Array<Vector>"
+       "signature": "():ReadonlyArray<Vector>"
       },
       {
        "name": "inset",
@@ -51625,12 +51673,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(owner:PressCollisionOwner, pieces:Array<ConvexPrism>, error:Float)"
+       "signature": "(owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>, error:Float)"
       },
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "materialBounds",
@@ -51748,7 +51796,7 @@
       {
        "name": "exactPrisms",
        "kind": "method",
-       "signature": "(prisms:Array<ConvexPrism>, tool:PressToolContact):Bool",
+       "signature": "(prisms:ReadonlyArray<ConvexPrism>, tool:PressToolContact):Bool",
        "doc": "Any exact convex material, including a gripper box, against the authored tool sections."
       }
      ]
@@ -51962,22 +52010,22 @@
       {
        "name": "stations",
        "kind": "method",
-       "signature": "():Array<PressStationGeometry>"
+       "signature": "():ReadonlyArray<PressStationGeometry>"
       },
       {
        "name": "fingers",
        "kind": "method",
-       "signature": "():Array<PressEnvelope>"
+       "signature": "():ReadonlyArray<PressEnvelope>"
       },
       {
        "name": "fingerContacts",
        "kind": "method",
-       "signature": "():Array<PressFingerDatum>"
+       "signature": "():ReadonlyArray<PressFingerDatum>"
       },
       {
        "name": "machineMembers",
        "kind": "method",
-       "signature": "():Array<PressMachineMember>"
+       "signature": "():ReadonlyArray<PressMachineMember>"
       },
       {
        "name": "installedStation",
@@ -52109,7 +52157,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, pieces:Array<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location)"
+       "signature": "(id:String, pieces:ReadonlyArray<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location)"
       },
       {
        "name": "at",
@@ -52360,7 +52408,7 @@
       {
        "name": "prisms",
        "kind": "method",
-       "signature": "():Array<ToolContactPrism>"
+       "signature": "():ReadonlyArray<ToolContactPrism>"
       }
      ]
     },
@@ -52486,7 +52534,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "sharesBendInterface",
@@ -52612,7 +52660,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "():Array<ConvexPrism>"
+       "signature": "():ReadonlyArray<ConvexPrism>"
       },
       {
        "name": "of",
@@ -55224,36 +55272,50 @@
     },
     {
      "name": "GuardedProcessState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/guard/GuardedProcess.hx",
+     "doc": "Where a guarded process stands, as its enclosure guard reports it.",
      "fields": [
       {
-       "name": "completed",
+       "name": "idle",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The process runs no program."
       },
       {
        "name": "failed",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "idle",
-       "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The process stopped on a failure."
       },
       {
        "name": "interrupted",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Opening the guard interrupted the process."
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "started",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(idle:Bool, failed:Bool, interrupted:Bool, completed:Bool, started:Bool)",
+       "doc": "Where a guarded process stands, as its enclosure guard reports it."
       }
-     ],
-     "doc": "Where a guarded process stands, as its enclosure guard reports it."
+     ]
     }
    ]
   },
@@ -55498,18 +55560,25 @@
     },
     {
      "name": "PressAxisTarget",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMachine.hx",
      "fields": [
       {
        "name": "axis",
        "kind": "var",
-       "signature": ":PressAxis"
+       "signature": ":PressAxis",
+       "final": true
       },
       {
        "name": "mm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:PressAxis, mm:Float)"
       }
      ]
     },
@@ -55961,7 +56030,7 @@
       {
        "name": "joints",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "of",
@@ -56003,26 +56072,35 @@
     },
     {
      "name": "SheetRegistrationError",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheetStroke.hx",
+     "doc": "Measured displacement from the installed contact pose, in world metres and radians.",
      "fields": [
       {
-       "name": "angle",
+       "name": "wall",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "displacement",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
-       "name": "wall",
+       "name": "angle",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:Int, displacement:Vec3, angle:Float)",
+       "doc": "Measured displacement from the installed contact pose, in world metres and radians."
       }
-     ],
-     "doc": "Measured displacement from the installed contact pose, in world metres and radians."
+     ]
     },
     {
      "name": "SheetSuctionPayload",
@@ -66453,7 +66531,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -67319,8 +67397,8 @@
       {
        "name": "memberList",
        "kind": "method",
-       "signature": "():Array<FrameMember>",
-       "doc": "The frame's members (a copy)."
+       "signature": "():ReadonlyArray<FrameMember>",
+       "doc": "The frame's members."
       },
       {
        "name": "point",
@@ -67395,12 +67473,12 @@
       {
        "name": "translation",
        "kind": "method",
-       "signature": "(node:String):Array<Float>"
+       "signature": "(node:String):ReadonlyArray<Float>"
       },
       {
        "name": "rotation",
        "kind": "method",
-       "signature": "(node:String):Array<Float>"
+       "signature": "(node:String):ReadonlyArray<Float>"
       },
       {
        "name": "deflection",
@@ -68707,7 +68785,7 @@
       {
        "name": "castingMemberIds",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "insertLocations",
@@ -71379,7 +71457,7 @@
       {
        "name": "criticalHeights",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "The complete height extrema of each conic/straight boundary edge, plus\nits vertices. Finite planes enclose the whole XY projection, so exact\nshape distance measures height rather than a distance to a plane edge.\nHigher-order boundary curves need a stationary-point solver; never use\ntheir bounds as a claimed critical level."
       },
       {
@@ -75658,7 +75736,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(beltProfile:TimingBeltProfile, width:Float, loop:Array<BeltWrap>, ?pair:BeltPair, statedCordRigidity:Float = 0, statedDampingRatio:Float = 0)"
+       "signature": "(beltProfile:TimingBeltProfile, width:Float, loop:ReadonlyArray<BeltWrap>, ?pair:BeltPair, statedCordRigidity:Float = 0, statedDampingRatio:Float = 0)"
       },
       {
        "name": "twoPulley",
@@ -75670,7 +75748,7 @@
       {
        "name": "wraps",
        "kind": "method",
-       "signature": "():Array<BeltWrap>"
+       "signature": "():ReadonlyArray<BeltWrap>"
       },
       {
        "name": "relation",
@@ -75739,7 +75817,7 @@
       {
        "name": "strands",
        "kind": "method",
-       "signature": "():Array<BeltStrand>",
+       "signature": "():ReadonlyArray<BeltStrand>",
        "doc": "The straight strands, strand `i` running from wrap `i` to the next."
       },
       {

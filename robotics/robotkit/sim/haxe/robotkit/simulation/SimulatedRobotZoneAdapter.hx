@@ -94,7 +94,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
     for (object in objects) {
       var points = object.shape.convexVertices();
       var body = world.addBody(2);
-      if (points.length > 0) world.add(body, Transform3.identity(), CollisionGeometry.Convex(points));
+      if (points.length > 0) world.add(body, Transform3.identity(), CollisionGeometry.Convex(points.copy()));
       else {
         var half = object.shape.boundingHalfExtents();
         if (half == null) throw "A robot zone needs finite geometry for every part a robot may carry";

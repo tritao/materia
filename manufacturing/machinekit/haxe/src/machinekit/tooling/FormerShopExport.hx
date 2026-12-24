@@ -343,7 +343,7 @@ class FormerShopExport {
           machining.stockToMold,
           [0, machining.heightMm / 2, machining.heightMm]);
       }
-      var entities = sheet.drawing.entities();
+      var entities = sheet.drawing.entities().copy();
       entities.push(cadkit.drawing.DrawingEntity.Label(Text,
         new spatialkit.Vec2(0, -18),
         2.5,

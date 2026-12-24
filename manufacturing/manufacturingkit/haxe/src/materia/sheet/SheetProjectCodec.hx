@@ -3,6 +3,7 @@ package materia.sheet;
 import materia.project.CanonicalJson;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import materia.sheet.SheetPolygon.SheetPoint;
 import spatialkit.LengthUnit;
 import std.Int64;
 import std.json.Json;
@@ -227,9 +228,7 @@ class SheetProjectCodec {
     }
     return [for (loop in array(value))[for (pValue in array(loop)) {
       var p = asObject(pValue, "shape point");
-      {
-        x: numberField(p, "x"), y: numberField(p, "y")
-      };
+      new SheetPoint(x: numberField(p, "x"), y: numberField(p, "y"));
     }]];
   }
 

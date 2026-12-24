@@ -1,5 +1,7 @@
 package machinekit.component;
 
+import std.collections.ReadonlyArray;
+
 /** Declared manufacturing intent, not a certificate of process or load capability. */
 class ManufacturingVariant {
   public final id:String;
@@ -35,5 +37,5 @@ class ManufacturingVariant {
     quantity:Int, description:String, material:String}> return [for (item in requiredHardware) {
       partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
     }];
-  public function pendingChecks():Array<String> return pending.copy();
+  public function pendingChecks():ReadonlyArray<String> return pending;
 }

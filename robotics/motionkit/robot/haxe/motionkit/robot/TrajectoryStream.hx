@@ -428,8 +428,8 @@ class TrajectoryStream {
     // Joints coupled to planned ones, such as lead screws, start where their leaders put them.
     var positions = arrays.robotValues(state.positions, fixedPositions, true);
     var zero = [for (_ in fixedPositions) 0.0];
-    var startVelocity = arrays.robotValues(first == 0 ? plan.copyStartVelocities() : state.velocities, zero, false);
-    var startAcceleration = arrays.robotValues(first == 0 ? plan.copyStartAccelerations() : state.accelerations,
+    var startVelocity = arrays.robotValues(first == 0 ? plan.startVelocities() : state.velocities, zero, false);
+    var startAcceleration = arrays.robotValues(first == 0 ? plan.startAccelerations() : state.accelerations,
       zero,
       false);
     // Linear chunks promise the preceding chord at a continuation anchor.
@@ -443,13 +443,13 @@ class TrajectoryStream {
     // its axis's travel times thousands.
     var tolerance = [for (_ in fixedPositions) 0.02];
     var sourceTolerance = [for (_ in state.positions) 0.02];
-    var pTol = arrays.robotTolerances(first == 0 ? plan.copyPositionTolerances() : sourceTolerance, tolerance);
-    var vTol = arrays.robotTolerances(first == 0 ? plan.copyVelocityTolerances() : sourceTolerance, tolerance);
-    var aTol = arrays.robotTolerances(first == 0 ? plan.copyAccelerationTolerances() : sourceTolerance, tolerance);
+    var pTol = arrays.robotTolerances(first == 0 ? plan.positionTolerances() : sourceTolerance, tolerance);
+    var vTol = arrays.robotTolerances(first == 0 ? plan.velocityTolerances() : sourceTolerance, tolerance);
+    var aTol = arrays.robotTolerances(first == 0 ? plan.accelerationTolerances() : sourceTolerance, tolerance);
     var scale = arrays.robotTolerances([for (_ in state.positions) 1.0], [for (_ in fixedPositions) 1.0]);
     // Retain the authored tolerances; the runtime caps checked-C2 seams by its
     // nanosecond rounding bound in the robot's actual joint units.
-    if (!jerkUnchecked && first > 0) aTol = arrays.robotTolerances(plan.copyAccelerationTolerances(), tolerance);
+    if (!jerkUnchecked && first > 0) aTol = arrays.robotTolerances(plan.accelerationTolerances(), tolerance);
     if (chunk.degrees.get(0) > 1) {
       var preceding = plan.evaluate(Math.max(0.0, startSeconds - 1e-9));
       var precedingAcceleration = first == 0 ? zero : arrays.robotValues(preceding.accelerations, zero, false);

@@ -62,8 +62,8 @@ class FakeMoonrakerServer {
   /** How far ahead of the nozzle the queued moves end, millimetres of route, while printing. */
   public var lookahead = 8.0;
   public var position = [0.0, 0.0, 0.0, 0.0];
-  public var extruder:MoonrakerHeater = {temperature: 22.0, target: 0.0};
-  public var bed:MoonrakerHeater = {temperature: 22.0, target: 0.0};
+  public var extruder:MoonrakerHeater = new MoonrakerHeater(temperature: 22.0, target: 0.0);
+  public var bed:MoonrakerHeater = new MoonrakerHeater(temperature: 22.0, target: 0.0);
   /** Klippy's state (`startup`, `ready`, `error`) and its message. */
   public var klippyState = "ready";
   public var stateMessage = "";
@@ -169,7 +169,7 @@ class FakeMoonrakerServer {
       var step = 5.0 * seconds;
       var temp = Math.abs(goal - heater.temperature)
         <= step ? goal : heater.temperature + (goal > heater.temperature ? step : -step);
-      return {temperature: temp, target: heater.target};
+      return heater with {temperature: temp};
     }
     extruder = approach(extruder);
     bed = approach(bed);
@@ -313,8 +313,8 @@ class FakeMoonrakerServer {
     message = "";
     // The toolhead stands at the start of its route when the print begins, not where it was before.
     if (route.length > 0) position = route[0].copy();
-    extruder = {temperature: extruder.temperature, target: 210.0};
-    bed = {temperature: bed.temperature, target: 60.0};
+    extruder = extruder with {target: 210.0};
+    bed = bed with {target: 60.0};
     return true;
   }
 
@@ -505,8 +505,8 @@ class FakeMoonrakerServer {
       case ["POST", "/printer/print/cancel"]:
         if (state == "printing" || state == "paused") {
           state = "cancelled";
-          extruder = {temperature: extruder.temperature, target: 0.0};
-          bed = {temperature: bed.temperature, target: 0.0};
+          extruder = extruder with {target: 0.0};
+          bed = bed with {target: 0.0};
         }
         sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
         push();

@@ -2,20 +2,22 @@ package cadkit.sketch.edit;
 
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.SketchPattern;
+import std.collections.ReadonlyArray;
 
 /** View-only placement of solved seed geometry. No edit, history entry or additional solve. */
 class PatternPreview {
   public final seed:Map<String, Bool>;
-  public final points:Array<String>;
+  public final points:ReadonlyArray<String>;
   public final replaced:Map<String, Bool>;
   public final removed:Map<String, Bool>;
   public final copies:Array<PatternPlacement>;
   public final signature:String;
 
-  public function new(entities:Array<String>, points:Array<String>, count:Int, x:Float, y:Float, angle:Float,
+  public function new(entities:ReadonlyArray<String>, points:ReadonlyArray<String>, count:Int, x:Float, y:Float,
+      angle:Float,
       ?existing:SketchPattern) {
     seed = [for (id in entities) id => true];
-    this.points = points;
+    this.points = points.copy();
     replaced = new Map();
     removed = new Map();
     if (existing != null) {

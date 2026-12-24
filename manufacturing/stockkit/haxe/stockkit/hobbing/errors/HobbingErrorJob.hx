@@ -224,7 +224,7 @@ class HobbingErrorJob {
     }
   }
   public function budget(relativeTolerance:Float = 0.25,
-      absoluteTolerance:Float = 0.1):ErrorBudget return new ErrorBudget([for (source in sources) {
-        id: source.id, part: source.part, basis: source.basis
-      }], run, relativeTolerance, absoluteTolerance);
+      absoluteTolerance:Float = 0.1):ErrorBudget return new ErrorBudget([for (source in sources)
+    new BudgetSource(id: source.id, part: source.part, basis: source.basis)], run, relativeTolerance,
+    absoluteTolerance);
 }

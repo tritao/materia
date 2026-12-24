@@ -9,9 +9,9 @@ import spatialkit.Vec3;
   kg/m3, mass is kg and the centroidal row-major tensor is kg m2. Zero Z volume
   means no represented mass, even when unmatched X/Y fragments remain.
 **/
-typedef StockMassProperties = {
-  final volume:Float;
-  final mass:Float;
-  final center:Vec3;
-  final inertia:Array<Float>;
+struct StockMassProperties {
+  public final volume:Float;
+  public final mass:Float;
+  public final center:Vec3;
+  public final inertia:Array<Float>;
 }

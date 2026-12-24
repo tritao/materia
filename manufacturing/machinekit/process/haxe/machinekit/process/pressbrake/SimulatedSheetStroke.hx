@@ -15,10 +15,10 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Measured displacement from the installed contact pose, in world metres and radians. */
-typedef SheetRegistrationError = {
-  var wall:Int;
-  var displacement:Vec3;
-  var angle:Float;
+struct SheetRegistrationError {
+  public final wall:Int;
+  public final displacement:Vec3;
+  public final angle:Float;
 }
 
 private enum SheetStrokePhase {
@@ -164,11 +164,9 @@ class SimulatedSheetStroke implements BendFollowTarget {
     for (wall in source.walls()) {
       var expected = worldFromPress.compose(transform(contact.wall(wall.id)));
       var measured = stock.wallFrame(wall.id);
-      errors.push({
-        wall: wall.id,
+      errors.push(new SheetRegistrationError(wall: wall.id,
         displacement: measured.translation().sub(expected.translation()),
-        angle: expected.rotation().angularDistance(measured.rotation())
-      });
+        angle: expected.rotation().angularDistance(measured.rotation())));
     }
     return errors;
   }

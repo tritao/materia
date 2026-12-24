@@ -12,6 +12,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
+import std.collections.ReadonlyArray;
 
 class ShellFeature extends Feature {
   public final source:Feature;
@@ -34,7 +35,7 @@ class ShellFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

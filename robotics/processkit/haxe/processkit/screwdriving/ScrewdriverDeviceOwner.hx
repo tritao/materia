@@ -63,7 +63,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   }
   public function reading():ScrewdriverReading {
     mutex.acquire();
-    var value = copy(latest);
+    var value = latest;
     mutex.release();
     return value;
   }
@@ -155,7 +155,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
             }
           }
           device.poll(now);
-          latest = copy(device.feedback().reading());
+          latest = device.feedback().reading();
           if (!ScrewdriverSensor.valid(ScrewdriverSensor.values(latest)))
             throw "Screwdriver owner received malformed feedback";
           var detail = device.faultDetail();
@@ -195,15 +195,6 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
     mutex.release();
     ended.release();
   }
-  static function copy(value:ScrewdriverReading):ScrewdriverReading return {
-    torqueNm: value.torqueNm,
-    angle: value.angle,
-    speed: value.speed,
-    strokeMm: value.strokeMm,
-    phase: value.phase,
-    result: value.result,
-    vacuum: value.vacuum
-  };
   static function copyAcquisition(value:ScrewdriverAcquisition):ScrewdriverAcquisition return {
     sequence: value.sequence,
     acquiredAt: value.acquiredAt,

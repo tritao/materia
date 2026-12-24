@@ -3,6 +3,7 @@ package machinekit.component;
 import machinekit.component.ComponentParameterType.*;
 import machinekit.component.ComponentValue.*;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;
 
 /** Stable recipe for one kind of single part. */
@@ -50,7 +51,7 @@ class ComponentType {
   static final settling = new ThreadLocal<Array<ComponentType>>();
 
   public function new(id:String,
-      inputs:Array<ComponentParameter>,
+      inputs:ReadonlyArray<ComponentParameter>,
       build:ComponentValues->MachineComponent,
       keepDesignation:Bool = false,
       materialInDesignation:Bool = false,
@@ -98,13 +99,13 @@ class ComponentType {
     return true;
   }
 
-  public function parameters():Array<ComponentParameter> return inputs.copy();
+  public function parameters():ReadonlyArray<ComponentParameter> return inputs;
 
   /**
    * The inputs as declared, without the material input: what a part's own construction may read. They never build a part,
    * so a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again.
    */
-  public function declaredInputs():Array<ComponentParameter> return declared.copy();
+  public function declaredInputs():ReadonlyArray<ComponentParameter> return declared;
 
   /**
    * The default material and the full input list, from one part built at the default inputs. Built on first use rather

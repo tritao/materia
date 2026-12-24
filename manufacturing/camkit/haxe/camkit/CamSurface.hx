@@ -17,7 +17,10 @@ struct CamGuidePoint implements Hashable {
 
 /** A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the
  * tool axis), metres. */
-typedef CamSurfacePath = {points:Array<Vec3>, above:Float};
+struct CamSurfacePath {
+  public final points:Array<Vec3>;
+  public final above:Float;
+}
 
 /** The cutting end dropped onto the part: a ball, or a flat end mill whose bottom rests on what is under it. */
 enum CamSurfaceCutter {
@@ -256,9 +259,7 @@ class CamSurface {
         run.reverse();
         a = b;
       }
-      {
-        points: run, above: LengthUnit.mmToMetres(stock / Math.max(a, 1 / STEEPEST_APPROACH))
-      };
+      new CamSurfacePath(points: run, above: LengthUnit.mmToMetres(stock / Math.max(a, 1 / STEEPEST_APPROACH)));
     }];
   }
 

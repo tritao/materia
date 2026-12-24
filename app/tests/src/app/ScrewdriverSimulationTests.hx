@@ -96,7 +96,7 @@ class ScrewdriverSimulationTests {
     device.held = true;
     process.safe();
     check(!process.ready() && device.held && !device.running, "Device safe retains vacuum on a commanded stop");
-    device.feedback.result = ScrewdriverContract.CROSS_THREAD;
+    device.feedback = device.feedback with {result: ScrewdriverContract.CROSS_THREAD};
     check(process.fault() == "screwdriver: cross-thread", "Hardware and simulation share result diagnostics");
     println('Screwdriver simulation: $count checks passed on MuJoCo and the test backend');
     count = 0;
@@ -128,8 +128,7 @@ class ScrewdriverSimulationTests {
       var body = head.compose(bodyToHead.inverse());
       var along = head.transformPointVec(lead).sub(entry).dot(axis);
       var model = new TighteningModel(program(), joint());
-      model.step({
-        screwPresent: true,
+      model.step(new TighteningInput(screwPresent: true,
         vacuum: true,
         start: true,
         angle: 0,
@@ -137,10 +136,8 @@ class ScrewdriverSimulationTests {
         radialErrorMm: 0.2,
         axialErrorMm: along * 1000,
         axisAngle: Math.abs(tilt),
-        damagedLeadIn: false
-      });
-      var reading = model.step({
-        screwPresent: true,
+        damagedLeadIn: false));
+      var reading = model.step(new TighteningInput(screwPresent: true,
         vacuum: true,
         start: true,
         angle: 20,
@@ -148,8 +145,7 @@ class ScrewdriverSimulationTests {
         radialErrorMm: 0.2,
         axialErrorMm: along * 1000,
         axisAngle: Math.abs(tilt),
-        damagedLeadIn: false
-      });
+        damagedLeadIn: false));
       check(reading.result == ScrewdriverContract.OK, "Tilted thread entry completes its qualified tightening process");
       var advance = model.advanceAtAngle(reading.angle) / 1000;
       var plane = frame.translation().add(axis.scale(joint().runDownMm / 1000));
@@ -178,28 +174,30 @@ class ScrewdriverSimulationTests {
     var plan = new ScrewPlan("probe-fastening", 1, program(), pickup, entry, 1, 2);
     runner.run(plan);
     for (_ in 0...20) if (!device.running) {
-      device.feedback.vacuum = device.held;
+      device.feedback = device.feedback with {vacuum: device.held};
       runner.update(0.01, device.reading());
     }
     check(device.running && device.held && motion.targets.length == 5,
       "The runner picks, verifies vacuum, transfers and engages before starting the spindle");
-    device.feedback.strokeMm = plan.strokeMm - 1;
+    device.feedback = device.feedback with {strokeMm: plan.strokeMm - 1};
     runner.update(0.01, device.reading());
     var followed = motion.targets[motion.targets.length - 1];
     check(Math.abs(followed.translation().z - (entry.translation().z + (plan.strokeMm + 1) / 1000)) < 1e-9,
       "Arm following corrects measured compression without deriving advance from spindle angle");
-    device.feedback.result = ScrewdriverContract.OK;
-    device.feedback.torqueNm = 9.9;
-    device.feedback.angle = 4 * Math.PI + 0.5;
-    device.feedback.speed = 2;
+    device.feedback = device.feedback with {
+      torqueNm: 9.9,
+      angle: 4 * Math.PI + 0.5,
+      speed: 2.0,
+      result: ScrewdriverContract.OK
+    };
     runner.update(0.01, device.reading());
     runner.update(0.01, device.reading());
     check(!device.running && device.held && !runner.completed(),
       "A result stops the spindle but retains vacuum until measured rotation stops");
-    device.feedback.speed = 0;
+    device.feedback = device.feedback with {speed: 0};
     runner.update(0.01, device.reading());
     check(!device.held && !runner.completed(), "Stopped tightening releases vacuum before retracting");
-    device.feedback.vacuum = false;
+    device.feedback = device.feedback with {vacuum: false};
     runner.update(0.01, device.reading());
     runner.update(0.01, device.reading());
     var result = runner.tighteningResult;
@@ -349,14 +347,12 @@ class ScrewdriverSimulationTests {
         physicalThreadMaxForceN: 200,
         physicalThreadStiffnessNPerM: 1.0e7,
         connection: {fastening: "transport-probe", member: "work-fixture", face: "bore"},
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.02, 0.0, 0.1],
           hole: [0.02, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
     var id = harness.simulation.addStepObserver(observer);
     var outputs = new ChannelScrewdriverOutputs(runtime, channels);
@@ -442,14 +438,12 @@ class ScrewdriverSimulationTests {
         clamped: clamped,
         connection: {fastening: "transport-probe", member: "work-fixture", face: "bore"},
         retightening: true,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.02, 0.0, 0.1],
           hole: [0.02, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       };
       continuation = qualified;
       refuses(() -> {
@@ -752,14 +746,12 @@ class ScrewdriverSimulationTests {
         screw: screw,
         hand: 1,
         armOwnsAxialMotion: () -> armOwns,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
     var observerId = harness.simulation.addStepObserver(observer);
     var outputs = new ChannelScrewdriverOutputs(runtime, channels);
@@ -836,14 +828,12 @@ class ScrewdriverSimulationTests {
         joint: joint(),
         screw: null,
         hand: 1,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
     outputs.selectProgram(2);
     outputs.vacuum(true);
@@ -863,14 +853,12 @@ class ScrewdriverSimulationTests {
         screw: screw,
         hand: 1,
         armOwnsAxialMotion: () -> armOwns,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.07],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
     outputs.selectProgram(4);
     harness.step();
@@ -915,14 +903,12 @@ class ScrewdriverSimulationTests {
         joint: joint(),
         screw: misalignedScrew,
         hand: 1,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.01, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
     outputs.selectProgram(3);
     harness.step();

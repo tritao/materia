@@ -1,4 +1,5 @@
 import cadkit.solve.ConstraintDiagnosis;
+import cadkit.solve.SparseRow;
 
 /** Rank, dependency groups and feasibility on hand-built Jacobians whose answers are known. */
 class ConstraintDiagnosisSmoke {
@@ -79,9 +80,7 @@ class ConstraintDiagnosisSmoke {
         index.push(column);
         value.push(jacobian[row * variables + column]);
       }
-      {
-        index: index, value: value
-      };
+      new SparseRow(index:, value:);
     }];
     // At the default tolerance the sparse path mostly defers to the QR; at 1e-6 it decides dependencies itself.
     for (tolerance in [FINE_TOLERANCE, ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE]) {

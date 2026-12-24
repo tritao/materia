@@ -183,7 +183,14 @@ class PrinterPreviewAcceptanceTests {
       if (state != null) for (joint in state.jointCoordinates) if (joint.joint == axis) return joint.value;
       return null;
     }
-    var design = at(), cold = {temperature: 20.0, target: 0.0}, position = [30.0, 20.0, 5.0, 3.0];
+    var design = at(),
+      cold = new processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0),
+      position = [
+        30.0,
+        20.0,
+        5.0,
+        3.0
+      ];
     check(design != null, "the printer's X axis has a pose");
     editor.startPrinterMirror();
     var follow = editor.printerLink.onStatus;

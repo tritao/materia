@@ -5,7 +5,10 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** One heater as Moonraker reports it, degrees Celsius. */
-typedef MoonrakerHeater = {temperature:Float, target:Float};
+struct MoonrakerHeater {
+  public final temperature:Float;
+  public final target:Float;
+}
 
 /**
  * What a Klipper machine reports through Moonraker (`printer/objects/query`, or the `printer.objects.subscribe`
@@ -139,14 +142,10 @@ class MoonrakerStatus {
       number(report, "live_velocity", p == null ? 0.0 : p.velocity),
       number(report, "live_extruder_velocity", p == null ? 0.0 : p.extruderVelocity),
       coordinates(toolhead, "position", p == null ? null : p.queuedPosition),
-      {
-        temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
-        target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)
-      },
-      {
-        temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
-        target: number(bed, "target", p == null ? 0.0 : p.bed.target)
-      },
+      new MoonrakerHeater(temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
+      target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)),
+      new MoonrakerHeater(temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
+      target: number(bed, "target", p == null ? 0.0 : p.bed.target)),
       text(stats, "message", p == null ? "" : p.message),
       text(webhooks, "state", p == null ? "" : p.klippyState),
       text(webhooks, "state_message", p == null ? "" : p.klippyMessage));

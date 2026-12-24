@@ -16,17 +16,15 @@ class ClockedTighteningTests {
   }
 
   static function sample(mode:String, start:Bool = false, radialErrorMm:Float = 0.0,
-      angle:Float = 0.0):TighteningInput return {
-        screwPresent: true,
-        vacuum: true,
-        start: start,
-        angle: angle,
-        strokeMm: mode == "unseated" ? 0.0 : 2.0,
-        radialErrorMm: radialErrorMm,
-        axialErrorMm: 0,
-        axisAngle: 0,
-        damagedLeadIn: mode == "damaged"
-      };
+      angle:Float = 0.0):TighteningInput return new TighteningInput(screwPresent: true,
+    vacuum: true,
+    start:,
+    angle:,
+    strokeMm: mode == "unseated" ? 0.0 : 2.0,
+    radialErrorMm:,
+    axialErrorMm: 0,
+    axisAngle: 0,
+    damagedLeadIn: mode == "damaged");
 
   public static function run():Void {
     for (mode in ["nominal", "damaged", "angle", "stripped", "unseated"]) {

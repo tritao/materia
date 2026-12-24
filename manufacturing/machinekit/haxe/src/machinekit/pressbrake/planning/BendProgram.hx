@@ -1,6 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.SheetState;
+import std.collections.ReadonlyArray;
 
 /** Derived executable bend data; authoring edits require planning again. */
 class BendProgram {
@@ -15,7 +16,7 @@ class BendProgram {
   public function new(steps:Array<BendProgramStep>) {
     ordered = steps.copy();
   }
-  public function steps():Array<BendProgramStep> return ordered.copy();
+  public function steps():ReadonlyArray<BendProgramStep> return ordered;
   public function finalState():SheetState {
     var state = new SheetState();
     for (step in ordered) {

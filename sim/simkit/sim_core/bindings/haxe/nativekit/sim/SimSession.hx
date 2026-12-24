@@ -207,12 +207,12 @@ class SimSession implements std.Disposable {
     if (shape.type == ShapeType.Compound) {
       var result = NativeKitSim.nksim_session_create_compound_convex_object(owner.borrow(),
         desc,
-        shape.convexVertices(),
-        shape.convexPieceCounts());
+        shape.vertices,
+        shape.pieceCounts);
       SimWorld.check(result.status, "session.createCompoundConvexObject");
       handle = result.out_object;
     } else if (shape.type == ShapeType.Convex) {
-      var result = NativeKitSim.nksim_session_create_convex_object(owner.borrow(), desc, shape.convexVertices());
+      var result = NativeKitSim.nksim_session_create_convex_object(owner.borrow(), desc, shape.vertices);
       SimWorld.check(result.status, "session.createConvexObject");
       handle = result.out_object;
     } else {
@@ -250,7 +250,7 @@ class SimSession implements std.Disposable {
     if (object == null || object.session != this) throw "Reconfiguration needs this session's object";
     var desc = objectDescription(motion, shape, Transform3.identity(), mass, restContactGroup, surface, inertial);
     var result = NativeKitSim.nksim_session_reconfigure_object(owner.borrow(), object.handle, desc,
-      shape.convexVertices(), shape.convexPieceCounts());
+      shape.vertices, shape.pieceCounts);
     SimWorld.check(result, "session.reconfigureObject");
     object.reconfigured(motion, shape);
   }
@@ -537,14 +537,12 @@ class SimSession implements std.Disposable {
       var fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), std.Int64.ofInt(i), value);
       SimWorld.check(fetched.status, "session.contact");
       value = fetched.out_contact;
-      result.push({
-        bodyA: value.get_body_a().rawValue,
+      result.push(new SimContact(bodyA: value.get_body_a().rawValue,
         bodyB: value.get_body_b().rawValue,
         distance: value.get_distance(),
         active: value.get_active() != 0,
         wrenchValid: value.get_wrench_valid() != 0,
-        force: [for (axis in 0...3) value.get_force_on_body_a(axis)]
-      });
+        force: [for (axis in 0...3) value.get_force_on_body_a(axis)]));
     }
     return result;
   }

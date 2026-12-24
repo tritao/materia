@@ -886,7 +886,7 @@ class Shape implements std.Disposable {
     != null) attribute];
 
   /** Every face attribute, threads and details: what an operation carries from its inputs to its result. */
-  public function faceAttributes():Array<ThreadedFace> return threadAttributes.copy();
+  public function faceAttributes():ReadonlyArray<ThreadedFace> return threadAttributes;
 
   /**
    * Internal propagation boundary; attributes contain no native handles.

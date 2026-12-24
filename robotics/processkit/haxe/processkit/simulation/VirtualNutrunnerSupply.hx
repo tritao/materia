@@ -79,12 +79,10 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
     if (value != 0 && value != 1) throw 'Virtual nutrunner digital channel $index is malformed';
     return value != 0;
   }
-  public function controls():ScrewdriverControlState return {
-    start: digital(indices[0]),
+  public function controls():ScrewdriverControlState return new ScrewdriverControlState(start: digital(indices[0]),
     reverse: digital(indices[1]),
-    program: simulation.virtualDeviceChannel(robotIndex, indices[2]),
-    vacuum: digital(indices[3])
-  };
+    vacuum: digital(indices[3]),
+    program: simulation.virtualDeviceChannel(robotIndex, indices[2]));
   public function joints():ScrewdriverJointState {
     var feed = simulation.jointSample(robotIndex,
       feedJoint),
@@ -93,11 +91,9 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       || feed.get_simulation_time() != spindle.get_simulation_time())
       throw "Virtual nutrunner feed and spindle came from different physics snapshots";
     physicalStep = feed.get_step_index();
-    return {
-      feedPosition: feed.get_position(),
+    return new ScrewdriverJointState(feedPosition: feed.get_position(),
       spindlePosition: spindle.get_position(),
-      spindleSpeed: spindle.get_velocity()
-    };
+      spindleSpeed: spindle.get_velocity());
   }
   public function publish(reading:ScrewdriverReading):Void {
     var step = physicalStep, previous = submittedStep;

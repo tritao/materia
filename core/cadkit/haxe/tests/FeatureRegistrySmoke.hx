@@ -14,6 +14,7 @@ import cadkit.parametric.TimelineModel;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.features.BlockFeature;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -51,7 +52,7 @@ class CornerDrillFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var tool = Shape.cylinder(radius.value, depth.value);

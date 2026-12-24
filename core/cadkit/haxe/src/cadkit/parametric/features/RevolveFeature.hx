@@ -8,6 +8,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import std.collections.ReadonlyArray;
 
 /** Revolves a face or wire feature around an arbitrary axis. */
 class RevolveFeature extends Feature {
@@ -62,7 +63,7 @@ class RevolveFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

@@ -9,6 +9,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyReferenceUpdate;
+import std.collections.ReadonlyArray;
 
 /** Base class for a document DAG node. */
 class Feature implements std.Disposable {
@@ -76,7 +77,7 @@ class Feature implements std.Disposable {
     return "";
   }
 
-  public function dependencyFeatures():Array<Feature> {
+  public function dependencyFeatures():ReadonlyArray<Feature> {
     return [];
   }
 

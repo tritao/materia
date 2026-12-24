@@ -280,15 +280,7 @@ class ScrewControllerTests {
     check(driver.ready(), "Fresh measured ready sample");
     var value = driver.reading();
     check(value.angle == 4 * Math.PI && value.torqueNm == 0.2 && value.strokeMm == 5, "Measured SI values preserved");
-    value = {
-      torqueNm: 99,
-      angle: value.angle,
-      speed: value.speed,
-      strokeMm: value.strokeMm,
-      phase: value.phase,
-      result: value.result,
-      vacuum: value.vacuum
-    };
+    value = value with {torqueNm: 99};
     check(value.torqueNm == 99 && driver.reading().torqueNm == 0.2, "Feedback returns a copy");
     driver.start(true);
     check(io.outputs[2], "Forward output asserted");

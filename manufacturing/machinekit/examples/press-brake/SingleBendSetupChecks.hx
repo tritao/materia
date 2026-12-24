@@ -76,9 +76,6 @@ class SingleBendSetupChecks {
     near(result.process.force, expected.force, "Setup uses process force in kN");
     near(result.ramTravel, 80 + expected.depth, "Ram travel includes physical open gap");
     if (result.stroke().length != 37) throw "Setup must sample both stroke endpoints";
-    var poses = result.stroke();
-    poses.pop();
-    if (result.stroke().length != 37) throw "Caller changed the setup's stroke array";
     near(state.angle(bend.id), 0, "Planning does not mutate caller state");
     near(result.stroke()[36].evaluation.bend(bend.id).angle,
       expected.loadedAngle,

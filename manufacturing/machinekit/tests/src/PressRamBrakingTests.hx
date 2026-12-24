@@ -50,9 +50,7 @@ class PressRamBrakingTests {
     near(facts.movingMassKg, 174, "both rods and armatures contribute moving inertia");
     near(facts.neutralForceN, 2 * 201061.92982974676, "closed centre uses both cylinder force ceilings");
     near(facts.returnSpeedMmPerSecond, 70, "SI return speed converts once to millimetres");
-    var members = facts.joints();
-    members.pop();
-    check(facts.joints().length == 2, "membership is immutable to callers");
+    check(facts.joints().length == 2, "both rods are members");
     var expected = 70 * (0.02 + 0.0001) + 0.07 * 0.07 * 174 / (2 * (facts.neutralForceN - 174 * 9.81 - 5000)) * 1000
       + 0.05;
     near(facts.stopTravelMm(70, 0.02, 0.0001, 9.81, 5000, 0.05), expected,

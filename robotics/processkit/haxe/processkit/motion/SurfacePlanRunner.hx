@@ -140,6 +140,6 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public function running():Bool return motion.running;
   public function completed():Bool return motion.completed;
   public function failure():Null<String> return motion.failure;
-  public function firedEvents():Array<FiredProcessEvent> return motion.firedEvents();
+  public function firedEvents():ReadonlyArray<FiredProcessEvent> return motion.firedEvents();
   public function jointIndices():ReadonlyArray<Int> return motion.jointIndices;
 }

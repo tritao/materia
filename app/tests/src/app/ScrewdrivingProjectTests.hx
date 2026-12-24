@@ -206,11 +206,7 @@ class ScrewdrivingProjectTests {
           var setup = @:privateAccess driver.setups.get(jobs[0].slot);
           if (setup != null && setup.screw == original) {
             var priorWork = setup.work;
-            setup.work = () -> {
-              var state = priorWork();
-              state.damagedLeadIn = true;
-              return state;
-            };
+            setup.work = () -> priorWork() with {damagedLeadIn: true};
             injected = true;
           }
         }
@@ -599,11 +595,7 @@ class ScrewdrivingProjectTests {
           var setup = @:privateAccess driver.setups.get(firstJob.slot);
           if (setup != null && setup.screw == original) {
             var priorWork = setup.work;
-            setup.work = () -> {
-              var state = priorWork();
-              state.damagedLeadIn = true;
-              return state;
-            };
+            setup.work = () -> priorWork() with {damagedLeadIn: true};
             damaged = true;
           }
         }
@@ -968,11 +960,7 @@ class ScrewdrivingProjectTests {
           for (identity in identities) if (setup != null
             && setup.screw == simulation.environmentObject("project:" + identity) && injected.indexOf(identity) < 0) {
             var originalWork = setup.work;
-            setup.work = () -> {
-              var state = originalWork();
-              state.damagedLeadIn = true;
-              return state;
-            };
+            setup.work = () -> originalWork() with {damagedLeadIn: true};
             injected.push(identity);
           }
         }

@@ -148,8 +148,6 @@ class BendSequenceChecks {
     for (bend in sheet.bends()) near(state.angle(bend.id), bend.angle,
       "Final program reaches the authored released angle");
     _ = sheet.evaluate(state);
-    _ = steps.pop();
-    if (program.steps().length != sheet.bends().length) throw "Returned steps must not mutate the program";
     if (sheet.bends().length > 0) {
       var first = sheet.bends()[0];
       _ = state.set(first.id, 0);

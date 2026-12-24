@@ -1,5 +1,7 @@
 package motionkit.path;
 
+import std.collections.ReadonlyArray;
+
 /** Straight Cartesian path primitive. */
 class LineSegment implements PathPrimitive {
   public function kind():PathPrimitiveKind return PathPrimitiveKind.Line;
@@ -50,7 +52,7 @@ class LineSegment implements PathPrimitive {
     return Math.sqrt(largest) + 512 * 2.220446049250313e-16 * scale;
   }
 
-  public function tangentAt(distance:Float):Array<Float> {
+  public function tangentAt(distance:Float):ReadonlyArray<Float> {
     if (!Math.isFinite(distance)
       || distance < 0.0 || distance > segmentLength) throw "Line-segment distance is outside its length";
     if (segmentLength <= 0.0) return [0.0, 0.0, 0.0];

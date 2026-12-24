@@ -58,15 +58,7 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     close();
   }
   public function faultDetail():Null<String> return fault;
-  public function reading():ScrewdriverReading return {
-    torqueNm: latest.torqueNm,
-    angle: latest.angle,
-    speed: latest.speed,
-    strokeMm: latest.strokeMm,
-    phase: latest.phase,
-    result: latest.result,
-    vacuum: latest.vacuum
-  };
+  public function reading():ScrewdriverReading return latest;
   public function selectProgram(slot:Int):Void {
     if (closed || fault != null
       || running || reversing) throw "Discrete screwdriver selection requires stopped, healthy outputs";

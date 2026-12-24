@@ -7,7 +7,13 @@ import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 typedef DxfContour = {id:String, layer:String, operation:String, segments:Array<Segment>, area:Float};
-typedef DxfGap = {layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String};
+struct DxfGap {
+  public final layer:String;
+  public final position:Vec2;
+  public final nearest:Vec2;
+  public final distance:Float;
+  public final reason:String;
+}
 typedef DxfPart = {outer:DxfContour, holes:Array<DxfContour>, outline:WallOutline};
 typedef DxfContourResult = {contours:Array<DxfContour>, parts:Array<DxfPart>, gaps:Array<DxfGap>};
 
@@ -53,13 +59,11 @@ class DxfContours {
             }
             if (candidates.length != 1) {
               if (candidates.length > 1) {
-                out.gaps.push({
-                  layer: layer,
+                out.gaps.push(new DxfGap(layer:,
                   position: end,
                   nearest: end,
                   distance: 0,
-                  reason: "ambiguous endpoint branch"
-                });
+                  reason: "ambiguous endpoint branch"));
                 failed = true;
               }
               break;
@@ -79,7 +83,8 @@ class DxfContours {
               nearest = p;
               closest = end.distanceTo(p);
             }
-            out.gaps.push({layer: layer, position: end, nearest: nearest, distance: closest, reason: "open contour"});
+            out.gaps.push(new DxfGap(layer:, position: end, nearest:, distance: closest,
+              reason: "open contour"));
           }
           continue;
         }

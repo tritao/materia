@@ -1,5 +1,7 @@
 package machinekit.pressbrake;
 
+import std.collections.ReadonlyArray;
+
 /** Stations reserve their complete span on a bed; touching ends are permitted. */
 class ToolLayout {
   public final bedLength:Float;
@@ -23,5 +25,5 @@ class ToolLayout {
     }
   }
 
-  public function stations():Array<ToolStation> return installed.copy();
+  public function stations():ReadonlyArray<ToolStation> return installed;
 }

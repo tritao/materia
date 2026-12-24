@@ -11,6 +11,7 @@ import cadkit.threads.SurfaceDetail;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
+import std.collections.ReadonlyArray;
 
 /** What a `FaceDetailFeature` puts on its face. */
 enum FaceDetail {
@@ -42,7 +43,7 @@ class FaceDetailFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   /** The face's full name in `source`'s result: a detail makes no faces, so the maker is the first source that is not a detail. */
   public function faceName():String {

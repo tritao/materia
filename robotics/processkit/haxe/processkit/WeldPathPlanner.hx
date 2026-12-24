@@ -65,24 +65,24 @@ class PlannedWeld {
 }
 
 /** A pose of the planned motion, and whether the torch is working the seam there (within the contact zone). */
-private typedef Step = {
-  var pose:Transform3;
-  var contact:Bool;
+private struct Step {
+  public final pose:Transform3;
+  public final contact:Bool;
 }
 
-private typedef Chained = {
-  var q:Null<Array<Float>>;
-  var reason:Null<String>;
-  var collision:Bool;
+private struct Chained {
+  public final q:Null<Array<Float>>;
+  public final reason:Null<String>;
+  public final collision:Bool;
 }
 
-private typedef Way = {
-  var name:String;
+private struct Way {
+  public final name:String;
   /** Out along the open side of the corner rather than the wire. */
-  var open:Bool;
-  var scale:Float;
+  public final open:Bool;
+  public final scale:Float;
   /** Over the work first, then down. */
-  var high:Bool;
+  public final high:Bool;
 }
 
 /**
@@ -454,7 +454,7 @@ class WeldPathPlanner {
               + where(poses[0]) + ') ' + describeHit(air));
             continue;
           }
-          var steps:Array<Step> = [{pose: poses[0], contact: false}];
+          var steps:Array<Step> = [new Step(pose: poses[0], contact: false)];
           var from = waypoints[0];
           for (index in 1...waypoints.length) {
             line(from, segment.start.rotation(), waypoints[index], segment.start.rotation(), steps, true);
@@ -477,12 +477,12 @@ class WeldPathPlanner {
   /** The ways the torch comes in or leaves, in the order they are tried. */
   function ways():Array<Way> {
     return [
-      {name: "along the wire", open: false, scale: 1.0, high: false},
-      {name: "along the open side", open: true, scale: 1.0, high: false},
-      {name: "along the wire from twice as far", open: false, scale: 2.0, high: false},
-      {name: "along the open side from twice as far", open: true, scale: 2.0, high: false},
-      {name: "over the work, then along the wire", open: false, scale: 1.0, high: true},
-      {name: "over the work, then along the open side", open: true, scale: 1.0, high: true}
+      new Way(name: "along the wire", open: false, scale: 1.0, high: false),
+      new Way(name: "along the open side", open: true, scale: 1.0, high: false),
+      new Way(name: "along the wire from twice as far", open: false, scale: 2.0, high: false),
+      new Way(name: "along the open side from twice as far", open: true, scale: 2.0, high: false),
+      new Way(name: "over the work, then along the wire", open: false, scale: 1.0, high: true),
+      new Way(name: "over the work, then along the open side", open: true, scale: 1.0, high: true)
     ];
   }
 
@@ -591,10 +591,9 @@ class WeldPathPlanner {
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));
-      into.push({
-        pose: Transform3.from(at, WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
-        contact: near(at)
-      });
+      into.push(new Step(pose: Transform3.from(at,
+        WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
+        contact: near(at)));
     }
   }
 
@@ -604,7 +603,7 @@ class WeldPathPlanner {
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));
-      into.push({pose: Transform3.from(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)});
+      into.push(new Step(pose: Transform3.from(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)));
     }
   }
 
@@ -645,14 +644,14 @@ class WeldPathPlanner {
           break;
         }
       }
-      if (failure == null) return {q: q, reason: null, collision: false};
+      if (failure == null) return new Chained(q:, reason: null, collision: false);
       if (reason == null || blocked) {
         reason = failure;
         collided = blocked;
       }
     }
     if (reason != null)(collided ? collisions : unreachable).push('$label: $reason');
-    return {q: null, reason: reason, collision: collided};
+    return new Chained(q: null, reason:, collision: collided);
   }
 
   static function styleName(style:Int):String return style

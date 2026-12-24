@@ -16,6 +16,6 @@ interface SurfacePlanRunner {
   function running():Bool;
   function completed():Bool;
   function failure():Null<String>;
-  function firedEvents():Array<FiredProcessEvent>;
+  function firedEvents():ReadonlyArray<FiredProcessEvent>;
   function jointIndices():ReadonlyArray<Int>;
 }

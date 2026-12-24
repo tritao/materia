@@ -595,7 +595,7 @@ class ConstrainedSketchFeature extends Feature {
   override public function dependencies():Array<FeatureId>
     return [for (feature in dependencyFeatures()) feature.id];
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     var result:Array<Feature> = support == null ? [] : [support];
     for (external in externalList) {
       var source = external.source;

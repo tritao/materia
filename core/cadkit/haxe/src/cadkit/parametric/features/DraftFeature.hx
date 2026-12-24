@@ -10,6 +10,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
+import std.collections.ReadonlyArray;
 
 /** Taper a wall around its intersection with the plane pull · point = offset. */
 class DraftFeature extends Feature {
@@ -35,7 +36,7 @@ class DraftFeature extends Feature {
 
   override public function serializationType():String return "draft";
   override public function dependencies():Array<FeatureId> return [source.id];
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     final shape = context.shape(source);

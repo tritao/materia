@@ -5,6 +5,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** Composes one rack, its shelves, bins, indicators, frame, and feet. */
 class StorageRack extends MachineAssembly {
@@ -39,8 +40,8 @@ class StorageRack extends MachineAssembly {
     buildAssemblyMembers();
   }
 
-  public function positions(prefix:String = "rack-01"):Array<StoragePosition> {
-    if (prefix == "rack-01") return positionsList.copy();
+  public function positions(prefix:String = "rack-01"):ReadonlyArray<StoragePosition> {
+    if (prefix == "rack-01") return positionsList;
     return [for (position in positionsList) new StoragePosition(config,
       position.shelfIndex, position.binIndex, prefix)];
   }

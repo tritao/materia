@@ -10,7 +10,10 @@ enum PressAxis {
   GaugeR;
 }
 
-typedef PressAxisTarget = {axis:PressAxis, mm:Float};
+struct PressAxisTarget {
+  public final axis:PressAxis;
+  public final mm:Float;
+}
 
 /**
  * The measured press and its actuators as a hosted press controller sees them, whatever simulates or

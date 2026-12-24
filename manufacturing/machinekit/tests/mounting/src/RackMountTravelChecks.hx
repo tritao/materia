@@ -51,7 +51,7 @@ class RackMountTravelChecks {
     var axes = ["x", "y", "z"],
       lo = [for (a in machine.axes) a.lower - machine.axisOvertravel(a.id)],
       hi = [for (a in machine.axes) a.upper + machine.axisOvertravel(a.id)];
-    var directions = [for (id in axes) machine.axisDirection(id)],
+    var directions = [for (id in axes) machine.axisDirection(id).copy()],
       state = new cadkit.modeling.AssemblyState(definition);
     for (j in definition.joints) if (j.role == AssemblyJointRole.Tree
       && j.type == AssemblyJointType.Prismatic && axes.indexOf(j.id) < 0) {

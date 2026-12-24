@@ -12,6 +12,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Copies a source around an arbitrary axis without duplicating full-circle endpoints. */
 class PolarPatternFeature extends Feature {
@@ -63,7 +64,7 @@ class PolarPatternFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

@@ -9,6 +9,7 @@ import machinekit.cover.WayCoverSection.WayCoverRole;
 import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /**
  * What `WayCover.installOn` needs of an assembly besides the joints and couplings every `MachineAssembly` has: the direction an
@@ -16,7 +17,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * with all axes at zero. `AxisBuilder` is one; a machine that builds its own members (the bench mill) implements it too.
  */
 interface CoverMembers {
-  function axisDirection(id:String):Array<Float>;
+  function axisDirection(id:String):ReadonlyArray<Float>;
   function attach(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void;
   function hang(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void;
 }

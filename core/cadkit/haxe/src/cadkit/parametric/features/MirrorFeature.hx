@@ -8,6 +8,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Reflects a source across a plane, optionally retaining or fusing the source. */
 class MirrorFeature extends Feature {
@@ -34,7 +35,7 @@ class MirrorFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

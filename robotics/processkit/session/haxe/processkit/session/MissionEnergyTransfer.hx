@@ -406,12 +406,10 @@ class MissionEnergyTransfer {
     var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
     var torch = torches.length == 1 ? torches[0].torch : null;
     if (torch == null) throw "Energy reservation needs the CAD torch process profile";
-    var arc = new WeldArcModel({
-      maxCurrentA: torch.maxCurrentA,
+    var arc = new WeldArcModel(new WeldArcConfig(maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
       wireDiameterMm: torch.wireDiameterMm,
-      stickoutMm: torch.stickoutMm
-    });
+      stickoutMm: torch.stickoutMm));
     var length = 0.0;
     for (segment in weld.path) {
       var a = segment.start.position, b = segment.stop.position;
@@ -446,12 +444,10 @@ class MissionEnergyTransfer {
       if (tool.kind == "torch" && candidate != null) torch = candidate;
     }
     if (torch == null) throw "Voltage reserve needs the CAD torch process profile";
-    var arc = new WeldArcModel({
-      maxCurrentA: torch.maxCurrentA,
+    var arc = new WeldArcModel(new WeldArcConfig(maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
       wireDiameterMm: torch.wireDiameterMm,
-      stickoutMm: torch.stickoutMm
-    });
+      stickoutMm: torch.stickoutMm));
     var peakPackWatts = 0.0;
     var armWatts = maximumJointPower(false, project.mobileBase())
       / (energy.armDriveEfficiency * energy.armSupplyEfficiency);

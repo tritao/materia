@@ -667,7 +667,7 @@ class ToolingFabricationExport {
     text(dir, "panel-blanks.csv", ToolingFabrication.csv(blankRows));
     text(dir, "panel-operations.csv", ToolingFabrication.csv(operations));
     for (panel in [f.coupon.receiver, f.coupon.plug, f.locatorCoupon.fixed, f.locatorCoupon.moving]) {
-      var base = PanelDrawing.drawing(panel), entities = base.entities();
+      var base = PanelDrawing.drawing(panel), entities = base.entities().copy();
       entities.push(Label(Text,
         new Vec2(0, -22),
         3,

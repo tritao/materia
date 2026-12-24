@@ -200,7 +200,7 @@ class KinematicGroup {
   public function jointIds():ReadonlyArray<JointId> return group.jointIds;
 
   /** The runtime (compiled `RobotModel.joints`) index of each group DOF's driving joint, in `q` order. */
-  public function jointIndices():Array<Int> return jointModelIndices.copy();
+  public function jointIndices():ReadonlyArray<Int> return jointModelIndices;
 
   /** Every joint from the root link to the flange link (fixed ones included), root first. */
   public function pathJoints():ReadonlyArray<Joint> return path;

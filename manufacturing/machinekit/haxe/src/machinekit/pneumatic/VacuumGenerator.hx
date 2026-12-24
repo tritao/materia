@@ -136,7 +136,7 @@ class VacuumGenerator extends MachineComponent {
     return recipeTypeCache.get(() -> new ComponentType(
       "machinekit.pneumatic.vacuum-generator",
       [
-        ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations()), CUSTOM),
+        ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
         ComponentRecipeSupport.optionalScalar("ratedVacuumKpa")
       ].concat(ComponentRecipeSupport.interfaceParameters("airInterface"))
         .concat(ComponentRecipeSupport.interfaceParameters("vacuumInterface")),

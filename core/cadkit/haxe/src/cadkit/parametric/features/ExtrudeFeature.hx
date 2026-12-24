@@ -9,6 +9,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import std.collections.ReadonlyArray;
 
 /** Sweeps a face or wire feature by a translation vector. */
 class ExtrudeFeature extends Feature {
@@ -67,7 +68,7 @@ class ExtrudeFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

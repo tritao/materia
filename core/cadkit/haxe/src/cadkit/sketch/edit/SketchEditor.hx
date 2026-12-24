@@ -10,6 +10,7 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSession;
 import cadkit.sketch.SolveDiagnostic;
 import cadkit.sketch.SolvedSketch;
+import std.collections.ReadonlyArray;
 
 /**
 	The editing state of one sketch draft, with no window or renderer in it: the
@@ -230,8 +231,9 @@ class SketchEditor implements std.Disposable {
         draft.replaceEntity(entity.withRadius(pose.radius(entity.id)));
   }
 
-  private static function deleteItems(draft:ConstrainedSketch, points:Array<String>, entities:Array<String>,
-      constraints:Array<String>):Void {
+  private static function deleteItems(draft:ConstrainedSketch, points:ReadonlyArray<String>,
+      entities:ReadonlyArray<String>,
+      constraints:ReadonlyArray<String>):Void {
     var doomedEntities = entities.copy();
     for (entity in draft.entities())
       if (doomedEntities.indexOf(entity.id) < 0)

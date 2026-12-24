@@ -1,6 +1,7 @@
 package cadkit.modeling;
 
 import cadkit.solve.ConstraintDiagnosis;
+import cadkit.solve.SparseRow;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicSnapshot;
@@ -72,7 +73,7 @@ class AssemblyClosureDiagnosis {
   }
 
   static function rows(problem:KinematicProblem, state:KinematicState, scale:Float):{
-    rows:Array<{index:Array<Int>, value:Array<Float>}>,
+    rows:Array<SparseRow>,
     width:Int,
     owners:Array<String>,
     residual:Array<Float>
@@ -102,9 +103,7 @@ class AssemblyClosureDiagnosis {
           value.push(entry);
         }
       }
-      {
-        index: index, value: value
-      };
+      new SparseRow(index:, value:);
     }];
     return {rows: sparse, width: width, owners: owners, residual: residual};
   }

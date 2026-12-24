@@ -6,6 +6,7 @@ import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
+import std.collections.ReadonlyArray;
 
 /**
  * Exact bytes for a shape's face attributes (threads and surface details), which CadKit keeps in Haxe beside the native
@@ -14,7 +15,7 @@ import std.bytes.BytesBuffer;
 class FaceAttributeCodec {
   static final version = 1;
 
-  public static function encode(attributes:Array<ThreadedFace>):Bytes {
+  public static function encode(attributes:ReadonlyArray<ThreadedFace>):Bytes {
     var out = new BytesBuffer();
     out.addInt32(version);
     out.addInt32(attributes.length);

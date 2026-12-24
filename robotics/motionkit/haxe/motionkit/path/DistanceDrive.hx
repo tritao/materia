@@ -3,11 +3,11 @@ package motionkit.path;
 import std.collections.ReadonlyArray;
 
 /** A stretch of a path along which the driven joint turns at a nominal rate per metre of path. */
-typedef DriveInterval = {
-  var start:Float;
-  var end:Float;
-  var rate:Float;
-};
+struct DriveInterval {
+  public final start:Float;
+  public final end:Float;
+  public final rate:Float;
+}
 
 /**
  * A joint driven by distance along a path rather than by the pose: an extruder's gear turning so much per metre of
@@ -26,12 +26,7 @@ class DistanceDrive {
   /** The joint index driven. */
   public final joint:Int;
   /** The nominal intervals, in order, rebased so that the path starts at 0. */
-  public var intervals:Array<DriveInterval> {
-    get return [for (interval in nominalIntervals) {
-      start: interval.start, end: interval.end, rate: interval.rate
-    }];
-  }
-  final nominalIntervals:Array<DriveInterval>;
+  public final intervals:ReadonlyArray<DriveInterval>;
   public final pathLength:Float;
   /** The ramp length the profile aims for, metres. */
   public final ramp:Float;
@@ -40,7 +35,7 @@ class DistanceDrive {
   /** The joint's position change from the start at each station. */
   final positions:Array<Float> = [];
 
-  public function new(joint:Int, intervals:Array<DriveInterval>, pathLength:Float, ramp:Float) {
+  public function new(joint:Int, intervals:ReadonlyArray<DriveInterval>, pathLength:Float, ramp:Float) {
     if (joint < 0 || !Math.isFinite(pathLength) || pathLength <= 0.0 || !Math.isFinite(ramp)
       || ramp <= 0.0) throw "A distance drive needs a joint, a positive path length and a positive ramp";
     this.joint = joint;
@@ -58,27 +53,27 @@ class DistanceDrive {
       if (end - start <= 1e-12 || interval.rate == 0.0) continue;
       var last = cleaned.length == 0 ? null : cleaned[cleaned.length - 1];
       if (last != null && Math.abs(last.end - start) <= 1e-9 && last.rate == interval.rate)
-        cleaned[cleaned.length - 1] = {start: last.start, end: end, rate: last.rate};
-      else cleaned.push({start: start, end: end, rate: interval.rate});
+        cleaned[cleaned.length - 1] = last with {end: end};
+      else cleaned.push(new DriveInterval(start:, end:, rate: interval.rate));
     }
-    this.nominalIntervals = cleaned;
+    this.intervals = cleaned;
     build();
   }
 
   /** The drive restricted to [from, to] of this path and rebased to start at 0, re-shaped so it starts and ends at rest; null if it drives nothing there. */
   public function slice(from:Float, to:Float):Null<DistanceDrive> {
     var kept:Array<DriveInterval> = [];
-    var low = 0, high = nominalIntervals.length;
+    var low = 0, high = intervals.length;
     while (low < high) {
       var middle = low + ((high - low) >> 1);
-      if (nominalIntervals[middle].end <= from) low = middle + 1;
+      if (intervals[middle].end <= from) low = middle + 1;
       else high = middle;
     }
     var index = low;
-    while (index < nominalIntervals.length && nominalIntervals[index].start < to) {
-      var interval = nominalIntervals[index++];
+    while (index < intervals.length && intervals[index].start < to) {
+      var interval = intervals[index++];
       var start = Math.max(interval.start, from), end = Math.min(interval.end, to);
-      if (end - start > 1e-12) kept.push({start: start - from, end: end - from, rate: interval.rate});
+      if (end - start > 1e-12) kept.push(new DriveInterval(start: start - from, end: end - from, rate: interval.rate));
     }
     return kept.length == 0 ? null : new DistanceDrive(joint, kept, to - from, ramp);
   }
@@ -146,24 +141,24 @@ class DistanceDrive {
     }
     // Runs: consecutive intervals that touch.
     var i = 0;
-    while (i < nominalIntervals.length) {
+    while (i < intervals.length) {
       var j = i;
-      while (j + 1 < nominalIntervals.length
-        && Math.abs(nominalIntervals[j + 1].start - nominalIntervals[j].end) <= 1e-9) j++;
-      var begin = nominalIntervals[i].start, end = nominalIntervals[j].end;
+      while (j + 1 < intervals.length
+        && Math.abs(intervals[j + 1].start - intervals[j].end) <= 1e-9) j++;
+      var begin = intervals[i].start, end = intervals[j].end;
       // The ramp a run can carry: its start-up and wind-down take two ramps each, and a change inside it one.
       var shortest = end - begin;
-      for (k in i...(j + 1)) shortest = Math.min(shortest, nominalIntervals[k].end - nominalIntervals[k].start);
+      for (k in i...(j + 1)) shortest = Math.min(shortest, intervals[k].end - intervals[k].start);
       var ell = Math.min(ramp, Math.min((end - begin) / 4.0, shortest / 2.5));
       put(begin, 0.0);
-      put(begin + ell, 1.5 * nominalIntervals[i].rate);
-      put(begin + 2.0 * ell, nominalIntervals[i].rate);
+      put(begin + ell, 1.5 * intervals[i].rate);
+      put(begin + 2.0 * ell, intervals[i].rate);
       for (k in i...j) {
-        var at = nominalIntervals[k].end;
-        put(at - ell / 2.0, nominalIntervals[k].rate);
-        put(at + ell / 2.0, nominalIntervals[k + 1].rate);
+        var at = intervals[k].end;
+        put(at - ell / 2.0, intervals[k].rate);
+        put(at + ell / 2.0, intervals[k + 1].rate);
       }
-      var rate = nominalIntervals[j].rate;
+      var rate = intervals[j].rate;
       put(end - 2.0 * ell, rate);
       put(end - ell, 1.5 * rate);
       put(end, 0.0);

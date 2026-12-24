@@ -2,16 +2,16 @@ package processkit.simulation;
 
 import processkit.screwdriving.ScrewdriverReading;
 
-typedef ScrewdriverControlState = {
-  var start:Bool;
-  var reverse:Bool;
-  var vacuum:Bool;
-  var program:Float;
+struct ScrewdriverControlState {
+  public final start:Bool;
+  public final reverse:Bool;
+  public final vacuum:Bool;
+  public final program:Float;
 }
-typedef ScrewdriverJointState = {
-  var feedPosition:Float;
-  var spindlePosition:Float;
-  var spindleSpeed:Float;
+struct ScrewdriverJointState {
+  public final feedPosition:Float;
+  public final spindlePosition:Float;
+  public final spindleSpeed:Float;
 }
 
 /** Hardware-in-loop boundary: executed controls, physical encoders and acquired process frames. */

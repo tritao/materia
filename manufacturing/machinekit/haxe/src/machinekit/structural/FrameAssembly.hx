@@ -6,6 +6,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.component.Solids;
+import std.collections.ReadonlyArray;
 
 typedef SectionBounds = {
   var minX:Float;
@@ -97,8 +98,8 @@ class FrameAssembly {
   /** The frame's nodes by name (a copy). */
   public function pointList():Map<String, Vector> return [for (name => point in points) name => point];
 
-  /** The frame's members (a copy). */
-  public function memberList():Array<FrameMember> return members.copy();
+  /** The frame's members. */
+  public function memberList():ReadonlyArray<FrameMember> return members;
 
   public function point(name:String, x:Float, y:Float, z:Float):Void {
     if (name == null || name.length == 0 || points.exists(name)) throw 'Duplicate frame point "$name"';

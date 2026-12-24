@@ -3,6 +3,7 @@ package machinekit.motion;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import materialkit.ValueBasis;
+import std.collections.ReadonlyArray;
 
 /** A stated error bound, not an injected waveform. Units and interpretation travel with it.
     Runout bounds are TIR; eccentricity and cogging are amplitudes. */
@@ -24,7 +25,7 @@ class PrecisionError {
 class PrecisionErrors implements ComponentFacet {
   final entries:Array<PrecisionError>;
   public function new(entries:Array<PrecisionError>) this.entries = entries.copy();
-  public function all():Array<PrecisionError> return entries.copy();
+  public function all():ReadonlyArray<PrecisionError> return entries;
   public function check(component:MachineComponent):Void {
     var seen:Map<String, Bool> = [];
     for (e in entries) {

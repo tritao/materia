@@ -10,6 +10,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.panels.PanelCatalogue;
+import std.collections.ReadonlyArray;
 
 /** One through opening in a panel blank: rectangular interface or round extraction port. */
 class EnclosureCutPanel extends EnclosurePanel {
@@ -55,7 +56,7 @@ class EnclosureCutPanel extends EnclosurePanel {
     return b.label(b.cutAll(base, [tool], ["Opening"]), "Cut panel");
   }
   /** Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies. */
-  override public function facets():Array<ComponentFacet> {
+  override public function facets():ReadonlyArray<ComponentFacet> {
     var result = [for (f in super.facets()) if (!(f is CollisionHullFacet)) f];
     var w = diameter > 0 ? diameter : openingWidth,
       h = diameter > 0 ? diameter : openingHeight,

@@ -5,13 +5,13 @@ import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 
-typedef FoamKerfChord = {
-  final sourceSpan:Int;
-  final from:Float;
-  final to:Float;
-  final start:FoamKerfSample;
-  final end:FoamKerfSample;
-  final errorBound:Float;
+struct FoamKerfChord {
+  public final sourceSpan:Int;
+  public final from:Float;
+  public final to:Float;
+  public final start:FoamKerfSample;
+  public final end:FoamKerfSample;
+  public final errorBound:Float;
 }
 
 /** Bounded linear approximation of the local variable-offset field on
@@ -49,14 +49,12 @@ class FoamKerfTrace {
         if (bound <= tolerance) {
           var first = field.at(span, length * cell.from, feed, winding);
           var last = field.at(span, length * cell.to, feed, winding);
-          chords.push({
-            sourceSpan: index,
+          chords.push(new FoamKerfChord(sourceSpan: index,
             from: cell.from,
             to: cell.to,
             start: first,
             end: last,
-            errorBound: bound
-          });
+            errorBound: bound));
           worst = Math.max(worst, bound);
         } else {
           if (cell.depth >= maxDepth) throw 'Variable foam trace depth budget exhausted at span $index';
@@ -134,7 +132,7 @@ class FoamKerfTrace {
       function clamp(value:Float):Float
         return Math.max(field.wireDiameter, Math.max(field.material.minKerf, Math.min(field.material.maxKerf, value)));
       var result = interval(clamp(low), clamp(high));
-      return {lo: Math.max(0, result.lo), hi: result.hi};
+      return result with {lo: Math.max(0, result.lo)};
     }
     return {a: face(sides.a, a), b: face(sides.b, b)};
   }
@@ -143,22 +141,18 @@ class FoamKerfTrace {
     case Line(a, b):
       var length = RuledGeometry.sideLength(side);
       if (!(length > 0)) throw "A stationary foam face needs a corner or pivot compensation rule";
-      {
-        x: between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
+      new KerfRanges(x: between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
         y: between(a.y + (b.y - a.y) * lo, a.y + (b.y - a.y) * hi),
         tx: interval((b.x - a.x) / length, (b.x - a.x) / length),
-        ty: interval((b.y - a.y) / length, (b.y - a.y) / length)
-      };
+        ty: interval((b.y - a.y) / length, (b.y - a.y) / length));
     case Arc(center, radius, start, sweep):
       var cosine = trig(start + sweep * lo, start + sweep * hi, false);
       var sine = trig(start + sweep * lo, start + sweep * hi, true);
       var sign = sweep > 0 ? 1.0 : -1.0;
-      {
-        x: interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
+      new KerfRanges(x: interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
         y: interval(center.y + radius * sine.lo, center.y + radius * sine.hi),
         tx: multiply(interval(-sign, -sign), sine),
-        ty: multiply(interval(sign, sign), cosine)
-      };
+        ty: multiply(interval(sign, sign), cosine));
     case _: throw "Variable foam trace needs local lines and arcs";
   };
 
@@ -185,7 +179,7 @@ class FoamKerfTrace {
   static function interval(lo:Float, hi:Float):KerfInterval {
     if (!Math.isFinite(lo) || !Math.isFinite(hi) || lo > hi) throw "Variable foam interval must be finite and ordered";
     var pad = 1e-14 * Math.max(1e-6, Math.max(Math.abs(lo), Math.abs(hi)));
-    return {lo: lo - pad, hi: hi + pad};
+    return new KerfInterval(lo: lo - pad, hi: hi + pad);
   }
 
   static function between(a:Float, b:Float):KerfInterval return interval(Math.min(a, b), Math.max(a, b));
@@ -207,18 +201,18 @@ class FoamKerfTrace {
     var low = value.lo <= 0 && value.hi >= 0 ? 0.0 : Math.min(value.lo * value.lo, value.hi * value.hi);
     var high = Math.max(value.lo * value.lo, value.hi * value.hi);
     var result = interval(low, high);
-    return {lo: Math.max(0, result.lo), hi: result.hi};
+    return result with {lo: Math.max(0, result.lo)};
   }
 }
 
-private typedef KerfInterval = {
-  final lo:Float;
-  final hi:Float;
+private struct KerfInterval {
+  public final lo:Float;
+  public final hi:Float;
 }
 
-private typedef KerfRanges = {
-  final x:KerfInterval;
-  final y:KerfInterval;
-  final tx:KerfInterval;
-  final ty:KerfInterval;
+private struct KerfRanges {
+  public final x:KerfInterval;
+  public final y:KerfInterval;
+  public final tx:KerfInterval;
+  public final ty:KerfInterval;
 }

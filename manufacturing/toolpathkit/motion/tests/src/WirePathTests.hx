@@ -104,7 +104,7 @@ class WirePathTests {
     // final second-face check from geometric-planner validation.
     var copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var declared = new PosePath("wire", [new ShiftedStation(line)]), duration = plan.durationSeconds;
-    var pending = new motionkit.robot.ProgramCompiler.PendingMotion(0, plan.copyStartPositions(),
+    var pending = new motionkit.robot.ProgramCompiler.PendingMotion(0, plan.startPositions(),
       plan.evaluate(duration).positions, copied, [], declared, [0.0, 1.0], [0.0, duration], null, 0, [0.0, 1.0],
       [0.0, 1.0], [0.0, duration]);
     var certification = new motionkit.robot.PlanCertification({solver: kinematics,

@@ -13,6 +13,7 @@ import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
+import std.collections.ReadonlyArray;
 
 /** Applies a symmetric chamfer to a source solid or its selected edges. */
 class ChamferFeature extends Feature {
@@ -85,7 +86,7 @@ class ChamferFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

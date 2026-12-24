@@ -7,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
 
 /** A drive-level reduction in an assumed cylindrical housing. Ratio and efficiency are stated
@@ -147,9 +148,9 @@ class Gearbox extends MachineComponent {
     var flange = length * 0.14, adapter = length * 0.22;
     if (detail == Envelope) return RingParts.annulus(b, diameter, bore, length);
     return RoundHousing.record(b, [
-      {z0: 0, z1: flange, diameter: diameter},
-      {z0: flange, z1: length - adapter, diameter: diameter * 0.88},
-      {z0: length - adapter, z1: length, diameter: diameter * 0.95}
+      new HousingStep(z0: 0, z1: flange, diameter:),
+      new HousingStep(z0: flange, z1: length - adapter, diameter: diameter * 0.88),
+      new HousingStep(z0: length - adapter, z1: length, diameter: diameter * 0.95)
     ], bore, 0, 4, diameter * 0.8, Math.max(2.5, diameter * 0.06));
   }
 

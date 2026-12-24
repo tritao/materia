@@ -1,5 +1,7 @@
 package machinekit.catalog;
 
+import std.collections.ReadonlyArray;
+
 /** Designation-keyed table of standard sizes, kept separate from geometry code. */
 class Catalog<T> implements CatalogIndex {
   public final kind:String;
@@ -32,5 +34,5 @@ class Catalog<T> implements CatalogIndex {
 
   public function exists(designation:String):Bool return entries.exists(designation);
 
-  public function designations():Array<String> return order.copy();
+  public function designations():ReadonlyArray<String> return order;
 }

@@ -10,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import materialkit.ValueBasis;
+import std.collections.ReadonlyArray;
 
 /**
  * A pulley or idler a belt runs around, in the belt's plane: its pitch-circle centre and radius,
@@ -141,7 +142,7 @@ class TimingBelt extends MachineComponent {
 
   public function new(beltProfile:TimingBeltProfile,
       width:Float,
-      loop:Array<BeltWrap>,
+      loop:ReadonlyArray<BeltWrap>,
       ?pair:BeltPair,
       statedCordRigidity:Float = 0,
       statedDampingRatio:Float = 0) {
@@ -224,7 +225,7 @@ class TimingBelt extends MachineComponent {
   };
 
   /** The oriented tangent from wrap `a` to wrap `b`, leaving `a` with it on the belt's inside. */
-  static function tangent(loop:Array<BeltWrap>, a:Int, b:Int):BeltStrand {
+  static function tangent(loop:ReadonlyArray<BeltWrap>, a:Int, b:Int):BeltStrand {
     var first = loop[a], second = loop[b];
     var cx = second.x - first.x, cy = second.y - first.y;
     var distance = Math.sqrt(cx * cx + cy * cy);
@@ -268,7 +269,7 @@ class TimingBelt extends MachineComponent {
     }, statedCordRigidity, statedDampingRatio);
   }
 
-  public function wraps():Array<BeltWrap> return loop.copy();
+  public function wraps():ReadonlyArray<BeltWrap> return loop;
 
   /** Assumed power efficiency of a timing belt drive. */
   public static inline var DEFAULT_EFFICIENCY:Float = 0.97;
@@ -397,7 +398,7 @@ class TimingBelt extends MachineComponent {
   }
 
   /** The straight strands, strand `i` running from wrap `i` to the next. */
-  public function strands():Array<BeltStrand> return strandList.copy();
+  public function strands():ReadonlyArray<BeltStrand> return strandList;
 
   /** Length of the belt as `teeth` whole teeth have it, in millimetres. */
   public function toothLength():Float return teeth * pitch;

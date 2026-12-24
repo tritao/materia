@@ -10,6 +10,7 @@ import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
 import processkit.screwdriving.TighteningProgram;
 import processkit.session.SimulatedToolsSessionProvider;
+import processkit.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
 import robotkit.tool.ScrewdriverContract;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
@@ -296,14 +297,12 @@ class ToolProcessRuntimeTests {
         },
         screw: screw,
         hand: 1,
-        work: () -> ({
-          head: head,
+        work: () -> (new ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.5, 0.0, 0.1],
           hole: [0.5, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
-          damagedLeadIn: false
-        })
+          damagedLeadIn: false))
       });
       var outputs = new ChannelScrewdriverOutputs(driver.runtime,
         {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"});

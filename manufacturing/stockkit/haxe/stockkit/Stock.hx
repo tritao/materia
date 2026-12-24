@@ -4,6 +4,7 @@ import StockKitNative;
 import spatialkit.Vec3;
 import stockkit.StockExposure.StockExposureInterval;
 import stockkit.StockExposure.StockExposureLimit;
+import stockkit.StockMaterialBoxes.StockMaterialBox;
 import stockkit.internal.NativeTool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.Tool;
@@ -159,10 +160,9 @@ class Stock implements std.Disposable {
     var read = StockKitNative.sk_stock_material_boxes(owner.borrow(), axialExpansion, maxBoxes, maxWork);
     check(read.status, "stock.materialBoxes");
     return {
-      boxes: [for (box in read.out_boxes) {
-        min: new Vec3(box.get_min(0), box.get_min(1), box.get_min(2)),
-        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2))
-      }],
+      boxes: [for (box in read.out_boxes) new StockMaterialBox(min: new Vec3(box.get_min(0), box.get_min(1),
+        box.get_min(2)),
+        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2)))],
       axialMargin: read.out_axial_margin,
       gridMargin: read.out_grid_margin,
       work: read.out_work
@@ -206,12 +206,10 @@ class Stock implements std.Disposable {
     var read = StockKitNative.sk_stock_mass_properties(owner.borrow(), density);
     check(read.status, "stock.massProperties");
     var value = read.out_properties;
-    return {
-      volume: value.get_volume(),
+    return new StockMassProperties(volume: value.get_volume(),
       mass: value.get_mass(),
       center: new Vec3(value.get_center(0), value.get_center(1), value.get_center(2)),
-      inertia: [for (i in 0...9) value.get_inertia(i)]
-    };
+      inertia: [for (i in 0...9) value.get_inertia(i)]);
   }
 
   /**

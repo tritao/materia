@@ -117,7 +117,7 @@ class RuntimeHomingDriver implements HomingGroupDriver {
   }
 
   function move(axis:HomingAxis, position:Float, velocity:Float, acceleration:Float):Void
-    moveGroup([{joint: axis.joint, position: position}], velocity, acceleration);
+    moveGroup([new HomingGroupTarget(joint: axis.joint, position:)], velocity, acceleration);
 
   public function stopGroup(joints:Array<Int>, acceleration:Float):Void {
     if (joints == null || joints.length == 0) throw "Homing stop needs its group";

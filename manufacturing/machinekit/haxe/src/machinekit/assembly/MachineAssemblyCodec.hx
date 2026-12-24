@@ -325,7 +325,7 @@ class MachineAssemblyCodec {
       ComponentRegistry.recordBuiltin(member.component.type);
       var machining = member.component.machinedCuts();
       machining.length > 0
-        ? {occurrence: member.id, source: memberSource(member.component), machining: machining}
+        ? {occurrence: member.id, source: memberSource(member.component), machining: machining.copy()}
         : {occurrence: member.id, source: memberSource(member.component)};
     }];
     members.sort((a, b) -> std.Comparison.compare(a.occurrence, b.occurrence));

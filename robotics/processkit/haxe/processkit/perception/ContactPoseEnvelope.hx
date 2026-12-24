@@ -32,16 +32,16 @@ private class Span {
   public function radius():Float return Math.max(Math.abs(lo), Math.abs(hi));
 }
 
-private typedef PoseBox = {
-  var lo:Array<Float>;
-  var hi:Array<Float>;
+private struct PoseBox {
+  public final lo:Array<Float>;
+  public final hi:Array<Float>;
 }
-private typedef PlaneConstraint = {
-  var normal:Vec3;
-  var point:Vec3;
-  var offset:Float;
-  var translated:Bool;
-  var tolerance:Float;
+private struct PlaneConstraint {
+  public final normal:Vec3;
+  public final point:Vec3;
+  public final offset:Float;
+  public final translated:Bool;
+  public final tolerance:Float;
 }
 
 /** Conservative bounds of a search ray's intersection with its nominal CAD plane, in metres. */
@@ -92,15 +92,13 @@ class ContactPoseEnvelope {
     this.rotationBound = rotation;
     this.measurementError = measurementError;
     var limits = [translation.x, translation.y, translation.z, rotation.x, rotation.y, rotation.z];
-    boxes = [{lo: [for (limit in limits) -limit], hi: limits.copy()}];
+    boxes = [new PoseBox(lo: [for (limit in limits) -limit], hi: limits.copy())];
   }
 
   /** Independent planning branch with the same conservative pose set. */
   public function fork():ContactPoseEnvelope {
     var result = new ContactPoseEnvelope(nominalWork, translationBound, rotationBound, measurementError);
-    result.boxes = [for (box in boxes) {
-      lo: box.lo.copy(), hi: box.hi.copy()
-    }];
+    result.boxes = [for (box in boxes) new PoseBox(lo: box.lo.copy(), hi: box.hi.copy())];
     return result;
   }
 
@@ -314,28 +312,23 @@ class ContactPoseEnvelope {
     for (contact in contacts) {
       if (contact == null) throw "Contact envelope cannot contain a missing observation";
       var normal = nominalWork.rotation().rotate(contact.normal);
-      constraints.push({
-        normal: normal,
+      constraints.push(new PlaneConstraint(normal:,
         point: contact.measured,
         offset: contact.offset + normal.dot(nominalWork.translation()),
         translated: true,
-        tolerance: measurementError
-      });
+        tolerance: measurementError));
     }
     // Differences on one plane eliminate unknown translation before angular refinement.
     for (i in 0...contacts.length) for (j in i
-      + 1...contacts.length) if (contacts[i].normal.sub(contacts[j].normal).norm() < 1e-12) constraints.push({
-        normal: nominalWork.rotation().rotate(contacts[i].normal),
-        point: contacts[i].measured.sub(contacts[j].measured),
-        offset: contacts[i].offset - contacts[j].offset,
-        translated: false,
-        tolerance: 2 * measurementError
-      });
-    var pending:Array<PoseBox> = [for (box in boxes) {
-      lo: box.lo.copy(), hi: box.hi.copy()
-    }];
+      + 1...contacts.length) if (contacts[i].normal.sub(contacts[j].normal).norm() < 1e-12)
+      constraints.push(new PlaneConstraint(normal: nominalWork.rotation().rotate(contacts[i].normal),
+      point: contacts[i].measured.sub(contacts[j].measured),
+      offset: contacts[i].offset - contacts[j].offset,
+      translated: false,
+      tolerance: 2 * measurementError));
+    var pending:Array<PoseBox> = [for (box in boxes) new PoseBox(lo: box.lo.copy(), hi: box.hi.copy())];
     if (pending.length > maxCells) {
-      var hull:PoseBox = {lo: pending[0].lo.copy(), hi: pending[0].hi.copy()};
+      var hull:PoseBox = new PoseBox(lo: pending[0].lo.copy(), hi: pending[0].hi.copy());
       for (box in pending) for (i in 0...6) {
         hull.lo[i] = Math.min(hull.lo[i], box.lo[i]);
         hull.hi[i] = Math.max(hull.hi[i], box.hi[i]);
@@ -374,7 +367,8 @@ class ContactPoseEnvelope {
         continue;
       }
       var middle = (box.lo[axis] + box.hi[axis]) / 2;
-      var left:PoseBox = {lo: box.lo.copy(), hi: box.hi.copy()}, right:PoseBox = {lo: box.lo.copy(), hi: box.hi.copy()};
+      var left:PoseBox = new PoseBox(lo: box.lo.copy(), hi: box.hi.copy()),
+        right:PoseBox = new PoseBox(lo: box.lo.copy(), hi: box.hi.copy());
       left.hi[axis] = middle;
       right.lo[axis] = middle;
       // Prune before using the cell budget; sparse feasible intervals should not waste it on rejected children.

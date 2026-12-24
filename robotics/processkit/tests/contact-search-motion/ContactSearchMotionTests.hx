@@ -375,7 +375,8 @@ import std.Int64;
       0.02,
       0.002,
       WeldArcModel.TOUCH_TOLERANCE);
-    var sensing = new WeldArcModel({maxCurrentA: 300.0, efficiency: 0.85, wireDiameterMm: 1.2, stickoutMm: 15.0});
+    var sensing = new WeldArcModel(new WeldArcConfig(maxCurrentA: 300.0, efficiency: 0.85, wireDiameterMm: 1.2,
+      stickoutMm: 15.0));
     var tick = 0;
     var firstTouch = 0.0;
     var touched = false;
@@ -389,14 +390,12 @@ import std.Int64;
       if (!dropFeedback || tick < 20) {
         var gap = noTouch ? 1.0 : Math.max(0.0, q + 0.02);
         var reading = sensing.step(0.01,
-          {
-            arcCommanded: false,
-            voltageSet: 20.0,
-            wireSpeed: 0.0,
-            supplyReady: true,
-            tipDistance: gap,
-            wireDistance: gap
-          });
+          new WeldArcInput(arcCommanded: false,
+          wireSpeed: 0.0,
+          voltageSet: 20.0,
+          supplyReady: true,
+          tipDistance: gap,
+          wireDistance: gap));
         if (reading.touch && !touched) {
           firstTouch = q;
           touched = true;
@@ -495,7 +494,8 @@ import std.Int64;
     }
     if (registration) registrationRunner.start();
     else probe.start(requested);
-    var sensing = new WeldArcModel({maxCurrentA: 300.0, efficiency: 0.85, wireDiameterMm: 1.2, stickoutMm: 15.0});
+    var sensing = new WeldArcModel(new WeldArcConfig(maxCurrentA: 300.0, efficiency: 0.85, wireDiameterMm: 1.2,
+      stickoutMm: 15.0));
     var tick = 0, safe = true, touchEpisodes = 0, touching = false, fineRangeChecked = false;
     while (tick < 7200 && (registration ? registrationRunner.running() : probe.running())) {
       harness.step(Int64.ofInt(tick++));
@@ -515,7 +515,8 @@ import std.Int64;
       safe = safe && !on && feed == 0;
       var gap = Math.max(0.0, snapshot.positions.get(0) + 0.02);
       var reading = sensing.step(0.01,
-        {arcCommanded: on, voltageSet: 20.0, wireSpeed: feed, supplyReady: true, tipDistance: gap, wireDistance: gap});
+        new WeldArcInput(arcCommanded: on, wireSpeed: feed, voltageSet: 20.0, supplyReady: true, tipDistance: gap,
+        wireDistance: gap));
       if (reading.touch && !touching) touchEpisodes++;
       touching = reading.touch;
       runtime.publishSensorFrame("torch",

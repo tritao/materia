@@ -19,6 +19,7 @@ import cadkit.sketch.FaceWorkplane;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
+import std.collections.ReadonlyArray;
 
 /** Face-attached cutting tool for plain, recessed and tapped holes. */
 class HoleFeature extends Feature {
@@ -211,7 +212,7 @@ class HoleFeature extends Feature {
     return [target.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [target];
   }
 

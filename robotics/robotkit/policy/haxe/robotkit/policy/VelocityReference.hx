@@ -2,7 +2,11 @@ package robotkit.policy;
 
 import std.Int64;
 /** A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame. */
-typedef VelocityCommand = {vx:Float, vy:Float, wz:Float};
+struct VelocityCommand {
+  public final vx:Float;
+  public final vy:Float;
+  public final wz:Float;
+}
 
 /** Why a submitted command was not accepted. */
 enum CommandRejection {
@@ -85,9 +89,10 @@ class VelocityReference {
       var step = acceleration[i] * seconds, error = target[i] - current[i];
       current[i] += Math.abs(error) <= step ? error : (error > 0.0 ? step : -step);
     }
-    return {vx: current[0], vy: current[1], wz: current[2]};
+    return new VelocityCommand(vx: current[0], vy: current[1], wz: current[2]);
   }
 
   /** The clamped target the reference is heading for, zero once expired. */
-  public function targetCommand():VelocityCommand return {vx: target[0], vy: target[1], wz: target[2]};
+  public function targetCommand():VelocityCommand return new VelocityCommand(vx: target[0], vy: target[1],
+    wz: target[2]);
 }

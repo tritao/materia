@@ -99,8 +99,11 @@ class PressBrakeHost {
       ? PressGaugeRoute.registration(machine.axisMm(GaugeX), machine.axisMm(GaugeR), step, clearance)
       : [{x: step.gaugeXmm + (withdraw ? step.withdrawalMm : 0), r: step.gaugeRmm}];
     for (point in route) {
-      var targets:Array<PressAxisTarget> = [{axis: Depth, mm: step.depthTravelMm}, {axis: GaugeX, mm: point.x}];
-      if (authored.gaugeR != null) targets.push({axis: GaugeR, mm: point.r});
+      var targets:Array<PressAxisTarget> = [
+        new PressAxisTarget(axis: Depth, mm: step.depthTravelMm),
+        new PressAxisTarget(axis: GaugeX, mm: point.x)
+      ];
+      if (authored.gaugeR != null) targets.push(new PressAxisTarget(axis: GaugeR, mm: point.r));
       axisMoves.push(targets);
     }
     advanceMove();

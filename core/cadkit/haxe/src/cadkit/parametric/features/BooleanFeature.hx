@@ -5,6 +5,7 @@ import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
+import std.collections.ReadonlyArray;
 
 class BooleanFeature extends Feature {
   public final first:Feature;
@@ -26,7 +27,7 @@ class BooleanFeature extends Feature {
     return [first.id, second.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [first, second];
   }
 

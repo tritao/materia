@@ -15,7 +15,7 @@ class ThreadDrawingPreview {
       direction: [0, -1, 0],
       up: [0, 0, 1],
       showHiddenLines: true,
-      section: {origin: [0, 0, 0], normal: [0, 1, 0], keepPositive: true}
+      section: new DrawingSectionSpec(origin: [0, 0, 0], normal: [0, 1, 0], keepPositive: true)
     };
     var end:DrawingViewSpec = {id: "plate-end", direction: [0, 0, 1], up: [0, 1, 0], showHiddenLines: true};
     var shaft:DrawingViewSpec = {id: "screw-side", direction: [0, -1, 0], up: [0, 0, 1], showHiddenLines: true};

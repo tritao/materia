@@ -7,7 +7,10 @@ import materia.sheet.*;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetRemnant;
 
-typedef CamNestStock = {stock:SheetStockSpec, quantity:Int};
+struct CamNestStock {
+  public final stock:SheetStockSpec;
+  public final quantity:Int;
+}
 typedef CamNestOptions = {
   toolDiameter:Float,
   gap:Float,
@@ -35,7 +38,12 @@ private typedef Instance = {
   variants:Array<CamNestVariant>,
   tie:Int
 };
-private typedef FreeRect = {x:Float, y:Float, width:Float, height:Float};
+private struct FreeRect {
+  public final x:Float;
+  public final y:Float;
+  public final width:Float;
+  public final height:Float;
+}
 
 /** Deterministic bottom-left no-fit nesting over material polygons, including holes and concavity. Dimensions are mm. */
 class CamSheetNester {
@@ -161,12 +169,10 @@ class CamSheetNester {
     }
     spacing = Math.ceil(spacing / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM;
     var sheets = slots(stock),
-      free:Array<Array<FreeRect>> = [for (s in sheets)[{
-        x: margin,
+      free:Array<Array<FreeRect>> = [for (s in sheets)[new FreeRect(x: margin,
         y: margin,
         width: s.width - 2 * margin + spacing,
-        height: s.height - 2 * margin + spacing
-      }]];
+        height: s.height - 2 * margin + spacing)]];
     for (item in instances) {
       var found = false;
       for (index in 0...sheets.length) {
@@ -197,21 +203,13 @@ class CamSheetNester {
           variant,
           SheetPolygon.point(f.x - b.minX, f.y - b.minY)));
         if (f.width - w > f.height - h) {
-          if (f.width - w > SheetPolygon.EPS) free[index].push({
-            x: f.x + w,
-            y: f.y,
-            width: f.width - w,
-            height: f.height
-          });
-          if (f.height - h > SheetPolygon.EPS) free[index].push({x: f.x, y: f.y + h, width: w, height: f.height - h});
+          if (f.width - w > SheetPolygon.EPS) free[index].push(f with {x: f.x + w, width: f.width - w});
+          if (f.height - h > SheetPolygon.EPS) free[index].push(new FreeRect(x: f.x, y: f.y + h, width: w,
+            height: f.height - h));
         } else {
-          if (f.width - w > SheetPolygon.EPS) free[index].push({x: f.x + w, y: f.y, width: f.width - w, height: h});
-          if (f.height - h > SheetPolygon.EPS) free[index].push({
-            x: f.x,
-            y: f.y + h,
-            width: f.width,
-            height: f.height - h
-          });
+          if (f.width - w > SheetPolygon.EPS) free[index].push(new FreeRect(x: f.x + w, y: f.y, width: f.width - w,
+            height: h));
+          if (f.height - h > SheetPolygon.EPS) free[index].push(f with {y: f.y + h, height: f.height - h});
         }
         found = true;
         break;

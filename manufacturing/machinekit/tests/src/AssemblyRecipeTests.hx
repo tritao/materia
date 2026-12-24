@@ -769,17 +769,14 @@ class AssemblyRecipeTests {
     var attached = false;
     var process = new ClockedTighteningProcess(model,
       1,
-      {
-        start: false,
-        screwPresent: true,
-        vacuum: true,
-        angle: 0,
-        strokeMm: 1,
-        radialErrorMm: 0,
-        axialErrorMm: 0,
-        axisAngle: 0,
-        damagedLeadIn: false
-      },
+      new TighteningInput(screwPresent: true,
+      vacuum: true, start: false,
+      angle: 0,
+      strokeMm: 1,
+      radialErrorMm: 0,
+      axialErrorMm: 0,
+      axisAngle: 0,
+      damagedLeadIn: false),
       () -> attached = true);
     process.start(true);
     for (_ in 0...1000) {

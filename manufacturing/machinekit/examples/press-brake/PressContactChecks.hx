@@ -29,6 +29,7 @@ import machinekit.pressbrake.planning.PressSectionQuery;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressToolContact;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Exact rounded sections distinguish intended contact from physical material penetration. */
 class PressContactChecks {
@@ -57,7 +58,7 @@ class PressContactChecks {
     ], new Vector(0, 0, 2 * r));
   }
 
-  static function polygon(points:Array<machinekit.pressbrake.ToolProfilePoint>):WallOutline
+  static function polygon(points:ReadonlyArray<machinekit.pressbrake.ToolProfilePoint>):WallOutline
     return WallOutline.polygon([for (point in points) new Vec2(point.y, point.z)]);
 
   static function nativeVolume(segment:ToolSegment):Void {

@@ -5,6 +5,7 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import std.collections.ReadonlyArray;
 
 /** One tooling section extruded along the bed's X axis, with the same section for collision pieces. */
 class ToolProfilePrism {
@@ -36,7 +37,7 @@ class ToolProfilePrism {
     }
   }
 
-  function extrude(points:Array<ToolProfilePoint>):Part {
+  function extrude(points:ReadonlyArray<ToolProfilePoint>):Part {
     var plane = Plane.YZ().offset(start);
     var edges:Array<Curve> = [];
     var wire:Null<Curve> = null;

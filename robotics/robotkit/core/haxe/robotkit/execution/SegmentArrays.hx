@@ -4,6 +4,7 @@ import robotkit.core.CoupledJoint;
 
 import runtime.memory.NativeSpan;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /**
   A run of polynomial segments held as arrays in native memory, such as a
@@ -127,7 +128,7 @@ class SegmentArrays {
     coupled joint's from its leader (with the coupling's offset when the values
     are `positions`, not their derivatives), and `rest` for every other joint.
   **/
-  public function robotValues(values:Array<Float>, rest:Array<Float>, positions:Bool):Array<Float> {
+  public function robotValues(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>, positions:Bool):Array<Float> {
     if (values.length != jointMap.length
       || rest.length != heldPositions.length) throw "Segment arrays map source values onto every robot joint";
     var result = rest.copy();
@@ -147,7 +148,7 @@ class SegmentArrays {
     coupled joint's is its leaders' scaled by the sizes of the ratios and summed, so it
     allows the same error, and `rest` for every other joint.
   **/
-  public function robotTolerances(values:Array<Float>, rest:Array<Float>):Array<Float> {
+  public function robotTolerances(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>):Array<Float> {
     if (values.length != jointMap.length
       || rest.length != heldPositions.length) throw "Segment arrays map source tolerances onto every robot joint";
     var result = rest.copy();

@@ -1,16 +1,16 @@
 package machinekit.process.guard;
 
 /** Where a guarded process stands, as its enclosure guard reports it. */
-typedef GuardedProcessState = {
+struct GuardedProcessState {
   /** The process runs no program. */
-  idle:Bool,
+  public final idle:Bool;
   /** The process stopped on a failure. */
-  failed:Bool,
+  public final failed:Bool;
   /** Opening the guard interrupted the process. */
-  interrupted:Bool,
-  completed:Bool,
-  started:Bool
-};
+  public final interrupted:Bool;
+  public final completed:Bool;
+  public final started:Bool;
+}
 
 /**
  * A machine process behind an enclosure guard: the guard grants or withdraws permission to move,

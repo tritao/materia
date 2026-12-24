@@ -2597,23 +2597,31 @@
     },
     {
      "name": "WeldTrackingReference",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/WeldTrackingMotion.hx",
      "fields": [
       {
-       "name": "angular",
+       "name": "pose",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Transform3",
+       "final": true
       },
       {
        "name": "linear",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
-       "name": "pose",
+       "name": "angular",
        "kind": "var",
-       "signature": ":Transform3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pose:Transform3, linear:Vec3, angular:Vec3)"
       }
      ]
     },
@@ -3889,38 +3897,50 @@
     },
     {
      "name": "WireKerfPiece",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/foam/WireSweepKerf.hx",
      "fields": [
       {
-       "name": "end",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "from",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "to",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Conservative perpendicular sweep radius, metres."
+      },
+      {
+       "name": "minRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(from:Float, to:Float, start:Float, end:Float, radius:Float, minRadius:Float)"
       }
      ]
     },
@@ -5580,21 +5600,29 @@
     },
     {
      "name": "MoonrakerHeater",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
+     "doc": "One heater as Moonraker reports it, degrees Celsius.",
      "fields": [
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "temperature",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(temperature:Float, target:Float)",
+       "doc": "One heater as Moonraker reports it, degrees Celsius."
       }
-     ],
-     "doc": "One heater as Moonraker reports it, degrees Celsius."
+     ]
     },
     {
      "name": "MoonrakerLane",
@@ -6036,7 +6064,7 @@
       {
        "name": "firedEvents",
        "kind": "method",
-       "signature": "():Array<FiredProcessEvent>"
+       "signature": "():ReadonlyArray<FiredProcessEvent>"
       },
       {
        "name": "jointIndices",
@@ -9577,46 +9605,59 @@
     },
     {
      "name": "ScrewdriverReading",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverReading.hx",
+     "doc": "A consistent sample of the screwdriver process.",
      "fields": [
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "angle",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "phase",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "result",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "speed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "strokeMm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "torqueNm",
+       "name": "phase",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "result",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "vacuum",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(torqueNm:Float, angle:Float, speed:Float, strokeMm:Float, phase:Int, result:Int, vacuum:Bool)",
+       "doc": "A consistent sample of the screwdriver process."
       }
-     ],
-     "doc": "A consistent sample of the screwdriver process."
+     ]
     },
     {
      "name": "ScrewdriverRuntimeBinding",
@@ -9952,56 +9993,72 @@
     },
     {
      "name": "TighteningInput",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/screwdriving/TighteningModel.hx",
+     "doc": "One sampled screw/axis state. Angle is unwrapped tightening rotation from cycle start.",
      "fields": [
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "axialErrorMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "axisAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "damagedLeadIn",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "radialErrorMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "screwPresent",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "vacuum",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radialErrorMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axialErrorMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "damagedLeadIn",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A damaged lead-in blocks advancement; its measured torque rises with rotation."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(screwPresent:Bool, vacuum:Bool, start:Bool, angle:Float, strokeMm:Float, radialErrorMm:Float, axialErrorMm:Float, axisAngle:Float, damagedLeadIn:Bool)",
+       "doc": "One sampled screw/axis state. Angle is unwrapped tightening rotation from cycle start."
       }
-     ],
-     "doc": "One sampled screw/axis state. Angle is unwrapped tightening rotation from cycle start."
+     ]
     },
     {
      "name": "TighteningJoint",
@@ -15404,50 +15461,67 @@
     },
     {
      "name": "ScrewdriverControlState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "fields": [
       {
-       "name": "program",
+       "name": "start",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "reverse",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "vacuum",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Bool, reverse:Bool, vacuum:Bool, program:Float)"
       }
      ]
     },
     {
      "name": "ScrewdriverJointState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "fields": [
       {
        "name": "feedPosition",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "spindlePosition",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "spindleSpeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feedPosition:Float, spindlePosition:Float, spindleSpeed:Float)"
       }
      ]
     },
@@ -15540,41 +15614,53 @@
     },
     {
      "name": "ScrewdriverWorkState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
+     "doc": "Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres.",
      "fields": [
-      {
-       "name": "damagedLeadIn",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "engagementPoint",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
       {
        "name": "head",
        "kind": "var",
-       "signature": ":Transform3"
-      },
-      {
-       "name": "hole",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Transform3",
+       "final": true
       },
       {
        "name": "screwPose",
        "kind": "var",
-       "signature": ":Transform3"
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "engagementPoint",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "damagedLeadIn",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(head:Transform3, screwPose:Transform3, engagementPoint:Array<Float>, hole:Array<Float>, direction:Array<Float>, damagedLeadIn:Bool)",
+       "doc": "Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres."
       }
-     ],
-     "doc": "Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres."
+     ]
     },
     {
      "name": "SimulatedScrewdriver",
@@ -17743,7 +17829,7 @@
       {
        "name": "firedEvents",
        "kind": "method",
-       "signature": "():Array<FiredProcessEvent>"
+       "signature": "():ReadonlyArray<FiredProcessEvent>"
       },
       {
        "name": "jointIndices",
@@ -18388,69 +18474,99 @@
     },
     {
      "name": "WeldArcConfig",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/tool/WeldArcModel.hx",
+     "doc": "The welder behind a torch: the supply's limits and the wire.",
      "fields": [
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "maxCurrentA",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "stickoutMm",
+       "name": "efficiency",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Arc power delivered per watt drawn from the mains, in (0, 1]."
       },
       {
        "name": "wireDiameterMm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stickoutMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The wire's extension past the contact tip, in millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(maxCurrentA:Float, efficiency:Float, wireDiameterMm:Float, stickoutMm:Float)",
+       "doc": "The welder behind a torch: the supply's limits and the wire."
       }
-     ],
-     "doc": "The welder behind a torch: the supply's limits and the wire."
+     ]
     },
     {
      "name": "WeldArcInput",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/tool/WeldArcModel.hx",
+     "doc": "What the model is told each step.",
      "fields": [
       {
        "name": "arcCommanded",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "supplyReady",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "tipDistance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltageSet",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireDistance",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The arc channel."
       },
       {
        "name": "wireSpeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Wire feed speed setpoint, in metres per minute."
+      },
+      {
+       "name": "voltageSet",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Voltage setpoint, the arc voltage at the nominal arc length, in volts."
+      },
+      {
+       "name": "supplyReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The supply is on and has nothing wrong with its mains, gas or cooling."
+      },
+      {
+       "name": "tipDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance from the wire tip to the nearest grounded surface, in metres: negative inside the metal, infinite with none near."
+      },
+      {
+       "name": "wireDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance along the wire from its tip to grounded metal ahead, in metres, or infinite."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(arcCommanded:Bool, wireSpeed:Float, voltageSet:Float, supplyReady:Bool, tipDistance:Float, wireDistance:Float)",
+       "doc": "What the model is told each step."
       }
-     ],
-     "doc": "What the model is told each step."
+     ]
     },
     {
      "name": "WeldArcModel",

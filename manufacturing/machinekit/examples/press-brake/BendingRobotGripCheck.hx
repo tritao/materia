@@ -13,6 +13,7 @@ import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** A supported grip is admitted only when one conditioned IK branch clears its whole sampled stroke. */
 class BendingRobotGripCheck implements GripCheck {
@@ -231,7 +232,7 @@ class BendingRobotGripCheck implements GripCheck {
 
   /** Both retracted poses clear the stationary sheet and the actual clamped press. */
   public function clampApproach(sheet:Sheet, step:machinekit.pressbrake.planning.BendProgramStep, previous:SheetGrip,
-      entry:Array<Float>):Array<Float> {
+      entry:ReadonlyArray<Float>):Array<Float> {
     var witness = strokeFor(step.setup, step.grip, step.gauge);
     if (witness == null) throw "Clamp pickup has no checked following branch";
     var pose = step.setup.stroke()[0],
@@ -255,9 +256,9 @@ class BendingRobotGripCheck implements GripCheck {
   }
 
   /** A first-contact witness never serves as a complete-stroke certificate. */
-  public function clampFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<Array<Float>> {
+  public function clampFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<ReadonlyArray<Float>> {
     for (sample in clamped) if (sample.setup == setup && sample.grip == grip && sample.gauge == gauge)
-      return sample.q.copy();
+      return sample.q;
     return null;
   }
 
@@ -268,7 +269,7 @@ class BendingRobotGripCheck implements GripCheck {
   }
 
   /** Keep bounded deepest reach witnesses even when the sequencer fails later on press geometry. */
-  public function reachFailures():Array<BendSequenceFailure> return witnesses.copy();
+  public function reachFailures():ReadonlyArray<BendSequenceFailure> return witnesses;
 
   function recordFailure(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, diagnosis:SheetDiagnosis):Void {
     var initial = setup.stroke()[0].evaluation;

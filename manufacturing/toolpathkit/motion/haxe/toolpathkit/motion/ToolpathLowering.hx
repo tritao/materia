@@ -469,7 +469,7 @@ class ToolpathLowering {
       var at = 0.0;
       for (i in 0...geometry.length) {
         var length = geometry[i].length();
-        if (rates[i] > 0.0) intervals.push({start: at, end: at + length, rate: rates[i]});
+        if (rates[i] > 0.0) intervals.push(new DriveInterval(start: at, end: at + length, rate: rates[i]));
         at += length;
       }
       if (intervals.length > 0) path.withDrive(new DistanceDrive(printer.extruderIndex,

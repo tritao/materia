@@ -5,11 +5,11 @@ import motionkit.path.PosePrimitive;
 import motionkit.path.RuledPathPrimitive;
 
 /** A joint-space sample of a path: where, on which primitive, and the primitive arriving there. */
-typedef PathSample = {
-  var distance:Float;
-  var primitive:PosePrimitive;
-  var local:Float;
-  var arriving:Null<{primitive:PosePrimitive, local:Float}>;
+struct PathSample {
+  public final distance:Float;
+  public final primitive:PosePrimitive;
+  public final local:Float;
+  public final arriving:Null<{primitive:PosePrimitive, local:Float}>;
 }
 
 /** Geometry-only sampling before inverse kinematics and timing. No compiler or solver state is retained. */
@@ -52,7 +52,7 @@ class PathSampler {
       cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample> {
     var first = path.primitives[0];
     // On a machine whose joints are an exact affine map of the pose a straight piece needs no samples inside it.
-    var samples:Array<PathSample> = [{distance: 0.0, primitive: first, local: 0.0, arriving: null}];
+    var samples:Array<PathSample> = [new PathSample(distance: 0.0, primitive: first, local: 0.0, arriving: null)];
     var start = 0.0;
     // A distance-driven joint changes its rate's slope at its stations: they are sampled too.
     var stations = path.drive == null ? [] : path.drive.stations();
@@ -76,20 +76,20 @@ class PathSampler {
         if (!last && local - previous <= 1e-12) continue;
         previous = local;
         var next = last && k + 1 < path.primitives.length ? path.primitives[k + 1] : null;
-        samples.push(next == null ? {
-          distance: start + local, primitive: primitive, local: local, arriving: null
-        }
-          : {distance: start + length, primitive: next, local: 0.0, arriving: {primitive: primitive, local: length}});
+        samples.push(next == null ? new PathSample(distance: start + local, primitive:, local:,
+          arriving: null)
+          : new PathSample(distance: start + length, primitive: next, local: 0.0, arriving: {
+            primitive: primitive,
+            local: length
+          }));
       }
       start += length;
     }
     var tail = samples[samples.length - 1];
-    samples[samples.length - 1] = {
-      distance: path.length(),
+    samples[samples.length - 1] = new PathSample(distance: path.length(),
       primitive: tail.primitive,
       local: tail.local,
-      arriving: tail.arriving
-    };
+      arriving: tail.arriving);
     return samples;
   }
 

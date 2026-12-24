@@ -160,14 +160,12 @@ class HobbingSweep implements std.Disposable {
                 axial = z;
               }
             }
-            var domainChange:HobbingDomainChange = {
-              domain: i,
+            var domainChange:HobbingDomainChange = new HobbingDomainChange(domain: i,
               maxArcChangeMm: domainWorst,
               radialIndex: radial,
               axialIndex: axial,
               radiusMm: radial < 0 ? null : stock.grid.radius(radial),
-              zMm: axial < 0 ? null : stock.grid.z(axial)
-            };
+              zMm: axial < 0 ? null : stock.grid.z(axial));
             domains.push(domainChange);
             if (domainWorst > worst) {
               worst = domainWorst;

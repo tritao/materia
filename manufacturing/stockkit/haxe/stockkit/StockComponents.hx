@@ -1,9 +1,9 @@
 package stockkit;
 
-private typedef LabelledInterval = {
-  var lo:Float;
-  var hi:Float;
-  var label:Int;
+private struct LabelledInterval {
+  public final lo:Float;
+  public final hi:Float;
+  public final label:Int;
 }
 private class ComponentAccum {
   public var parent:Int;
@@ -124,7 +124,7 @@ class StockComponents {
           component.max[1] = Math.max(component.max[1], grid.v(j) + half);
           component.min[2] = Math.min(component.min[2], interval.lo);
           component.max[2] = Math.max(component.max[2], interval.hi);
-          ray.push({lo: interval.lo, hi: interval.hi, label: label});
+          ray.push(new LabelledInterval(lo: interval.lo, hi: interval.hi, label:));
         }
         current.push(ray);
       }

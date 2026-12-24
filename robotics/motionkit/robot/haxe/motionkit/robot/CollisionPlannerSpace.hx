@@ -7,12 +7,12 @@ import collisionkit.kinematics.ModelBodies;
 import kinematicskit.MotionReach;
 import motionkit.planner.BoxClearanceSpace;
 
-private typedef PendingCollisionEdge = {
-  edge:Int,
-  a:Array<Float>,
-  b:Array<Float>,
-  depth:Int
-};
+private struct PendingCollisionEdge {
+  public final edge:Int;
+  public final a:Array<Float>;
+  public final b:Array<Float>;
+  public final depth:Int;
+}
 
 /**
  * A `PlannerSpace` over a collisionkit world (COLLISION.md CL-D5, CL-D7):
@@ -163,12 +163,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var result = [for (_ in 0...count) true];
     // Pending halves: edge index, start, end, depth.
     var pending:Array<PendingCollisionEdge> = [];
-    for (e in 0...count) pending.push({
-      edge: e,
+    for (e in 0...count) pending.push(new PendingCollisionEdge(edge: e,
       a: edges.slice(2 * e * n, (2 * e + 1) * n),
       b: edges.slice((2 * e + 1) * n, (2 * e + 2) * n),
-      depth: 0
-    });
+      depth: 0));
     var worldBodies = build.bodies.length;
     var all = bodies.all();
     // Respect the native per-array limit even for unusually large worlds.
@@ -216,8 +214,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
           result[p.edge] = false;
           continue;
         }
-        pending.push({edge: p.edge, a: p.a, b: middles[flagged[i]], depth: p.depth + 1});
-        pending.push({edge: p.edge, a: middles[flagged[i]], b: p.b, depth: p.depth + 1});
+        pending.push(p with {b: middles[flagged[i]], depth: p.depth + 1});
+        pending.push(p with {a: middles[flagged[i]], depth: p.depth + 1});
       }
     }
     return result;

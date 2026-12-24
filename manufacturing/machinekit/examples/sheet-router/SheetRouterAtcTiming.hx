@@ -1,3 +1,4 @@
+import std.collections.ReadonlyArray;
 import std.process.Command;
 
 /** Independent seven-phase estimate checked against native Ruckig samples.
@@ -86,9 +87,9 @@ class SheetRouterAtcTiming {
       durationS = duration;
     }
   }
-  public function at(timeS:Float):Array<Float> {
-    if (durationS == 0 || timeS >= durationS) return target.copy();
-    if (timeS <= 0) return start.copy();
+  public function at(timeS:Float):ReadonlyArray<Float> {
+    if (durationS == 0 || timeS >= durationS) return target;
+    if (timeS <= 0) return start;
     var low = 0, high = rows.length - 1;
     while (high - low > 1) {
       var mid = ((low + high) / 2).toInt();

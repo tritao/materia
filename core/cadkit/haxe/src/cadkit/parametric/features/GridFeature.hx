@@ -10,6 +10,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Centered XY grid of independent copies. Count is fixed; spacing is editable.
  * Produces a compound, not a boolean union. Copies do not claim history across regenerations.
@@ -43,7 +44,7 @@ class GridFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

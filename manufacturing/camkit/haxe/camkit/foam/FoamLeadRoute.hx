@@ -83,7 +83,7 @@ class FoamLeadRoute {
         if (!clear || !RuledLeadClearance.clear(routed, a, b, winding, settings.tolerance, settings.maxSegments)) {
           continue;
         }
-        found = {spans: routed, seam: start, outside: {a: a, b: b}, above: {a: aa, b: ab}};
+        found = new LeadChoice(spans: routed, seam: start, outside: {a: a, b: b}, above: {a: aa, b: ab});
         break;
       }
       if (found != null) break;
@@ -150,9 +150,9 @@ class FoamLeadRoute {
   static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
 }
 
-private typedef LeadChoice = {
-  final spans:Array<PathGeometry>;
-  final seam:StationPoints;
-  final outside:StationPoints;
-  final above:StationPoints;
+private struct LeadChoice {
+  public final spans:Array<PathGeometry>;
+  public final seam:StationPoints;
+  public final outside:StationPoints;
+  public final above:StationPoints;
 }

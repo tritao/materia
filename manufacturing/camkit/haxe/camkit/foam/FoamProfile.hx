@@ -7,9 +7,9 @@ import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 
-typedef SampledFoamProfile = {
-  final contour:CamContour;
-  final knots:Array<Int>;
+struct SampledFoamProfile {
+  public final contour:CamContour;
+  public final knots:Array<Int>;
 }
 
 /** Closed section in local XY, at station Z. Exact lines/arcs, SI units.
@@ -152,6 +152,6 @@ class FoamProfile {
       var size = GeometryTools.length(geometry);
       for (i in 0...count) points.push(GeometryTools.pointAt(geometry, size * i / count));
     }
-    return {contour: new CamContour(points), knots: knots};
+    return new SampledFoamProfile(contour: new CamContour(points), knots:);
   }
 }

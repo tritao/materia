@@ -2,6 +2,7 @@ package machinekit.catalog;
 
 import machinekit.extrusion.SupplierSectionData;
 import materia.project.JsonText;
+import std.collections.ReadonlyArray;
 
 typedef MotedisDownload = {
   var url:String;
@@ -37,7 +38,7 @@ class MotedisCatalog {
   static var cached:Null<Array<MotedisProduct>>;
   static var snapshotDate:String = "";
 
-  public static function all():Array<MotedisProduct> {
+  public static function all():ReadonlyArray<MotedisProduct> {
     var rows = cached;
     if (rows == null) {
       var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
@@ -48,7 +49,7 @@ class MotedisCatalog {
       // The rows go last: another thread that sees them must also see the date.
       cached = rows;
     }
-    return rows.copy();
+    return rows;
   }
 
   public static function product(id:String):MotedisProduct {

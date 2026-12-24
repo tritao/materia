@@ -208,13 +208,11 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     }
   }
   /** Runs on the guard's playback owner after a measured feedback image is published. */
-  public function guardedState():GuardedProcessState return {
-    idle: scenario == "idle",
+  public function guardedState():GuardedProcessState return new GuardedProcessState(idle: scenario == "idle",
     failed: failure != null,
     interrupted: guardInterrupted,
-    completed: completed,
-    started: cutStarted
-  };
+    completed:,
+    started: cutStarted);
 
   public function advanceScenario(guard:EnclosureGuardPlayer):Void {
     if (scenario == null || scenario == "idle" || completed) return;

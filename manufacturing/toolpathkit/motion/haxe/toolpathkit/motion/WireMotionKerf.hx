@@ -6,12 +6,12 @@ import toolpathkit.foam.WireKerf;
 import toolpathkit.foam.WireKerf.WireKerfRange;
 import toolpathkit.foam.WireKerf.WireKerfSample;
 
-typedef WireStationKerf = {
-  final springId:String;
-  final a:WireKerfSample;
-  final b:WireKerfSample;
-  final span:WireKerfRange;
-  final withinEnvelope:Bool;
+struct WireStationKerf {
+  public final springId:String;
+  public final a:WireKerfSample;
+  public final b:WireKerfSample;
+  public final span:WireKerfRange;
+  public final withinEnvelope:Bool;
 }
 
 /** Adapt an actual physical joint state to the shared kerf law. Accepts
@@ -56,9 +56,8 @@ class WireMotionKerf {
       var b = motion.at(to, material, powerPerLength[i], process.wireDiameter);
       var span = motion.range(Math.min(from, to), Math.max(from, to), material, powerPerLength[i],
         process.wireDiameter);
-      {
-        springId: wire.springId, a: a, b: b, span: span, withinEnvelope: span.maxKerf <= process.maxKerf + 1e-12
-      };
+      new WireStationKerf(springId: wire.springId, a:, b:, span:,
+        withinEnvelope: span.maxKerf <= process.maxKerf + 1e-12);
     }];
   }
 }

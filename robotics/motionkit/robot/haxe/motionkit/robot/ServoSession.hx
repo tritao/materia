@@ -12,6 +12,7 @@ import robotkit.manipulation.Manipulator;
 import robotkit.policy.VelocityReference.CommandRejection;
 import robotkit.runtime.RobotRuntimeError;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** What one servo tick did. */
 class ServoTick {
@@ -74,7 +75,7 @@ class ServoSession implements std.Disposable {
   public var clearanceContactAt:Null<(Array<Float>, Float) -> Bool> = null;
   public final manipulator:Manipulator;
   final servo:ManipulatorServo;
-  final indices:Array<Int>;
+  final indices:ReadonlyArray<Int>;
   final restVelocity:Float;
   final controlPeriod:Float;
   var twist:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];

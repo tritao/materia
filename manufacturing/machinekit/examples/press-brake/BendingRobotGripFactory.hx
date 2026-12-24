@@ -9,6 +9,7 @@ import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.EndEffector;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 /** Bind the actual mounted tool and robot placement to each authored press setup. */
 class BendingRobotGripFactory implements BendingGripCheckFactory {
@@ -21,7 +22,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   final initialFaceAUp:Null<Bool>;
   final checks:Array<BendingRobotGripCheck> = [];
   final approaches:Array<{setup:BendSetupResult, previous:SheetGrip, next:SheetGrip, q:Null<Array<Float>>}> = [];
-  final clamps:Array<{setup:BendSetupResult, grip:SheetGrip, q:Null<Array<Float>>}> = [];
+  final clamps:Array<{setup:BendSetupResult, grip:SheetGrip, q:Null<ReadonlyArray<Float>>}> = [];
 
   public function new(mounted:EndEffector, arm:Manipulator, ready:Array<Float>, baseFromPress:Transform3,
       gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
@@ -48,9 +49,9 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   }
 
   public function checkedApproach(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep, previous:SheetGrip,
-      entry:Array<Float>):Null<Array<Float>> {
+      entry:ReadonlyArray<Float>):Null<Array<Float>> {
     for (sample in approaches) if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.previous, previous)
-      && BendTimeModel.sameGrip(sample.next, step.grip)) return sample.q == null ? null : sample.q.copy();
+      && BendTimeModel.sameGrip(sample.next, step.grip)) return sample.q;
     for (check in checks) if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
       var q:Null<Array<Float>> = null;
       try q = check.clampApproach(sheet, step, previous, entry) catch (_:materialkit.sheetmetal.SheetDiagnosis) {
@@ -63,9 +64,9 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   }
 
   public function checkedClamp(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
-      grip:SheetGrip):Null<Array<Float>> {
+      grip:SheetGrip):Null<ReadonlyArray<Float>> {
     for (sample in clamps) if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.grip, grip))
-      return sample.q == null ? null : sample.q.copy();
+      return sample.q;
     for (check in checks) for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge))
       if (result is GripAccepted(_)) {
       var q = check.clampFor(step.setup, grip, step.gauge);

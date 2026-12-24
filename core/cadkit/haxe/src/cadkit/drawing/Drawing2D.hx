@@ -5,17 +5,18 @@ import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBounds;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Format-independent exact drawing data; exporting never changes the sheet. */
 class Drawing2D {
   final entityData:Array<DrawingEntity>;
 
-  public function new(entities:Array<DrawingEntity>) {
+  public function new(entities:ReadonlyArray<DrawingEntity>) {
     entityData = entities.copy();
   }
 
-  public function entities():Array<DrawingEntity> {
-    return entityData.copy();
+  public function entities():ReadonlyArray<DrawingEntity> {
+    return entityData;
   }
 
   /** Geometry and explicitly sized annotation extents, with no native query. */

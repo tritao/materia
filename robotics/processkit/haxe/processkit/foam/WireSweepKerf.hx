@@ -2,14 +2,14 @@ package processkit.foam;
 
 import toolpathkit.foam.HotWireMaterial;
 
-typedef WireKerfPiece = {
-  final from:Float;
-  final to:Float;
-  final start:Float;
-  final end:Float;
+struct WireKerfPiece {
+  public final from:Float;
+  public final to:Float;
+  public final start:Float;
+  public final end:Float;
   /** Conservative perpendicular sweep radius, metres. */
-  final radius:Float;
-  final minRadius:Float;
+  public final radius:Float;
+  public final minRadius:Float;
 }
 
 /** Kerf bounds for the bilinear surface between two observed straight wires.
@@ -71,7 +71,7 @@ class WireSweepKerf {
       if (++cells > maxCells) throw "Wire sweep kerf exhausted its cell budget";
       var bound = range(s0, s1, t0, t1);
       if (bound.max - bound.min <= radiusTolerance) {
-        result.push({from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min});
+        result.push(new WireKerfPiece(from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min));
         return;
       }
       if (depth >= maxDepth) throw "Wire sweep kerf exhausted its depth budget";

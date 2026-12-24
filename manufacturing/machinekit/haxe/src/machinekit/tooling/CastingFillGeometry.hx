@@ -7,6 +7,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import std.collections.ReadonlyArray;
 
 /** Native geometry backend for the existing critical-level fill analysis.
  * Bounds size the clipping tools only. Every returned region, section and volume
@@ -57,9 +58,9 @@ class CastingFillGeometry implements std.Disposable {
 	 * Higher-order boundary curves need a stationary-point solver; never use
 	 * their bounds as a claimed critical level.
 	 */
-  public function criticalHeights():Array<Float> {
+  public function criticalHeights():ReadonlyArray<Float> {
     ensureOpen();
-    if (heightsCache != null) return heightsCache.copy();
+    if (heightsCache != null) return heightsCache;
     var scope = new Scope();
     try {
       var lower = low.z - padding, upper = high.z + padding;

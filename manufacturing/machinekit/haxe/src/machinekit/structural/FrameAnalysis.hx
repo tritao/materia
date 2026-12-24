@@ -2,6 +2,7 @@ package machinekit.structural;
 
 import cadkit.modeling.Vector;
 import machinekit.structural.Sections.SectionProperties;
+import std.collections.ReadonlyArray;
 
 /** A frame material: Young's and shear moduli (N/mm², MPa) and density (kg/m³). */
 typedef FrameMaterial = {
@@ -27,16 +28,16 @@ class FrameDeflection {
     this.rotations = rotations;
   }
 
-  public function translation(node:String):Array<Float> {
+  public function translation(node:String):ReadonlyArray<Float> {
     var value = translations.get(node);
     if (value == null) throw 'The frame has no node "$node"';
-    return value.copy();
+    return value;
   }
 
-  public function rotation(node:String):Array<Float> {
+  public function rotation(node:String):ReadonlyArray<Float> {
     var value = rotations.get(node);
     if (value == null) throw 'The frame has no node "$node"';
-    return value.copy();
+    return value;
   }
 
   /** The size of node `node`'s translation, mm. */

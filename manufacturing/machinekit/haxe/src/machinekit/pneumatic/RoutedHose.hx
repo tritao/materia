@@ -204,7 +204,7 @@ class RoutedHose extends MachineComponent {
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.routed-hose", [
-      ComponentRecipeSupport.choice("stock", [CUSTOM].concat(catalog().designations()), CUSTOM),
+      ComponentRecipeSupport.choice("stock", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
       ComponentRecipeSupport.text("designation", "HOSE"),
       ComponentRecipeSupport.text("route", ComponentRecipeSupport.defaultRoute()),
       ComponentRecipeSupport.length("outerDiameterMm", 4),

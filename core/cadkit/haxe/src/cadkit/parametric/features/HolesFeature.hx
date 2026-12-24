@@ -13,6 +13,7 @@ import cadkit.parametric.HoleSpec.HoleKinds;
 import cadkit.parametric.ParametricError;
 import materia.assembly.AssemblyFrames;
 import cadkit.threads.ThreadedFace.ThreadStart;
+import std.collections.ReadonlyArray;
 
 /** One cylinder a hole is cut with, in the hole's face frame: along +Z from `from` to `to` at the hole's x/y. */
 typedef HoleCut = {name:Null<String>, diameter:Float, from:Float, to:Float, recess:Bool};
@@ -30,7 +31,7 @@ class HolesFeature extends Feature {
   public final source:Feature;
   public final holes:Array<HoleSpec>;
 
-  public function new(source:Feature, holes:Array<HoleSpec>) {
+  public function new(source:Feature, holes:ReadonlyArray<HoleSpec>) {
     super();
     if (holes.length == 0) throw new ParametricError("a holes feature needs at least one hole");
     for (hole in holes) validate(hole);
@@ -51,7 +52,7 @@ class HolesFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   /** The cylinders a hole is cut with: the hole itself, then its recess. */
   public static function cuts(hole:HoleSpec):Array<HoleCut> {

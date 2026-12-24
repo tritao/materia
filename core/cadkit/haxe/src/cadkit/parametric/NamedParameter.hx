@@ -75,8 +75,8 @@ class NamedParameter {
     return UnitConversion.fromCanonical(value, kind, requestedUnit);
   }
 
-  public function bindings():Array<Parameter> {
-    return targets.copy();
+  public function bindings():ReadonlyArray<Parameter> {
+    return targets;
   }
 
   public function dependencies():ReadonlyArray<String> {

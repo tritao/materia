@@ -1055,46 +1055,63 @@
     },
     {
      "name": "StockMassProperties",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/StockMassProperties.hx",
+     "doc": "Mass/inertia of represented remaining material, using exact Z intervals\nand square spacing-wide columns. This includes finite column inertia, not\nmerely point masses on rays. With a metre-based StockLattice and density in\nkg/m3, mass is kg and the centroidal row-major tensor is kg m2. Zero Z volume\nmeans no represented mass, even when unmatched X/Y fragments remain.",
      "fields": [
       {
-       "name": "center",
+       "name": "volume",
        "kind": "var",
-       "signature": ":Vec3"
-      },
-      {
-       "name": "inertia",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "mass",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "volume",
+       "name": "center",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(volume:Float, mass:Float, center:Vec3, inertia:Array<Float>)",
+       "doc": "Mass/inertia of represented remaining material, using exact Z intervals\nand square spacing-wide columns. This includes finite column inertia, not\nmerely point masses on rays. With a metre-based StockLattice and density in\nkg/m3, mass is kg and the centroidal row-major tensor is kg m2. Zero Z volume\nmeans no represented mass, even when unmatched X/Y fragments remain."
       }
-     ],
-     "doc": "Mass/inertia of represented remaining material, using exact Z intervals\nand square spacing-wide columns. This includes finite column inertia, not\nmerely point masses on rays. With a metre-based StockLattice and density in\nkg/m3, mass is kg and the centroidal row-major tensor is kg m2. Zero Z volume\nmeans no represented mass, even when unmatched X/Y fragments remain."
+     ]
     },
     {
      "name": "StockMaterialBox",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialBoxes.hx",
      "fields": [
       {
-       "name": "max",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
-      {
        "name": "min",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(min:Vec3, max:Vec3)"
       }
      ]
     },
@@ -2347,41 +2364,53 @@
     },
     {
      "name": "HobbingDomainChange",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingSweepProgress.hx",
+     "doc": "How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not.",
      "fields": [
-      {
-       "name": "axialIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
       {
        "name": "domain",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "maxArcChangeMm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "radialIndex",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "axialIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "radiusMm",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":Null<Float>",
+       "final": true
       },
       {
        "name": "zMm",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(domain:Int, maxArcChangeMm:Float, radialIndex:Int, axialIndex:Int, radiusMm:Null<Float>, zMm:Null<Float>)",
+       "doc": "How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not."
       }
-     ],
-     "doc": "How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not."
+     ]
     },
     {
      "name": "HobbingKeyframe",
@@ -2422,7 +2451,7 @@
       {
        "name": "samples",
        "kind": "method",
-       "signature": "():Array<HobbingKeyframe>"
+       "signature": "():ReadonlyArray<HobbingKeyframe>"
       },
       {
        "name": "times",
@@ -3032,28 +3061,37 @@
     },
     {
      "name": "InspectionSlice",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
      "fields": [
       {
        "name": "first",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "high",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "last",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "low",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(first:Int, last:Int, low:Float, high:Float)"
       }
      ]
     },

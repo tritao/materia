@@ -1,13 +1,15 @@
 package motionkit.math;
 
+import std.collections.ReadonlyArray;
+
 /** Shared normalized quintics and Bernstein controls for path interpolation and geometric bounds. */
 class QuinticPolynomial {
   public static function hermite(start:Array<Float>,
       end:Array<Float>,
-      first:Array<Float>,
-      last:Array<Float>,
-      second:Array<Float>,
-      before:Array<Float>,
+      first:ReadonlyArray<Float>,
+      last:ReadonlyArray<Float>,
+      second:ReadonlyArray<Float>,
+      before:ReadonlyArray<Float>,
       h:Float):Array<Array<Float>> {
     return [for (j in 0...start.length) hermiteRow(start[j], end[j], first[j], last[j], second[j], before[j], h)];
   }

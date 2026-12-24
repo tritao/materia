@@ -1,5 +1,6 @@
 package hobber;
 
+import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
 import machinekit.hobbing.*;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -240,7 +241,8 @@ class HobberChipCover extends MachineComponent {
   static function flange(b:DocumentBuilder, from:SheetFeature, wall:Int, edge:String, leg:Float, up:Bool,
       start:Float = 0, end:Float = 0,
       mirrored:Bool = false):SheetEdgeFlangeFeature
-    return b.sheetFlange(from, [{wall: wall, identity: edge}], leg, up ? Math.PI / 2 : -Math.PI / 2, RADIUS, Leg,
+    return b.sheetFlange(from, [new SheetSelectedEdge(wall:, identity: edge)], leg,
+      up ? Math.PI / 2 : -Math.PI / 2, RADIUS, Leg,
       BendOutside, 0,
       mirrored ? end : start, mirrored ? start : end);
 

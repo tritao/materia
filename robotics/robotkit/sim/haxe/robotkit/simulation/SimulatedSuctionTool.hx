@@ -11,9 +11,9 @@ import spatialkit.Vec3;
 import std.Int64;
 
 /** A declared sealing face in the carrier link frame; connector +Y points out of the cup. */
-typedef SuctionContactFrame = {
-  var linkIndex:Int;
-  var linkFromContact:Transform3;
+struct SuctionContactFrame {
+  public final linkIndex:Int;
+  public final linkFromContact:Transform3;
 }
 
 /**

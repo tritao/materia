@@ -37,7 +37,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(ops:Array<CncInterpOp>):CncCompensationResult",
+       "signature": "(ops:ReadonlyArray<CncInterpOp>):CncCompensationResult",
        "static": true
       }
      ]
@@ -2356,7 +2356,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       }
      ]
     },
@@ -2611,7 +2611,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       }
      ]
     },
@@ -2738,13 +2738,13 @@
       {
        "name": "tryInterpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Result<Array<CncInterpOp>, Array<CncDiagnostic>>",
+       "signature": "(blocks:Array<CncBlock>):Result<ReadonlyArray<CncInterpOp>, Array<CncDiagnostic>>",
        "doc": "Interprets blocks and returns `Err` when any error-severity diagnostic was recorded."
       },
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<CncInterpOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<CncInterpOp>"
       },
       {
        "name": "radiusCenter",
@@ -3171,7 +3171,7 @@
       {
        "name": "interpret",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+       "signature": "(blocks:Array<CncBlock>):ReadonlyArray<ToolpathOp>"
       },
       {
        "name": "feature",

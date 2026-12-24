@@ -8,6 +8,7 @@ import robotkit.policy.PolicyController;
 import robotkit.policy.PolicySpec;
 import robotkit.policy.VelocityReference;
 import robotkit.runtime.RobotRuntimeCompiler;
+import std.collections.ReadonlyArray;
 
 /** The parts of the policy runtime that need no physics: spec, observation, command reference, gravity filter. */
 class PolicyRuntimeTests {
@@ -59,15 +60,13 @@ class PolicyRuntimeTests {
     var q = [for (i in 0...12) spec.defaultPose[i] + 0.01 * (i + 1)];
     var dq = [for (i in 0...12) 0.1 * (i + 1)];
     var action = [for (i in 0...12) 0.5 - 0.1 * i];
-    var obs = builder.build({
-      q: q,
-      dq: dq,
+    var obs = builder.build(new Observed(q:,
+      dq:,
       angularVelocity: [1.0, -2.0, 4.0],
       down: [0.0, 0.1, -0.99],
-      command: {vx: 0.5, vy: -0.25, wz: 1.0},
+      command: new VelocityCommand(vx: 0.5, vy: -0.25, wz: 1.0),
       lastAction: action,
-      gaitTime: 0.2
-    });
+      gaitTime: 0.2));
     if (obs.length != 47) throw 'observation length ${obs.length}';
     var expect = (index:Int, value:Float, what:String) -> {
       if (!near(obs[index], value, 1e-12)) throw '$what: obs[$index] = ${obs[index]}, expected $value';
@@ -90,15 +89,13 @@ class PolicyRuntimeTests {
     expect(45, Math.sin(2.0 * Math.PI * 0.25), "sin phase (0.2 s of a 0.8 s period)");
     expect(46, Math.cos(2.0 * Math.PI * 0.25), "cos phase");
     // The clock wraps at the period.
-    var wrapped = new ObservationBuilder(spec).build({
-      q: q,
-      dq: dq,
+    var wrapped = new ObservationBuilder(spec).build(new Observed(q:,
+      dq:,
       angularVelocity: [0.0, 0.0, 0.0],
       down: [0.0, 0.0, -1.0],
-      command: {vx: 0.0, vy: 0.0, wz: 0.0},
+      command: new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0),
       lastAction: action,
-      gaitTime: 0.8 * 3 + 0.2
-    });
+      gaitTime: 0.8 * 3 + 0.2));
     if (!near(wrapped[45], Math.sin(2.0 * Math.PI * 0.25), 1e-9)) throw "the gait clock did not wrap at the period";
   }
 
@@ -106,15 +103,13 @@ class PolicyRuntimeTests {
     var text = std.fs.Files.readText(specPath()).unwrap();
     var spec = PolicySpec.parse(text.replace("\"historyLength\": 1", "\"historyLength\": 3"));
     var builder = new ObservationBuilder(spec);
-    var frame = (gyro:Float) -> builder.build({
-      q: spec.defaultPose,
+    var frame = (gyro:Float) -> builder.build(new Observed(q: spec.defaultPose,
       dq: [for (_ in 0...12) 0.0],
       angularVelocity: [gyro, 0.0, 0.0],
       down: [0.0, 0.0, -1.0],
-      command: {vx: 0.0, vy: 0.0, wz: 0.0},
+      command: new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0),
       lastAction: [for (_ in 0...12) 0.0],
-      gaitTime: 0.02
-    });
+      gaitTime: 0.02));
     var first = frame(4.0);
     if (first.length != 141 || first[0] != 1.0
       || first[47] != 1.0 || first[94] != 1.0) throw "the first observation must repeat until the history fills";
@@ -128,8 +123,8 @@ class PolicyRuntimeTests {
   static function velocityReferenceRampsExpiresAndRejects():Void {
     var reference = new VelocityReference([1.0, 0.5, 1.0], [1.0, 1.0, 2.0]);
     if (reference.sample(ns(0.0)).vx != 0.0) throw "a reference with no command must read zero";
-    if (reference.submit({vx: 0.5,
-      vy: 0.0, wz: 0.0}, 1, ns(1.0), ns(0.0)) != null) throw "a fresh command was rejected";
+    if (reference.submit(new VelocityCommand(vx: 0.5,
+      vy: 0.0, wz: 0.0), 1, ns(1.0), ns(0.0)) != null) throw "a fresh command was rejected";
     // 1 m/s^2: half a second to reach 0.5 m/s.
     var vx = 0.0;
     for (i in 1...11) vx = reference.sample(ns(0.02 * i)).vx;
@@ -137,19 +132,19 @@ class PolicyRuntimeTests {
     for (i in 11...26) vx = reference.sample(ns(0.02 * i)).vx;
     if (!near(vx, 0.5, 1e-9)) throw 'the reference did not reach its target: $vx';
     // Clamped to the limits.
-    if (reference.submit({vx: 5.0,
-      vy: -9.0, wz: 0.0}, 2, ns(2.0), ns(0.5)) != null) throw "an over-limit command must be clamped, not rejected";
+    if (reference.submit(new VelocityCommand(vx: 5.0,
+      vy: -9.0, wz: 0.0), 2, ns(2.0), ns(0.5)) != null) throw "an over-limit command must be clamped, not rejected";
     var target = reference.targetCommand();
     if (target.vx != 1.0 || target.vy != -0.5) throw 'limits not applied: ${target.vx}, ${target.vy}';
     // Stale, non-finite and already-expired commands.
-    if (reference.submit({vx: 0.1,
-      vy: 0.0, wz: 0.0}, 2, ns(3.0), ns(0.5)) != Stale) throw "a repeated sequence must be stale";
-    if (reference.submit({vx: 0.1,
-      vy: 0.0, wz: 0.0}, 1, ns(3.0), ns(0.5)) != Stale) throw "an older sequence must be stale";
-    if (reference.submit({vx: Math.NaN,
-      vy: 0.0, wz: 0.0}, 3, ns(3.0), ns(0.5)) != NotFinite) throw "NaN must be rejected";
-    if (reference.submit({vx: 0.1,
-      vy: 0.0, wz: 0.0}, 3, ns(0.4), ns(0.5)) != Expired) throw "a past deadline must be rejected";
+    if (reference.submit(new VelocityCommand(vx: 0.1,
+      vy: 0.0, wz: 0.0), 2, ns(3.0), ns(0.5)) != Stale) throw "a repeated sequence must be stale";
+    if (reference.submit(new VelocityCommand(vx: 0.1,
+      vy: 0.0, wz: 0.0), 1, ns(3.0), ns(0.5)) != Stale) throw "an older sequence must be stale";
+    if (reference.submit(new VelocityCommand(vx: Math.NaN,
+      vy: 0.0, wz: 0.0), 3, ns(3.0), ns(0.5)) != NotFinite) throw "NaN must be rejected";
+    if (reference.submit(new VelocityCommand(vx: 0.1,
+      vy: 0.0, wz: 0.0), 3, ns(0.4), ns(0.5)) != Expired) throw "a past deadline must be rejected";
     if (reference.targetCommand().vx != 1.0) throw "rejected commands must not change the target";
     // The deadline passes: the target drops to zero and the value brakes within the acceleration limit.
     var previous = reference.sample(ns(1.99)).vx;
@@ -161,8 +156,8 @@ class PolicyRuntimeTests {
     if (braked.vx != 0.0
       || braked.vy != 0.0) throw 'the reference did not brake to zero: ${braked.vx}, ${braked.vy}, ${braked.wz}';
     // A new command after expiry is accepted.
-    if (reference.submit({vx: 0.3,
-      vy: 0.0, wz: 0.0}, 4, ns(5.0), ns(3.6)) != null) throw "a command after expiry was rejected";
+    if (reference.submit(new VelocityCommand(vx: 0.3,
+      vy: 0.0, wz: 0.0), 4, ns(5.0), ns(3.6)) != null) throw "a command after expiry was rejected";
   }
 
   static function gravityEstimatorFollowsGyroAndIgnoresShocks():Void {
@@ -197,12 +192,12 @@ class PolicyRuntimeTests {
     still.update([0.5,
       0.0, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0); // moving: not trusted, starts upright
     var leaning = [0.0, g * Math.sin(0.3), g * Math.cos(0.3)];
-    var found = [0.0, 0.0, -1.0];
+    var found:ReadonlyArray<Float> = [0.0, 0.0, -1.0];
     for (_ in 0...200) found = still.update([0.0, 0.0, 0.0], leaning, 0.002 * 5.0);
     if (!near(found[1], -Math.sin(0.3), 0.01)) throw 'a still robot was not found leaning: ${found[1]}';
     var moving = new GravityEstimator();
     moving.update([0.0, 0.5, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0);
-    var unmoved = [0.0, 0.0, -1.0];
+    var unmoved:ReadonlyArray<Float> = [0.0, 0.0, -1.0];
     for (step in 0...200) unmoved = moving.update([0.0, (step / 25).toInt() % 2 == 0 ? 0.5 : -0.5, 0.0],
       leaning,
       0.002 * 5.0); // swings out and back

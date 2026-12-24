@@ -6,14 +6,14 @@ import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.motion.WireMotionKerf.WireStationKerf;
 import toolpathkit.path.Provenance;
 
-typedef WireKerfObservation = {
-  final planIndex:Int;
-  final timeSeconds:Float;
+struct WireKerfObservation {
+  public final planIndex:Int;
+  public final timeSeconds:Float;
   /** Common ruled distance within the original authored move, metres. */
-  final sourceDistance:Float;
-  final source:Provenance;
-  final phase:WireMotionContext;
-  final wires:Array<WireStationKerf>;
+  public final sourceDistance:Float;
+  public final source:Provenance;
+  public final phase:WireMotionContext;
+  public final wires:Array<WireStationKerf>;
 }
 
 /** Sample actual compiled motion through the shared quasi-steady kerf law.
@@ -90,15 +90,13 @@ class WireKerfForecast {
           var state = plan.evaluate(at);
           var distance = Math.max(0, Math.min(phase.endDistance - phase.startDistance,
             distanceAt(times, distances, at, plan.durationSeconds) - phase.startDistance));
-          result.push({
-            planIndex: index,
+          result.push(new WireKerfObservation(planIndex: index,
             timeSeconds: at,
             sourceDistance: distance,
             source: context.source,
             phase: context,
             wires: WireMotionKerf.at(state.positions, state.velocities, solver, binding, material, powers,
-              reversed ? [context.stock.maxY, context.stock.minY] : [context.stock.minY, context.stock.maxY])
-          });
+            reversed ? [context.stock.maxY, context.stock.minY] : [context.stock.minY, context.stock.maxY])));
         }
       }
       index++;

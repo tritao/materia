@@ -5,6 +5,7 @@ import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.collections.ReadonlyArray;
 
 /** Actual cabinet arm and tool datums for planning. Units are source CAD mm.
  * This owns joint-limited full-frame IK and FK, not path collision certification.
@@ -55,7 +56,7 @@ class CabinetPlanningRobot {
         state.worldConnector(tool.contact.occurrence, tool.contact.connector));
     }
   }
-  public function coordinates():Array<Float> return q.copy();
+  public function coordinates():ReadonlyArray<Float> return q;
   /** Accept an already certified joint sample; validate the whole state first. */
   public function setCoordinates(next:Array<Float>):Void {
     if (next == null || next.length != joints.length) throw "Planning arm needs its six joint coordinates";

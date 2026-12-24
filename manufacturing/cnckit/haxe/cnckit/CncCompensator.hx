@@ -3,6 +3,7 @@ package cnckit;
 import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpOp;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
@@ -11,7 +12,7 @@ import toolpathkit.path.ToolpathOp;
 
 /** Bounded line/arc cutter-radius offsets with explicit entry and exit moves. */
 class CncCompensator {
-  public static function resolve(ops:Array<CncInterpOp>):CncCompensationResult {
+  public static function resolve(ops:ReadonlyArray<CncInterpOp>):CncCompensationResult {
     var output:Array<ToolpathOp> = [], diagnostics:Array<CncDiagnostic> = [];
     var index = 0;
     while (index < ops.length) {

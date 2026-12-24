@@ -2,6 +2,7 @@ import motionkit.math.QuinticPolynomial;
 import motionkit.path.ArcSegment;
 import motionkit.path.CircularPlane;
 import motionkit.path.CircularSegment;
+import motionkit.path.DistanceDrive.DriveInterval;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
 import motionkit.path.PoseGeometry;
@@ -61,7 +62,7 @@ class MergeBudgetTests {
       try new MergeErrorBudget([1e-5], bad) catch (_:Exception) rejected = true;
       check(rejected, "Invalid merge window accepted");
     }
-    var drive = new motionkit.path.DistanceDrive(3, [{start: 0.0, end: 1.0, rate: 5.0}], 1.0, 0.01);
+    var drive = new motionkit.path.DistanceDrive(3, [new DriveInterval(start: 0.0, end: 1.0, rate: 5.0)], 1.0, 0.01);
     check(close(drive.maximumRate(), 7.5), "Distance-drive startup overshoot was omitted");
     var fifth = QuinticPolynomial.hermite([0.0], [1.0], [0.0], [5.0], [0.0], [20.0], 1.0);
     var cut = QuinticPolynomial.slice(QuinticPolynomial.bernstein(fifth), 0.2, 0.8);

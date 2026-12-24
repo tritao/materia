@@ -4,15 +4,13 @@ import robotkit.tool.ScrewdriverContract;
 
 /** Seven values in the canonical screwdriver contract. */
 class ScrewdriverSensor {
-  public static function idle():ScrewdriverReading return {
-    torqueNm: 0,
+  public static function idle():ScrewdriverReading return new ScrewdriverReading(torqueNm: 0,
     angle: 0,
     speed: 0,
     strokeMm: 0,
     phase: ScrewdriverContract.IDLE,
     result: ScrewdriverContract.NONE,
-    vacuum: false
-  };
+    vacuum: false);
   public static function values(reading:ScrewdriverReading):Array<Float> return [
     reading.torqueNm,
     reading.angle,
@@ -25,15 +23,13 @@ class ScrewdriverSensor {
   public static function valid(values:Array<Float>):Bool return ScrewdriverContract.valid(values);
   public static function reading(values:Array<Float>):ScrewdriverReading {
     if (!valid(values)) throw "Screwdriver sensor needs a valid seven-value frame";
-    return {
-      torqueNm: values[ScrewdriverContract.TORQUE],
+    return new ScrewdriverReading(torqueNm: values[ScrewdriverContract.TORQUE],
       angle: values[ScrewdriverContract.ANGLE],
       speed: values[ScrewdriverContract.SPEED],
       strokeMm: values[ScrewdriverContract.STROKE],
       phase: values[ScrewdriverContract.PHASE].toInt(),
       result: values[ScrewdriverContract.RESULT].toInt(),
-      vacuum: values[ScrewdriverContract.VACUUM] != 0
-    };
+      vacuum: values[ScrewdriverContract.VACUUM] != 0);
   }
   public static function faultMessage(code:Int):Null<String> return switch code {
     case ScrewdriverContract.NONE, ScrewdriverContract.OK:

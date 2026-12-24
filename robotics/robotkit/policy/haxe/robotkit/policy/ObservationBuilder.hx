@@ -2,20 +2,21 @@ package robotkit.policy;
 
 import robotkit.policy.PolicySpec.ObservationTerm;
 import robotkit.policy.VelocityReference.VelocityCommand;
+import std.collections.ReadonlyArray;
 
 /** What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth. */
-typedef Observed = {
-  q:Array<Float>,
-  dq:Array<Float>,
+struct Observed {
+  public final q:Array<Float>;
+  public final dq:Array<Float>;
   /** Base angular velocity, rad/s, base frame (gyroscope). */
-  angularVelocity:Array<Float>,
+  public final angularVelocity:Array<Float>;
   /** Unit down vector, base frame (estimated from the IMU). */
-  down:Array<Float>,
-  command:VelocityCommand,
-  lastAction:Array<Float>,
+  public final down:ReadonlyArray<Float>;
+  public final command:VelocityCommand;
+  public final lastAction:Array<Float>;
   /** Seconds on the gait clock. */
-  gaitTime:Float
-};
+  public final gaitTime:Float;
+}
 
 /**
  * Turns what the controller observes into the policy's input vector: the spec's
@@ -72,6 +73,7 @@ class ObservationBuilder {
     }
   }
 
-  static function scaled(out:Array<Float>, values:Array<Float>, scale:Array<Float>):Void for (i in 0...values.length)
+  static function scaled(out:Array<Float>, values:ReadonlyArray<Float>,
+      scale:Array<Float>):Void for (i in 0...values.length)
     out.push(values[i] * (scale.length == 1 ? scale[0] : scale[i]));
 }

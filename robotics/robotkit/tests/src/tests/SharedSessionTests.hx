@@ -36,10 +36,6 @@ class SharedSessionTests {
     }
     var compoundShape = SimShape.compoundConvex(pieces);
     pieces[0][0] = 100;
-    var copied = compoundShape.convexVertices();
-    copied[0] = 200;
-    var counts = compoundShape.convexPieceCounts();
-    counts[0] = 0;
     if (compoundShape.convexVertices()[0] != -0.4
       || compoundShape.convexPieceCounts()[0] != 24) throw "Compound shape lost ownership of its piece geometry";
     var compound = session.createObject(MotionType.Dynamic, compoundShape, new Transform3(5, 0, 2), 0.8);

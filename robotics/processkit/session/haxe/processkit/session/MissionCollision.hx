@@ -172,7 +172,7 @@ internal class MissionCollision {
     for (entry in objects) {
       var name = entry.id.startsWith("project:") ? entry.id.substr(8) : entry.id;
       if (captured.includes(name) || ignored.indexOf(name) >= 0) continue;
-      var vertices = entry.object.shape.convexVertices();
+      var vertices = entry.object.shape.convexVertices().copy();
       if (vertices.length == 0) {
         var half = entry.object.shape.boundingHalfExtents();
         if (half == null) throw 'Joint clearance needs finite geometry for "${entry.id}"';

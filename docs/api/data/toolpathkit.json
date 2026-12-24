@@ -2856,38 +2856,50 @@
     },
     {
      "name": "WireKerfObservation",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireKerfForecast.hx",
      "fields": [
       {
-       "name": "phase",
-       "kind": "var",
-       "signature": ":WireMotionContext"
-      },
-      {
        "name": "planIndex",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Provenance"
-      },
-      {
-       "name": "sourceDistance",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "timeSeconds",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sourceDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Common ruled distance within the original authored move, metres."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Provenance",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":WireMotionContext",
+       "final": true
       },
       {
        "name": "wires",
        "kind": "var",
-       "signature": ":Array<WireStationKerf>"
+       "signature": ":Array<WireStationKerf>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(planIndex:Int, timeSeconds:Float, sourceDistance:Float, source:Provenance, phase:WireMotionContext, wires:Array<WireStationKerf>)"
       }
      ]
     },
@@ -3123,33 +3135,43 @@
     },
     {
      "name": "WireStationKerf",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/WireMotionKerf.hx",
      "fields": [
       {
+       "name": "springId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "a",
        "kind": "var",
-       "signature": ":WireKerfSample"
+       "signature": ":WireKerfSample",
+       "final": true
       },
       {
        "name": "b",
        "kind": "var",
-       "signature": ":WireKerfSample"
+       "signature": ":WireKerfSample",
+       "final": true
       },
       {
        "name": "span",
        "kind": "var",
-       "signature": ":WireKerfRange"
-      },
-      {
-       "name": "springId",
-       "kind": "var",
-       "signature": ":String"
+       "signature": ":WireKerfRange",
+       "final": true
       },
       {
        "name": "withinEnvelope",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(springId:String, a:WireKerfSample, b:WireKerfSample, span:WireKerfRange, withinEnvelope:Bool)"
       }
      ]
     },
@@ -3162,7 +3184,7 @@
       {
        "name": "installedWires",
        "kind": "method",
-       "signature": "(binding:WireBinding):Array<WireKinematics>",
+       "signature": "(binding:WireBinding):ReadonlyArray<WireKinematics>",
        "static": true
       },
       {
@@ -3922,7 +3944,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
+       "signature": "(ops:ReadonlyArray<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
       },
       {
        "name": "depositedVolume",
@@ -3980,7 +4002,7 @@
       {
        "name": "validate",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, setups:Array<Setup>):Array<WireFinding>",
+       "signature": "(ops:ReadonlyArray<ToolpathOp>, setups:Array<Setup>):Array<WireFinding>",
        "static": true
       }
      ]

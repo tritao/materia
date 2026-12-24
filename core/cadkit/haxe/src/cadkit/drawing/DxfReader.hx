@@ -10,7 +10,13 @@ struct DxfCurve {
   public final segment:Segment;
   public final entity:String;
 }
-typedef DxfLabel = {layer:String, position:Vec2, height:Float, text:String, angle:Float};
+struct DxfLabel {
+  public final layer:String;
+  public final position:Vec2;
+  public final height:Float;
+  public final text:String;
+  public final angle:Float;
+}
 typedef DxfReadOptions = {
   /** Output is millimetres. Overrides $INSUNITS; unitless R12 defaults to 1 with assumedUnits=true. */
   @:optional var millimetresPerUnit:Float;
@@ -25,7 +31,11 @@ typedef DxfDocument = {
   assumedUnits:Bool,
   tolerance:Float
 }
-private typedef Pair = {code:Int, value:String, line:Int};
+private struct Pair {
+  public final code:Int;
+  public final value:String;
+  public final line:Int;
+}
 private typedef Entity = {kind:String, fields:Array<Pair>, vertices:Array<Entity>, line:Int};
 private typedef Block = {base:Vec2, entities:Array<Entity>};
 private typedef Transform = {a:Float, b:Float, c:Float, d:Float, x:Float, y:Float};
@@ -278,13 +288,11 @@ class DxfReader {
         case "TEXT":
           var height = number(e, 40), angle = number(e, 50, 0) * Math.PI / 180;
           var textFrame = compose(t, extrusion(e));
-          out.labels.push({
-            layer: layer,
+          out.labels.push(new DxfLabel(layer:,
             position: apply(textFrame, point(e, 10)),
             height: height * Math.sqrt(textFrame.a * textFrame.a + textFrame.c * textFrame.c),
             text: value(e, 1, ""),
-            angle: Math.atan2(textFrame.c, textFrame.a) + angle
-          });
+            angle: Math.atan2(textFrame.c, textFrame.a) + angle));
         case "ATTRIB", "ATTDEF":
           out.warnings.push('Ignored block annotation ${e.kind} at line ${e.line}');
         case "SEQEND":
@@ -304,7 +312,7 @@ class DxfReader {
         case Err(_): null;
       });
       if (code == null || !isDigits(codeText)) return Err(InvalidDocument('Invalid DXF group at line ${i*2+1}'));
-      pairs.push({code: code, value: lines[i * 2 + 1].trim(), line: i * 2 + 1});
+      pairs.push(new Pair(code:, value: lines[i * 2 + 1].trim(), line: i * 2 + 1));
     }
     var cursor = 0;
     function record():Entity {

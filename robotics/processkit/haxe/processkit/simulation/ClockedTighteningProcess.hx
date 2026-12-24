@@ -34,17 +34,7 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
     this.model = model;
     this.slot = slot;
     this.attach = attach;
-    geometry = {
-      screwPresent: sample.screwPresent,
-      vacuum: sample.vacuum,
-      start: false,
-      angle: sample.angle,
-      strokeMm: sample.strokeMm,
-      radialErrorMm: sample.radialErrorMm,
-      axialErrorMm: sample.axialErrorMm,
-      axisAngle: sample.axisAngle,
-      damagedLeadIn: sample.damagedLeadIn
-    };
+    geometry = sample with {start: false};
     angle = sample.angle;
     observed = model.step(geometry);
   }
@@ -87,32 +77,14 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
     elapsedSeconds += dt;
     if (!held) return;
     if (driving) angle += model.speed() * dt;
-    observed = model.step({
-      screwPresent: geometry.screwPresent,
-      vacuum: held,
-      start: driving,
-      angle: angle,
-      strokeMm: geometry.strokeMm,
-      radialErrorMm: geometry.radialErrorMm,
-      axialErrorMm: geometry.axialErrorMm,
-      axisAngle: geometry.axisAngle,
-      damagedLeadIn: geometry.damagedLeadIn
-    });
+    observed = model.step(geometry with {vacuum: held, start: driving, angle: angle});
     angle = observed.angle;
     if (!driving) observed = withReading(observed, 0, observed.vacuum);
   }
 
   public function reading():ScrewdriverReading {
     live();
-    return {
-      torqueNm: observed.torqueNm,
-      angle: observed.angle,
-      speed: observed.speed,
-      strokeMm: observed.strokeMm,
-      phase: observed.phase,
-      result: observed.result,
-      vacuum: observed.vacuum
-    };
+    return observed;
   }
 
   /** Invalidate outstanding handoffs when their physical session resets. */
@@ -125,13 +97,8 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
     if (cancelled) throw "Process continuation was invalidated by its owner";
   }
 
-  static function withReading(value:ScrewdriverReading, speed:Float, vacuum:Bool):ScrewdriverReading return {
-    torqueNm: value.torqueNm,
-    angle: value.angle,
+  static function withReading(value:ScrewdriverReading, speed:Float, vacuum:Bool):ScrewdriverReading return value with {
     speed: speed,
-    strokeMm: value.strokeMm,
-    phase: value.phase,
-    result: value.result,
     vacuum: vacuum
   };
 }

@@ -5259,13 +5259,13 @@
       {
        "name": "robotValues",
        "kind": "method",
-       "signature": "(values:Array<Float>, rest:Array<Float>, positions:Bool):Array<Float>",
+       "signature": "(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>, positions:Bool):Array<Float>",
        "doc": "Source joints' `values` over every robot joint: each at its robot joint, a\ncoupled joint's from its leader (with the coupling's offset when the values\nare `positions`, not their derivatives), and `rest` for every other joint."
       },
       {
        "name": "robotTolerances",
        "kind": "method",
-       "signature": "(values:Array<Float>, rest:Array<Float>):Array<Float>",
+       "signature": "(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>):Array<Float>",
        "doc": "Source joints' tolerances over every robot joint: as `robotValues`, but a\ncoupled joint's is its leaders' scaled by the sizes of the ratios and summed, so it\nallows the same error, and `rest` for every other joint."
       },
       {
@@ -7117,21 +7117,29 @@
     },
     {
      "name": "GraspPlane",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
+     "doc": "A planar face from the part's local CAD frame.",
      "fields": [
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
       {
        "name": "origin",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vec3, normal:Vec3)",
+       "doc": "A planar face from the part's local CAD frame."
       }
-     ],
-     "doc": "A planar face from the part's local CAD frame."
+     ]
     },
     {
      "name": "IKResult",
@@ -7586,7 +7594,7 @@
       {
        "name": "jointIndices",
        "kind": "method",
-       "signature": "():Array<Int>",
+       "signature": "():ReadonlyArray<Int>",
        "doc": "The runtime (compiled `RobotModel.joints`) index of each group DOF's driving joint, in `q` order."
       },
       {
@@ -14970,21 +14978,29 @@
     },
     {
      "name": "DebugTruth",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/PolicyController.hx",
+     "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth.",
      "fields": [
-      {
-       "name": "angularVelocity",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
       {
        "name": "down",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "angularVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(down:ReadonlyArray<Float>, angularVelocity:Array<Float>)",
+       "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth."
       }
-     ],
-     "doc": "Privileged simulator state, for debugging only; see PolicyController.debugTruth."
+     ]
     },
     {
      "name": "GravityEstimator",
@@ -15006,7 +15022,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):Array<Float>",
+       "signature": "(angularVelocity:Array<Float>, specificForce:Array<Float>, seconds:Float):ReadonlyArray<Float>",
        "doc": "Feeds one sample, in the base frame: angular velocity (rad/s), specific\nforce (m/s^2) and the time since the previous sample. Returns the unit\ndown vector."
       }
      ]
@@ -15144,46 +15160,62 @@
     },
     {
      "name": "Observed",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/ObservationBuilder.hx",
+     "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth.",
      "fields": [
       {
-       "name": "angularVelocity",
+       "name": "q",
        "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "command",
-       "kind": "var",
-       "signature": ":VelocityCommand"
-      },
-      {
-       "name": "down",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "dq",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
-       "name": "gaitTime",
+       "name": "angularVelocity",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Base angular velocity, rad/s, base frame (gyroscope)."
+      },
+      {
+       "name": "down",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true,
+       "doc": "Unit down vector, base frame (estimated from the IMU)."
+      },
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":VelocityCommand",
+       "final": true
       },
       {
        "name": "lastAction",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
-       "name": "q",
+       "name": "gaitTime",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds on the gait clock."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(q:Array<Float>, dq:Array<Float>, angularVelocity:Array<Float>, down:ReadonlyArray<Float>, command:VelocityCommand, lastAction:Array<Float>, gaitTime:Float)",
+       "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth."
       }
-     ],
-     "doc": "What a controller knows at one control tick: encoders, IMU and its own state. Never simulator truth."
+     ]
     },
     {
      "name": "OnnxPolicy",
@@ -15645,26 +15677,35 @@
     },
     {
      "name": "PolicyTensor",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/OnnxPolicy.hx",
+     "doc": "One named tensor of a loaded model.",
      "fields": [
-      {
-       "name": "elements",
-       "kind": "var",
-       "signature": ":Int"
-      },
       {
        "name": "name",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "offset",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, elements:Int, offset:Int)",
+       "doc": "One named tensor of a loaded model."
       }
-     ],
-     "doc": "One named tensor of a loaded model."
+     ]
     },
     {
      "name": "RecurrentState",
@@ -15686,26 +15727,35 @@
     },
     {
      "name": "VelocityCommand",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/policy/haxe/robotkit/policy/VelocityReference.hx",
+     "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame.",
      "fields": [
       {
        "name": "vx",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "vy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "wz",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vx:Float, vy:Float, wz:Float)",
+       "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame."
       }
-     ],
-     "doc": "A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame."
+     ]
     },
     {
      "name": "VelocityReference",
@@ -25947,36 +25997,47 @@
     },
     {
      "name": "SimulationPresentationPose",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/SimulationPresentationPose.hx",
+     "doc": "One immutable body pose copied from a shared simulation presentation.",
      "fields": [
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "linkIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "robotIndex",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "linkIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "rotation",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:Int, robotIndex:Int, linkIndex:Int, position:Array<Float>, rotation:Array<Float>)",
+       "doc": "One immutable body pose copied from a shared simulation presentation."
       }
-     ],
-     "doc": "One immutable body pose copied from a shared simulation presentation."
+     ]
     },
     {
      "name": "SimulationPresentationSnapshot",
@@ -26239,21 +26300,29 @@
     },
     {
      "name": "SuctionContactFrame",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionTool.hx",
+     "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup.",
      "fields": [
-      {
-       "name": "linkFromContact",
-       "kind": "var",
-       "signature": ":Transform3"
-      },
       {
        "name": "linkIndex",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "linkFromContact",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(linkIndex:Int, linkFromContact:Transform3)",
+       "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup."
       }
-     ],
-     "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup."
+     ]
     },
     {
      "name": "VirtualHeaters",

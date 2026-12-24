@@ -1,8 +1,8 @@
 package robotkit.manipulation;
 
-private typedef RouteNode = {
-  var q:Array<Float>;
-  var parent:Int;
+private struct RouteNode {
+  public final q:Array<Float>;
+  public final parent:Int;
 }
 
 /** Bounded, deterministic bidirectional joint-space search. The caller verifies directed motion edges. */
@@ -70,8 +70,8 @@ class JointRoute {
     }
     if (!clear(from, from) || !clear(to, to)) throw "Joint route endpoint is blocked";
     if (clear(from, to)) return [from.copy(), to.copy()];
-    var starts:Array<RouteNode> = [{q: from.copy(), parent: -1}];
-    var goals:Array<RouteNode> = [{q: to.copy(), parent: -1}];
+    var starts:Array<RouteNode> = [new RouteNode(q: from.copy(), parent: -1)];
+    var goals:Array<RouteNode> = [new RouteNode(q: to.copy(), parent: -1)];
     for (iteration in 0...iterations) {
       var forward = iteration % 2 == 0;
       var tree = forward ? starts : goals, other = forward ? goals : starts;
@@ -84,7 +84,7 @@ class JointRoute {
       var fraction = Math.min(1.0, step / length);
       var q = [for (i in 0...from.length) tree[parent].q[i] + (sample[i] - tree[parent].q[i]) * fraction];
       if (!(forward ? clear(tree[parent].q, q) : clear(q, tree[parent].q))) continue;
-      tree.push({q: q, parent: parent});
+      tree.push(new RouteNode(q:, parent:));
       var connection = nearest(other, q, spans);
       if (!(forward ? clear(q, other[connection].q) : clear(other[connection].q, q))) continue;
       var first = branch(starts, forward ? starts.length - 1 : connection);

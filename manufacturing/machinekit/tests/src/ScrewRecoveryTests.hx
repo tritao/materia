@@ -133,15 +133,7 @@ private class RecoverySkillFixture implements Skill {
   public function update(snapshot:RobotSnapshot, dt:Float):SkillStatus {
     if (outputs.reverseOn) angle = Math.max(0, angle - 0.1);
     var baseFeedback = ScrewdriverSensor.idle();
-    var feedback:ScrewdriverReading = {
-      torqueNm: baseFeedback.torqueNm,
-      angle: angle,
-      speed: baseFeedback.speed,
-      strokeMm: 8,
-      phase: baseFeedback.phase,
-      result: baseFeedback.result,
-      vacuum: outputs.vacuumOn
-    };
+    var feedback:ScrewdriverReading = baseFeedback with {angle: angle, strokeMm: 8, vacuum: outputs.vacuumOn};
     runner.update(dt, feedback);
     return status();
   }
@@ -176,15 +168,14 @@ class ScrewRecoveryTests {
     1,
     2);
   static function patchReading(r:ScrewdriverReading, ?torqueNm:Float, ?angle:Float, ?speed:Float,
-      ?strokeMm:Float, ?result:Int, ?vacuum:Bool):ScrewdriverReading return {
-        torqueNm: torqueNm != null ? torqueNm : r.torqueNm,
-        angle: angle != null ? angle : r.angle,
-        speed: speed != null ? speed : r.speed,
-        strokeMm: strokeMm != null ? strokeMm : r.strokeMm,
-        phase: r.phase,
-        result: result != null ? result : r.result,
-        vacuum: vacuum != null ? vacuum : r.vacuum
-      };
+      ?strokeMm:Float, ?result:Int,
+      ?vacuum:Bool):ScrewdriverReading return new ScrewdriverReading(torqueNm: torqueNm != null ? torqueNm : r.torqueNm,
+    angle: angle != null ? angle : r.angle,
+    speed: speed != null ? speed : r.speed,
+    strokeMm: strokeMm != null ? strokeMm : r.strokeMm,
+    phase: r.phase,
+    result: result != null ? result : r.result,
+    vacuum: vacuum != null ? vacuum : r.vacuum);
   static function failed(motion:RecoveryMotion, outputs:RecoveryOutputs):ScrewdrivingRunner {
     var runner = new ScrewdrivingRunner(motion, outputs, () -> true), request = plan();
     runner.run(request);

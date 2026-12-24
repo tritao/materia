@@ -30,6 +30,7 @@ import cadkit.parametric.Relationship;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.Transaction;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** Haxeon-owned parametric feature document. */
@@ -547,9 +548,9 @@ import std.json.JsonValue;
     throw new ParametricError("unknown named parameter: " + name);
   }
 
-  public function namedParameters():Array<NamedParameter> {
+  public function namedParameters():ReadonlyArray<NamedParameter> {
     ensureOpen();
-    return dimensions.copy();
+    return dimensions;
   }
 
   public function setOutput(feature:Feature):Void {

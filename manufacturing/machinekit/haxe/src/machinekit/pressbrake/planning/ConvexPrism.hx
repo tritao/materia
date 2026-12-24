@@ -3,6 +3,7 @@ package machinekit.pressbrake.planning;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Immutable convex polygon extrusion, in press-frame mm. Curves must be decomposed before construction. */
 class ConvexPrism {
@@ -39,7 +40,7 @@ class ConvexPrism {
   }
   static function failFor(id:String, reason:String):Void throw new SheetDiagnosis("press.convex-prism", reason, [id]);
   function fail(reason:String):Void failFor(id, reason);
-  public function vertices():Array<Vector> return corners.copy();
+  public function vertices():ReadonlyArray<Vector> return corners;
   /** Euclidean inset of every physical face plane; null means no resolvable inset material remains. */
   public function inset(distance:Float):Null<ConvexPrism> {
     if (!Math.isFinite(distance) || distance < 0) fail("Inset distance must be finite nonnegative mm");

@@ -1,5 +1,7 @@
 package machinekit.component;
 
+import std.collections.ReadonlyArray;
+
 /** One interface contract, one serializable recipe, explicit manufacturing alternatives.
  * The recipe must carry the variant in its normal values/BOM key. Geometry-level
  * compliance with interfaceId is established by the family's own checks. */
@@ -47,7 +49,7 @@ class ComponentFamily {
     alternatives = variants.copy();
     recipe.attachFamily(this);
   }
-  public function variants():Array<ManufacturingVariant> return alternatives.copy();
+  public function variants():ReadonlyArray<ManufacturingVariant> return alternatives;
   public function variant(id:String):ManufacturingVariant {
     for (item in alternatives) if (item.id == id) return item;
     throw 'Unknown manufacturing variant "$id" in "${this.id}"';

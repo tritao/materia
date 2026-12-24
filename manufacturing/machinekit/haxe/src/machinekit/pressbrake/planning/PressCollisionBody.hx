@@ -1,6 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Material pieces belonging to one physical body, with bounded boundary deformation in mm.
  * The authored-material correspondence must preserve interior ownership: points farther than
@@ -11,7 +12,7 @@ class PressCollisionBody {
   public final owner:PressCollisionOwner;
   public final error:Float;
   final solids:Array<ConvexPrism>;
-  public function new(owner:PressCollisionOwner, pieces:Array<ConvexPrism>, error:Float) {
+  public function new(owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>, error:Float) {
     if (owner == null || pieces == null || !Math.isFinite(error)
       || error < 0) throw new SheetDiagnosis("press.collision-body",
       "Collision ownership, pieces and finite nonnegative error are required");
@@ -21,7 +22,7 @@ class PressCollisionBody {
     this.error = error;
     solids = pieces.copy();
   }
-  public function pieces():Array<ConvexPrism> return solids.copy();
+  public function pieces():ReadonlyArray<ConvexPrism> return solids;
 
   /**
    * Axis-aligned bounds [lowX, lowY, lowZ, highX, highY, highZ] containing the physical material: the pieces

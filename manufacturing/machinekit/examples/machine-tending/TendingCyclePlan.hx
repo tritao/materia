@@ -4,6 +4,7 @@ import TendingPoses.TendingSite;
 import TendingPoses.TendingStance;
 import TendingPoses.TendingTray;
 import machinekit.robotics.DualArmGripperTool;
+import std.collections.ReadonlyArray;
 
 /** Production operations before CAD frames and certified paths are resolved. */
 /**
@@ -271,7 +272,7 @@ class TendingCyclePlan {
     this.sequence = built;
   }
 
-  public function operations():Array<TendingOperation> return sequence.copy();
+  public function operations():ReadonlyArray<TendingOperation> return sequence;
 
   /** Frequency comes from the authored sequence, rather than a pose-ranking constant. */
   public function exchangeCount(fromTool:String, tool:String):Int {

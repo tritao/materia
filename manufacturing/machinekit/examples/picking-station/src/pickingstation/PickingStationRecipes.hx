@@ -5,6 +5,7 @@ import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
+import std.collections.ReadonlyArray;
 
 /**
  * Application recipes used by saved picking-station assemblies. They stay out of MachineKit's shared default
@@ -16,7 +17,7 @@ class PickingStationRecipes {
       value:Float):machinekit.component.ComponentParameter return ComponentRecipeSupport.length(name,
     value);
 
-  public static function all():Array<ComponentType> {
+  public static function all():ReadonlyArray<ComponentType> {
     if (types == null) {
       types = [
         new ComponentType("pickingstation.rack-frame",
@@ -77,7 +78,7 @@ class PickingStationRecipes {
           ])
       ];
     }
-    return types.copy();
+    return types;
   }
 
   /** Adds the picking-station recipes to `registry`. */

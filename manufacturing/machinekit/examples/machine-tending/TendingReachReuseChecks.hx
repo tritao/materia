@@ -1,6 +1,7 @@
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.SavedPathValidation;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.JointPathTiming;
 
 /** Independent analytic wall with a gap; endpoints alone cannot certify a crossing. */
@@ -42,9 +43,8 @@ class TendingReachReuseChecks {
 
   public static function run():Void {
     var wall = new ReuseWall(), from = [-0.8, 0.6], to = [0.8, 0.5];
-    var timing = new JointPathTiming([for (_ in 0...2) {
-      velocity: 1.0, acceleration: 2.0, jerk: 8.0
-    }]);
+    var timing =
+      new JointPathTiming([for (_ in 0...2) new JointMotionRates(velocity: 1.0, acceleration: 2.0, jerk: 8.0)]);
     var path = [from, [-0.1, 0.0], [0.1, 0.0], to], before = materia.project.CanonicalJson.write(path);
     var good = TendingReachReuse.route(wall, path, from, to, timing);
     require(good.reused && good.positions != null, "valid route is retained");

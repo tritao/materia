@@ -6,45 +6,61 @@
    "types": [
     {
      "name": "BudgetContribution",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/gearkit/haxe/gearkit/ErrorBudget.hx",
      "fields": [
       {
-       "name": "delta",
+       "name": "source",
        "kind": "var",
-       "signature": ":Map<String, Float>"
+       "signature": ":BudgetSource",
+       "final": true
       },
       {
        "name": "measurement",
        "kind": "var",
-       "signature": ":GearMeasurement"
+       "signature": ":GearMeasurement",
+       "final": true
       },
       {
-       "name": "source",
+       "name": "delta",
        "kind": "var",
-       "signature": ":BudgetSource"
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:BudgetSource, measurement:GearMeasurement, delta:Map<String, Float>)"
       }
      ]
     },
     {
      "name": "BudgetSource",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/gearkit/haxe/gearkit/ErrorBudget.hx",
      "fields": [
       {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "id",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "part",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, part:String, basis:String)"
       }
      ]
     },

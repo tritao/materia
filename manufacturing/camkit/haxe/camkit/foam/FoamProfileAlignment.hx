@@ -33,7 +33,7 @@ class FoamProfileAlignment {
   }
 
   static function nearest(profile:FoamProfile, point:Vec3):OffsetAnchor {
-    var best:OffsetAnchor = {index: 0, fraction: 0, at: 0};
+    var best:OffsetAnchor = new OffsetAnchor(index: 0, fraction: 0, at: 0);
     var squared = Math.POSITIVE_INFINITY;
     var cursor = 0.0;
     for (i in 0...profile.segments.length) {
@@ -61,7 +61,7 @@ class FoamProfileAlignment {
         var error = dx * dx + dy * dy;
         if (error < squared) {
           squared = error;
-          best = {index: i, fraction: fraction, at: cursor + fraction * length};
+          best = new OffsetAnchor(index: i, fraction:, at: cursor + fraction * length);
         }
       }
       cursor += length;
@@ -123,8 +123,8 @@ class FoamProfileAlignment {
   };
 }
 
-private typedef OffsetAnchor = {
-  final index:Int;
-  final fraction:Float;
-  final at:Float;
+private struct OffsetAnchor {
+  public final index:Int;
+  public final fraction:Float;
+  public final at:Float;
 }

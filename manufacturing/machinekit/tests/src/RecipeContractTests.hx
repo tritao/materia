@@ -18,6 +18,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.project.MaterialLibrary;
+import std.collections.ReadonlyArray;
 
 /** Cross-recipe checks for identity, generated solids, tools, and BOM part numbers. */
 private class UnregisteredCup extends SuctionCup {
@@ -122,7 +123,7 @@ class RecipeContractTests {
       }
 
       var baseline = type.create(fixtureValues(type));
-      var materialOptions = type.materialEditable ? MaterialLibrary.specs() : [];
+      var materialOptions:ReadonlyArray<String> = type.materialEditable ? MaterialLibrary.specs() : [];
       for (parameter in type.parameters()) if (parameter.name == "material") materialOptions = switch parameter.type {
         case Choice(options):
           options;

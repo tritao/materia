@@ -2,6 +2,7 @@ package materia.project;
 
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.collections.ReadonlyArray;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
@@ -139,8 +140,8 @@ class SceneSourceMaps {
   }
   public static function tooling(map:SceneSourceMap, id:String):Array<String> return [for (member in map.members)
     if (member.sources.indexOf(id) >= 0) member.occurrence];
-  public static function sources(map:SceneSourceMap, id:String):Array<String> {
-    for (member in map.members) if (member.occurrence == id) return member.sources.copy();
+  public static function sources(map:SceneSourceMap, id:String):ReadonlyArray<String> {
+    for (member in map.members) if (member.occurrence == id) return member.sources;
     return [];
   }
   public static function text(value:String):Void {

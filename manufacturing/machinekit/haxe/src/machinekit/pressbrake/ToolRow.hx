@@ -1,5 +1,7 @@
 package machinekit.pressbrake;
 
+import std.collections.ReadonlyArray;
+
 /** One homogeneous punch or die row. Material length excludes gaps; span includes them. */
 class ToolRow {
   final pieces:Array<ToolSegment>;
@@ -20,7 +22,7 @@ class ToolRow {
   }
   public final profile:ToolProfile;
 
-  public function new(segments:Array<ToolSegment>, gaps:Array<Float>) {
+  public function new(segments:ReadonlyArray<ToolSegment>, gaps:Array<Float>) {
     if (segments == null || segments.length == 0 || gaps == null
       || gaps.length != segments.length - 1) throw "Tool row needs segments and one gap between each adjacent pair";
     pieces = segments.copy();
@@ -33,8 +35,8 @@ class ToolRow {
     if (!Math.isFinite(span)) throw "Tool row exceeds the finite bed range";
   }
 
-  public function segments():Array<ToolSegment> return pieces.copy();
-  public function gaps():Array<Float> return spaces.copy();
+  public function segments():ReadonlyArray<ToolSegment> return pieces;
+  public function gaps():ReadonlyArray<Float> return spaces;
 
   public function placements(offset:Float):Array<ToolSegmentPlacement> {
     if (!Math.isFinite(offset)) throw "Tool row needs a finite bed offset";
