@@ -618,7 +618,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   static function usesFile(layers:Null<DocumentVariant>, saved:String):Bool
     return layers != null && layers.layers.exists(layer -> layer.path == saved);
 
-  /** Refresh only dependent tabs without pending edits. A failed rebuild leaves the previous projection live. */
+  /** Saved files this assembly uses that its geometry does not show yet. */
+  var pendingRefresh:Array<String> = [];
+
+  /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
   internal function refreshSavedPart(saved:String):Null<String> {
     final project = designProject;
     final assembly = mechanical;
@@ -628,14 +631,27 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final uses = usesFile(variant, saved) || project.links.exists(link -> source.referencesPart(link.id)
       && (project.location(link) == saved || usesFile(linkedLayers.get(link.id), saved)));
     if (!uses) return null;
+    if (!pendingRefresh.contains(saved)) pendingRefresh.push(saved);
+    return retryRefresh(true);
+  }
+
+  /**
+   * Rebuild from the pending files once nothing unsaved would be lost. This starts a new history. A failure returns its
+   * reason, and leaves the files pending and the previous projection live.
+   */
+  internal function retryRefresh(background:Bool = false):Null<String> {
+    final project = designProject;
+    if (pendingRefresh.length == 0 || project == null || mechanical == null) return null;
     final link = project.links.find(candidate -> project.location(candidate) == path);
     if (link == null) return null;
     try {
-      if (isDirty()) throw new Exception("The assembly has unsaved changes.");
+      if (isDirty()) throw new Exception("The assembly has unsaved changes. Save or undo them to refresh.");
+      if (patternDraft?.live(this) == true)
+        throw new Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
       final item = project.read(link.id).item;
-      if (changedOnDisk([saved]) != null)
+      if (changedOnDisk(pendingRefresh) != null)
         throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
-      openMechanical(path, item.document, item.parts, true);
+      openMechanical(path, item.document, item.parts, background);
       variant = item.variant;
       savedSource = item.variant == null ? item.document.source : null;
       linkedLayers = item.partLayers;
@@ -2049,6 +2065,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       // Assemblies that link this one rebuild from the saved file.
       final notify = onPartSaved;
       if (notify != null) notify(absolute);
+      _ = retryRefresh();
       return;
     }
     final editing = architecture;
@@ -2122,6 +2139,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     mechanical = null;
     savedSource = null;
     linkedLayers = [];
+    pendingRefresh = [];
     placementError = null;
     architecture = null;
     var previous = scene;

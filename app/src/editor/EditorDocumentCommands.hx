@@ -34,6 +34,7 @@ import haxeon.ui.core.UiKey;
         return;
       }
       app.runSceneEdit("Could not undo", () -> app.session.document.undo());
+      app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
@@ -46,6 +47,7 @@ import haxeon.ui.core.UiKey;
       }
       app.machineControlPanel.cancelGesture();
       app.runSceneEdit("Could not redo", () -> app.session.document.redo());
+      app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
