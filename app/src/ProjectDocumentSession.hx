@@ -1389,12 +1389,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       ?value:Float):String {
     var definition = requireMateDefinition();
     var firstOccurrence = mateOccurrence(definition, first), secondOccurrence = mateOccurrence(definition, second);
+    function reserved(component:String):Array<String> {
+      final part = definition.definitions.find(item -> item.id == component);
+      return part == null ? [] : [for (connector in part.connectors) connector.name];
+    }
     var firstSide = assemblyMates.faceConnector(firstOccurrence.definition,
       firstFace,
-      assemblyFaceDescriptors.get(firstOccurrence.definition));
+      assemblyFaceDescriptors.get(firstOccurrence.definition), reserved(firstOccurrence.definition));
     var secondSide = firstSide.overlay.faceConnector(secondOccurrence.definition,
       secondFace,
-      assemblyFaceDescriptors.get(secondOccurrence.definition));
+      assemblyFaceDescriptors.get(secondOccurrence.definition), reserved(secondOccurrence.definition));
     return addMateTo(secondSide.overlay,
       kind,
       firstOccurrence.id,

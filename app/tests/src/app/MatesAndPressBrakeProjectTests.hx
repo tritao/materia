@@ -152,6 +152,8 @@ class MatesAndPressBrakeProjectTests {
     var faces = Present.of(renumbered.get("plate"));
     var kept = rebuilt.faceConnector("plate", bottom, faces);
     check(kept.name == name && kept.overlay == rebuilt, "the same face under its new index reuses its connector");
+    var reserved = rebuilt.faceConnector("plate", top, faces, [name + "-2"]);
+    check(reserved.name == name + "-3", "a generator connector keeps its name");
     var picked = rebuilt.faceConnector("plate", top, faces);
     check(picked.name == name + "-2" && picked.overlay.connectors.length == rebuilt.connectors.length + 1,
       'the face that took the index gets its own connector: ${picked.name}');

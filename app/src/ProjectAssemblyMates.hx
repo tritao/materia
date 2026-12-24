@@ -123,10 +123,11 @@ class ProjectAssemblyMates {
 		can renumber faces while connectors follow theirs, so a connector's name does not say which face it is on;
 		when another face's connector has the name, the new one is "face<index>-2" and so on.
 	*/
-  public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>):{
-    name:String,
-    overlay:ProjectAssemblyMates
-  } {
+  public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>,
+      ?reserved:Array<String>):{
+        name:String,
+        overlay:ProjectAssemblyMates
+      } {
     if (descriptors
       == null) throw 'Component "$component" has no face descriptors; rebuild the project to mate its faces';
     var candidates = GeometricCandidates.ofDescriptors(descriptors);
@@ -140,6 +141,8 @@ class ProjectAssemblyMates {
         };
       taken.set(added.connector.name, true);
     }
+    // Components can also have connectors supplied by the generator.
+    if (reserved != null) for (name in reserved) taken.set(name, true);
     var base = "face" + faceIndex, name = base, suffix = 2;
     while (taken.exists(name)) name = base + "-" + suffix++;
     var connector = GeometricConnectors.captureDescribed(name, descriptors, faceIndex);
