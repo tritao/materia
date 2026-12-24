@@ -6,6 +6,7 @@ import archkit.TypeLibrary.TypeEntry;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -71,8 +72,9 @@ class OpeningLibrary implements std.Observable {
       if (plan.binding.document.byId(item.id) == null) active = item.id;
   }
 
+  /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(30)};
+    final style = new LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
@@ -86,19 +88,19 @@ class OpeningLibrary implements std.Observable {
     final item = selected != null ? selected : items.length == 0 ? null : items[0];
     final pending = editor.draft != editor.accepted;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8};
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
+    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
+    final bar = new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    function button(key:String, label:String, click:Void->Void, enabled:Bool = true):Keyed
-      return new Keyed(key, new Button(label, null, click, enabled));
+    function button(key:String, label:String, click:Void->Void, enabled:Bool = true, ?name:String):Keyed
+      return new Keyed(key, new Button(label, null, click, enabled, accessibilityLabel: name));
     row("back", [button("properties", "Properties", () -> {
       open = false;
       base = null;
-    }),
-      new Keyed("title", new Text("Opening types")), button("view", axon ? "2D" : "3D", () -> axon = !axon)]);
+    }, true, "Back to properties"),
+      new Keyed("title", new Text("Opening types")), button("view", axon ? "2D" : "3D", () -> axon = !axon, true,
+      axon ? "Preview type in 2D" : "Preview type in 3D")]);
     if (pending) text("pending", "Apply or revert the HXD draft first.");
     else if (base == plan && action == "delete" && item != null) {
       final target = item.id;
@@ -107,7 +109,7 @@ class OpeningLibrary implements std.Observable {
         button("cancel", "Cancel", () -> {
           base = null;
           error = "";
-        })]);
+        }, true, "Cancel deleting type")]);
     } else if (base == plan && currentDraft != null) {
       final form:OpeningDraft = currentDraft;
       final create = action == "new";
@@ -154,7 +156,7 @@ class OpeningLibrary implements std.Observable {
         } else {
           final unit = key == "mullions" || key == "transoms" ? "" : " (mm)";
           row(key, [
-            new Keyed("input", new TextField(current, change, field(85), label)),
+            new Keyed("input", new TextField(current, change, field(85), label + unit)),
             new Keyed("label", new Text(label + unit))
           ]);
         }
@@ -169,10 +171,11 @@ class OpeningLibrary implements std.Observable {
         if (proposal == null || proposal != next || draft != form || base != plan
           || editor.draft != editor.accepted) return;
         commit(editor, plan, Ok(proposal), create);
-      }, next != null && next != plan), button("cancel", "Cancel", () -> {
+      }, next != null && next != plan, create ? "Create type" : "Apply type changes"),
+        button("cancel", "Cancel", () -> {
         base = null;
         error = "";
-      })]);
+      }, true, create ? "Cancel new type" : "Cancel type changes")]);
     } else {
       row("new", [
         button("door", "New door type", () -> start(plan, "new", "door")),
@@ -195,19 +198,22 @@ class OpeningLibrary implements std.Observable {
         rows.push(new Keyed("preview", new OpeningPreview(model, axon)));
         text("size", model.width + " × " + model.height + " mm · " + model.operation
           + (item.kind == "window" ? " · Sill " + model.sill + " mm" : ""));
-        final family = item.kind, target = item.id;
+        final family = item.kind, target = item.id, title = item.name + " #" + item.id;
         row("manage", [
-          button("edit", "Edit", () -> start(plan, "edit", family, item)),
-          button("duplicate", "Duplicate", () -> commit(editor, plan, library.duplicate(target), true)),
-          button("delete", "Delete", () -> start(plan, "delete", family, item), item.users.length == 0)
+          button("edit", "Edit", () -> start(plan, "edit", family, item), true, "Edit " + title),
+          button("duplicate", "Duplicate", () -> commit(editor, plan, library.duplicate(target), true), true,
+            "Duplicate " + title),
+          button("delete", "Delete", () -> start(plan, "delete", family, item), item.users.length == 0,
+            "Delete " + title)
         ]);
         text("usage",
-          item.users.length == 0 ? "No assigned openings" : "Assigned openings (" + item.users.length + ")");
+          item.users.length == 0 ? "No assigned openings" : "Assigned openings (" + item.users.length
+          + "). Give them another type to delete this one.");
         for (user in item.users) {
           final id = user.id ?? "";
           final overrides =
             [for (key in OpeningTypes.properties(item.kind)) if (user.field(key) != null) OpeningFields.label(key)];
-          rows.push(button("instance:" + id, user.labels[0] + " #" + id, () -> {
+          rows.push(button("instance:" + id, user.labels[0] + " " + plan.openingTag(id) + " #" + id, () -> {
             if (scene.select("hxd:" + id)) {
               open = false;
               editor.setTool("Select");

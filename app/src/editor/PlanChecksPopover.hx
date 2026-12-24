@@ -21,7 +21,10 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
-/** The warnings of every level, each with a way to the element and, for a room without a way out, to the Door tool. */
+/**
+ * The warnings of every level, each with a way to the element. A room without a way out also leads to the Door tool, and
+ * a door whose leaf is in the way can be made to open to the other side.
+ */
 class PlanChecksPopover {
   /** The card is narrower in a pane that is, so its buttons are never cut off. */
   static inline final WIDTH = 288.0;
@@ -30,6 +33,16 @@ class PlanChecksPopover {
   /** Whether a door on the warned room would resolve `reason`. */
   static function needsDoor(reason:String):Bool
     return reason == "No clear entrance" || reason == "No route to exterior";
+
+  /** Whether opening to the other side of its wall may clear the leaf of the warned door. */
+  static function needsFlip(reason:String):Bool
+    return reason.startsWith("Door swing hits ") || reason.startsWith("Swing conflicts with ");
+
+  /** Shows the door before turning it, so that the change is seen and its hinge can be flipped next. */
+  static function flipSwing(state:ArchitectureSession, warning:BuildingWarning):Void {
+    state.showWarning(warning);
+    state.create(archkit.Authoring.flipDoor(state.plan, warning.elementId, false));
+  }
 
   public static function count(warnings:Int):String return warnings + (warnings == 1 ? " warning" : " warnings");
 
@@ -78,7 +91,7 @@ class PlanChecksPopover {
     reason.width = LayoutAxis.grow();
     reason.padding = new Insets(6.0, 0.0, 6.0, 0.0);
     final text = new LayoutStyle();
-    // From a zero basis, a long name is shortened instead of pushing Add door out of the card.
+    // From a zero basis, a long name is shortened instead of pushing the fix out of the card.
     text.width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0);
     text.childGap = 2.0;
     final cells = [new Keyed("about", new Column([
@@ -89,6 +102,8 @@ class PlanChecksPopover {
     ], text))];
     if (needsDoor(warning.reason)) cells.push(new Keyed("door", new Button("Add door", null,
       () -> state.addDoorFor(warning), null, ButtonVariant.Secondary, accessibilityLabel: "Add door to " + name)));
+    else if (needsFlip(warning.reason)) cells.push(new Keyed("flip", new Button("Flip swing", null,
+      () -> flipSwing(state, warning), null, ButtonVariant.Secondary, accessibilityLabel: "Flip swing of " + name)));
     final style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;

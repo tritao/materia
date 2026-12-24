@@ -13,6 +13,7 @@ import bimkit.core.QuantitySchedule.QuantityRow;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -141,14 +142,13 @@ class QuantityPanel {
     final rooms = state.rooms;
     if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 7};
-    final bar = new LayoutStyle();
-    bar.childGap = 6;
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function line(id:String, children:Array<Keyed>):Void rows.push(new Keyed(id, new Row(children, bar)));
     function text(id:String, label:String):Void
       rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function filter(label:String, options:Array<QuantityOption>, active:String, choose:String->Void):Keyed {
-      final style = new LayoutStyle {width = LayoutAxis.fixed(195), height = LayoutAxis.fixed(30)};
+      final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
       final choices = [new SelectOption<String>("all", "All " + label, "")];
       var found = active == "";
       for (o in options) {
@@ -224,7 +224,7 @@ class QuantityPanel {
       new Keyed("reset", new Button("Reset", null, () -> {
         state.reset();
         highlight(scene);
-      })),
+      }, accessibilityLabel: "Reset schedule filters")),
         new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
         files != null && !pending && (cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0 : result != null
         && result.rows.length > 0)))]);
@@ -242,7 +242,7 @@ class QuantityPanel {
       final id = item.header.id ?? "";
       entries.push(new SelectOption<String>(id, item.header.labels[0], id));
     }
-    final box = new LayoutStyle {width = LayoutAxis.fixed(195), height = LayoutAxis.fixed(30)};
+    final box = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
     line("schedule", [new Keyed("picker",
       new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
         state.choose(editor.plan, id);
@@ -261,11 +261,12 @@ class QuantityPanel {
     }, !pending && state.title.trim() != "" && (named == null || state.modified())))];
     if (named != null) {
       controls.push(new Keyed("copy", new Button("Duplicate", null,
-        () -> commit(editor, scene, Schedules.duplicate(editor.plan, activeId), true), !pending && !state.modified())));
+        () -> commit(editor, scene, Schedules.duplicate(editor.plan, activeId), true), !pending && !state.modified(),
+        accessibilityLabel: "Duplicate schedule")));
       controls.push(new Keyed("delete", new Button(state.confirming ? "Confirm delete" : "Delete", null, () -> {
         if (state.confirming) commit(editor, scene, Schedules.remove(editor.plan, activeId), false);
         else state.confirming = true;
-      }, !pending)));
+      }, !pending, accessibilityLabel: state.confirming ? "Confirm delete schedule" : "Delete schedule")));
       if (state.confirming || state.modified()) controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
         state.choose(editor.plan, activeId);
         highlight(scene);

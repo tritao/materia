@@ -59,6 +59,9 @@ class UsabilitySuite {
     {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
     {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()},
     {name: "bimBeginnerWorkflow", run: suite -> suite.bimBeginnerWorkflow()},
+    {name: "bimOpeningsJourney", run: suite -> BimOpeningsJourney.run(suite)},
+    {name: "bimStructureWorkflow", run: suite -> BimStructureJourney.run(suite)},
+    {name: "bimLgsJourney", run: suite -> BimLgsJourney.run(suite)},
     {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()},
     {name: "machineControlAndCnc", run: suite -> suite.machineControlAndCnc()},
     {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()},
@@ -1854,7 +1857,7 @@ class UsabilitySuite {
   }
 
   static function insertedExtrusions(editor:UiDriver):Int
-    return [for (row in editor.hierarchyRows()) if (row == "I5-1x1-L250") row].length;
+    return [for (row in editor.hierarchyRows()) if (row == "I5-1x1-L250" || row.startsWith("I5-1x1-L250 ")) row].length;
 
   /** A document that takes no extrusion says which kind it is, and offers a new scene instead. */
   function checkExtrusionLock(editor:UiDriver, reason:String, ?repeats:Array<String>):Void {

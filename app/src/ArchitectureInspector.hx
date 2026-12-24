@@ -18,7 +18,7 @@ class ArchitectureInspector {
       case Int(n): Number(n, "");
       case Text(s): Text(s);
       case Enum(s): Text(s == "none" && name != "lining" && name != "handle" && name != "soffit" && name != "gutter"
-        && name != "downpipe" && name != "steelBase" && name != "steelBrace"
+        && name != "downpipe" && name != "railSides" && name != "infill" && name != "steelBase" && name != "steelBrace"
         && !archkit.Authoring.isDoorTrim(name) ? "" : s);
       case Bool(b): Boolean(b);
       default: return;
@@ -42,7 +42,9 @@ class ArchitectureInspector {
     else if (state.plan.binding.document.byId(id)?.kind == "skylight"
       && (name.endsWith("Material") || name == "frameWidth"))
       state.create(archkit.Authoring.skylightOption(state.plan, id, name, scalar));
-    else if (archkit.Authoring.isRoofTrim(name))
+    else if (block != null && block.kind == "roof" && name == "form") {
+      if (value is Enum(form)) state.create(archkit.RoofEdit.setForm(state.plan, id, form));
+    } else if (archkit.Authoring.isRoofTrim(name))
       state.create(archkit.Authoring.roofTrim(state.plan, id, name, scalar));
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
       state.create(archkit.Authoring.cassetteOption(state.plan, id, name, scalar));
@@ -264,6 +266,13 @@ class ArchitectureInspector {
           else if (shared) OpeningFields.choices(block.kind, name)
           else if (windowHinge)["start", "end"]
           else switch name {
+            case "form" if (block.kind == "roof"): ["flat", "mono", "gable", "hip"];
+            case "ridge" if (block.kind == "roof"): ["x", "y"];
+            case "direction" if (block.kind == "stair"): ["north", "east", "south", "west"];
+            case "layout" if (block.kind == "stair"): ["straight", "l-left", "l-right", "u-left", "u-right"];
+            case "railSides" if (block.kind == "stair"): ["both", "left", "right", "none"];
+            case "infill" if (block.kind == "stair"): ["balusters", "horizontal", "glass", "none"];
+            case "railMaterial" if (block.kind == "stair"): ["steel", "timber", "aluminium", "match"];
             case "stripStepAxis": ["off", "x", "y"];
             case "earthworkStage": ["excavation", "finished"];
             case "platformEdge": ["vertical", "batter", "retained"];

@@ -219,6 +219,9 @@ import materia.assembly.AssemblyDefinition;
   /** Body root to the kind of moving joint that carries it. */
   final jointOf:Map<String, String> = [];
   final childCache:Map<String, Array<String>> = [];
+  /** Accessible names of the rows whose shown name repeats in the tree, as of `distinctNamesRevision`. */
+  final distinctNames:Map<String, String> = [];
+  var distinctNamesRevision:Int = -1;
   var cachedSceneRevision:Int = -1;
   var cachedFilterRevision:Int = -1;
   var cachedSelectionKey:String = "";
@@ -271,19 +274,96 @@ import materia.assembly.AssemblyDefinition;
     }
     return displayLabel(key);
   }
+  /** The name a row shows, without its visibility, motion or occurrence-count decorations. */
+  function rowName(key:String):String
+    return !groups.exists(key) && scene.object(key) != null ? displayLabel(key) : itemName(key);
   /**
-   * The name a row shows, without its visibility, motion or occurrence-count decorations. A room named like one on
-   * another level, as in a copied level, also says which level it is on.
+   * The row's name for assistive technology: the name it shows, unless other rows of the tree show the same one. Those
+   * also say which level or parent they are in, and are numbered among siblings that share the name.
    */
   public function accessibleLabel(key:String):Null<String> {
     syncProvider();
-    final room = groups.get(key), level = groups.get(parentOf.get(key) ?? "");
-    if (room != null && level != null && room.kind == "Space") {
-      for (other => group in groups)
-        if (other != key && group.kind == "Space" && group.label == room.label) return room.label + " on "
-          + level.label;
+    if (distinctNamesRevision != scene.contentRevision) {
+      distinctNamesRevision = scene.contentRevision;
+      nameRepeatedRows();
     }
-    return !groups.exists(key) && scene.object(key) != null ? displayLabel(key) : itemName(key);
+    return distinctNames.get(key) ?? rowName(key);
+  }
+  /** Names every row that shares its shown name with another, in time linear in the size of the whole tree. */
+  function nameRepeatedRows():Void {
+    distinctNames.clear();
+    // Tree order, so that a parent is named before the rows that mention it. An empty parent or level means none.
+    final order:Array<String> = [], shownNames:Map<String, String> = [];
+    final parentKeys:Map<String, String> = [], levelKeys:Map<String, String> = [];
+    final sharing:Map<String, Int> = [], onLevel:Map<String, Int> = [], inParent:Map<String, Int> = [];
+    function count(counts:Map<String, Int>, name:String):Void counts.set(name, (counts.get(name) ?? 0) + 1);
+    function add(key:String, name:String, parent:String, level:String):Void {
+      order.push(key);
+      shownNames.set(key, name);
+      parentKeys.set(key, parent);
+      levelKeys.set(key, level);
+      count(sharing, name);
+      count(onLevel, level + "\n" + name);
+      count(inParent, parent + "\n" + name);
+    }
+    final sources:Map<String, Array<materia.project.SceneSourceMap.SceneSourceFeature>> = [];
+    final map = scene.sourceMap;
+    if (map != null) for (feature in map.features) {
+      final owner = PROJECT + feature.occurrence;
+      var owned = sources.get(owner);
+      if (owned == null) {
+        owned = [];
+        sources.set(owner, owned);
+      }
+      owned.push(feature);
+    }
+    function visit(key:String, parent:String, level:String):Void {
+      if (shownNames.exists(key)) return;
+      add(key, rowName(key), parent, level);
+      final group = groups.get(key);
+      final within = group != null && group.kind == "Storey" ? key : level;
+      final members = children.get(key);
+      if (members != null) for (child in members) visit(child, key, within);
+      final features = sources.get(key);
+      if (features != null) for (feature in features) add("source:" + feature.id, feature.label, key, within);
+      if (group == null) for (index in 0...scene.cadFeatureCount(key)) {
+        final feature = key + ":feature:" + index;
+        add(feature, itemName(feature), key, within);
+      }
+    }
+    for (key in rootChildren()) visit(key, "", "");
+
+    final taken:Map<String, Bool> = [for (name in sharing.keys()) name => true];
+    final numbered:Map<String, Int> = [];
+    for (key in order) {
+      final shown = shownNames.get(key) ?? key;
+      final total = sharing.get(shown) ?? 0;
+      if (total < 2) continue;
+      final parent = parentKeys.get(key) ?? "", level = levelKeys.get(key) ?? "";
+      final sibling = parent + "\n" + shown;
+      final siblings = inParent.get(sibling) ?? 0;
+      var name = shown;
+      if (level != "" && onLevel.get(level + "\n" + shown) == 1) {
+        name += " on " + (distinctNames.get(level) ?? shownNames.get(level) ?? level);
+      } else {
+        if (siblings > 1) {
+          count(numbered, sibling);
+          name += " " + (numbered.get(sibling) ?? 1);
+        }
+        if (parent != "" && siblings < total)
+          name += " in " + (distinctNames.get(parent) ?? shownNames.get(parent) ?? parent);
+        // The only root of this name keeps it: every other row that shares it says where it is.
+        if (name == shown) continue;
+      }
+      // Another row can already show the composed name, as an authored "Stud 1" beside two called "Stud".
+      var distinct = name, attempt = 2;
+      while (taken.exists(distinct)) {
+        distinct = name + " (" + attempt + ")";
+        attempt++;
+      }
+      taken.set(distinct, true);
+      distinctNames.set(key, distinct);
+    }
   }
   /** Object names are resolved when project overrides are materialized, never in the tree. */
   function displayLabel(key:String):String {
@@ -527,7 +607,7 @@ import materia.assembly.AssemblyDefinition;
     var item = scene.object(key);
     var own = visibilityGroup(key) ? !SceneVisibility.groupHidden(scene, key, members) : item == null || item.visible;
     var accessible = accessibleLabel(key);
-    var base = !groups.exists(key) && item != null ? displayLabel(key) : itemName(key);
+    var base = rowName(key);
     var actionLabel:Null<String> = accessible != null && accessible != base && label.startsWith(base)
       ? accessible + label.substr(base.length) : null;
     return new SceneTreeRow(key, label, icon, detail, shown > 0 || members.length == 0,

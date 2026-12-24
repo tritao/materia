@@ -13,12 +13,17 @@ class Memos {
   @:processWide("guards tables; made before the program has a second thread")
   static var lock:Null<std.thread.Mutex>;
 
-  static function __init__():Void lock = new std.thread.Mutex();
+  static function __init__():Void {
+    if (lock == null) lock = new std.thread.Mutex();
+  }
 
-  /** Guards `tables`. Made in `__init__`, which runs on the thread that starts the program before any static initialiser. */
+  /** Guards `tables`. Made on startup before any second thread exists, whether `__init__` or another class's static initialiser runs first. */
   static function sharedLock():std.thread.Mutex {
     var known = lock;
-    if (known == null) throw "Memos is used before its __init__ ran";
+    if (known == null) {
+      known = new std.thread.Mutex();
+      lock = known;
+    }
     return known;
   }
 

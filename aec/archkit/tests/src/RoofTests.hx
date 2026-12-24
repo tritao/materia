@@ -24,6 +24,21 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
   Expect.that(drawingkit.SheetSvg.render(page).unwrap().contains("<polygon"));
 }
 
+/** Choosing a form gives a pitch which that form accepts, and keeps the rest of the roof. */
+@:test function roofForm():Void {
+  final gable = studio();
+  final flat = RoofEdit.setForm(gable, "c1", "flat").unwrap();
+  Expect.equal(flat.building.roofs[0].spec.pitch, 0);
+  final mono = RoofEdit.setForm(flat, "c1", "mono").unwrap();
+  Expect.equal(mono.building.roofs[0].spec.pitch, 30);
+  final falling = RoofEdit.save(mono, "10", "mono", "y", -25, 200, 400).unwrap();
+  final hip = RoofEdit.setForm(falling, "c1", "hip").unwrap().building.roofs[0].spec;
+  Expect.equal(hip.pitch, 25);
+  Expect.equal(hip.ridge, "y");
+  Expect.equal(hip.overhang, 400);
+  Expect.that(RoofEdit.setForm(gable, "10", "flat").isErr());
+}
+
 @:test function roofLifecycle():Void {
   final plan = studio();
   final wider = Plan.load(plan.binding.document.source.replace("width = 8m", "width = 9m")).unwrap();

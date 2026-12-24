@@ -27,6 +27,7 @@ BUILT_APP = ROOT / "app/build/linux/app/app"
 OUTPUT = ROOT / "app/build/usability-storyboard"
 LUG = ROOT / "core/cadkit/examples/lug.part.hxd"
 APARTMENT = ROOT / "aec/archkit/examples/apartment.hxd"
+LGS_BUILDING = ROOT / "aec/framingkit/examples/roof-to-foundation.hxd"
 PICKING_STATION = ROOT / "manufacturing/machinekit/examples/picking-station/materia.project.hxd"
 BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxd"
 FOAM_CUTTER = ROOT / "manufacturing/machinekit/examples/foam-cutter/materia.project.hxd"
@@ -72,6 +73,9 @@ EXTENDED_SHOTS = (
     Shot("dark-cad-lug", 1600, 1000, ("--dark",), document=LUG, needs_objects=True),
     Shot("bim-apartment-wide", 1600, 1000, document=APARTMENT, needs_objects=True),
     Shot("bim-apartment-narrow", 900, 720, document=APARTMENT, needs_objects=True),
+    # Steel studs, floor joists and roof cassettes, with the 3D view's framing colours in both themes.
+    Shot("bim-lgs-wide", 1600, 1000, document=LGS_BUILDING, needs_objects=True),
+    Shot("bim-lgs-dark", 1600, 1000, ("--dark",), document=LGS_BUILDING, needs_objects=True),
     Shot("inspection-camera", 1600, 1000, ("--simulate", "--inspection-camera"), document=EXTRUSION_FRAME,
          needs_objects=True),
     Shot("worker-sim", 1600, 1000, ("--worker-demo=rack-to-table",), needs_objects=True),

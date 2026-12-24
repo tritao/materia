@@ -34,6 +34,18 @@ class RoofEdit {
     return Plan.resolve(try plan.binding.edit(changes));
   }
 
+  /** The pitch that `form` accepts, as close to `pitch` as it allows: flat has none, and only mono may fall either way. */
+  public static function pitchFor(form:String, pitch:Int):Int
+    return form == "flat" ? 0 : pitch == 0 ? 30 : form == "mono" ? pitch : (Math.abs(pitch)).toInt();
+
+  /** Changes the form alone, with the pitch that the new form needs. */
+  public static function setForm(plan:Plan, id:String, form:String):Result<Plan, String> {
+    final roof = plan.building.roofs.find(r -> r.spec.id == id);
+    if (roof == null) return Err("Select a roof");
+    final s = roof.spec;
+    return save(plan, s.level, form, s.ridge, pitchFor(form, s.pitch), s.thickness, s.overhang);
+  }
+
   /** Toggle just the selected eave. Never overwrite the parent pitch or its expression. */
   public static function toggleEnd(plan:Plan, id:String, end:bimkit.core.RoofEnd):Result<Plan, String> {
     final roof = plan.building.roofs.find(r -> r.spec.id == id);

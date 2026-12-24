@@ -1001,7 +1001,7 @@ class ArchKitPanel {
         new SelectOption<String>("no", "Exclude", "no"),
         new SelectOption<String>("yes", "Include", "yes"),
         new SelectOption<String>("auto", "Reset", "auto")
-      ], state.bearingMode, value -> state.bearingMode = value)));
+      ], state.bearingMode, value -> state.bearingMode = value, accessibilityLabel: "Wall support")));
       contextControls.push(new Keyed("legend", new Text("Solid · bearing     Dashed · excluded")));
       contextControls.push(new Keyed("done", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Place") {
@@ -1243,8 +1243,7 @@ class ArchKitPanel {
       final thickness = current == null ? 200 : current.spec.thickness;
       final overhang = current == null ? 400 : current.spec.overhang;
       function saveRoof(editor:ArchitectureSession, kind:String, axis:String):Void {
-        final slope = kind == "flat" ? 0 : pitch == 0 ? 30 : (kind == "gable" || kind == "hip")
-          && pitch < 0 ? -pitch : pitch;
+        final slope = archkit.RoofEdit.pitchFor(kind, pitch);
         if (editor.create(archkit.RoofEdit.save(editor.plan, levelId, kind, axis, slope, thickness, overhang))) {
           for (saved in editor.plan.building.roofs) if (saved.spec.level == levelId) {
             _ = session.scene.select("hxd:" + saved.spec.id);
@@ -1266,10 +1265,11 @@ class ArchKitPanel {
         final roofId = current.spec.id;
         if (form == "mono"
           || form == "gable") contextControls.push(new Keyed("ridge", new Button("Ridge " + ridge.toUpperCase(),
-          null, () -> saveRoof(state, form, ridge == "x" ? "y" : "x"))));
+          null, () -> saveRoof(state, form, ridge == "x" ? "y" : "x"),
+          accessibilityLabel: "Turn roof ridge, now along " + ridge.toUpperCase())));
         contextControls.push(new Keyed("inspectRoof", new Button("Edit", null, () -> {
           _ = session.scene.select("hxd:" + roofId);
-        })));
+        }, accessibilityLabel: "Edit roof")));
         final picked = ArchitectureGeometry.sourceId(session.scene.selectedId);
         {
           final framed = current.spec.cassettePattern != "";
@@ -1297,7 +1297,7 @@ class ArchKitPanel {
           })));
         else contextControls.push(new Keyed("deleteRoof", new Button("Delete", null, () -> {
           _ = state.create(archkit.RoofEdit.remove(state.plan, roofId));
-        })));
+        }, accessibilityLabel: "Delete roof")));
       }
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Beam") {

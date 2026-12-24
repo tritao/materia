@@ -2,6 +2,7 @@ package app;
 
 import bimkit.core.Storey;
 import bimkit.core.Wall;
+import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
@@ -17,6 +18,9 @@ import std.fs.Files;
 import std.fs.Path;
 
 class FramingInspector {
+  /** The most characters of a path that fit a value field in a narrow Inspector. */
+  static inline var PATH_LENGTH = 22;
+
   static function resolved(state:ArchitectureSession):framingkit.ResolvedFraming {
     final current = state.geometry.framing;
     return current != null
@@ -93,29 +97,54 @@ class FramingInspector {
       + source.getString(first.end, source.length - first.end)));
   }
 
+  /** A code such as `LIP_NOTCH` as words: "Lip notch". */
+  static function words(code:String):String
+    return code.substr(0, 1).toUpperCase() + code.substr(1).toLowerCase().replace("_", " ");
+
+  /** The end of a path, which tells its neighbours apart, in whole segments where they fit. */
+  static function pathEnd(path:String):String {
+    if (path.length <= PATH_LENGTH) return path;
+    final room = PATH_LENGTH - 1;
+    final slash = path.indexOf("/", path.length - room);
+    return "…" + path.substr(slash < 0 ? path.length - room : slash);
+  }
+
+  /** A length to 0.1 mm, for reading; the machining export has the exact one. */
+  static function tenths(value:Float):String return "" + Math.round(value * 10) / 10;
+
+  /** Where an operation is on its member and its size, short enough for a value field. */
+  static function operationText(op:MachiningOperation):String {
+    final station = tenths(op.station) + " mm";
+    final length = op.length, diameter = op.diameter, step = op.step;
+    if (diameter != null) return station + " · Ø " + tenths(diameter) + " mm";
+    if (length == null) return station;
+    return station + " · " + tenths(length) + (step == null ? " mm long" : " × " + tenths(step) + " mm");
+  }
+
   public static function appendProperties(state:ArchitectureSession, selected:String,
       result:Array<PropertyDescriptor>):Void {
     final parent = host(state, selected);
     if (parent != null || floorHost(state, selected) != null || roofHost(state, selected) != null) {
       final audit = FramingInspector.audit(state);
-      final options = new PropertyDescriptorOptions {
-        category = "Connection audit",
-        readOnly = true,
-        recordHistory = false
-      };
-      result.push(new PropertyDescriptor("steel.audit", "Building connections", PropertyType.Text,
-        () -> PropertyValue.Text(audit.summary()), (_, _) -> {}, options));
+      // The value is the short answer; the description wraps, so it holds the whole sentence.
+      function note(key:String, label:String, value:String, description:String):Void {
+        final options = new PropertyDescriptorOptions {
+          category = "Connection audit",
+          description = description,
+          readOnly = true,
+          recordHistory = false
+        };
+        result.push(new PropertyDescriptor("steel." + key, label, PropertyType.Text, () -> PropertyValue.Text(value),
+          (_, _) -> {}, options));
+      }
+      note("audit", "Building connections", audit.errors + " errors · " + audit.reviews + " reviews", audit.summary());
       final hostId = ArchitectureGeometry.sourceId(selected);
       final parts = selected.split(":derived:");
       final key = parts.length > 1 ? hostId + "/" + parts[1] : "";
       final finding = audit.findings.find(row -> key == ""
         ? (row.host == hostId || row.host.startsWith(hostId + "/cassette/")) && row.severity != "info"
         : row.host + "/" + row.member == key || row.connection == key);
-      if (finding != null) {
-        final summary = finding.code + " · " + finding.detail;
-        result.push(new PropertyDescriptor("steel.connection", "First finding", PropertyType.Text,
-          () -> PropertyValue.Text(summary), (_, _) -> {}, options));
-      }
+      if (finding != null) note("connection", "First finding", words(finding.code), finding.detail);
     }
     if (selected.indexOf(":derived:") < 0) {
       if (parent == null) return;
@@ -177,14 +206,20 @@ class FramingInspector {
       return;
     }
     final entry = member(state, selected);
-    function append(key:String, label:String, value:String):Void {
+    function append(key:String, label:String, value:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = "Steel machining",
+        description = description,
         readOnly = true,
         recordHistory = false
       };
       result.push(new PropertyDescriptor("steel." + key, label, PropertyType.Text, () -> PropertyValue.Text(value),
         (_, _) -> {}, options));
+    }
+    // A shortened path is given in full below its field.
+    function appendPath(key:String, label:String, path:String):Void {
+      final shown = pathEnd(path);
+      append(key, label, shown, shown == path ? null : path);
     }
     if (entry == null) {
       if (parent == null) return;
@@ -193,18 +228,19 @@ class FramingInspector {
       if (row == null) return;
       final pin = row.rivets.find(p -> p.id == key);
       if (pin == null) return;
-      append("fastener", "Fastener ID", pin.id);
+      appendPath("fastener", "Fastener ID", pin.id);
       append("diameter", "Diameter", pin.spec().diameter + " mm");
-      append("grip", "Grip", pin.grip() + " mm");
-      append("first", "First member", parent.wall.id + "/" + pin.first);
-      append("second", "Second member", (pin.secondHost == "" ? parent.wall.id : pin.secondHost) + "/" + pin.second);
+      append("grip", "Grip", Math.round(pin.grip() * 1000) / 1000 + " mm");
+      appendPath("first", "First member", parent.wall.id + "/" + pin.first);
+      appendPath("second", "Second member",
+        (pin.secondHost == "" ? parent.wall.id : pin.secondHost) + "/" + pin.second);
       return;
     }
     append("member", "Member ID", entry.member.component.id);
     append("mark", "Member mark", entry.member.mark());
     if (entry.member.bayEnd != "" && entry.member.panel != "eave") append("bay-end", "Bay end", entry.member.bayEnd);
     append("profile", "Profile", entry.member.profile);
-    append("length", "Cut length", entry.member.length + " mm");
+    append("length", "Cut length", Math.round(entry.member.length * 1000) / 1000 + " mm");
     final piece = entry.member.sheetPiece;
     if (piece != null) {
       append("strip", "Nominal strip width", Math.round(piece.blank * 1000) / 1000 + " mm");
@@ -216,17 +252,17 @@ class FramingInspector {
     if (entry.member.trackSlope != 0) append("trackAngle", "Track angle", degrees(entry.member.trackSlope));
     if (entry.member.headSlope != 0) append("headAngle", "Head cut angle", degrees(entry.member.headSlope));
     append("flipped", "Flipped", entry.member.flipped ? "Yes" : "No");
-    for (i in 0...entry.operations.length) {
-      final op = entry.operations[i];
-      final details = [op.station + " mm"];
-      if (op.length != null) details.push("length " + op.length + " mm");
-      if (op.diameter != null) details.push("diameter " + op.diameter + " mm");
-      if (op.step != null) details.push("step " + op.step + " mm");
-      if (op.lead != null) details.push("lead " + op.lead + " mm");
-      if (op.bore != null) details.push(op.bore.id);
-      if (op.reversed) details.push("reversed");
+    final numbers:Map<String, Int> = [];
+    for (i => op in entry.operations) {
       final kind:String = op.kind;
-      append("operation." + i, kind, details.join(" · "));
+      final number = (numbers.get(kind) ?? 0) + 1;
+      numbers.set(kind, number);
+      final repeated = entry.operations.count(other -> other.kind == op.kind) > 1;
+      final notes:Array<String> = [];
+      if (op.lead != null) notes.push("Lead " + tenths(op.lead) + " mm");
+      if (op.reversed) notes.push("Reversed");
+      append("operation." + i, words(kind) + (repeated ? " " + number : ""), operationText(op),
+        notes.length == 0 ? null : notes.join(" · "));
     }
   }
 
@@ -244,8 +280,9 @@ class FramingInspector {
           () -> state.showFramingDetail(detailed ? null : wallId))));
     } else if (floorHost(state, selected) == null && roofHost(state, selected) == null) return;
     if (files == null) return;
-    function export(key:String, label:String, filename:String, csv:bimkit.core.Building->String):Void {
-      actions.push(new Keyed(key, new Button(label, null, () -> {
+    // The short text fits a narrow Inspector; the full name is read out, and titles the file dialog.
+    function export(key:String, text:String, label:String, filename:String, csv:bimkit.core.Building->String):Void {
+      actions.push(new Keyed(key, new Button(text, null, () -> {
         if (state.draft != state.accepted) {
           state.reportFramingStatus("Apply the HXD draft before exporting.");
           return;
@@ -264,14 +301,15 @@ class FramingInspector {
             }
           }
         });
-      })));
+      }, accessibilityLabel: label)));
     }
-    export("framing-audit", "Export connection audit", "connection-audit.csv",
+    export("framing-audit", "Export audit", "Export connection audit", "connection-audit.csv",
       building -> new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(building)).csv());
-    export("framing-cuts", "Export cut list", "framing-cuts.csv", building -> SteelFraming.cutList(building));
-    export("framing-export", "Export machining CSV", "framing-machining.csv",
+    export("framing-cuts", "Export cut list", "Export cut list", "framing-cuts.csv",
+      building -> SteelFraming.cutList(building));
+    export("framing-export", "Export machining", "Export machining CSV", "framing-machining.csv",
       building -> SteelFraming.machiningSchedule(building));
-    if (parent == null || hasCore) export("framing-takeoff", "Export material takeoff",
+    if (parent == null || hasCore) export("framing-takeoff", "Export takeoff", "Export material takeoff",
       "framing-materials.csv", building -> framingkit.WallSheathing.takeoff(building));
   }
 }
