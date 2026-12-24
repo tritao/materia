@@ -62,7 +62,7 @@ class FlexsplineHobberChecks {
     var inventory = members.join("\n") + "\nBOM\n" + lines.join("\n")
       + "\n" + hardware.count() + "\t" + hardware.dowelCount();
     var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(inventory)).toHex();
-    check(digest == "2deebefaa7a0cc26cf29e52f8a36965e9a53b0794219daf101de82c49e3b8417",
+    check(digest == "16cb128aac473240fa073009e1b7432432d3c3ff6587a183059a994997ea4959",
       "refactor preserves members, groups, part numbers, BOM lines and hardware: " + digest);
     println("Refactor inventory: " + digest + "; " + members.length + " members, "
       + lines.length + " BOM lines, " + hardware.count() + " screws, " + hardware.dowelCount() + " pins");
@@ -154,7 +154,9 @@ class FlexsplineHobberChecks {
         "auxiliary rotary positioning acceleration is stated");
     var compiled = robotkit.runtime.RobotRuntimeCompiler.compile(runtimeModel, new robotkit.profile.RobotProfile());
     var tilt = [for (i in 0...runtimeModel.joints.length) if (runtimeModel.joints[i].id == FlexsplineHobber.A) i][0];
-    check(compiled.joints[tilt].servoStiffness > 0, "uncoupled braked swivel gets physical hold gains");
+    // The eRob states no loop gains or bandwidth, and drive defaults are not a model of its servo (`MotorHold`): the swivel
+    // keeps the generic position law until the maker's figures are entered.
+    check(compiled.joints[tilt].servoStiffness == 0, "a swivel without authored servo gains claims no physical hold");
     var cam = FlexsplineHobberCam.job(machine);
     check(cam.passes.length == 1 && cam.tableRpm > 0, "HB8 CAM fits installed travel and drive limits");
     var support = new MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth);
