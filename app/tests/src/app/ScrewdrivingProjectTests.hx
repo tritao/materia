@@ -1171,10 +1171,13 @@ class ScrewdrivingProjectTests {
           check(mission.failure != null && results[0].outcome == robotkit.tool.ScrewdriverContract.NO_SCREW,
             'The emptied physical nest reports no screw: ${mission.failure}');
         } else {
+          // SENSOR6 carries each value as an f32, so the board reports the f32 nearest the authored target.
+          var targetTorque:Float = virtualNutrunner ? cast(job.program.targetTorque, Float32)
+            : job.program.targetTorque;
           check(mission.finished && mission.failure == null
             && results[0].outcome == robotkit.tool.ScrewdriverContract.OK
-            && Math.abs(results[0].torqueNm - job.program.targetTorque) < 1e-8 && results[0].angle > 2 * Math.PI,
-            'The real M6 reaches its target and completes retract on backend $backend: ${mission.failure}');
+            && Math.abs(results[0].torqueNm - targetTorque) < 1e-8 && results[0].angle > 2 * Math.PI,
+            'The real M6 reaches its target and completes retract on backend $backend: ${mission.failure}, finished ${mission.finished}, result ${materia.project.CanonicalJson.write(results[0])}');
           for (_ in 0...50) simulation.step();
           var screw = mission.assemblyParts.get("project:" + job.screw),
             fixture = mission.assemblyParts.get("project:" + job.frame);
