@@ -56,6 +56,8 @@ class HousingPackage {
         ShopPanel.csv(wallPanels, new framingkit.ShopPanels.LorryLimits())),
       new PackageFile("panel-plugs.csv", "Cable drops in each wall panel and where they plug in",
         archkit.PanelPlug.csv(archkit.PanelPlug.all(plan, wallPanels))),
+      new PackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
+        archkit.WorkshopFrame.csv(plan)),
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),

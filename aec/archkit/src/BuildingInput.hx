@@ -419,9 +419,34 @@ struct ServiceRunInput {
   public final path:Array<String>;
 }
 
+struct ServiceFrameInput {
+  public final header:BlockHeader;
+  public final level:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final height:Quantity;
+  public final face:String;
+  public final profile:String;
+  public final spacing:Quantity;
+  public final rails:Array<Quantity>;
+}
+
+struct CeilingHatchInput {
+  public final header:BlockHeader;
+  public final space:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+}
+
 struct BuildingInput {
   public final servicePoint:Array<ServicePointInput>;
   public final serviceRun:Array<ServiceRunInput>;
+  public final serviceFrame:Array<ServiceFrameInput>;
+  public final ceilingHatch:Array<CeilingHatchInput>;
   public final terrain:Array<TerrainInput>;
   public final doorType:Array<DoorTypeInput>;
   public final windowType:Array<WindowTypeInput>;

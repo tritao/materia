@@ -306,6 +306,12 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         cabinetParts(wall, wallParent, storey.label + "/" + wall.label);
         attachDerived(wall.id, wallParent, null);
       }
+      for (frame in building.serviceFrames) if (frame.level == storey.id && derivedByHost.exists(frame.id)) {
+        ensureStorey();
+        final key = "arch:service-frame:" + frame.id;
+        ensureGroup(key, frame.label, storey.label + "/" + frame.label, storeyKey, "Group", IconName.Hierarchy, false);
+        attachDerived(frame.id, key, null);
+      }
     }
 
     // 2. Roofs (+ cassettes)

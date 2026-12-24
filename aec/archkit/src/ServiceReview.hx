@@ -58,7 +58,7 @@ class ServiceReview {
     return rows.join("\r\n") + "\r\n";
   }
 
-  /** Where a service runs into a beam, a column or another system. Runs of one system meet by design. */
+  /** Where a service runs into a beam, a column, frame steel, the space over a hatch or another system. Runs of one system meet by design. */
   public static function clashes(plan:Plan):Result<Array<ServiceClash>, String> {
     final routes = try ServiceLayout.resolve(plan), result:Array<ServiceClash> = [];
     final boxes:Array<{id:String, low:Array<Float>, size:Array<Float>}> = [];
@@ -66,6 +66,12 @@ class ServiceReview {
       boxes.push({id: b.spec.id, low: [b.left, b.south, b.bottom], size: [b.sizeX(), b.sizeY(), b.spec.depth]});
     for (c in plan.building.columns)
       boxes.push({id: c.id, low: [c.left(), c.south(), c.bottom], size: [c.width, c.depth, c.height]});
+    for (frame in framingkit.ServiceFrameSteel.resolve(plan.building)) for (p in frame.parts) {
+      final box = framingkit.ServiceFrameSteel.box(p);
+      boxes.push({id: p.id, low: box.low, size: box.size});
+    }
+    for (h in try CeilingHatch.resolve(plan))
+      boxes.push({id: h.id, low: [h.x, h.y, h.z], size: [h.width, h.depth, CeilingHatch.headroom]});
     for (i in 0...routes.length) {
       final s = routes[i], radius = s.diameter / 2;
       function found(other:String, gap:Float):Void {

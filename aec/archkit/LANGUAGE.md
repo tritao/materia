@@ -134,6 +134,26 @@ Telecom uses a separate tree with `system = "telecom"`. Start it at one
 `device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
 takes a circuit. `--electrical` lists both trees.
 
+### Water frames and ceiling hatches
+
+A `serviceFrame` is a low steel frame made in the workshop, with its pipes behind it. `x` and `y` give its south-west
+corner on the plan grid. The posts and rails stand in one layer on the side named by `face`. `spacing` limits the
+distance between post centres and `rails` lists the undersides of any rails between the bottom and the top one.
+
+```hxon
+serviceFrame "Bathroom" #fd1 {
+  level = "10" face = "south" x = 3759mm y = 8161mm width = 1882mm depth = 150mm height = 1450mm rails = [1100mm]
+}
+ceilingHatch "H1" #fd2 { space = "a1" x = 1350mm y = 2700mm }
+```
+
+Use the frame ID as the `view` of a viewport to draw it with its pipes, fittings and joints. Hot and cold runs that pass
+through the frame belong to it. A run that leaves it needs a site joint. Cleats, feet and fixings are not modelled.
+
+A `ceilingHatch` is a flush panel in a finished ceiling, 600 × 600 mm by default. `x` and `y` start at the south-west
+corner of the space. Power and telecom drawings show the hatches, and each cable drop is assigned to the nearest one.
+`--service-clashes` also reports runs that hit frame steel or the 200 mm kept clear above a hatch.
+
 ## Extending a room
 
 A space starts with a primary rectangle. Each nested `part` adds a rectangle with a unique ID, a label, absolute coordinates and positive dimensions. Parts can appear in any order. They must connect through shared edges and their interiors must be disjoint. A corner touch alone leaves the room disconnected. The room has one use, area and spatial identity.

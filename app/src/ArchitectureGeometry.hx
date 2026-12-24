@@ -43,6 +43,9 @@ class ArchitectureGeometry {
   public static function roofSteelId(steel:framingkit.PurlinRoof, part:framingkit.PurlinRoof.RoofSteelPart):String
     return "hxon:" + steel.roof.spec.id + ":derived:steel/" + part.id;
 
+  public static function serviceSteelId(frame:framingkit.ServiceFrameSteel,
+      part:framingkit.PurlinRoof.RoofSteelPart):String return "hxon:" + frame.spec.id + ":derived:steel/" + part.id;
+
   public static function sourceId(sceneId:String):String {
     final id = sceneId.substr("hxon:".length);
     final separator = id.indexOf(":derived:");
@@ -367,9 +370,18 @@ class ArchitectureGeometry {
             true);
       }
     }
-    if (connected != null) for (steel in connected.purlins) for (p in steel.parts) {
-      final o = p.origin;
-      final key = "roof-steel/" + [p.section.profile, '${p.length}', '${o.x}', '${o.y}', '${o.z}'].join("/");
+    function showSteel(id:String, owner:String, p:framingkit.PurlinRoof.RoofSteelPart):Void {
+      final o = p.origin, along = p.along;
+      final key = "steel/" + [
+        p.section.profile,
+        '${p.length}',
+        '${o.x}',
+        '${o.y}',
+        '${o.z}',
+        '${along.x}',
+        '${along.y}',
+        '${along.z}'
+      ].join("/");
       final solid = PurlinGeometry.solid(p);
       defer solid.close();
       final shape = solid.shape, bounds = shape.bounds();
@@ -383,8 +395,8 @@ class ArchitectureGeometry {
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
       records.push(new SceneObjectData {
-        id = roofSteelId(steel, p),
-        label = steel.roof.spec.label + " / " + p.label + " / " + p.section.profile,
+        id,
+        label = owner + " / " + p.label + " / " + p.section.profile,
         type = "cad-preview", meshSnapshot = key,
         x = center[0] / 1000, y = center[1] / 1000, z = center[2] / 1000,
         width = (high.get_x() - low.get_x()) / 1000,
@@ -393,6 +405,12 @@ class ArchitectureGeometry {
         red = 0.53, green = 0.62, blue = 0.67,
         visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
       });
+    }
+    if (connected != null) {
+      for (steel in connected.purlins) for (p in steel.parts)
+        showSteel(roofSteelId(steel, p), steel.roof.spec.label, p);
+      for (frame in connected.serviceFrames) for (p in frame.parts)
+        showSteel(serviceSteelId(frame, p), frame.spec.label, p);
     }
     for (pad in building.pads) add(pad.id, pad.column.label + " / pad footing", 0x969da4,
       connected == null || !connected.dowels.exists(p -> p.target == pad.id));

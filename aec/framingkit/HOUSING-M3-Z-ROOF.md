@@ -47,6 +47,7 @@ Purlin and beam rates come from CYPE's Portuguese price generator for [cold-form
 2. The beams and posts put point loads on the wall frames. Those walls may need extra studs.
 3. Connections, packers, hangers and the cuts through the roof rim are not modelled. The assembly manual and fixing lists cover the walls only.
 4. The [steel quote request](PATAIAS-RFQ.md) asks for both roofs. Choose after the prices arrive.
+5. The roof also works with [workshop wall panels](HOUSING-M3-PANELS.md#with-the-z-purlin-roof).
 
 The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
 

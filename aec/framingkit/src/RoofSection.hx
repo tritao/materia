@@ -38,7 +38,7 @@ struct RoofSection {
     ]);
   }
 
-  static function channel(profile:String, reach:Float):RoofSection {
+  internal static function channel(profile:String, reach:Float):RoofSection {
     final c = SteelPreset.catalog().find(p -> p.profile == profile) ?? throw new Exception('Missing $profile');
     final w = c.web, l = c.lip, t = c.thickness, a = -c.flange / 2, b = c.flange / 2;
     return new RoofSection(profile, w, c.flange, c.stockKg(1000), reach, [

@@ -3175,6 +3175,12 @@
        "final": true
       },
       {
+       "name": "serviceFrames",
+       "kind": "var",
+       "signature": ":Array<ServiceFrameSteel>",
+       "final": true
+      },
+      {
        "name": "connected",
        "kind": "method",
        "signature": "(building:Building):Bool",
@@ -4193,6 +4199,57 @@
        "name": "new",
        "kind": "method",
        "signature": "(y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "ServiceFrameSteel",
+     "kind": "class",
+     "file": "aec/framingkit/src/ServiceFrameSteel.hx",
+     "doc": "Posts and rails in one plane at the room side, so no pipe behind them needs a hole in the steel.\nCleats, feet and fixings stay with the supplier.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ServiceFrame",
+       "final": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<RoofSteelPart>",
+       "final": true
+      },
+      {
+       "name": "pipeSpace",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Room left for pipes between the steel and the back of the frame."
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(p:RoofSteelPart):{low:Array<Float>, size:Array<Float>}",
+       "static": true,
+       "doc": "Axis-aligned envelope of a member as low corner and size, for clash screening."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building):Array<ServiceFrameSteel>",
+       "static": true,
+       "doc": "Frames of a building already accepted by `check`."
       }
      ]
     },

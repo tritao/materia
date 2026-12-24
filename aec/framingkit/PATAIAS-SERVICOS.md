@@ -71,7 +71,7 @@ Para comparar, usem 10,3 °C como temperatura média do mês mais frio, paredes 
 
 ## Lote F · Instalações preparadas em oficina, como alternativa
 
-As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Queremos comparar este método com a instalação corrente em obra. Anexamos `panel-plugs.csv` e `wall-panels.csv`.
+As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Queremos comparar este método com a instalação corrente em obra. Anexamos `panel-plugs.csv`, `wall-panels.csv`, `service-frames.csv` e as folhas E101 e M103 desta versão.
 
 | Elemento | Quantidade |
 |---|---:|
@@ -79,10 +79,12 @@ As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Que
 | Descidas de telecomunicações nos painéis | 3 |
 | Luzes e ventiladores suspensos do teto | 10 |
 | Quadros técnicos de água, na casa de banho e na lavandaria | 2 |
-| Uniões de água previstas no estudo | 9 |
+| Alçapões no teto, de 600 × 600 mm | 5 |
+| Cabo entre os painéis e os alçapões, sem uniões | 108 m |
+| Uniões de água em obra | 11 |
 | Ligações de esgoto aos tubos deixados na laje | 5 |
 
-1. Cotem as descidas elétricas com **fichas de instalação** (por exemplo, Wieland GST ou WAGO WINSTA) e, em alternativa, com **caixas de derivação** acessíveis acima do teto.
+1. Cotem as descidas elétricas com **fichas de instalação** (por exemplo, Wieland GST ou WAGO WINSTA) e, em alternativa, com **caixas de derivação** acessíveis, nos dois casos junto aos cinco alçapões.
 2. Confirmem se o sistema de fichas é aceite para ligações fixas, a corrente admissível em cada circuito, a codificação e as condições de acesso. As cargas maiores, como placa e aquecimento de água, podem precisar de outra solução.
 3. Cotem os dois quadros técnicos já ensaiados à pressão. Todas as uniões devem ficar visíveis ou acessíveis, sem uniões dentro de paredes fechadas.
 4. Indiquem a tolerância dos esgotos na laje e o acoplamento que permite corrigir pequenos desvios.

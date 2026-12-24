@@ -1,48 +1,48 @@
-panel,system,circuit,tag,device,name,x_mm,y_mm,device_z_mm,plug_z_mm,route_mm
-"","electrical","01","L01","light","Dining light",4600,2000,2800,3030,230
-"","electrical","01","L01","light","Hall light",5350,4940,2800,3030,230
-"","electrical","01","L01","light","Kitchen light",1650,2200,2800,3030,230
-"","electrical","01","L01","light","Living light",8640,2280,2800,3030,230
-"","electrical","02","L02","light","Bathroom light",4700,6860,2800,3030,230
-"","electrical","02","L02","light","Bedroom 1 light",1800,6300,2800,3030,230
-"","electrical","02","L02","light","Bedroom 2 light",8940,6300,2800,3030,230
-"","electrical","02","L02","light","Laundry light",6540,6780,2800,3030,230
-"","electrical","12","A12","appliance","Bathroom fan",4100,7400,2800,3100,300
-"","electrical","12","A12","appliance","Laundry fan",6400,7400,2800,3100,300
-"b1/start","electrical","01","L01","light","Entrance light",2450,230,2050,3030,1410
-"b1/start","electrical","01","S01","switch","Entry and hall lighting",2200,230,1250,3030,1780
-"b1/start","electrical","01","S01","switch","Kitchen lighting",950,230,1250,3030,1780
-"b1/start","electrical","03","P03","socket","Dining",3300,230,450,3030,2580
-"b10","electrical","05","P05","socket","Kitchen prep",1150,4040,1300,3030,1730
-"b10","electrical","06","A06","appliance","Extractor hood",2200,4040,2270,3030,760
-"b10","electrical","07","A07","appliance","Dishwasher",2510,4040,600,3030,2430
-"b10","electrical","08","A08","appliance","Hob",1650,4040,600,3030,2430
-"b10","electrical","11","A11","appliance","Oven",1450,3990,500,3100,2600
-"b12","electrical","03","P03","socket","Media",8640,4020,450,3030,2580
-"b12","telecom","","D","outlet","Living data and TV",8840,4020,450,3240,2790
-"b13","electrical","02","S02","switch","Bedroom 1 lighting",3440,5560,1250,3030,1780
-"b14","electrical","04","P04","socket","Bedroom 1 reading",3440,7020,450,3030,2580
-"b14","electrical","15","P15","socket","Bathroom basin",3760,6350,1250,3100,1850
-"b14","telecom","","D","outlet","Bedroom 1 data and TV",3440,7220,450,3240,2790
-"b15","electrical","02","S02","switch","Bedroom 2 lighting",7360,5580,1250,3030,1780
-"b16","electrical","04","P04","socket","Bedroom 2 desk",7360,7070,450,3030,2580
-"b16","electrical","10","A10","appliance","Water heater",6990,7600,1450,3030,1580
-"b16","telecom","","D","outlet","Bedroom 2 data and TV",7360,7220,450,3240,2790
-"b17","electrical","02","S02","switch","Bathroom lighting",3980,5530,1250,3030,1780
-"b17","electrical","03","P03","socket","Hall",5600,5530,450,3030,2580
-"b18","electrical","02","S02","switch","Laundry lighting",5800,5530,1250,3030,1780
-"b19","electrical","09","A09","appliance","Washer",5900,7600,1250,3030,1780
-"b19","electrical","15","A15","appliance","Bathroom heating",5530,6350,1250,3100,1850
-"b2/start","electrical","03","P03","socket","Living east",10550,1480,450,3030,2580
-"b3/start","electrical","06","A06","appliance","Fridge",270,1100,600,3030,2430
-"b4/start","electrical","04","P04","socket","Bedroom 1 bedside 5500",270,5500,450,3030,2580
-"b5/start","electrical","04","P04","socket","Bedroom 2 bedside 5340",10550,5340,450,3030,2580
-"b6","electrical","14","A14","appliance","Bedroom 1 heating",2700,8170,450,3000,2550
-"b9","electrical","14","A14","appliance","Bedroom 2 heating",8100,8170,450,3000,2550
-"fd1","electrical","01","L01","light","Terrace light",7600,230,2050,3030,1410
-"fd1","electrical","01","S01","switch","Living and dining lighting",7470,230,1250,3030,1780
-"fd2","electrical","03","P03","socket","Living corner",10550,3450,450,3030,2580
-"fd2","electrical","13","A13","appliance","Living air conditioning",10550,2400,2450,3100,650
-"fd3","electrical","05","P05","socket","Kitchen counter",270,3250,1300,3030,1730
-"fd4","electrical","04","P04","socket","Bedroom 1 bedside 7660",270,7660,450,3030,2580
-"fd5","electrical","04","P04","socket","Bedroom 2 bedside 7000",10550,7000,450,3030,2580
+panel,system,circuit,tag,device,name,x_mm,y_mm,device_z_mm,plug_z_mm,route_mm,hatch,tail_mm
+"","electrical","01","L01","light","Dining light",4600,2000,2800,3030,230,"H3",3350
+"","electrical","01","L01","light","Hall light",5350,4940,2800,3030,230,"H3",1160
+"","electrical","01","L01","light","Kitchen light",1650,2200,2800,3030,230,"H1",800
+"","electrical","01","L01","light","Living light",8640,2280,2800,3030,230,"H2",720
+"","electrical","02","L02","light","Bathroom light",4700,6860,2800,3030,230,"H4",560
+"","electrical","02","L02","light","Bedroom 1 light",1800,6300,2800,3030,230,"H1",3450
+"","electrical","02","L02","light","Bedroom 2 light",8940,6300,2800,3030,230,"H5",2590
+"","electrical","02","L02","light","Laundry light",6540,6780,2800,3030,230,"H5",670
+"","electrical","12","A12","appliance","Bathroom fan",4100,7400,2800,3100,300,"H4",1700
+"","electrical","12","A12","appliance","Laundry fan",6400,7400,2800,3100,300,"H5",1150
+"b1/start","electrical","01","L01","light","Entrance light",2450,230,2050,3030,1410,"H1",3570
+"b1/start","electrical","01","S01","switch","Entry and hall lighting",2200,230,1250,3030,1780,"H1",3320
+"b1/start","electrical","01","S01","switch","Kitchen lighting",950,230,1250,3030,1780,"H1",3470
+"b1/start","electrical","03","P03","socket","Dining",3300,230,450,3030,2580,"H1",4420
+"b10","electrical","05","P05","socket","Kitchen prep",1150,4040,1300,3030,1730,"H1",1540
+"b10","electrical","06","A06","appliance","Extractor hood",2200,4040,2270,3030,760,"H1",1590
+"b10","electrical","07","A07","appliance","Dishwasher",2510,4040,600,3030,2430,"H1",1900
+"b10","electrical","08","A08","appliance","Hob",1650,4040,600,3030,2430,"H1",1040
+"b10","electrical","11","A11","appliance","Oven",1450,3990,500,3100,2600,"H1",1190
+"b12","electrical","03","P03","socket","Media",8640,4020,450,3030,2580,"H2",1020
+"b12","telecom","","D","outlet","Living data and TV",8840,4020,450,3240,2790,"H2",1220
+"b13","electrical","02","S02","switch","Bedroom 1 lighting",3440,5560,1250,3030,1780,"H3",1370
+"b14","electrical","04","P04","socket","Bedroom 1 reading",3440,7020,450,3030,2580,"H4",1980
+"b14","electrical","15","P15","socket","Bathroom basin",3760,6350,1250,3100,1850,"H3",1840
+"b14","telecom","","D","outlet","Bedroom 1 data and TV",3440,7220,450,3240,2790,"H4",2180
+"b15","electrical","02","S02","switch","Bedroom 2 lighting",7360,5580,1250,3030,1780,"H5",1630
+"b16","electrical","04","P04","socket","Bedroom 2 desk",7360,7070,450,3030,2580,"H5",1780
+"b16","electrical","10","A10","appliance","Water heater",6990,7600,1450,3030,1580,"H5",1940
+"b16","telecom","","D","outlet","Bedroom 2 data and TV",7360,7220,450,3240,2790,"H5",1930
+"b17","electrical","02","S02","switch","Bathroom lighting",3980,5530,1250,3030,1780,"H3",800
+"b17","electrical","03","P03","socket","Hall",5600,5530,450,3030,2580,"H5",1520
+"b18","electrical","02","S02","switch","Laundry lighting",5800,5530,1250,3030,1780,"H5",1320
+"b19","electrical","09","A09","appliance","Washer",5900,7600,1250,3030,1780,"H4",1500
+"b19","electrical","15","A15","appliance","Bathroom heating",5530,6350,1250,3100,1850,"H4",780
+"b2/start","electrical","03","P03","socket","Living east",10550,1480,450,3030,2580,"H2",3430
+"b3/start","electrical","06","A06","appliance","Fridge",270,1100,600,3030,2430,"H1",3280
+"b4/start","electrical","04","P04","socket","Bedroom 1 bedside 5500",270,5500,450,3030,2580,"H1",3880
+"b5/start","electrical","04","P04","socket","Bedroom 2 bedside 5340",10550,5340,450,3030,2580,"H2",4250
+"b6","electrical","14","A14","appliance","Bedroom 1 heating",2700,8170,450,3000,2550,"H4",3870
+"b9","electrical","14","A14","appliance","Bedroom 2 heating",8100,8170,450,3000,2550,"H5",3620
+"fd1","electrical","01","L01","light","Terrace light",7600,230,2050,3030,1410,"H2",3810
+"fd1","electrical","01","S01","switch","Living and dining lighting",7470,230,1250,3030,1780,"H2",3940
+"fd2","electrical","03","P03","socket","Living corner",10550,3450,450,3030,2580,"H2",2360
+"fd2","electrical","13","A13","appliance","Living air conditioning",10550,2400,2450,3100,650,"H2",2510
+"fd3","electrical","05","P05","socket","Kitchen counter",270,3250,1300,3030,1730,"H1",1630
+"fd4","electrical","04","P04","socket","Bedroom 1 bedside 7660",270,7660,450,3030,2580,"H4",5790
+"fd5","electrical","04","P04","socket","Bedroom 2 bedside 7000",10550,7000,450,3030,2580,"H5",4900
