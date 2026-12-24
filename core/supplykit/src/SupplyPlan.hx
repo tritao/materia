@@ -20,14 +20,17 @@ struct DeliveredOffer {
   public final vat:Float;
   public final old:Bool;
 
-  /** A quote that does not say whether it includes VAT is taken without it, the dearer reading. */
+  /**
+   * A quote that does not say whether it includes VAT is taken without it, the dearer reading. `shipping`
+   * and `charges` are shares of a shipment in euros. The charges arise after the border, so they pay VAT but no duty.
+   */
   public static function price(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float,
-      vat:Float, old:Bool):DeliveredOffer {
+      vat:Float, old:Bool, shipping:Float = 0, charges:Float = 0):DeliveredOffer {
     final packs = Math.ceil(need / offer.pack - 1e-9).max(offer.minimum);
     final goods = packs * quote / (1 + (offer.vat ?? 0) / 100) / perEuro;
-    final freight = (offer.freight ?? 0) / perEuro;
+    final freight = (offer.freight ?? 0) / perEuro + shipping + charges;
     // Customs charges duty on the goods and their freight, then VAT on all three.
-    final duty = (goods + freight) * (offer.duty ?? 0) / 100;
+    final duty = (goods + freight - charges) * (offer.duty ?? 0) / 100;
     return new DeliveredOffer(offer, supplier, need, packs, goods, freight, duty,
       (goods + freight + duty) * vat / 100, old);
   }
@@ -47,7 +50,8 @@ struct DeliveredOffer {
     if (!offer.suitable) result.push("does not fit");
     if (old) result.push(offer.date == "" ? "no date" : "old price");
     if (offer.vat == null) result.push("VAT unclear");
-    if (offer.freight == null) result.push("delivery missing");
+    if (offer.shipment != null) result.push("in a shipment");
+    else if (offer.freight == null) result.push("delivery missing");
     if (supplier.customs() && offer.duty == null) result.push("duty missing");
     return result;
   }
@@ -74,6 +78,19 @@ struct ProductSupply {
   public function chosen():Null<DeliveredOffer> {
     final local = best(true), imported = best(false);
     return imported != null && imported.beats(local) ? imported : local;
+  }
+
+  /** The lowest price that still lacks delivery or duty, for a product without a complete one. */
+  function partial():Null<DeliveredOffer> {
+    var found:Null<DeliveredOffer> = null;
+    for (entry in offers) if (entry.offer.suitable && (found == null || entry.total() < found.total())) found = entry;
+    return found;
+  }
+
+  /** Why no offer was chosen. */
+  public function gap():String {
+    final lowest = partial();
+    return lowest == null ? "no price" : 'from ${SupplyPlan.euros(lowest.total())} before delivery and duty';
   }
 }
 
@@ -115,12 +132,13 @@ class SupplyPlan {
     this.date = date;
   }
 
-  public static function read(catalog:SupplyCatalog, measures:SupplyMeasures,
+  /** Without `measures` every amount must be fixed, as in a list of equipment. */
+  public static function read(catalog:SupplyCatalog, measures:Null<SupplyMeasures>,
       date:DateTime):Result<SupplyPlan, String> {
     final plan = new SupplyPlan(catalog, date), used:Array<String> = [];
     function quantity(item:SupplyItemInput):Result<Float, String> {
       if (item.per == "fixed") return Ok(item.amount);
-      final value = measures.find(item.per);
+      final value = measures?.find(item.per);
       return value == null ? Err('"${item.name()}" uses the unknown measure ${item.per}') : Ok(value * item.amount);
     }
     // A product used in several parts is bought once, so whole packs follow the sum.
@@ -142,35 +160,42 @@ class SupplyPlan {
       }
       if (items.length > 0) plan.parts.push(new PartSupply(part, items));
     }
-    for (key in measures.counted()) {
+    if (measures != null) for (key in measures.counted()) {
       final count = measures.find(key) ?? 0;
       if (count > 0 && !used.contains(key)) plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
     }
     return Ok(plan);
   }
 
-  function supply(id:String, need:Float):Result<ProductSupply, String> {
+  internal function supply(id:String, need:Float):Result<ProductSupply, String> {
     final product = catalog.product(id);
     if (product == null) return Err('Unknown product $id');
     final offers:Array<DeliveredOffer> = [];
     for (offer in product.offer) {
-      final supplier = catalog.supplier(offer.supplier), quote = offer.price;
-      if (supplier == null || quote == null) continue;
-      var old = true;
-      if (offer.date != "") {
-        final days = date.secondsSince(try SupplyCatalog.day(offer.date, offer.name())) / 86400;
-        if (days < 0) return Err('"${offer.name()}" is dated after ${day()}');
-        old = days > catalog.input.maxAgeDays;
-      }
-      offers.push(DeliveredOffer.price(offer, supplier, quote, need, catalog.perEuro(offer.currency),
-        catalog.input.vat, old));
+      final entry = try deliver(offer, need);
+      if (entry != null) offers.push(entry);
     }
     return Ok(new ProductSupply(product, need, offers));
   }
 
+  /** Null for an offer without a price. */
+  internal function deliver(offer:OfferInput, need:Float, shipping:Float = 0,
+      charges:Float = 0):Result<Null<DeliveredOffer>, String> {
+    final supplier = catalog.supplier(offer.supplier), quote = offer.price;
+    if (supplier == null || quote == null) return Ok(null);
+    var old = true;
+    if (offer.date != "") {
+      final days = date.secondsSince(try SupplyCatalog.day(offer.date, offer.name())) / 86400;
+      if (days < 0) return Err('"${offer.name()}" is dated after ${day()}');
+      old = days > catalog.input.maxAgeDays;
+    }
+    return Ok(DeliveredOffer.price(offer, supplier, quote, need, catalog.perEuro(offer.currency), catalog.input.vat,
+      old, shipping, charges));
+  }
+
   public function day():String return date.toIso().substr(0, 10);
 
-  public static function euros(n:Float):String return "€" + Numbers.fixed(n, 2);
+  public static function euros(n:Float):String return (n < 0 ? "-€" : "€") + Numbers.fixed(n.abs(), 2);
 
   /** Text that is safe in a Markdown table. */
   public static function cell(text:String):String return text.replace("|", "/").replace("\n", " ");
@@ -203,7 +228,7 @@ class SupplyPlan {
         final product = entry.supply.product, best = entry.supply.chosen();
         count++;
         var offer = "–", from = "–", cost = "–";
-        var check = entry.supply.offers.length == 0 ? "no price" : "no complete price";
+        var check = entry.supply.gap();
         if (best != null) {
           final share = best.unit() * entry.need;
           sum += share;

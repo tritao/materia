@@ -129,9 +129,9 @@
       {
        "name": "price",
        "kind": "method",
-       "signature": "(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float, vat:Float, old:Bool):DeliveredOffer",
+       "signature": "(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float, vat:Float, old:Bool, shipping:Float = 0, charges:Float = 0):DeliveredOffer",
        "static": true,
-       "doc": "A quote that does not say whether it includes VAT is taken without it, the dearer reading."
+       "doc": "A quote that does not say whether it includes VAT is taken without it, the dearer reading. `shipping`\nand `charges` are shares of a shipment in euros. The charges arise after the border, so they pay VAT but no duty."
       },
       {
        "name": "total",
@@ -274,6 +274,24 @@
        "final": true
       },
       {
+       "name": "shipment",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
        "name": "minimum",
        "kind": "var",
        "signature": ":Int",
@@ -305,7 +323,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, supplier:String, pack:Float, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
+       "signature": "(header:BlockHeader, supplier:String, pack:Float, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, shipment:Null<String>, volume:Null<Float>, mass:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
        "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet."
       }
      ]
@@ -416,9 +434,214 @@
        "doc": "The best offer from any market."
       },
       {
+       "name": "gap",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Why no offer was chosen."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(product:ProductInput, need:Float, offers:Array<DeliveredOffer>)"
+      }
+     ]
+    },
+    {
+     "name": "ShipmentInput",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyCatalog.hx",
+     "doc": "A full load that several offers share, such as a container.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "freight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "currency",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "charges",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, freight:Float, currency:String, charges:Float, volume:Float, mass:Float, date:String, basis:String)",
+       "doc": "A full load that several offers share, such as a container."
+      }
+     ]
+    },
+    {
+     "name": "ShipmentLine",
+     "kind": "class",
+     "file": "core/supplykit/src/ShipmentPlan.hx",
+     "doc": "One product in a shipment. `offer` includes its share of the freight, and `local` is the same need bought nearby.",
+     "fields": [
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offer",
+       "kind": "var",
+       "signature": ":DeliveredOffer",
+       "final": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":DeliveredOffer",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(product:String, offer:DeliveredOffer, local:DeliveredOffer, volume:Float, mass:Float)",
+       "doc": "One product in a shipment. `offer` includes its share of the freight, and `local` is the same need bought nearby."
+      }
+     ]
+    },
+    {
+     "name": "ShipmentOrder",
+     "kind": "class",
+     "file": "core/supplykit/src/ShipmentPlan.hx",
+     "doc": "The goods for a number of designs, bought together.",
+     "fields": [
+      {
+       "name": "designs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "loads",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Share of the space or the weight limit in use, whichever is higher."
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<ShipmentLine>",
+       "final": true
+      },
+      {
+       "name": "imported",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "local",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designs:Int, loads:Int, fill:Float, lines:Array<ShipmentLine>)",
+       "doc": "The goods for a number of designs, bought together."
+      }
+     ]
+    },
+    {
+     "name": "ShipmentPlan",
+     "kind": "class",
+     "file": "core/supplykit/src/ShipmentPlan.hx",
+     "doc": "Compares a shared shipment with buying the same goods nearby. The freight is paid for whole loads, full or not.",
+     "fields": [
+      {
+       "name": "shipment",
+       "kind": "var",
+       "signature": ":ShipmentInput",
+       "final": true
+      },
+      {
+       "name": "orders",
+       "kind": "var",
+       "signature": ":Array<ShipmentOrder>",
+       "final": true
+      },
+      {
+       "name": "skipped",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Products left out, and why."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan):Result<Array<ShipmentPlan>, String>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(plans:Array<ShipmentPlan>):String",
+       "static": true
       }
      ]
     },
@@ -505,6 +728,11 @@
        "signature": "(id:String):Null<SupplierInput>"
       },
       {
+       "name": "shipment",
+       "kind": "method",
+       "signature": "(id:String):Null<ShipmentInput>"
+      },
+      {
        "name": "product",
        "kind": "method",
        "signature": "(id:String):Null<ProductInput>"
@@ -559,6 +787,12 @@
        "final": true
       },
       {
+       "name": "shipment",
+       "kind": "var",
+       "signature": ":Array<ShipmentInput>",
+       "final": true
+      },
+      {
        "name": "supplier",
        "kind": "var",
        "signature": ":Array<SupplierInput>",
@@ -579,7 +813,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, vat:Float, contractVat:Float, maxAgeDays:Int, currency:Array<CurrencyInput>, supplier:Array<SupplierInput>, category:Array<CategoryInput>, part:Array<SupplyPartInput>)"
+       "signature": "(header:BlockHeader, vat:Float, contractVat:Float, maxAgeDays:Int, currency:Array<CurrencyInput>, shipment:Array<ShipmentInput>, supplier:Array<SupplierInput>, category:Array<CategoryInput>, part:Array<SupplyPartInput>)"
       }
      ]
     },
@@ -760,8 +994,9 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(catalog:SupplyCatalog, measures:SupplyMeasures, date:DateTime):Result<SupplyPlan, String>",
-       "static": true
+       "signature": "(catalog:SupplyCatalog, measures:Null<SupplyMeasures>, date:DateTime):Result<SupplyPlan, String>",
+       "static": true,
+       "doc": "Without `measures` every amount must be fixed, as in a list of equipment."
       },
       {
        "name": "day",

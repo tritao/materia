@@ -34,6 +34,8 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
 ```
 
+`--shipments` takes the same files and compares shared shipments with buying here, for 1, 2, 5 and 10 houses. `--shopping` also takes a catalogue alone, for a list of equipment.
+
 `--shopping` lists what to buy, part by part. `--offers` compares the parts that name a cost line. Add a date such as `2026-12-24` at the end to repeat an earlier result.
 
 An item's `per` is any measure in the cost catalogue, such as `lining_m2`, or one of these counts from the model:

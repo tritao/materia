@@ -5,6 +5,16 @@ import "materials.hxon"
 SupplyCatalog "Example supplies" {
   currency "USD" { perEuro = 1.25 date = "2026-12-01" source = "Invented rate" }
 
+  shipment "Example container" #container {
+    freight = 2500
+    currency = "USD"
+    charges = 500
+    volume = 60
+    mass = 20000
+    date = "2026-12-01"
+    basis = "Invented freight."
+  }
+
   part "Wall linings" {
     cost = "PT32"
     labour = 24

@@ -1,7 +1,7 @@
 schema "SupplyCatalog" {
   block "SupplyCatalog" {
     labels = 1
-    children = ["currency", "supplier", "category", "part"]
+    children = ["currency", "shipment", "supplier", "category", "part"]
     field "vat" { type = "Float" default = 23 }
     field "contractVat" { type = "Float" default = 6 }
     field "maxAgeDays" { type = "Int" default = 90 }
@@ -11,6 +11,20 @@ schema "SupplyCatalog" {
     field "perEuro" { type = "Float" }
     field "date" { type = "String" }
     field "source" { type = "String" }
+  }
+  block "shipment" {
+    labels = 1
+    field "freight" { type = "Float" description = "One full load, in the shipment's currency." }
+    field "currency" { type = "String" default = "EUR" }
+    field "charges" {
+      type = "Float"
+      default = 0
+      description = "Euros for each load: port, customs clearance and transport to the site."
+    }
+    field "volume" { type = "Float" description = "Cubic metres that really fit in one load." }
+    field "mass" { type = "Float" description = "Kilograms that one load can carry." }
+    field "date" { type = "String" }
+    field "basis" { type = "String" }
   }
   block "supplier" {
     labels = 1
@@ -39,6 +53,17 @@ schema "SupplyCatalog" {
     field "delivery" { type = "String" default = "" }
     field "freight" { type = "Float" required = false }
     field "duty" { type = "Float" required = false }
+    field "shipment" {
+      type = "reference:shipment"
+      required = false
+      description = "The shared shipment that carries it. It replaces freight."
+    }
+    field "volume" {
+      type = "Float"
+      required = false
+      description = "Packed cubic metres of one pack."
+    }
+    field "mass" { type = "Float" required = false description = "Packed kilograms of one pack." }
     field "minimum" { type = "Int" default = 1 }
     field "suitable" { type = "Bool" default = true }
     field "origin" { type = "String" default = "" }

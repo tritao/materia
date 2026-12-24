@@ -26,6 +26,18 @@ category "Boards" {
       date = "2026-12-05"
       delivery = "Works price"
     }
+    offer "Standard board, shared container" {
+      supplier = #export
+      pack = 3
+      price = 2.5
+      currency = "USD"
+      vat = 0
+      date = "2026-12-05"
+      duty = 5
+      shipment = #container
+      volume = 0.04
+      mass = 26
+    }
   }
   product "Fibre gypsum board 12.5 mm" #fibre-board {
     unit = "m²"

@@ -15,6 +15,20 @@ struct CurrencyInput {
   public final source:String;
 }
 
+/** A full load that several offers share, such as a container. */
+struct ShipmentInput {
+  public final header:BlockHeader;
+  public final freight:Float;
+  public final currency:String;
+  public final charges:Float;
+  public final volume:Float;
+  public final mass:Float;
+  public final date:String;
+  public final basis:String;
+
+  public function name():String return header.labels[0];
+}
+
 struct SupplierInput {
   public final header:BlockHeader;
   public final country:String;
@@ -45,6 +59,9 @@ struct OfferInput {
   public final delivery:String;
   public final freight:Null<Float>;
   public final duty:Null<Float>;
+  public final shipment:Null<String>;
+  public final volume:Null<Float>;
+  public final mass:Null<Float>;
   public final minimum:Int;
   public final suitable:Bool;
   public final origin:String;
@@ -102,6 +119,7 @@ struct SupplyCatalogInput {
   public final contractVat:Float;
   public final maxAgeDays:Int;
   public final currency:Array<CurrencyInput>;
+  public final shipment:Array<ShipmentInput>;
   public final supplier:Array<SupplierInput>;
   public final category:Array<CategoryInput>;
   public final part:Array<SupplyPartInput>;
@@ -123,6 +141,8 @@ class SupplyCatalog {
   }
 
   public function supplier(id:String):Null<SupplierInput> return suppliers.get(id);
+  public function shipment(id:String):Null<ShipmentInput>
+    return input.shipment.find(entry -> entry.header.id == id);
   public function product(id:String):Null<ProductInput> return products.get(id);
   public function perEuro(currency:String):Float
     return input.currency.find(entry -> entry.header.labels[0] == currency)?.perEuro ?? 1;
@@ -149,6 +169,15 @@ class SupplyCatalog {
       _ = try day(money.date, code);
       if (money.source.trim() == "") return Err('$code needs the source of its rate');
       currencies.push(code);
+    }
+    for (shipment in input.shipment) {
+      final name = '"${shipment.name()}"';
+      if (!currencies.contains(shipment.currency))
+        return Err('$name uses ${shipment.currency} without an exchange rate');
+      for (n in [shipment.freight, shipment.volume, shipment.mass]) _ = try positive(n, name);
+      if (!shipment.charges.isFinite() || shipment.charges < 0) return Err('$name has invalid charges');
+      _ = try day(shipment.date, name);
+      if (shipment.basis.trim() == "") return Err('$name needs a basis');
     }
     for (supplier in input.supplier) {
       final id = supplier.header.id, name = supplier.name();
@@ -198,6 +227,11 @@ class SupplyCatalog {
     _ = try percent(offer.duty ?? 0, name);
     final freight = offer.freight ?? 0;
     if (!freight.isFinite() || freight < 0) return Err('$name has invalid freight');
+    if (offer.shipment != null) {
+      if (offer.freight != null) return Err('$name has both a shipment and its own freight');
+      if (offer.volume == null || offer.mass == null) return Err('$name needs its volume and mass to share a shipment');
+    }
+    for (n in [offer.volume, offer.mass]) _ = try positive(n ?? 1, name);
     if (offer.minimum < 1) return Err('$name needs a minimum of at least one pack');
     if (offer.date != "") _ = try day(offer.date, name);
     return Ok();
