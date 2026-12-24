@@ -36,6 +36,15 @@ class SceneView {
     return this;
   }
 
+  /**
+   * Says the camera is being moved, so the renderer may leave out parts the last images did not show. One that comes
+   * into view can then be a frame or two late: pass false for the image the view comes to rest on.
+   */
+  public function setCameraMoving(moving:Bool):SceneView {
+    value.set_camera_moving(moving ? 1 : 0);
+    return this;
+  }
+
   public function clearRoot():SceneView {
     value.set_root(new nkscene_node_id());
     return this;

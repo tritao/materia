@@ -185,6 +185,9 @@ struct WorkplaneGrid {
 struct SceneView {
     /** Keep original display triangles for inspection and per-face overlays. */
     bool full_detail = false;
+    /** The camera is being moved: parts the last images did not show may be left out of this one, so a part coming
+        into view can be a frame or two late. Clear it for the image the view comes to rest on. */
+    bool camera_moving = false;
     /** Invalid means that the view contains every node. */
     NodeId root;
     /** Include scene-hidden nodes as visible for inspection views. */
@@ -477,6 +480,7 @@ class RenderPlan {
     std::span<const WorldTransform> transforms() const noexcept { return transforms_; }
     std::span<const InstanceBatch> batches() const noexcept { return batches_; }
     bool full_detail() const noexcept { return full_detail_; }
+    bool camera_moving() const noexcept { return camera_moving_; }
     std::span<const std::size_t> batches_for_geometry(GeometryId geometry) const noexcept {
         const auto found = batches_by_geometry_.find(geometry);
         return found == batches_by_geometry_.end() ? std::span<const std::size_t>{}
@@ -550,6 +554,7 @@ class RenderPlan {
     std::vector<std::vector<NodeId>> item_ancestors_;
     std::vector<InstanceBatch> batches_;
     bool full_detail_ = false;
+    bool camera_moving_ = false;
     std::unordered_map<NodeId, std::size_t> item_by_node_;
     std::unordered_map<EntityId, std::vector<std::size_t>> items_by_source_;
     std::unordered_map<NodeId, std::vector<std::size_t>> items_by_ancestor_;
@@ -695,6 +700,11 @@ class NKSRENDER_API NativeKitGpuExecutor {
      * render: geometry uploaded earlier stays spread over small buffers, which merge less.
      */
     void set_surface_multi_draw(bool enabled);
+    /**
+     * Leaves parts hidden behind others out of images whose view says the camera is moving. Off unless
+     * NK_SCENE_SKIP_HIDDEN is set to 1 in the environment. Picks and views at rest always use every part.
+     */
+    void set_skip_hidden(bool enabled);
     nkgpu_result last_result() const noexcept;
 
     /**

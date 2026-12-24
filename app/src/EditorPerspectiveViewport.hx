@@ -82,6 +82,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var renderedWidth:Int = 0;
   @:unobservable var renderedHeight:Int = 0;
   @:unobservable var renderedCameraRevision:Int = -1;
+  /** Whether the shown image was drawn for a moving camera, which may leave out parts that just came into view. */
+  @:unobservable var renderedMoving = false;
+  @:unobservable var cameraMovedAt = 0.0;
   @:unobservable var renderedLightingRevision:Int = -1;
   @:unobservable var renderedSliceRevision:Int = -1;
   @:unobservable var renderedHoverRevision:Int = -1;
@@ -645,7 +648,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
     // With a dedicated render thread the first UI paint can precede GPU creation.
     // Invalidate that retained background once the renderer can be borrowed.
     final ready = renderer == null && host.gpuRendererId != 0;
-    if (!ready && submittedPaintKey == nextKey && !renderedImageArrived()) return true;
+    if (renderedMoving) host.requestFrame();
+    if (!ready && submittedPaintKey == nextKey && !restImageDue() && !renderedImageArrived()) return true;
     var built = paintNode;
     if (built == null) return false;
     var current = RenderNode.latest(built);
@@ -723,8 +727,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
       + presentationRevision + ":" + previewKey();
     var activeRenderer = renderer;
+    if (renderedCameraRevision != camera.revision) cameraMovedAt = haxeon.platform.app.PlatformClock.now();
     if (activeRenderer != null && ((surface == null && !gpuExhausted) || renderedRevision != displayRevision
-      || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
+      || renderedCameraRevision != camera.revision || restImageDue() || renderedLightingRevision != lightingRevision
       || renderedSliceRevision != sliceRevision
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
       || renderedCollisionRevision != collisionRevision || width != renderedWidth || height != renderedHeight
@@ -736,6 +741,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
         -1,
         !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))));
 
+      final moving = cameraMoving();
+      view.setCameraMoving(moving);
       lastViewSetupSeconds = std.time.Clock.unixTime() - started;
       // The scene renders on the render executor, ahead of this frame's UI: the step re-renders the image the surface
       // below shows, so the frame draws what it queued. The image is transparent wherever there is no geometry, so the
@@ -750,6 +757,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       host.submitFrameStep(step);
       renderedRevision = displayRevision;
       renderedCameraRevision = camera.revision;
+      renderedMoving = moving;
       renderedLightingRevision = lightingRevision;
       renderedSliceRevision = sliceRevision;
       renderedSampleCount = sampleCountRequested;
@@ -764,7 +772,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       renderCount++;
     }
     if (renderer != null) showRenderedImage();
-    if (renderer == null || awaitingImage) host.requestFrame();
+    if (renderer == null || awaitingImage || renderedMoving) host.requestFrame();
     canvas.fillLinearGradientRect(new Rect(0, 0, geometry.width, geometry.height),
       0.0,
       0.0,
@@ -855,6 +863,13 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ViewportInputController.advanceNavigation(this, deltaSeconds);
 
   function orbiting():Bool return ViewportInputController.orbiting(this);
+
+  /** Whether a drag moved the camera just now. A pause this short between pointer moves is still one movement. */
+  function cameraMoving():Bool
+    return navigationPointer != null && haxeon.platform.app.PlatformClock.now() - cameraMovedAt < 0.1;
+
+  /** Whether the camera came to rest on an image drawn for a moving one: every part belongs in the next. */
+  function restImageDue():Bool return renderedMoving && !cameraMoving();
 
   public function diagnosticState():JsonValue return cadkit.parametric.DocumentCodec.toJsonValue({
     width: renderedWidth,

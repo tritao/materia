@@ -155,6 +155,9 @@ typedef struct nkscene_render_view {
     /** Optional: retain original surface triangles for inspection/face overlays.
         Zero permits automatic display LOD; picking always uses original geometry. */
     uint32_t full_detail NK_BOOL32;
+    /** Optional: the camera is being moved, so parts hidden behind others in the last images may be left out where
+        the renderer has that turned on. Pass zero for the image the view comes to rest on. */
+    uint32_t camera_moving NK_BOOL32;
 } nkscene_render_view;
 
 /* ------------------------------------------------------------------------- */

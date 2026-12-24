@@ -98,6 +98,10 @@ void NativeKitGpuExecutor::set_surface_multi_draw(bool enabled) {
     state_->merging.enabled = enabled;
 }
 
+void NativeKitGpuExecutor::set_skip_hidden(bool enabled) {
+    state_->hiding.enabled = enabled;
+}
+
 std::uint32_t NativeKitGpuExecutor::sample_count() {
     return resolve_samples(*state_);
 }
@@ -329,6 +333,64 @@ nkgpu_result NativeKitGpuExecutor::render_image(const RenderPlan &plan, const Sc
     return render_offscreen(plan, snapshot, width, height, clear_color, post_process, nullptr, &out_image);
 }
 
+/* Whether no side of the view cuts the box: a part it cuts may come into view with the next move of the camera. */
+static bool inside_view(const Bounds &bounds, const std::array<float, 16> &transform,
+                        const std::array<float, 16> &view_projection) {
+    if (!bounds.valid) return false;
+    const auto clip = [&](std::size_t row, std::size_t column) {
+        float sum = 0;
+        for (std::size_t i = 0; i < 4; ++i) sum += view_projection[i * 4 + row] * transform[column * 4 + i];
+        return sum;
+    };
+    std::array<float, 4> w;
+    for (std::size_t column = 0; column < 4; ++column) w[column] = clip(3, column);
+    for (std::size_t row = 0; row < 2; ++row) {
+        // The least of w + x and of w - x over the box's corners.
+        float low = w[3], high = w[3];
+        for (std::size_t column = 0; column < 4; ++column) {
+            const auto value = clip(row, column);
+            if (column == 3) {
+                low += value;
+                high -= value;
+                continue;
+            }
+            const auto least = [&](float slope) {
+                return std::min(slope * bounds.minimum[column], slope * bounds.maximum[column]);
+            };
+            low += least(w[column] + value);
+            high += least(w[column] - value);
+        }
+        if (!(low >= 0 && high >= 0)) return false;
+    }
+    return true;
+}
+
+/* Decides which parts this image leaves out, and has its visible-surface buffer tested for the images after it. */
+static void find_hidden_parts(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                              std::uint32_t width, std::uint32_t height) {
+    auto &hiding = state.hiding;
+    // A section cuts parts open and draws its caps and contours apart from them.
+    hiding.active = hiding.enabled && plan.camera_moving() && plan.camera().enabled && plan.clip_planes().empty() &&
+                    state.surface_buffer_ready;
+    // Pick ids are positions in the plan's items, so another list of items makes them name other parts.
+    if (!hiding.active || hiding.plan_identity != state.plan_identity ||
+        hiding.source_revision != plan.source_revision())
+        hiding.parts.reset(state.renderer);
+    if (!hiding.active) return;
+    hiding.plan_identity = state.plan_identity;
+    hiding.source_revision = plan.source_revision();
+    hiding.parts.collect(state.renderer);
+    hiding.parts.test(state.renderer, state.pick_color, width, height, [&](const auto &add) {
+        for (const auto &batch : state.draw_order()) {
+            const auto *geometry = snapshot.find_geometry(batch.key.geometry);
+            if (!geometry || !state.in_surface_buffer(snapshot, batch)) continue;
+            for (std::size_t instance = 0; instance < batch.records.size(); ++instance)
+                if (inside_view(geometry->bounds, batch.records[instance].transform, plan.view_projection()))
+                    add(batch.pick_ids[instance]);
+        }
+    });
+}
+
 nkgpu_result NativeKitGpuExecutor::render_offscreen(
     const RenderPlan &plan, const SceneSnapshot &snapshot, std::uint32_t width, std::uint32_t height,
     std::array<float, 4> clear_color, RgbaPostProcess post_process,
@@ -398,6 +460,7 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
     if (surfaces && render_pick_pass(*state_, plan, snapshot, width, height, stats, true) != NKGPU_OK)
         return state_->last_result;
     state_->surface_buffer_ready = surfaces;
+    find_hidden_parts(*state_, plan, snapshot, width, height);
     if (lines && !ensure_line_layer(*state_, width, height, stats))
         return state_->last_result;
     if(!prepare_caps_pass(*state_,plan,snapshot,width,height,samples,false,stats) ||

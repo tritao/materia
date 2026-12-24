@@ -250,6 +250,7 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
     output.root = {input->root.value};
     output.include_invisible = input->include_invisible != 0;
     output.full_detail = input->full_detail != 0;
+    output.camera_moving = input->camera_moving != 0;
     output.camera_node = {input->camera_node.value};
     output.pose_overrides.reserve(input->pose_override_count);
     for (uint32_t index = 0; index < input->pose_override_count; ++index) {

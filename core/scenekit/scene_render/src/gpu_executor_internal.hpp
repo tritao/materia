@@ -6,6 +6,7 @@
 #include "display_detail.hpp"
 #include "material_batches.hpp"
 #include "merged_draws.hpp"
+#include "visible_parts.hpp"
 #include "render_internal.hpp"
 #include "section_contours.hpp"
 
@@ -344,6 +345,7 @@ struct GpuExecutorState {
         const GeometryGpu::Lod *lod = nullptr;
         nkgpu_pipeline pipeline{};
         std::uint32_t original_count = 0, element_count = 0;
+        std::uint32_t first_instance = 0, instance_count = 0;
         bool indexed = false;
 
         const BufferPages::Slice &indices() const { return lod ? lod->buffer : geometry->index_buffer; }
@@ -354,6 +356,7 @@ struct GpuExecutorState {
         const BatchGpu *batch = nullptr;
         const GeometryGpu *geometry = nullptr;
         std::array<float, 4> color{};
+        std::uint32_t first_instance = 0, instance_count = 0;
         /** The visible-surface buffer leaves the part out, as it does glass: its edges go by depth alone. */
         bool by_depth = false;
     };
@@ -380,6 +383,28 @@ struct GpuExecutorState {
         BufferPages::Slice sequence{};
         std::size_t sequence_size = 0;
     } merging;
+
+    /* Parts the last images did not show, left out while the view moves. */
+    struct Hiding {
+        bool enabled = false;
+        /** Whether this image leaves parts out. */
+        bool active = false;
+        std::uint64_t plan_identity = 0, source_revision = 0;
+        VisibleParts parts;
+    } hiding;
+
+    /* Whether the visible-surface buffer holds what this batch draws, so its parts can be found hidden. */
+    static bool in_surface_buffer(const SceneSnapshot &snapshot, const BatchGpu &batch);
+
+    /* Calls `draw(first, count)` for the instances among `count` from `first` that this image draws. */
+    template <class Draw>
+    void for_each_shown(const SceneSnapshot &snapshot, const BatchGpu &batch, std::uint32_t first, std::uint32_t count,
+                        const Draw &draw) const {
+        if (hiding.active && in_surface_buffer(snapshot, batch))
+            hiding.parts.for_each_run(batch.pick_ids, first, count, draw);
+        else if (count)
+            draw(first, count);
+    }
 
     /* Whether draws merge on this renderer. The first call that says so also makes what is uploaded from then on share
        fewer buffers; a backend that cannot merge keeps the small ones. */
@@ -528,6 +553,8 @@ struct GpuExecutorState {
         }
         if (const char *merge = std::getenv("NK_SCENE_SURFACE_MULTI_DRAW"); merge && *merge && *merge != '0')
             merging.enabled = true;
+        if (const char *hide = std::getenv("NK_SCENE_SKIP_HIDDEN"); hide && *hide && *hide != '0')
+            hiding.enabled = true;
     }
     ~GpuExecutorState() { release_gpu(); }
 
@@ -564,6 +591,7 @@ struct GpuExecutorState {
         }
         cap_vertices={};cap_pick_vertices={};cap_instances={};pick_caps={};caps.clear();
         contours.clear();
+        hiding.parts.reset(renderer);
         if (capture_profiler) capture_profiler->release();
         for (auto &[id, resource] : material_resources) {
             (void)id;

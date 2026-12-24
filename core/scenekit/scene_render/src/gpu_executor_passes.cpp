@@ -269,6 +269,11 @@ void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
     }
 }
 
+bool GpuExecutorState::in_surface_buffer(const SceneSnapshot &snapshot, const BatchGpu &batch) {
+    const auto *material = snapshot.find_material(batch.key.material);
+    return !batch.skip_display && (!material || material_in_surface_buffer(*material->state));
+}
+
 /* Whether passes may join their draws this frame. */
 static bool may_merge(GpuExecutorState &state) {
 #if NKSCENE_REPEAT_BENCHMARK
@@ -302,7 +307,7 @@ static GpuExecutorState::StrokeDraw resolve_stroke_draw(const GpuExecutorState &
     const auto *material = snapshot.find_material(batch.key.material);
     if (material && material_is_invisible(*material->state))
         return {};
-    return {&batch, &geometry->second, stroke_color_for(plan, material),
+    return {&batch, &geometry->second, stroke_color_for(plan, material), batch.stroke_first, batch.stroke_count,
             material && !material_in_surface_buffer(*material->state)};
 }
 
@@ -312,17 +317,25 @@ bool prepare_stroke_runs(GpuExecutorState &state, const RenderPlan &plan, const 
     if (!may_merge(state) || !indexed_strokes())
         return false;
     for (const auto &batch : state.draw_order()) {
-        const auto draw = resolve_stroke_draw(state, plan, snapshot, batch);
+        auto draw = resolve_stroke_draw(state, plan, snapshot, batch);
         if (!draw.batch) continue;
-        const auto command = draw_command(state.stroke_indices, batch.display_stroke_elements,
-                                          draw.geometry->stroke_buffer, stroke_vertex_stride, batch,
-                                          batch.stroke_first, batch.stroke_count);
-        if (!command) return false;
-        merge.add(draw, &*command, [](const auto &left, const auto &right) {
-            return left.color == right.color && left.by_depth == right.by_depth &&
-                   left.geometry->stroke_buffer.handle().id == right.geometry->stroke_buffer.handle().id &&
-                   left.batch->instance_buffer().id == right.batch->instance_buffer().id;
+        bool expressed = true;
+        state.for_each_shown(snapshot, batch, draw.first_instance, draw.instance_count, [&](auto first, auto count) {
+            draw.first_instance = first;
+            draw.instance_count = count;
+            const auto command = draw_command(state.stroke_indices, batch.display_stroke_elements,
+                                              draw.geometry->stroke_buffer, stroke_vertex_stride, batch, first, count);
+            if (!command) {
+                expressed = false;
+                return;
+            }
+            merge.add(draw, &*command, [](const auto &left, const auto &right) {
+                return left.color == right.color && left.by_depth == right.by_depth &&
+                       left.geometry->stroke_buffer.handle().id == right.geometry->stroke_buffer.handle().id &&
+                       left.batch->instance_buffer().id == right.batch->instance_buffer().id;
+            });
         });
+        if (!expressed) return false;
     }
     return merge.upload(state.renderer);
 }
@@ -400,15 +413,23 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
                 return set_failure(state, stats, result);
             if (state.capture_profiler)
                 for (const auto &stroke : strokes)
-                    state.capture_profiler->triangles(stroke.batch->display_stroke_elements, stroke.batch->stroke_count);
+                    state.capture_profiler->triangles(stroke.batch->display_stroke_elements, stroke.instance_count);
             ++stats.draw_calls;
         }
         return true;
     }
+    struct Shown {
+        std::uint32_t first, count;
+    };
+    std::vector<Shown> shown;
     for (const auto &batch : state.draw_order()) {
         const auto stroke = resolve_stroke_draw(state, plan, snapshot, batch);
         if (!stroke.batch)
             continue;
+        shown.clear();
+        state.for_each_shown(snapshot, batch, stroke.first_instance, stroke.instance_count,
+                             [&](auto first, auto count) { shown.push_back({first, count}); });
+        if (shown.empty()) continue;
 #if NKSCENE_REPEAT_BENCHMARK
         const auto *material = snapshot.find_material(batch.key.material);
         auto *visibility = bench::Visibility::active;
@@ -447,20 +468,22 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         }
         if (auto *compact = bench::Indirect::active) {
             if (result == NKGPU_OK) result = compact->draw(&batch - state.batches.data());
+            if (state.capture_profiler)
+                state.capture_profiler->triangles(batch.display_stroke_elements, batch.stroke_count);
+            ++stats.draw_calls;
         } else
 #endif
-        {
+        for (const auto &run : shown) {
             if (result == NKGPU_OK)
                 result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
-                    batch.instance_offset() + batch.stroke_first * instance_stride);
+                    batch.instance_offset() + run.first * instance_stride);
             if (result == NKGPU_OK)
-                result = nkgpu_draw(state.renderer, 0, batch.display_stroke_elements,
-                                    batch.stroke_count);
+                result = nkgpu_draw(state.renderer, 0, batch.display_stroke_elements, run.count);
+            if (state.capture_profiler) state.capture_profiler->triangles(batch.display_stroke_elements, run.count);
+            ++stats.draw_calls;
         }
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
-        if (state.capture_profiler) state.capture_profiler->triangles(batch.display_stroke_elements, batch.stroke_count);
-        ++stats.draw_calls;
     }
     return true;
 }
@@ -527,6 +550,7 @@ static GpuExecutorState::SurfaceDraw resolve_surface_draw(const GpuExecutorState
                                                           const GpuExecutorState::BatchGpu &batch,
                                                           std::uint32_t samples, bool blended, bool image_lod) {
     GpuExecutorState::SurfaceDraw draw{&batch};
+    draw.instance_count = static_cast<std::uint32_t>(batch.instances.size());
     const auto geometry = state.geometry_resources.find(batch.key.geometry);
     if (geometry == state.geometry_resources.end() || !geometry->second.buffer)
         return draw;
@@ -553,17 +577,21 @@ bool prepare_surface_runs(GpuExecutorState &state, const RenderPlan &plan, const
         if (batch.skip_display || batch.instances.empty()) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         if (material && material_is_blended(*material->state)) continue;
-        const auto draw = resolve_surface_draw(state, plan, snapshot, batch, samples, false, true);
+        auto draw = resolve_surface_draw(state, plan, snapshot, batch, samples, false, true);
         if (!draw.element_count) continue;
-        std::optional<DrawCommand> command;
-        if (draw.indexed)
-            command = draw_command(draw.indices(), draw.element_count, draw.geometry->buffer, vertex_stride, batch, 0,
-                                   static_cast<std::uint32_t>(batch.instances.size()));
-        merge.add(draw, command ? &*command : nullptr, [](const auto &left, const auto &right) {
-            return left.pipeline.id == right.pipeline.id && left.batch->key.material == right.batch->key.material &&
-                   left.geometry->buffer.handle().id == right.geometry->buffer.handle().id &&
-                   left.indices().handle().id == right.indices().handle().id &&
-                   left.batch->instance_buffer().id == right.batch->instance_buffer().id;
+        state.for_each_shown(snapshot, batch, 0, draw.instance_count, [&](auto first, auto count) {
+            draw.first_instance = first;
+            draw.instance_count = count;
+            std::optional<DrawCommand> command;
+            if (draw.indexed)
+                command = draw_command(draw.indices(), draw.element_count, draw.geometry->buffer, vertex_stride, batch,
+                                       first, count);
+            merge.add(draw, command ? &*command : nullptr, [](const auto &left, const auto &right) {
+                return left.pipeline.id == right.pipeline.id && left.batch->key.material == right.batch->key.material &&
+                       left.geometry->buffer.handle().id == right.geometry->buffer.handle().id &&
+                       left.indices().handle().id == right.indices().handle().id &&
+                       left.batch->instance_buffer().id == right.batch->instance_buffer().id;
+            });
         });
     }
     return merge.upload(state.renderer);
@@ -685,7 +713,7 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
         const auto &merge = state.merging.surfaces;
         const auto surfaces = merge.draws(run);
         if (!run.merged)
-            return draw_resolved(surfaces.front(), 0, surfaces.front().batch->instances.size());
+            return draw_resolved(surfaces.front(), surfaces.front().first_instance, surfaces.front().instance_count);
         auto result = bind(surfaces.front(), 0, true);
         if (result == NKGPU_OK)
             result = merge.submit(state.renderer, run);
@@ -693,7 +721,7 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
             return result;
         if (state.capture_profiler)
             for (const auto &surface : surfaces) {
-                const auto instances = surface.batch->instances.size();
+                const auto instances = surface.instance_count;
                 state.capture_profiler->triangles(surface.element_count, instances);
                 if (surface.lod)
                     state.capture_profiler->surfaceLod(surface.original_count, surface.element_count, instances);
@@ -735,7 +763,11 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
                 }
             }
 #endif
-            const auto result = draw(batch, 0, batch.instances.size(), false);
+            nkgpu_result result = NKGPU_OK;
+            state.for_each_shown(snapshot, batch, 0, static_cast<std::uint32_t>(batch.instances.size()),
+                                 [&](auto first, auto count) {
+                                     if (result == NKGPU_OK) result = draw(batch, first, count, false);
+                                 });
             if (result != NKGPU_OK)
                 return result;
             continue;
