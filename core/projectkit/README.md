@@ -91,6 +91,12 @@ For read-only validation, `AssemblyDefinitionFlattener.flattenView` borrows an
 already-flat definition and expands nested definitions. `flatten` continues to
 return an independent editable copy. Neither validation path mutates its source.
 
+`AssemblyDefinitionFlattener.sourceOf(source, path)` maps a flattened occurrence path back to
+its owning assembly, local occurrence and unprefixed definition. Count repeated source parts by
+`(assembly, definition)`; flat definition IDs differ for every use of a subassembly. Pass the
+original nested definition, because flattened output no longer records its sources. Missing
+paths, subassembly occurrences and `groupPath` folders have no source part and return null.
+
 `SceneArtifact.decode` returns independent mesh buffers. `decodeView` validates the
 same format while borrowing mesh streams from its input; those views retain the
 input storage, which callers must keep immutable. The project loader uses this

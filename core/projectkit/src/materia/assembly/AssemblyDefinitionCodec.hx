@@ -23,6 +23,12 @@ class AssemblyDefinitionCodec {
      * without limiting a complete machine to 1,000 occurrences. */
   public static inline final MAX_PARTS = 4096;
   /**
+   * Occurrences visited while expanding one assembly, counting subassembly references as well as components. Every
+   * valid subassembly holds a component, so this admits `MAX_PARTS` components each nested up to 16 levels deep.
+   * It stops branching references during expansion, before the flat part count can be checked.
+   */
+  public static inline final MAX_EXPANSION = 65536;
+  /**
    * Long machine hosts own individual fastener/mate connectors, and a definition shared by many occurrences (every washer
    * of one size) carries the attach/to connectors of all of them, about 0.6 per occurrence on the sheet router. So the
    * bound matches the occurrence bound (`MAX_PARTS`).
