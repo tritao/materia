@@ -47,12 +47,8 @@ class ServiceReview {
     }
   }
 
-  /** The most circuits that share one conduit anywhere along this circuit. */
-  public function sharing(circuit:String):Int {
-    var most = 1;
-    for (users in groups) if (users.contains(circuit) && users.length > most) most = users.length;
-    return most;
-  }
+  /** The circuits in one conduit segment. */
+  public function circuits(s:ServiceSegment):Array<String> return groups.get(s.b.id) ?? [];
 
   public function csv():String {
     final rows = ["run,segment,start,end,diameter_mm,length_mm,circuit_count,circuits"];
@@ -88,7 +84,7 @@ class ServiceReview {
         final overlap = Math.round(-gap * 1000) / 1000;
         if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
       }
-      for (box in boxes) if (!own(plan.building, box.id, s.system)) found(box.id, distance(s, t -> {
+      for (box in boxes) if (!own(plan.building, box.id, s)) found(box.id, distance(s, t -> {
         final p = [s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t];
         var sum = 0.0;
         for (k in 0...3) {
@@ -106,10 +102,11 @@ class ServiceReview {
     return Ok(result);
   }
 
-  /** Power runs belong in the board and data runs in the cabinet. */
-  static function own(building:bimkit.core.Building, id:String, system:String):Bool {
+  /** Power runs belong in the board and data runs in the cabinet, which also has a mains socket. */
+  static function own(building:bimkit.core.Building, id:String, s:ServiceSegment):Bool {
     final box = building.serviceBoxes.find(b -> b.id == id);
-    return box != null && system == (box.spaces > 0 ? "electrical" : "telecom");
+    return box != null && (s.system == (box.spaces > 0 ? "electrical" : "telecom")
+      || s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
   }
 
   /** A box has to fit between the wall members. Braces are measured along their centre line. */

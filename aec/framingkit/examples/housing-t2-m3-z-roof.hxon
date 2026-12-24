@@ -78,7 +78,7 @@ variant "Z purlin roof" {
       level = "10"
       x = 3440mm
       y = 3250mm
-      z = 3090mm
+      z = 3100mm
     }
     servicePoint "Junction" #ff21 {
       level = "10"
@@ -96,13 +96,13 @@ variant "Z purlin roof" {
       level = "10"
       x = 3740mm
       y = 3250mm
-      z = 3090mm
+      z = 3100mm
     }
     servicePoint "Junction" #ff24 {
       level = "10"
       x = 6990mm
       y = 3250mm
-      z = 3090mm
+      z = 3100mm
     }
     servicePoint "Junction" #ff25 {
       level = "10"
@@ -120,7 +120,7 @@ variant "Z purlin roof" {
       level = "10"
       x = 7360mm
       y = 3250mm
-      z = 3090mm
+      z = 3100mm
     }
   }
   set "ed161" {

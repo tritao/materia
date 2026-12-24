@@ -130,7 +130,8 @@ private class ServicePoints {
     return value == null ? Ok(0) : Plan.mm(value, id);
 
   function placed(p:ServicePointInput, id:String, level:String, x:Float, y:Float, z:Float):ServicePoint
-    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z, p.joint ?? "");
+    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z,
+      p.joint ?? "");
 
   /** The height of a point: up from its storey, or down from what is above `x` and `y`. */
   function elevation(p:ServicePointInput, id:String, level:Storey, x:Float, y:Float):Result<Float, String> {

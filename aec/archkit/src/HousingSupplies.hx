@@ -108,8 +108,12 @@ class HousingSupplies implements SupplyMeasures {
         final inside = plan.building.storeys.exists(level -> level.id == point.level
           && level.spaces.exists(room -> room.parts.exists(part -> part.contains(point.x, point.y))));
         add(inside ? "light_inside" : "light_outside");
-      } else add("device_" + point.device);
-      if (["socket", "switch", "appliance", "outlet"].contains(point.device)) add("wall_boxes");
+      } else {
+        // The main outlets are bought like the others.
+        final device = point.device == "main-outlet" ? "outlet" : point.device;
+        add("device_" + device.replace("-", "_"));
+        if (["socket", "switch", "appliance", "outlet"].contains(device)) add("wall_boxes");
+      }
       final circuit = point.device + "/" + point.circuit;
       if (["socket", "light", "appliance"].contains(point.device) && !circuits.contains(circuit)) {
         circuits.push(circuit);

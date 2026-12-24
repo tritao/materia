@@ -3,6 +3,7 @@ import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
 import archkit.SheetExport;
+import codes.pt.Rule.RuleResult;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
@@ -65,13 +66,15 @@ class HousingPackage {
       new PackageFile("floor-insulation.csv", "Floor insulation cuts", try archkit.HousingFloor.cuts(plan)),
       new PackageFile("services.csv", "Water, waste, extract and rainwater routes", archkit.ServiceLayout.csv(plan)),
       new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan)),
-      new PackageFile("rainwater.csv", "Gutter, downpipe and drain check", try archkit.RainwaterReview.csv(plan)),
+      new PackageFile("rainwater.csv", "Gutter, downpipe and drain check",
+        try archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA())),
       new PackageFile("roof-moisture.csv", "Condensation check under the roof panel",
         try archkit.RoofMoistureReview.csv(plan)),
       new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
     ];
-    result.push(new PackageFile("service-rules.csv", "Portuguese power and telecom rules checked against the model",
-      archkit.ServiceRules.csv(try archkit.ServiceRules.check(plan))));
+    result.push(new PackageFile("rules-pt.csv",
+      "Portuguese rules for rooms, power and telecom, checked against the model",
+      RuleResult.csv(try RuleResult.all(plan))));
     final board = try archkit.BoardSchedule.resolve(plan);
     if (board != null)
       result.push(new PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",

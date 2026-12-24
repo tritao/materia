@@ -16,14 +16,14 @@ Anexamos a planta A101, as folhas M101, M102, E101, E102 e E103, os mapas `servi
 | Grupos de circuitos | 15 |
 | Pontos de luz, dois no exterior | 10 |
 | Interruptores | 7 |
-| Tomadas | 14 |
+| Tomadas, uma no armário de telecomunicações | 15 |
 | Ligações de equipamentos | 13 |
-| Tubagem elétrica, 20, 25, 32 e 40 mm | 74,8 + 46,4 + 1,4 + 22,9 m |
-| Cabo elétrico ao longo dos percursos, sem folga | 408 m |
+| Tubagem elétrica, 20, 25 e 32 mm | 187,0 + 61,2 + 11,8 m |
+| Cabo elétrico ao longo dos percursos, sem folga | 405 m |
 | Rodapé técnico oco de 20 × 80 mm, com separador | 54,3 m |
 | Armário de telecomunicações | 1 |
-| Pontos de dados e TV, com cabo sem uniões | 5 |
-| Tubagem de telecomunicações, 20, 25 e 40 mm | 25,2 + 7,0 + 4,5 m |
+| Pontos de dados e TV, com cabo sem uniões, três deles juntos na sala | 7 |
+| Tubagem de telecomunicações, 20, 25 e 40 mm | 40,9 + 43,3 + 8,3 m |
 
 As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa, aquecedor de água, dois ventiladores, ar condicionado na sala e aquecimento nos dois quartos e na casa de banho.
 
@@ -32,7 +32,7 @@ As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lav
 1. Terra, proteções, potência a contratar, projeto se necessário, ensaios e certificação.
 2. Alimentação da unidade exterior de ar condicionado e, na solução 2 do lote E, das unidades nos quartos.
 3. Comando das duas luzes exteriores e classe de proteção dos pontos no exterior e na casa de banho.
-4. Regras ITED aplicáveis, entrada desde a rua, número de tomadas e dimensões, ventilação e alimentação do armário. Reservámos 450 × 600 × 100 mm.
+4. Regras ITED aplicáveis, entradas da rua e da cobertura e modelo do armário. Reservámos 450 × 600 × 130 mm, com tomada. O interior deve ter 100 mm livres.
 5. Campainha, detetores de fumo e outros pontos que considerem necessários.
 
 Os dois ventiladores têm circuito próprio, para continuarem ligados quando o inquilino desliga outros circuitos.
@@ -77,8 +77,8 @@ As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Que
 
 | Elemento | Quantidade |
 |---|---:|
-| Pontos elétricos nos painéis | 34 |
-| Pontos de telecomunicações nos painéis | 5 |
+| Pontos elétricos nos painéis | 35 |
+| Pontos de telecomunicações nos painéis | 7 |
 | Luzes e ventiladores suspensos do teto | 10 |
 | Quadros técnicos de água, na casa de banho e na lavandaria | 2 |
 | Alçapão no teto da lavandaria, de 600 × 600 mm | 1 |

@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "codes.pt.tests"
+
+[package]
+name = "codes-pt-tests"
+
+[dependencies]
+"archkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"codes-pt" = { workspace = true }
+"drawingkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }

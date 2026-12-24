@@ -663,6 +663,8 @@ struct SheetInput {
   public final paper:String;
   public final portrait:Bool;
   public final number:String;
+  /** The project the sheet belongs to, such as `electrical`. Blank is architecture. */
+  public final discipline:String;
   public final viewport:Array<ViewportInput>;
 }
 

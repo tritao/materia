@@ -58,9 +58,9 @@
 
 **No cable crosses a panel joint inside a wall.** The [electrical layout](HOUSING-M3-ELECTRICAL.md) is the same as in the house built on site.
 
-- 39 of the 49 cables end in 21 panels: 34 for power and 5 for data. The other 10 feed ceiling lights and fans.
+- 42 of the 54 cables end in 21 panels: 35 for power and 7 for data. The other 12 feed ceiling lights and fans, the street and the roof.
 - In the workshop, fit the boxes and conduits with a pull cord. Coil any cable that starts in the panel at the top.
-- On site, 23 cables run unbroken to the board or cabinet, above the ceiling before it closes. The other 26 only reach the next device on their circuit.
+- On site, 27 cables run unbroken to the board or cabinet, above the ceiling before it closes. The other 27 only reach the next device on their circuit.
 - Sockets sit in the bottom strip, which stays open until the raft anchors are in. Close it, then fit the skirting and pull the socket cables through it.
 - The board and telecom cabinet are both in the front left panel, so the workshop can wire and test that panel first.
 - Label both ends with the panel and circuit. The [cable register](examples/housing-m3-cables.csv) gives each length without spare.
@@ -99,8 +99,8 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €129,141 | €129,516 | **€127,388** |
-| Hired crew | €132,252 | €132,746 | **€126,854** |
+| Self-assembled frame | €132,342 | €132,717 | **€130,587** |
+| Hired crew | €135,453 | €135,947 | **€130,053** |
 
 [All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
 
@@ -130,7 +130,7 @@ Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m and weig
 5. Confirm with the finish supplier that a joint strip can be closed on site and stay invisible.
 6. Ask the accountant how workshop assembly must be contracted for 6% VAT.
 
-The steel audit has no errors. The service screen finds no clashes in 290 route segments.
+The steel audit has no errors. The service screen finds no clashes in 426 route segments.
 
 ## Reproduce
 

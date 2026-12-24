@@ -42,7 +42,7 @@ An item's `per` is any measure in the cost catalogue, such as `lining_m2`, or on
 | --- | --- |
 | `window_tilt_and_turn_1200x1200`, `door_sliding_1800x2100`, `internal_door_single_900x2100` | Openings by operation and size in millimetres |
 | `fixture_shower`, `fixture_sink`, `fixture_water_heater` and other roles | Furniture with that `role` |
-| `device_socket`, `device_switch`, `device_appliance`, `device_outlet`, `device_board`, `device_cabinet` | Service points with that `device` |
+| `device_socket`, `device_switch`, `device_appliance`, `device_outlet`, `device_board`, `device_cabinet`, `device_street_entry`, `device_roof_entry` | Service points with that `device`. Main outlets count as outlets |
 | `light_inside`, `light_outside` | Lights in a room, and all others |
 | `wall_boxes` | Sockets, switches, appliances and outlets |
 | `circuit_socket`, `circuit_light`, `circuit_appliance` | Different circuits |

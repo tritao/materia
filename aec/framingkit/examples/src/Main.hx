@@ -72,7 +72,7 @@ function main():Void {
   if (args.length > 0 && args[0] == "--rainwater") {
     if (args.length != 2) throw new Exception("Usage: --rainwater building.hxon");
     final plan = loadHouse(args[1]);
-    print(archkit.RainwaterReview.csv(plan).unwrap());
+    print(archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()).unwrap());
     return;
   }
   if (args.length > 0 && args[0] == "--roof-moisture") {
@@ -87,6 +87,13 @@ function main():Void {
       case Ok(summary): println(summary);
       case Err(message): throw new Exception(message);
     }
+    return;
+  }
+  if (args.length > 0 && args[0] == "--submission-pt") {
+    if (args.length != 3 && args.length != 4)
+      throw new Exception("Usage: --submission-pt building.hxon new-directory [details.txt]");
+    final details = codes.pt.SubmissionDetails.parse(args.length == 4 ? std.fs.Files.readText(args[3]).unwrap() : "");
+    println(codes.pt.Submission.create(loadHouse(args[1]), details.unwrap()).unwrap().write(args[2]).unwrap());
     return;
   }
   if (args.length > 0 && args[0] == "--shop-panels") {

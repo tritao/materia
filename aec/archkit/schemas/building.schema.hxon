@@ -8,7 +8,19 @@ schema "Building" {
   block "servicePoint" {
     field "device" {
       type = "String"
-      values = ["", "board", "socket", "light", "switch", "appliance", "cabinet", "outlet"]
+      values = [
+        "",
+        "board",
+        "socket",
+        "light",
+        "switch",
+        "appliance",
+        "cabinet",
+        "outlet",
+        "main-outlet",
+        "street-entry",
+        "roof-entry"
+      ]
       default = ""
     }
     field "circuit" { type = "String" default = "" }
@@ -400,6 +412,7 @@ schema "Building" {
     field "number" { type = "String" }
     field "paper" { type = "String" default = "A3" }
     field "portrait" { type = "Bool" default = false }
+    field "discipline" { type = "String" default = "" }
   }
   block "viewport" {
     labels = 1

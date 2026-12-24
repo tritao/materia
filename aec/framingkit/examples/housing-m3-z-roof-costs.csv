@@ -87,22 +87,22 @@ measure,cold_m,,,,cold_m,15.895364,15.913499,0.018135,,,,,
 measure,hot_m,,,,hot_m,13.778349,13.797578,0.019229,,,,,
 measure,waste_m,,,,waste_m,12.73067,12.73067,0,,,,,
 measure,extract_m,,,,extract_m,4.819,4.819,0,,,,,
-measure,electrical_m,,,,electrical_m,145.501356,146.621356,1.12,,,,,
-measure,electrical_terminals,,,,electrical_terminals,44,44,0,,,,,
+measure,electrical_m,,,,electrical_m,238.870777,239.950777,1.08,,,,,
+measure,electrical_terminals,,,,electrical_terminals,45,45,0,,,,,
 measure,skirting_routes_m,,,,skirting_routes_m,21.645,21.645,0,,,,,
-measure,telecom_m,,,,telecom_m,36.63,36.69,0.06,,,,,
-measure,telecom_outlets,,,,telecom_outlets,5,5,0,,,,,
+measure,telecom_m,,,,telecom_m,91.803689,91.803689,0,,,,,
+measure,telecom_outlets,,,,telecom_outlets,7,7,0,,,,,
 measure,rain_m,,,,rain_m,13.897575,13.897575,0,,,,,
 measure,rain_gullies,,,,rain_gullies,2,2,0,,,,,
 measure,telecom_cabinets,,,,telecom_cabinets,1,1,0,,,,,
 measure,rain_chambers,,,,rain_chambers,2,2,0,,,,,
-measure,shared_containment_m,,,,shared_containment_m,40.394356,41.514356,1.12,,,,,
-measure,peak_circuit_groups,,,,peak_circuit_groups,8,8,0,,,,,
-measure,longest_board_path_m,,,,longest_board_path_m,24.324523,24.664523,0.34,,,,,
-measure,circuit_routes_m,,,,circuit_routes_m,296.076711,300.456711,4.38,,,,,
+measure,shared_containment_m,,,,shared_containment_m,22.595419,23.475419,0.88,,,,,
+measure,peak_circuit_groups,,,,peak_circuit_groups,3,3,0,,,,,
+measure,longest_board_path_m,,,,longest_board_path_m,24.479908,24.479908,0,,,,,
+measure,circuit_routes_m,,,,circuit_routes_m,294.977197,297.617197,2.64,,,,,
 measure,water_m,,,,water_m,29.673713,29.711077,0.037364,,,,,
 measure,member_ratio,,,,member_ratio,0.795521,0.2074,-0.588121,,,,,
-measure,devices,,,,devices,51,51,0,,,,,
+measure,devices,,,,devices,56,56,0,,,,,
 measure,purlin_bay_mm,,,,purlin_bay_mm,0,3600,3600,,,,,
 measure,roof_beam_kg,,,,roof_beam_kg,0,181.56357,181.56357,,,,,
 measure,purlin_kg,,,,purlin_kg,0,336.35837,336.35837,,,,,
@@ -150,13 +150,13 @@ cost,PT23,05,"Entry and terrace doors",units,external_doors,2,2,0,1650,3300,3300
 cost,PT24,05,"Shade hoods",units,shades,3,3,0,320,960,960,0,"Allowance"
 cost,PT25,06,"Plumbing connections, sleeves and setup",lot,fixed,1,1,0,2450.12,2450.12,2450.12,0,"Allowance"
 cost,PT26,06,"Electrical board and testing",lot,fixed,1,1,0,1303.6,1303.6,1303.6,0,"Allowance"
-cost,PT71,06,"Electrical terminals",unit,electrical_terminals,44,44,0,50,2200,2200,0,"Provisional split"
-cost,PT72,06,"Telecom containment",m,telecom_m,36.63,36.69,0.06,20,732.6,733.8,1.2,"Allowance"
+cost,PT71,06,"Electrical terminals",unit,electrical_terminals,45,45,0,50,2250,2250,0,"Provisional split"
+cost,PT72,06,"Telecom containment",m,telecom_m,91.803689,91.803689,0,20,1836.07,1836.07,0,"Allowance"
 cost,PT73,06,"Telecom entry, cabinet and certification",unit,telecom_cabinets,1,1,0,600,600,600,0,"Allowance"
-cost,PT74,06,"Data and TV outlets with cabling",unit,telecom_outlets,5,5,0,90,450,450,0,"Allowance"
+cost,PT74,06,"Data and TV outlets with cabling",unit,telecom_outlets,7,7,0,90,630,630,0,"Allowance"
 cost,PT51,06,"Water supply runs",m,water_m,29.673713,29.711077,0.037364,35,1038.58,1039.89,1.31,"Provisional split"
 cost,PT52,06,"Waste runs",m,waste_m,12.73067,12.73067,0,80,1018.45,1018.45,0,"Provisional split"
-cost,PT53,06,"Electrical containment",m,electrical_m,145.501356,146.621356,1.12,20,2910.03,2932.43,22.4,"Provisional split"
+cost,PT53,06,"Electrical containment",m,electrical_m,238.870777,239.950777,1.08,20,4777.42,4799.02,21.6,"Provisional split"
 cost,PT54,06,"Extract ducts",m,extract_m,4.819,4.819,0,50,240.95,240.95,0,"Provisional split"
 cost,PT27,06,"Hot water equipment",unit,fixed,1,1,0,1314,1314,1314,0,"tank"
 cost,PT28,06,"Hot water installation",lot,fixed,1,1,0,950,950,950,0,"Allowance"
@@ -194,17 +194,17 @@ total,floor_package,,,EUR,,,,,,8585.42,8585.42,0,
 total,ground_package,,,EUR,,,,,,24308.93,24308.93,0,
 total,opening_package,,,EUR,,,,,,9333,9333,0,
 total,kitchen_bath_package,,,EUR,,,,,,13040,13040,0,
-total,services_package,,,EUR,,,,,,21014.83,21039.74,24.91,
+total,services_package,,,EUR,,,,,,24215.69,24238.6,22.91,
 total,kit,,,EUR,,,,,,15069.94,13338.92,-1731.02,
 total,self_frame,,,EUR,,,,,,18899.94,17168.92,-1731.02,
 total,hired_frame,,,EUR,,,,,,22011.27,16516.28,-5494.99,
 total,self_shell,,,EUR,,,,,,67666.27,65513.06,-2153.21,
 total,hired_shell,,,EUR,,,,,,70777.6,64860.42,-5917.18,
-total,self_house,,,EUR,,,,,,129140.9,127012.6,-2128.3,
-total,hired_house,,,EUR,,,,,,132252.23,126359.96,-5892.27,
-total,self_per_grid_m2,,,EUR,,,,,,1423.51,1400.05,-23.46,
-total,hired_per_grid_m2,,,EUR,,,,,,1457.81,1392.86,-64.95,
-total,self_funding,,,EUR,,,,,,175689.78,173242.23,-2447.55,
-total,hired_funding,,,EUR,,,,,,179267.81,172491.7,-6776.11,
+total,self_house,,,EUR,,,,,,132341.76,130211.46,-2130.3,
+total,hired_house,,,EUR,,,,,,135453.09,129558.82,-5894.27,
+total,self_per_grid_m2,,,EUR,,,,,,1458.79,1435.31,-23.48,
+total,hired_per_grid_m2,,,EUR,,,,,,1493.09,1428.12,-64.97,
+total,self_funding,,,EUR,,,,,,179370.77,176920.92,-2449.85,
+total,hired_funding,,,EUR,,,,,,182948.8,176170.39,-6778.41,
 total,unpaid_time,,,EUR,,,,,,3818.5,995.52,-2822.98,
 total,net_self_saving,,,EUR,,,,,,-707.17,-1648.16,-940.99,

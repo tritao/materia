@@ -4,6 +4,7 @@ import archkit.BuildingInput.ViewportInput;
 import bimkit.core.Orthographic;
 import bimkit.core.Storey;
 import drawingkit.Sheet;
+import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
 import std.text.Numbers;
 
@@ -56,10 +57,10 @@ class Sheets {
     return Plan.resolve(try plan.binding.edit(edits));
   }
 
-  public static function compose(plan:Plan, id:String):Result<Sheet, String> {
+  public static function compose(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String> {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
-    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait);
+    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block);
     var quantities:Null<bimkit.core.QuantitySchedule> = null;
     for (v in def.viewport) {
       final schedule = Schedules.find(plan, v.view);
@@ -427,7 +428,7 @@ class Sheets {
       drawn.set(p.id, true);
       final color = switch p.device {
         case "light", "switch": "#965100";
-        case "cabinet", "outlet": r.ink();
+        case "cabinet", "outlet", "main-outlet", "street-entry", "roof-entry": r.ink();
         default: "#46207a";
       };
       tags.push(DeviceTag.place(tags, view.px(p.x), view.py(p.y), ElectricalLayout.tag(p), color));

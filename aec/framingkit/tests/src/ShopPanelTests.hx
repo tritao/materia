@@ -119,11 +119,11 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function everyWallDeviceBelongsToAPanel():Void {
   final plan = house(change).unwrap();
   final cables = CableRun.all(plan, panels(plan));
-  Expect.equal(cables.length, 49);
-  // Eight ceiling lights and two fans have no wall panel.
+  Expect.equal(cables.length, 54);
+  // Eight ceiling lights, two fans and the telecom entries from the street and the roof have no wall panel.
   final hanging = cables.filter(c -> c.panel == null);
-  Expect.equal(hanging.length, 10);
-  Expect.equal(hanging.exists(c -> c.device.z < 2800), false);
+  Expect.equal(hanging.length, 12);
+  Expect.equal(hanging.exists(c -> c.device.z < 2800 && c.device.device != "street-entry"), false);
 }
 
 @:test function workshopBoardReachesTheCeiling():Void {
@@ -164,6 +164,6 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   rejects("rails = [1100mm]", "rails = [1400mm]", "overlap or are out of order");
   rejects("rails = [1100mm]", 'rails = [1100mm] profile = "C1"', "Unknown stud profile");
   // A post in line with the shower riser is reported as a clash.
-  final moved = house(change.replace("y = 8161mm width = 1882mm", "y = 8200mm width = 1882mm")).unwrap();
+  final moved = house(change.replace("y = 8161mm\n      width = 1882mm", "y = 8200mm\n      width = 1882mm")).unwrap();
   Expect.that(ServiceReview.clashes(moved).unwrap().exists(c -> c.other.startsWith("fd10/")));
 }

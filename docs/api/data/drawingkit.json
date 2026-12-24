@@ -151,7 +151,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool)"
+       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock)"
       },
       {
        "name": "problem",
@@ -182,7 +182,7 @@
      "name": "SheetPdf",
      "kind": "class",
      "file": "core/drawingkit/src/SheetPdf.hx",
-     "doc": "Host-only adapter. Validate every page before starting the renderer or touching the destination.",
+     "doc": "Host-only adapter that writes PDF/A, the archive format permit offices ask for. Validate every page before starting the renderer or touching the destination.",
      "fields": [
       {
        "name": "write",
@@ -216,6 +216,32 @@
        "kind": "method",
        "signature": "(title:String, headings:Array<String>, rows:Array<Array<String>>, ?footer:Array<String>, ?maxHeight:Float, compact:Bool = false):Result<Array<PaperContent>, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "TitleBlock",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Text lines either side of the sheet title, such as the applicant and place, and the scale and date.",
+     "fields": [
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(left:Array<String>, right:Array<String>)",
+       "doc": "Text lines either side of the sheet title, such as the applicant and place, and the scale and date."
       }
      ]
     },

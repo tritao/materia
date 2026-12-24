@@ -237,7 +237,7 @@ class HousingMeasures {
       // Every terminal ends exactly one segment.
       switch segment.b.device {
         case "socket", "light", "switch", "appliance": m.add("electrical_terminals", 1);
-        case "outlet": m.add("telecom_outlets", 1);
+        case "outlet", "main-outlet": m.add("telecom_outlets", 1);
         default:
       }
       if (segment.system != "rain") continue;

@@ -697,43 +697,44 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   schedule "Room areas" #a10 { type = "rooms" groupBy = "storey" columns = ["name","use","usable"] }
   sheet "Plan and rooms" #a11 {
     number = "A101"
+    paper = "A2"
     viewport "Ground floor" #a12 {
       view = "10"
       dimensions = true
-      scale = 60
-      x = 25mm
-      y = 31mm
+      scale = 50
+      x = 40mm
+      y = 50mm
     }
     viewport "Room schedule" #a13 {
       view = "a10"
       scale = 1
-      x = 300mm
-      y = 42mm
+      x = 400mm
+      y = 60mm
     }
   }
   sheet "Elevations" #a20 {
     number = "A201"
     viewport "South" #a21 {
       view = "f5"
-      scale = 75
+      scale = 100
       x = 23mm
       y = 35mm
     }
     viewport "North" #a22 {
       view = "f6"
-      scale = 75
+      scale = 100
       x = 216mm
       y = 35mm
     }
     viewport "East" #a23 {
       view = "f7"
-      scale = 75
+      scale = 100
       x = 23mm
       y = 150mm
     }
     viewport "West" #a24 {
       view = "f8"
-      scale = 75
+      scale = 100
       x = 216mm
       y = 150mm
     }
@@ -742,15 +743,15 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     number = "A301"
     viewport "Cross section" #a31 {
       view = "f3"
-      scale = 75
-      x = 45mm
-      y = 32mm
+      scale = 50
+      x = 80mm
+      y = 12mm
     }
     viewport "Long section" #a32 {
       view = "f4"
-      scale = 75
-      x = 45mm
-      y = 148mm
+      scale = 50
+      x = 80mm
+      y = 140mm
     }
   }
   schedule "Roof covering" #db1 {
@@ -913,13 +914,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     }
     viewport "D02   Terrace door and shade" #be8 {
       view = "be6"
-      scale = 90
+      scale = 100
       x = 253mm
       y = 22mm
     }
     viewport "W01   Living window and shade" #be9 {
       view = "be7"
-      scale = 75
+      scale = 100
       x = 253mm
       y = 140mm
     }
@@ -1336,6 +1337,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   sheet "Wet core and services study" #af1 {
     number = "M101"
+    discipline = "water"
     viewport "Cold (blue) and hot (red) water" #af2 {
       view = "10"
       services = "water"
@@ -1717,7 +1719,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     device = "appliance"
     circuit = "14"
-    x = 2620mm
+    x = 2614mm
     y = 8360mm
     z = 450mm
   }
@@ -1759,24 +1761,6 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   servicePoint "Junction" #ec144 {
     level = "10"
     x = 1650mm
-    y = 3050mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec142 {
-    level = "10"
-    x = 1150mm
-    y = 3050mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec140 {
-    level = "10"
-    x = 950mm
-    y = 3050mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec135 {
-    level = "10"
-    x = 270mm
     y = 3050mm
     z = 3030mm
   }
@@ -1922,7 +1906,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     x = 3440mm
     y = 7120mm
-    z = 3030mm
+    z = 3060mm
   }
   servicePoint "Junction" #ec159 {
     level = "10"
@@ -2336,7 +2320,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     x = 2440mm
     y = 39mm
-    z = 1550mm
+    z = 1230mm
   }
   servicePoint "Junction" #ec2a0 {
     level = "10"
@@ -2508,103 +2492,43 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Junction" #ec210 {
     level = "10"
-    x = 2620mm
+    x = 2668mm
     y = 39mm
-    z = 1550mm
+    z = 1870mm
   }
   servicePoint "Junction" #ec211 {
     level = "10"
-    x = 2620mm
+    x = 2668mm
     y = 39mm
     z = 2900mm
   }
   servicePoint "Junction" #ec212 {
     level = "10"
-    x = 2620mm
+    x = 2668mm
     y = 2650mm
     z = 2900mm
   }
   servicePoint "Junction" #ec213 {
     level = "10"
-    x = 2620mm
+    x = 2668mm
     y = 2650mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec214 {
     level = "10"
-    x = 2620mm
+    x = 2668mm
     y = 3250mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec216 {
-    level = "10"
-    x = 1000mm
-    y = 3250mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec217 {
-    level = "10"
-    x = 1000mm
-    y = 4040mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec2bc {
-    level = "10"
-    x = 1000mm
-    y = 4040mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2bd {
-    level = "10"
-    x = 1000mm
-    y = 4180mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2be {
-    level = "10"
-    x = 1000mm
-    y = 4180mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec2bf {
-    level = "10"
-    x = 1000mm
-    y = 4110mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec2c0 {
-    level = "10"
-    x = 1450mm
-    y = 4110mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec2c1 {
-    level = "10"
-    x = 1650mm
-    y = 4110mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec2c2 {
-    level = "10"
-    x = 2420mm
-    y = 4110mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec219 {
-    level = "10"
-    x = 2620mm
-    y = 7800mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec220 {
     level = "10"
-    x = 2620mm
+    x = 2614mm
     y = 7800mm
     z = 2900mm
   }
   servicePoint "Junction" #ec221 {
     level = "10"
-    x = 2620mm
+    x = 2614mm
     y = 8360mm
     z = 2900mm
   }
@@ -2612,31 +2536,31 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     x = 4500mm
     y = 3250mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec224 {
     level = "10"
     x = 6400mm
     y = 3250mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec225 {
     level = "10"
     x = 8100mm
     y = 3250mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec226 {
     level = "10"
     x = 10380mm
     y = 3250mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec227 {
     level = "10"
     x = 10380mm
     y = 2400mm
-    z = 3090mm
+    z = 3100mm
   }
   servicePoint "Junction" #ec228 {
     level = "10"
@@ -2654,31 +2578,19 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     x = 4500mm
     y = 6250mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec2c4 {
-    level = "10"
-    x = 4500mm
-    y = 6400mm
-    z = 3090mm
+    z = 3060mm
   }
   servicePoint "Junction" #ec231 {
     level = "10"
     x = 4500mm
     y = 7400mm
-    z = 3090mm
+    z = 3060mm
   }
   servicePoint "Junction" #ec232 {
     level = "10"
     x = 4100mm
     y = 7400mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec234 {
-    level = "10"
-    x = 3760mm
-    y = 6400mm
-    z = 3090mm
+    z = 3060mm
   }
   servicePoint "Junction" #ec2c5 {
     level = "10"
@@ -2691,12 +2603,6 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     x = 3620mm
     y = 6400mm
     z = 2900mm
-  }
-  servicePoint "Junction" #ec236 {
-    level = "10"
-    x = 5530mm
-    y = 6250mm
-    z = 3090mm
   }
   servicePoint "Junction" #ec2c7 {
     level = "10"
@@ -2714,13 +2620,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     level = "10"
     x = 6400mm
     y = 7400mm
-    z = 3090mm
-  }
-  servicePoint "Junction" #ec240 {
-    level = "10"
-    x = 8100mm
-    y = 7800mm
-    z = 3090mm
+    z = 3060mm
   }
   servicePoint "Junction" #ec241 {
     level = "10"
@@ -2741,52 +2641,34 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     y = 39mm
     z = 1550mm
   }
-  servicePoint "Telecom junction" #ec253 {
-    level = "10"
-    x = 3045mm
-    y = 39mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec254 {
-    level = "10"
-    x = 3045mm
-    y = 2850mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec255 {
-    level = "10"
-    x = 3045mm
-    y = 2850mm
-    z = 3240mm
-  }
   servicePoint "Telecom junction" #ec256 {
     level = "10"
     x = 3240mm
-    y = 2850mm
+    y = 2930mm
     z = 3240mm
   }
   servicePoint "Telecom junction" #ec257 {
     level = "10"
     x = 7160mm
-    y = 2850mm
+    y = 2890mm
     z = 3240mm
   }
   servicePoint "Telecom junction" #ec258 {
     level = "10"
-    x = 8840mm
+    x = 8780mm
     y = 2850mm
     z = 3240mm
   }
   servicePoint "Telecom junction" #ec259 {
     level = "10"
-    x = 8840mm
+    x = 8780mm
     y = 4020mm
     z = 3240mm
   }
-  servicePoint "Living data and TV" #ec260 {
+  servicePoint "Main data" #ec260 {
     level = "10"
-    device = "outlet"
-    x = 8840mm
+    device = "main-outlet"
+    x = 8780mm
     y = 4180mm
     z = 450mm
   }
@@ -2844,13 +2726,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Telecom junction" #ec2c9 {
     level = "10"
-    x = 8840mm
+    x = 8780mm
     y = 4020mm
     z = 2900mm
   }
   servicePoint "Telecom junction" #ec2ca {
     level = "10"
-    x = 8840mm
+    x = 8780mm
     y = 4180mm
     z = 2900mm
   }
@@ -2926,25 +2808,1008 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     y = 40mm
     z = 210mm
   }
+  servicePoint "Telecom junction" #ec2d7 {
+    level = "10"
+    x = 2900mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2d8 {
+    level = "10"
+    x = 2900mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2d9 {
+    level = "10"
+    x = 2900mm
+    y = 2930mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2da {
+    level = "10"
+    x = 2900mm
+    y = 2930mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2db {
+    level = "10"
+    x = 2940mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2dc {
+    level = "10"
+    x = 2940mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2dd {
+    level = "10"
+    x = 2940mm
+    y = 2890mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2de {
+    level = "10"
+    x = 2940mm
+    y = 2890mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2df {
+    level = "10"
+    x = 2860mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2e0 {
+    level = "10"
+    x = 2860mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2e1 {
+    level = "10"
+    x = 2860mm
+    y = 2850mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2e2 {
+    level = "10"
+    x = 2860mm
+    y = 2850mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2e3 {
+    level = "10"
+    x = 2990mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2e4 {
+    level = "10"
+    x = 2990mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2e5 {
+    level = "10"
+    x = 2990mm
+    y = 2850mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2e6 {
+    level = "10"
+    x = 2990mm
+    y = 2850mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2e7 {
+    level = "10"
+    x = 3030mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2e8 {
+    level = "10"
+    x = 3030mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2e9 {
+    level = "10"
+    x = 3030mm
+    y = 2810mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2ea {
+    level = "10"
+    x = 3030mm
+    y = 2810mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2eb {
+    level = "10"
+    x = 8840mm
+    y = 2810mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2ec {
+    level = "10"
+    x = 8840mm
+    y = 4020mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2ed {
+    level = "10"
+    x = 8840mm
+    y = 4020mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2ee {
+    level = "10"
+    x = 8840mm
+    y = 4180mm
+    z = 2900mm
+  }
+  servicePoint "Main coaxial" #ec2ef {
+    level = "10"
+    device = "main-outlet"
+    x = 8840mm
+    y = 4180mm
+    z = 450mm
+  }
+  servicePoint "Telecom junction" #ec2f0 {
+    level = "10"
+    x = 3070mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2f1 {
+    level = "10"
+    x = 3070mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2f2 {
+    level = "10"
+    x = 3070mm
+    y = 2770mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2f3 {
+    level = "10"
+    x = 3070mm
+    y = 2770mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2f4 {
+    level = "10"
+    x = 8900mm
+    y = 2770mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2f5 {
+    level = "10"
+    x = 8900mm
+    y = 4020mm
+    z = 3240mm
+  }
+  servicePoint "Telecom junction" #ec2f6 {
+    level = "10"
+    x = 8900mm
+    y = 4020mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2f7 {
+    level = "10"
+    x = 8900mm
+    y = 4180mm
+    z = 2900mm
+  }
+  servicePoint "Main fibre" #ec2f8 {
+    level = "10"
+    device = "main-outlet"
+    x = 8900mm
+    y = 4180mm
+    z = 450mm
+  }
+  servicePoint "Telecom junction" #ec2f9 {
+    level = "10"
+    x = 3130mm
+    y = 39mm
+    z = 1850mm
+  }
+  servicePoint "Telecom junction" #ec2fa {
+    level = "10"
+    x = 3130mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2fb {
+    level = "10"
+    x = 3130mm
+    y = 2690mm
+    z = 2900mm
+  }
+  servicePoint "Telecom junction" #ec2fc {
+    level = "10"
+    x = 3130mm
+    y = 2690mm
+    z = 3240mm
+  }
+  servicePoint "Roof entry" #ec2fd {
+    level = "10"
+    device = "roof-entry"
+    x = 3130mm
+    y = 2690mm
+    z = 3500mm
+  }
+  servicePoint "Telecom junction" #ec2fe {
+    level = "10"
+    x = 3110mm
+    y = 39mm
+    z = 1250mm
+  }
+  servicePoint "Telecom junction" #ec2ff {
+    level = "10"
+    x = 3110mm
+    y = 39mm
+    z = 100mm
+  }
+  servicePoint "Telecom junction" #ec377 {
+    level = "10"
+    x = 3110mm
+    y = -270mm
+    z = 100mm
+  }
+  servicePoint "Telecom junction" #ec378 {
+    level = "10"
+    x = 3110mm
+    y = -270mm
+    z = -600mm
+  }
+  servicePoint "Street chamber" #ec300 {
+    level = "10"
+    device = "street-entry"
+    x = 3110mm
+    y = -1500mm
+    z = -600mm
+  }
+  servicePoint "Junction" #ec301 {
+    level = "10"
+    x = 2880mm
+    y = 99mm
+    z = 175mm
+  }
+  servicePoint "Junction" #ec302 {
+    level = "10"
+    x = 2880mm
+    y = 39mm
+    z = 175mm
+  }
+  servicePoint "Telecom cabinet supply" #ec303 {
+    level = "10"
+    device = "socket"
+    circuit = "03"
+    joint = "ec116"
+    x = 2880mm
+    y = 39mm
+    z = 1300mm
+  }
+  servicePoint "Junction" #ec309 {
+    level = "10"
+    x = 2340mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec30a {
+    level = "10"
+    x = 2340mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec30b {
+    level = "10"
+    x = 2340mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec30c {
+    level = "10"
+    x = 2340mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec30d {
+    level = "10"
+    x = 2340mm
+    y = 3440mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec30e {
+    level = "10"
+    x = 2340mm
+    y = 3440mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec30f {
+    level = "10"
+    x = 1150mm
+    y = 3440mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec310 {
+    level = "10"
+    x = 1150mm
+    y = 4040mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec311 {
+    level = "10"
+    x = 1150mm
+    y = 3440mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec312 {
+    level = "10"
+    x = 300mm
+    y = 3440mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec313 {
+    level = "10"
+    x = 300mm
+    y = 3250mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec314 {
+    level = "10"
+    x = 2460mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec315 {
+    level = "10"
+    x = 2460mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec316 {
+    level = "10"
+    x = 2460mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec317 {
+    level = "10"
+    x = 2460mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec318 {
+    level = "10"
+    x = 2460mm
+    y = 3480mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec319 {
+    level = "10"
+    x = 2460mm
+    y = 3480mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec31a {
+    level = "10"
+    x = 2200mm
+    y = 3480mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec31b {
+    level = "10"
+    x = 2200mm
+    y = 4040mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec31c {
+    level = "10"
+    x = 2200mm
+    y = 3480mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec31d {
+    level = "10"
+    x = 240mm
+    y = 3480mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec31e {
+    level = "10"
+    x = 240mm
+    y = 1100mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec31f {
+    level = "10"
+    x = 2535mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec320 {
+    level = "10"
+    x = 2535mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec321 {
+    level = "10"
+    x = 2535mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec322 {
+    level = "10"
+    x = 2535mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec323 {
+    level = "10"
+    x = 2535mm
+    y = 4410mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec324 {
+    level = "10"
+    x = 2535mm
+    y = 4410mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec325 {
+    level = "10"
+    x = 3440mm
+    y = 4410mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec326 {
+    level = "10"
+    x = 7360mm
+    y = 4410mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec327 {
+    level = "10"
+    x = 7360mm
+    y = 7170mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec328 {
+    level = "10"
+    x = 3440mm
+    y = 4410mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec32a {
+    level = "10"
+    x = 2560mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec32b {
+    level = "10"
+    x = 2560mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec32c {
+    level = "10"
+    x = 2560mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec32d {
+    level = "10"
+    x = 2560mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec32e {
+    level = "10"
+    x = 2560mm
+    y = 4470mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec32f {
+    level = "10"
+    x = 2560mm
+    y = 4470mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec330 {
+    level = "10"
+    x = 5900mm
+    y = 4470mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec331 {
+    level = "10"
+    x = 5900mm
+    y = 7650mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec332 {
+    level = "10"
+    x = 2587mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec333 {
+    level = "10"
+    x = 2587mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec334 {
+    level = "10"
+    x = 2587mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec335 {
+    level = "10"
+    x = 2587mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec336 {
+    level = "10"
+    x = 2587mm
+    y = 4440mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec337 {
+    level = "10"
+    x = 2587mm
+    y = 4440mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec338 {
+    level = "10"
+    x = 6990mm
+    y = 4440mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec339 {
+    level = "10"
+    x = 6990mm
+    y = 7650mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec33a {
+    level = "10"
+    x = 2614mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec33b {
+    level = "10"
+    x = 2614mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec33c {
+    level = "10"
+    x = 2614mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec33d {
+    level = "10"
+    x = 2614mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec33e {
+    level = "10"
+    x = 2614mm
+    y = 4380mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec33f {
+    level = "10"
+    x = 2614mm
+    y = 7800mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec340 {
+    level = "10"
+    x = 2614mm
+    y = 4380mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec341 {
+    level = "10"
+    x = 8100mm
+    y = 4380mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec342 {
+    level = "10"
+    x = 8100mm
+    y = 7800mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec343 {
+    level = "10"
+    x = 2640mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec344 {
+    level = "10"
+    x = 2640mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec345 {
+    level = "10"
+    x = 2640mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec346 {
+    level = "10"
+    x = 2640mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec347 {
+    level = "10"
+    x = 2640mm
+    y = 4500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec348 {
+    level = "10"
+    x = 2640mm
+    y = 4500mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec349 {
+    level = "10"
+    x = 4560mm
+    y = 6250mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec34a {
+    level = "10"
+    x = 4560mm
+    y = 4500mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec34b {
+    level = "10"
+    x = 4560mm
+    y = 6400mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec34c {
+    level = "10"
+    x = 3760mm
+    y = 6400mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec34d {
+    level = "10"
+    x = 5530mm
+    y = 6250mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec34e {
+    level = "10"
+    x = 4500mm
+    y = 3250mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec34f {
+    level = "10"
+    x = 6400mm
+    y = 3250mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec350 {
+    level = "10"
+    x = 2430mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec351 {
+    level = "10"
+    x = 2430mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec352 {
+    level = "10"
+    x = 2430mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec353 {
+    level = "10"
+    x = 2430mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec354 {
+    level = "10"
+    x = 2430mm
+    y = 3320mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec355 {
+    level = "10"
+    x = 2430mm
+    y = 3320mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec356 {
+    level = "10"
+    x = 1000mm
+    y = 3320mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec357 {
+    level = "10"
+    x = 1000mm
+    y = 4040mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec358 {
+    level = "10"
+    x = 1000mm
+    y = 4040mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec359 {
+    level = "10"
+    x = 1000mm
+    y = 4180mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec35a {
+    level = "10"
+    x = 1000mm
+    y = 4180mm
+    z = 850mm
+  }
+  servicePoint "Junction" #ec35b {
+    level = "10"
+    x = 1000mm
+    y = 4110mm
+    z = 850mm
+  }
+  servicePoint "Junction" #ec35c {
+    level = "10"
+    x = 1450mm
+    y = 4110mm
+    z = 850mm
+  }
+  servicePoint "Junction" #ec35d {
+    level = "10"
+    x = 2400mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec35e {
+    level = "10"
+    x = 2400mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec35f {
+    level = "10"
+    x = 2400mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec360 {
+    level = "10"
+    x = 2400mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec361 {
+    level = "10"
+    x = 2400mm
+    y = 3350mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec362 {
+    level = "10"
+    x = 2400mm
+    y = 3350mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec363 {
+    level = "10"
+    x = 1030mm
+    y = 3350mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec364 {
+    level = "10"
+    x = 1030mm
+    y = 4040mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec365 {
+    level = "10"
+    x = 1030mm
+    y = 4040mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec366 {
+    level = "10"
+    x = 1030mm
+    y = 4180mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec367 {
+    level = "10"
+    x = 1030mm
+    y = 4180mm
+    z = 890mm
+  }
+  servicePoint "Junction" #ec368 {
+    level = "10"
+    x = 1030mm
+    y = 4110mm
+    z = 890mm
+  }
+  servicePoint "Junction" #ec369 {
+    level = "10"
+    x = 1650mm
+    y = 4110mm
+    z = 890mm
+  }
+  servicePoint "Junction" #ec36a {
+    level = "10"
+    x = 2370mm
+    y = 39mm
+    z = 1870mm
+  }
+  servicePoint "Junction" #ec36b {
+    level = "10"
+    x = 2370mm
+    y = 39mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec36c {
+    level = "10"
+    x = 2370mm
+    y = 500mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec36d {
+    level = "10"
+    x = 2370mm
+    y = 500mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec36e {
+    level = "10"
+    x = 2370mm
+    y = 3380mm
+    z = 3060mm
+  }
+  servicePoint "Junction" #ec36f {
+    level = "10"
+    x = 2370mm
+    y = 3380mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec370 {
+    level = "10"
+    x = 1060mm
+    y = 3380mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec371 {
+    level = "10"
+    x = 1060mm
+    y = 4040mm
+    z = 3100mm
+  }
+  servicePoint "Junction" #ec372 {
+    level = "10"
+    x = 1060mm
+    y = 4040mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec373 {
+    level = "10"
+    x = 1060mm
+    y = 4180mm
+    z = 2900mm
+  }
+  servicePoint "Junction" #ec374 {
+    level = "10"
+    x = 1060mm
+    y = 4180mm
+    z = 930mm
+  }
+  servicePoint "Junction" #ec375 {
+    level = "10"
+    x = 1060mm
+    y = 4110mm
+    z = 930mm
+  }
+  servicePoint "Junction" #ec376 {
+    level = "10"
+    x = 2420mm
+    y = 4110mm
+    z = 930mm
+  }
   serviceRun "Board riser" #ed121 {
     system = "electrical"
-    diameter = 40mm
+    diameter = 32mm
     path = ["ec100", "ec270", "ec271", "ec152", "ec134"]
   }
   serviceRun "West distribution" #ed160 {
     system = "electrical"
-    diameter = 40mm
-    path = ["ec134", "ec149", "ec147", "ec144", "ec142", "ec140", "ec135"]
+    diameter = 32mm
+    path = ["ec134", "ec149", "ec147", "ec144"]
   }
   serviceRun "East distribution" #ed161 {
     system = "electrical"
-    diameter = 40mm
+    diameter = 32mm
     path = ["ec134", "ec155", "ec158", "ec160", "ec162", "ec164", "ec166", "ec168", "ec170", "ec172", "ec174", "ec177", "ec179", "ec182"]
   }
   serviceRun "Entry switch feed" #ed117 {
     system = "electrical"
     diameter = 25mm
     path = ["ec152", "ec246", "ec150"]
+  }
+  serviceRun "Kitchen socket feed" #ed219 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec309", "ec30a", "ec30b", "ec30c", "ec30d", "ec30e", "ec30f", "ec310", "ec143"]
+  }
+  serviceRun "Kitchen counter feed" #ed21a {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec30f", "ec311", "ec312", "ec313", "ec137"]
+  }
+  serviceRun "Hood feed" #ed21b {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec314", "ec315", "ec316", "ec317", "ec318", "ec319", "ec31a", "ec31b", "ec151"]
+  }
+  serviceRun "Fridge feed" #ed21c {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec31a", "ec31c", "ec31d", "ec31e", "ec136"]
+  }
+  serviceRun "Bedroom 2 socket feed riser" #ed21d {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec31f", "ec320", "ec321", "ec322", "ec323", "ec324", "ec325", "ec326", "ec327", "ec176"]
+  }
+  serviceRun "Bedroom 1 socket link" #ed21e {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec325", "ec328", "ec157"]
+  }
+  serviceRun "Washer feed" #ed21f {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec32a", "ec32b", "ec32c", "ec32d", "ec32e", "ec32f", "ec330", "ec331", "ec169"]
+  }
+  serviceRun "Water heater feed" #ed220 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec332", "ec333", "ec334", "ec335", "ec336", "ec337", "ec338", "ec339", "ec173"]
   }
   serviceRun "Kitchen switch link" #ed107 {
     system = "electrical"
@@ -2966,16 +3831,6 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     diameter = 20mm
     path = ["ec246", "ec276", "ec277", "ec278", "ec248"]
   }
-  serviceRun "Branch 270 south" #ed101 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec135", "ec136"]
-  }
-  serviceRun "Branch 270 north" #ed105 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec135", "ec137"]
-  }
   serviceRun "Fridge" #ed100 {
     system = "electrical"
     diameter = 20mm
@@ -2986,20 +3841,10 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     diameter = 20mm
     path = ["ec137", "ec27b", "ec27c", "ec127"]
   }
-  serviceRun "Prep socket branch" #ed200 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec142", "ec143"]
-  }
   serviceRun "Kitchen prep" #ed108 {
     system = "electrical"
     diameter = 20mm
     path = ["ec143", "ec27d", "ec27e", "ec126"]
-  }
-  serviceRun "Hood branch" #ed201 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec149", "ec151"]
   }
   serviceRun "Extractor hood" #ed118 {
     system = "electrical"
@@ -3092,20 +3937,10 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     diameter = 20mm
     path = ["ec175", "ec289", "ec28a", "ec113"]
   }
-  serviceRun "Washer branch" #ed138 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec197", "ec169"]
-  }
   serviceRun "Washer" #ed137 {
     system = "electrical"
     diameter = 20mm
     path = ["ec169", "ec28b", "ec28c", "ec132"]
-  }
-  serviceRun "Heater link" #ed142 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec169", "ec173"]
   }
   serviceRun "Water heater" #ed141 {
     system = "electrical"
@@ -3190,17 +4025,17 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   serviceRun "Dining skirting" #ed206 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec100", "ec29f", "ec2a0", "ec2a1", "ec2a2"]
+    path = ["ec100", "ec29f", "ec2a0", "ec2a1", "ec301", "ec2a2"]
+  }
+  serviceRun "Telecom cabinet supply" #ed218 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec301", "ec302", "ec303"]
   }
   serviceRun "Dining" #ed120 {
     system = "electrical"
     diameter = 20mm
     path = ["ec2a2", "ec2a3", "ec116"]
-  }
-  serviceRun "Bedroom 1 branch" #ed126 {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec156", "ec157"]
   }
   serviceRun "Bedroom 1 socket feed" #ed207 {
     system = "electrical"
@@ -3231,11 +4066,6 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     system = "electrical"
     diameter = 20mm
     path = ["ec2ad", "ec2af", "ec120"]
-  }
-  serviceRun "Bedroom 2 socket branch" #ed20a {
-    system = "electrical"
-    diameter = 25mm
-    path = ["ec175", "ec176"]
   }
   serviceRun "Bedroom 2 socket feed" #ed20b {
     system = "electrical"
@@ -3269,26 +4099,28 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   serviceRun "Equipment riser" #ed170 {
     system = "electrical"
-    diameter = 40mm
+    diameter = 25mm
     path = ["ec100", "ec210", "ec211", "ec212", "ec213", "ec214"]
   }
-  serviceRun "Kitchen riser" #ed20e {
+  serviceRun "Oven" #ed172 {
     system = "electrical"
-    diameter = 40mm
-    path = ["ec214", "ec216", "ec217", "ec2bc", "ec2bd", "ec2be", "ec2bf"]
+    diameter = 25mm
+    path = ["ec100", "ec350", "ec351", "ec352", "ec353", "ec354", "ec355", "ec356", "ec357", "ec358", "ec359", "ec35a", "ec35b", "ec35c", "ec218"]
   }
-  serviceRun "Behind the kitchen units" #ed20f {
+  serviceRun "Hob" #ed112 {
     system = "electrical"
-    diameter = 32mm
-    path = ["ec2bf", "ec2c0", "ec2c1", "ec2c2"]
+    diameter = 25mm
+    path = ["ec100", "ec35d", "ec35e", "ec35f", "ec360", "ec361", "ec362", "ec363", "ec364", "ec365", "ec366", "ec367", "ec368", "ec369", "ec130"]
   }
-  serviceRun "Oven" #ed172 { system = "electrical" diameter = 20mm path = ["ec2c0", "ec218"] }
-  serviceRun "Hob" #ed112 { system = "electrical" diameter = 20mm path = ["ec2c1", "ec130"] }
-  serviceRun "Dishwasher" #ed102 { system = "electrical" diameter = 20mm path = ["ec2c2", "ec129"] }
+  serviceRun "Dishwasher" #ed102 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec100", "ec36a", "ec36b", "ec36c", "ec36d", "ec36e", "ec36f", "ec370", "ec371", "ec372", "ec373", "ec374", "ec375", "ec376", "ec129"]
+  }
   serviceRun "Bedroom 1 heating" #ed174 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec214", "ec219", "ec220", "ec221", "ec222"]
+    path = ["ec100", "ec33a", "ec33b", "ec33c", "ec33d", "ec33e", "ec33f", "ec220", "ec221", "ec222"]
   }
   serviceRun "Equipment trunk east" #ed175 {
     system = "electrical"
@@ -3303,79 +4135,79 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   serviceRun "Bathroom equipment feed" #ed177 {
     system = "electrical"
     diameter = 25mm
-    path = ["ec223", "ec230", "ec2c4", "ec231", "ec232"]
+    path = ["ec223", "ec34e", "ec230", "ec231", "ec232"]
   }
   serviceRun "Bathroom fan" #ed178 {
     system = "electrical"
     diameter = 20mm
     path = ["ec232", "ec233"]
   }
-  serviceRun "Basin branch" #ed210 {
-    system = "electrical"
-    diameter = 20mm
-    path = ["ec2c4", "ec234"]
-  }
   serviceRun "Basin socket" #ed179 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec234", "ec2c5", "ec2c6", "ec235"]
-  }
-  serviceRun "Bathroom heating branch" #ed211 {
-    system = "electrical"
-    diameter = 20mm
-    path = ["ec230", "ec236"]
+    path = ["ec100", "ec343", "ec344", "ec345", "ec346", "ec347", "ec348", "ec34a", "ec349", "ec34b", "ec34c", "ec2c5", "ec2c6", "ec235"]
   }
   serviceRun "Bathroom heating" #ed180 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec236", "ec2c7", "ec2c8", "ec237"]
+    path = ["ec349", "ec34d", "ec2c7", "ec2c8", "ec237"]
   }
   serviceRun "Laundry fan" #ed181 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec224", "ec238", "ec239"]
+    path = ["ec224", "ec34f", "ec238", "ec239"]
   }
   serviceRun "Bedroom 2 heating" #ed183 {
     system = "electrical"
     diameter = 20mm
-    path = ["ec225", "ec240", "ec241", "ec242", "ec243"]
+    path = ["ec33e", "ec340", "ec341", "ec342", "ec241", "ec242", "ec243"]
   }
-  serviceRun "Telecom riser" #ed187 {
-    system = "telecom"
-    diameter = 40mm
-    path = ["ec252", "ec253", "ec254", "ec255"]
-  }
-  serviceRun "Telecom trunk" #ed188 {
+  serviceRun "Main data" #ed189 {
     system = "telecom"
     diameter = 25mm
-    path = ["ec255", "ec256", "ec257", "ec258", "ec259"]
+    path = ["ec252", "ec2e3", "ec2e4", "ec2e5", "ec2e6", "ec258", "ec259", "ec2c9", "ec2ca", "ec260"]
   }
-  serviceRun "Living data and TV" #ed189 {
+  serviceRun "Main coaxial" #ed214 {
     system = "telecom"
-    diameter = 20mm
-    path = ["ec259", "ec2c9", "ec2ca", "ec260"]
+    diameter = 25mm
+    path = ["ec252", "ec2e7", "ec2e8", "ec2e9", "ec2ea", "ec2eb", "ec2ec", "ec2ed", "ec2ee", "ec2ef"]
+  }
+  serviceRun "Main fibre" #ed215 {
+    system = "telecom"
+    diameter = 25mm
+    path = ["ec252", "ec2f0", "ec2f1", "ec2f2", "ec2f3", "ec2f4", "ec2f5", "ec2f6", "ec2f7", "ec2f8"]
+  }
+  serviceRun "Roof entry" #ed216 {
+    system = "telecom"
+    diameter = 40mm
+    path = ["ec252", "ec2f9", "ec2fa", "ec2fb", "ec2fc", "ec2fd"]
+  }
+  serviceRun "Street entry" #ed217 {
+    system = "telecom"
+    diameter = 40mm
+    path = ["ec252", "ec2fe", "ec2ff", "ec377", "ec378", "ec300"]
   }
   serviceRun "Bedroom 1 data and TV" #ed190 {
     system = "telecom"
     diameter = 20mm
-    path = ["ec256", "ec261", "ec262", "ec2cb", "ec2cc", "ec263"]
+    path = ["ec252", "ec2d7", "ec2d8", "ec2d9", "ec2da", "ec256", "ec261", "ec262", "ec2cb", "ec2cc", "ec263"]
   }
   serviceRun "Bedroom 2 data and TV" #ed191 {
     system = "telecom"
     diameter = 20mm
-    path = ["ec257", "ec264", "ec265", "ec2cd", "ec2ce", "ec266"]
+    path = ["ec252", "ec2db", "ec2dc", "ec2dd", "ec2de", "ec257", "ec264", "ec265", "ec2cd", "ec2ce", "ec266"]
   }
   serviceRun "Kitchen data" #ed212 {
     system = "telecom"
     diameter = 20mm
-    path = ["ec255", "ec2cf", "ec2d0", "ec2d1", "ec2d2", "ec267"]
+    path = ["ec252", "ec2df", "ec2e0", "ec2e1", "ec2e2", "ec2cf", "ec2d0", "ec2d1", "ec2d2", "ec267"]
   }
   serviceRun "Dining data and TV" #ed213 {
     system = "telecom"
     diameter = 20mm
     path = ["ec252", "ec2d3", "ec2d4", "ec2d5", "ec2d6", "ec268"]
   }
-  // Both boxes sit between two studs, flush with the plasterboard. The cabinet size waits for the telecom designer.
+  // Both boxes sit between two studs, flush with the plasterboard. The cabinet is deeper, for active equipment.
   serviceBox "Electrical board" #ef20 {
     level = "10"
     x = 2320mm
@@ -3389,28 +4221,33 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   serviceBox "Telecom cabinet" #ef21 {
     level = "10"
     x = 2820mm
-    y = -11mm
+    y = -41mm
     z = 1250mm
     width = 450mm
-    depth = 100mm
+    depth = 130mm
     height = 600mm
   }
   circuit "Living, hall and outside lights" #ef01 {
     code = "01"
     type = "lighting"
     group = "A"
-    load = 5
+    load = 4
   }
   circuit "Bedroom and wet room lights" #ef02 {
     code = "02"
     type = "lighting"
     group = "B"
-    load = 5
+    load = 4
   }
   circuit "Living and hall sockets" #ef03 { code = "03" type = "sockets" group = "B" }
   circuit "Bedroom sockets" #ef04 { code = "04" type = "sockets" group = "A" }
   circuit "Kitchen sockets" #ef05 { code = "05" type = "sockets" group = "B" }
-  circuit "Fridge and hood" #ef06 { code = "06" type = "appliance" group = "A" }
+  circuit "Fridge and hood" #ef06 {
+    code = "06"
+    type = "appliance"
+    group = "A"
+    load = 4
+  }
   circuit "Dishwasher" #ef07 { code = "07" type = "appliance" }
   circuit "Hob" #ef08 { code = "08" type = "hob" }
   circuit "Washer" #ef09 { code = "09" type = "appliance" }
@@ -3424,6 +4261,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   ceilingHatch "H1" #ef22 { space = "a5" x = 400mm y = 250mm }
   sheet "Electrical coordination study" #ef91 {
     number = "E101"
+    discipline = "electrical"
     viewport "DB board    L light    S switch    P socket    A appliance    /    Numbers indicate circuit groups" #ef92 {
       view = "10"
       services = "electrical"
@@ -3434,7 +4272,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   sheet "Telecom coordination study" #ef95 {
     number = "E102"
-    viewport "TC cabinet    D data and TV outlet" #ef96 {
+    discipline = "telecom"
+    viewport "TC cabinet · D data and TV · MD main outlets · TE street and roof entry" #ef96 {
       view = "10"
       services = "telecom"
       scale = 60
@@ -3444,6 +4283,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   sheet "Electrical board schedule" #ef97 {
     number = "E103"
+    discipline = "electrical"
     viewport "Board" #ef98 {
       view = "ef20"
       scale = 1
@@ -3499,6 +4339,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   sheet "Rainwater coordination study" #af208 {
     number = "M102"
+    discipline = "rainwater"
     viewport "Gullies, buried drains and chambers" #af209 {
       view = "10"
       services = "rain"

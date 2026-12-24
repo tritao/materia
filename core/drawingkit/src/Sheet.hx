@@ -23,6 +23,12 @@ struct PaperPosition {
   public final y:Int;
 }
 
+/** Text lines either side of the sheet title, such as the applicant and place, and the scale and date. */
+struct TitleBlock {
+  public final left:Array<String>;
+  public final right:Array<String>;
+}
+
 class Viewport {
   public final id:String;
   public final x:Float;
@@ -91,7 +97,8 @@ class Sheet {
     default: Err('Unknown sheet size "$format"');
   }
 
-  public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool) {
+  public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool,
+      ?block:TitleBlock) {
     this.id = id;
     final paper = switch size(format) {
       case Ok(dimensions): dimensions;
@@ -103,11 +110,25 @@ class Sheet {
     marks.push(Box(8, 8, width - 16, height - 16, "#ffffff", 0.35));
     marks.push(Line(8, y, width - 8, y, dark, 0.4));
     marks.push(Line(width - 53, y, width - 53, height - 8, dark, 0.25));
-    final cx = (width - 45) / 2;
-    marks.push(Label(cx, y + 6, project, Math.min(3.2, (width - 70) / project.length), accent));
-    marks.push(Label(cx, y + 14, title, Math.min(5, (width - 70) / title.length), dark));
+    final side = block == null ? 0.0 : (width - 61) * 0.36, right = block == null ? 0.0 : 48.0;
+    final room = width - 61 - side - right;
+    final cx = 8 + side + room / 2;
+    marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.length), accent));
+    marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.length), dark));
+    if (block != null) {
+      column(block.left, 8, side, y);
+      column(block.right, width - 53 - right, right, y);
+      for (x in [8 + side, width - 53 - right]) marks.push(Line(x, y, x, height - 8, dark, 0.25));
+    }
     marks.push(Label(width - 30.5, y + 6, format + "   /   mm", 3, accent));
     marks.push(Label(width - 30.5, y + 14, number, Math.min(5, 39 / number.length), dark));
+  }
+
+  function column(lines:Array<String>, x:Float, span:Float, y:Float):Void {
+    final step = 21 / (lines.length + 1);
+    for (i in 0...lines.length)
+      marks.push(Label(x + span / 2, y + step * (i + 1), lines[i], Math.min(2.6, (span - 4) / lines[i].length / 0.6),
+        dark));
   }
 
   /** Check at issue time. Model growth must never prevent an otherwise valid building edit. */

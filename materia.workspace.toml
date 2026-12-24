@@ -14,6 +14,7 @@ animkit = { path = "sim/animkit" }
 app = { path = "app" }
 archkit = { path = "aec/archkit" }
 archkit-ifc = { path = "aec/archkit/ifc" }
+codes-pt = { path = "aec/codes-pt" }
 bimkit = { path = "aec/bimkit" }
 bimkit-examples = { path = "aec/bimkit/examples" }
 "bimkit.core" = { path = "aec/bimkit/core" }
@@ -146,7 +147,7 @@ layers = [
   ["manufacturing/*", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
-  ["bimkit.geometry", "robotkit-recording", "robotkit-autonomy", "machinekit"],
+  ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
@@ -186,6 +187,10 @@ object-initializer = [
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
 name = "archkit"
+
+[[projects]]
+path = "aec/codes-pt/tests/haxeon.toml"
+name = "codes-pt"
 
 [[projects]]
 path = "aec/archkit/ifc/tests/haxeon.toml"

@@ -6,7 +6,7 @@ import archkit.RainwaterReview;
 import std.test.Expect;
 
 function review(source:String):Array<Array<String>> {
-  final rows = RainwaterReview.csv(Plan.load(source).unwrap()).unwrap().trim().split("\n");
+  final rows = RainwaterReview.csv(Plan.load(source).unwrap(), codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
 }
@@ -69,7 +69,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(m, rates).get("self_house"), 129140.9);
+  Expect.equal(new HousingCost(m, rates).get("self_house"), 132341.76);
   final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

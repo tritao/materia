@@ -1106,6 +1106,141 @@
      ]
     },
     {
+     "name": "BoardCircuit",
+     "kind": "class",
+     "file": "aec/archkit/src/BoardSchedule.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":CircuitType",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Circuits of one group share a residual current switch. Without a group, a circuit has its own combined breaker."
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cable",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "All its cable along the routes, in metres and without spare."
+      },
+      {
+       "name": "farthest",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cable from the board to the farthest device, through every joint on the way."
+      },
+      {
+       "name": "load",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drop",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Percent of 230 V lost between the board and the farthest device, for copper at working temperature."
+      },
+      {
+       "name": "spaces",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, label:String, type:CircuitType, group:String, points:Int, cable:Float, farthest:Float, load:Int)"
+      }
+     ]
+    },
+    {
+     "name": "BoardSchedule",
+     "kind": "class",
+     "file": "aec/archkit/src/BoardSchedule.hx",
+     "doc": "What goes in the electrical board, and whether it fits.",
+     "fields": [
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":ServiceBox",
+       "final": true
+      },
+      {
+       "name": "circuits",
+       "kind": "var",
+       "signature": ":Array<BoardCircuit>",
+       "final": true
+      },
+      {
+       "name": "groups",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "used",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "inputs",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<CircuitInput>, String>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Null<BoardSchedule>, String>",
+       "static": true,
+       "doc": "Null while the building has no board with counted spaces."
+      },
+      {
+       "name": "spare",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Room for later circuits: a tenth of the spaces in use."
+      },
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "():Result<PaperContent, String>"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
      "name": "BuildingInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -1120,6 +1255,30 @@
        "name": "serviceRun",
        "kind": "var",
        "signature": ":Array<ServiceRunInput>",
+       "final": true
+      },
+      {
+       "name": "serviceFrame",
+       "kind": "var",
+       "signature": ":Array<ServiceFrameInput>",
+       "final": true
+      },
+      {
+       "name": "serviceBox",
+       "kind": "var",
+       "signature": ":Array<ServiceBoxInput>",
+       "final": true
+      },
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":Array<CircuitInput>",
+       "final": true
+      },
+      {
+       "name": "ceilingHatch",
+       "kind": "var",
+       "signature": ":Array<CeilingHatchInput>",
        "final": true
       },
       {
@@ -1233,7 +1392,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+       "signature": "(servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
       }
      ]
     },
@@ -1292,6 +1451,188 @@
        "kind": "method",
        "signature": "(west:Float, south:Float, east:Float, north:Float)",
        "doc": "The plan rectangle of a wall's base cabinets, in building millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CableRun",
+     "kind": "class",
+     "file": "aec/archkit/src/CableRun.hx",
+     "doc": "One unbroken cable to a device, from the device it is joined at or from the board or cabinet.",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":Null<ShopPanel>",
+       "final": true,
+       "doc": "Null for a light or fan that hangs from the ceiling, and for equipment fed from behind a kitchen unit."
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Along the route, without spare cable."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(plan:Plan, panels:Array<ShopPanel>):Array<CableRun>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(cables:Array<CableRun>):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(panel:Null<ShopPanel>, system:String, device:ServicePoint, from:ServicePoint, length:Float)",
+       "doc": "One unbroken cable to a device, from the device it is joined at or from the board or cabinet."
+      }
+     ]
+    },
+    {
+     "name": "CeilingHatch",
+     "kind": "class",
+     "file": "aec/archkit/src/CeilingHatch.hx",
+     "doc": "A flush access panel. It is faced with the ceiling's own board, so it changes no lining quantity.",
+     "fields": [
+      {
+       "name": "headroom",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Height above the ceiling board that stays clear, so hands and tools reach the connections."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<CeilingHatch>, String>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, level:String, x:Float, y:Float, z:Float, width:Float, depth:Float)",
+       "doc": "A flush access panel. It is faced with the ceiling's own board, so it changes no lining quantity."
+      }
+     ]
+    },
+    {
+     "name": "CeilingHatchInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "space",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, space:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
       }
      ]
     },
@@ -1480,6 +1821,95 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "CircuitInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "load",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Current the devices draw together, in amperes. 0 takes the breaker's rating."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, code:String, type:String, group:String, load:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CircuitType",
+     "kind": "class",
+     "file": "aec/archkit/src/BoardSchedule.hx",
+     "doc": "Starting sizes for one kind of final circuit. The electrical designer confirms them.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "breaker",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cable",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Copper section in mm²."
+      },
+      {
+       "name": "all",
+       "kind": "var",
+       "signature": ":Array<CircuitType>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, breaker:Int, cable:Float)",
+       "doc": "Starting sizes for one kind of final circuit. The electrical designer confirms them."
       }
      ]
     },
@@ -3283,6 +3713,63 @@
        "kind": "method",
        "signature": "(west:Float, east:Float, south:Float, north:Float)",
        "doc": "Clear floor strip or a pair of perpendicular measurement spans, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "FrameEnd",
+     "kind": "class",
+     "file": "aec/archkit/src/WorkshopFrame.hx",
+     "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site.",
+     "fields": [
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":ServiceSegment",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The other frame for a pipe between two frames."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tag:String, kind:String, run:ServiceSegment, x:Float, y:Float, z:Float, to:String)",
+       "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site."
       }
      ]
     },
@@ -5410,64 +5897,6 @@
      ]
     },
     {
-     "name": "PanelPlug",
-     "kind": "class",
-     "file": "aec/archkit/src/PanelPlug.hx",
-     "doc": "One cable drop to a device. It ends at the top of its rise, where the site plugs it into the main run.",
-     "fields": [
-      {
-       "name": "panel",
-       "kind": "var",
-       "signature": ":Null<ShopPanel>",
-       "final": true,
-       "doc": "Null for a light or fan that hangs from the ceiling."
-      },
-      {
-       "name": "system",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "device",
-       "kind": "var",
-       "signature": ":ServicePoint",
-       "final": true
-      },
-      {
-       "name": "plug",
-       "kind": "var",
-       "signature": ":ServicePoint",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Route length inside the panel, without spare cable."
-      },
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "(plan:Plan, panels:Array<ShopPanel>):Array<PanelPlug>",
-       "static": true
-      },
-      {
-       "name": "csv",
-       "kind": "method",
-       "signature": "(plugs:Array<PanelPlug>):String",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(panel:Null<ShopPanel>, system:String, device:ServicePoint, plug:ServicePoint, length:Float)",
-       "doc": "One cable drop to a device. It ends at the top of its rise, where the site plugs it into the main run."
-      }
-     ]
-    },
-    {
      "name": "PartInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -6818,6 +7247,12 @@
      "file": "aec/archkit/src/QuantityExport.hx",
      "fields": [
       {
+       "name": "field",
+       "kind": "method",
+       "signature": "(value:String):String",
+       "static": true
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "(summary:QuantitySummary, ?columns:Array<String>):String",
@@ -6848,14 +7283,14 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Rainfall region A of Decreto Regulamentar 23/95, five year return, five minutes."
+       "doc": "Millimetres per hour, from the rainfall rules of the country."
       },
       {
        "name": "fill",
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Art. 227 limits the water in a gutter to this part of its depth."
+       "doc": "The part of its depth that a gutter may fill to."
       },
       {
        "name": "strickler",
@@ -6880,7 +7315,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(intensity:Float = 104.93, fill:Float = 0.7, strickler:Float = 80, pipeWall:Float = 3.2, cover:Float = 300)",
+       "signature": "(intensity:Float, fill:Float, strickler:Float = 80, pipeWall:Float = 3.2, cover:Float = 300)",
        "doc": "The storm a gutter and its drains are checked against."
       }
      ]
@@ -6914,7 +7349,7 @@
       {
        "name": "csv",
        "kind": "method",
-       "signature": "(plan:Plan, ?basis:RainwaterBasis):Result<String, String>",
+       "signature": "(plan:Plan, rain:RainwaterBasis):Result<String, String>",
        "static": true
       }
      ]
@@ -8182,10 +8617,76 @@
      ]
     },
     {
+     "name": "ServiceBoxInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "spaces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, level:String, x:Quantity, y:Quantity, z:Quantity, width:Quantity, depth:Quantity, height:Quantity, spaces:Int)"
+      }
+     ]
+    },
+    {
      "name": "ServiceClash",
      "kind": "class",
      "file": "aec/archkit/src/ServiceReview.hx",
-     "doc": "A segment of a run whose envelope reaches into the element or run `other`, by `overlap` mm.",
+     "doc": "A segment of a run, or a service box as segment 0, that reaches into the element or run `other` by `overlap` mm.",
      "fields": [
       {
        "name": "run",
@@ -8215,7 +8716,85 @@
        "name": "new",
        "kind": "method",
        "signature": "(run:String, segment:Int, other:String, overlap:Float)",
-       "doc": "A segment of a run whose envelope reaches into the element or run `other`, by `overlap` mm."
+       "doc": "A segment of a run, or a service box as segment 0, that reaches into the element or run `other` by `overlap` mm."
+      }
+     ]
+    },
+    {
+     "name": "ServiceFrameInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rails",
+       "kind": "var",
+       "signature": ":Array<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, level:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, face:String, profile:String, spacing:Quantity, rails:Array<Quantity>)"
       }
      ]
     },
@@ -8236,6 +8815,13 @@
        "signature": "(plan:Plan):Result<ServiceRoutes, String>",
        "static": true,
        "doc": "The runs with every point, also the ones that no run uses yet."
+      },
+      {
+       "name": "inSkirting",
+       "kind": "method",
+       "signature": "(building:Building, s:ServiceSegment):Bool",
+       "static": true,
+       "doc": "Whether a run lies inside a hollow skirting, which then replaces its conduit."
       },
       {
        "name": "csv",
@@ -8305,9 +8891,16 @@
        "final": true
       },
       {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The device in whose box this one is wired. Without it, the cable runs unbroken to the board or cabinet."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(device:String, circuit:String, label:String, id:String, level:String, fixture:String, x:Float, y:Float, z:Float)"
+       "signature": "(device:String, circuit:String, label:String, id:String, level:String, fixture:String, x:Float, y:Float, z:Float, joint:String)"
       }
      ]
     },
@@ -8326,6 +8919,12 @@
        "name": "circuit",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
        "final": true
       },
       {
@@ -8427,7 +9026,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:String, circuit:String, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
+       "signature": "(device:String, circuit:String, joint:Null<String>, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
       }
      ]
     },
@@ -8464,6 +9063,12 @@
        "signature": "(routes:Array<ServiceSegment>)"
       },
       {
+       "name": "circuits",
+       "kind": "method",
+       "signature": "(s:ServiceSegment):Array<String>",
+       "doc": "The circuits in one conduit segment."
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "():String"
@@ -8473,7 +9078,7 @@
        "kind": "method",
        "signature": "(plan:Plan):Result<Array<ServiceClash>, String>",
        "static": true,
-       "doc": "Where a service runs into a beam, a column or another system. Runs of one system meet by design."
+       "doc": "Where a service runs into a beam, a column, frame steel, a board or cabinet, the space over a hatch or another system, and where a box meets wall steel. Runs of one system meet by design."
       },
       {
        "name": "clashCsv",
@@ -8735,6 +9340,13 @@
        "final": true
       },
       {
+       "name": "discipline",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The project the sheet belongs to, such as `electrical`. Blank is architecture."
+      },
+      {
        "name": "viewport",
        "kind": "var",
        "signature": ":Array<ViewportInput>",
@@ -8743,7 +9355,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, paper:String, portrait:Bool, number:String, viewport:Array<ViewportInput>)"
+       "signature": "(header:BlockHeader, paper:String, portrait:Bool, number:String, discipline:String, viewport:Array<ViewportInput>)"
       }
      ]
     },
@@ -8762,7 +9374,7 @@
       {
        "name": "compose",
        "kind": "method",
-       "signature": "(plan:Plan, id:String):Result<Sheet, String>",
+       "signature": "(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String>",
        "static": true
       }
      ]
@@ -11461,6 +12073,54 @@
        "name": "new",
        "kind": "method",
        "signature": "(operation:String, lintelHeight:Quantity, lintelBearing:Quantity, sillThickness:Quantity, sillProjection:Quantity, frameMaterial:String, panelMaterial:String, trimMaterial:String, frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, frameFinish:String, mullions:Int, transoms:Int, header:BlockHeader, width:Quantity, height:Quantity, sill:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "WorkshopFrame",
+     "kind": "class",
+     "file": "aec/archkit/src/WorkshopFrame.hx",
+     "doc": "Contents and elevation of one service frame, taken from the routes that cross it.",
+     "fields": [
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":ServiceFrameSteel",
+       "final": true
+      },
+      {
+       "name": "pipes",
+       "kind": "var",
+       "signature": ":Array<{a:ServicePoint, b:ServicePoint, run:ServiceSegment}>",
+       "final": true
+      },
+      {
+       "name": "ends",
+       "kind": "var",
+       "signature": ":Array<FrameEnd>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, steel:ServiceFrameSteel)"
+      },
+      {
+       "name": "pipeMetres",
+       "kind": "method",
+       "signature": "(system:String):Float"
+      },
+      {
+       "name": "drawing",
+       "kind": "method",
+       "signature": "(v:ViewportInput):Viewport",
+       "doc": "Seen from the room, with every fitting and site joint listed beside it."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
+       "static": true
       }
      ]
     },

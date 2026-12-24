@@ -8,43 +8,48 @@ panel,system,circuit,tag,device,name,x_mm,y_mm,z_mm,joined_at,cable_m
 "","electrical","02","L02","light","Bedroom 2 light",8940,6300,2800,"Laundry light",12.2
 "","electrical","02","L02","light","Laundry light",6540,6780,2800,"Bathroom light",4.9
 "","electrical","12","A12","appliance","Bathroom fan",4100,7400,2800,"Laundry fan",11.2
-"","electrical","12","A12","appliance","Laundry fan",6400,7400,2800,"Entry distribution board",13.1
+"","electrical","12","A12","appliance","Laundry fan",6400,7400,2800,"Entry distribution board",13
+"","telecom","","TE","roof-entry","Roof entry",3130,2690,3500,"Telecom cabinet",4.6
+"","telecom","","TE","street-entry","Street chamber",3110,-1500,-600,"Telecom cabinet",3.7
 "b1/start","electrical","01","L01","light","Entrance light",2260,-200,2050,"Hall light",9.4
 "b1/start","electrical","01","S01","switch","Entry and hall lighting",2200,40,1250,"Hall light",10.1
 "b1/start","electrical","01","S01","switch","Kitchen lighting",950,40,1250,"Kitchen light",8.3
-"b1/start","electrical","03","P03","socket","Dining",3500,40,450,"Entry distribution board",2.9
+"b1/start","electrical","03","P03","socket","Dining",3500,40,450,"Entry distribution board",2.8
+"b1/start","electrical","03","P03","socket","Telecom cabinet supply",2880,39,1300,"Dining",2.1
 "b1/start","telecom","","D","outlet","Dining data and TV",3700,40,450,"Telecom cabinet",2.4
 "b10","electrical","05","P05","socket","Kitchen prep",1150,4180,1300,"Entry distribution board",8.7
-"b10","electrical","06","A06","appliance","Extractor hood",2200,4180,2270,"Entry distribution board",6.7
-"b10","electrical","07","A07","appliance","Dishwasher",2420,4110,600,"Entry distribution board",11.4
-"b10","electrical","08","A08","appliance","Hob",1650,4110,600,"Entry distribution board",10.6
-"b10","electrical","11","A11","appliance","Oven",1450,4110,500,"Entry distribution board",10.5
-"b10","telecom","","D","outlet","Kitchen data",850,4180,1300,"Telecom cabinet",10
+"b10","electrical","06","A06","appliance","Extractor hood",2200,4180,2270,"Entry distribution board",6.8
+"b10","electrical","07","A07","appliance","Dishwasher",2420,4110,600,"Entry distribution board",11
+"b10","electrical","08","A08","appliance","Hob",1650,4110,600,"Entry distribution board",10.3
+"b10","electrical","11","A11","appliance","Oven",1450,4110,500,"Entry distribution board",10.2
+"b10","telecom","","D","outlet","Kitchen data",850,4180,1300,"Telecom cabinet",9.8
 "b12","electrical","03","P03","socket","Media",8560,4180,450,"Entry distribution board",15.1
-"b12","telecom","","D","outlet","Living data and TV",8840,4180,450,"Telecom cabinet",14.4
+"b12","telecom","","MD","main-outlet","Main coaxial",8840,4180,450,"Telecom cabinet",14.4
+"b12","telecom","","MD","main-outlet","Main data",8780,4180,450,"Telecom cabinet",14.4
+"b12","telecom","","MD","main-outlet","Main fibre",8900,4180,450,"Telecom cabinet",14.5
 "b13","electrical","02","S02","switch","Bedroom 1 lighting",3580,5560,1250,"Bedroom 1 light",13.3
-"b14","electrical","04","P04","socket","Bedroom 1 reading",3580,7020,450,"Entry distribution board",16.8
-"b14","electrical","15","P15","socket","Bathroom basin",3620,6400,1250,"Entry distribution board",12.6
-"b14","telecom","","D","outlet","Bedroom 1 data and TV",3580,7220,450,"Telecom cabinet",12.2
+"b14","electrical","04","P04","socket","Bedroom 1 reading",3580,7020,450,"Entry distribution board",13.1
+"b14","electrical","15","P15","socket","Bathroom basin",3620,6400,1250,"Entry distribution board",12.7
+"b14","telecom","","D","outlet","Bedroom 1 data and TV",3580,7220,450,"Telecom cabinet",12.4
 "b15","electrical","02","S02","switch","Bedroom 2 lighting",7220,5580,1250,"Bedroom 2 light",13.5
-"b16","electrical","04","P04","socket","Bedroom 2 desk",7220,7070,450,"Entry distribution board",16.9
+"b16","electrical","04","P04","socket","Bedroom 2 desk",7220,7070,450,"Entry distribution board",17
 "b16","electrical","10","A10","appliance","Water heater",7180,7650,1450,"Entry distribution board",15.4
-"b16","telecom","","D","outlet","Bedroom 2 data and TV",7220,7270,450,"Telecom cabinet",16.2
+"b16","telecom","","D","outlet","Bedroom 2 data and TV",7220,7270,450,"Telecom cabinet",16.3
 "b17","electrical","02","S02","switch","Bathroom lighting",3980,5680,1250,"Bathroom light",4.2
 "b17","electrical","03","P03","socket","Hall",5600,5680,450,"Media",13.2
 "b18","electrical","02","S02","switch","Laundry lighting",5800,5680,1250,"Laundry light",4.2
 "b19","electrical","09","A09","appliance","Washer",5720,7650,1250,"Entry distribution board",14.5
 "b19","electrical","15","A15","appliance","Bathroom heating",5680,6250,1250,"Bathroom basin",5.9
 "b2/start","electrical","03","P03","socket","Living east",10760,1480,450,"Living corner",2.6
-"b3/start","electrical","06","A06","appliance","Fridge",40,1100,600,"Extractor hood",8.4
+"b3/start","electrical","06","A06","appliance","Fridge",40,1100,600,"Extractor hood",8.6
 "b4/start","electrical","04","P04","socket","Bedroom 1 bedside 5500",40,5500,450,"Bedroom 1 bedside 7660",2.8
 "b5/start","electrical","04","P04","socket","Bedroom 2 bedside 5340",10760,5340,450,"Bedroom 2 bedside 7000",2.3
-"b6","electrical","14","A14","appliance","Bedroom 1 heating",2620,8360,450,"Entry distribution board",12.6
-"b9","electrical","14","A14","appliance","Bedroom 2 heating",8100,8360,450,"Entry distribution board",18.1
+"b6","electrical","14","A14","appliance","Bedroom 1 heating",2614,8360,450,"Entry distribution board",12.5
+"b9","electrical","14","A14","appliance","Bedroom 2 heating",8100,8360,450,"Entry distribution board",18
 "fd1","electrical","01","L01","light","Terrace light",7600,-200,2050,"Living light",6.5
 "fd1","electrical","01","S01","switch","Living and dining lighting",7470,40,1250,"Living light",7
 "fd2","electrical","03","P03","socket","Living corner",10760,3450,450,"Media",3.5
-"fd2","electrical","13","A13","appliance","Living air conditioning",10760,2400,2450,"Entry distribution board",14.5
-"fd3","electrical","05","P05","socket","Kitchen counter",40,3250,1300,"Kitchen prep",5.9
+"fd2","electrical","13","A13","appliance","Living air conditioning",10760,2400,2450,"Entry distribution board",14.4
+"fd3","electrical","05","P05","socket","Kitchen counter",40,3250,1300,"Kitchen prep",5.6
 "fd4","electrical","04","P04","socket","Bedroom 1 bedside 7660",40,7660,450,"Bedroom 1 reading",6
 "fd5","electrical","04","P04","socket","Bedroom 2 bedside 7000",10760,7000,450,"Bedroom 2 desk",6.6

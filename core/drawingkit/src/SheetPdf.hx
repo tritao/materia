@@ -6,7 +6,7 @@ import std.fs.TempDir;
 import std.process.Command;
 #end
 
-/** Host-only adapter. Validate every page before starting the renderer or touching the destination. */
+/** Host-only adapter that writes PDF/A, the archive format permit offices ask for. Validate every page before starting the renderer or touching the destination. */
 class SheetPdf {
   public static function write(pages:Array<Sheet>, destination:String):Result<Void, String> {
     if (pages.length == 0) return Err("No sheets to export");
@@ -21,9 +21,14 @@ class SheetPdf {
     defer dir.dispose();
     final script = dir.path.join("print_sheets.py");
     final output = dir.path.join("sheets.pdf");
-    final args = ["run", "--no-project", "--script", script.toString(), output.toString()];
+    final font = dir.path.join("LiberationSans-Regular.ttf");
+    final args = ["run", "--no-project", "--script", script.toString(), "--font", font.toString(), output.toString()];
     if (Files.writeText(script, Embed.text("../tools/print_sheets.py")) is Err(e)) {
       return Err('Cannot prepare PDF renderer: $e');
+    }
+    switch std.encoding.Base64.decode(Embed.text("../assets/LiberationSans-Regular.ttf.base64")) {
+      case Err(e): return Err('Cannot read the embedded font: $e');
+      case Ok(data): if (Files.write(font, data) is Err(e)) return Err('Cannot prepare the PDF font: $e');
     }
     for (i in 0...pages.length) {
       final page = pages[i];

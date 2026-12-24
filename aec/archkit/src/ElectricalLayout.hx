@@ -12,6 +12,8 @@ class ElectricalLayout {
     case "socket": "P" + p.circuit;
     case "cabinet": "TC";
     case "outlet": "D";
+    case "main-outlet": "MD";
+    case "street-entry", "roof-entry": "TE";
     default: "A" + p.circuit;
   }
 
@@ -22,7 +24,8 @@ class ElectricalLayout {
       return Err('Device #${p.id} needs an electrical or telecom route');
     _ = try tree("electrical", "board", ["socket", "light", "switch", "appliance"], true, points, systems, segments);
     try joints(points);
-    return tree("telecom", "cabinet", ["outlet"], false, points, systems, segments);
+    return tree("telecom", "cabinet", ["outlet", "main-outlet", "street-entry", "roof-entry"], false, points, systems,
+      segments);
   }
 
   static function joints(points:Map<String, ServicePoint>):Result<Void, String> {

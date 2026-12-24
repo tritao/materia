@@ -32,7 +32,7 @@ class SheetEdit {
         }
         return text;
       }
-      final settings = fields(original.header.id ?? "", ["paper", "portrait"]);
+      final settings = fields(original.header.id ?? "", ["paper", "portrait", "discipline"]);
       if (settings != "") source += " " + settings + "\n";
       for (v in original.viewport) {
         final values = fields(v.header.id ?? "", [

@@ -70,6 +70,7 @@ variant "Workshop wall panels" {
     }
     sheet "Water frames made in the workshop" #fd30 {
       number = "M103"
+      discipline = "workshop"
       viewport "Bathroom frame, seen from the room" #fd31 {
         view = "fd10"
         scale = 20

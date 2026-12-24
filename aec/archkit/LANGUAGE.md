@@ -148,8 +148,7 @@ and take one space each. Without a group, a circuit takes two for its own combin
 of its used spaces free. A building with circuit blocks needs one for every code.
 
 `load` is the current the devices draw together, in whole amperes. It sets the voltage drop, and defaults to the
-breaker. `ServiceRules.check` compares circuits, outlets and the cabinet with the Portuguese rules and gives the source
-of each limit.
+breaker. The [Portuguese rules package](../codes-pt/README.md) compares circuits, outlets and rooms with the law.
 
 ```hxon
 serviceBox "Board" #ef1 { level = "10" x = 2320mm y = -11mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
@@ -158,8 +157,9 @@ circuit "Hob" #ef3 { code = "08" type = "hob" }
 ```
 
 Telecom uses a separate tree with `system = "telecom"`. Start it at one
-`device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
-takes a circuit. `--electrical` lists both trees.
+`device = "cabinet"` and end every branch at an `outlet`, a `main-outlet`, a
+`street-entry` or a `roof-entry`. Main outlets stand together at the main TV
+position. None takes a circuit. A cabinet box can also hold one mains socket. `--electrical` lists both trees.
 
 ### Water frames and ceiling hatches
 
@@ -494,6 +494,8 @@ sheet "Floor plans" #f10 {
 ```
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
+
+`discipline` names the project a sheet belongs to, such as `"electrical"`, `"water"`, `"rainwater"`, `"telecom"` or `"workshop"`. Leave it out for architecture. A permit export uses it to sort the sheets by author.
 
 For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
 
