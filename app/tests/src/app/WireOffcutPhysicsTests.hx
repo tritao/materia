@@ -155,6 +155,7 @@ class WireOffcutPhysicsTests {
       throw error;
     }
     unresolvedRoof(loaded, configuration, pose);
+    lightSliver(loaded, configuration, pose);
     println('Wire offcut native physics tests passed ($checks assertions)');
   }
 
@@ -165,32 +166,17 @@ class WireOffcutPhysicsTests {
    * unresolved roof pieces remain one aggregate, preserving all intervals.
    */
   static function unresolvedRoof(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
-    var editor = new EditorScene([]), scene = editor.runtimeContentScene();
-    var world = MujocoSimWorld.create(scene, {timestep: 0.01, gravity: [0, 0, -9.81]});
-    var session = new SimSession(scene, world.nativeHandle());
-    var cutting = new WireCuttingStock(loaded, configuration, [pose], 0.001, 0);
-    var source = cutting.stocks[0], origin = source.bodyPose();
-    var root = session.createObject(MotionType.Static, SimShape.box(0.005, 0.01, 0.005),
-      new Transform3(origin.position[0], origin.position[1], origin.position[2], origin.rotation[0],
-      origin.rotation[1], origin.rotation[2], origin.rotation[3]),
-      0);
-    var physics = new WireOffcutPhysics(cutting, session, [{id: "project:" + source.occurrence, object: root}]);
-    try {
-      physics.update();
-      function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
-      var sweeps = [
-        new WireSweep(p(-0.01, -0.02, 0.0045), p(-0.01, 0.02, 0.0045),
-          p(0.01, -0.02, 0.0045), p(0.01, 0.02, 0.0045), 0.0004, 0.000001)
-      ];
-      for (xy in [[-0.0005, 0.0005], [0.0015, 0.0005], [0.0005, -0.0005], [0.0005, 0.0015]]) {
-        var centre = p(xy[0], xy[1], 0.0045);
-        sweeps.push(new WireSweep(centre, centre, centre, centre, 0.0009, 0.000001));
-      }
-      var tool = new Tool(0, 0, 0.0001);
-      source.enqueue([
-        for (i in 0...sweeps.length) new CutMove(tool, Wire(sweeps[i]), Cut, i, new Provenance(i, 0, 0))
-      ], 1);
-      var volume = source.stock.volume(), groups = source.stock.componentGroups();
+    function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+    var sweeps = [
+      new WireSweep(p(-0.01, -0.02, 0.0045), p(-0.01, 0.02, 0.0045),
+        p(0.01, -0.02, 0.0045), p(0.01, 0.02, 0.0045), 0.0004, 0.000001)
+    ];
+    for (xy in [[-0.0005, 0.0005], [0.0015, 0.0005], [0.0005, -0.0005], [0.0005, 0.0015]]) {
+      var centre = p(xy[0], xy[1], 0.0045);
+      sweeps.push(new WireSweep(centre, centre, centre, centre, 0.0009, 0.000001));
+    }
+    cutBlock(loaded, configuration, pose, sweeps, (cutting, physics, session, height) -> {
+      var volume = cutting.stocks[0].stock.volume(), groups = cutting.stocks[0].stock.componentGroups();
       check(groups.length == 3, "thin roof fixture has three native candidate groups");
       physics.update();
       var bodies = physics.bodies();
@@ -205,8 +191,60 @@ class WireOffcutPhysicsTests {
         "unresolved positive-volume material is retained exactly rather than assigned an invented separation");
       for (_ in 0...10) session.step();
       for (entry in bodies)
-        check(session.objectPose(entry.body).z < origin.position[2] - 0.01,
+        check(session.objectPose(entry.body).z < height - 0.01,
           "both certified material aggregates are independent falling bodies");
+    });
+  }
+
+  /**
+   * Two wide kerfs and a third along the layer between them leave the block's
+   * halves and a loose strip too light for MuJoCo. The strip must not keep the
+   * halves joined: they release, and the heavier one carries it.
+   */
+  static function lightSliver(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
+    function across(z:Float, end:Float):WireSweep
+      return new WireSweep(new Vec3(-0.01, -0.02, z), new Vec3(-0.01, 0.02, z),
+        new Vec3(end, -0.02, z), new Vec3(end, 0.02, z), 0.0005, 0.000001);
+    var sweeps = [across(-0.0006, 0.01), across(0.0007, 0.01), across(0.00005, 0.0032)];
+    cutBlock(loaded, configuration, pose, sweeps, (cutting, physics, session, height) -> {
+      var source = cutting.stocks[0].stock, volume = source.volume();
+      check(source.componentGroups().length == 3, "two halves and the strip are three detached pieces");
+      physics.update();
+      var bodies = physics.bodies();
+      check(bodies.length == 2 && cutting.stocks.length == 2 && physics.splitCount == 1,
+        "a strip too light to simulate does not hold the halves together");
+      var volumes = [for (entry in bodies) entry.piece.stock.volume()];
+      var carrier = volumes[0] > volumes[1] ? 0 : 1;
+      check(Math.abs(volumes[0] + volumes[1] - volume) < 1e-16, "the strip's material is kept");
+      check(bodies[carrier].piece.stock.componentGroups().length == 2
+        && bodies[1 - carrier].piece.stock.componentGroups().length == 1, "the heavier half carries the strip");
+      for (_ in 0...10) session.step();
+      for (entry in bodies)
+        check(session.objectPose(entry.body).z < height - 0.01, "both halves are independent falling bodies");
+    });
+  }
+
+  /** Cut a fresh block and check how its material is released to physics. */
+  static function cutBlock(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose,
+      sweeps:Array<WireSweep>,
+      released:(WireCuttingStock, WireOffcutPhysics, SimSession, Float) -> Void):Void {
+    var editor = new EditorScene([]), scene = editor.runtimeContentScene();
+    var world = MujocoSimWorld.create(scene, {timestep: 0.01, gravity: [0, 0, -9.81]});
+    var session = new SimSession(scene, world.nativeHandle());
+    var cutting = new WireCuttingStock(loaded, configuration, [pose], 0.001, 0);
+    var source = cutting.stocks[0], origin = source.bodyPose();
+    var root = session.createObject(MotionType.Static, SimShape.box(0.005, 0.01, 0.005),
+      new Transform3(origin.position[0], origin.position[1], origin.position[2], origin.rotation[0],
+      origin.rotation[1], origin.rotation[2], origin.rotation[3]),
+      0);
+    var physics = new WireOffcutPhysics(cutting, session, [{id: "project:" + source.occurrence, object: root}]);
+    try {
+      physics.update();
+      var tool = new Tool(0, 0, 0.0001);
+      source.enqueue([
+        for (i in 0...sweeps.length) new CutMove(tool, Wire(sweeps[i]), Cut, i, new Provenance(i, 0, 0))
+      ], 1);
+      released(cutting, physics, session, origin.position[2]);
       physics.restoreOriginals();
       cutting.dispose();
       session.dispose();

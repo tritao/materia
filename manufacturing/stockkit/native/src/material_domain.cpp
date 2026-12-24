@@ -1,9 +1,52 @@
 #include "material_domain.hpp"
 #include "mesh.hpp"
+#include <algorithm>
 #include <cmath>
 #include <numeric>
 
 namespace stockkit {
+namespace {
+struct Vector {
+    double x,y,z;
+    Vector operator-(const Vector &o) const {return {x-o.x,y-o.y,z-o.z};}
+    Vector operator+(const Vector &o) const {return {x+o.x,y+o.y,z+o.z};}
+    Vector operator*(double s) const {return {x*s,y*s,z*s};}
+};
+Vector vector(const double p[3]) {return {p[0],p[1],p[2]};}
+double dot(const Vector &a,const Vector &b) {return a.x*b.x+a.y*b.y+a.z*b.z;}
+Vector cross(const Vector &a,const Vector &b) {return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+double length(const Vector &a) {return std::sqrt(dot(a,a));}
+
+double segment_distance(const Vector &p,const Vector &q,const Vector &a,const Vector &b) {
+    const Vector d=q-p,e=b-a,r=p-a;
+    const double dd=dot(d,d),ee=dot(e,e),de=dot(d,e),dr=dot(d,r),er=dot(e,r);
+    const auto along=[](double top,double bottom) {return bottom>0?std::clamp(top/bottom,0.0,1.0):0.0;};
+    const double bottom=dd*ee-de*de;
+    double s=along(de*er-dr*ee,bottom);
+    const double t=along(de*s+er,ee);
+    s=along(de*t-dr,dd);
+    return length((p+d*s)-(a+e*t));
+}
+/** The distance from a segment to a triangle, less at most `slack` where the triangle is a sliver. */
+double triangle_distance(const Vector &p,const Vector &q,const Vector (&t)[3],double slack) {
+    double nearest=std::min({segment_distance(p,q,t[0],t[1]),segment_distance(p,q,t[1],t[2]),segment_distance(p,q,t[2],t[0])});
+    const Vector normal=cross(t[1]-t[0],t[2]-t[0]);
+    const double doubled=length(normal);
+    const double longest=std::max({length(t[1]-t[0]),length(t[2]-t[1]),length(t[0]-t[2])});
+    // No point of a triangle is farther from its edges than its height.
+    if(!(doubled>longest*slack)) return std::max(0.0,nearest-slack);
+    const Vector unit=normal*(1/doubled);
+    const auto above=[&](const Vector &point) {
+        for(int k=0;k<3;++k) if(dot(cross(t[(k+1)%3]-t[k],point-t[k]),unit)<0) return false;
+        return true;
+    };
+    const double hp=dot(p-t[0],unit),hq=dot(q-t[0],unit);
+    if((hp<0)!=(hq<0) && above(p+(q-p)*(hp/(hp-hq)))) return 0;
+    if(above(p)) nearest=std::min(nearest,std::fabs(hp));
+    if(above(q)) nearest=std::min(nearest,std::fabs(hq));
+    return nearest;
+}
+}
 MaterialTrace::~MaterialTrace() {
     // A long program can have many small batches. Tear down unshared tails
     // iteratively instead of recursing once per batch through shared_ptr.
@@ -75,6 +118,7 @@ MaterialWitness::MaterialWitness(const Stock &stock,WitnessBudget &budget):stock
         }
     }
     margin_=64*std::numeric_limits<double>::epsilon()*scale;
+    slack_=std::max(1e-9,1024*margin_);
     known_=stock.proofs();
     if(known_ && (known_->source!=stock.material_source() || known_->margin!=margin_)) known_.reset();
     bool shared=known_ && !known_->trace;
@@ -264,6 +308,100 @@ bool MaterialWitness::segment(uint32_t axis,const double point[3],double end) {
     }
     if(!nodes_.empty() && cut_hits(0,axis,low,high)) return false;
     for(const auto *mask:masks_) if(mask_hits(*mask,low,high)) return false;
+    return true;
+}
+bool MaterialWitness::sweep_reaches(const Sweep &sweep,const double from[3],const double to[3],
+        const double low[3],const double high[3]) {
+    const Motion &m=sweep.motion;const Vector p=vector(from),q=vector(to);
+    const Vector p0=vector(m.p0),b0=vector(m.b0),p1=vector(m.p1),b1=vector(m.b1);
+    // `s` runs along the wire and `t` along its motion. A part of the bilinear patch lies within its twist of its two
+    // triangles, so the wire's radius and that twist decide it, or its quarters do.
+    const auto visit=[&](const auto &self,double s0,double s1,double t0,double t1,uint32_t depth) -> bool {
+        budget_.take();
+        const auto at=[&](double s,double t) {return (p0*(1-s)+b0*s)*(1-t)+(p1*(1-s)+b1*s)*t;};
+        const Vector corner[4]={at(s0,t0),at(s1,t0),at(s0,t1),at(s1,t1)};
+        const double twist=(s1-s0)*(t1-t0)*sweep.twist_norm/4,reach=m.wire_radius+twist+slack_;
+        const auto apart=[&](double Vector::*axis,int k) {
+            const auto [least,most]=std::minmax({corner[0].*axis,corner[1].*axis,corner[2].*axis,corner[3].*axis});
+            return low[k]>most+reach || high[k]<least-reach;
+        };
+        if(apart(&Vector::x,0) || apart(&Vector::y,1) || apart(&Vector::z,2)) return false;
+        budget_.take(2);
+        const double distance=std::min(triangle_distance(p,q,{corner[0],corner[1],corner[3]},slack_),
+            triangle_distance(p,q,{corner[0],corner[3],corner[2]},slack_));
+        if(distance>reach) return false;
+        if(depth>=8 || distance+twist<=m.wire_radius || twist<=slack_) return true;
+        const double s=s0+(s1-s0)/2,t=t0+(t1-t0)/2;
+        return self(self,s0,s,t0,t,depth+1) || self(self,s,s1,t0,t,depth+1) ||
+               self(self,s0,s,t,t1,depth+1) || self(self,s,s1,t,t1,depth+1);
+    };
+    return visit(visit,0,1,0,1,0);
+}
+bool MaterialWitness::chord_cut(uint32_t id,const double from[3],const double to[3],const double low[3],const double high[3]) {
+    budget_.take();const auto &node=nodes_[id];
+    const auto apart=[&](const Bounds &box) {
+        for(int k=0;k<3;++k) if(low[k]>box.max[k]+slack_ || high[k]<box.min[k]-slack_) return true;
+        return false;
+    };
+    if(apart(node.bounds)) return false;
+    if(node.end-node.begin>4) return chord_cut(node.left,from,to,low,high) || chord_cut(node.right,from,to,low,high);
+    for(uint32_t i=node.begin;i<node.end;++i) {
+        budget_.take();const auto &sweep=sweeps_[order_[i]];
+        if(!apart(sweep.bounds) && sweep_reaches(sweep,from,to,low,high)) return true;
+    }
+    return false;
+}
+bool MaterialWitness::mask_reaches(const DexelGrid &mask,const double from[3],const double to[3]) {
+    budget_.take();const auto &g=mask.grid();const double half=g.spacing/2+slack_;
+    const uint32_t world[2]={g.u_axis(),g.v_axis()};
+    int64_t first[2],end[2];
+    for(int d=0;d<2;++d) {
+        const auto [least,most]=std::minmax(from[world[d]],to[world[d]]);
+        first[d]=std::max<int64_t>(0,int64_t(std::floor((least-half-g.origin[d])/g.spacing)));
+        end[d]=std::min<int64_t>(g.count[d],int64_t(std::ceil((most+half-g.origin[d])/g.spacing))+1);
+    }
+    for(int64_t j=first[1];j<end[1];++j) for(int64_t i=first[0];i<end[0];++i) {
+        budget_.take();
+        // The part of the chord over this column.
+        double begin=0,finish=1;const int64_t column[2]={i,j};
+        for(int d=0;d<2;++d) {
+            const double center=g.origin[d]+double(column[d])*g.spacing,start=from[world[d]],travel=to[world[d]]-start;
+            if(std::fabs(travel)<=slack_) {
+                if(std::fabs(start-center)>half+slack_) finish=-1;
+                continue;
+            }
+            const double a=(center-half-start)/travel,b=(center+half-start)/travel;
+            begin=std::max(begin,std::min(a,b));finish=std::min(finish,std::max(a,b));
+        }
+        if(begin>finish) continue;
+        const double a=from[g.axis]+(to[g.axis]-from[g.axis])*begin,b=from[g.axis]+(to[g.axis]-from[g.axis])*finish;
+        const auto ray=mask.view(uint32_t(i),uint32_t(j));
+        for(uint32_t n=0;n<ray.count;++n) {
+            budget_.take();
+            if(ray.lo[n]<=std::max(a,b)+slack_ && ray.hi[n]>=std::min(a,b)-slack_) return true;
+        }
+    }
+    return false;
+}
+bool MaterialWitness::chord(const double from[3],const double to[3]) {
+    budget_.take();double low[3],high[3];
+    for(int k=0;k<3;++k) {low[k]=std::min(from[k],to[k]);high[k]=std::max(from[k],to[k]);}
+    // Cheapest first: most chords that fail cross a kerf.
+    if(!nodes_.empty() && chord_cut(0,from,to,low,high)) return false;
+    const auto &source=*stock_.material_source();
+    if(!source.mesh) {
+        for(int k=0;k<3;++k) if(!(low[k]>source.box.min[k]+margin_ && high[k]<source.box.max[k]-margin_)) return false;
+    } else {
+        // One end inside the surface, and no crossing of it.
+        budget_.take(source.positions.size()+source.indices.size());
+        if(!certify_mesh_segment(source.positions.data(),source.indices.data(),uint32_t(source.indices.size()),0,from,
+            std::nextafter(from[0]-margin_,-INFINITY),std::nextafter(from[0]+margin_,INFINITY))) return false;
+        for(size_t i=0;i+2<source.indices.size();i+=3) {
+            const auto corner=[&](size_t k) {return vector(source.positions.data()+3*size_t(source.indices[i+k]));};
+            if(!(triangle_distance(vector(from),vector(to),{corner(0),corner(1),corner(2)},slack_)>slack_)) return false;
+        }
+    }
+    for(const auto *mask:masks_) if(mask_reaches(*mask,from,to)) return false;
     return true;
 }
 bool MaterialWitness::remembered_segment(uint32_t axis,const double point[3],double end) {

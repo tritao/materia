@@ -1459,6 +1459,58 @@ void growing_wire_batches() {
 
 } // namespace
 
+/** A strip left between four cuts, thinner than the rays are apart and on a slant to them, shows only where it crosses a
+ * line of rays. It is still one piece with the block it grows from, until a cut or a discarded part interrupts it. */
+void slanted_strip() {
+    auto tool = flat(1, 10);
+    for (const bool mesh : {false, true}) {
+        auto grid = lattice(-.5, -.5, -.5, 1, 24, 64, 12);
+        sk_stock_handle stock{};
+        if (mesh) {
+            std::vector<double> positions = {0, 0, 10, 0, 60, 0, 0, 0, 0, 0, 60, 10, 20, 0, 10, 20, 0, 0, 20, 60, 0, 20, 60, 10};
+            std::vector<uint32_t> indices = {0, 1, 2, 0, 3, 1, 4, 5, 6, 4, 6, 7, 4, 2, 5, 4, 0, 2, 7, 6, 1, 7, 1, 3, 6, 2, 1, 6, 5, 2, 7, 3, 0, 7, 0, 4};
+            check(sk_stock_create_mesh(&grid, positions.data(), uint32_t(positions.size()), indices.data(), uint32_t(indices.size()), &stock) == SK_OK, "strip mesh source");
+        } else stock = box_stock(grid, 0, 0, 0, 20, 60, 10);
+        // The strip's middle, 0.3 wide and 0.05 thick at z 5.
+        const auto middle = [](double y) { return 5 + y / 7; };
+        const double y0 = 10, y1 = 62, radius = .6, above = 5 + .025 + radius, below = 5 - .025 - radius;
+        const auto beside = [&](double side, double z0, double z1) {
+            const double x = side * (.15 + radius);
+            return wire_move({middle(y0) + x, y0, z0}, {middle(y1) + x, y1, z0}, {middle(y0) + x, y0, z1}, {middle(y1) + x, y1, z1}, radius);
+        };
+        cut(stock, tool, {wire_move({-2, y0, above}, {-2, y1, above}, {22, y0, above}, {22, y1, above}, radius),
+                          wire_move({-2, y0, below}, {-2, y1, below}, {22, y0, below}, {22, y1, below}, radius),
+                          beside(-1, 4, 6), beside(1, 4, 6)}, "slanted strip between four cuts");
+        // Both faces of the slab beside the strip go too, so only the block and the strip are left.
+        cut(stock, tool, {wire_move({-2, y0, 5}, {-2, y1, 5}, {middle(y0) - .75, y0, 5}, {middle(y1) - .75, y1, 5}, radius),
+                          wire_move({22, y0, 5}, {22, y1, 5}, {middle(y0) + .75, y0, 5}, {middle(y1) + .75, y1, 5}, radius)}, "clear the slab beside the strip");
+        const auto distinct = [&] {
+            auto groups = witnessed_groups(stock);
+            std::sort(groups.begin(), groups.end());
+            groups.erase(std::unique(groups.begin(), groups.end()), groups.end());
+            return groups.size();
+        };
+        const auto pieces = components_of(stock);
+        check(pieces.size() > 5, "the rays see the strip as separate fragments");
+        check(distinct() == 1, "chords along the strip join its fragments to the block");
+        sk_snapshot_handle whole{};
+        check(sk_stock_snapshot(stock, &whole) == SK_OK, "strip snapshot");
+        cut(stock, tool, {wire_move({middle(38) - 1, 38, 4}, {middle(38) + 1, 38, 4}, {middle(38) - 1, 38, 6}, {middle(38) + 1, 38, 6}, .01)}, "sever the strip");
+        check(distinct() == 2, "no chord crosses the thinnest cut");
+        check(sk_stock_restore(stock, whole) == SK_OK, "restore the strip");
+        // Discard the fragments a third of the way along: what lies beyond is within a chord's reach but no longer joined.
+        std::vector<uint32_t> kept;
+        for (const auto &piece : pieces) if (piece.max[1] - piece.min[1] > 20 || piece.min[1] < 28 || piece.max[1] > 38) kept.push_back(piece.id);
+        check(kept.size() < pieces.size(), "part of the strip is discarded");
+        double removed = 0;
+        check(sk_stock_retain_components(stock, kept.data(), uint32_t(kept.size()), &removed) == SK_OK, "discard part of the strip");
+        check(distinct() == 2, "no chord passes through discarded material");
+        sk_snapshot_destroy(whole);
+        sk_stock_destroy(stock);
+    }
+    sk_tool_destroy(tool);
+}
+
 int main() {
     check(sk_api_version() == SK_API_VERSION, "native API contract version matches its header");
     remaining_material_boxes();
@@ -1474,6 +1526,7 @@ int main() {
     component_union_retention();
     material_witnesses();
     remembered_witnesses();
+    slanted_strip();
     shared_graph();
     wire_frustum();
     return finish();

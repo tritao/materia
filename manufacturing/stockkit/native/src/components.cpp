@@ -4,8 +4,10 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <map>
 #include <numeric>
 #include <stdexcept>
+#include <tuple>
 
 namespace stockkit {
 namespace {
@@ -454,6 +456,98 @@ double Components::retain_set(Stock &stock,const std::vector<uint8_t> &selected)
         for(uint32_t t=0;t<stock.z().tile_count();++t) stock.z().touch(t);
     }
     return before-stock.z().volume();
+}
+namespace {
+// How far a chord may reach, in ray spacings, how many places on a fragment it may start from, and how many of a
+// neighbouring group's nearest intervals it may end on, and of one raw component of it: the faces across a kerf are often
+// nearer than the edge the fragment continues. They bound the search; only the proof decides.
+constexpr int chord_reach=16;
+constexpr size_t chord_starts=12,chord_ends=16,component_ends=4;
+// A fragment's own rays number no more than this. A body's do.
+constexpr double fragment_columns=4096;
+}
+template<class Visit>
+void Components::visit_rays(const Bounds &box,WitnessBudget &budget,Visit visit) const {
+    for(uint32_t axis=0;axis<3;++axis) {
+        const auto &g=*stock_.grid(axis);const auto &d=g.grid();const uint32_t world[2]={d.u_axis(),d.v_axis()};
+        int64_t first[2],end[2];
+        for(int k=0;k<2;++k) {
+            first[k]=std::max<int64_t>(0,int64_t(std::ceil((box.min[world[k]]-d.origin[k])/d.spacing-1e-6)));
+            end[k]=std::min<int64_t>(d.count[k],int64_t(std::floor((box.max[world[k]]-d.origin[k])/d.spacing+1e-6))+1);
+        }
+        for(int64_t j=first[1];j<end[1];++j) for(int64_t i=first[0];i<end[0];++i) {
+            budget.take();const auto ray=g.view(uint32_t(i),uint32_t(j));
+            const uint32_t base=offsets_[axis][size_t(j)*d.count[0]+size_t(i)];
+            for(uint32_t n=0;n<ray.count;++n) {
+                budget.take();
+                if(ray.lo[n]>box.max[axis] || ray.hi[n]<box.min[axis]) continue;
+                std::array<double,3> low,high;
+                low[axis]=ray.lo[n];high[axis]=ray.hi[n];
+                low[world[0]]=high[world[0]]=g.ray_u(uint32_t(i));low[world[1]]=high[world[1]]=g.ray_v(uint32_t(j));
+                visit(labels_[base+n],axis,low,high);
+            }
+        }
+    }
+}
+template<class Root>
+std::vector<Components::Fragment> Components::fragments(WitnessBudget &budget,Root &root) const {
+    std::map<uint32_t,Bounds> boxes;
+    for(uint32_t id=0;id<pieces.size();++id) {
+        budget.take();const auto &bounds=pieces[id].bounds;
+        const auto [entry,added]=boxes.try_emplace(root(id),bounds);
+        if(!added) for(int k=0;k<3;++k) {
+            entry->second.min[k]=std::min(entry->second.min[k],bounds.min[k]);
+            entry->second.max[k]=std::max(entry->second.max[k],bounds.max[k]);
+        }
+    }
+    std::vector<Fragment> found;
+    const double spacing=stock_.lattice().spacing;
+    for(const auto &[id,box]:boxes) {
+        double count[3];for(int k=0;k<3;++k) count[k]=(box.max[k]-box.min[k])/spacing+1;
+        if(count[0]*count[1]+count[1]*count[2]+count[2]*count[0]>fragment_columns) continue;
+        Fragment fragment{id,{}};
+        visit_rays(box,budget,[&](uint32_t raw,uint32_t axis,const auto &low,const auto &high) {
+            if(root(raw)!=id) return;
+            auto middle=low;middle[axis]+=(high[axis]-low[axis])/2;fragment.starts.push_back(middle);
+        });
+        std::sort(fragment.starts.begin(),fragment.starts.end());
+        if(fragment.starts.size()>chord_starts) {
+            for(size_t n=0;n<chord_starts;++n) fragment.starts[n]=fragment.starts[n*(fragment.starts.size()-1)/(chord_starts-1)];
+            fragment.starts.resize(chord_starts);
+        }
+        found.push_back(std::move(fragment));
+    }
+    return found;
+}
+template<class Root>
+void Components::chords_from(const Fragment &fragment,WitnessBudget &budget,Root &root,std::vector<Chord> &chords) const {
+    const double reach=chord_reach*stock_.lattice().spacing;
+    for(const auto &start:fragment.starts) {
+        Bounds box;for(int k=0;k<3;++k) {box.min[k]=start[k]-reach;box.max[k]=start[k]+reach;}
+        struct End { uint32_t raw; Chord chord; };
+        std::map<uint32_t,std::vector<End>> nearest;
+        visit_rays(box,budget,[&](uint32_t raw,uint32_t axis,const auto &low,const auto &high) {
+            const uint32_t other=root(raw);
+            if(other==fragment.group) return;
+            // A little inside the interval: its ends are on the surface.
+            const double inset=std::min(stock_.lattice().spacing/4,(high[axis]-low[axis])/4);
+            Chord chord{0,fragment.group,other,start,low};
+            chord.to[axis]=std::clamp(start[axis],low[axis]+inset,high[axis]-inset);
+            chord.length=std::hypot(chord.to[0]-start[0],chord.to[1]-start[1],chord.to[2]-start[2]);
+            if(chord.length>reach) return;
+            auto &kept=nearest[other];
+            const auto place=std::upper_bound(kept.begin(),kept.end(),chord.length,
+                [](double length,const End &end) {return length<end.chord.length;});
+            const auto same=[&](const End &end) {return end.raw==raw;};
+            if(size_t(place-kept.begin())>=chord_ends || std::count_if(kept.begin(),place,same)>=int(component_ends)) return;
+            const auto at=kept.insert(place,{raw,chord});
+            // The farthest of this component gives way first, then the farthest of all.
+            if(std::count_if(kept.begin(),kept.end(),same)>int(component_ends))
+                kept.erase(std::find_if(kept.rbegin(),std::make_reverse_iterator(at),same).base()-1);
+            else if(kept.size()>chord_ends) kept.pop_back();
+        });
+        for(const auto &[other,kept]:nearest) for(const auto &end:kept) chords.push_back(end.chord);
+    }
 }
 void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const {
     // A cut can add history without changing this graph, so compare both.
@@ -905,6 +999,21 @@ void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const 
                     }
                 }
             }
+        }
+    }
+    if(remaining>1) {
+        // A cut that tapers to an edge leaves fragments along it, each where the edge crosses a line of rays, and the
+        // edge between them unsampled. Straight chords along the edge, shortest first, prove what still joins them.
+        std::vector<Chord> chords;
+        for(const auto &fragment:fragments(budget,root)) chords_from(fragment,budget,root,chords);
+        std::sort(chords.begin(),chords.end(),[](const Chord &a,const Chord &b) {
+            return std::tie(a.length,a.first,a.second,a.from,a.to)<std::tie(b.length,b.first,b.second,b.from,b.to);
+        });
+        for(const auto &chord:chords) {
+            const uint32_t first=root(chord.first),second=root(chord.second);
+            if(first==second || !witness.chord(chord.from.data(),chord.to.data())) continue;
+            parent[std::max(first,second)]=std::min(first,second);
+            if(--remaining<=1) break;
         }
     }
     std::vector<uint32_t> result(pieces.size());
