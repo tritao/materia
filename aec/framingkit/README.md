@@ -1055,11 +1055,13 @@ and `bay_end` columns in the steel schedules.
 moveStud "Stud shifted for a service route" #d1 {
   member = "end-start/stud/1"
   bayEnd = "b1/jamb-start"
+  spacing = 400mm
   along = 500mm
 }
 suppressStud "Clear space in the bay" #d2 {
   member = "end-start/stud/2"
   bayEnd = "b1/jamb-start"
+  spacing = 400mm
 }
 ```
 
@@ -1072,6 +1074,13 @@ The bay end guards against reusing a member ID in a different bay after an
 opening or panel edit. A stale override needs a current member ID and bay
 end before the layout can resolve again. Jambs, end studs and cripples follow
 the automatic framing rules. See the [override example](examples/stud-overrides.hxon).
+
+`spacing` records the wall's stud spacing when the stud was chosen. A slot
+such as `stud/2` is a different stud at another spacing, so the layout reports
+a stale override when the two differ. Write it as a literal length. The
+workbench records it when it moves a stud, and refuses to change the spacing
+of a wall that has overrides. Remove them first. An override without `spacing`
+still applies and shows a plan warning. Check the stud before adding the field.
 
 ## Mono-pitch roof heads
 

@@ -7,4 +7,6 @@ struct WallStudOverride {
   public final bayEnd:String;
   /** A null station suppresses the member. */
   public final along:Null<Int>;
+  /** The stud spacing `member` was chosen at, which decides the stud its slot means. Null in files that never recorded it. */
+  public final spacing:Null<Int> = null;
 }

@@ -12,11 +12,13 @@ Building "Window wall with stud overrides" #1 {
       moveStud "Stud shifted for a service route" #d1 {
         member = "end-start/stud/1"
         bayEnd = "b1/jamb-start"
+        spacing = 400mm
         along = 500mm
       }
       suppressStud "Clear space in the bay" #d2 {
         member = "end-start/stud/2"
         bayEnd = "b1/jamb-start"
+        spacing = 400mm
       }
     }
   }

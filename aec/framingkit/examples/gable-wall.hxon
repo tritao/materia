@@ -16,7 +16,7 @@ Building "Gable steel wall" #1 {
     steelRoofHead = true
     window "Window" #b1 { along = 2400mm width = 1200mm height = 1200mm sill = 900mm }
     panelBreak "Second panel" #d1 { along = 4800mm }
-    moveStud "Adjust bay stud" #d2 { member = "end-start/stud/1" bayEnd = "b1/jamb-start" along = 620mm }
+    moveStud "Adjust bay stud" #d2 { member = "end-start/stud/1" bayEnd = "b1/jamb-start" spacing = 400mm along = 620mm }
   }
   roof "Studio roof" #c1 {
     level = "10"

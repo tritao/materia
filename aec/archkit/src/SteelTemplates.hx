@@ -142,7 +142,7 @@ class SteelTemplates {
       replacements.push({field: field, text: quote(target.system)});
     }
     return switch doc.edit(replacements) {
-      case Ok(updated): Plan.load(updated.source);
+      case Ok(updated): SteelEdit.keepsStuds(plan, try Plan.load(updated.source));
       case Err(problem): Err(problem.message);
     };
   }
@@ -159,7 +159,7 @@ class SteelTemplates {
     if (block == null || block.id == null) return Err("Missing framing target");
     _ = try literal(current.binding.document, block.id, "studSpacing");
     return switch current.binding.document.setField(block, "studSpacing", mm + "mm") {
-      case Ok(doc): Plan.load(doc.source);
+      case Ok(doc): SteelEdit.keepsStuds(plan, try Plan.load(doc.source));
       case Err(problem): Err(problem.message);
     };
   }

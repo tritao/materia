@@ -365,6 +365,9 @@ class SteelFraming implements WallContribution {
     if (wall.studOverrides.length > 0) {
       final targets:Map<String, CutMember> = [];
       for (change in wall.studOverrides) {
+        final chosen = change.spacing;
+        if (chosen != null && chosen != spacing)
+          throw new Exception('Stale stud override #${change.id}: it was set at $chosen mm stud spacing and wall #${wall.id} now uses $spacing mm');
         final target = parts.find(piece -> piece.component.id == change.member);
         if (target == null || target.bayEnd != change.bayEnd)
           throw new Exception('Stale stud override #${change.id}: choose a current intermediate stud and its bay end on wall #${wall.id}');

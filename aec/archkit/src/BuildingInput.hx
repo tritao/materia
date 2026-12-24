@@ -756,6 +756,7 @@ struct MoveStudInput {
   public final header:BlockHeader;
   public final member:String;
   public final bayEnd:String;
+  public final spacing:Null<Quantity>;
   public final along:Quantity;
 }
 
@@ -763,6 +764,7 @@ struct SuppressStudInput {
   public final header:BlockHeader;
   public final member:String;
   public final bayEnd:String;
+  public final spacing:Null<Quantity>;
 }
 
 struct BackingStudInput {

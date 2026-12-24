@@ -69,6 +69,9 @@ class PlanWarnings {
   }
 
   public function new(plan:Plan, level:Storey) {
+    for (wall in level.walls) for (change in wall.studOverrides) if (change.spacing == null)
+      warn(change.id,
+      'No spacing recorded for ${change.member}. Check the stud and add spacing = ${wall.studSpacing}mm');
     final links = new Map<String, Array<String>>();
     links.set("", []);
     final floors = plan.building.stairs.length == 0 ? [level] : plan.levels;

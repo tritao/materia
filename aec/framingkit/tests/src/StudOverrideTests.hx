@@ -1,4 +1,6 @@
 import archkit.Plan;
+import archkit.SteelEdit;
+import archkit.SteelTemplates;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.FramingMachining.MemberSchedule;
@@ -68,4 +70,82 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
     500.0);
   Expect.equal(Plan.load(source.replace("along = 500mm", "along = 4050mm")).isErr(), true);
   Expect.equal(Plan.load(source.replace("along = 500mm", "along = 1210mm")).isErr(), true);
+}
+
+function withoutWitness(source:String):String return source.replace("        spacing = 400mm\n", "");
+
+function withoutSuppression(source:String):String return source.substring(0,
+  source.indexOf("      suppressStud")) + "    }\n  }\n}\n";
+
+function respaced(source:String):String return source.replace('assembly = "a0"', 'assembly = "a0" studSpacing = 600mm');
+
+function problem(result:Result<Plan, String>):String return switch result {
+  case Err(reason): reason;
+  default: "";
+};
+
+@:test function spacingChangeMakesOverridesStale():Void {
+  final source = overrideSource();
+  final moveOnly = withoutSuppression(source);
+  final suppressOnly = source.substring(0, source.indexOf("      moveStud"))
+    + source.substring(source.indexOf("      suppressStud"));
+  // Each member still exists in the same bay at 600 mm, as a different stud.
+  final wide = new ResolvedFraming(Plan.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;
+  Expect.equal(findStud(wide, "end-start/stud/1").member.component.along, 600.0);
+  Expect.equal(findStud(wide, "end-start/stud/1").member.bayEnd, "b1/jamb-start");
+  for (text in [moveOnly, suppressOnly.replace("stud/2", "stud/1"), suppressOnly]) {
+    Expect.equal(Plan.load(text).isOk(), true);
+    final reason = problem(Plan.load(respaced(text)));
+    Expect.equal(reason.contains("Stale stud override #d") && reason.contains("400 mm") && reason.contains("600 mm"),
+      true);
+  }
+  // Spacing inherited from the wall's assembly is checked the same way.
+  final inherited = moveOnly.replace("steelAssembly =", 'steelPreset = "C90S41" studSpacing = 600mm steelAssembly =');
+  Expect.equal(problem(Plan.load(inherited)).contains("Stale stud override #d1"), true);
+  Expect.equal(Plan.load(moveOnly.replace("spacing = 400mm", "spacing = 0mm")).isErr(), true);
+}
+
+@:test function olderOverridesKeepTheirLayoutAndWarn():Void {
+  final current = Plan.load(overrideSource()).unwrap(), older = Plan.load(withoutWitness(overrideSource())).unwrap();
+  Expect.equal(SteelFraming.cutList(older.building), SteelFraming.cutList(current.building));
+  Expect.equal(current.warnings(current.levels[0]).get("d1") == null, true);
+  for (id in ["d1", "d2"])
+    Expect.equal((older.warnings(older.levels[0]).get(id) ?? "").contains("No spacing recorded"), true);
+  // Moving the stud again records the spacing it was placed at, on that override only.
+  final moved = SteelEdit.move(older, "a1", "end-start/stud/1", "b1/jamb-start", 520).unwrap();
+  final changes = moved.levels[0].walls[0].studOverrides;
+  Expect.equal(changes.find(o -> o.id == "d1")?.spacing ?? 0, 400);
+  Expect.equal(changes.find(o -> o.id == "d1")?.along ?? 0, 520);
+  Expect.equal(changes.find(o -> o.id == "d2")?.spacing == null, true);
+}
+
+@:test function editorRefusesSpacingUnderOverrides():Void {
+  final older = withoutSuppression(withoutWitness(overrideSource()));
+  // Without a recorded spacing the layout itself still accepts the slot, now another stud.
+  Expect.equal(Plan.load(respaced(older)).isOk(), true);
+  for (text in [overrideSource(), older]) {
+    final plan = Plan.load(text).unwrap();
+    for (edit in [
+      SteelEdit.frame(plan, ["a1"], "C90S41", 600),
+      SteelTemplates.spacing(plan, "a1", 600)
+    ]) Expect.equal(problem(edit).contains("#d1"), true);
+    Expect.equal(SteelEdit.frame(plan, ["a1"], "C90S41", 400).isOk(), true);
+    Expect.equal(plan.binding.document.source, text);
+  }
+  final linked = older.replace("steelAssembly =", 'steelPreset = "C90S41" steelAssembly =');
+  final plan = Plan.load(linked).unwrap();
+  final reason = problem(SteelTemplates.spacing(plan, "a0", 600));
+  Expect.equal(reason.contains("Wall #a1 has stud overrides set at 400 mm spacing (#d1)"), true);
+  final wider = plan.binding.document.source.replace('  level "Ground"',
+    '  assembly "Wide" #a9 { steelPreset = "C90S41" studSpacing = 600mm steelAssembly = "InteriorGypsumBothSides" }\n  level "Ground"');
+  Expect.equal(problem(SteelTemplates.apply(Plan.load(wider).unwrap(), ["a1"], "a9")).contains("spacing (#d1)"), true);
+}
+
+@:test function movingAStudKeepsAuthoredExpressions():Void {
+  final source = overrideSource().replace("spacing = 400mm\n        along = 500mm",
+    "spacing = 800mm / 2 // as laid out\n        along = 500mm");
+  final moved = SteelEdit.move(Plan.load(source).unwrap(), "a1", "end-start/stud/1", "b1/jamb-start", 520).unwrap();
+  Expect.equal(moved.binding.document.source, source.replace("along = 500mm", "along = 520mm"));
+  final formula = Plan.load(withoutWitness(overrideSource()).replace("along = 500mm", "along = 250mm * 2")).unwrap();
+  Expect.equal(SteelEdit.move(formula, "a1", "end-start/stud/1", "b1/jamb-start", 520).isErr(), true);
 }

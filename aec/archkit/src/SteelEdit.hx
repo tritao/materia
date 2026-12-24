@@ -54,7 +54,19 @@ class SteelEdit {
       }
       next = try Plan.load(doc.source);
     }
-    return Ok(next);
+    return keepsStuds(plan, next);
+  }
+
+  /** Refuses an edit that changes the spacing under a wall's stud overrides, whose slots would then mean other studs. */
+  internal static function keepsStuds(before:Plan, after:Plan):Result<Plan, String> {
+    for (level in before.levels) for (old in level.walls) if (old.studOverrides.length > 0) {
+      final next = try wall(after, old.id);
+      if (next.studSpacing != old.studSpacing)
+        return Err('Wall #${old.id} has stud overrides set at ${old.studSpacing} mm spacing ('
+          + [for (change in old.studOverrides) "#" + change.id].join(", ")
+          + "). Remove them before changing the spacing");
+    }
+    return Ok(after);
   }
 
   public static function move(plan:Plan, id:String, member:String, bayEnd:String, along:Int):Result<Plan, String> {
@@ -66,11 +78,18 @@ class SteelEdit {
     final existing = w.studOverrides.find(o -> o.member == member);
     if (existing != null) {
       if (existing.bayEnd != bayEnd || existing.along == null) return Err("Select a current stud");
-      return plan.setLength(existing.id, "along", along);
+      final moved = try plan.setLength(existing.id, "along", along);
+      if (existing.spacing != null) return Ok(moved);
+      // Placing the stud again confirms which one an older override means.
+      final placed = moved.binding.document.byId(existing.id) ?? throw new Exception("Missing adjustment");
+      return switch moved.binding.document.setField(placed, "spacing", w.studSpacing + "mm") {
+        case Ok(doc): Plan.load(doc.source);
+        case Err(problem): Err(problem.message);
+      };
     }
     final key = Authoring.allocator(target)();
     final text =
-      'moveStud "Adjusted stud" #$key { member = ${Json.print(Text(member))} bayEnd = ${Json.print(Text(bayEnd))} along = ${along}mm }';
+      'moveStud "Adjusted stud" #$key { member = ${Json.print(Text(member))} bayEnd = ${Json.print(Text(bayEnd))} spacing = ${w.studSpacing}mm along = ${along}mm }';
     return Plan.resolve(try target.binding.restructure([Insert(block, text)]));
   }
 

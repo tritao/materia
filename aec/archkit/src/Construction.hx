@@ -91,14 +91,19 @@ internal class Construction {
     final changes:Array<bimkit.core.WallStudOverride> = [];
     for (block in moves) {
       final id = try Plan.identity(block.header);
-      changes.push(new bimkit.core.WallStudOverride(id, block.member, block.bayEnd, try Plan.mm(block.along, id)));
+      changes.push(new bimkit.core.WallStudOverride(id, block.member, block.bayEnd, try Plan.mm(block.along, id),
+        try studWitness(block.spacing, id)));
     }
     for (block in suppressions) {
       final id = try Plan.identity(block.header);
-      changes.push(new bimkit.core.WallStudOverride(id, block.member, block.bayEnd, null));
+      changes.push(new bimkit.core.WallStudOverride(id, block.member, block.bayEnd, null,
+        try studWitness(block.spacing, id)));
     }
     return Ok(changes);
   }
+
+  static function studWitness(spacing:Null<std.schema.Quantity>, id:String):Result<Null<Int>, String>
+    return Ok(spacing == null ? null : try Plan.mm(spacing, id, true));
 
   static function backingStuds(blocks:Array<archkit.BuildingInput.BackingStudInput>):Result<Array<bimkit.core.WallBackingStud>, String> {
     final studs:Array<bimkit.core.WallBackingStud> = [];

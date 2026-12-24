@@ -611,12 +611,14 @@ schema "Building" {
     labels = 1
     field "member" { type = "String" }
     field "bayEnd" { type = "String" }
+    field "spacing" { type = "quantity:length" required = false }
     field "along" { type = "quantity:length" }
   }
   block "suppressStud" {
     labels = 1
     field "member" { type = "String" }
     field "bayEnd" { type = "String" }
+    field "spacing" { type = "quantity:length" required = false }
   }
   block "backingStud" {
     labels = 1
