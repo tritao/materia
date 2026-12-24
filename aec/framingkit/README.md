@@ -384,7 +384,7 @@ From the Materia root, generate a cut list or load the sample building:
 
 ```sh
 haxeon/scripts/haxeon run --project framingkit/examples --quiet -- > wall-cut-list.csv
-haxeon/scripts/haxeon run --project app --define archkit_editor -- --project="$PWD/framingkit/examples/wall.hxon"
+haxeon/scripts/haxeon run --project app -- --project="$PWD/framingkit/examples/wall.hxon"
 haxeon/scripts/haxeon test --project framingkit
 ```
 

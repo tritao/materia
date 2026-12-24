@@ -28,6 +28,7 @@ OUTPUT = ROOT / "app/build/usability-storyboard"
 LUG = ROOT / "core/cadkit/examples/lug.part.hxon"
 APARTMENT = ROOT / "aec/archkit/examples/apartment.hxon"
 LGS_BUILDING = ROOT / "aec/framingkit/examples/roof-to-foundation.hxon"
+KITCHEN = ROOT / "aec/cabinetrykit/examples/kitchen.hxon"
 SITE_DRAINAGE = ROOT / "aec/archkit/examples/site-drainage.hxon"
 PICKING_STATION = ROOT / "manufacturing/machinekit/examples/picking-station/materia.project.hxon"
 BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxon"
@@ -77,6 +78,8 @@ EXTENDED_SHOTS = (
     # Steel studs, floor joists and roof cassettes, with the 3D view's framing colours in both themes.
     Shot("bim-lgs-wide", 1600, 1000, document=LGS_BUILDING, needs_objects=True),
     Shot("bim-lgs-dark", 1600, 1000, ("--dark",), document=LGS_BUILDING, needs_objects=True),
+    # A run of base cabinets against its host wall, on the plan and in 3D.
+    Shot("bim-kitchen-wide", 1600, 1000, document=KITCHEN, needs_objects=True),
     # A raft on sloping ground: contours on the plan and the surveyed surface in 3D.
     Shot("bim-terrain-wide", 1600, 1000, document=SITE_DRAINAGE, needs_objects=True),
     Shot("bim-terrain-dark", 1600, 1000, ("--dark",), document=SITE_DRAINAGE, needs_objects=True),

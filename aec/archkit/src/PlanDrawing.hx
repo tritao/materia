@@ -14,8 +14,37 @@ struct OpeningSymbol {
   public final side:Int;
 }
 
+/** The plan rectangle of a wall's base cabinets, in building millimetres. */
+struct CabinetFootprint {
+  public final west:Float;
+  public final south:Float;
+  public final east:Float;
+  public final north:Float;
+
+  public function contains(x:Float, y:Float):Bool return x >= west && x <= east && y >= south && y <= north;
+}
+
 /** Drawing geometry and pick priority in building millimetres. */
 class PlanDrawing {
+  /** Width and depth of a standard base cabinet, as `cabinetrykit.BaseCabinets` builds it. */
+  public static inline final CABINET_WIDTH = 600;
+  public static inline final CABINET_DEPTH = 560;
+
+  /** The floor a wall's cabinet run covers, or null without a run. The run stands against the wall's face. */
+  public static function cabinets(w:Wall):Null<CabinetFootprint> {
+    final run = w.cabinetRun;
+    if (run == null) return null;
+    final start = (w.vertical ? w.y : w.x) * 1.0 + run.along;
+    final end = start + run.count * 1.0 * CABINET_WIDTH;
+    final near = w.assembly.thickness / 2;
+    final far = near + CABINET_DEPTH;
+    // The positive side is to the left of the baseline: north of a horizontal wall, west of a vertical one.
+    if (w.vertical) return run.positiveSide ? new CabinetFootprint(w.x - far, start, w.x - near, end)
+      : new CabinetFootprint(w.x + near, start, w.x + far, end);
+    return run.positiveSide ? new CabinetFootprint(start, w.y + near, end, w.y + far)
+      : new CabinetFootprint(start, w.y - far, end, w.y - near);
+  }
+
   public static function polygonSnap(level:Storey, x:Float, y:Float, radius:Float):Null<{x:Int, y:Int}> {
     final hit = PolygonSnap.geometry(level, x, y, radius);
     return hit == null ? null : {x: hit.x, y: hit.y};
@@ -136,6 +165,8 @@ class PlanDrawing {
     }
     for (deck in level.decks) if (deck.contains(x, y)) return deck.id;
     if (best != null) return best;
+    // Cabinets belong to their host wall. Walls and openings under the pointer come first.
+    for (w in level.walls) if (cabinets(w)?.contains(x, y) ?? false) return w.id;
     final s = room(level, x, y);
     if (s != null) for (panel in level.slabs) if (panel.space.id == s.id && panel.part.contains(x, y)) return panel.id;
     return null;

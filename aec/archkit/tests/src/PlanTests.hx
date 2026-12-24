@@ -1185,7 +1185,7 @@ function stacked():Plan {
 }
 
 @:test function swingConflictsNameTheOtherDoor():Void {
-  final base = Plan.load(Embed.text("../../examples/enclosure.hxd")).unwrap();
+  final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final walls = base.levels[0].walls;
   final south = walls.find(w -> !w.vertical && w.y == 0) ?? throw new Exception("No south wall");
   final west = walls.find(w -> w.vertical && w.x == 0) ?? throw new Exception("No west wall");

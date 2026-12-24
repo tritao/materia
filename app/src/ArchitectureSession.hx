@@ -746,7 +746,8 @@ class ArchitectureSession implements Observable {
       case Ok(id):
         final roof = plan.binding.document.byId(id)?.kind == "roof";
         if (!create(roof ? archkit.RoofEdit.remove(plan, id) : archkit.Authoring.remove(plan, id))) return;
-        // The scene falls back to its first object, which a second Delete must not remove.
+        // The rebuilt scene selects nothing in place of the deleted element, so the plan stays on its level and a second
+        // Delete removes nothing.
         code.localRoom = "";
         _ = session.scene.select("scene");
     }

@@ -73,6 +73,9 @@ class OrthographicView implements Stateful<OrthographicState> {
   final camera:DrawingCamera;
   static inline var gutter = 88;
   static inline var footer = 32;
+  /** The dashes of the existing ground, in pixels along the line, and their distance from start to start. */
+  static inline var DASH = 9.0;
+  static inline var DASH_PERIOD = 14.0;
 
   public function new(editor:ArchitectureSession, scene:EditorScene) {
     this.editor = editor;
@@ -145,6 +148,67 @@ class OrthographicView implements Stateful<OrthographicState> {
     return node;
   }
 
+  /**
+   * Dashes the surveyed ground, so that it differs from the proposed line by more than its hue. The dashes run on from
+   * one survey triangle to the next, since most of these are shorter than a dash. Returns whether any is in view.
+   */
+  static function dashGround(path:PathBuilder, cut:Orthographic, f:DrawingFrame, width:Float, height:Float):Bool {
+    final pieces = [for (s in cut.ground) s.u <= s.endU ? s : {u: s.endU, z: s.endZ, endU: s.u, endZ: s.z}];
+    pieces.sort((a, b) -> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
+    var travelled = 0.0;
+    var visible = false;
+    for (s in pieces) {
+      final x = f.x(s.u), y = f.y(s.z), dx = f.x(s.endU) - x, dy = f.y(s.endZ) - y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      if (length == 0) continue;
+      // Only the part in view gets dashes, however far the camera is zoomed in.
+      var from = 0.0, to = 1.0;
+      for (side in [{at: x, run: dx, low: gutter * 1.0, high: width}, {at: y, run: dy, low: 0.0, high: height}]) {
+        if (side.run == 0) {
+          if (side.at < side.low || side.at > side.high) to = -1;
+          continue;
+        }
+        final a = (side.low - side.at) / side.run, b = (side.high - side.at) / side.run;
+        from = Math.max(from, Math.min(a, b));
+        to = Math.min(to, Math.max(a, b));
+      }
+      final end = travelled + to * length;
+      var start = Math.floor((travelled + from * length) / DASH_PERIOD) * DASH_PERIOD;
+      while (from < to && start < end) {
+        final a = (Math.max(start, travelled + from * length) - travelled) / length;
+        final b = (Math.min(start + DASH, end) - travelled) / length;
+        if (a < b) {
+          path.moveTo(x + dx * a, y + dy * a).lineTo(x + dx * b, y + dy * b);
+          visible = true;
+        }
+        start += DASH_PERIOD;
+      }
+      travelled += length;
+    }
+    return visible;
+  }
+
+  /** Names the two ground lines of a section, each beside a sample of its stroke. */
+  static function terrainLegend(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
+      stage:String, width:Float):Void {
+    final left = gutter + 10.0, sample = 2 * DASH_PERIOD + DASH;
+    final entries = [{text: "Existing", dashed: true}, {text: stage, dashed: false}];
+    var longest = 0;
+    for (entry in entries) if (entry.text.length > longest) longest = entry.text.length;
+    final box = sample + 24 + longest * 6.5;
+    if (left + box > width) return;
+    canvas.fillRect(new Rect(left, 8, box, 40), t.surfaceSunken);
+    for (i in 0...entries.length) {
+      final entry = entries[i], y = 18.0 + i * 18, x = left + 6, room = entry.text.length * 6.5;
+      final path = new PathBuilder();
+      if (entry.dashed) for (k in 0...3) path.moveTo(x + k * DASH_PERIOD, y).lineTo(x + k * DASH_PERIOD + DASH, y);
+      else path.moveTo(x, y).lineTo(x + sample, y);
+      canvas.strokeTransient(path.build(), entry.dashed ? TerrainComparison.existing() : TerrainComparison.proposed(),
+        2);
+      surface.label(canvas, fonts, entry.text, x + sample + 8 + room / 2, y, room + 8, t.textPrimary, 11);
+    }
+  }
+
   function paint(state:OrthographicState, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
       width:Float, height:Float):Void {
     final surface = state.surface;
@@ -210,11 +274,7 @@ class OrthographicView implements Stateful<OrthographicState> {
     }
     if (cut.ground.length > 0) {
       final path = new PathBuilder();
-      for (s in cut.ground) {
-        path.moveTo(f.x(s.u), f.y(s.z));
-        path.lineTo(f.x(s.endU), f.y(s.endZ));
-      }
-      canvas.strokeTransient(path.build(), TerrainComparison.existing(), 2);
+      if (dashGround(path, cut, f, width, h)) canvas.strokeTransient(path.build(), TerrainComparison.existing(), 2);
     }
     if (cut.proposed.length > 0) {
       final proposed = new PathBuilder();
@@ -223,6 +283,7 @@ class OrthographicView implements Stateful<OrthographicState> {
         proposed.lineTo(f.x(s.endU), f.y(s.endZ));
       }
       canvas.strokeTransient(proposed.build(), TerrainComparison.proposed(), 2);
+      if (cut.ground.length > 0) terrainLegend(surface, canvas, fonts, t, work?.label() ?? "Proposed", width);
     }
     if (cut.channelConflicts.length > 0) {
       final labels:Array<String> = [];

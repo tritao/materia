@@ -1,5 +1,6 @@
 package app;
 
+import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
 import haxeon.ui.Insets;
@@ -18,6 +19,9 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import std.Exception;
+import std.fs.Files;
+import std.time.DateTime;
 
 class SheetInspector {
   static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
@@ -51,6 +55,66 @@ class SheetInspector {
     });
   }
 
+  /** Writes the building's model, whatever sheets it has. */
+  static function exportIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+    editor.sheets.exported = "";
+    if (files == null) {
+      editor.reportSheetStatus("IFC export requires the desktop file chooser");
+      return;
+    }
+    if (editor.draft != editor.accepted) {
+      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
+      return;
+    }
+    final plan = editor.plan;
+    files.chooseExport("Export IFC", "Building.ifc", (path, error) -> {
+      if (error != null) editor.reportSheetStatus(error);
+      else if (path != null) {
+        // An edit in progress previews its shape in the same model.
+        if (editor.plan != plan || editor.draft != editor.accepted || editor.live.building != plan.building) {
+          editor.reportSheetStatus("The building changed. Start export again.");
+          return;
+        }
+        switch saveIfc(editor, path) {
+          case Ok():
+            editor.reportSheetStatus("");
+            final missing = leftOut(plan);
+            editor.sheets.exported = "Saved " + path
+              + (missing.length == 0 ? "" : ". The IFC file leaves out " + missing.join(", ") + ".");
+          case Err(reason): editor.reportSheetStatus(reason);
+        }
+      }
+    });
+  }
+
+  static function saveIfc(editor:ArchitectureSession, path:String):Result<Void, String> {
+    if (!path.toLowerCase().endsWith(".ifc")) return Err("Choose an IFC filename");
+    // IFC times have whole seconds and no zone.
+    final time = DateTime.now().toIso().substr(0, 19);
+    var content = "";
+    try {
+      content = editor.live.model.exportIfc(time);
+    } catch (error:Exception) {
+      return Err("Cannot export IFC: " + error.message);
+    }
+    return switch Files.writeAtomicText(path, content) {
+      case Ok(): Ok();
+      case Err(error): Err("Cannot save IFC: " + error.describe());
+    }
+  }
+
+  /** What the building has that its model does not carry into an IFC file. */
+  static function leftOut(plan:Plan):Array<String> {
+    final building = plan.building;
+    final result:Array<String> = [];
+    if (building.storeys.exists(s -> s.walls.exists(w -> w.assembly.wallContribution != "")
+      || s.slabs.exists(p -> p.floorProfile != "")) || building.roofs.exists(r -> r.spec.framed()))
+      result.push("steel framing members");
+    if (building.storeys.exists(s -> s.walls.exists(w -> w.cabinetRun != null))) result.push("cabinets");
+    if (building.terrain != null) result.push("terrain");
+    return result;
+  }
+
   /** Fills a narrow dock and stops growing at `widest`. Fields side by side start from nothing, so they share evenly. */
   static function field(widest:Float):LayoutStyle {
     final s = new LayoutStyle {width = LayoutAxis.grow(0, widest, 1, 0), height = LayoutAxis.fixed(30)};
@@ -68,13 +132,20 @@ class SheetInspector {
     final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
     final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
+    function report():Void {
+      final status = editor.message != "" ? editor.message : settings.exported;
+      // A saved file's path has no spaces to break at.
+      if (status != "") rows.push(new Keyed("message",
+        new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    final ifc = new Keyed("ifc", new Button("Export IFC", null, () -> exportIfc(editor, files)));
     if (sheet == null) {
       row("start", [
         new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
-        new Keyed("set", set)
+        new Keyed("set", set),
+        ifc
       ]);
-      if (editor.message != "") rows.push(new Keyed("message",
-        new Text(editor.message, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+      report();
       return new Column(rows, stack);
     }
     // Two fields that stay on one line, however narrow the dock.
@@ -133,6 +204,8 @@ class SheetInspector {
       new Keyed("scale", new TextField(settings.scale, s -> settings.scale = s, field(82), "Scale denominator")),
       new Keyed("place", new Button("Place", null, () -> settings.size(editor, true, target)))
     ]);
+    // Above the viewport and export controls, so a refusal shows beside its cause in a short window.
+    report();
     if (sheet.viewport.length > 0) {
       rows.push(new Keyed("viewportHeading", new Text("Selected viewport")));
       final items = [new SelectOption<String>("none", "Select a viewport", "")];
@@ -164,12 +237,9 @@ class SheetInspector {
     }
     row("pdf", [
       new Keyed("single", new Button("Sheet PDF", null, () -> exportPdf(editor, files, false))),
-      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true)))
+      new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true))),
+      ifc
     ]);
-    final status = editor.message != "" ? editor.message : settings.exported;
-    // A saved file's path has no spaces to break at.
-    if (status != "") rows.push(new Keyed("message",
-      new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }

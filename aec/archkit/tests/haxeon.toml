@@ -7,4 +7,5 @@ name = "archkit-tests"
 
 [dependencies]
 "archkit" = { workspace = true }
+"cabinetrykit" = { workspace = true }
 "materialkit" = { workspace = true }
