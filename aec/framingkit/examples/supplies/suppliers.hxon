@@ -1,0 +1,9 @@
+supplier "Example Boards" #boards {
+  country = "PT"
+  site = "https://boards.example"
+  sells = "Boards"
+}
+supplier "Example Archive" #archive { country = "PT" }
+supplier "Example Paints" #paints { country = "ES" }
+supplier "Example Windows" #windows { country = "PT" }
+supplier "Example Export" #export { country = "CN" contact = "sales@export.example" }

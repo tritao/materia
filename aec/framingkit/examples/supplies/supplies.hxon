@@ -1,0 +1,36 @@
+// Invented suppliers and prices. Keep real offers in private files with the same shape.
+import "suppliers.hxon"
+import "materials.hxon"
+
+SupplyCatalog "Example supplies" {
+  currency "USD" { perEuro = 1.25 date = "2026-12-01" source = "Invented rate" }
+
+  part "Wall linings" {
+    cost = "PT32"
+    labour = 24
+    basis = "Invented split"
+    item "Boards" {
+      product = #board
+      alternatives = [#fibre-board]
+      per = "lining_m2"
+      amount = 1.1
+    }
+    item "Paint" {
+      product = #paint
+      per = "lining_m2"
+      amount = 0.3
+      basis = "Two coats"
+    }
+  }
+  part "Windows" {
+    cost = "PT22"
+    labour = 100
+    sundries = 25
+    basis = "Invented split"
+    item "Bedroom windows" { product = #window amount = 4 }
+  }
+  part "Small items" {
+    item "Second coat" { product = #paint per = "internal_doors" amount = 0.5 }
+    item "Door handles" { product = #handle per = "internal_doors" amount = 1 }
+  }
+}

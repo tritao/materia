@@ -1,0 +1,92 @@
+category "Boards" {
+  product "Plasterboard 12.5 mm" #board {
+    unit = "m²"
+    offer "Standard board, 3 m²" {
+      supplier = #boards
+      pack = 3
+      price = 7.38
+      vat = 23
+      date = "2026-12-10"
+      freight = 60
+    }
+    offer "Standard board, old list" {
+      supplier = #archive
+      pack = 3
+      price = 3.69
+      vat = 23
+      date = "2021-03-01"
+      freight = 0
+    }
+    offer "Standard board, container" {
+      supplier = #export
+      pack = 3
+      price = 2.5
+      currency = "USD"
+      vat = 0
+      date = "2026-12-05"
+      delivery = "Works price"
+    }
+  }
+  product "Fibre gypsum board 12.5 mm" #fibre-board {
+    unit = "m²"
+    offer "Fibre board, 3 m²" {
+      supplier = #boards
+      pack = 3
+      price = 24.6
+      vat = 23
+      date = "2026-12-10"
+      freight = 60
+    }
+  }
+}
+category "Finishes" {
+  product "Paint" #paint {
+    unit = "l"
+    offer "White paint, 15 l" {
+      supplier = #paints
+      pack = 15
+      price = 36.3
+      vat = 21
+      date = "2026-12-12"
+    }
+  }
+}
+category "Openings" {
+  product "Tilt and turn window 1200 × 1200" #window {
+    unit = "unit"
+    offer "PVC window" {
+      supplier = #windows
+      price = 246
+      vat = 23
+      date = "2026-12-15"
+      freight = 80
+    }
+    offer "Aluminium window" {
+      supplier = #export
+      price = 100
+      currency = "USD"
+      vat = 0
+      date = "2026-12-05"
+      delivery = "To the site"
+      freight = 500
+      duty = 10
+      minimum = 5
+    }
+    offer "Fixed window" {
+      supplier = #windows
+      price = 99
+      vat = 23
+      date = "2026-12-15"
+      freight = 0
+      suitable = false
+      note = "Does not open"
+    }
+  }
+  product "Door handle" #handle {
+    unit = "pair"
+    offer "Steel handle" {
+      supplier = #windows
+      link = "https://windows.example/handle"
+    }
+  }
+}

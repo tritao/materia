@@ -1,0 +1,67 @@
+schema "SupplyCatalog" {
+  block "SupplyCatalog" {
+    labels = 1
+    children = ["currency", "supplier", "category", "part"]
+    field "vat" { type = "Float" default = 23 }
+    field "contractVat" { type = "Float" default = 6 }
+    field "maxAgeDays" { type = "Int" default = 90 }
+  }
+  block "currency" {
+    labels = 1
+    field "perEuro" { type = "Float" }
+    field "date" { type = "String" }
+    field "source" { type = "String" }
+  }
+  block "supplier" {
+    labels = 1
+    field "country" { type = "String" }
+    field "site" { type = "String" default = "" }
+    field "sells" { type = "String" default = "" }
+    field "contact" { type = "String" default = "" }
+    field "note" { type = "String" default = "" }
+  }
+  block "category" {
+    labels = 1
+    children = ["product"]
+  }
+  block "product" {
+    labels = 1
+    children = ["offer"]
+    field "unit" { type = "String" }
+    field "note" { type = "String" default = "" }
+  }
+  block "offer" {
+    labels = 1
+    field "supplier" { type = "reference:supplier" }
+    field "pack" { type = "Float" default = 1 }
+    field "price" { type = "Float" required = false }
+    field "currency" { type = "String" default = "EUR" }
+    field "vat" { type = "Float" required = false }
+    field "date" { type = "String" default = "" }
+    field "link" { type = "String" default = "" }
+    field "delivery" { type = "String" default = "" }
+    field "freight" { type = "Float" required = false }
+    field "duty" { type = "Float" required = false }
+    field "minimum" { type = "Int" default = 1 }
+    field "suitable" { type = "Bool" default = true }
+    field "origin" { type = "String" default = "" }
+    field "note" { type = "String" default = "" }
+  }
+  block "part" {
+    labels = 1
+    children = ["item"]
+    field "cost" { type = "String" default = "" }
+    field "labour" { type = "Float" default = 0 }
+    field "sundries" { type = "Float" default = 0 }
+    field "basis" { type = "String" default = "" }
+    field "contract" { type = "Bool" default = true }
+  }
+  block "item" {
+    labels = 1
+    field "product" { type = "reference:product" }
+    field "alternatives" { type = "List<reference:product>" default = [] }
+    field "per" { type = "String" default = "fixed" }
+    field "amount" { type = "Float" }
+    field "basis" { type = "String" default = "" }
+  }
+}
