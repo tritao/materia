@@ -5,10 +5,10 @@ import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetEdit;
 import haxeon.platform.event.EventPump;
+import haxeon.ui.host.EventPumpScheduler;
 import std.Observable;
-#if !wasm
-import std.thread.Thread;
-#end
+import std.async.Future;
+import std.async.Scheduler;
 
 /** One export at a time on a worker thread, with what to show while it runs. */
 class BackgroundExport implements Observable {
@@ -26,38 +26,31 @@ class BackgroundExport implements Observable {
   public function new() {}
 
   /**
-   * Runs `work` on a worker thread and then `done` on the thread that polls `events`; the queue wakes an idle editor for
-   * it. Edits happen at any time, so `work` takes only values that no edit changes. What it throws becomes its error.
+   * Runs `work` on a worker thread and then `done` on `scheduler`; an `EventPumpScheduler` wakes an idle editor for it.
+   * Edits happen at any time, so `work` takes only values that no edit changes. What it throws becomes its error.
    * Callers check `running` first, since a second export is refused.
    */
-  public function run(events:EventPump, label:String, escaping work:Void->Result<Void, String>,
+  public function runOn(scheduler:Scheduler, label:String, escaping work:Void->Result<Void, String>,
       escaping done:Result<Void, String>->Void):Void {
     if (running) {
       done(Err("Another export is still running"));
       return;
     }
-    #if wasm
-    done(attempt(work));
-    #else
-    _ = Thread.spawn("export", () -> {
-      final result = attempt(work);
-      events.post(() -> {
-        this.label = "";
-        done(result);
+    this.label = label;
+    _ = Future.offThread(_ -> work(), scheduler, null, "export").onComplete(outcome -> {
+      this.label = "";
+      done(switch outcome {
+        case Success(Ok(result)): result;
+        case Success(Err(error)): Err(error.message);
+        case Cancelled | Stopped: Err("Export cancelled");
       });
     });
-    // The result waits for the next poll of this thread, so it cannot come before this.
-    this.label = label;
-    #end
   }
 
-  static function attempt(work:Void->Result<Void, String>):Result<Void, String> {
-    try {
-      return work();
-    } catch (error:Exception) {
-      return Err(error.message);
-    }
-  }
+  /** Runs `work` on a worker thread and delivers `done` on the thread that polls `events`. */
+  public function run(events:EventPump, label:String, escaping work:Void->Result<Void, String>,
+      escaping done:Result<Void, String>->Void):Void
+    runOn(new EventPumpScheduler(events), label, work, done);
 
   /** Reports a written file. `changed` says that its source was edited after the export started. */
   public static function saved(path:String, changed:Bool):String
@@ -99,10 +92,10 @@ class SheetSettings implements Observable {
 
   public function new() {}
 
-  /** Runs `work` on a worker thread and then `done` on the UI thread (`BackgroundExport.run`). */
+  /** Runs `work` on a worker thread and then `done` on the UI thread (`BackgroundExport.runOn`). */
   public function export(files:SceneFileDialogs, label:String, escaping work:Void->Result<Void, String>,
       escaping done:Result<Void, String>->Void):Void
-    exports.run(files.host.events, label, work, done);
+    exports.runOn(files.host.scheduler, label, work, done);
 
   public function current(plan:Plan):Null<SheetInput>
     return plan.binding.value.sheet.find(s -> s.header.id == active);

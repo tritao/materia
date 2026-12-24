@@ -222,11 +222,11 @@ class MainWeb {
   /** Every file below `directory` in the guest's filesystem, which BrowserFiles keeps across page loads. */
   static function storedFiles(directory:String):Array<String> {
     var result:Array<String> = [];
-    var names = runtime.MemoryFileSystem.readDirectory(directory);
+    var names = std.fs.MemoryFileSystem.readDirectory(directory);
     if (names == null) return result;
     for (name in names) {
       var path = (directory == "/" ? "" : directory) + "/" + name;
-      if (runtime.MemoryFileSystem.isDirectory(path)) result = result.concat(storedFiles(path));
+      if (std.fs.MemoryFileSystem.isDirectory(path)) result = result.concat(storedFiles(path));
       else result.push(path);
     }
     return result;

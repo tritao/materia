@@ -625,7 +625,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
     #end
     projectVariants = new ProjectVariantController(session,
-      simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked());
+      simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
+      () -> hostContext?.events);
     missionController = new MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
     treeModel = new EditorSceneTree(session.scene, session.projectAssemblyDefinition,
