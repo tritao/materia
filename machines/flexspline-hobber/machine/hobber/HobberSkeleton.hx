@@ -985,14 +985,13 @@ class HobberSkeleton {
    * This removes free lower corners, never changes an operating limit. */
   public function headClearance():cadkit.modeling.Part {
     var a = swivelRange, c = railClearance(), sn = Math.sin(a), cs = Math.cos(a);
-    var raw = cadkit.modeling.Part.prism([
+    return PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
       new cadkit.modeling.Vector(-1000, (c + 1000 * sn) / cs),
       new cadkit.modeling.Vector(0, c / cs),
       new cadkit.modeling.Vector(1000, (c + 1000 * sn) / cs),
       new cadkit.modeling.Vector(1000, 1000),
       new cadkit.modeling.Vector(-1000, 1000)
-    ], -1000, 1000);
-    var out = machinekit.assembly.PosedParts.moved(raw,
+    ], cadkit.modeling.Plane.XY().offset(-1000)), 2000),
       materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [
         0.0,
         0,
@@ -1003,9 +1002,7 @@ class HobberSkeleton {
         0,
         1,
         0
-      ]));
-    raw.close();
-    return out;
+      ])));
   }
 
 
@@ -1076,22 +1073,16 @@ class HobberSkeleton {
   /** The housing envelope (body, rear boss, connectors) swept over the Z joint range `lo`..`hi`, grown by `grow`, in the work frame. */
   public function envelope(lo:Float, hi:Float, grow:Float):Part {
     var segments = envelopeSegments(grow);
-    var pieces:Array<Part> = [];
     var zLow = nativeHobCentreZ + lo, zHigh = nativeHobCentreZ + hi;
-    for (s in segments) {
-      for (z in (hi > lo ? [zLow, zHigh] : [zLow])) {
-        var c = Part.cylinderSpan(s.r, s.x0, s.x1);
-        pieces.push(PosedParts.moved(c, AxisBuilder.orient(0, 0, z, [0.0, 0, 1], [1.0, 0, 0])));
-        c.close();
+    return PartRecordings.evaluate(b -> {
+      var pieces:Array<cadkit.parametric.Feature> = [];
+      for (s in segments) {
+        for (z in (hi > lo ? [zLow, zHigh] : [zLow]))
+          pieces.push(b.cylinderAlong(new Vector(0, 0, z), Vector.X(), s.r, s.x0, s.x1));
+        if (hi > lo) pieces.push(b.boxBetween(s.x0, s.x1, -s.r, s.r, zLow, zHigh));
       }
-      if (hi > lo) {
-        var raw = Part.box(s.x1 - s.x0, 2 * s.r, zHigh - zLow),
-          moved = raw.translated(new Vector((s.x0 + s.x1) / 2, 0, zLow));
-        raw.close();
-        pieces.push(moved);
-      }
-    }
-    return Solids.union(pieces);
+      b.unionAll(pieces);
+    });
   }
 
 
@@ -1141,21 +1132,21 @@ class HobberSkeleton {
       nutPose = poses.get("nut");
     if (mountPose == null || floatingPose == null || nutPose == null) throw "Missing Z drive pose";
     var swept = envelope(s.lower, s.upper, 0), here = envelope(0, 0, 0), grown = relief();
-    var fixedMount = PosedParts.moved(drive.drive.fixed.geometry(), mountPose);
-    var floatingSupport = PosedParts.moved(drive.drive.floating.geometry(), floatingPose);
-    var nutPart = PosedParts.moved(nut.geometry(), nutPose);
+    var posed = new PosedParts();
+    defer posed.close();
+    var fixedMount = posed.posed(drive.drive.fixed, mountPose);
+    var floatingSupport = posed.posed(drive.drive.floating, floatingPose);
+    var nutPart = posed.posed(nut, nutPose);
     var block = HobberDrives.nutBlock(drive, nut),
-      blockPart = PosedParts.moved(block.geometry(), HobberDrives.nutBlockPose(drive, nut));
+      blockPart = posed.posed(block, HobberDrives.nutBlockPose(drive, nut));
     var tools:Array<Part> = [];
     var holes = HobberDrives.seatHoles(drive, "floating"), reach = 0.0;
     for (support in ["fixed", "floating"]) for (h in HobberDrives.seatHoles(drive, support)) reach = Math.max(reach,
       Math.abs(h.position[1]) + h.diameter / 2);
     for (h in holes) {
-      var cylinder = Part.cylinderSpan(h.diameter / 2, -1, h.depth);
       var up = Math.abs(h.direction[2]) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
-      tools.push(PosedParts.moved(cylinder,
-        AxisBuilder.orient(h.position[0], h.position[1], h.position[2], up, h.direction)));
-      cylinder.close();
+      tools.push(PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(h.diameter / 2, -1, h.depth),
+        AxisBuilder.orient(h.position[0], h.position[1], h.position[2], up, h.direction))));
     }
     // Obstacles: name, part at y = 0, the housing it is measured against.
     var obstacles = [

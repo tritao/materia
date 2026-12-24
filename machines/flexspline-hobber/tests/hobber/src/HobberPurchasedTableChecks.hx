@@ -120,11 +120,9 @@ class HobberPurchasedTableChecks {
     near(part.axis.number("radialRunout"), 0.001, 0, "measured value persists");
     check(part.axis.basis("radialRunout") == materialkit.ValueBasis.Measured, "Measured basis persists");
     var m = new FlexsplineHobber(), cache = new machinekit.assembly.PosedParts(), poses = m.solvedPoses();
-    var raw = cadkit.modeling.Part.cylinderSpan(19.99,
-      -590, HobberSkeleton.reference().nativeTableFace + 20),
-      cylinder = machinekit.assembly.PosedParts.moved(raw,
-        hobber.HobberSkeleton.reference().workFrame());
-    raw.close();
+    var cylinder = machinekit.component.PartRecordings
+      .evaluate(b -> b.placeFrame(b.cylinderZ(19.99, -590, HobberSkeleton.reference().nativeTableFace + 20),
+      hobber.HobberSkeleton.reference().workFrame()));
     {
       defer {
         cylinder.close();

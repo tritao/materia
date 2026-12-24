@@ -6,7 +6,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 /** Verify the load-bearing roof, wrench access and plate extraction using exact solids. */
 class HobberFootChecks {
   public static function run():Void {
@@ -31,7 +30,7 @@ class HobberFootChecks {
         MineralCastBed.FOOT_PLATE_THICKNESS,
         26)),
       cache = new PosedParts();
-    var plateShape = plate.geometry(), began = std.time.Clock.unixTime();
+    var began = std.time.Clock.unixTime();
     var poses = machine.solvedPoses(), castingPose = poses.get("bed/casting");
     if (castingPose == null) throw "Missing bed/casting pose";
     var toCasting = F.inverse(castingPose);
@@ -41,14 +40,11 @@ class HobberFootChecks {
       common.close();
       return v;
     }
-    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part {
-      var raw = Part.box(w, d, h), p = raw.translated(new Vector(x, y, z));
-      raw.close();
-      return p;
-    }
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part
+      return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2,
+        z, z + h));
     {
       defer {
-        plateShape.close();
         body.close();
         cache.close();
       }
@@ -94,19 +90,19 @@ class HobberFootChecks {
         // Once unloaded, nuts lowered and stem withdrawn, lower the plate then slide out.
         // Both motions are checked; removal is not possible under machine weight.
         for (j in 0...11) {
-          var placed = PosedParts.moved(plateShape,
+          var placed = cache.posed(plate,
             F.translation(p.x, p.y, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 2 * j));
           check(volumeInBody(placed) < 0.001, "plate lowering clear " + i + ":" + j);
           placed.close();
         }
         for (j in 0...16) {
           var dx = i == 2 ? 15.0 * j : 0.0, dy = i == 2 ? 0.0 : (i == 0 ? -15.0 * j : 15.0 * j);
-          var placed = PosedParts.moved(plateShape,
+          var placed = cache.posed(plate,
             F.translation(p.x + dx, p.y + dy, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 20));
           check(volumeInBody(placed) < 0.001, "plate side extraction clear " + i + ":" + j);
           placed.close();
         }
-        var loaded = PosedParts.moved(plateShape,
+        var loaded = cache.posed(plate,
           F.translation(p.x, p.y, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS));
         check(volumeInBody(loaded) < 0.001, "installed plate bears directly on the solid roof " + i);
         loaded.close();

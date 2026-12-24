@@ -1,5 +1,4 @@
 import materia.project.FileAccess;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -144,14 +143,12 @@ class HobberSocketFixture {
           == site.id)[0].component, machinekit.standard.SocketHeadCapScrew);
         var t = plan.document.recipe.panel.measuredThickness;
         // Straight hex-key approach uses the selected screw's full across-corners profile.
-        var key = Part.prism(cadkit.modeling.Polygon.regular(6, screw.spec.socketSize),
-          cavity.z - 2 * t - 45,
-          cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1);
-        var driver:Part;
-        {
-          defer key.close();
-          driver = PosedParts.moved(key, F.translation(site.entry.x, site.entry.y, 0));
-        }
+        var z0 = cavity.z - 2 * t - 45;
+        var z1 = cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1;
+        var driver = machinekit.component.PartRecordings
+          .evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, screw.spec.socketSize),
+          cadkit.modeling.Plane.XY().offset(z0)), z1 - z0),
+          F.translation(site.entry.x, site.entry.y, 0)));
         defer driver.close();
         for (id in [plan.assembly.members[0].panel.id, plan.assembly.members[1].panel.id, "cured-casting"]) {
           var row = parts.filter(row -> row.id == id)[0], body = cache.posed(row.component, requirePose(id));

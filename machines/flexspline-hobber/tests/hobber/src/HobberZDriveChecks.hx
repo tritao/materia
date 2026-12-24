@@ -3,7 +3,6 @@ import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
 class HobberZDriveChecks {
   public static function run():Void {
     var n = 0;
@@ -37,11 +36,10 @@ class HobberZDriveChecks {
     var part = cast(members.filter(p -> p.id == "Zscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
     near(part.totalLength, 420, "screw length");
     var flange = m.column.insertLocations().filter(p -> p.id == "driveSeat")[0], body = m.column.body.geometry();
-    var raw = Part.box(flange.part.boxDimensions(flange.id).width,
-      flange.part.boxDimensions(flange.id).depth, 125),
-      back = PosedParts.moved(raw,
-        F.compose(flange.pose, F.translation(0, 0, -125)));
-    raw.close();
+    var flangeDims = flange.part.boxDimensions(flange.id);
+    var back = machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(-flangeDims.width / 2,
+      flangeDims.width / 2, -flangeDims.depth / 2, flangeDims.depth / 2, -125, 0),
+      flange.pose));
     // Backing means as-cast occupancy: resin plus the permanent steel and anchors cast into the pockets
     // (the finished body alone has the anchor pockets cut out, which is not thinner casting).
     var composite = m.column.asCastCompositeGeometry();

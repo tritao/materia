@@ -32,12 +32,11 @@ class HobberDesignChecks {
       for (z in [-40.0, -30.0, -20.0, -10.0, -1.0]) for (angle in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
         var radius = 31.75 / 2 + z * 7 / 48;
         for (side in [-1.0, 1.0]) {
-          var raw = cadkit.modeling.Part.cylinderSpan(0.03, z, z + 0.05,
-            (radius + side * 0.1) * Math.cos(angle), (radius + side * 0.1) * Math.sin(angle));
-          var probe = PosedParts.moved(raw, gauge),
+          var probe = machinekit.component.PartRecordings
+            .evaluate(b -> b.placeFrame(b.cylinderZ(0.03, z, z + 0.05, (radius + side * 0.1) * Math.cos(angle),
+            (radius + side * 0.1) * Math.sin(angle)), gauge)),
             holderHit = arbSolid.intersect(probe),
             socketHit = rotorSolid.intersect(probe);
-          raw.close();
           count++;
           if ((holderHit.volume() > 0.0001) != (side < 0)) throw "assembled BT30 arbor leaves standard taper";
           count++;
@@ -195,11 +194,10 @@ class HobberDesignChecks {
         }
         if (item.kind == "bed") {
           var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-          var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
-            drive.part.boxDimensions(drive.id).depth,
-            50);
-          var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -50)));
-          raw.close();
+          var dims = drive.part.boxDimensions(drive.id);
+          var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+            dims.width / 2, -dims.depth / 2, dims.depth / 2, -50, 0),
+            drive.pose));
           var missing = slab.subtract(composite), volume = missing.volume();
           missing.close();
           slab.close();
@@ -212,11 +210,10 @@ class HobberDesignChecks {
         }
         if (item.kind == "column") {
           var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-          var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
-            drive.part.boxDimensions(drive.id).depth,
-            125);
-          var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -125)));
-          raw.close();
+          var dims = drive.part.boxDimensions(drive.id);
+          var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+            dims.width / 2, -dims.depth / 2, dims.depth / 2, -125, 0),
+            drive.pose));
           var missing = slab.subtract(composite), volume = missing.volume();
           missing.close();
           slab.close();
@@ -225,11 +222,10 @@ class HobberDesignChecks {
         }
         for (row in foundation.insertLocations()) if (row.id == "railLeft" || row.id == "railRight") {
           var backing = item.kind == "bed" ? row.pose.z : 10.0;
-          var raw = cadkit.modeling.Part.box(row.part.boxDimensions(row.id).width,
-            row.part.boxDimensions(row.id).depth,
-            backing);
-          var slab = PosedParts.moved(raw, F.compose(requirePose(localPoses, row.id), F.translation(0, 0, -backing)));
-          raw.close();
+          var dims = row.part.boxDimensions(row.id);
+          var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+            dims.width / 2, -dims.depth / 2, dims.depth / 2, -backing, 0),
+            requirePose(localPoses, row.id)));
           var unsupported = slab.subtract(composite), missing = unsupported.volume();
           unsupported.close();
           slab.close();

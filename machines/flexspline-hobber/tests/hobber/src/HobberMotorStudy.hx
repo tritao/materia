@@ -1,7 +1,5 @@
 import hobber.*;
 import hobber.HobberSkeleton;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyFrames as F;
@@ -118,8 +116,8 @@ class HobberMotorStudy {
     }
     var state = new cadkit.modeling.AssemblyState(studyDefinition);
     var cache = new PosedParts();
-    var adapter = Part.box(10, 89,
-      72).translated(new Vector(-53, 194.5, HobberSkeleton.reference().nativeHobCentreZ - 36));
+    var zc = HobberSkeleton.reference().nativeHobCentreZ;
+    var adapter = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36, zc + 36));
     var adapterMass = adapter.volume() * 1e-9 * 7850;
     var targets = [
       "bed/casting",

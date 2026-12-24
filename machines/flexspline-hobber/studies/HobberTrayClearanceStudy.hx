@@ -1,34 +1,23 @@
 import materia.project.FileAccess;
 import hobber.*;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
 class HobberTrayClearanceStudy {
   public static function main():Void {
     var proposal = new HobberTrayProposal(), blank = proposal.blankMm, opening = proposal.openingBoundsMm;
     var z = hobber.HobberSkeleton.reference().foundationDimensions("bed")[2];
-    var raw = Part.box(blank[0], blank[1], blank[2]),
-      sheet = raw.translated(new Vector(0,
-        0,
-        z + proposal.trayUndersideMm));
-    raw.close();
-    var tool = Part.prism([
-      new Vector(opening[0], opening[1]),
-      new Vector(opening[2], opening[1]),
-      new Vector(opening[2], opening[3]),
-      new Vector(opening[0], opening[3])
-    ],
-      z + proposal.trayUndersideMm - 1,
-      z + proposal.trayTopMm + 1);
-    var ring = machinekit.component.Solids.cut(sheet, [tool]);
     var machine = new FlexsplineHobber(), model = new AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState();
-    var posed = PosedParts.moved(ring, state.worldPose("bed/casting"));
-    ring.close();
+    var posed = PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.boxBetween(-blank[0] / 2, blank[0] / 2,
+      -blank[1] / 2, blank[1] / 2,
+      z + proposal.trayUndersideMm, z + proposal.trayUndersideMm + blank[2]),
+      b.boxBetween(opening[0], opening[2], opening[1], opening[3],
+      z + proposal.trayUndersideMm - 1, z + proposal.trayTopMm + 1)),
+      state.worldPose("bed/casting")));
     var box = PosedParts.boxOf(posed),
       cache = new PosedParts(),
       samples = 0,

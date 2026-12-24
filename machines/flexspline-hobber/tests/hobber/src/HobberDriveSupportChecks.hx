@@ -2,20 +2,11 @@ import hobber.*;
 import hobber.HobberSkeleton;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
-import machinekit.assembly.PosedParts;
-import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 /** Exact support volumes, independently of assembly mates or collision exclusions. */
 class HobberDriveSupportChecks {
-  static function box(b:Array<Float>):Part {
-    var raw = Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2]),
-      p = raw.translated(new Vector((b[0] + b[3]) / 2,
-        (b[1] + b[4]) / 2,
-        b[2]));
-    raw.close();
-    return p;
-  }
+  static function box(b:Array<Float>):Part return machinekit.component.PartRecordings
+    .evaluate(doc -> doc.boxBetween(b[0], b[3], b[1], b[4], b[2], b[5]));
   public static function ribProbes(body:Part):Array<{label:String, missingMm3:Float}> {
     var l = HobberSkeleton.reference().xNominal(), c = l.bedCentre, start = l.deckStart - c, end = l.motorFace - c;
     var probes:Array<{label:String, bounds:Array<Float>}> = [];
@@ -73,10 +64,9 @@ class HobberDriveSupportChecks {
     var cells = intermediateSource.materialBoxes(),
       nonbox = cavities.filter(cavity -> !CastingCavities.supportsBoxes(cavity));
     var row = machine.bed.insertLocations().filter(p -> p.id == "driveSeat")[0], size = row.part.boxDimensions(row.id);
-    var raw = Part.box(size.width, size.depth, 50),
-      backing = PosedParts.moved(raw,
-        F.compose(row.pose, F.translation(0, 0, -50)));
-    raw.close();
+    var backing = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-size.width / 2,
+      size.width / 2, -size.depth / 2, size.depth / 2, -50, 0),
+      row.pose));
     var missing = backing.subtract(composite), missingVolume = missing.volume(), required = backing.volume();
     missing.close();
     backing.close();
@@ -117,13 +107,16 @@ class HobberDriveSupportChecks {
         if (v > 0.001) throw "Compacted intermediate box fills casting void " + cut.featureId;
       }
     }
-    var reconstructed = machinekit.component.Solids.building([new Part(intermediate.shape.cloneShape())],
-      parts -> {
-        for (cavity in nonbox) parts.push(machinekit.structural.CastingCavityCad.part(cavity));
-        for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
-          parts.push(anchor);
-        return machinekit.component.Solids.cut(parts[0], parts.slice(1));
-      });
+    var toolScope = new cadkit.modeling.Scope();
+    var reconstructed:Part;
+    {
+      defer toolScope.close();
+      var tools:Array<Part> = [];
+      for (cavity in nonbox) tools.push(toolScope.own(machinekit.structural.CastingCavityCad.part(cavity)));
+      for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
+        tools.push(toolScope.own(anchor));
+      reconstructed = intermediate.subtractAll(tools);
+    }
     {
       defer reconstructed.close();
       var added = reconstructed.subtract(body), removed = body.subtract(reconstructed);

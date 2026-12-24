@@ -54,7 +54,4 @@ class HobberMadePart extends MachineComponent {
     });
     return [PartRecordings.solid(document)];
   }
-  /** A part that records its geometry (`record`) takes it from the recording; the others still build from `pieces()`. */
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return isRecorded() ? super.geometry(detail) : machined(Solids.union(pieces()));
 }

@@ -1,5 +1,4 @@
 import hobber.*;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import hobber.HobberChipCover;
@@ -61,7 +60,9 @@ class HobberChipGuardChecks {
       var shields = [for (m in members) if (ids.indexOf(m.id) >= 0) cache.posed(m.component,
         F.compose(back, state.worldPose(m.id)))];
       for (y in [-40.0, -20.0, 0.0, 20.0, 40.0]) for (station in 0...45) {
-        var xx = 180.0 + station * 10, ray = Part.cylinderSpan(0.1, 214, 282, xx, y), hit = false;
+        var xx = 180.0 + station * 10,
+          ray = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.1, 214, 282, xx, y)),
+          hit = false;
         for (p in shields) {
           var common = p.intersect(ray);
           if (common.volume() > 1e-5) hit = true;
@@ -78,7 +79,9 @@ class HobberChipGuardChecks {
       cache.posed(m.component, F.compose(back, state.worldPose(m.id)))];
     for (y in [-155.0, -145.0, -135.0, 73.0, 81.0, 89.0, 135.0, 145.0, 155.0]) for (k in 0...22) {
       // Z guards travel with X: translate the ray by the same X displacement.
-      var ray = Part.cylinderAlong(0.1, new Vector(120 + 115, y, 320 + k * 20), Vector.X(), 26), hit = false;
+      var ray = machinekit.component.PartRecordings
+        .evaluate(b -> b.cylinderAlong(new Vector(120 + 115, y, 320 + k * 20), Vector.X(), 0.1, 0, 26)),
+        hit = false;
       for (p in zguards) {
         var common = p.intersect(ray);
         if (common.volume() > 1e-5) hit = true;

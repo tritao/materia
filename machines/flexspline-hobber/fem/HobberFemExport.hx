@@ -265,12 +265,12 @@ class HobberFemExport {
     var xmin = Math.POSITIVE_INFINITY;
     var xmax = Math.NEGATIVE_INFINITY;
     var toDeck = F.inverse(requirePose("Xbridge"));
+    var cache = new machinekit.assembly.PosedParts();
+    defer cache.close();
     for (entry in machine.components()) if (entry.id.startsWith("column/")
       && (entry.component is machinekit.structural.CastInsert)
       && entry.component.parameterToken("role") == "column-mount") {
-      var local = entry.component.geometry();
-      var placed = machinekit.assembly.PosedParts.moved(local, F.compose(toDeck, requirePose(entry.id)));
-      local.close();
+      var placed = cache.posed(entry.component, F.compose(toDeck, requirePose(entry.id)));
       var box = machinekit.assembly.PosedParts.boxOf(placed);
       placed.close();
       footprints.push({x0: r(box.minX, 6), x1: r(box.maxX, 6), y0: r(box.minY, 6), y1: r(box.maxY, 6)});

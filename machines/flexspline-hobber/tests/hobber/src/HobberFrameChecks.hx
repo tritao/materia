@@ -212,12 +212,16 @@ class HobberFrameChecks {
     // The housing is fixed to Z, not to A or Y. Its conservative capsule
     // envelope swept continuously through physical Z overtravel proves the
     // running gap for every Z, and is invariant under common X travel.
-    var housing = machine.swivel.housing.geometry();
-    var placed = PosedParts.moved(housing, HobberSkeleton.reference().swivelDatum());
-    housing.close();
-    var outside = machinekit.component.Solids.cut(placed, [hobber.HobberSkeleton.reference().envelope(0, 0, 0)]);
-    var escaped = outside.volume();
-    outside.close();
+    var escaped = 0.0;
+    PosedParts.scope(posed -> {
+      var placed = posed.posed(machine.swivel.housing, HobberSkeleton.reference().swivelDatum());
+      var env = hobber.HobberSkeleton.reference().envelope(0, 0, 0);
+      var outside = placed.subtract(env);
+      escaped = outside.volume();
+      outside.close();
+      env.close();
+      placed.close();
+    });
     if (escaped > 0.001) throw 'Actual eRob housing escapes the Z clearance envelope: $escaped mm3';
     var range = HobberScales.stroke(HobberSkeleton.reference(), "Z"), over = HobberSkeleton.reference().overtravel;
     var swept = hobber.HobberSkeleton.reference().envelope(range.lower - over, range.upper + over, 0);
@@ -325,9 +329,8 @@ class HobberFrameChecks {
         var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0],
           frame = F.compose(pose, face.frame);
         for (volume in joint.volumes) if (volume.access) for (hole in joint.hostHoles) {
-          var raw = cadkit.modeling.Part.cylinderSpan(volume.diameter / 2, volume.from, volume.to, hole.x, hole.y),
-            tool = PosedParts.moved(raw, frame);
-          raw.close();
+          var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
+            volume.from, volume.to, hole.x, hole.y), frame));
           var bounds = PosedParts.boxOf(tool);
           for (other in members) {
             var at = poses.get(other.id);
@@ -1029,11 +1032,11 @@ class HobberFrameChecks {
     }
     var wall = HobberCastingPockets.WALL;
     var d = HobberSkeleton.reference().foundationDimensions("bed");
-    var slab = cadkit.modeling.Part.box(relief.x1 - relief.x0, relief.y1 - relief.y0, wall, cadkit.modeling.Align.Min,
-      cadkit.modeling.Align.Min, cadkit.modeling.Align.Min)
-      .translated(new cadkit.modeling.Vector(relief.x0, relief.y0, relief.z0 - wall));
-    var slabPosed = machinekit.assembly.PosedParts.moved(slab, castingPose);
-    slab.close();
+    final resolvedRelief = relief;
+    var slabPosed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(resolvedRelief.x0,
+      resolvedRelief.x1, resolvedRelief.y0, resolvedRelief.y1,
+      resolvedRelief.z0 - wall, resolvedRelief.z0),
+      castingPose));
     var solid = slabPosed.intersect(casting),
       missing = (relief.x1 - relief.x0) * (relief.y1 - relief.y0) * wall - solid.volume();
     solid.close();
