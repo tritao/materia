@@ -20,7 +20,7 @@ struct DownpipeEnd {
     final end = route[route.length - 1];
     final label = !end.outlet ? "Low point" : end.assigned ? "Outlet" : "Site boundary";
     return (route.exists(n -> n.channel) ? "Channel → " : "") + label
-      + (end.surveyId == "" ? "" : " #" + end.surveyId);
+      + (end.name == "" ? "" : " " + end.name);
   }
 }
 

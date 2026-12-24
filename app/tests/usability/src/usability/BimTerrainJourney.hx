@@ -7,7 +7,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 /**
  * A building on surveyed ground, as someone preparing its site meets it. On a sloping garden the building is turned on
  * its plot, the ground is graded, limited to a platform, given a second one and held by a retaining wall. On a site
- * that drains badly the warnings are located, the raft is excavated and backfilled, and a channel is drawn across it.
+ * that drains badly the warnings are located, a platform is graded beside the channel, the raft is excavated and backfilled, and a channel is drawn across it.
  * Every step is audited at both window sizes.
  *
  * Importing a survey is not here: it is offered only with the system's file dialogs, which this suite has no window for.
@@ -66,6 +66,7 @@ class BimTerrainJourney {
     final drained = open(suite, DRAINAGE);
     drained.openTerrain();
     drained.locateWarnings();
+    drained.gradeDrained();
     drained.excavateRaft();
     drained.drawChannel();
     drained.leaveTerrain();
@@ -271,6 +272,8 @@ class BimTerrainJourney {
     final warnings = options(WARNINGS);
     UsabilitySuite.check(warnings.length == 4 && warnings[0] == "All warnings (3)",
       "the site has three drainage warnings, got " + warnings.join(" | "));
+    UsabilitySuite.check(warnings.exists(name -> name.endsWith("Trapped runoff at C · 126 m²")),
+      "a warning names its survey point, got " + warnings.join(" | "));
     for (i in 1...warnings.length) {
       bim.pick(WARNINGS, warnings[i]);
       UsabilitySuite.check(bim.choice(WARNINGS) == warnings[i],
@@ -279,6 +282,23 @@ class BimTerrainJourney {
     }
     bim.pick(WARNINGS, warnings[0]);
     UsabilitySuite.check(!editor.showsUnsaved(), "looking at warnings changes nothing");
+  }
+
+  /** The platform offered first stays clear of the channel, so the site grades at once and keeps its channel. */
+  function gradeDrained():Void {
+    toggle(LIMIT);
+    bim.checkAccepted("a platform on the drained site");
+    toggle(GRADE);
+    bim.checkAccepted("grading beside the drained site's channel");
+    checkOn(GRADE, true, " on the drained site");
+    checkOn(RUNOFF, true, " on the graded, drained site");
+    checkReading("Total graded footprint", "70 m²");
+    checkReading("Channel length", "14.08 m");
+    suite.stepAtEverySize("drained site graded");
+
+    for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkOn(GRADE, false, " after Undo");
+    checkOn(LIMIT, false, " after Undo");
   }
 
   /** The raft is dug with room to work and sloped sides, and backfilled in the finished stage. */

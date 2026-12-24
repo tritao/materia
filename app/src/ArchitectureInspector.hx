@@ -1,6 +1,7 @@
 package app;
 
 import app.bim.BimEnumSchema;
+import app.bim.TerrainInspector;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -13,21 +14,11 @@ class ArchitectureInspector {
   static inline var FOUNDATIONS = "Foundations";
 
   /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
-  static function drainageSummary(kind:String):String return switch kind {
-    case "disconnected": "Not connected";
-    case "trappedPipe": "Pipe to low point";
-    case "trapped": "Trapped runoff";
-    case "crossing": "Crosses building";
-    case "foundation": "Enters foundation";
-    case "channelFoundation": "Cuts foundation";
-    case "channelBuilding": "Enters building";
-    default: "Check drainage";
-  }
+  static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
 
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final scalar:std.expression.Value = switch value {
-      case Float(n): Number(n,
-        ["slopeX", "slopeY", "pitBatter", "platformBatter", "channelBatter"].contains(name) ? "" : "length");
+      case Float(n): Number(n, TerrainInspector.isRatio(name) ? "" : "length");
       case Int(n): Number(n, "");
       case Text(s): Text(s);
       case Enum(s): Text(s == "none" && !BimEnumSchema.storesNone(name) ? "" : s);
@@ -204,41 +195,14 @@ class ArchitectureInspector {
           || name == "skirtingHeight") continue;
         if (block.kind == "corner" && (name == "bearingSpans" || name == "angleLock" || name == "lengthLock"
           || (name == "bearing" && !outgoing))) continue;
-        if ((block.kind == "terrain" || block.kind == "platform")
-          && (name == "platformRings" || name == "parcel" || name == "siteBoundary" || name == "surveyExclusions"
-          || name == "breaklines" || name == "faces" || name == "crs" || name == "gridAngle" || name == "buildingX"
-          || name == "buildingY" || name == "buildingAngle")) continue;
-        if (block.kind == "surveyPoint" && name == "code") continue;
+        if (TerrainInspector.hides(state, block, name)) continue;
         final strip = archkit.Authoring.isStripOption(name);
         if (strip && name != "stripWidth" && name != "stripDepth") {
           final support = plan.building.foundation;
           if (support == null || (support.spec.axis == "off" && name != "stripStepAxis")) continue;
         }
         final pad = archkit.Authoring.isPadOption(name);
-        final earth = (block.kind == "terrain" || block.kind == "platform")
-          && archkit.Authoring.isEarthworkOption(name);
-        final platform = earth
-          && (name.startsWith("platform") || name.startsWith("wall") || ["slopeX", "slopeY"].contains(name));
-        if (earth) {
-          final settings = plan.binding.value.terrain[0];
-          if (name.startsWith("channel") && !settings.cutChannels) continue;
-          if ((name == "drainOutlets" || name == "drainChannels") && !settings.showRunoff) continue;
-          // The platform can be set up first: grading the whole site may cross a channel that a platform avoids.
-          if (name == "gradeLevel" && !settings.gradeSite && !settings.boundedGrade) continue;
-          if (name == "earthworkStage" && plan.building.earthworks?.stages == null) continue;
-          if ((name == "clearance" || name == "pitBatter") && !settings.excavate) continue;
-          if (platform && !settings.boundedGrade) continue;
-          if (settings.platformRings != ""
-            && ["platformX", "platformY", "platformWidth", "platformDepth"].contains(name)) continue;
-          final padSpec = block.kind == "platform" ? state.activePlatform() : null;
-          final footprint:Null<terrainkit.GradeFootprint> = padSpec == null
-            ? plan.building.earthworks?.footprint : padSpec.shape;
-          final mode = padSpec == null ? settings.platformEdge : padSpec.spec.edge;
-          if (["wallBaseThickness", "wallToe", "wallHeel"].contains(name)
-            && !(padSpec == null ? settings.wallBase : padSpec.spec.base != null)) continue;
-          if (name.startsWith("wall") && !(footprint?.uses("retained", mode) ?? (mode == "retained"))) continue;
-          if (name == "platformBatter" && !(footprint?.uses("batter", mode) ?? (mode == "batter"))) continue;
-        }
+        final earth = TerrainInspector.isEarthwork(block.kind, name);
         final raftOption = archkit.Authoring.isRaftOption(name);
         if (raftOption && name != "raftThickness" && plan.building.raft == null) continue;
         // Set without a raft it is a mistake, so only the unset field is left out.
@@ -336,20 +300,11 @@ class ArchitectureInspector {
         if (block.kind == "roof" && field == null && (name == "assembly" || name == "thickness")) continue;
         final key = block.kind + ".id_" + id + "." + name;
         final options = new PropertyDescriptorOptions();
-        options.category = [
-          "showRunoff",
-          "drainOutlets",
-          "drainChannels",
-          "cutChannels",
-          "channelWidth",
-          "channelDepth",
-          "channelBatter"
-        ].contains(name) ? "Site drainage" : block.kind == "platform" ? block.labels[0] : platform
-          ? "Grading platform" : earth ? "Earthworks" : (raftOption || raftEdging || pad || name == "padFootings"
-          || strip) ? FOUNDATIONS : name == "steelReinforced"
+        options.category = TerrainInspector.category(block, name) ?? ((raftOption || raftEdging || pad
+          || name == "padFootings" || strip) ? FOUNDATIONS : name == "steelReinforced"
           ? "Steel framing" : archkit.Authoring.bracingFields.contains(name)
           ? "Steel bracing" : fastening ? "Steel fastening" : edge
-          ? (drainage ? "Roof drainage" : "Roof edges") : (definition ? "Shared type · " : "") + block.labels[0];
+          ? (drainage ? "Roof drainage" : "Roof edges") : (definition ? "Shared type · " : "") + block.labels[0]);
         final inherited = opening && archkit.OpeningTypes.typeId(block) != "" && shared;
         if (contract != null && shared && !boardMaterial) {
           final parameter = switch contract.inspect(plan.binding.document, plan.binding.model, id, name) {
@@ -421,7 +376,7 @@ class ArchitectureInspector {
             PropertyType.Float;
           case "Float" if (earth):
             options.step = 0.1;
-            options.unit = name.startsWith("slope") ? "%" : "H:1V";
+            options.unit = TerrainInspector.ratioUnit(name);
             PropertyType.Float;
           case "Bool": PropertyType.Bool;
           case "Int": PropertyType.Int;
@@ -471,39 +426,7 @@ class ArchitectureInspector {
           case "guardHeight": "Guard height";
           case "thickness": "Slab thickness";
           default: prettyName;
-        }) : (block.kind == "terrain" || block.kind == "platform") ? (switch name {
-          case "showRunoff": "Show runoff";
-          case "drainOutlets": "Outlet IDs";
-          case "drainChannels": "Channel paths";
-          case "cutChannels": "Cut channels";
-          case "channelWidth": "Bed width";
-          case "channelDepth": "Channel depth";
-          case "channelBatter": "Side slope";
-          case "earthworkStage": "Terrain stage";
-          case "excavate": "Excavate foundations";
-          case "clearance": "Working clearance";
-          case "gradeSite": "Grade site";
-          case "boundedGrade": "Limit to platform";
-          case "platformX": "West X";
-          case "platformY": "South Y";
-          case "platformWidth": "Width";
-          case "platformDepth": "Depth";
-          case "slopeX": "Slope along X";
-          case "slopeY": "Slope along Y";
-          case "platformEdge": "Edge treatment";
-          case "platformBatter": "Edge batter";
-          case "pitBatter": "Pit batter";
-          case "wallThickness": "Stem thickness";
-          case "wallBase": "Wall base";
-          case "wallBaseThickness": "Base thickness";
-          case "wallToe": "Toe, low side";
-          case "wallHeel": "Heel, high side";
-          case "gradeLevel": plan.binding.value.terrain[0].boundedGrade ? "Southwest Z" : "Local grade Z";
-          case "originE": "Origin east";
-          case "originN": "Origin north";
-          case "datum": "Building datum";
-          default: "Contour interval";
-        }) : raftOption ? (switch name {
+        }) : TerrainInspector.owns(block.kind) ? TerrainInspector.label(plan, name) : raftOption ? (switch name {
           case "raftThickness": "Raft thickness";
           case "raftProjection": "Raft projection";
           case "raftEdgeWidth": "Raft edge width";
@@ -655,224 +578,7 @@ class ArchitectureInspector {
       reading(id + ".bay", "Ceiling bay", panel.part.width + " × " + panel.part.depth + " mm");
       return result;
     }
-    final drain = state.drainEdit;
-    if (drain != null) {
-      final building = drain.preview.building;
-      final flow = building.drainage;
-      if (flow != null) {
-        final group = "Drainage preview";
-        reading("preview.outlets", "Outlets", '${flow.outlets.length}', group);
-        reading("preview.trapped", "Trapped catchment", area(flow.trappedM2), group);
-        reading("preview.length", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", group);
-        if (drain.preview.binding.value.terrain[0].cutChannels)
-          reading("preview.cut", "Channel cut",
-            Math.fround((building.earthworks?.channelM3 ?? 0) * 1000) / 1000 + " m³", group);
-        reading("preview.count", "Warnings", '${building.drainageIssues.length}', group);
-        // The value is the short answer; the description wraps, so it holds the whole sentence.
-        for (i in 0...building.drainageIssues.length) {
-          final issue = building.drainageIssues[i];
-          reading("preview.issue." + i, "Warning " + (i + 1), drainageSummary(issue.kind), group, issue.message);
-        }
-      }
-      return result;
-    }
-    final site = plan.building.terrain;
-    if (site != null && state.tool == "Place") {
-      final pose = site.placement;
-      function placement(name:String, label:String, current:Float):Void {
-        final options = new PropertyDescriptorOptions {category = "Place building", unit = name == "angle" ? "°" : "mm",
-          step = name == "angle" ? 1 : 100, recordHistory = false, readOnly = state.draft != state.accepted,
-          commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the building again");
-            return switch value {
-              case Float(n):
-                final change = switch name {
-                  case "x": archkit.Survey.place(plan, x: n);
-                  case "y": archkit.Survey.place(plan, y: n);
-                  case "angle": archkit.Survey.place(plan, angle: n);
-                  default: archkit.Survey.place(plan, floor: n);
-                };
-                state.create(change) ? Applied : Rejected(state.message);
-              default: Rejected("Enter a number");
-            };
-          }
-        };
-        result.push(new PropertyDescriptor("placement." + name, label, PropertyType.Float,
-          () -> PropertyValue.Float(current), (_, _) -> {}, options));
-      }
-      placement("x", "Site X", pose.easting);
-      placement("y", "Site Y", pose.northing);
-      placement("angle", "Rotation", pose.degrees);
-      placement("floor", "Ground floor elevation", site.frame.datum + plan.levels[0].elevation);
-      final work = plan.building.earthworks;
-      if (work != null) {
-        final stages = work.stages;
-        if (stages != null) reading("site.cut", "Total excavation",
-          Math.fround(stages.excavationM3 * 1000) / 1000 + " m³", "Earthworks");
-        if (work.outsideM2 > 0) reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
-          "Earthworks");
-      }
-      return result;
-    }
-    if (site != null && (state.tool == "Terrain" || id == site.id)) {
-      if (state.tool == "Terrain" && site.points.exists(p -> p.id == state.surveyPoint)) inspect(state.surveyPoint);
-      final selectedPad = state.tool == "Terrain" ? state.activePlatform() : null;
-      inspect(selectedPad == null ? site.id : selectedPad.id);
-      final source = plan.binding.value.terrain[0];
-      final parcel = site.parcel;
-      if (parcel != null) {
-        final plot:terrainkit.Parcel = parcel;
-        reading("parcel.area", "Property area", area(plot.boundary.areaM2), "Property");
-        reading("parcel.buildable", "Buildable area", area(plot.buildable.areaM2), "Property");
-        for (i in 0...plot.boundary.edges.length) {
-          final edge = plot.boundary.edges[i];
-          final dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
-          final options = new PropertyDescriptorOptions {category = "Setbacks", unit = "mm", step = 100,
-            recordHistory = false, readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
-              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the property again");
-              return switch value {
-                case Float(n): state.create(archkit.Survey.setParcel(plan, plot.boundary.rings[0], i, n))
-                  ? Applied : Rejected(state.message);
-                default: Rejected("Enter a setback in millimetres");
-              };
-            }
-          };
-          result.push(new PropertyDescriptor("parcel.edge." + i,
-            "Edge " + (i + 1) + " · " + Math.fround(Math.sqrt(dx * dx + dy * dy)) / 1000 + " m",
-            PropertyType.Float, () -> PropertyValue.Float(plot.setbacks[i]), (_, _) -> {}, options));
-        }
-      }
-      reading("survey.rotation", "Local X from east", Math.round(source.gridAngle * 1000) / 1000 + "°",
-        "Existing terrain");
-      reading("survey.crs", "Coordinate system", source.crs == "" ? "Local" : source.crs, "Existing terrain");
-      final marker = source.surveyPoint.find(p -> p.header.id == state.surveyPoint);
-      if (marker != null) {
-        final name = marker.header.labels[0];
-        final point = state.surveyPoint;
-        final pinned = source.benchmark.exists(b -> b.header.labels[0] == name);
-        final options = new PropertyDescriptorOptions {category = "Existing terrain", recordHistory = false,
-          commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the point again");
-            return switch value {
-              case Bool(on): state.create(archkit.Survey.benchmark(plan, point, on))
-                ? Applied : Rejected(state.message);
-              default: Rejected("Choose a benchmark");
-            };
-          }
-        };
-        result.push(new PropertyDescriptor("survey.benchmark", "Check on import", PropertyType.Bool,
-          () -> PropertyValue.Bool(pinned), (_, _) -> {}, options));
-      }
-      for (recipe in source.importLandXML) {
-        reading("survey.land", "Source", recipe.header.labels[0] + " (" + recipe.units + ")", "LandXML reimport");
-        reading("survey.surface", "Surface", recipe.surface == "" ? "Unnamed surface" : recipe.surface,
-          "LandXML reimport");
-      }
-      for (recipe in source.importDXF) {
-        final surveyId = recipe.header.id ?? "";
-        reading("survey.dxf", "DXF source", recipe.header.labels[0] + " (" + recipe.units + ")", "DXF reimport");
-        for (i in 0...recipe.dxfLayer.length) {
-          final entry = recipe.dxfLayer[i];
-          final name = entry.header.labels[0];
-          final options = new PropertyDescriptorOptions {category = "DXF reimport", recordHistory = false};
-          for (role in archkit.DxfSurvey.roles)
-            options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption(role, role));
-          options.commit = (_, value, _) -> {
-            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the survey again");
-            return switch value {
-              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, surveyId, name, role))
-                ? Applied : Rejected(state.message);
-              default: Rejected("Choose a layer role");
-            };
-          };
-          result.push(new PropertyDescriptor("survey.dxf." + i, name, PropertyType.Enum,
-            () -> PropertyValue.Enum(entry.role), (_, _) -> {}, options));
-        }
-      }
-      if (marker != null && marker.code != "") reading("survey.code", "Point code", marker.code, "Existing terrain");
-      final flow = plan.building.drainage;
-      if (flow != null) {
-        final issues = plan.building.drainageIssues;
-        if (issues.length > 0 && state.tool == "Terrain" && state.lineIndex == -2 && state.ringIndex < 0
-          && !state.editingEdges) {
-          final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false};
-          options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption("-1",
-            "All warnings (" + issues.length + ")"));
-          for (i in 0...issues.length)
-            options.options.push(new haxeon.ui.properties.PropertyValue.PropertyOption("" + i,
-              (i + 1) + ". " + issues[i].message));
-          options.commit = (_, value, _) -> {
-            if (state.plan != plan) return Rejected("Select the warning again");
-            return switch value {
-              case Enum(key): state.locateDrainage(app.DraftInput.integer(key).unwrapOr(-1));
-                Applied;
-              default: Rejected("Choose a drainage warning");
-            };
-          };
-          result.push(new PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
-            () -> PropertyValue.Enum("" + state.drainageIssue), (_, _) -> {}, options));
-        }
-        reading("site.outlets", "Outlets", '${flow.outlets.length}', "Site drainage");
-        reading("site.lows", "Low points", '${flow.lows.length}', "Site drainage");
-        reading("site.trapped", "Trapped catchment", area(flow.trappedM2), "Site drainage");
-        reading("site.channels", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", "Site drainage");
-        if (marker != null) reading("site.drainId", "Point ID", state.surveyPoint, "Site drainage");
-      }
-      final work = plan.building.earthworks;
-      if (source.cutChannels)
-        reading("site.channelCut", "Channel cut", Math.fround((work?.channelM3 ?? 0) * 1000) / 1000 + " m³",
-          "Site drainage");
-      if (work != null) {
-        function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
-        if (source.gradeSite && source.boundedGrade) {
-          if (work.platforms.length > 0) reading("site.selectedArea", "Selected footprint",
-            area(work.areas.get(selectedPad == null ? site.id : selectedPad.id) ?? 0.0), "Grading platform");
-          reading("site.pad", "Total graded footprint", area(work.platformM2), "Grading platform");
-        }
-        final stages = work.stages;
-        if (stages == null) {
-          reading("site.cut", "Cut", volume(work.cutM3), "Earthworks");
-          reading("site.fill", "Fill", volume(work.fillM3), "Earthworks");
-        } else {
-          reading("site.digArea", "Excavation footprint", area(work.excavationAreaM2), "Earthworks");
-          reading("site.cut", "Total excavation", volume(stages.excavationM3), "Earthworks");
-          reading("site.grading", "Grading cut", volume(stages.gradingCutM3), "Earthworks");
-          reading("site.extra", "Additional dig", volume(stages.extraCutM3()), "Earthworks");
-          reading("site.foundation", "Buried concrete", volume(stages.foundationM3), "Earthworks");
-          reading("site.fill", "Formation fill", volume(stages.formationFillM3), "Earthworks");
-          reading("site.backfill", "Backfill", volume(stages.backfillM3), "Earthworks");
-          reading("site.placed", "Total placed soil", volume(stages.placedM3()), "Earthworks");
-        }
-        final balance = work.balanceM3();
-        reading("site.balance", balance >= 0 ? "Surplus" : "Deficit", volume(Math.abs(balance)), "Earthworks");
-        if (work.platformOutsideM2 > 0) reading("site.ungraded", "Platform excluded", area(work.platformOutsideM2),
-          "Earthworks");
-        if (work.wallLength > 0) {
-          reading("site.run", "Length", Math.fround(work.wallLength * 1000) / 1000 + " m", "Retaining walls");
-          reading("site.face", "Exposed area", area(work.wallM2), "Retaining walls");
-          if (work.wallBaseM3 > 0) {
-            final base = selectedPad?.spec?.base;
-            if (base != null || (selectedPad == null && source.wallBase)) {
-              final width = base == null ? source.wallThickness.amount + source.wallToe.amount + source.wallHeel.amount
-                : (selectedPad?.spec?.thickness ?? source.wallThickness.amount) + base.toe + base.heel;
-              reading("site.baseWidth", "Base width", Math.round(width) + " mm", "Retaining walls");
-            }
-            reading("site.wallBase", "Base volume", volume(work.wallBaseM3), "Retaining walls");
-            reading("site.baseDig", "Base excavation", volume(work.wallBaseCutM3), "Retaining walls");
-          }
-          reading("site.stem", "Stem volume", volume(work.wallM3), "Retaining walls");
-        }
-        if (work.outsideM2 > 0) reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
-          "Earthworks");
-      } else if (source.excavate) reading("site.empty", "Excavation", "No foundations", "Earthworks");
-      reading("survey.area", "Survey area", area(site.areaM2), "Existing terrain");
-      if (site.exclusions.length > 0) reading("survey.holes", "Survey holes", '${site.exclusions.length}',
-        "Existing terrain");
-      reading("survey.lines", "Breaklines", '${site.breaklines.length}', "Existing terrain");
-      reading("survey.count", "Survey points", '${site.points.length}', "Existing terrain");
-      reading("survey.faces", "Triangles", '${site.faces.length}', "Existing terrain");
-      return result;
-    }
+    if (TerrainInspector.append(state, selected, result, child -> inspect(child))) return result;
     final raft = plan.building.raft;
     if (raft != null && (id == raft.spec.level || !selected.startsWith("hxon:"))) {
       reading("raft.area", "Footprint", area(raft.area / 1e6), "Raft foundation");

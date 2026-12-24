@@ -15,6 +15,8 @@ class FlowNode {
   public final neighbors:Array<Int> = [];
   public var next = -1;
   public var surveyId = "";
+  /** What messages call the survey point here, empty on a node that is not surveyed. */
+  public var name = "";
   public var assigned = false;
   public var channel = false;
   public var outlet = false;
@@ -89,6 +91,45 @@ class Drainage {
     return Math.abs(e.a.x + t * x - p.x) < 0.0001 && Math.abs(e.a.y + t * y - p.y) < 0.0001;
   }
 
+  /** The nodes after `from` on the straight run of mesh edges to `to`, empty when there is none.
+      Grading splits survey edges, even far from the platform whose outline cuts them, so a run
+      can pass nodes that are not surveyed. */
+  public function follow(from:Int, to:Int):Array<Int> {
+    final a = nodes[from].point, b = nodes[to].point;
+    final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
+    final run:Array<Int> = [];
+    var at = from, along = 0.0;
+    while (!nodes[at].neighbors.contains(to)) {
+      var next = -1, nearest = length;
+      for (i in nodes[at].neighbors) {
+        final p = nodes[i].point, u = ((p.x - a.x) * x + (p.y - a.y) * y) / length;
+        if (nodes[i].surveyId != "" || u <= along || u >= nearest
+          || Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > length * 0.0001) continue;
+        next = i;
+        nearest = u;
+      }
+      if (next < 0) return [];
+      run.push(next);
+      at = next;
+      along = nearest;
+    }
+    run.push(to);
+    return run;
+  }
+
+  // Leave out the nodes where the grade does not change. A channel's profile needs only its bends.
+  static function bends(run:Array<Vertex>):Array<Vertex> {
+    final result = [run[0]];
+    for (i in 1...run.length - 1) {
+      final a = result[result.length - 1], p = run[i], b = run[i + 1];
+      final x = b.x - a.x, y = b.y - a.y;
+      final t = ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y);
+      if (Math.abs(a.z + t * (b.z - a.z) - p.z) > 0.0001) result.push(p);
+    }
+    result.push(run[run.length - 1]);
+    return result;
+  }
+
   static function key(p:Vertex):String return Math.fround(p.x * 10000) + "," + Math.fround(p.y * 10000);
 
   public static function create(site:Terrain, surface:Earthworks, spec:DrainSpec):Result<Drainage, String> {
@@ -125,16 +166,21 @@ class Drainage {
       for (v in [i, j, k]) nodes[v].areaM2 += area / 3;
     }
     final ids = [for (i in 0...site.points.length) site.points[i].id => key(site.vertices[i])];
+    final names = [for (p in site.points) p.id => p.name()];
+    function name(id:String):String return names.get(id) ?? "#" + id;
     function lookup(id:String):Result<Int, String> {
       final xy = ids.get(id);
-      if (xy == null) return Err('Unknown drainage point $id');
+      if (xy == null) return Err('Unknown drainage point #$id');
       final i = positions.get(xy);
-      if (i == null || i < 0) return Err('Choose a drainage point away from a grade break at $id');
+      if (i == null || i < 0) return Err('Choose a drainage point away from a grade break at ${name(id)}');
       return Ok(i);
     }
     for (id in ids.keys()) {
       final i = positions.get(ids.get(id));
-      if (i != null && i >= 0) nodes[i].surveyId = id;
+      if (i != null && i >= 0) {
+        nodes[i].surveyId = id;
+        nodes[i].name = name(id);
+      }
     }
     for (id in spec.outlets.split(" ")) if (id != "") {
       final node = nodes[try lookup(id)];
@@ -147,16 +193,32 @@ class Drainage {
       var last = -1;
       for (id in path.split(" ")) if (id != "") {
         final i = try lookup(id);
-        points.push(nodes[i].point);
-        if (last >= 0) {
-          final n = nodes[last], p = n.point, q = nodes[i].point;
-          if (!n.neighbors.contains(i)) return Err('Channel must follow a finished terrain edge to $id');
-          if (p.z - q.z < 0.0001) return Err('Channel must fall downhill to $id');
-          if (n.channel || n.outlet) return Err("A channel cannot branch or continue past an outlet");
-          n.channel = true;
-          n.next = i;
-          final x = p.x - q.x, y = p.y - q.y, z = p.z - q.z;
-          result.channelM += Math.sqrt(x * x + y * y + z * z) / 1000;
+        if (last < 0) points.push(nodes[i].point);
+        else {
+          final from = nodes[last].point, to = nodes[i].point;
+          final run = result.follow(last, i);
+          if (run.length == 0) {
+            final leg = new Segment(from, to);
+            return Err(nodes.exists(n -> positions.get(key(n.point)) == -1 && onEdge(n.point, leg))
+              ? 'Channel crosses a vertical grade edge before ${name(id)}'
+              : 'Channel must follow a finished terrain edge to ${name(id)}');
+          }
+          final length = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y));
+          var at = last;
+          for (j in run) {
+            final n = nodes[at], p = n.point, q = nodes[j].point;
+            final x = p.x - q.x, y = p.y - q.y, z = p.z - q.z;
+            // Every part of the leg falls, in proportion to its share of the length.
+            if (z * length < 0.0001 * Math.sqrt(x * x + y * y))
+              return Err('Channel must fall downhill to ${name(id)}');
+            if (n.channel || n.outlet) return Err("A channel cannot branch or continue past an outlet");
+            n.channel = true;
+            n.next = j;
+            result.channelM += Math.sqrt(x * x + y * y + z * z) / 1000;
+            at = j;
+          }
+          final kept = bends([from].concat([for (j in run) nodes[j].point]));
+          for (k in 1...kept.length) points.push(kept[k]);
         }
         last = i;
       }

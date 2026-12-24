@@ -33,10 +33,11 @@ class DrainageEdit {
     existing = index >= 0 && index < channels(base).length;
     final flow = preview.building.drainage;
     if (flow != null && index >= 0 && ids.length > 0) {
-      final last = flow.nodes.find(n -> n.surveyId == ids[ids.length - 1]);
-      if (last != null && !last.channel && !last.assigned) for (i in last.neighbors) {
+      final at = flow.nodes.findIndex(n -> n.surveyId == ids[ids.length - 1]);
+      if (at >= 0 && !flow.nodes[at].channel && !flow.nodes[at].assigned) for (i in 0...flow.nodes.length) {
         final n = flow.nodes[i];
-        if (n.surveyId != "" && last.point.z - n.point.z >= 0.0001) next.push(n.surveyId);
+        if (n.surveyId != "" && flow.nodes[at].point.z - n.point.z >= 0.0001 && flow.follow(at, i).length > 0)
+          next.push(n.surveyId);
       }
     }
   }

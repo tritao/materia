@@ -163,7 +163,7 @@ class DrainageReview {
     conflicts(building, walls, issues);
     function add(kind:String, label:String, a:Vertex, b:Vertex, t:Float):Void
       issues.push(new DrainageIssue(kind, label, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a, b));
-    function tag(n:FlowNode):String return n.surveyId == "" ? "" : " #" + n.surveyId;
+    function tag(n:FlowNode, link:String):String return n.name == "" ? "" : " " + link + " " + n.name;
     for (roof in building.roofs) for (part in roof.trim) for (run in part.runs) {
       final d = run.discharge;
       if (d == null) continue;
@@ -172,16 +172,24 @@ class DrainageReview {
       else if (!d.route[d.route.length - 1].outlet)
         add("trappedPipe", label + " drains to a low point", d.foot, d.foot, 0);
     }
-    for (n in flow.lows) add("trapped", "Trapped runoff" + tag(n) + " · " + Math.round(n.areaM2 * 10) / 10 + " m²",
+    for (n in flow.lows) add("trapped",
+      "Trapped runoff" + tag(n, "at") + " · " + Math.round(n.areaM2 * 10) / 10 + " m²",
       n.point, n.point, 0);
     for (n in flow.nodes) if (n.next >= 0) {
-      final a = n.point, b = flow.nodes[n.next].point;
+      final a = n.point;
+      var end = flow.nodes[n.next];
+      if (n.channel) {
+        // Grading can split a leg between two survey points. Check it once, as a whole.
+        if (n.surveyId == "") continue;
+        while (end.surveyId == "" && end.next >= 0) end = flow.nodes[end.next];
+      }
+      final b = end.point;
       if (n.channel) {
         // A physical channel was checked over the entire cut above.
         if (flow.cut != null) continue;
         final t = first(walls, a, b);
         if (t != null) {
-          add("crossing", "Channel" + tag(n) + " crosses building", a, b, t);
+          add("crossing", "Channel" + tag(n, "from") + " crosses building", a, b, t);
           continue;
         }
       }
@@ -189,7 +197,7 @@ class DrainageReview {
       // building itself, and outgoing runs are not evidence of ponding.
       if (a.z <= b.z + 0.0001 || bases.length == 0 || walls.exists(p -> PolygonRoom.contains(p, a.x, a.y))) continue;
       final t = first(bases, a, b);
-      if (t != null && t > 0) add("foundation", "Runoff" + tag(n) + " enters foundation footprint", a, b, t);
+      if (t != null && t > 0) add("foundation", "Runoff" + tag(n, "from") + " enters foundation footprint", a, b, t);
     }
     return issues;
   }

@@ -8,6 +8,9 @@ struct SurveyPoint {
   public final easting:Float;
   public final northing:Float;
   public final elevation:Float;
+
+  /** What messages call the point: its label, or its ID when it has none. */
+  public function name():String return label.trim() == "" ? "#" + id : label.trim();
 }
 
 struct Vertex {

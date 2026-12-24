@@ -175,11 +175,13 @@ import std.fs.Files;
       var sheet = editing.plan.binding.value.sheet.find(s -> s.header.id == id);
       return sheet == null ? "" : sheet.number;
     }
-    check(second != first && !formButton(editor, "Apply").enabled, "an unchanged form has nothing to apply");
+    check(second != first && !formButton(editor, "Apply sheet changes").enabled,
+      "an unchanged form has nothing to apply");
 
     sheets.number = "B7";
     sheets.title = "Typed title";
-    check(formButton(editor, "Apply").enabled && shows(editor, "Not applied yet."), "a changed form says so");
+    check(formButton(editor, "Apply sheet changes").enabled && shows(editor, "Not applied yet."),
+      "a changed form says so");
     editing.setTool("Sheet");
     check(sheets.number == "B7", "choosing the sheet tool again keeps the form");
     check(sheets.show(editing, first) && sheets.active == first, "another sheet opens");
@@ -201,7 +203,7 @@ import std.fs.Files;
     check(!sheets.show(editing, second) && sheets.active == first && sheets.number == "B8" && editing.message != "",
       "a refused form stays open with its reason");
     check(sheets.refusals == refusals + 1, "the sheet list is mounted again to name the open sheet");
-    UiQuery.click(editor.ui, formButton(editor, "Revert"));
+    UiQuery.click(editor.ui, formButton(editor, "Revert sheet changes"));
     check(sheets.number == number(first) && !sheets.edited(editing.plan), "Revert restores the accepted values");
     sheets.paper = sheets.paper == "A1" ? "A2" : "A1";
     check(sheets.settle(editing) && !sheets.edited(editing.plan)

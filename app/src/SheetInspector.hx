@@ -172,8 +172,9 @@ class SheetInspector {
       new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
       new Keyed("apply", new Button("Apply", null, () -> {
         _ = settings.settle(editor);
-      }, enabled: edited)),
-        new Keyed("revert", new Button("Revert", null, () -> settings.revert(editor), enabled: edited))]);
+      }, enabled: edited, accessibilityLabel: "Apply sheet changes")),
+        new Keyed("revert", new Button("Revert", null, () -> settings.revert(editor), enabled: edited,
+        accessibilityLabel: "Revert sheet changes"))]);
     if (edited) rows.push(new Keyed("pending",
       new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
       TextStyleOverride.paragraph(TextWrap.Word))));
