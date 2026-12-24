@@ -130,7 +130,7 @@ class FramingInspector {
       function note(key:String, label:String, value:String, description:String):Void {
         final options = new PropertyDescriptorOptions {
           category = "Connection audit",
-          description = description,
+          description,
           readOnly = true,
           recordHistory = false
         };
@@ -209,7 +209,7 @@ class FramingInspector {
     function append(key:String, label:String, value:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = "Steel machining",
-        description = description,
+        description,
         readOnly = true,
         recordHistory = false
       };

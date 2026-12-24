@@ -550,7 +550,7 @@ class ArchitectureInspector {
     function reading(key:String, label:String, text:String, ?category:String, ?description:String):Void {
       final options = new PropertyDescriptorOptions {
         category = category ?? "Floor measurements",
-        description = description,
+        description,
         readOnly = true,
         recordHistory = false
       };
