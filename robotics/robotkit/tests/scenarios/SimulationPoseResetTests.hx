@@ -1,5 +1,8 @@
 package robotkit.scenarios;
 
+import RobotKitRuntime;
+import robotkit.execution.ExecutionPlanSubmission;
+import robotkit.execution.TrajectorySegment;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.CollisionShape;
@@ -12,6 +15,8 @@ import robotkit.model.RobotModel;
 import robotkit.model.Transmission;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.VirtualActuatorOptions;
+import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationHarness;
 import robotkit.tool.ToolGeometry;
@@ -68,7 +73,54 @@ class SimulationPoseResetTests {
     compliantServoLoad();
     coupling(backend);
     stepperSlip(backend);
-    if (backend == 1) servoCoupling();
+    if (backend == 1) {
+      servoCoupling();
+      deviceStepsOverTick();
+    }
+  }
+
+  /**
+   * A device emits a tick's steps over the tick, so a shaft its motor holds ends the tick where the counter does, which
+   * the next snapshot reports. Were they one jump at the tick's start, the shaft would run ahead of the counter.
+   */
+  static function deviceStepsOverTick():Void {
+    var model = new RobotModel("held slide");
+    var base = model.addLink(new Link("base"));
+    var slide = model.addLink(new Link("slide"));
+    slide.mass = 2.0;
+    slide.inertiaTensor = [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01];
+    var axis = model.addJoint(new Joint("axis", JointType.Prismatic, base, slide));
+    axis.axis = [1, 0, 0];
+    axis.limits = new JointLimits(-2.0, 2.0, 3.0, 10.0, 10.0);
+    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    var options = new VirtualDeviceOptions();
+    options.actuators = [
+      new VirtualActuatorOptions("motor", 0, 1.0, 0.0, 20000.0, 1, 0, 0.0, 0, 1.0, 0.0, 2.0e6, 2.0)
+    ];
+    var harness = new SimulationHarness(0.01, 1, 1);
+    var runtime = harness.simulation.addRobot(blueprint, null, options);
+    for (tick in 1...21) harness.step(Int64.ofInt(tick));
+    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(7),
+      Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+      [0.0],
+      [0.0],
+      [0.0],
+      [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.0, 0.0, 5.0, -7.5, 3.0]])]),
+      1);
+    var worst = 0.0, fastest = 0.0, before = 0.0, shaft = 0.0;
+    for (tick in 21...140) {
+      harness.step(Int64.ofInt(tick));
+      var counter = runtime.snapshot().q.get(0);
+      worst = Math.max(worst, Math.abs(shaft - counter));
+      fastest = Math.max(fastest, Math.abs(counter - before));
+      before = counter;
+      shaft = harness.simulation.linkPose(0, 1).position[0];
+    }
+    if (!(fastest > 0.005)) throw 'The device carried out its plan: $fastest m a tick';
+    if (!(worst < 0.02 * fastest)) throw 'A held shaft moves with its counter: strayed $worst m at $fastest m a tick';
+    harness.dispose();
   }
 
   /** A geared joint holds with authored gains and optional reducer compliance, without
@@ -323,6 +375,7 @@ class SimulationPoseResetTests {
 
   static function toolProximity():Void {
     var simulationHarness = new SimulationHarness(0.01, 2, 1);
+    defer simulationHarness.dispose();
 
     var simulation = simulationHarness.simulation;
     var cup:Array<Float> = [];
@@ -340,15 +393,16 @@ class SimulationPoseResetTests {
       ToolGeometry.convex([cup], 0.03),
       0);
     var obstacle = simulationHarness.spawnBox([0, 0, 0.05], [0.01, 0.01, 0.01]);
+    defer simulationHarness.removeObject(obstacle);
     simulationHarness.step(Int64.ofInt(0));
     var contacts = runtime.toolProximity();
     if (contacts.length == 0 || contacts[0].toolPieceIndex != 0 || contacts[0].active
       || contacts[0].otherObject != obstacle.handle.rawValue) throw "Tool cup proximity was not reported";
-    simulationHarness.dispose();
   }
 
   static function posedToolShapes():Void {
     var harness = new SimulationHarness(0.01, 2, 1);
+    defer harness.dispose();
     var blueprint = new RobotRuntimeBlueprint(1, 0, 1);
     blueprint.linkCollisionShapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(0,
       new CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01))));
@@ -367,14 +421,15 @@ class SimulationPoseResetTests {
     // Physical contacts need a dynamic participant. Static/kinematic pairs
     // without an explicit proximity shell are excluded by MuJoCo's contract.
     var atTool = harness.spawnBox([1, 0.06, 0], [0.01, 0.01, 0.01], true);
+    defer harness.removeObject(atTool);
     var atLink = harness.spawnBox([0.015, 0, 0], [0.01, 0.01, 0.01], true);
+    defer harness.removeObject(atLink);
     harness.step(Int64.ofInt(0));
     var toolContact = false, linkContact = false;
     for (contact in runtime.contacts()) {
       if (contact.otherObject == atTool.handle.rawValue && contact.toolPieceIndex == 1) toolContact = true;
       if (contact.otherObject == atLink.handle.rawValue && contact.toolPieceIndex == -1) linkContact = true;
     }
-    harness.dispose();
     if (!toolContact
       || !linkContact) throw "Posed tool shapes must preserve tool-piece identity alongside link geometry";
   }

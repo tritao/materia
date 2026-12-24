@@ -1529,6 +1529,7 @@ int main() {
     belt_stiffness_follows_physical_span_lengths();
     a_belt_carriage_rings_at_its_belt_frequency();
     a_belt_rings_the_same_in_implicit_steps_of_its_load();
+    a_light_shaft_moves_its_rigid_load_in_implicit_steps();
     a_brake_holds_a_load_through_a_spring();
     convex_hulls_overlapping_at_rest_do_not_collide();
     mounted_contact_groups_span_articulations_only();

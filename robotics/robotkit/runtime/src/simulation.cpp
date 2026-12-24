@@ -728,8 +728,12 @@ rk_result Simulation::submit(const nksim_tick &tick) {
                     target.mode = NKSIM_JOINT_TARGET_SERVO;
                     target.stiffness = binding->device_hold_stiffness_[joint];
                     target.damping = binding->device_hold_damping_[joint];
-                    target.velocity = binding->device_previous_[joint].has_value()
-                        ? (positions[joint] - *binding->device_previous_[joint]) / binding->step_ : 0.0;
+                    // The device emits its steps over the tick, not all at its start: the shaft follows them at their rate.
+                    // Taken as one jump a tick, they would shake the machine at the tick's rate.
+                    target.target = binding->device_previous_[joint].value_or(positions[joint]);
+                    target.end_position = positions[joint];
+                    target.velocity = target.end_velocity = (target.end_position - target.target) / binding->step_;
+                    target.reference_duration = binding->step_;
                     binding->device_previous_[joint] = positions[joint];
                 }
                 targets.push_back(target);
