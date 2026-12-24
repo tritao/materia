@@ -33,7 +33,9 @@ private enum PlannedStep {
 **/
 class ProgramPlanner implements std.Disposable {
   /** Planners whose worker has not yet stopped, under `registry`. */
+  @:processWide("the planners shutdown must stop before the process exits, under registry")
   static final live:Array<ProgramPlanner> = [];
+  @:processWide("guards live")
   static final registry = new Mutex();
 
   /** What is planned so far; frame thread only. */

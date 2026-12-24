@@ -6,6 +6,7 @@ import std.collections.ReadonlyArray;
 class Quadrature {
   static final ORDER = 16;
   /** Published in one write once complete, so a thread sees the whole rule or none of it. */
+  @:processWide("a constant rule, published whole and never changed")
   static var rule:Null<QuadratureRule>;
 
   static function gaussLegendre():QuadratureRule {

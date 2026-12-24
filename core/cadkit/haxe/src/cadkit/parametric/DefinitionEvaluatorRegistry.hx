@@ -5,8 +5,12 @@ import cadkit.Shape;
 /** Registry boundary that lets higher-level packages provide definition recipes. */
 class DefinitionEvaluatorRegistry {
   /** Guards both maps. Held only to look up or add: an evaluator runs, and may look up others, without it. */
+  @:processWide("guards both registries")
   static final lock = new std.thread.Mutex();
-  static final evaluators:Map<String, DefinitionEvaluator> = new Map();
+  @:processWide("the recipes the program links, under lock")
+  static final evaluators:Map<String, DefinitionEvaluator> =
+    new Map();
+  @:processWide("the recipes the program links, under lock")
   static final connectorEvaluators:Map<String, DefinitionConnectorEvaluator> = new Map();
 
   public static function register(recipe:String,

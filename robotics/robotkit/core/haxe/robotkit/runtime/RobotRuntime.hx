@@ -64,6 +64,7 @@ class RobotRuntime implements std.Disposable {
    * the whole struct, `poll_events` resets its count first), and readers copy values out before the lock is
    * released, so nothing retains a reference to the shared storage.
    */
+  @:processWide("guards the shared native scratch buffers")
   static final scratchMutex = new Mutex();
   static final snapshotScratch = new rk_robot_snapshot();
   static final eventBatchScratch = new rk_event_record_batch();

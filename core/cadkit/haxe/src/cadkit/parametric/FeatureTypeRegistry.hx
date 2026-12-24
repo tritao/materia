@@ -10,9 +10,13 @@ package cadkit.parametric;
 class FeatureTypeRegistry {
   // No `= null` initializers: Haxeon runs `__init__` before static field initializers, so explicit `= null`
   // would wipe providers registered by feature classes' `__init__` hooks.
+  @:processWide("guards the registry; made before the program has a second thread")
   static var lock:Null<std.thread.Mutex>;
+  @:processWide("the feature types the program links, under lock")
   static var codecs:Null<Map<String, FeatureCodec>>;
+  @:processWide("the providers the program links, under lock")
   static var providerIds:Null<Map<String, Bool>>;
+  @:processWide("the providers not run yet, under lock")
   static var pendingProviders:Null<Array<() -> Array<FeatureCodec>>>;
 
   static function __init__():Void sharedLock();

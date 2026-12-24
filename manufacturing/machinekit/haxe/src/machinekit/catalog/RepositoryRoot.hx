@@ -22,7 +22,9 @@ class RepositoryRoot {
   static final program = absolute(Environment.programPath());
   #end
 
+  @:processWide("where the running program's checkout is, which every thread finds alike")
   static var found:Null<String>;
+  @:processWide("set once found is")
   static var searched = false;
 
   /** The root, or null when `MATERIA_ROOT` is unset and no directory above the program or the working directory holds the marker. */

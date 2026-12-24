@@ -24,10 +24,18 @@ import materia.project.JsonText;
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
   /** Guards the four maps. Held only to look up or change them: components are built, and documents read, without it. */
+  @:processWide("guards the four maps")
   static final lock = new std.thread.Mutex();
+  @:processWide("one evaluator per recipe type, under lock")
   static final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
-  static final components:Map<String, {key:String, component:MachineComponent}> = [];
+  @:processWide("components keyed by document and inputs, dropped when it closes, under lock")
+  static final components:Map<String, {
+    key:String,
+    component:MachineComponent
+  }> = [];
+  @:processWide("the open documents components has entries for, under lock")
   static final watchedDocuments:Map<String, Bool> = [];
+  @:processWide("one stand-in per project recipe, without state, under lock")
   static final projectRecipes:Map<String, ProjectHostedRecipe> = [];
 
   public static function register():Void {

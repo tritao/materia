@@ -8,7 +8,9 @@ import machinekit.cache.Memo.MemoTable;
 /** Every memo in the process, for profiling (`report`) and tests (`clearAll`). Memos join when they are built. */
 class Memos {
   /** No initialiser: memos register from other classes' static initialisers, which may run before this class's. */
+  @:processWide("every memo of the process, under lock")
   static var tables:Null<Array<MemoTable>>;
+  @:processWide("guards tables; made before the program has a second thread")
   static var lock:Null<std.thread.Mutex>;
 
   static function __init__():Void lock = new std.thread.Mutex();

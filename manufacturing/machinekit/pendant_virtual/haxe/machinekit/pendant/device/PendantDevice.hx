@@ -19,7 +19,9 @@ class PendantDevice {
   static inline var COUNTS_PER_TURN:Int = 400;
 
   /** Guards `shared` and every device's `users`. */
+  @:processWide("guards shared and every user count")
   static final lock = new std.thread.Mutex();
+  @:processWide("the running pendants, dropped with their last user, under lock")
   static final shared:Map<String, PendantDevice> = [];
 
   final key:String;

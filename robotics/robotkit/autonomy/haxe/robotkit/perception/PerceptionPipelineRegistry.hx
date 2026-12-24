@@ -4,7 +4,9 @@ import robotkit.deployment.PerceptionPipelineConfig;
 
 /** Deployment metadata is independent of optional pipeline implementations. */
 class PerceptionPipelineRegistry {
+  @:processWide("guards factories")
   static final lock = new std.thread.Mutex();
+  @:processWide("the pipelines the program links, under lock")
   static final factories:Map<String, PerceptionPipelineConfig -> String -> PerceptionPipeline> = [];
   public static function supports(name:String):Bool return name == "object_detector" || factoryOf(name) != null;
   public static function register(name:String, factory:PerceptionPipelineConfig->String->PerceptionPipeline):Void {

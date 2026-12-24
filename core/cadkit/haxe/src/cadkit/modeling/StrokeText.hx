@@ -9,6 +9,7 @@ class StrokeText {
   public static inline var CELL_WIDTH:Float = 4.0;
   public static inline var CELL_HEIGHT:Float = 6.0;
   public static inline var GAP:Float = 1.5;
+  @:processWide("the parsed constant font, published whole and never changed")
   static var font:Null<Map<String, Array<Array<Float>>>>;
 
   /** Each glyph as strokes of `x,y` points separated by spaces, strokes separated by a slash. */

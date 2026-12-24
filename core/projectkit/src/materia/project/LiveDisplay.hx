@@ -71,7 +71,9 @@ interface LiveDisplaySource {
 
 /** The drivers the editor can attach to a display, by the source name a model gives it (`SurfaceDetail.Display`). */
 class LiveDisplays {
+  @:processWide("guards drivers")
   static final lock = new std.thread.Mutex();
+  @:processWide("the display drivers the program links, under lock")
   static final drivers:Map<String, LiveDisplayConfig -> LiveDisplaySource> = [];
 
   /** Makes `source` available; a package that knows how to drive a kind of display calls this once. */

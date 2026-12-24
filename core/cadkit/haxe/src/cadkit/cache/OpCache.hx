@@ -22,8 +22,11 @@ import std.bytes.Bytes;
  */
 class OpCache {
   /** No initialisers: this class is reached from other classes' static initialisation. */
+  @:processWide("counts for diagnostics, locked inside; racing first calls may lose a few")
   static var counters:Null<Counters>;
+  @:processWide("set once identity is, which every thread computes alike")
   static var identityResolved = false;
+  @:processWide("the identity of the loaded code and native libraries, which cannot change")
   static var identity:Null<String>;
 
   static function stats():Counters {
@@ -63,6 +66,7 @@ class OpCache {
   static final markerText = "cadkit-op: no canonical form";
 
   /** For tests: makes every canonicalization fail as a shape that never settles does. */
+  @:processWide("a test hook, one flag")
   public static var simulateNoCanonicalForm = false;
 
   static function isMarker(bytes:Bytes):Bool {
@@ -155,7 +159,9 @@ class OpCache {
     return canonical;
   }
 
+  @:processWide("the identities of loaded modules, which cannot change, under queryIdentitiesLock")
   static final queryIdentities:Map<String, Null<String>> = [];
+  @:processWide("guards queryIdentities")
   static final queryIdentitiesLock = new std.thread.Mutex();
 
   /** The text a stored query is keyed under besides its shape key: the code of the module that computes it and the native build. */

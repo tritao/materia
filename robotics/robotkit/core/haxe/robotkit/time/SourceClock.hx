@@ -5,7 +5,9 @@ import std.Int64;
 
 /** Endpoint-owned clock identity. A restarted time line is a new epoch, never an implicit mapping. */
 class SourceClock {
+  @:processWide("ordinals unique in the process, under instanceMutex")
   static var nextInstance:Int = 0;
+  @:processWide("guards nextInstance")
   static final instanceMutex = new std.thread.Mutex();
   final name:String;
   var epoch:Int = 0;
