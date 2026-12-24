@@ -53,7 +53,7 @@ class TendingElectricZone implements std.Disposable {
     for (slot in objects.keys()) {
       var object:SimObject = objects.get(slot), body = world.addBody(1);
       bodies.push(body);
-      world.add(body, Transform3.identity(), Convex(object.shape.convexVertices()));
+      world.add(body, Transform3.identity(), Convex(object.shape.convexVertices().copy()));
       stock.set(slot, {object: object, body: body});
       world.setBodyRule(zone, body, Allow, Allowed);
     }
