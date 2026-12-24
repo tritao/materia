@@ -15,7 +15,9 @@ private typedef Contribution = {
   lengthM:Float, netLayerM2:Float, projected:Float, roofSurfaceM2:Float, volumeM3:Float, massKg:Null<Float>
 }
 
-/** All areas count each layer. Roof-only areas exclude walls and floors. */
+/** All areas count each layer. Roof-only areas exclude walls and floors.
+    `lengthM` adds every measured run. `skirtingM` and `raftEdgeM` are its two parts,
+    and `raftEdgeM` counts each layer around the raft. */
 struct QuantityRow {
   public final key:String;
   public final name:String;
@@ -28,6 +30,8 @@ struct QuantityRow {
   public final knownKg:Float;
   public final complete:Bool;
   public final lengthM:Float = 0;
+  public final skirtingM:Float = 0;
+  public final raftEdgeM:Float = 0;
 }
 
 class QuantitySummary {
@@ -44,6 +48,8 @@ private class Accumulator {
   final elements:Array<String> = [];
   final seen:Map<String, Bool> = [];
   var length = 0.0;
+  var skirting = 0.0;
+  var raftEdge = 0.0;
   var net = 0.0;
   var projected = 0.0;
   var surface = 0.0;
@@ -60,6 +66,11 @@ private class Accumulator {
       elements.push(item.element);
     }
     length += item.lengthM;
+    switch item.category {
+      case Skirting: skirting += item.lengthM;
+      case Foundations: raftEdge += item.lengthM;
+      default:
+    }
     net += item.netLayerM2;
     projected += item.projected;
     surface += item.roofSurfaceM2;
@@ -71,7 +82,7 @@ private class Accumulator {
 
   public function finish():QuantityRow
     return new QuantityRow(first?.key ?? "", first?.name ?? "Total", first?.material ?? "", elements,
-      net, projected, surface, volume, known, complete, length);
+      net, projected, surface, volume, known, complete, length, skirting, raftEdge);
 }
 
 /** Net layer area is volume divided by thickness. The geometric roof surface

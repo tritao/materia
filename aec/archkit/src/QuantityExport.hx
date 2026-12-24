@@ -13,13 +13,18 @@ class QuantityExport {
 
   public static function csv(summary:QuantitySummary, ?columns:Array<String>):String {
     final keys = columns ?? ["name", "elements", "area", "projected", "surface", "volume", "mass"];
-    if (columns == null && summary.total.lengthM > 0) keys.insert(2, "length");
+    if (columns == null) {
+      if (summary.total.raftEdgeM > 0) keys.insert(2, "raftEdge");
+      if (summary.total.skirtingM > 0) keys.insert(2, "skirting");
+    }
     final header = ["Key", "Material ID"];
     for (key in keys) header.push(switch key {
       case "name": "Name";
       case "elements": "Elements";
       case "area": "Net layer area (m2)";
-      case "length": "Skirting (m)";
+      case "length": "Length (m)";
+      case "skirting": "Skirting (m)";
+      case "raftEdge": "Raft edge layers (m)";
       case "projected": "Roof projected (m2)";
       case "surface": "Roof surface (m2)";
       case "volume": "Volume (m3)";
@@ -35,6 +40,8 @@ class QuantityExport {
         case "elements": '${row.elements.length}';
         case "area": '${row.netLayerM2}';
         case "length": '${row.lengthM}';
+        case "skirting": '${row.skirtingM}';
+        case "raftEdge": '${row.raftEdgeM}';
         case "projected": '${row.roofProjectedM2}';
         case "surface": '${row.roofSurfaceM2}';
         case "volume": '${row.volumeM3}';

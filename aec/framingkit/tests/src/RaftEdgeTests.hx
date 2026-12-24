@@ -1,5 +1,6 @@
 import archkit.HousingMeasures;
 import archkit.Plan;
+import bimkit.core.QuantitySchedule;
 import bimkit.core.Section;
 import framingkit.RoomCourse;
 import std.test.Expect;
@@ -49,4 +50,14 @@ import std.test.Expect;
   // Middle of the insulation, 32 mm outside the raft face.
   final perimeter = 2 * (10.98 + 8.58) + 4 * 2 * 0.032;
   Expect.that(Math.abs(m.get("raft_edge_insulation_m2") - perimeter * 0.48) < 0.0001);
+}
+
+@:test function raftEdgeLayersStayOutOfTheSkirtingTotal():Void {
+  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
+  final total = new QuantitySchedule(building).summarize().total;
+  Expect.that(Math.abs(total.skirtingM - 69.40) < 0.005);
+  // Three courses start 0, 2 and 62 mm outside the raft face.
+  final edge = 3 * 2 * (10.98 + 8.58) + 8 * (0.002 + 0.062);
+  Expect.that(Math.abs(total.raftEdgeM - edge) < 1e-7);
+  Expect.that(Math.abs(total.lengthM - total.skirtingM - edge) < 1e-7);
 }

@@ -16,7 +16,9 @@ class ScheduleTable {
       case "name": "Material";
       case "elements": "Elements";
       case "area": "Net (m²)";
-      case "length": "Skirting (m)";
+      case "length": "Length (m)";
+      case "skirting": "Skirting (m)";
+      case "raftEdge": "Raft edge layers (m)";
       case "projected": "Roof plan (m²)";
       case "surface": "Roof face (m²)";
       case "volume": "Volume (m³)";
@@ -30,6 +32,8 @@ class ScheduleTable {
         case "elements": '${row.elements.length}';
         case "area": number(row.netLayerM2);
         case "length": number(row.lengthM);
+        case "skirting": number(row.skirtingM);
+        case "raftEdge": number(row.raftEdgeM);
         case "projected": number(row.roofProjectedM2);
         case "surface": number(row.roofSurfaceM2);
         case "volume": number(row.volumeM3);

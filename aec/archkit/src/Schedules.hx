@@ -11,7 +11,7 @@ import std.json.Json;
 class Schedules {
   public static function columns(s:ScheduleInput):Array<String> {
     if (s.columns.length > 0) return s.columns;
-    if (s.type == "materials" && s.category == "skirting") return ["name", "length", "volume", "mass"];
+    if (s.type == "materials" && s.category == "skirting") return ["name", "skirting", "volume", "mass"];
     return defaults(s.type);
   }
 
@@ -75,7 +75,7 @@ class Schedules {
       }
       final keys = columns(s);
       final allowed = defaults(s.type);
-      if (s.type == "materials") allowed.push("length");
+      if (s.type == "materials") for (column in ["length", "skirting", "raftEdge"]) allowed.push(column);
       if (!keys.contains("name")) return Err('Schedule #$id needs a name column');
       final seen:Map<String, Bool> = [];
       for (column in keys) {

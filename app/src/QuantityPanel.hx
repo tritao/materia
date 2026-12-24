@@ -226,6 +226,8 @@ class QuantityPanel {
       final values:Array<String> = [];
       for (column in columns) switch column {
         case "length": values.push(number(row.lengthM) + " m");
+        case "skirting": values.push(number(row.skirtingM) + " m skirting");
+        case "raftEdge": values.push(number(row.raftEdgeM) + " m raft edge");
         case "area": values.push(number(row.netLayerM2) + " m² net");
         case "projected": if (row.roofProjectedM2 > 0) values.push(number(row.roofProjectedM2) + " m² plan");
         case "surface": if (row.roofSurfaceM2 > 0) values.push(number(row.roofSurfaceM2) + " m² surface");
@@ -235,7 +237,8 @@ class QuantityPanel {
       }
       return values.join(" · ");
     }
-    return (row.lengthM > 0 ? number(row.lengthM) + " m   ·   " : "") + number(row.netLayerM2) + " m²   ·   "
+    return (row.skirtingM > 0 ? number(row.skirtingM) + " m skirting   ·   " : "")
+      + (row.raftEdgeM > 0 ? number(row.raftEdgeM) + " m raft edge   ·   " : "") + number(row.netLayerM2) + " m²   ·   "
       + number(row.volumeM3) + " m³   ·   " + mass;
   }
 
@@ -628,7 +631,8 @@ class QuantityPanel {
           + (total.elements.length == 1 ? " element" : " elements"));
         text("total", number(total.netLayerM2) + " m²   ·   " + number(total.volumeM3) + " m³   ·   "
           + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));
-        if (total.lengthM > 0) text("skirting", "Skirting   ·   " + number(total.lengthM) + " m");
+        if (total.skirtingM > 0) text("skirting", "Skirting   ·   " + number(total.skirtingM) + " m");
+        if (total.raftEdgeM > 0) text("raftEdge", "Raft edge layers   ·   " + number(total.raftEdgeM) + " m");
         if (total.roofProjectedM2 > 0) text("roof", "Roof layers   ·   " + number(total.roofProjectedM2)
           + " m² projected   ·   " + number(total.roofSurfaceM2) + " m² surface");
         text("basis", "Net layer area uses projected roof area. Select a material to highlight its elements.");

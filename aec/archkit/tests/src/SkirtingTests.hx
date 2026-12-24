@@ -1,5 +1,8 @@
 import archkit.AssemblyEdit;
 import archkit.Plan;
+import archkit.QuantityExport;
+import archkit.ScheduleTable;
+import archkit.Schedules;
 import bimkit.core.QuantityQuery;
 import bimkit.core.QuantitySchedule;
 import std.test.Expect;
@@ -74,4 +77,48 @@ function checkBoard(value:Float, expected:Float):Void {
   final connected = Plan.load(open).unwrap();
   checkBoard(boardLength(connected, "a1"), 2 * 4.88 + 3.76 - 1);
   checkBoard(boardLength(connected, "a2"), 2 * 2.88 + 3.76);
+}
+
+/** The oak is both the skirting board and the outer raft edge layer, so one material row holds both lengths. */
+@:test function skirtingExcludesRaftEdgeLayers():Void {
+  final source = Embed.text("../../examples/room-finishes.hxon");
+  final skirting = new QuantitySchedule(Plan.load(source).unwrap().building).summarize().total.skirtingM;
+  final plan = Plan.load(source.replace('level "Ground"',
+    'assembly "Plinth" #e5 { layer "Insulation" #e51 { thickness = 60mm material = "fa4" }'
+    + ' layer "Board" #e52 { thickness = 16mm material = "fa1" } } level "Ground"')
+    .replace("slab = 200mm", 'slab = 200mm raftThickness = 250mm raftProjection = 200mm raftEdgeAssembly = "e5"')
+    .replace('schedule "Skirting"', 'schedule "Runs" #f3 { type = "materials"'
+    + ' columns = ["name","length","skirting","raftEdge"] } schedule "Skirting"')).unwrap();
+  var edge = 0.0;
+  for (p in plan.building.raftEdge) edge += p.length() / 1000;
+  // The raft projects 200 mm past 8 x 4 m. The outer layer starts 60 mm further out on each side.
+  final perimeter = 2 * (8.4 + 4.4);
+  checkBoard(edge, 2 * perimeter + 8 * 0.06);
+
+  final schedule = new QuantitySchedule(plan.building);
+  final all = schedule.summarize();
+  checkBoard(all.total.skirtingM, skirting);
+  checkBoard(all.total.skirtingM, schedule.summarize(new QuantityQuery(category: Skirting)).total.lengthM);
+  checkBoard(all.total.raftEdgeM, edge);
+  checkBoard(all.total.lengthM, skirting + edge);
+  final foundation = schedule.summarize(new QuantityQuery(category: Foundations));
+  checkBoard(foundation.total.skirtingM, 0);
+  checkBoard(foundation.total.lengthM, edge);
+  final oak = all.rows.find(r -> r.material == "fa1") ?? throw new Exception("Missing oak");
+  checkBoard(oak.skirtingM, skirting);
+  checkBoard(oak.raftEdgeM, perimeter + 8 * 0.06);
+
+  final csv = QuantityExport.csv(all);
+  Expect.that(csv.startsWith("Key,Material ID,Name,Elements,Skirting (m),Raft edge layers (m),Net layer area (m2)"));
+  Expect.that(csv.contains(',${oak.skirtingM},${oak.raftEdgeM},'));
+  Expect.that(!QuantityExport.csv(foundation).contains("Skirting"));
+  final runs = Schedules.find(plan, "f3") ?? throw new Exception("Missing schedule");
+  Expect.that(QuantityExport.csv(all, Schedules.columns(runs))
+    .startsWith("Key,Material ID,Name,Length (m),Skirting (m),Raft edge layers (m),Status"));
+  final page = ScheduleTable.layout(runs, all).unwrap();
+  final cells:Array<String> = [];
+  for (mark in page.marks) if (mark is Label(_, _, value, _, _)) cells.push(value);
+  function cell(value:Float):String return '${Math.fround(value * 1000) / 1000}';
+  Expect.that(cells.join("|").contains("Material|Length (m)|Skirting (m)|Raft edge layers (m)|"));
+  Expect.that(cells.join("|").endsWith('|${cell(skirting + edge)}|${cell(skirting)}|${cell(edge)}'));
 }
