@@ -368,6 +368,7 @@ nksim_result MujocoBackend::body_set_carrier(std::uint64_t id, const nksim::Back
     if (model_body_id(id) < 0 || model_body_id(relation.carrier) < 0) return NKSIM_ERROR_INVALID_STATE;
     refresh_derived();
     child->second.carrier.bind(relation, actual_body_state(id), actual_body_state(relation.carrier));
+    mark_geoms(id);
     return NKSIM_OK;
 }
 
@@ -397,10 +398,13 @@ void MujocoBackend::mark_geoms(std::uint64_t body_id) {
     const int adr = model->body_geomadr[mj_body];
     const int num = model->body_geomnum[mj_body];
     const double dynamic_flag = can_be_dynamic(record) ? 1.0 : 0.0;
+    // The model body that holds this one, plus one; zero while nothing does.
+    const double carrier = record.carrier.target.carrier == 0 ? 0.0 : model_body_id(record.carrier.target.carrier) + 1.0;
     for (int offset = 0; offset < num; ++offset) {
         const int geom_id = adr + offset;
         model->geom_user[kGeomUser * geom_id] = kGeomMarker;
         model->geom_user[kGeomUser * geom_id + 1] = dynamic_flag;
+        model->geom_user[kGeomUser * geom_id + 2] = carrier;
     }
 }
 

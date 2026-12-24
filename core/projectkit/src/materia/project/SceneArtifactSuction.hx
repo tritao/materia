@@ -6,6 +6,11 @@ package materia.project;
   @:id(2) var graspThresholdKpa:Float;
   /** Planned pickup penetration past the authored grasp datum, in metres. */
   @:id(3) var pickupPressDepthMetres:Float;
+  /**
+   * The gap, in metres, a simulated cup holds its part at, for a tool whose plans count on one: sealing moves the part
+   * away from the cup to it. Left out, the part stays where the cup sealed on it, as a compressed cup leaves it.
+   */
+  @:id(4) @:optional var holdGapMetres:Float;
 }
 
 class SuctionModels {
@@ -24,6 +29,8 @@ class SuctionModels {
   }
 
   public static function validate(model:Null<SceneArtifactSuction>):Void {
+    var gap = model == null ? null : model.holdGapMetres;
+    if (gap != null && (!Math.isFinite(gap) || gap < 0)) throw "Suction hold gap must be finite and not negative";
     if (model == null || !Math.isFinite(model.sealedVacuumKpa) || !Math.isFinite(model.graspThresholdKpa)
       || !Math.isFinite(model.pickupPressDepthMetres) || model.pickupPressDepthMetres < 0
       || model.graspThresholdKpa <= 0 || model.graspThresholdKpa >= model.sealedVacuumKpa)

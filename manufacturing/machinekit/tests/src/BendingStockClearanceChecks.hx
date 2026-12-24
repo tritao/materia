@@ -2,7 +2,6 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
-import robotkit.simulation.SimulatedSuctionTool;
 import spatialkit.Transform3;
 
 /** A cup allowance must not admit a nearby carrier bar or another non-contact tool member. */
@@ -17,7 +16,7 @@ class BendingStockClearanceChecks {
       throw "Stock clearance must use the mounted tool's typed suction facets";
     for (described in [false, true]) for (barGap in [0.0026, 0.01]) {
       var scene = new CollisionDescription(0.005), carrier = scene.addBody("tool", 0, false);
-      var cup = scene.addObject("cup", carrier, new Transform3(0, 0, 0.002 + SimulatedSuctionTool.CLEARANCE),
+      var cup = scene.addObject("cup", carrier, new Transform3(0, 0, 0.002 + BendingVacuumTool.HOLD_GAP_METRES),
         CollisionGeometry.Box(0.005, 0.005, 0.002));
       var bar = scene.addObject("bar", carrier, new Transform3(0, 0, barGap + 0.002),
         CollisionGeometry.Box(0.02, 0.02, 0.002));

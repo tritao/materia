@@ -7158,6 +7158,12 @@
        "signature": ":Float"
       },
       {
+       "name": "holdGapMetres",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
        "name": "pickupPressDepthMetres",
        "kind": "var",
        "signature": ":Float"

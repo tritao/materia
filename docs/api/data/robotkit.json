@@ -25141,13 +25141,6 @@
        "doc": "How far from the link an object may be for the vacuum to seal on it, in metres."
       },
       {
-       "name": "CLEARANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "The gap left between the cup and what it holds. A held object follows its carrier and cannot\nyield, so a contact between them would push back on the robot; a gap far above the contact's own\ntolerance keeps that force at zero and is invisible at this scale."
-      },
-      {
        "name": "SEAL_TILT",
        "kind": "var",
        "signature": ":Float",
@@ -25205,7 +25198,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>, ?holdGap:Float)"
       },
       {
        "name": "carriedObject",

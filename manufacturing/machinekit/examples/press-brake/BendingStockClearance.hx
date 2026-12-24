@@ -2,11 +2,10 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionWorld;
 import machinekit.pneumatic.SuctionFacet;
 import machinekit.robotics.EndEffector;
-import robotkit.simulation.SimulatedSuctionTool;
 
 /** Stock approaches only typed suction contacts; all other tool and arm members keep the air margin. */
 class BendingStockClearance {
-  public static inline var CUP_MARGIN:Float = SimulatedSuctionTool.CLEARANCE / 2;
+  public static inline var CUP_MARGIN:Float = BendingVacuumTool.HOLD_GAP_METRES / 2;
 
   public static function contacts(tool:EndEffector, prefix:String = ""):Array<String>
     return [for (member in tool.components()) if (SuctionFacet.of(member.component) != null) prefix + member.id];
