@@ -84,6 +84,24 @@ jobs:
           cargo clippy --locked --workspace --all-targets -- -D warnings
           # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it.
           cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- -D warnings
+      # The firmware crates are outside the host workspace, each with its own Cargo.lock. Every supported chip is checked here,
+      # so a change to pendant_core, operator_link or device_protocol that breaks a firmware fails before anyone flashes it.
+      - name: Check MCU firmware crates
+        run: |
+          set -euo pipefail
+          rustup target add thumbv7em-none-eabihf thumbv8m.main-none-eabihf
+          check_firmware() {
+            cargo check --locked --manifest-path "$@"
+            cargo clippy --locked --manifest-path "$@" -- -D warnings
+          }
+          pendant=manufacturing/machinekit/pendant_firmware/Cargo.toml
+          nucleo=robotics/robotkit/device_protocol/boards/nucleo-g474re/Cargo.toml
+          cargo fmt --manifest-path "$pendant" --all -- --check
+          cargo fmt --manifest-path "$nucleo" --all -- --check
+          # The pendant's features each select a chip, so exactly one is enabled at a time.
+          check_firmware "$pendant" --target thumbv7em-none-eabihf --features nucleo-g474
+          check_firmware "$pendant" --target thumbv8m.main-none-eabihf --features h503
+          check_firmware "$nucleo" --target thumbv7em-none-eabihf
 
   native-ctest:
     name: Fast native C++ CTest suites
