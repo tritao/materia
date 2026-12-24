@@ -9,11 +9,21 @@ schema "Building" {
     field "device" { type = "String" default = "" }
     field "circuit" { type = "String" default = "" }
     labels = 1
-    field "level" { type = "String" }
+    field "level" { type = "String" default = "" }
     field "fixture" { type = "String" default = "" }
+    field "wall" { type = "String" default = "" }
+    field "space" { type = "String" default = "" }
+    field "from" { type = "String" default = "" }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
-    field "z" { type = "quantity:length" }
+    field "z" { type = "quantity:length" required = false }
+    field "along" { type = "quantity:length" required = false }
+    field "offset" { type = "quantity:length" required = false }
+    field "height" { type = "quantity:length" required = false }
+    field "drop" { type = "quantity:length" required = false }
+    field "dx" { type = "quantity:length" required = false }
+    field "dy" { type = "quantity:length" required = false }
+    field "dz" { type = "quantity:length" required = false }
   }
   block "serviceRun" {
     labels = 1

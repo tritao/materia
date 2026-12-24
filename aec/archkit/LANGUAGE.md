@@ -58,6 +58,28 @@ servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
 serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
 ```
 
+A point can also follow the building. Give it one anchor instead of a fixture:
+
+| Anchor | Position | Height |
+| --- | --- | --- |
+| `wall = #b1` | `along` from the start of the wall, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
+| `space = #a1` | `x` and `y` from the south-west corner of the room | `height` or `drop` |
+| `from = #ad1` | `dx` and `dy` from another point | `dz` from that point |
+
+`drop` measures down from the lowest thing overhead: the storey height, the room or framed ceiling, or a beam over the
+point. A negative `drop` is above the ceiling. A point with only a `level` also takes `drop` instead of `z`. The wall face
+is the one of the room that owns the wall. Name the other room with `space` to use its face. The level comes from the anchor.
+
+```hxon
+servicePoint "Kitchen riser" #ad3 { wall = #b1 along = 900mm offset = 30mm height = 300mm }
+servicePoint "Under ceiling" #ad4 { wall = #b1 along = 900mm offset = 30mm drop = 60mm }
+servicePoint "Over the sink" #ad5 { from = #ad4 dx = 1200mm }
+serviceRun "Kitchen cold" #ae2 { system = "cold" diameter = 20mm path = [#ad3, #ad4, #ad5] }
+```
+
+Moving the wall, resizing the room or changing the ceiling height moves these points and the runs through them. Polygon
+walls work by their corner ID. Polygon rooms cannot anchor points.
+
 Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
 level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
@@ -66,7 +88,8 @@ downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
 `"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
-exports world coordinates and centreline lengths in mm with `--services`.
+exports world coordinates and centreline lengths in mm with `--services`, and
+lists runs that hit a beam, a column or another system with `--service-clashes`.
 These runs never generate steel operations.
 
 ### Electrical routes

@@ -12,10 +12,16 @@ class ArchCommandHandler implements ArchCommandService {
   /** The open plan, for a caller to show or save. */
   public private(set) var plan:Null<Plan>;
 
+  /** The text to keep in the file `path` for the source of the open plan, or why it cannot be kept there. */
+  final written:(path:String, source:String) -> Result<String, String>;
   final undone:Array<Plan> = [];
   final done:Array<Plan> = [];
 
-  public function new(?plan:Plan) this.plan = plan;
+  /** A plan composed from several files passes `written`, so that saving it does not merge them into one. */
+  public function new(?plan:Plan, escaping ?written:(path:String, source:String) -> Result<String, String>) {
+    this.plan = plan;
+    this.written = written ?? (_, source) -> Ok(source);
+  }
 
   /** Makes `next` the open plan, as a change that can be undone. */
   public function open(next:Plan):Void {
@@ -84,7 +90,8 @@ class ArchCommandHandler implements ArchCommandService {
   }
 
   public function savePlan(request:SavePlanRequest):Result<SavedPlan, String> {
-    final path = request.path, content = Bytes.ofString((try current()).binding.document.source);
+    final path = request.path, source = (try current()).binding.document.source;
+    final content = Bytes.ofString(try written(path, source));
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
         case AlreadyExists: 'There is already a file at "$path"; set overwrite to replace it';

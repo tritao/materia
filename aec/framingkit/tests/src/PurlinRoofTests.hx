@@ -71,3 +71,63 @@ function rejects(from:String, to:String, reason:String):Void {
   rejects('cassettePattern = ""', 'cassettePattern = "WARREN"', "no cassettePattern");
   rejects('profile = "IPE160"', 'profile = "IPE999"', "Unknown roof section");
 }
+
+/** The shop builds the terrace wall as two panels, and the west bedroom wall as two. */
+final panels =
+  'variant "Workshop panels" {
+  base = "housing-t2-m3.hxon"
+  add "b1" { panelBreak "Terrace panel" #ee1 { along = 6300mm } }
+  add "b4" { panelBreak "Bedroom panel" #ee2 { along = 2400mm } }
+}
+';
+
+function stack(file:String, files:Map<String, String>):Result<Null<DocumentVariant>, String> {
+  files.set("housing-t2-m3.hxon", base);
+  files.set("z-roof.hxon", change);
+  files.set("panels.hxon", panels);
+  return DocumentVariant.load(file, path -> {
+    final text = files.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  });
+}
+
+@:test function roofAndWorkshopPanelsCombine():Void {
+  final both = stack("both.hxon", ["both.hxon"
+    => 'variant "Shop-built, Z roof" {
+    base = "housing-t2-m3.hxon"
+    overlays = ["z-roof.hxon", "panels.hxon"]
+  }'])
+    .unwrap() ?? throw new Exception("Expected a variant");
+  Expect.equal(both.summary(),
+    "Casa Pátio T2 M3 coordinated services + Z purlin roof + Workshop panels + Shop-built, Z roof");
+  final plan = Plan.load(both.source).unwrap(), document = plan.binding.document;
+  Expect.equal(PurlinRoof.resolve(plan.building).length, 1);
+  for (wall => part in ["b1" => "ee1", "b4" => "ee2"])
+    Expect.that(document.byId(wall)?.children?.exists(child -> child.id == part) == true);
+  // The panels change neither the roof steel nor the service routes that the roof moved.
+  final roofOnly = house(change).unwrap();
+  Expect.equal(archkit.ServiceLayout.csv(plan), archkit.ServiceLayout.csv(roofOnly));
+  Expect.equal(PurlinRoof.resolve(plan.building)[0].parts.length,
+    PurlinRoof.resolve(roofOnly.building)[0].parts.length);
+  // One option can also build on the other.
+  final chained = stack("chain.hxon", ["chain.hxon" => panels.replace("housing-t2-m3.hxon", "z-roof.hxon")]).unwrap();
+  Expect.equal(archkit.ServiceLayout.csv(Plan.load(chained?.source ?? "").unwrap()), archkit.ServiceLayout.csv(plan));
+}
+
+@:test function roofOptionsMustAgree():Void {
+  final files = [
+    "both.hxon" => 'variant "Both" { base = "housing-t2-m3.hxon" overlays = ["z-roof.hxon", "thin.hxon"] }',
+    "thin.hxon" => 'variant "Thin roof" { base = "housing-t2-m3.hxon" set "f9" { thickness = 200mm } }'
+  ];
+  switch stack("both.hxon", files) {
+    case Ok(_): Expect.that(false);
+    case Err(reason):
+      for (part in ["z-roof.hxon", "thin.hxon", "f9", "thickness"]) Expect.that(reason.contains(part));
+  }
+  // The combining variant decides.
+  files.set("both.hxon", (files.get("both.hxon") ?? "").replace(" }", ' set "f9" { thickness = 150mm } }'));
+  Expect.that(Plan.load(stack("both.hxon", files).unwrap()?.source ?? "").isOk());
+}
+
+@:test function serviceClashesAreScreened():Void
+  Expect.equal(archkit.ServiceReview.clashes(house(change).unwrap()).unwrap().length, 0);

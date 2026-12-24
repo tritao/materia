@@ -388,9 +388,19 @@ struct ServicePointInput {
   public final header:BlockHeader;
   public final level:String;
   public final fixture:String;
+  public final wall:String;
+  public final space:String;
+  public final from:String;
   public final x:Quantity;
   public final y:Quantity;
-  public final z:Quantity;
+  public final z:Null<Quantity>;
+  public final along:Null<Quantity>;
+  public final offset:Null<Quantity>;
+  public final height:Null<Quantity>;
+  public final drop:Null<Quantity>;
+  public final dx:Null<Quantity>;
+  public final dy:Null<Quantity>;
+  public final dz:Null<Quantity>;
 }
 
 struct ServiceRunInput {

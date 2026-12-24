@@ -148,6 +148,7 @@ function main():Void {
   final containment = args.remove("--containment");
   final electrical = args.remove("--electrical");
   final services = args.remove("--services");
+  final clashes = args.remove("--service-clashes");
   final lots = args.remove("--opening-lots");
   final openings = args.remove("--openings");
   final detail = args.remove("--base-detail");
@@ -185,6 +186,10 @@ function main():Void {
   }
   if (electrical) {
     print(archkit.ElectricalLayout.csv(plan));
+    return;
+  }
+  if (clashes) {
+    print(archkit.ServiceReview.clashCsv(plan).unwrap());
     return;
   }
   if (services) {
