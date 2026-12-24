@@ -517,6 +517,10 @@ class ArchitectureGeometry {
           collisionEnabled = false
         });
       }
+      for (b in building.serviceBoxes) if (b.level == l.id)
+        baseMesh("hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
+        () -> JointGeometry.drilled(new bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height), []),
+        b.x, b.y, b.z, b.width, b.depth, b.height);
       if (connected != null) for (a in connected.anchors) if (a.run.storey.id == l.id) {
         final size = a.concrete() ? 24 : 9;
         baseMesh("hxon:" + a.run.wall.id + ":derived:" + a.id.substr(a.run.wall.id.length + 1), a.description(),

@@ -146,6 +146,19 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
+  static function serviceBoxes(building:Building, input:BuildingInput):Result<Void, String> {
+    for (b in input.serviceBox) {
+      final id = try Plan.identity(b.header);
+      final level = building.storeys.find(l -> l.id == b.level);
+      if (level == null) return Err('Unknown level for service box #$id');
+      if (b.spaces < 0) return Err('Service box #$id has negative spaces');
+      building.serviceBoxes.push(new bimkit.core.ServiceBox(id, b.header.labels[0], level.id, try Plan.mm(b.x, id),
+        try Plan.mm(b.y, id), level.elevation + (try Plan.mm(b.z, id)), try Plan.mm(b.width, id, true),
+        try Plan.mm(b.depth, id, true), try Plan.mm(b.height, id, true), b.spaces));
+    }
+    return Ok();
+  }
+
   static function serviceFrames(building:Building, input:BuildingInput):Result<Void, String> {
     for (f in input.serviceFrame) {
       final id = try Plan.identity(f.header);
@@ -748,6 +761,7 @@ internal class Construction {
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
     try serviceFrames(building, input);
+    try serviceBoxes(building, input);
     _ = try RaftEdging.resolve(building, input, assemblies);
     if (framingkit.ResolvedFraming.requiresValidation(building)) {
       // Validate both halves of every connection before accepting the edit.

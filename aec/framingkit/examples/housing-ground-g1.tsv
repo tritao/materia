@@ -59,6 +59,7 @@ PT33	07	Ceiling, paint and 160 mm wool	m²	ceiling_m2	1	49	Allowance
 PT34	07	Membrane, floor insulation and screed	m²	floor_m2	1	38.388847024	G1 Y pooled illustrative credit only
 PT35	07	Porcelain tile, adhesive and laying	m²	tile_m2	1	46	Allowance
 PT36	07	Skirting	m	skirting_m	1	12	Allowance
+PT78	07	Hollow skirting for cables	m	cable_skirting_m	1	22	Hager SL 20x80 list 10.78 plus corners and fitting
 PT37	07	Wet area waterproofing and wall tiles	m²	fixed	20	72	Allowance
 PT38	07	Interior doors and hardware	units	internal_doors	1	465	Allowance
 PT39	08	Kitchen cabinets, worktops, sink and taps	lot	fixed	1	5500	Allowance

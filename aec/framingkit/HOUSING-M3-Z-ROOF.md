@@ -31,13 +31,13 @@ Gross, with 23% VAT.
 | Ceiling carriers, fitted, at €12/m | — | €588 | +€588 |
 | Roof rim | €784 | €362 | −€422 |
 | Pipes and conduit | | | +€24 |
-| **House, team assembles** | **€128,723** | **€126,594** | **−€2,129** |
+| **House, team assembles** | **€129,141** | **€127,013** | **−€2,128** |
 | Hired assembly | €5,091 | €1,327 | −€3,764 |
-| **House, hired crew** | **€131,834** | **€125,941** | **−€5,893** |
+| **House, hired crew** | **€132,252** | **€126,360** | **−€5,892** |
 
-Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€108,950**, or €107,050 without wardrobes. That is under the €110,000 target with the appliances included.
+Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€109,310**, or €107,410 without wardrobes. That is under the €110,000 target with the appliances included.
 
-**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €112,200. Ask for one price to supply and erect the walls and this roof together.
+**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €112,560. Ask for one price to supply and erect the walls and this roof together.
 
 Purlin and beam rates come from CYPE's Portuguese price generator for [cold-formed roof steel](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Estruturas_para_coberturas/EAT010_Aco_enformado_em_frio__em_estrutura.html) at €4.07/kg and [hot-rolled beams](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Vigas/Aco_em_vigas.html) at €2.45/kg, before VAT. Both add 25% for a small job. The carrier rate is an allowance. Engineering, lifting and fixing lots are unchanged.
 
@@ -49,7 +49,7 @@ Purlin and beam rates come from CYPE's Portuguese price generator for [cold-form
 4. The [steel quote request](PATAIAS-RFQ.md) asks for both roofs. Choose after the prices arrive.
 5. The roof also works with [workshop wall panels](HOUSING-M3-PANELS.md#with-the-z-purlin-roof).
 
-The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
+The service screen finds no clashes in 305 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
 
 ## Reproduce
 

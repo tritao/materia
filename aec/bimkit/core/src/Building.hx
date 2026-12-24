@@ -24,6 +24,7 @@ class Building {
   public final skirtings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
   public final roomCeilings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
   public final serviceFrames:Array<ServiceFrame> = [];
+  public final serviceBoxes:Array<ServiceBox> = [];
 
   public function polygonParts(level:Storey):Array<PolygonRoom.PolygonPart> {
     final parts = [for (room in level.polygons) for (part in room.parts) part];

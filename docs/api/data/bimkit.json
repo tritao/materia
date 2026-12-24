@@ -1572,6 +1572,12 @@
        "final": true
       },
       {
+       "name": "serviceBoxes",
+       "kind": "var",
+       "signature": ":Array<ServiceBox>",
+       "final": true
+      },
+      {
        "name": "polygonParts",
        "kind": "method",
        "signature": "(level:Storey):Array<PolygonPart>"
@@ -5920,6 +5926,87 @@
        "name": "Window",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "ServiceBox",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/ServiceBox.hx",
+     "doc": "The space kept in a wall for an electrical board or a telecom cabinet. The supplier's box must fit inside it.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Underside in world height, like the service points."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spaces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Module spaces for breakers. Zero for a telecom cabinet."
+      },
+      {
+       "name": "holds",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, level:String, x:Int, y:Int, z:Int, width:Int, depth:Int, height:Int, spaces:Int)",
+       "doc": "The space kept in a wall for an electrical board or a telecom cabinet. The supplier's box must fit inside it."
       }
      ]
     },

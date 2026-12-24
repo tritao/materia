@@ -1,4 +1,4 @@
-import archkit.PanelPlug;
+import archkit.CableRun;
 import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.WorkshopFrame;
@@ -116,18 +116,14 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   Expect.equal(garden.glazing, 0.0);
 }
 
-@:test function everyDevicePlugsInAboveTheCeiling():Void {
+@:test function everyWallDeviceBelongsToAPanel():Void {
   final plan = house(change).unwrap();
-  final plugs = PanelPlug.all(plan, panels(plan));
-  Expect.equal(plugs.length, 47);
+  final cables = CableRun.all(plan, panels(plan));
+  Expect.equal(cables.length, 49);
   // Eight ceiling lights and two fans have no wall panel.
-  final hanging = plugs.filter(p -> p.panel == null);
+  final hanging = cables.filter(c -> c.panel == null);
   Expect.equal(hanging.length, 10);
-  Expect.equal(hanging.exists(p -> p.device.z < 2800), false);
-  for (p in plugs) {
-    Expect.that(p.plug.z > 2800);
-    Expect.that(p.length >= p.plug.z - p.device.z);
-  }
+  Expect.equal(hanging.exists(c -> c.device.z < 2800), false);
 }
 
 @:test function workshopBoardReachesTheCeiling():Void {
@@ -136,11 +132,9 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   for (parts in plan.building.roomCeilings) Expect.equal(parts[0].bottom, lining?.workshopTop ?? 0);
 }
 
-@:test function cablesReachAHatchUnbroken():Void {
-  final plan = house(change).unwrap();
-  for (p in PanelPlug.all(plan, panels(plan))) Expect.that(p.hatch != null && p.tail() < 8000);
-  Expect.equal([for (c in ServiceReview.clashes(plan).unwrap()) '${c.run} ${c.other}'].join(", "), "");
-}
+@:test function panelHouseHasNoServiceClashes():Void
+  Expect.equal([for (c in ServiceReview.clashes(house(change).unwrap()).unwrap()) '${c.run} ${c.other}'].join(", "),
+    "");
 
 @:test function waterFramesHoldThePipes():Void {
   final plan = house(change).unwrap();
@@ -159,7 +153,7 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   }
 }
 
-@:test function framesAndHatchesAreChecked():Void {
+@:test function framesAreChecked():Void {
   function rejects(from:String, to:String, reason:String):Void {
     Expect.that(change.contains(from));
     switch house(change.replace(from, to)) {
@@ -169,8 +163,6 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   }
   rejects("rails = [1100mm]", "rails = [1400mm]", "overlap or are out of order");
   rejects("rails = [1100mm]", 'rails = [1100mm] profile = "C1"', "Unknown stud profile");
-  rejects('space = "a3" x = 300mm', 'space = "a3" x = 3300mm', "does not fit");
-  rejects('space = "a4" x = 1300mm', 'space = "zz" x = 1300mm', "Unknown space");
   // A post in line with the shower riser is reported as a clash.
   final moved = house(change.replace("y = 8161mm width = 1882mm", "y = 8200mm width = 1882mm")).unwrap();
   Expect.that(ServiceReview.clashes(moved).unwrap().exists(c -> c.other.startsWith("fd10/")));

@@ -17,7 +17,7 @@ A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas a 20°, 
 
 Os perfis de estudo são C90/U93 nas paredes interiores e C150/U153 nas exteriores, com 1,5 mm. Em todas as opções de painel, os nove painéis interiores levam apenas aço. O maior painel mede 6,08 × 3,00 m e o mais pesado tem cerca de 675 kg em 1C e 805 kg em 1D, com porta e janela. A porta de correr do jardim é montada em obra. Estes pesos usam 40 kg/m² para portas e janelas. A lista `wall-panels.csv` indica dimensões, peso, centro de gravidade e posição de transporte de cada painel. Podem propor outra divisão.
 
-Em 1D ficam por fechar, para acesso às fixações, os 600 mm inferiores, 300 mm junto a cada união e a zona acima do teto. Os tubos elétricos e as caixas são montados nos painéis em 1B, 1C e 1D, conforme `panel-plugs.csv`. Indiquem este trabalho numa linha própria.
+Em 1D ficam por fechar, para acesso às fixações, os 600 mm inferiores, 300 mm junto a cada união e a zona acima do teto. Os tubos elétricos e as caixas são montados nos painéis em 1B, 1C e 1D, conforme `cables.csv`. Indiquem este trabalho numa linha própria.
 
 ## Lote 2 · Estrutura da cobertura
 

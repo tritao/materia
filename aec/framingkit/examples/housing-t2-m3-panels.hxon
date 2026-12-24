@@ -68,12 +68,6 @@ variant "Workshop wall panels" {
       spacing = 700mm
       rails = [1000mm]
     }
-    // Each hatch gathers the cables of the panels around it, so no joint hides above the ceiling.
-    ceilingHatch "H1" #fd20 { space = "a1" x = 1350mm y = 2700mm }
-    ceilingHatch "H2" #fd21 { space = "a1" x = 8340mm y = 2700mm }
-    ceilingHatch "H3" #fd22 { space = "a3" x = 300mm y = 450mm }
-    ceilingHatch "H4" #fd23 { space = "a4" x = 1300mm y = 800mm }
-    ceilingHatch "H5" #fd24 { space = "a5" x = 400mm y = 250mm }
     sheet "Water frames made in the workshop" #fd30 {
       number = "M103"
       viewport "Bathroom frame, seen from the room" #fd31 {

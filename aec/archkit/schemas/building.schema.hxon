@@ -1,7 +1,7 @@
 schema "Building" {
   block "Building" {
     labels = 1
-    children = ["servicePoint", "serviceRun", "serviceFrame", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    children = ["servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
     field "exterior" { type = "Null<reference:assembly>" required = false }
     field "partition" { type = "Null<reference:assembly>" required = false }
   }
@@ -12,6 +12,7 @@ schema "Building" {
       default = ""
     }
     field "circuit" { type = "String" default = "" }
+    field "joint" { type = "Null<reference:servicePoint>" required = false }
     labels = 1
     field "level" { type = "Null<reference:level>" required = false }
     field "fixture" { type = "Null<reference:furniture>" required = false }
@@ -58,6 +59,26 @@ schema "Building" {
     field "profile" { type = "String" default = "C90S41" }
     field "spacing" { type = "quantity:length" default = 600mm }
     field "rails" { type = "List<quantity:length>" default = [] }
+  }
+  block "serviceBox" {
+    labels = 1
+    field "level" { type = "reference:level" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "z" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "spaces" { type = "Int" default = 0 }
+  }
+  block "circuit" {
+    labels = 1
+    field "code" { type = "String" }
+    field "type" {
+      type = "String"
+      values = ["lighting", "sockets", "appliance", "air-conditioning", "oven", "hob"]
+    }
+    field "group" { type = "String" default = "" }
   }
   block "ceilingHatch" {
     labels = 1

@@ -10,18 +10,21 @@ import std.test.Expect;
 @:test function m3KeepsM2DevicesAndDrainageWithRevisedSteelCuts():Void {
   final before = Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
   final after = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
-  final devices = ElectricalLayout.csv(after).split("\r\n");
-  for (row in ElectricalLayout.csv(before).split("\r\n")) Expect.that(devices.contains(row));
+  // The points moved into the walls, but each keeps its circuit and name.
+  function names(p:Plan):Array<String>
+    return [for (row in ElectricalLayout.csv(p).trim().split("\r\n")) row.split(",").slice(0, 5).join(",")];
+  final devices = names(after);
+  for (row in names(before)) Expect.that(devices.contains(row));
   function waste(p:Plan):String return ServiceLayout.csv(p).split("\n").filter(l -> l.contains('"waste"')).join("\n");
   Expect.that(waste(before).length > 0);
   Expect.equal(waste(after), waste(before));
   final routes = ServiceLayout.resolve(after).unwrap();
-  Expect.equal(new ServiceReview(routes).peak, 10);
-  Expect.that(!routes.exists(s -> s.system == "electrical" && s.length() < 100));
+  Expect.equal(new ServiceReview(routes).peak, 8);
+  Expect.that(!routes.exists(s -> s.system == "electrical" && s.length() < 40));
   final m = HousingMeasures.read(after).unwrap();
   final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
-  Expect.equal(cost.get("services_package"), 21139.65);
-  Expect.equal(cost.get("self_house"), 128723.08);
+  Expect.equal(cost.get("services_package"), 21014.83);
+  Expect.equal(cost.get("self_house"), 129140.9);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
   Expect.that(Math.abs(delta - 0.134304) < 0.00001);
 }
@@ -31,9 +34,9 @@ import std.test.Expect;
   final plan = Plan.load(source).unwrap();
   final m = HousingMeasures.read(plan).unwrap();
   Expect.equal(m.get("electrical_terminals"), 44.0);
-  Expect.equal(m.get("telecom_outlets"), 3.0);
+  Expect.equal(m.get("telecom_outlets"), 5.0);
   Expect.equal(m.get("telecom_cabinets"), 1.0);
-  Expect.that(Math.abs(m.get("telecom_m") - 28.83) < 1e-6);
+  Expect.that(Math.abs(m.get("telecom_m") - 36.63) < 1e-6);
   final ends = ServiceLayout.resolve(plan).unwrap().map(s -> s.b);
   function circuit(name:String):String return ends.filter(p -> p.label == name).map(p -> p.circuit).join(" ");
   // Fans stay on when a tenant switches off heating, lights or sockets.

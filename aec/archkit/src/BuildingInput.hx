@@ -394,6 +394,7 @@ struct TerrainInput {
 struct ServicePointInput {
   public final device:String;
   public final circuit:String;
+  public final joint:Null<String>;
   public final header:BlockHeader;
   public final level:Null<String>;
   public final fixture:Null<String>;
@@ -433,6 +434,25 @@ struct ServiceFrameInput {
   public final rails:Array<Quantity>;
 }
 
+struct ServiceBoxInput {
+  public final header:BlockHeader;
+  public final level:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final height:Quantity;
+  public final spaces:Int;
+}
+
+struct CircuitInput {
+  public final header:BlockHeader;
+  public final code:String;
+  public final type:String;
+  public final group:String;
+}
+
 struct CeilingHatchInput {
   public final header:BlockHeader;
   public final space:String;
@@ -446,6 +466,8 @@ struct BuildingInput {
   public final servicePoint:Array<ServicePointInput>;
   public final serviceRun:Array<ServiceRunInput>;
   public final serviceFrame:Array<ServiceFrameInput>;
+  public final serviceBox:Array<ServiceBoxInput>;
+  public final circuit:Array<CircuitInput>;
   public final ceilingHatch:Array<CeilingHatchInput>;
   public final terrain:Array<TerrainInput>;
   public final doorType:Array<DoorTypeInput>;

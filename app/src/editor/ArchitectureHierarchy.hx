@@ -312,6 +312,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         ensureGroup(key, frame.label, storey.label + "/" + frame.label, storeyKey, "Group", IconName.Hierarchy, false);
         attachDerived(frame.id, key, null);
       }
+      for (box in building.serviceBoxes) if (box.level == storey.id) {
+        ensureStorey();
+        attach("hxon:" + box.id, storeyKey, box.label);
+      }
     }
 
     // 2. Roofs (+ cassettes)

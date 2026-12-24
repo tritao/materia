@@ -78,7 +78,7 @@ variant "Z purlin roof" {
       level = "10"
       x = 3440mm
       y = 3250mm
-      z = 3100mm
+      z = 3090mm
     }
     servicePoint "Junction" #ff21 {
       level = "10"
@@ -96,13 +96,13 @@ variant "Z purlin roof" {
       level = "10"
       x = 3740mm
       y = 3250mm
-      z = 3100mm
+      z = 3090mm
     }
     servicePoint "Junction" #ff24 {
       level = "10"
       x = 6990mm
       y = 3250mm
-      z = 3100mm
+      z = 3090mm
     }
     servicePoint "Junction" #ff25 {
       level = "10"
@@ -120,11 +120,11 @@ variant "Z purlin roof" {
       level = "10"
       x = 7360mm
       y = 3250mm
-      z = 3100mm
+      z = 3090mm
     }
   }
   set "ed161" {
-    path = ["ec134", "ec155", "ff12", "ff13", "ff14", "ec158", "ec160", "ec162", "ec164", "ec166", "ec168", "ec170", "ec172", "ff15", "ff16", "ec174", "ec177", "ec179", "ec182", "ec184"]
+    path = ["ec134", "ec155", "ff12", "ff13", "ff14", "ec158", "ec160", "ec162", "ec164", "ec166", "ec168", "ec170", "ec172", "ff15", "ff16", "ec174", "ec177", "ec179", "ec182"]
   }
   set "ed175" {
     path = ["ec214", "ff20", "ff21", "ff22", "ff23", "ec223", "ec224", "ff24", "ff25", "ff26", "ff27", "ec225", "ec226", "ec227", "ec228"]

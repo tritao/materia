@@ -6,36 +6,38 @@ Estamos a estudar uma moradia térrea para arrendamento de longa duração na zo
 
 Podem orçamentar um ou mais dos seis lotes abaixo? Pedimos fornecimento, instalação e ensaios discriminados. Digam que cálculos ou projetos faltam.
 
-Anexamos a planta A101, as folhas M101, M102, E101 e E102, os mapas `services.csv`, `electrical.csv` e `rainwater.csv` e as zonas reservadas `housing-m3-zones.csv`. Os comprimentos vêm do modelo e não incluem desperdício nem ligações.
+Anexamos a planta A101, as folhas M101, M102, E101, E102 e E103, os mapas `services.csv`, `electrical.csv`, `board.csv`, `cables.csv` e `rainwater.csv` e as zonas reservadas `housing-m3-zones.csv`. Os comprimentos vêm do modelo e não incluem desperdício nem ligações.
 
 ## Lote A · Eletricidade e telecomunicações
 
 | Elemento no estudo | Quantidade |
 |---|---:|
-| Quadro de entrada | 1 |
+| Quadro de entrada, de encastrar, com 36 módulos | 1 |
 | Grupos de circuitos | 15 |
 | Pontos de luz, dois no exterior | 10 |
 | Interruptores | 7 |
 | Tomadas | 14 |
 | Ligações de equipamentos | 13 |
-| Tubagem elétrica, 20, 25 e 40 mm | 81,1 + 68,5 + 19,0 m |
+| Tubagem elétrica, 20, 25, 32 e 40 mm | 74,8 + 46,4 + 1,4 + 22,9 m |
+| Cabo elétrico ao longo dos percursos, sem folga | 408 m |
+| Rodapé técnico oco de 20 × 80 mm, com separador | 54,3 m |
 | Armário de telecomunicações | 1 |
-| Pontos de dados e TV | 3 |
-| Tubagem de telecomunicações, 25 e 40 mm | 24,5 + 4,3 m |
+| Pontos de dados e TV, com cabo sem uniões | 5 |
+| Tubagem de telecomunicações, 20, 25 e 40 mm | 25,2 + 7,0 + 4,5 m |
 
 As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa, aquecedor de água, dois ventiladores, ar condicionado na sala e aquecimento nos dois quartos e na casa de banho.
 
-**É uma proposta de localização, sem cálculo elétrico.** Confirmem ou corrijam a divisão dos circuitos e cotem à parte:
+**É uma proposta, sem cálculo elétrico.** A folha E103 indica disjuntores, secções e módulos de partida. Confirmem ou corrijam e cotem à parte:
 
 1. Terra, proteções, potência a contratar, projeto se necessário, ensaios e certificação.
 2. Alimentação da unidade exterior de ar condicionado e, na solução 2 do lote E, das unidades nos quartos.
 3. Comando das duas luzes exteriores e classe de proteção dos pontos no exterior e na casa de banho.
-4. Regras ITED aplicáveis, entrada desde a rua e número de tomadas por ponto.
+4. Regras ITED aplicáveis, entrada desde a rua, número de tomadas e dimensões, ventilação e alimentação do armário. Reservámos 450 × 600 × 100 mm.
 5. Campainha, detetores de fumo e outros pontos que considerem necessários.
 
 Os dois ventiladores têm circuito próprio, para continuarem ligados quando o inquilino desliga outros circuitos.
 
-Os tubos partilham percursos e atravessam perfis de aço. Indiquem proteção dos cabos, caixas acessíveis e separação entre circuitos.
+Os cabos correm acima do teto, descem entre os montantes e ligam as tomadas pelo rodapé técnico. As uniões ficam nas caixas dos próprios aparelhos, sem caixas escondidas. Indiquem a proteção dos cabos, a separação entre energia e dados e a ocupação dos tubos partilhados.
 
 ## Lote B · Água e esgotos
 
@@ -71,21 +73,20 @@ Para comparar, usem 10,3 °C como temperatura média do mês mais frio, paredes 
 
 ## Lote F · Instalações preparadas em oficina, como alternativa
 
-As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Queremos comparar este método com a instalação corrente em obra. Anexamos `panel-plugs.csv`, `wall-panels.csv`, `service-frames.csv` e as folhas E101 e M103 desta versão.
+As paredes podem chegar em painéis, com tubos, caixas e cabos já montados. Queremos comparar este método com a instalação corrente em obra. Anexamos `cables.csv`, `wall-panels.csv`, `service-frames.csv` e as folhas E101 e M103 desta versão.
 
 | Elemento | Quantidade |
 |---|---:|
-| Descidas elétricas nos painéis | 34 |
-| Descidas de telecomunicações nos painéis | 3 |
+| Pontos elétricos nos painéis | 34 |
+| Pontos de telecomunicações nos painéis | 5 |
 | Luzes e ventiladores suspensos do teto | 10 |
 | Quadros técnicos de água, na casa de banho e na lavandaria | 2 |
-| Alçapões no teto, de 600 × 600 mm | 5 |
-| Cabo entre os painéis e os alçapões, sem uniões | 108 m |
+| Alçapão no teto da lavandaria, de 600 × 600 mm | 1 |
 | Uniões de água em obra | 11 |
 | Ligações de esgoto aos tubos deixados na laje | 5 |
 
-1. Cotem as descidas elétricas com **fichas de instalação** (por exemplo, Wieland GST ou WAGO WINSTA) e, em alternativa, com **caixas de derivação** acessíveis, nos dois casos junto aos cinco alçapões.
-2. Confirmem se o sistema de fichas é aceite para ligações fixas, a corrente admissível em cada circuito, a codificação e as condições de acesso. As cargas maiores, como placa e aquecimento de água, podem precisar de outra solução.
+1. Cotem caixas, tubos e guias montados em oficina, com o quadro e o armário já ligados e ensaiados no painel da entrada.
+2. Os cabos passam em obra, antes de fechar o teto e o rodapé. Indiquem se algum circuito ganha em usar fichas de instalação, com preço à parte.
 3. Cotem os dois quadros técnicos já ensaiados à pressão. Todas as uniões devem ficar visíveis ou acessíveis, sem uniões dentro de paredes fechadas.
 4. Indiquem a tolerância dos esgotos na laje e o acoplamento que permite corrigir pequenos desvios.
 5. Indiquem quem ensaia em oficina, quem volta a ensaiar em obra e quem certifica a instalação completa.

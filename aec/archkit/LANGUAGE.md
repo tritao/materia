@@ -130,6 +130,29 @@ Export device positions with `--electrical`. Supply this file alongside the
 matching `--services` export to coordinate_services.py. The IFC groups devices
 by circuit and represents the shared routes as conduit envelopes.
 
+A cable runs unbroken from its device to the board. Set `joint` to the ID of another device on the same circuit when the
+cable is wired in that device's box instead, as with a chain of sockets or a switch at its light. Low runs inside a
+skirting at least as deep as their diameter count as skirting, not conduit.
+
+```hxon
+servicePoint "Shelf" #ec3 { level = "10" device = "socket" circuit = "03" joint = "ec2" x = 4500mm y = 40mm z = 450mm }
+```
+
+A `serviceBox` keeps the space for the board or cabinet in a wall. `x`, `y` and `z` give its lowest south-west corner,
+and the device point must lie inside. A board also counts its module `spaces`. Use the board's box ID as the `view` of a
+viewport at scale 1 to draw its schedule.
+
+Each `circuit` names a code used by the devices and a `type`: lighting, sockets, appliance, air-conditioning, oven or
+hob. The type sets a starting breaker and cable size. Circuits with the same `group` share a residual current switch
+and take one space each. Without a group, a circuit takes two for its own combined breaker. The board must keep a tenth
+of its used spaces free. A building with circuit blocks needs one for every code.
+
+```hxon
+serviceBox "Board" #ef1 { level = "10" x = 2320mm y = -11mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
+circuit "Living sockets" #ef2 { code = "03" type = "sockets" group = "A" }
+circuit "Hob" #ef3 { code = "08" type = "hob" }
+```
+
 Telecom uses a separate tree with `system = "telecom"`. Start it at one
 `device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
 takes a circuit. `--electrical` lists both trees.
@@ -151,8 +174,8 @@ Use the frame ID as the `view` of a viewport to draw it with its pipes, fittings
 through the frame belong to it. A run that leaves it needs a site joint. Cleats, feet and fixings are not modelled.
 
 A `ceilingHatch` is a flush panel in a finished ceiling, 600 × 600 mm by default. `x` and `y` start at the south-west
-corner of the space. Power and telecom drawings show the hatches, and each cable drop is assigned to the nearest one.
-`--service-clashes` also reports runs that hit frame steel or the 200 mm kept clear above a hatch.
+corner of the space. Power and telecom drawings show the hatches. `--service-clashes` also reports runs that hit frame
+steel or the 200 mm kept clear above a hatch, and boxes that hit wall steel.
 
 ## Extending a room
 

@@ -1,8 +1,8 @@
 # Casa Pátio · Walls made in the workshop
 
-[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Plug register](examples/housing-m3-panel-plugs.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
+[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
 
-**The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 805 kg.** The rooms do not change. The extra steel costs about €375 if the team assembles the frame, or €495 with a hired crew. Workshop space, connectors, racks and lifting are not priced. An engineer has not checked it.
+**The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 805 kg.** The rooms do not change. The extra steel costs about €375 if the team assembles the frame, or €495 with a hired crew. Workshop space, racks and lifting are not priced. An engineer has not checked it.
 
 **Build one trial panel before committing to the plasterboard.** Even with everything fitted, 53 of the 107 m² of board inside the outside walls must wait for the site, because the crew needs to reach the fixings.
 
@@ -28,7 +28,7 @@
 | Wool | 48.9 m² | 45.3 m² in the open strips |
 | Plasterboard, outside walls | 54.1 m² | 52.9 m² in the open strips |
 | Plasterboard, inside walls | None | Both sides, after the services are tested |
-| Cables, conduit and boxes | In every panel | Run the tails to the hatches and plug in |
+| Cables, conduit and boxes | In every panel | Pull the cables to the board and between devices |
 
 ### Open strips inside
 
@@ -36,7 +36,7 @@
 | --- | ---: | --- |
 | Bottom | 600 mm | A drill must stand over the raft anchors. Half a board closes it. |
 | Beside each corner and joining wall | 300 mm | Reach the rivets |
-| Above the ceiling | from 2800 mm | Roof fixings and plugs. The ceiling hides the joint. |
+| Above the ceiling | from 2800 mm | Roof fixings and cable entries. The ceiling hides the joint. |
 
 ## Three standard joints
 
@@ -56,29 +56,16 @@
 
 ## Power and data
 
-**Every device on a wall already has a straight drop from above the ceiling, so no cable crosses a panel joint inside a wall.**
+**No cable crosses a panel joint inside a wall.** The [electrical layout](HOUSING-M3-ELECTRICAL.md) is the same as in the house built on site.
 
-- 37 drops sit in 21 panels: 34 for power and 3 for data. Another 10 feed ceiling lights and fans.
-- Each cable leaves the top of its wall with a coiled tail. The tail runs unbroken to the nearest hatch and plugs into the main run there.
-- The board and telecom cabinet are both in the front left panel.
-- Low sockets sit in the bottom strip. Fix their boxes to the steel in the workshop, then cut the strip around them.
-- Label both ends with the panel and circuit. Leave spare cable, since the register lists only the route length.
+- 39 of the 49 cables end in 21 panels: 34 for power and 5 for data. The other 10 feed ceiling lights and fans.
+- In the workshop, fit the boxes and conduits with a pull cord. Coil any cable that starts in the panel at the top.
+- On site, 23 cables run unbroken to the board or cabinet, above the ceiling before it closes. The other 26 only reach the next device on their circuit.
+- Sockets sit in the bottom strip, which stays open until the raft anchors are in. Close it, then fit the skirting and pull the socket cables through it.
+- The board and telecom cabinet are both in the front left panel, so the workshop can wire and test that panel first.
+- Label both ends with the panel and circuit. The [cable register](examples/housing-m3-cables.csv) gives each length without spare.
 
-### Ceiling hatches
-
-Five hatches of 600 × 600 mm reach every connection. Sheet E101 shows them. Together the tails measure 108 m, and the longest is 5.8 m.
-
-| Hatch | Room | Cables |
-| --- | --- | ---: |
-| H1 | Kitchen | 14 |
-| H2 | Living room | 9 |
-| H3 | Hall | 5 |
-| H4 | Bathroom | 8 |
-| H5 | Laundry | 11 |
-
-The bedrooms have none. The clash screen keeps 200 mm clear above each hatch. The main runs pass just above that. Fit each hatch with the ceiling's own board. The one in the bathroom must suit damp rooms.
-
-A licensed electrician must accept the plug system, its current rating and its access, then test and certify the finished installation. Junction boxes at the same hatches are the simpler alternative. The services request asks for both prices.
+This replaces the five ceiling hatches and the plug connectors above the ceiling. One hatch stays, in the laundry, for the main runs and fan ducts. A licensed electrician must test and certify the finished installation.
 
 ## Water and drains
 
@@ -108,14 +95,14 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 ## With the Z purlin roof
 
-[One file](examples/housing-t2-m3-workshop.hxon) combines both options. The panels, plugs and frames stay the same, and no route clashes.
+[One file](examples/housing-t2-m3-workshop.hxon) combines both options. The panels, cables and frames stay the same, and no route clashes.
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €128,723 | €129,099 | **€126,970** |
-| Hired crew | €131,834 | €132,328 | **€126,435** |
+| Self-assembled frame | €129,141 | €129,516 | **€127,388** |
+| Hired crew | €132,252 | €132,746 | **€126,854** |
 
-[All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, connectors, hatches, racks or lifting. The roof beams still need their connections and an engineer's check.
+[All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
 
 ## Trial panel
 
@@ -125,7 +112,7 @@ Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m and weig
 2. Lift it from the proposed points, load it, drive it and unload it.
 3. Measure the diagonals again. Check the finish and plasterboard for cracks and the window for free movement.
 4. Close the outside joint, spray it with water and look for leaks from inside.
-5. Drill one anchor and fix one corner through the open strips. Plug in and test the cable.
+5. Drill one anchor and fix one corner through the open strips. Pull and test the cable.
 6. Record the hours for each step. Compare them with the same wall built on site.
 
 | Result | Build the other panels with |
@@ -143,7 +130,7 @@ Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m and weig
 5. Confirm with the finish supplier that a joint strip can be closed on site and stay invisible.
 6. Ask the accountant how workshop assembly must be contracted for 6% VAT.
 
-The steel audit has no errors. The service screen finds no clashes in 204 route segments.
+The steel audit has no errors. The service screen finds no clashes in 290 route segments.
 
 ## Reproduce
 
@@ -154,4 +141,4 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
 ```
 
-The package holds `wall-panels.csv` and `panel-plugs.csv`.
+The package holds `wall-panels.csv` and `cables.csv`.

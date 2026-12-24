@@ -33,6 +33,7 @@ class Sheets {
         if (v.scale <= 0) return Err('Viewport #$id needs a positive scale denominator');
         if (!plan.levels.exists(l -> l.id == v.view) && NamedSection.find(plan, v.view) == null
           && !plan.building.serviceFrames.exists(f -> f.id == v.view)
+          && !plan.building.serviceBoxes.exists(b -> b.id == v.view && b.spaces > 0)
           && NamedElevation.find(plan, v.view) == null) return Err('Viewport #$id references missing view #${v.view}');
       }
     }
@@ -88,6 +89,11 @@ class Sheets {
         final steel = framingkit.ServiceFrameSteel.resolve(plan.building).find(f -> f.spec.id == v.view);
         if (steel != null) {
           page.views.push(new WorkshopFrame(plan, steel).drawing(v));
+          continue;
+        }
+        final board = plan.building.serviceBoxes.exists(b -> b.id == v.view) ? try BoardSchedule.resolve(plan) : null;
+        if (board != null) {
+          page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, try board.layout()));
           continue;
         }
         final cut = NamedSection.find(plan, v.view);
@@ -405,6 +411,9 @@ class Sheets {
     }
     if (v.services != "") for (f in plan.building.serviceFrames) if (f.level == level.id)
       view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);
+    for (b in plan.building.serviceBoxes) if (b.level == level.id
+      && (v.services == "all" || v.services == (b.spaces > 0 ? "electrical" : "telecom")))
+      view.rect(b.x, b.y, b.x + b.width, b.y + b.depth, "#ffffff", 0.3);
     if (["electrical", "telecom", "all"].contains(v.services)) for (h in CeilingHatch.of(plan))
       if (h.level == level.id) view.rect(h.x, h.y, h.x + h.width, h.y + h.depth, "#fff3c4", 0.35);
     for (r in routes) {
