@@ -202,6 +202,58 @@ class ContactRegistrationSequenceTests {
       1, "probe/touch", "tool/tcp", "robot-clock", 0.00002)) catch (_:Exception) rejected = true;
     check(rejected && overBudget.measurements.length == 0 && overBudget.result == null,
       "An observation outside the saved measurement-error budget cannot enter registration");
+    limits();
     println('Contact registration sequence: $checks assertions passed');
+  }
+
+  /** Registers a chassis yawed by `yaw`, whose second-plane contacts read `noise` metres high and low. */
+  static function registerYaw(yaw:Float, noise:Float):{sequence:ContactRegistrationSequence, actual:Transform3} {
+    var points = [
+      new Vec3(-0.1, -0.1, 0),
+      new Vec3(0.1, -0.1, 0),
+      new Vec3(0.1, 0.1, 0),
+      new Vec3(-0.1, 0.02, 0.05),
+      new Vec3(0.1, 0.02, 0.05),
+      new Vec3(0.04, -0.04, 0.05)
+    ];
+    var normals = [new Vec3(0, 0, 1), new Vec3(0, 1, 0), new Vec3(1, 0, 0)];
+    var noises = [0.0, 0.0, 0.0, noise, -noise, 0.0];
+    var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
+    var error = Transform3.from(new Vec3(0.02, -0.02, 0), Quat.fromRollPitchYaw(0, 0, yaw));
+    var actual = error.inverse().compose(nominal);
+    var sequence = new ContactRegistrationSequence(new ContactPoseEnvelope(nominal,
+      new Vec3(0.02, 0.02, 0),
+      new Vec3(0, 0, 2 * Math.PI / 180),
+      0.00001),
+      (count, _, _) -> {
+        var start = count == 3 ? 0 : count == 2 ? 3 : 5, normal = normals[3 - count];
+        return new ContactRegistrationStage(normal,
+          normal.dot(points[start]),
+          [for (i in start...start + count) request(points[i])]);
+      });
+    sequence.start();
+    for (i in 0...points.length) {
+      var normal = normals[i < 3 ? 0 : i < 5 ? 1 : 2];
+      sequence.observeMeasurement(observation(actual.transformPointVec(points[i].add(normal.scale(noises[i]))), i + 1));
+      if (sequence.stageTransitionPending) sequence.selectNextStage();
+    }
+    return {sequence: sequence, actual: actual};
+  }
+
+  /** The authored chassis bounds decide acceptance, also where contact noise carries the free fit past them. */
+  static function limits():Void {
+    var bound = 2 * Math.PI / 180;
+    for (yaw in [-bound, bound]) for (noise in [-0.000008, 0.0, 0.000008]) {
+      var registered = registerYaw(yaw, noise), result = registered.sequence.result;
+      check(result != null && registered.sequence.envelope.containsWorkFrame(result.require()),
+        "A chassis parked at its authored bound registers within that bound");
+      check(result != null && result.require().translation().sub(registered.actual.translation()).norm() < 0.0002,
+        "A registration at the authored bound recovers the parked pose");
+    }
+    for (yaw in [-bound - 0.0005, bound + 0.0005]) {
+      var refused = false;
+      try registerYaw(yaw, 0.0) catch (_:Exception) refused = true;
+      check(refused, "A chassis parked past its authored bound is refused");
+    }
   }
 }

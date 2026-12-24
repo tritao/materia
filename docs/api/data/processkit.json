@@ -6554,7 +6554,8 @@
        "name": "fit",
        "kind": "method",
        "signature": "(contacts:Array<PlaneContact>, nominal:Transform3, maxResidual:Float = 0.0005, maxTranslation:Float = 0.15, maxRotation:Float = 0.1, iterations:Int = 32):ContactRegistrationResult",
-       "static": true
+       "static": true,
+       "doc": "Least-squares pose for `contacts`, accepted only within `maxResidual` and the correction limits. An infinite correction\nlimit leaves the pose bounds to the caller, for a fit that is provisional until the caller checks it against them."
       }
      ]
     },
