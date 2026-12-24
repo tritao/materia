@@ -195,7 +195,7 @@ class SheetRouterAtcSimulation {
     var active = motion;
     if (active == null) return;
     var before = q.copy();
-    q = active.at(now - motionStart);
+    q = active.at(now - motionStart).copy();
     if (measuring != 0 && !probeLatched && injected != "setter_no_trigger") {
       var edge = atc.probeTarget(measuring);
       edge[2] -= 1 + truthLength(measuring) - atc.tool(measuring).nominalGaugeTipMm;
@@ -211,7 +211,7 @@ class SheetRouterAtcSimulation {
         motion = active;
         motionStart = latchedAt;
         motionRecorded = false;
-        q = active.at(now - motionStart);
+        q = active.at(now - motionStart).copy();
       }
     }
     instantDone = now - motionStart >= active.durationS;

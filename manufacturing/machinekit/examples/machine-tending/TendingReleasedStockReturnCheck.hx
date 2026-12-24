@@ -12,6 +12,7 @@ import robotkit.runtime.*;
 import nativekit.sim.SimObject;
 import kinematicskit.*;
 import robotkit.simulation.Simulation;
+import std.collections.ReadonlyArray;
 
 typedef TendingReturnProof = {
   var passed:Bool;
@@ -125,7 +126,7 @@ class TendingReleasedStockReturnCheck {
       description.addObject("retained payload",
         body,
         pose(local),
-        Convex(object.shape.convexVertices()),
+        Convex(object.shape.convexVertices().copy()),
         RESERVE,
         "observed physical grasp");
     }
@@ -139,7 +140,7 @@ class TendingReleasedStockReturnCheck {
       Allowed);
     description.addFixed("observed released stock",
       released,
-      Convex(stock.shape.convexVertices()),
+      Convex(stock.shape.convexVertices().copy()),
       0,
       0,
       "physical stock at measured release pose");
@@ -187,7 +188,7 @@ class TendingReleasedStockReturnCheck {
       if (pieceId != null && pieceId.startsWith("electric/")) piece;
     }];
     if (selected.length == 0) throw "Return query control needs a moving tool hull";
-    function centre(points:Array<Float>):Array<Float> {
+    function centre(points:ReadonlyArray<Float>):Array<Float> {
       var result = [0.0, 0, 0], count = (points.length / 3).toInt();
       if (count < 4) throw "Return query control needs a solid convex hull";
       for (i in 0...count) for (j in 0...3) result[j] += points[i * 3 + j] / count;

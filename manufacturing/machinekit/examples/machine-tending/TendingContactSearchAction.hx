@@ -1,3 +1,5 @@
+import nativekit.sim.SimContact;
+
 typedef TendingContactLoad = {
   var axialN:Float;
   var resultantN:Float;
@@ -128,7 +130,7 @@ class TendingContactSearchAction {
     failure = reason;
   }
   /** Forces are world-axis forces on bodyA; body ordering must not change the load. */
-  public static function contactLoad(contacts:Array<{bodyA:Int, bodyB:Int, force:Array<Float>}>,
+  public static function contactLoad(contacts:Array<SimContact>,
       body:Int, axis:Array<Float>):TendingContactLoad {
     if (axis.length != 3) throw "Contact load needs three axis coordinates";
     var norm = 0.0;
@@ -248,17 +250,19 @@ class TendingContactSearchAction {
     var wrong = new TendingContactSearchAction(support);
     wrong.observe(0.01, 0.5, ["wrong support"], 0.2, 0, 0, false);
     if (!wrong.stopped) throw "Support search accepted an unrelated contact";
+    function measured(bodyA:Int, bodyB:Int, force:Array<Float>):SimContact return new SimContact(bodyA, bodyB, 0, true,
+      true, force);
     var forces = [
-      {bodyA: 7, bodyB: 8, force: [1.7, 0.0, 2.35]},
-      {bodyA: 8, bodyB: 7, force: [1.55, 0.0, -1.6]}
+      measured(7, 8, [1.7, 0.0, 2.35]),
+      measured(8, 7, [1.55, 0.0, -1.6])
     ];
     var load = contactLoad(forces, 7, [0.0, 0, 1]);
     if (Math.abs(load.axialN - 3.95) > 1e-12
       || load.resultantN >= 5 || load.summedMagnitudesN <= 5 || load.maximumContactN
       >= 5) throw "Opposing friction must cancel only in the resultant, not axial/contact loads";
     var swapped = [
-      {bodyA: 8, bodyB: 7, force: [-1.7, 0.0, -2.35]},
-      {bodyA: 7, bodyB: 8, force: [-1.55, 0.0, 1.6]}
+      measured(8, 7, [-1.7, 0.0, -2.35]),
+      measured(7, 8, [-1.55, 0.0, 1.6])
     ];
     var other = contactLoad(swapped, 7, [0.0, 0, 1]);
     if (Math.abs(load.resultantN - other.resultantN) > 1e-12) throw "Body ordering changed measured resultant";
