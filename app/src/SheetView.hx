@@ -16,6 +16,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.TextStyle.TextWrap;
@@ -36,6 +37,7 @@ import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
@@ -79,7 +81,7 @@ class SheetCache {
   }
 }
 
-/** The active sheet. While it has no views, a card over the paper places the active floor plan on it. */
+/** The active sheet. While it has no views, a card over the paper offers the active floor plan or a full drawing set. */
 class SheetView implements View {
   /** Tried in order after the scale in the sheet's form, until the plan fits the paper. */
   static final SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
@@ -104,13 +106,22 @@ class SheetView implements View {
 
   function prompt(tokens:ThemeTokens):View {
     final level = editor.plan.levels[editor.floorIndex];
+    final actions = new LayoutStyle();
+    actions.width = LayoutAxis.grow();
+    actions.childGap = 8;
+    actions.rowGap = 6;
+    actions.wrapMode = LayoutWrapMode.Wrap;
     return ViewportOverlayCard.card([
       new Keyed("title", new Text("This sheet is empty", null, tokens.textPrimary)),
       new Keyed("help", new Text("Start with the plan of " + level.label
-        + ". Sections, elevations and schedules are under Place a view in the Inspector.", null, tokens.textSecondary,
+        + ", or create sheets with every floor plan, the elevations and a section. Other views are under Place a view in the Inspector.",
+        null, tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))),
-      new Keyed("place", new Button("Place active plan", null, () -> placePlan(), null, ButtonVariant.Primary))
-    ], tokens, LayoutAxis.grow(0, 300, 1, 0), new Insets(16.0, 14.0, 16.0, 14.0), 10.0, 1.0, 1.0);
+      new Keyed("actions", new Row([
+        new Keyed("place", new Button("Place active plan", null, () -> placePlan(), null, ButtonVariant.Primary)),
+        new Keyed("set", new Button("Create drawing set", null, () -> editor.sheets.addSet(editor)))
+      ], actions))
+    ], tokens, LayoutAxis.grow(0, 340, 1, 0), new Insets(16.0, 14.0, 16.0, 14.0), 10.0, 1.0, 1.0);
   }
 
   /** Places the active level at the form's scale, or at the next smaller standard one that fits the paper. */

@@ -43,6 +43,7 @@ struct SceneTreeRow implements Component implements Equatable {
   final mixed:Bool;
   final toggle:Null<Handler<Void->Void>>;
   final isolate:Null<Handler<Void->Void>>;
+  final actionLabel:Null<String>;
   public function new(key:String,
       label:String,
       icon:IconName,
@@ -51,7 +52,8 @@ struct SceneTreeRow implements Component implements Equatable {
       ownVisible:Bool,
       mixed:Bool,
       toggle:Null<Void->Void>,
-      ?isolate:Void->Void) {
+      ?isolate:Void->Void,
+      ?actionLabel:String) {
     this.key = key;
     this.label = label;
     this.icon = icon;
@@ -61,6 +63,7 @@ struct SceneTreeRow implements Component implements Equatable {
     this.mixed = mixed;
     this.toggle = toggle == null ? null : new Handler(toggle);
     this.isolate = isolate == null ? null : new Handler(isolate);
+    this.actionLabel = actionLabel;
   }
   public function kind():StyleType
     return Kind;
@@ -70,7 +73,7 @@ struct SceneTreeRow implements Component implements Equatable {
     return key == other.key && label == other.label && icon == other.icon && detail == other.detail
       && visible == other.visible
       && ownVisible == other.ownVisible && mixed == other.mixed && toggle == other.toggle
-      && isolate == other.isolate;
+      && isolate == other.isolate && actionLabel == other.actionLabel;
   }
 
   public function body(context:BuildContext):ViewRoot
@@ -90,16 +93,17 @@ struct SceneTreeRow implements Component implements Equatable {
     style.padding = new Insets(0, 0, 26, 0);
     var children = [new Keyed("icon", new Icon(icon, Length.px(15), color)), new Keyed("label", tooltip)];
     // An equal description keeps this body: its Handler fields adopt the newest callbacks.
+    var actionTarget = actionLabel == null ? label : actionLabel;
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
       final isolateHandler = isolate;
-      action = new IsolateAction("Isolate " + label, rowId, () -> isolateHandler.call());
-      var hint = new Tooltip(action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
+      action = new IsolateAction("Isolate " + actionTarget, rowId, () -> isolateHandler.call());
+      var hint = new Tooltip(action, new Text("Isolate " + actionTarget), placement: TooltipPlacement.Right);
       children.push(new Keyed("isolate", hint));
     }
     if (toggle != null) {
       final toggleHandler = toggle;
-      var hint = (ownVisible ? "Hide " : "Show ") + label + " (Space)";
+      var hint = (ownVisible ? "Hide " : "Show ") + actionTarget + " (Space)";
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
       var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> toggleHandler.call()),

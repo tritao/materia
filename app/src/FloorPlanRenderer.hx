@@ -1256,7 +1256,7 @@ class FloorPlanRenderer {
         case "Transform": "Shift-drag to select · Drag to offset · R rotates · Enter applies · Esc cancels";
         case "Polygon": level.polygons.length > 0 ? "Snap to walls or corners · Enter to close · Backspace to undo"
           : "Click corners · First point or Enter to close · Backspace to undo";
-        case "Room": "Drag a rectangle or enter both sizes and click";
+        case "Room": "Drag a rectangle, or click to place the entered size";
         case "Extend": "Drag out from a room edge to add floor area";
         case "Partition": "Drag inside a room along the new wall";
         case "Split": "Click an independent wall to split it";
@@ -1396,7 +1396,7 @@ class FloorPlanRenderer {
         if (reason == null && view.selectedId.startsWith("hxd:")) reason = checks.get(view.selectedId.substr(4));
         if (reason != null || (active == null && pickedWall == null && opening == null && chain.length == 0)) {
           caption = reason
-            ?? (checks.count + (checks.count == 1 ? " warning" : " warnings") + "  ·  Hover for details");
+            ?? (checks.count + (checks.count == 1 ? " warning" : " warnings") + " on this level  ·  Hover for details");
           if (caption == "No clear entrance" && width >= 350) caption += "  ·  Add or clear a door";
           canvas.restore();
           badge(15, height - 14);

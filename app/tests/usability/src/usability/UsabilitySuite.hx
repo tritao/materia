@@ -58,6 +58,7 @@ class UsabilitySuite {
     {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
     {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
     {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()},
+    {name: "bimBeginnerWorkflow", run: suite -> suite.bimBeginnerWorkflow()},
     {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()},
     {name: "machineControlAndCnc", run: suite -> suite.machineControlAndCnc()},
     {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()},
@@ -89,6 +90,13 @@ class UsabilitySuite {
   static inline var BUILDING = "aec/archkit/examples/apartment.hxd";
   /** The cutting plan of the picking station example, always read from a copy beside a temporary project. */
   static inline var CUTTING_PLAN = "manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json";
+
+  /** The accessible names of the plan's Room tool and of the button between the simple tools and all of them. */
+  static inline var ROOM_TOOL = "Drag to draw a room · Esc returns to Select";
+  static inline var TOOL_SET = "Toggle simple BIM toolbar";
+  /** How the plan's warnings button is named; the number of warnings follows. */
+  static inline var CHECKS = "Building checks: ";
+  static inline var STATUS_BAR_HEIGHT = 28.0;
 
   final fonts:FontCollection;
   final events:EventPump;
@@ -899,6 +907,198 @@ class UsabilitySuite {
   static function checkField(editor:UiDriver, label:String, expected:String, at:String):Void {
     var value = editor.fieldValue(label);
     check(value == expected, '"$label" is "$expected"' + at + ', got "$value"');
+  }
+
+  /**
+   * A first building, as someone new to BIM makes it: start one without saving, place a room, follow its warning to a
+   * door, copy the level for a second floor, and get a drawing set. Every step is audited at both window sizes.
+   */
+  function bimBeginnerWorkflow():Void {
+    var editor = launch(UiHostContext.detached(fonts, events));
+    startEmptyBuilding(editor);
+    compareToolSets(editor);
+    placeWarnedRoom(editor);
+    addSecondLevel(editor);
+    makeDrawingSet(editor);
+  }
+
+  /** NEW BUILDING opens an untitled building at once, with the Room tool, its presets and the simple tools ready. */
+  function startEmptyBuilding(editor:UiDriver):Void {
+    editor.click("More editor actions");
+    editor.click("Show Start page", AccessibilityRole.MenuItem);
+    editor.reveal("NEW BUILDING", AccessibilityRole.Text);
+    for (name in ["Empty", "House", "Apartment"])
+      check(editor.visible(name, AccessibilityRole.Button), 'the Start page offers the "$name" building');
+    stepAtEverySize("building starters");
+
+    editor.click("Empty", AccessibilityRole.Button);
+    check(editor.labels(AccessibilityRole.Dialog).length == 0, "a new building asks nothing, not even where to save");
+    check(editor.visible("2D floor plan", AccessibilityRole.Image), "a new building opens on its plan");
+    var status = statusBar(editor);
+    check(status.indexOf("Building") >= 0, 'the status bar says "Building", got ' + status.join(" | "));
+    for (text in status) check(text.indexOf("MuJoCo") < 0, 'a building has no physics backend, got "$text"');
+
+    check(editor.isOn(ROOM_TOOL, AccessibilityRole.Button), "a new building starts with the Room tool");
+    for (name in ["Living", "Bedroom", "Kitchen", "Bath", "Hall"])
+      check(editor.visible(startingWith(editor, name + " preset: "), AccessibilityRole.Button),
+        'the Room tool offers the "$name" preset');
+    checkSimpleTools(editor, true, " in a new building");
+
+    check(editor.find("Automatic pads") == null, "Foundations start closed");
+    editor.clickNode(editor.reveal("Foundations", AccessibilityRole.Button));
+    check(editor.find("Automatic pads") != null, "Foundations open on a click");
+    editor.clickNode(editor.reveal("Foundations", AccessibilityRole.Button));
+    stepAtEverySize("empty building");
+  }
+
+  /** All tools adds the advanced ones, and Simple takes them away again, on every ribbon tab. */
+  function compareToolSets(editor:UiDriver):Void {
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      editor.click(TOOL_SET, AccessibilityRole.Button);
+      checkSimpleTools(editor, false, at);
+      // The ribbon is on Model, and clicking the tab in front would collapse it.
+      for (tab in ["Structure", "Modify", "Views", "Model"]) {
+        editor.click('Show $tab tools', AccessibilityRole.Button);
+        step("all tools " + tab + at);
+      }
+      editor.click(TOOL_SET, AccessibilityRole.Button);
+      checkSimpleTools(editor, true, at);
+      for (tab in ["Structure", "Views", "Model"]) {
+        editor.click('Show $tab tools', AccessibilityRole.Button);
+        step("simple tools " + tab + at);
+      }
+    }
+    resizePart(editor, PART_WINDOWS[0]);
+  }
+
+  /** The button toggles the tool set, and only All tools has the Modify tab. */
+  static function checkSimpleTools(editor:UiDriver, simple:Bool, at:String):Void {
+    check(editor.visible(TOOL_SET, AccessibilityRole.Button),
+      (simple ? "the simple tools lead to all of them" : "all tools lead back to the simple ones") + at);
+    check(editor.visible("Show Modify tools", AccessibilityRole.Button) != simple,
+      (simple ? "the simple tools leave Modify out" : "all tools include Modify") + at);
+  }
+
+  /** A click places a preset room, whose warning leads to the Door tool. */
+  function placeWarnedRoom(editor:UiDriver):Void {
+    var preset = startingWith(editor, "Bedroom preset: ");
+    editor.click(preset, AccessibilityRole.Button);
+    check(editor.isOn(preset, AccessibilityRole.Button), "the clicked preset is the one in use");
+    checkField(editor, "Width in mm or metres", "4000", " for a bedroom");
+    checkField(editor, "Depth in mm or metres", "3500", " for a bedroom");
+    stepAtEverySize("bedroom preset");
+    editor.click("2D floor plan", AccessibilityRole.Image);
+    checkWarnings(editor, "1 warning");
+    stepAtEverySize("first room");
+
+    editor.click(startingWith(editor, CHECKS), AccessibilityRole.Button);
+    check(editor.visible("BUILDING CHECKS", AccessibilityRole.Text), "the warnings button lists the warnings");
+    check(editor.visible("Go to Bedroom on Ground: No clear entrance", AccessibilityRole.Button),
+      "the list names the room and what is wrong with it");
+    check(editor.visible("No clear entrance", AccessibilityRole.Text), "the reason can be read");
+    var fix = "Add door to Bedroom on Ground";
+    check(editor.visible(fix, AccessibilityRole.Button),
+      "a room without an entrance offers a door");
+    stepAtEverySize("building checks");
+
+    editor.click(fix, AccessibilityRole.Button);
+    check(!editor.visible("BUILDING CHECKS"), "Add door closes the list");
+    check(editor.isOn("Place a door", AccessibilityRole.Button)
+      && editor.visible("Door type in mm", AccessibilityRole.ComboBox), "Add door leads to the Door tool");
+    stepAtEverySize("door tool");
+  }
+
+  /** A stair offers the level it lacks. The copy is first shown over an underlay of the level below. */
+  function addSecondLevel(editor:UiDriver):Void {
+    editor.click("Show Structure tools", AccessibilityRole.Button);
+    editor.click(startingWith(editor, "Place a stair"), AccessibilityRole.Button);
+    check(editor.visible("Stairs need a level above this one.", AccessibilityRole.Text), "Stair says what it needs");
+    stepAtEverySize("stair without a level");
+    editor.click("Duplicate level above", AccessibilityRole.Button);
+    check(!editor.visible("Duplicate level above"), "the stair has its level");
+    check(comboValue(editor, "Active level").startsWith("Ground"), "the stair still starts on the ground level");
+    checkWarnings(editor, "2 warnings");
+    stepAtEverySize("stair with a level");
+
+    editor.click("Show Model tools", AccessibilityRole.Button);
+    editor.click(startingWith(editor, "Select and edit elements"), AccessibilityRole.Button);
+    editor.clickNode(editor.reveal("Active level", AccessibilityRole.ComboBox));
+    var levels = [for (label in editor.labels()) if (label.startsWith("Level 2 · ")) label];
+    check(levels.length == 1, "the level list offers the copy once, got " + levels.join(" | "));
+    editor.click(levels[0]);
+    check(comboValue(editor, "Active level") == levels[0], "the plan shows the copied level");
+    stepAtEverySize("second level");
+
+    editor.click("Plan display options", AccessibilityRole.Button);
+    check(comboValue(editor, "Reference level") == "Ground", "the level below is the underlay by itself");
+    stepAtEverySize("underlay");
+    editor.click("Plan display options", AccessibilityRole.Button);
+    check(editor.find("Reference level") == null, "a second click closes the display options");
+
+    editor.click(startingWith(editor, CHECKS), AccessibilityRole.Button);
+    for (level in ["Ground", "Level 2"])
+      check(editor.visible("Add door to Bedroom on " + level, AccessibilityRole.Button),
+        'the list tells the bedroom on "$level" from the other');
+    stepAtEverySize("checks of two levels");
+    editor.pressKey(UiKey.Escape);
+    check(!editor.visible("BUILDING CHECKS"), "Escape closes the list");
+  }
+
+  /** An empty sheet offers a drawing set, which takes its place with the plans on one sheet and the rest on another. */
+  function makeDrawingSet(editor:UiDriver):Void {
+    editor.click("Show Views tools", AccessibilityRole.Button);
+    editor.click("View or edit drawing sheets", AccessibilityRole.Button);
+    stepAtEverySize("no sheets");
+    editor.click("New drawing sheet", AccessibilityRole.Button);
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      check(editor.visible("This sheet is empty", AccessibilityRole.Text), "an empty sheet says so" + at);
+      checkUsable(editor, ["Place active plan", "Create drawing set"], at);
+      step("empty sheet" + at);
+    }
+    resizePart(editor, PART_WINDOWS[0]);
+
+    editor.click("Create drawing set", AccessibilityRole.Button);
+    checkSheet(editor, "A101", "Floor plans");
+    stepAtEverySize("floor plans sheet");
+    choose(editor, "Drawing sheet", "A201");
+    checkSheet(editor, "A201", "Elevations & section");
+    stepAtEverySize("elevations sheet");
+    choose(editor, "Document view", "Plan");
+    check(editor.visible("2D floor plan", AccessibilityRole.Image), "Plan leads back to the building");
+    step("back to the plan");
+  }
+
+  /** The open sheet has viewports, so the card of an empty one is gone. */
+  static function checkSheet(editor:UiDriver, number:String, title:String):Void {
+    checkField(editor, "Sheet number", number, " in the drawing set");
+    checkField(editor, "Sheet title", title, " on " + number);
+    check(editor.find("Viewport on sheet", AccessibilityRole.ComboBox) != null, number + " has viewports");
+    check(editor.find("This sheet is empty") == null && editor.find("Place active plan") == null,
+      number + " shows no card for an empty sheet");
+  }
+
+  static function checkWarnings(editor:UiDriver, count:String):Void {
+    var button = startingWith(editor, CHECKS);
+    check(button == CHECKS + count && editor.visible(button), 'the toolbar shows "$count", got "$button"');
+  }
+
+  /** The option the drop-down list named `list` shows. */
+  static function comboValue(editor:UiDriver, list:String):String
+    return editor.require(list, AccessibilityRole.ComboBox).accessibleValue() ?? "";
+
+  /** The texts on the window's bottom line. */
+  static function statusBar(editor:UiDriver):Array<String> {
+    var result:Array<String> = [];
+    editor.tree().walk(node -> {
+      var semantics = node.semantics;
+      if (semantics == null || !editor.onScreen(node)) return;
+      var label = semantics.label;
+      if (label != null && label != "" && node.viewportBounds().y >= editor.frame.height - STATUS_BAR_HEIGHT)
+        result.push(label);
+    });
+    return result;
   }
 
   /**
@@ -1972,6 +2172,14 @@ class UsabilitySuite {
       }
       seen.steps.push(journey + "/" + name);
     }
+  }
+
+  /** Audits the frame in each of `PART_WINDOWS`, and leaves the window at the first size. */
+  function stepAtEverySize(name:String):Void {
+    var editor = open;
+    if (editor == null) return;
+    for (size in PART_WINDOWS) step(name + resizePart(editor, size));
+    resizePart(editor, PART_WINDOWS[0]);
   }
 
   function report():Void {

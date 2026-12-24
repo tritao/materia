@@ -271,9 +271,18 @@ import materia.assembly.AssemblyDefinition;
     }
     return displayLabel(key);
   }
-  /** The name a row shows, without its visibility, motion or occurrence-count decorations. */
+  /**
+   * The name a row shows, without its visibility, motion or occurrence-count decorations. A room named like one on
+   * another level, as in a copied level, also says which level it is on.
+   */
   public function accessibleLabel(key:String):Null<String> {
     syncProvider();
+    final room = groups.get(key), level = groups.get(parentOf.get(key) ?? "");
+    if (room != null && level != null && room.kind == "Space") {
+      for (other => group in groups)
+        if (other != key && group.kind == "Space" && group.label == room.label) return room.label + " on "
+          + level.label;
+    }
     return !groups.exists(key) && scene.object(key) != null ? displayLabel(key) : itemName(key);
   }
   /** Object names are resolved when project overrides are materialized, never in the tree. */
@@ -517,13 +526,17 @@ import materia.assembly.AssemblyDefinition;
     for (id in members) if (scene.isVisible(id)) shown++;
     var item = scene.object(key);
     var own = visibilityGroup(key) ? !SceneVisibility.groupHidden(scene, key, members) : item == null || item.visible;
+    var accessible = accessibleLabel(key);
+    var base = !groups.exists(key) && item != null ? displayLabel(key) : itemName(key);
+    var actionLabel:Null<String> = accessible != null && accessible != base && label.startsWith(base)
+      ? accessible + label.substr(base.length) : null;
     return new SceneTreeRow(key, label, icon, detail, shown > 0 || members.length == 0,
       own, shown > 0 && shown < members.length, members.length == 0 ? null : () -> {
         toggleVisibility(key);
       }, isGroup(key) && members.length > 0 ? () -> {
       selectKey(key);
       isolateSelected();
-    } : null);
+    } : null, actionLabel);
   }
   public function buildItem(key:String):View {
     syncProvider();

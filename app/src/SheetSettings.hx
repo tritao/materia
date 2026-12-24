@@ -1,6 +1,7 @@
 package app;
 
 import archkit.BuildingInput.SheetInput;
+import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetEdit;
 import std.Observable;
@@ -109,6 +110,16 @@ class SheetSettings implements Observable {
     if (!editor.create(SheetEdit.create(editor.plan, duplicate ? active : null))) return;
     final sheets = editor.plan.binding.value.sheet;
     load(editor.plan, sheets[sheets.length - 1].header.id ?? "");
+    editor.sheetCamera.fit();
+  }
+
+  /** Adds the standard sheets of the building as one edit and opens the first of them. */
+  public function addSet(editor:ArchitectureSession):Void {
+    if (!settle(editor)) return;
+    final before = [for (s in editor.plan.binding.value.sheet) s.header.id];
+    if (!editor.create(DrawingSet.create(editor.plan))) return;
+    final first = editor.plan.binding.value.sheet.find(s -> !before.contains(s.header.id));
+    if (first != null) load(editor.plan, first.header.id ?? "");
     editor.sheetCamera.fit();
   }
 

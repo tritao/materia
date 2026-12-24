@@ -122,3 +122,114 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxd
     SheetSvg.render(Sheets.compose(base, "f10").unwrap()).unwrap());
   Expect.that(archkit.SheetEdit.dimensions(base, "f13", true).isErr());
 }
+
+/** Every sheet must print, and must keep its views apart and clear of the title block. */
+function expectPrintable(plan:Plan):Void {
+  for (sheet in plan.binding.value.sheet) {
+    final page = Sheets.compose(plan, sheet.header.id ?? "").unwrap();
+    Expect.equal(page.problem(), "");
+    Expect.that(SheetSvg.render(page).isOk());
+    for (v in page.views) {
+      Expect.that(v.width > 0 && v.height > 0);
+      Expect.that(v.x >= 9 && v.y >= 9 && v.x + v.width <= page.width - 9 && v.y + v.height <= page.height - 30);
+      for (o in page.views) if (o != v) Expect.that(v.x + v.width <= o.x || o.x + o.width <= v.x
+        || v.y + v.height <= o.y || o.y + o.height <= v.y);
+    }
+  }
+}
+
+function tower(storeys:Int, width:Int, depth:Int):Plan {
+  var source = 'Building "Tower" #1 {\n  exterior = "e0"\n  partition = "e1"\n'
+    + '  assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 300mm } }\n'
+    + '  assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }\n';
+  for (i in 0...storeys) source += '  level "Floor $i" #f$i { elevation = ${i * 3}m height = 3m slab = 200mm\n'
+    + '    space "Room" #b$i { use = "room" width = ${width}m depth = ${depth}m }\n  }\n';
+  return Plan.load(source + "}").unwrap();
+}
+
+@:test function drawingSet():Void {
+  final base = Plan.load(Embed.text("../../examples/stack.hxd")).unwrap();
+  final plan = archkit.DrawingSet.create(base).unwrap();
+  Expect.equal(base.binding.value.sheet.length, 0);
+  final elevations = archkit.NamedElevation.list(plan);
+  Expect.equal(elevations.length, 4);
+  for (side in [bimkit.core.Boundary.Face.South, North, East, West])
+    Expect.equal(elevations.filter(e -> e.side == side && e.name == archkit.NamedElevation.title(side)).length, 1);
+  final sections = archkit.NamedSection.list(plan);
+  Expect.equal(sections.length, 1);
+  Expect.that(sections[0].name == "A" && sections[0].alongX && sections[0].offset == 1500);
+  final sheets = plan.binding.value.sheet;
+  Expect.equal([for (s in sheets) s.number + " " + s.header.labels[0]].join("|"),
+    "A101 Floor plans|A201 Elevations & section");
+  Expect.that(!sheets.exists(s -> s.paper != "A3" || s.portrait));
+  Expect.equal([for (v in sheets[0].viewport) v.view].join(" "), "c0 c1");
+  Expect.that(!sheets[0].viewport.exists(v -> !v.dimensions));
+  Expect.equal(sheets[1].viewport.length, 5);
+  Expect.equal(sheets[1].viewport[4].header.labels[0], "Section A");
+  expectPrintable(plan);
+  // Same input, same text. The saved text opens as the same set.
+  final source = plan.binding.document.source;
+  Expect.equal(archkit.DrawingSet.create(base).unwrap().binding.document.source, source);
+  expectPrintable(Plan.load(source).unwrap());
+  Expect.that(archkit.DrawingSet.create(plan).isErr());
+}
+
+@:test function drawingSetAcrossSheets():Void {
+  for (size in [[5, 10, 8], [3, 30, 12], [4, 12, 30], [2, 70, 40], [2, 130, 90], [1, 2, 2]]) {
+    final plan = archkit.DrawingSet.create(tower(size[0], size[1], size[2])).unwrap();
+    expectPrintable(plan);
+    final placed = [for (s in plan.binding.value.sheet) for (v in s.viewport) v.view];
+    Expect.equal(placed.length, size[0] + 5);
+    for (i in 0...size[0]) Expect.equal(placed[i], "f" + i);
+  }
+  final tall = archkit.DrawingSet.create(tower(5, 10, 8)).unwrap().binding.value.sheet;
+  Expect.equal([for (s in tall) s.number].join(" "), "A101 A102 A103 A201 A202");
+  Expect.equal(tall[1].header.labels[0], "Floor plans (2)");
+}
+
+@:test function drawingSetKeepsExistingWork():Void {
+  // Only the west elevation is missing from the sheets of the house.
+  final house = sheetHouse();
+  final rest = archkit.DrawingSet.create(house).unwrap();
+  final sheets = rest.binding.value.sheet;
+  Expect.equal(sheets.length, 3);
+  Expect.that(sheets[2].number == "A202" && sheets[2].header.labels[0] == "Elevations");
+  Expect.equal([for (v in sheets[2].viewport) v.header.labels[0]].join("|"), "West elevation");
+  Expect.equal(archkit.NamedElevation.list(rest).length, 4);
+  Expect.equal(archkit.NamedSection.list(rest).length, 1);
+  expectPrintable(rest);
+
+  // A name used for another side does not block the standard one.
+  final base = tower(2, 10, 8);
+  final named = archkit.NamedElevation.save(base, null, "North", South).unwrap();
+  final views = archkit.NamedElevation.list(archkit.DrawingSet.create(named).unwrap());
+  Expect.that(views.length == 4 && views.exists(e -> e.name == "North 2" && e.side == North));
+
+  // An untouched blank sheet is replaced. A renamed one stays, with its number.
+  final blank = archkit.SheetEdit.create(base).unwrap();
+  final replaced = archkit.DrawingSet.create(blank).unwrap().binding.value.sheet;
+  Expect.equal([for (s in replaced) s.number].join(" "), "A101 A201");
+  Expect.that(!replaced.exists(s -> s.header.id == blank.binding.value.sheet[0].header.id));
+  final cover = archkit.SheetEdit.update(blank, blank.binding.value.sheet[0].header.id ?? "", "A101", "Cover", "A3",
+    false).unwrap();
+  final kept = archkit.DrawingSet.create(cover).unwrap().binding.value.sheet;
+  Expect.equal([for (s in kept) s.number + " " + s.header.labels[0]].join("|"),
+    "A101 Cover|A102 Floor plans|A201 Elevations & section");
+}
+
+@:test function drawingSetNeedsRooms():Void {
+  final empty = Plan.load(Embed.text("../../examples/empty.hxd")).unwrap();
+  final reason = switch archkit.DrawingSet.create(empty) {
+    case Ok(_): "";
+    case Err(text): text;
+  };
+  Expect.equal(reason, "Draw at least one room before creating a drawing set");
+}
+
+@:test function drawingSetSectionAvoidsWalls():Void {
+  // Two rooms, one behind the other: their shared wall runs along the middle of the building.
+  final source = tower(1, 10, 4).binding.document.source
+    .replace("depth = 4m }", 'depth = 4m }\n    space "Back" #bb { use = "room" y = 4m width = 10m depth = 4m }');
+  final cut = archkit.NamedSection.list(archkit.DrawingSet.create(Plan.load(source).unwrap()).unwrap())[0];
+  Expect.that(cut.alongX && cut.offset != 4000 && (cut.offset - 4000).abs() <= 200);
+}

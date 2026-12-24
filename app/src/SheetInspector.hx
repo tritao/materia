@@ -63,8 +63,10 @@ class SheetInspector {
     final settings = editor.sheets;
     final plan = editor.plan;
     final sheet = settings.current(plan);
-    if (sheet == null) return new Button("New sheet", null, () -> settings.add(editor, false));
     final rows:Array<Keyed> = [];
+    // The card on an empty sheet has a button with the same text, so this one names its place.
+    final set = new Button("Create drawing set", null, () -> settings.addSet(editor),
+      accessibilityLabel: "Create drawing set from the Inspector");
     final stack = new LayoutStyle();
     stack.width = LayoutAxis.stretch();
     stack.padding = new Insets(10, 10, 10, 10);
@@ -74,6 +76,16 @@ class SheetInspector {
     bar.childGap = 6;
     bar.rowGap = 6;
     bar.wrapMode = LayoutWrapMode.Wrap;
+    function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
+    if (sheet == null) {
+      row("start", [
+        new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
+        new Keyed("set", set)
+      ]);
+      if (editor.message != "") rows.push(new Keyed("message",
+        new Text(editor.message, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+      return new Column(rows, stack);
+    }
     // Two fields that stay on one line, however narrow the dock.
     final pair = new LayoutStyle();
     pair.width = LayoutAxis.grow(0, 260);
@@ -84,7 +96,6 @@ class SheetInspector {
     };
     final wide = field(260);
     final half = field(127);
-    function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     rows.push(new Keyed("heading", new Text("Drawing sheet")));
     rows.push(new Keyed("title",
       new TextField(settings.title, s -> settings.title = s, wide, "Sheet title", placeholder: "Title",
@@ -107,7 +118,9 @@ class SheetInspector {
       new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
       TextStyleOverride.paragraph(TextWrap.Word))));
     row("manage", [
-      new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true))),
+      new Keyed("set", set),
+      new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true),
+        accessibilityLabel: "Duplicate sheet")),
       new Keyed("delete",
         new Button("Delete sheet", null, () -> editor.create(SheetEdit.remove(plan, settings.active))))
     ]);

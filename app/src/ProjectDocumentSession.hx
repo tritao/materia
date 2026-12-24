@@ -240,6 +240,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function newBuilding(name:String):Void {
     openBuilding(null, DesignProject.buildingTemplate(name));
+    // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
+    final created = architecture;
+    if (created != null) created.simpleMode = true;
   }
 
   function openBuilding(absolute:Null<String>, source:String):Void {

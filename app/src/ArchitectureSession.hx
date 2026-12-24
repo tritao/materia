@@ -2,6 +2,8 @@ package app;
 
 import app.DraftInput.SizeInput;
 import app.editor.ObjectKindRegistry;
+import app.editor.RoomPresets;
+import app.editor.RoomPresets.RoomPreset;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
@@ -11,6 +13,15 @@ import bimkit.geometry.LiveModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.document.Block;
+
+/** A check of the whole building that did not pass, and the element it is about. */
+typedef BuildingWarning = {
+  final levelId:String;
+  final levelLabel:String;
+  final elementId:String;
+  final elementLabel:String;
+  final reason:String;
+}
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 @:access(app.AssemblyPanel) @:access(app.OpeningLibrary) class ArchitectureSession implements Observable {
@@ -260,6 +271,119 @@ import std.document.Block;
   public var showTags:Bool = true;
   public var clearFaces:Bool = false;
   public var displayMenuOpen:Bool = false;
+
+  /** Whether the list of the building's warnings is open. It and the display options never show together. */
+  public private(set) var checksOpen:Bool = false;
+
+  public function toggleDisplayMenu():Void {
+    checksOpen = false;
+    displayMenuOpen = !displayMenuOpen;
+  }
+
+  public function toggleChecks():Void {
+    displayMenuOpen = false;
+    checksOpen = !checksOpen;
+  }
+
+  public function closePopovers():Void {
+    displayMenuOpen = false;
+    checksOpen = false;
+  }
+
+  public function warningCount():Int {
+    var total = 0;
+    for (level in plan.levels) total += plan.warnings(level).count;
+    return total;
+  }
+
+  /** The warnings of every level, from the lowest level up. */
+  public function allWarnings():Array<BuildingWarning>
+    return [for (level in plan.levels) for (entry in plan.warnings(level).entries()) {
+      levelId: level.id,
+      levelLabel: level.label,
+      elementId: entry.id,
+      elementLabel: warnedLabel(level, entry.id),
+      reason: entry.reason
+    }];
+
+  function warnedLabel(level:bimkit.core.Storey, id:String):String {
+    final room = level.spaces.find(s -> s.id == id);
+    if (room != null) return plan.roomLabel(level, room);
+    final tag = plan.openingTag(id);
+    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id)
+      return tag == "" ? cut.label : cut.label + " " + tag;
+    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id)
+      return tag == "" ? cut.label : cut.label + " " + tag;
+    return "#" + id;
+  }
+
+  /** Shows the warned element's level and centres the plan on the element. Returns what to select, or null. */
+  function locateWarned(warning:BuildingWarning):Null<String> {
+    selectFloor(warning.levelId);
+    final level = plan.levels[floorIndex], id = warning.elementId;
+    if (level.id != warning.levelId) return null;
+    final room = level.spaces.find(s -> s.id == id);
+    if (room != null) {
+      final span = plan.roomMeasure(level, room).anchor;
+      camera.locate(span?.centreX() ?? room.x + room.width / 2, span?.centreY() ?? room.y + room.depth / 2);
+      return level.slabs.find(panel -> panel.space.id == id)?.id;
+    }
+    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id) {
+      final centre = cut.along + cut.width / 2;
+      camera.locate(wall.x + (wall.vertical ? 0.0 : centre), wall.y + (wall.vertical ? centre : 0.0));
+      return id;
+    }
+    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id) {
+      final dx = part.end.x - part.start.x, dy = part.end.y - part.start.y;
+      final share = (cut.along + cut.width / 2) / Math.max(1, Math.sqrt(dx * dx + dy * dy));
+      camera.locate(part.start.x + dx * share, part.start.y + dy * share);
+      return id;
+    }
+    return null;
+  }
+
+  /** Goes to the element of a warning and selects it. */
+  public function showWarning(warning:BuildingWarning):Void {
+    closePopovers();
+    if (tool != "Select") setTool("Select");
+    final element = locateWarned(warning);
+    // A room without a floor of its own is selected in the plan alone.
+    code.localRoom = element == null ? warning.elementId : "";
+    _ = session.scene.select(element == null ? "scene" : "hxd:" + element);
+  }
+
+  /** Goes to a room that needs a door, ready to place one. */
+  public function addDoorFor(warning:BuildingWarning):Void {
+    closePopovers();
+    setTool("Door");
+    _ = locateWarned(warning);
+  }
+
+  /** Whether the plan's ribbon shows only `SIMPLE_TOOLS`. A new building starts so; one from a file has every tool. */
+  public var simpleMode:Bool = false;
+
+  static final SIMPLE_TOOLS = [
+    "Select",
+    "Room",
+    "Partition",
+    "Merge",
+    "Wall",
+    "Door",
+    "Window",
+    "Roof",
+    "Stair",
+    "Remove",
+    "Section",
+    "Elevation",
+    "Sheet",
+    "Quantities"
+  ];
+
+  public function toggleSimpleMode():Void {
+    simpleMode = !simpleMode;
+    if (simpleMode && !SIMPLE_TOOLS.contains(tool)) setTool("Select");
+  }
+
   public final ribbon = new app.editor.RibbonBar.RibbonModel();
   public var fitScene:Bool = false;
   public final guides = new ConstructionGuides();
@@ -300,11 +424,42 @@ import std.document.Block;
   }
   public final roomWidthInput = new SizeInput("");
   public var roomWidth:String {
-    get return roomWidthInput.digits();
+    get return isPresetSize(roomWidthInput, roomPreset.width) ? "" : roomWidthInput.digits();
   }
   public final roomDepthInput = new SizeInput("");
   public var roomDepth:String {
-    get return roomDepthInput.digits();
+    get return isPresetSize(roomDepthInput, roomPreset.depth) ? "" : roomDepthInput.digits();
+  }
+  public private(set) var roomPreset:RoomPreset = RoomPresets.CUSTOM;
+
+  /** The preset's own size is for a click only, so the plan reads it as blank and a drag can have any size. */
+  static function isPresetSize(input:SizeInput, size:Int):Bool return size > 0 && input.text == '${size}';
+
+  public function chooseRoomPreset(preset:RoomPreset):Void {
+    roomPreset = preset;
+    resetRoomSize();
+    if (draft == accepted) status = "";
+  }
+
+  /** Whether a stroke's extent is only the shake of a click: a few pixels, or one step of the snapping grid. */
+  static function isClick(extent:Float, scale:Float):Bool
+    return Math.abs(extent) <= 100 || Math.abs(extent) * scale < 6;
+
+  /** The room that `stroke` draws with the active preset, or places where it was a click. */
+  function presetRoom(stroke:PlanCreation):Result<Plan, String> {
+    final freeWidth = roomWidth == "", freeDepth = roomDepth == "";
+    final scale = stroke.frame.view.scale;
+    final clicked = (!freeWidth || isClick(stroke.x - stroke.startX, scale))
+      && (!freeDepth || isClick(stroke.y - stroke.startY, scale));
+    final x = clicked && freeWidth ? stroke.startX + roomPreset.width : stroke.x;
+    final y = clicked && freeDepth ? stroke.startY + roomPreset.depth : stroke.y;
+    // The stroke itself explains a size that is mistyped or has no area.
+    if (PlanCreation.dimension(roomWidth) < 0 || PlanCreation.dimension(roomDepth) < 0 || x == stroke.startX
+      || y == stroke.startY) return stroke.result();
+    final left = x.min(stroke.startX), bottom = y.min(stroke.startY);
+    final level = plan.levels[floorIndex];
+    return archkit.Authoring.room(plan, level.id, left, bottom, x.max(stroke.startX) - left,
+      y.max(stroke.startY) - bottom, roomPreset.nameOn(level), roomPreset.use);
   }
   public final beamWidthInput = new SizeInput("250");
   public var beamWidth:String {
@@ -362,7 +517,9 @@ import std.document.Block;
     if (tool == "Quantities") quantities.close(session.scene);
     if (name != tool) {
       openingQuantity = "1";
-      clearRoomSize();
+      checksOpen = false;
+      roomPreset = RoomPresets.CUSTOM;
+      resetRoomSize();
     }
     surveyReview = null;
     if (controlData != null) fit();
@@ -394,9 +551,9 @@ import std.document.Block;
   }
 
   /** A typed room size is for one room. Kept, it would silently force the next drag to the old size. */
-  function clearRoomSize():Void {
-    roomWidthInput.text = "";
-    roomDepthInput.text = "";
+  function resetRoomSize():Void {
+    roomWidthInput.text = roomPreset.custom() ? "" : '${roomPreset.width}';
+    roomDepthInput.text = roomPreset.custom() ? "" : '${roomPreset.depth}';
   }
 
   function drawing():Bool return tool == "Room" || tool == "Extend" || tool == "Wall";
@@ -425,7 +582,8 @@ import std.document.Block;
   function deletable():Result<String, String> {
     final key = session.scene.treeSelectionKey();
     if (key.startsWith("arch:space:")) return Ok(key.substr(key.lastIndexOf(":") + 1));
-    if (key.startsWith("arch:storey:")) return Err("Use Modify, Remove, Remove level to delete a level");
+    if (key.startsWith("arch:storey:"))
+      return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && code.localRoom != "") return Ok(code.localRoom);
     if (!key.startsWith("hxd:")) return Err("Select an element to delete");
     final id = ArchitectureGeometry.sourceId(key);
@@ -697,11 +855,11 @@ import std.document.Block;
       status = "";
       return;
     }
-    if (!create(stroke.result())) return;
+    if (!create(tool == "Room" && !roomPreset.custom() ? presetRoom(stroke) : stroke.result())) return;
     if (tool == "Wall") {
       wallStart = {x: stroke.x, y: stroke.y};
       wallLengthInput.text = "";
-    } else if (tool == "Room" || tool == "Extend") clearRoomSize();
+    } else if (tool == "Room" || tool == "Extend") resetRoomSize();
   }
 
   /** Unapplied text is one project history entry, so any undo reverts it alone and redo brings it back. */
@@ -809,6 +967,8 @@ import std.document.Block;
     wallTools.clear();
     planClipboard = null;
     plan = candidate;
+    // The list would otherwise open by itself with the next warning.
+    if (checksOpen && warningCount() == 0) checksOpen = false;
     if (controlData != null) fit();
     controlData = null;
     if (drainageIssue >= 0) fit();

@@ -20,6 +20,22 @@ P0-1 to P0-6 fixes have none. Wave 15 did the click-to-error half of P1-11; the 
 [USABILITY_CODE.md](USABILITY_CODE.md). Descriptions, line numbers and "Today" predictions say how the
 code was at the audit.
 
+**Beginner BIM Phase 1 & 2: completed 2026-12-24.** A first building no longer needs the advanced tools:
+
+- **Start:** NEW BUILDING opens an untitled **Empty**, **House** or **Apartment** without a save dialog. It starts
+  with the simple tools; **All tools** shows the rest.
+- **Rooms:** the Room tool has Living, Bedroom, Kitchen, Bath and Hall presets. A click places the preset's size and
+  a drag draws any other.
+- **Checks:** the toolbar counts the building's warnings. Its list goes to each element, and **Add door** opens the
+  Door tool at a room without a way out.
+- **Levels:** Stair offers **Duplicate level above**, and a new level is first shown over an underlay of the one below.
+- **Sheets:** an empty sheet offers **Place active plan** and **Create drawing set** (floor plans, elevations and a
+  section).
+- **Inspector:** Foundations start closed. With nothing selected, so do the levels that are not on the plan.
+
+The `bimBeginnerWorkflow` journey goes through all of this from the Start page and audits every step at 1600x1000 and
+900x720. It stops at the Door tool and does not place the door, so B1 is still only partly covered.
+
 **Two different things are called BIM:**
 
 | Open document | What the BIM panel shows | Source of truth |

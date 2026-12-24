@@ -107,7 +107,8 @@ class ArchitectureInspector {
 
   /**
    * The properties under one heading per category, in the order they first appear. Foundations start closed, except on
-   * a column, whose own footing is there.
+   * a column, whose own footing is there. With nothing selected every level is listed, and only the one on the plan
+   * starts open: they all have the same fields.
    */
   public static function sections(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection> {
     final categories:Array<String> = [];
@@ -121,8 +122,14 @@ class ArchitectureInspector {
       } else group.push(property);
     }
     final column = state.plan.binding.document.byId(ArchitectureGeometry.sourceId(selected))?.kind == "column";
+    final overview = state.currentScene().object(selected) == null;
+    final shown = state.plan.levels[state.floorIndex].label;
+    function startsOpen(category:String):Bool {
+      if (category == FOUNDATIONS) return column;
+      return !overview || category == shown || !state.plan.levels.exists(l -> l.label == category);
+    }
     return [for (category in categories) new PropertyInspectorSection("category:" + category, category,
-      groups.get(category) ?? [], category != FOUNDATIONS || column)];
+      groups.get(category) ?? [], startsOpen(category))];
   }
 
   public static function properties(state:ArchitectureSession, selected:String):Array<PropertyDescriptor> {

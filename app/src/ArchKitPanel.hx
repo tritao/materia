@@ -1,6 +1,8 @@
 package app;
 
 import app.DraftInput.SizeInput;
+import app.editor.PlanChecksPopover;
+import app.editor.RoomPresets;
 import app.editor.StyledBox;
 import app.editor.ViewportOverlayCard;
 import haxeon.ui.Insets;
@@ -98,7 +100,7 @@ class ArchKitPanel {
       event.stopPropagation();
     }
     return new RootModifier()
-      .on(UiEventKind.PointerDown, _ -> state.displayMenuOpen = false, UiEventPhase.Capture)
+      .on(UiEventKind.PointerDown, _ -> state.closePopovers(), UiEventPhase.Capture)
       .on(UiEventKind.PointerDown, settle, UiEventPhase.Capture)
       .on(UiEventKind.Blur, settle, UiEventPhase.Capture)
       .on(UiEventKind.KeyDown, drop, UiEventPhase.Capture)
@@ -176,7 +178,7 @@ class ArchKitPanel {
     var current = isDocumentView(state.tool) ? state.tool : "Plan";
     return new Keyed("view-mode", new Select<String>([for (v in DOCUMENT_VIEWS)
       new SelectOption<String>(v.id, v.label, v.id)], current, choice -> {
-        state.displayMenuOpen = false;
+        state.closePopovers();
         state.setTool(choice == "Plan" ? "Select" : choice);
       }, selectStyle(108.0), accessibilityLabel: "Document view"));
   }
@@ -190,11 +192,11 @@ class ArchKitPanel {
     return style;
   }
 
-  /** Escape closes the display options before it reaches the tool behind them. */
+  /** Escape closes the display options or the building's warnings before it reaches the tool behind them. */
   static function popoverKeys(state:ArchitectureSession):RootModifier
     return new RootModifier().on(UiEventKind.KeyDown, event -> {
-      if (event.key != UiKey.Escape || !state.displayMenuOpen) return;
-      state.displayMenuOpen = false;
+      if (event.key != UiKey.Escape || !(state.displayMenuOpen || state.checksOpen)) return;
+      state.closePopovers();
       event.preventDefault();
       event.stopPropagation();
     }, UiEventPhase.Capture);
@@ -279,10 +281,13 @@ class ArchKitPanel {
     style.background = tokens.surface;
     return new Row([
       new Keyed("tabs", app.editor.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
+      new Keyed("simple", toolbarButton(state.simpleMode ? "All tools" : "Simple", null, "Toggle simple BIM toolbar",
+        () -> state.toggleSimpleMode())),
       new Keyed("collapse", app.editor.RibbonBar.collapseButton(state.ribbon, () -> {}))
     ], style);
   }
 
+  /** The plan's tools. Simple mode keeps those for a plain house, and moves Remove to the Structure tab. */
   static function planRibbon(state:ArchitectureSession):Array<app.editor.RibbonBar.RibbonTab> {
     function item(id:String, label:String, icon:IconName, hint:String):app.editor.RibbonBar.RibbonItem {
       final reason = missing(state, id);
@@ -292,12 +297,23 @@ class ArchKitPanel {
         active: state.tool == id,
         hint: reason == null ? hint : hint + ". " + reason,
         onClick: () -> {
-          state.displayMenuOpen = false;
+          state.closePopovers();
           state.setTool(id);
         }
       };
     }
-    return [
+    final simple = state.simpleMode;
+    final spaces = [
+      item("Room", "Room", IconName.WindowMaximize, "Drag to draw a room · Esc returns to Select"),
+      item("Partition", "Partition", IconName.Sliders, "Split a room with a partition"),
+      item("Merge", "Merge", IconName.Plus, "Merge adjacent rooms")
+    ];
+    if (!simple) spaces.insert(1, item("Polygon", "Polygon", IconName.WindowRestore,
+      "Click the corners of a room · Enter closes it · Backspace removes the last corner"));
+    final roof = item("Roof", "Roof", IconName.Building, "Add or edit a roof");
+    final stair = item("Stair", "Stair", IconName.Hierarchy, "Place a stair");
+    final remove = item("Remove", "Remove", IconName.Trash, "Click elements to delete them, or remove the level");
+    final tabs:Array<app.editor.RibbonBar.RibbonTab> = [
       {
         id: "model",
         label: "Model",
@@ -309,13 +325,7 @@ class ArchKitPanel {
           },
           {
             id: "spaces",
-            items: [
-              item("Room", "Room", IconName.WindowMaximize, "Drag to draw a room · Esc returns to Select"),
-              item("Polygon", "Polygon", IconName.WindowRestore,
-                "Click the corners of a room · Enter closes it · Backspace removes the last corner"),
-              item("Partition", "Partition", IconName.Sliders, "Split a room with a partition"),
-              item("Merge", "Merge", IconName.Plus, "Merge adjacent rooms")
-            ]
+            items: spaces
           },
           {
             id: "elements",
@@ -334,55 +344,56 @@ class ArchKitPanel {
         groups: [
           {
             id: "frame",
-            items: [
+            items: simple ? [roof, stair, remove] : [
               item("Bearing", "Bearing", IconName.ArrowDown, "View foundations and edit support along a wall"),
               item("Column", "Column", IconName.Cube, "Place a column"),
               item("Beam", "Beam", IconName.Sliders, "Span a beam between columns"),
               item("Balcony", "Balcony", IconName.Building, "Click an exterior wall to place a balcony"),
               item("Terrace", "Terrace", IconName.Sun, "Click an exterior wall to place a terrace"),
-              item("Roof", "Roof", IconName.Building, "Add or edit a roof"),
-              item("Stair", "Stair", IconName.Hierarchy, "Place a stair"),
+              roof,
+              stair,
               item("Terrain", "Terrain", IconName.Radar, "Import or edit site terrain")
-            ]
-          }
-        ]
-      },
-      {
-        id: "modify",
-        label: "Modify",
-        groups: [
-          {
-            id: "edit",
-            items: [
-              item("Transform", "Transform", IconName.Copy,
-                "Move, copy or mirror rooms and standalone walls · R rotates · Enter applies · Esc cancels"),
-              item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
-              item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
-              item("Extend", "Extend", IconName.ArrowRight, "Extend a room or wall"),
-              item("Split", "Split", IconName.Sliders, "Split a wall"),
-              item("Join", "Join", IconName.Magnet, "Join walls"),
-              item("Promote", "Promote", IconName.Building, "Promote enclosed walls to a room"),
-              item("Remove", "Remove", IconName.Trash, "Click elements to delete them, or remove the level")
-            ]
-          }
-        ]
-      },
-      {
-        id: "views",
-        label: "Views",
-        groups: [
-          {
-            id: "drawings",
-            items: [
-              item("Section", "Section", IconName.Sliders, "Create or view a section cut"),
-              item("Elevation", "Elevation", IconName.Building, "View building elevations"),
-              item("Sheet", "Sheets", IconName.NewFile, "View or edit drawing sheets"),
-              item("Quantities", "Quantities", IconName.Activity, "Inspect schedules and quantities")
             ]
           }
         ]
       }
     ];
+    if (!simple) tabs.push({
+      id: "modify",
+      label: "Modify",
+      groups: [
+        {
+          id: "edit",
+          items: [
+            item("Transform", "Transform", IconName.Copy,
+              "Move, copy or mirror rooms and standalone walls · R rotates · Enter applies · Esc cancels"),
+            item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
+            item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
+            item("Extend", "Extend", IconName.ArrowRight, "Extend a room or wall"),
+            item("Split", "Split", IconName.Sliders, "Split a wall"),
+            item("Join", "Join", IconName.Magnet, "Join walls"),
+            item("Promote", "Promote", IconName.Building, "Promote enclosed walls to a room"),
+            remove
+          ]
+        }
+      ]
+    });
+    tabs.push({
+      id: "views",
+      label: "Views",
+      groups: [
+        {
+          id: "drawings",
+          items: [
+            item("Section", "Section", IconName.Sliders, "Create or view a section cut"),
+            item("Elevation", "Elevation", IconName.Building, "View building elevations"),
+            item("Sheet", "Sheets", IconName.NewFile, "View or edit drawing sheets"),
+            item("Quantities", "Quantities", IconName.Activity, "Inspect schedules and quantities")
+          ]
+        }
+      ]
+    });
+    return tabs;
   }
 
   static function displayPopover(state:ArchitectureSession,
@@ -463,7 +474,8 @@ class ArchKitPanel {
       ], rowStyle)));
     }
 
-    var card = ViewportOverlayCard.card(rows, tokens, LayoutAxis.fixed(236.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
+    var card = ViewportOverlayCard.card(rows, tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0),
+      new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
     return ViewportOverlayCard.cornerLayer("plan-display-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }
@@ -854,8 +866,14 @@ class ArchKitPanel {
         : "Turn on snapping: 100 mm grid, points, walls and guides",
         () -> camera.snap = !camera.snap, camera.snap)),
       new Keyed("display", toolbarButton("Display", IconName.Sliders, "Plan display options",
-        () -> state.displayMenuOpen = !state.displayMenuOpen, state.displayMenuOpen, IconName.ChevronDown))
+        () -> state.toggleDisplayMenu(), state.displayMenuOpen, IconName.ChevronDown))
     ];
+    final warnings = state.allWarnings();
+    if (warnings.length > 0) {
+      final count = PlanChecksPopover.count(warnings.length);
+      topControls.push(new Keyed("checks", toolbarButton(count, IconName.AlertTriangle, "Building checks: " + count,
+        () -> state.toggleChecks(), state.checksOpen)));
+    }
 
     // Contextual second strip — only rendered when the active tool or selection has specific controls.
     final contextControls:Array<Keyed> = [];
@@ -1372,6 +1390,12 @@ class ArchKitPanel {
         id -> state.wallAssembly = id, picker, accessibilityLabel: "Wall assembly")));
       contextControls.push(new Keyed("finish", new Button("Done", null, () -> state.setTool("Select"))));
     } else if (state.tool == "Room" || state.tool == "Extend") {
+      if (state.tool == "Room") for (preset in RoomPresets.ALL) {
+        final about = preset.custom() ? "Custom room: draw or type any size"
+          : preset.name + " preset: click for " + preset.width + " × " + preset.depth + " mm, or drag any size";
+        contextControls.push(new Keyed("preset-" + preset.use, toolbarButton(preset.name, null, about,
+          () -> state.chooseRoomPreset(preset), state.roomPreset.use == preset.use)));
+      }
       final field = selectStyle(90.0);
       for (item in sizeField("width", "Width in mm or metres", "Width mm", state.roomWidthInput, field, tokens))
         contextControls.push(item);
@@ -1399,7 +1423,8 @@ class ArchKitPanel {
       new Keyed("divider", dividerH(tokens))
     ];
     final planRibbonTabs = planRibbon(state);
-    for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files))) planRibbonTabs.push(tab);
+    if (!state.simpleMode) for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files)))
+      planRibbonTabs.push(tab);
     rows.push(new Keyed("plan-ribbon-tabs", planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
       rows.push(new Keyed("plan-ribbon-div", dividerH(tokens)));
@@ -1425,6 +1450,10 @@ class ArchKitPanel {
     ];
     if (state.displayMenuOpen) {
       layers.push(new StackChild("display-popover", displayPopover(state, session, level, selectedStair, tokens),
+        0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
+    }
+    if (state.checksOpen && warnings.length > 0) {
+      layers.push(new StackChild("checks-popover", PlanChecksPopover.build(state, warnings, tokens),
         0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
     }
     rows.push(new Keyed("canvas", new SizedBox(new Stack(layers), LayoutAxis.grow(), LayoutAxis.grow())));
