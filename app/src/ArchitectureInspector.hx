@@ -580,11 +580,12 @@ class ArchitectureInspector {
     }
     if (TerrainInspector.append(state, selected, result, child -> inspect(child))) return result;
     final services = state.shownServices();
-    final run = services == null ? [] : services.segments.filter(s -> s.id == id);
-    if (run.length > 0) {
-      reading(id + ".system", "System", run[0].system, run[0].label);
-      reading(id + ".diameter", "Diameter", run[0].diameter + " mm", run[0].label);
-      reading(id + ".length", "Length", Math.round(run.fold(0.0, (sum, s) -> sum + s.length())) + " mm", run[0].label);
+    final serviceRun = services == null ? [] : services.segments.filter(s -> s.id == id);
+    if (serviceRun.length > 0) {
+      reading(id + ".system", "System", serviceRun[0].system, serviceRun[0].label);
+      reading(id + ".diameter", "Diameter", serviceRun[0].diameter + " mm", serviceRun[0].label);
+      reading(id + ".length", "Length", Math.round(serviceRun.fold(0.0, (sum, s) -> sum + s.length())) + " mm",
+        serviceRun[0].label);
       return result;
     }
     final point = services?.points?.find(p -> p.id == id);

@@ -23451,7 +23451,7 @@
       "Stateful<SelectState<T>>",
       "Equatable"
      ],
-     "doc": "Typed single-selection control with a positioned, keyboard-navigable option list.",
+     "doc": "Typed single-selection control with a positioned, keyboard-navigable option list.\n\nWith an `onChange` the caller owns the value: a pick is reported, and the control shows it once the caller keeps it in\ntracked state (a `Signal` or an `Observable` field) and describes the control again with it. A caller that refuses the\npick keeps its value, so the control goes on showing that one. Without an `onChange` the control keeps the user's\nchoice itself, until the caller gives a different value.",
      "fields": [
       {
        "name": "Kind",
@@ -23489,7 +23489,7 @@
        "kind": "var",
        "signature": ":T",
        "final": true,
-       "doc": "The selected option's value."
+       "doc": "The selected option's value; without an `onChange`, the one selected until the user picks another."
       },
       {
        "name": "enabled",
@@ -23510,7 +23510,7 @@
        "kind": "var",
        "signature": ":Null<Handler<(T) -> Void>>",
        "final": true,
-       "doc": "Called with the value of the option the user picks."
+       "doc": "Called with the value of the option the user picks, which the caller accepts by giving it as `value`."
       },
       {
        "name": "accessibilityLabel",
@@ -23609,7 +23609,7 @@
      "implements": [
       "Observable"
      ],
-     "doc": "A select's state while it is mounted: the value the user chose, and its list's opening and active option."
+     "doc": "A select's state while it is mounted: the value the user picked last, and its list's opening and active option."
     },
     {
      "name": "Slider",
