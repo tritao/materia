@@ -1,0 +1,9 @@
+version = 1
+[package]
+name = "aec-occurrence-audit"
+
+[dependencies]
+"archkit" = { workspace = true }
+"cabinetrykit" = { workspace = true }
+"framingkit" = { workspace = true }
+"projectkit" = { workspace = true }
