@@ -1,3 +1,4 @@
+import McpSession.absolute;
 import archkit.Plan;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -11,7 +12,6 @@ import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import projectkit.authoring.DocumentVariant;
 import std.fs.Files;
-import std.fs.Path;
 import std.io.BufferedReader;
 import std.io.IoError;
 import std.io.Reader;
@@ -24,6 +24,12 @@ struct OpenedPlan {
   public final plan:Plan;
   /** The files that make up the plan, when it is a variant. */
   public final variant:Null<DocumentVariant>;
+}
+
+struct OpenedProject {
+  public final document:ProjectDocument;
+  /** The files that make up the assembly, when it is a variant. */
+  public final variant:Null<DocumentVariant> = null;
 }
 
 /** Answers the messages of `input`, one JSON text on each line, on `output` until the input ends. */
@@ -40,27 +46,31 @@ function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoE
   }
 }
 
-/** Opens a project file of any kind that `project.save` writes. */
-function openProject(path:Null<String>):Result<Null<ProjectDocument>, String> {
+/** Opens a project file of any kind that `project.save` writes, or a variant of an assembly with the files it builds on. */
+function openProject(path:Null<String>):Result<Null<OpenedProject>, String> {
   if (path == null) return Ok(null);
-  if (path.endsWith(".assembly.hxon"))
-    return Ok(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)).mapErr(error -> error.toString()));
+  if (path.endsWith(".hxon")) {
+    final variant = try DocumentVariant.load(absolute(path));
+    if (variant == null) return Ok(OpenedProject(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path))
+      .mapErr(error -> error.toString())));
+    final assembly = try AssemblyHxon.parse(variant.source).mapErr(variant.explain);
+    return Ok(OpenedProject(try ProjectDocument.ofAssembly(assembly)
+      .mapErr(error -> variant.explain(error.toString())), variant));
+  }
   if (path.endsWith(".assembly.json")) {
     final source = try Files.readText(path).mapErr(error -> 'Cannot read $path: $error');
     final definition = try AssemblyDefinitionCodec.tryDecode(source).mapErr(AssemblyDefinitionErrors.format);
-    return Ok(try ProjectDocument.ofDefinition(definition).mapErr(error -> error.toString()));
+    return Ok(OpenedProject(try ProjectDocument.ofDefinition(definition).mapErr(error -> error.toString())));
   }
   final bytes = try Files.read(path).mapErr(error -> 'Cannot read $path: $error');
   final scene = try SceneArtifact.tryDecode(bytes).mapErr(SceneArtifactErrors.format);
-  return Ok(try ProjectDocument.ofScene(scene).mapErr(error -> error.toString()));
+  return Ok(OpenedProject(try ProjectDocument.ofScene(scene).mapErr(error -> error.toString())));
 }
 
 /** Opens a building, or a variant with the files it builds on. */
 function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
   if (building == null) return Ok(null);
-  final path = Path.of(building);
-  final absolute = (path.isAbsolute() ? path : Files.workingDirectory().join(path)).toString();
-  final variant = try DocumentVariant.load(absolute);
+  final variant = try DocumentVariant.load(absolute(building));
   if (variant != null) return Ok(OpenedPlan(try Plan.load(variant.source).mapErr(variant.explain), variant));
   return Ok(OpenedPlan(try Plan.load(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error')),
     null));
@@ -75,7 +85,8 @@ function openPart(part:Null<String>):Result<Null<Document>, String> {
 function run():Result<Void, String> {
   final arguments = new ArgumentParser("materia-mcp",
     "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output.")
-    .option("project", "Open a scene artifact (.mtrg), an .assembly.hxon file or an .assembly.json definition")
+    .option("project",
+    "Open a scene artifact (.mtrg), an .assembly.hxon file or a variant of one, or an .assembly.json definition")
     .option("building", "Open a building .hxon file, or a variant of one")
     .option("part", "Open the JSON of a parametric CAD document");
   final given = switch arguments.parse(Environment.arguments()) {
@@ -86,7 +97,8 @@ function run():Result<Void, String> {
     case Err(error): return Err('$error\n\n${arguments.help()}');
   };
   final project = try openProject(given.value("project")), plan = try openPlan(given.value("building"));
-  final session = new McpSession(project, try openPart(given.value("part")), plan?.plan, plan?.variant);
+  final session = new McpSession(project?.document, try openPart(given.value("part")), plan?.plan, plan?.variant,
+    project?.variant);
   defer session.dispose();
   Stdio.setBinary();
   return serve(session.protocol(), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');

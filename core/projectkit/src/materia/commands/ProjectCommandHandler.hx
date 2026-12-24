@@ -126,9 +126,12 @@ class ProjectDocument {
     case Scene(_): Err(CommandError("not_hxon", "The open document is a scene, which has no HXON source"));
   }
 
-  /** The bytes of the file `path`, in the format its name asks for. */
-  public function encode(path:String):Result<Bytes, CommandError> {
+  /** The bytes of the file `path`, in the format its name asks for. `written` gives the text to keep there for HXON source. */
+  public function encode(path:String,
+      ?written:(path:String, source:String) -> Result<String, String>):Result<Bytes, CommandError> {
     try hasContent();
+    if (written != null && path.endsWith(".hxon"))
+      return Ok(Bytes.ofString(try written(path, try hxon()).mapErr(message -> CommandError("save_refused", message))));
     if (path.endsWith(".assembly.hxon")) return Ok(Bytes.ofString(try hxon()));
     switch origin {
       case Scene(scene) if (path.endsWith(".mtrg")):
@@ -207,10 +210,15 @@ class ProjectCommandHandler implements ProjectCommandService {
   final done:Array<ProjectDocument> = [];
 
   final beside:Null<SessionDocuments>;
+  /** The text to keep in the file `path` for the HXON source of the open document, or why it cannot be kept there. */
+  final written:Null<(path:String, source:String) -> Result<String, String>>;
 
-  public function new(?document:ProjectDocument, ?beside:SessionDocuments) {
+  /** A document composed from several files passes `written`, so that saving it does not merge them into one. */
+  public function new(?document:ProjectDocument, ?beside:SessionDocuments,
+      escaping ?written:(path:String, source:String) -> Result<String, String>) {
     this.document = document;
     this.beside = beside;
+    this.written = written;
   }
 
   /** Makes `next` the open document, as a change that can be undone. */
@@ -293,7 +301,7 @@ class ProjectCommandHandler implements ProjectCommandService {
 
   public function save(request:SaveProjectRequest):Result<SavedProject, CommandError> {
     final open = try current(), path = request.path;
-    final content = try open.encode(path);
+    final content = try open.encode(path, written);
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
         case AlreadyExists: CommandError("file_exists", 'There is already a file at "$path"',

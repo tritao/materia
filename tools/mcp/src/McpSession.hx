@@ -44,13 +44,14 @@ class McpSession implements std.Disposable {
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
-   * files that `plan` was composed from, if any.
+   * files that `plan` was composed from, if any, and `projectVariant` the one of `project`.
    */
-  public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant) {
+  public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
+      ?projectVariant:DocumentVariant) {
     cad = new CadCommandHandler(part);
-    final files = new PlanFiles(variant);
-    arch = new ArchCommandHandler(plan, files.text);
-    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc));
+    arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text);
+    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
+      projectVariant == null ? null : new VariantFiles(projectVariant).text);
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
   }
@@ -75,19 +76,21 @@ class McpSession implements std.Disposable {
   }
 }
 
-/** The files the open plan was composed from, if it is a variant. */
-private class PlanFiles {
-  var variant:Null<DocumentVariant>;
+/** The full path of a file named from the working directory. A variant is found beside the files it builds on by it. */
+function absolute(path:String):String {
+  final file = Path.of(path);
+  return (file.isAbsolute() ? file : Files.workingDirectory().join(file)).toString();
+}
 
-  public function new(variant:Null<DocumentVariant>) this.variant = variant;
+/** The files an open variant was composed from. */
+private class VariantFiles {
+  var variant:DocumentVariant;
 
-  /** What the file `path` holds for the plan `source`. An edited variant keeps only its own changes. */
+  public function new(variant:DocumentVariant) this.variant = variant;
+
+  /** What the file `path` holds for the composed document `source`: only the variant's own changes. */
   public function text(path:String, source:String):Result<String, String> {
-    final layers = variant;
-    if (layers == null) return Ok(source);
-    final file = Path.of(path);
-    final absolute = file.isAbsolute() ? file : Files.workingDirectory().join(file);
-    final next = try (try layers.at(absolute.toString())).revise(source);
+    final next = try (try variant.at(absolute(path))).revise(source);
     variant = next;
     return Ok(next.active.document.source);
   }

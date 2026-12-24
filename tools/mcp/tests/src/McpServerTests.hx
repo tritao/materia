@@ -143,7 +143,7 @@ function height(server:McpProtocol, occurrence:String):Float
 
   _ = call(server, "project.save", '{"path":"$path"}');
   Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "file_exists");
-  final again = new McpSession(openProject(path).unwrap());
+  final again = new McpSession(openProject(path).unwrap()?.document);
   defer again.dispose();
   final reopened = again.protocol();
   Expect.equal(project(reopened, "mates"), 1);
@@ -154,7 +154,7 @@ function height(server:McpProtocol, occurrence:String):Float
   // The bare definition is saved and opened too.
   final json = '${directory.path}/stack.assembly.json';
   _ = call(server, "project.save", '{"path":"$json"}');
-  final bare = new McpSession(openProject(json).unwrap());
+  final bare = new McpSession(openProject(json).unwrap()?.document);
   defer bare.dispose();
   Expect.equal(project(bare.protocol(), "mates"), 1);
 }
@@ -164,7 +164,7 @@ function height(server:McpProtocol, occurrence:String):Float
   defer directory.dispose();
   final path = '${directory.path}/bracket.assembly.hxon';
   Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon")).unwrap();
-  final session = new McpSession(openProject(path).unwrap());
+  final session = new McpSession(openProject(path).unwrap()?.document);
   defer session.dispose();
   final server = session.protocol();
   _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":0,"z":50}}');
@@ -179,7 +179,7 @@ function height(server:McpProtocol, occurrence:String):Float
   _ = call(server, "project.compile_assembly_hxon", '{"source":${Json.print(Text(source))}}');
   Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
   _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
-  final again = new McpSession(openProject(path).unwrap());
+  final again = new McpSession(openProject(path).unwrap()?.document);
   defer again.dispose();
   Expect.equal(height(again.protocol(), "arm"), 50.0);
   Expect.equal(project(again.protocol(), "occurrences"), 5);
@@ -248,6 +248,97 @@ function height(server:McpProtocol, occurrence:String):Float
     openPlan(wide).unwrap()?.plan?.binding?.document?.source ?? "-");
   _ = call(server, "arch.apply_hxon", '{"source":${JsonValue.Text(house).toString()}}');
   Expect.that(problem(server, "arch.save_plan", '{"path":"$wide","overwrite":true}').contains("stack.hxon"));
+}
+
+/** Three files beside each other: an assembly, a variant that lifts its arm, and one on top that shifts its arm. */
+function assemblyVariants(directory:String):{base:String, high:String, both:String, text:Map<String, String>} {
+  final base = '$directory/bracket.assembly.hxon',
+    high = '$directory/high.hxon',
+    both = '$directory/both.assembly.hxon';
+  final text = [
+    base => Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon"),
+    high => 'variant "High" { base = "bracket.assembly.hxon" set "0503" { z = 40mm } }\n',
+    both
+      => 'variant "Both" {\n  base = "bracket.assembly.hxon"\n  overlays = ["high.hxon"]\n  // Clear of the cable.\n  set "0503" { y = 5mm }\n}\n'
+  ];
+  for (path => source in text) Files.writeText(path, source).unwrap();
+  return {base: base, high: high, both: both, text: text};
+}
+
+@:test function anAssemblyVariantIsSavedIntoItsOwnFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final files = assemblyVariants(directory.path.toString());
+  final opened = openProject(files.both).unwrap();
+  final session = new McpSession(opened?.document, null, null, null, opened?.variant);
+  defer session.dispose();
+  final server = session.protocol();
+  Expect.equal(height(server, "arm"), 40.0);
+  final occurrences = project(server, "occurrences");
+
+  // An edit of the assembly, one of the project, and a new occurrence.
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":5,"z":50}}');
+  _ = call(server, "project.set_occurrence_visibility", '{"occurrence":"arm","visible":false}');
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"spare","component":"sensor_bracket"}');
+  // The files below are never written, even when the client asks to overwrite.
+  for (path in [files.base, files.high]) {
+    Expect.that(problem(server, "project.save",
+      '{"path":"$path","overwrite":true}').contains("would lose that document"));
+    Expect.equal(refusal(server, "project.save", '{"path":"$path","overwrite":true}'), "save_refused");
+  }
+  Expect.equal(refusal(server, "project.save", '{"path":"${files.both}"}'), "file_exists");
+  _ = call(server, "project.save", '{"path":"${files.both}","overwrite":true}');
+  for (path in [files.base, files.high]) Expect.equal(Files.readText(path).unwrap(), files.text[path] ?? "");
+  final saved = Files.readText(files.both).unwrap();
+  Expect.that(saved.startsWith('variant "Both"') && saved.contains("// Clear of the cable.") && saved.contains("50mm")
+    && saved.contains("spare") && !saved.contains("Rail Span"));
+
+  final again = new McpSession(openProject(files.both).unwrap()?.document);
+  defer again.dispose();
+  Expect.equal(height(again.protocol(), "arm"), 50.0);
+  Expect.equal(project(again.protocol(), "hiddenOccurrences"), 1);
+  Expect.equal(project(again.protocol(), "occurrences"), occurrences + 1);
+
+  // Undone edits leave the file again, and another name gives a second variant.
+  for (_ in 0...3) _ = call(server, "project.undo");
+  final copy = '${directory.path}/copy.assembly.hxon';
+  _ = call(server, "project.save", '{"path":"$copy"}');
+  Expect.that(!Files.readText(copy).unwrap().contains("spare"));
+  final second = new McpSession(openProject(copy).unwrap()?.document);
+  defer second.dispose();
+  Expect.equal(height(second.protocol(), "arm"), 40.0);
+  // A variant can have a plain name. A complete assembly cannot.
+  final plain = '${directory.path}/plain.hxon';
+  _ = call(server, "project.save", '{"path":"$plain"}');
+  Expect.equal(Files.readText(plain).unwrap(), Files.readText(copy).unwrap());
+  Expect.equal(refusal(second.protocol(), "project.save", '{"path":"$plain","overwrite":true}'), "wrong_format");
+  // The whole assembly can still be exported.
+  final json = '${directory.path}/both.assembly.json';
+  _ = call(server, "project.save", '{"path":"$json"}');
+  final bare = new McpSession(openProject(json).unwrap()?.document);
+  defer bare.dispose();
+  Expect.equal(project(bare.protocol(), "occurrences"), occurrences);
+  // Another assembly has no place in the variant.
+  _ = call(server, "project.compile_assembly_hxon",
+    '{"source":${JsonValue.Text(files.text[files.base] ?? "").toString()}}');
+  Expect.that(problem(server, "project.save",
+    '{"path":"${files.both}","overwrite":true}').contains("bracket.assembly.hxon"));
+}
+
+@:test function aProblemInAnAssemblyVariantNamesItsFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final files = assemblyVariants(directory.path.toString());
+  function fails(reason:String):Void switch openProject(files.both) {
+    case Ok(_): Expect.that(false);
+    case Err(error): Expect.that(error.contains(reason));
+  }
+  Files.writeText(files.high, 'variant "High" { base = "bracket.assembly.hxon" set "0503" { z = "up" } }').unwrap();
+  fails("high.hxon");
+  Files.writeText(files.high, 'variant "High" { base = "bracket.assembly.hxon" set "9999" { z = 1mm } }').unwrap();
+  fails("#9999");
+  Files.remove(files.high).unwrap();
+  fails("high.hxon");
 }
 
 @:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {
