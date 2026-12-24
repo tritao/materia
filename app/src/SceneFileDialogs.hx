@@ -53,7 +53,7 @@ class SceneFileDialogs implements std.Disposable {
     }
     final part = current != null && current.endsWith(".part.hxon");
     chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXON design",
-      save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete);
+      save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete, several: !save);
   }
 
   public function chooseProjectDestination(design:std.fs.Path, complete:Null<String>->Null<String>->Void):Void {
@@ -79,13 +79,18 @@ class SceneFileDialogs implements std.Disposable {
       title:String,
       suggestedName:Null<String>,
       current:Null<String>,
-      complete:Null<String>->Null<String>->Void):Void {
+      complete:Null<String>->Null<String>->Void,
+      several:Bool = false):Void {
     var options = new haxeon.platform.dialog.FileDialogOptions();
     options.title = title;
     if (save) {
       options.flags = DialogFlags.ConfirmOverwrite;
       if (suggestedName != null) options.suggestedName = suggestedName;
     }
+    #if wasm
+    // The page can read only what is picked, so a variant needs its base and overlays picked with it.
+    if (several) options.flags = DialogFlags.AllowMultiple;
+    #end
     if (current != null) options.initialPath = localUri(current);
     var requests = host.events.requests;
     var future = save ? requests.saveResource(host.platformWindow, options) : requests.openResource(host.platformWindow,
@@ -108,7 +113,8 @@ class SceneFileDialogs implements std.Disposable {
           }
           #if wasm
           if (!items[0].uri.startsWith("file://")) {
-            browserFile(save, items[0], suggestedName, complete);
+            if (save) saveTarget(items[0], suggestedName, complete);
+            else readPicked(items, [], complete);
             return;
           }
           #end
@@ -125,42 +131,49 @@ class SceneFileDialogs implements std.Disposable {
   }
 
   #if wasm
+  /** Told the other documents that were picked together with the one that opens. */
+  public var alsoPicked:Null<Array<String>->Void> = null;
+
   /**
    * A browser chooser gives a picked file (a blob: URL) or a save target (a retained file handle or a download), not
    * a path. The document becomes /files/<name> in the editor's storage: a picked file is read into it first, and a
    * save target is linked to it, so the writes the editor makes there reach the user's file.
    */
-  function browserFile(save:Bool,
-      item:Resource,
-      suggestedName:Null<String>,
+  function saveTarget(item:Resource, suggestedName:Null<String>, complete:Null<String>->Null<String>->Void):Void {
+    final path = BrowserFiles.pathFor(item.displayName ?? suggestedName);
+    BrowserFiles.link(path, item.uri);
+    complete(path, null);
+  }
+
+  /** Reads the picked files after the ones in `read`, stores all of them, and gives the one that uses the others. */
+  function readPicked(items:Array<Resource>, read:Array<BrowserFiles.OpenedFile>,
       complete:Null<String>->Null<String>->Void):Void {
-    var path = BrowserFiles.pathFor(item.displayName != null ? item.displayName : suggestedName);
-    if (save) {
-      BrowserFiles.link(path, item.uri);
-      complete(path, null);
+    if (read.length == items.length) {
+      var tops:Array<String>;
+      try tops = BrowserFiles.storeAll(read) catch (failure:Exception) {
+        complete(null, '$failure');
+        return;
+      }
+      final others = alsoPicked;
+      if (others != null) others(tops.slice(1));
+      complete(tops[0], null);
       return;
     }
-    var future = host.events.requests.loadResource(item);
-    var mine = ++ticket;
-    stopPending = function() {
+    final item = items[read.length], future = host.events.requests.loadResource(item);
+    final mine = ++ticket;
+    stopPending = () -> {
       future.cancel();
       future.stopObserving();
     };
-    future.onComplete(function(outcome) {
+    future.onComplete(outcome -> {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {
         case Success(Err(error)):
-          complete(null, "Could not read the chosen file: " + error.describe());
+          complete(null, 'Could not read ${item.displayName ?? "the chosen file"}: ${error.describe()}');
         case Success(Ok(data)):
-          try {
-            if (ProjectSourceLoader.isPrebuilt(path)) path = BrowserFiles.storeArtifact(item.displayName, data);
-            else BrowserFiles.store(path, data);
-          } catch (failure:Exception) {
-            complete(null, '$failure');
-            return;
-          }
-          complete(path, null);
+          final name = std.fs.Path.of(BrowserFiles.pathFor(item.displayName)).name();
+          readPicked(items, read.concat([new BrowserFiles.OpenedFile(name, data)]), complete);
         case Cancelled | Stopped:
           complete(null, null);
       }

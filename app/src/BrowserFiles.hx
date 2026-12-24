@@ -8,6 +8,13 @@ import nativekit.ffi.NativeKitTypes;
 import runtime.MemoryFileSystem;
 import runtime.MemoryFileSystem.MemoryFileSystemObserver;
 
+/** A file that the user gave to the page. */
+internal struct OpenedFile {
+  /** Its name, after its folders when a folder was opened. */
+  public final path:String;
+  public final content:Bytes;
+}
+
 /**
  * Keeps the browser editor's files across page loads. Haxeon's Wasm filesystem lives in module memory, so `start`
  * fills it from what the page stored (MateriaWebFiles, in the origin private file system) before the editor reads
@@ -46,6 +53,25 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
     _p == null ? "" : _p.toString();
     }));
     MemoryFileSystem.saveBytes(path, content);
+  }
+
+  /**
+   * Keeps files that were opened together, each under its folders, and returns the ones that no other one uses, the one
+   * to open first.
+   */
+  public static function storeAll(files:Array<OpenedFile>):Array<String> {
+    final set = new DocumentSet();
+    for (file in files) {
+      if (ProjectSourceLoader.isPrebuilt(file.path)) {
+        set.add(storeArtifact(std.fs.Path.of(file.path).name(), file.content), null);
+        continue;
+      }
+      final names = file.path.split("/").filter(name -> name != "" && name != "." && name != "..");
+      final path = DIRECTORY + "/" + names.join("/");
+      store(path, file.content);
+      set.add(path, file.content.toString());
+    }
+    return set.tops();
   }
 
   /** Immutable, content-addressed imports keep cancelling a replacement from overwriting the old source. */

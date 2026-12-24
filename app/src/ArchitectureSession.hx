@@ -642,6 +642,17 @@ class ArchitectureSession implements Observable {
       if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
       return;
     }
+    final services = shownServices();
+    if (services != null) {
+      for (p in services.points) if (p.id == id) {
+        selectFloor(p.level);
+        return;
+      }
+      for (s in services.segments) if (s.id == id) {
+        selectFloor(s.a.level);
+        return;
+      }
+    }
     for (r in plan.building.roofs) if (r.spec.id == selected.substr("hxon:".length)) {
       selectFloor(r.spec.level);
       return;
@@ -707,12 +718,32 @@ class ArchitectureSession implements Observable {
     return new WorkbenchContext(Architecture, session.scene, this, files);
 
   public function refreshView():Bool {
-    try geometry.prepare(live, plan.building, session.scene) catch (error:Exception) {
+    try geometry.prepare(live, plan.building, session.scene, shownServices()) catch (error:Exception) {
       status = error.message;
       return false;
     }
     status = "";
     return true;
+  }
+
+  /** Whether the 3D view shows the service routes. The plan and the sheets do not depend on it. */
+  public private(set) var servicesVisible:Bool = true;
+
+  public function hasServices():Bool
+    return plan.binding.value.servicePoint.length > 0;
+
+  public function toggleServices():Void {
+    servicesVisible = !servicesVisible;
+    if (!refreshView()) servicesVisible = !servicesVisible;
+  }
+
+  /** The service routes of the building as the 3D view shows them, or null when it shows none. */
+  public function shownServices(?of:Plan):Null<archkit.ServiceLayout.ServiceRoutes> {
+    if (!servicesVisible) return null;
+    return switch archkit.ServiceLayout.routes(of ?? plan) {
+      case Ok(routes): routes.points.length == 0 ? null : routes;
+      case Err(reason): throw new Exception(reason);
+    };
   }
 
   public private(set) var detailedFramingWall:Null<String>;
@@ -721,7 +752,7 @@ class ArchitectureSession implements Observable {
     final previous = geometry.detailedWall;
     geometry.detailedWall = wallId;
     try {
-      geometry.prepare(live, plan.building, session.scene);
+      geometry.prepare(live, plan.building, session.scene, shownServices());
       detailedFramingWall = wallId;
       status = "";
     } catch (error:Exception) {
@@ -854,7 +885,7 @@ class ArchitectureSession implements Observable {
 
   function projectGeometry(candidate:Plan):Void {
     live.apply(candidate.building, _ -> {
-      geometry.prepare(live, candidate.building, session.scene);
+      geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
     });
     live.model.cad.clearHistory();
   }

@@ -51,6 +51,11 @@ import haxeon.ui.properties.PropertyValue;
     app.commands.register(new Command("scene.toggle-cosmetic-threads", "Cosmetic Threads", () -> {
       app.preferences.store.set(AppSettings.COSMETIC_THREADS, PropertyValue.Bool(!app.cosmeticThreadsVisible));
     }, null, null, () -> app.cosmeticThreadsVisible));
+    app.commands.register(new Command("scene.toggle-services", "Pipes and cables", () -> {
+      app.session.architecture?.toggleServices();
+      app.invalidateView();
+    }, null, () -> !app.documents.blocked() && app.session.architecture?.hasServices() == true,
+      () -> app.session.architecture?.servicesVisible == true));
     registerLightingPreset(app, "scene.lighting-studio", "Lighting: Studio", 0);
     registerLightingPreset(app, "scene.lighting-soft", "Lighting: Soft", 1);
     registerLightingPreset(app, "scene.lighting-contrast", "Lighting: Contrast", 2);

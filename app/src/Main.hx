@@ -2201,6 +2201,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
+  /** Lists files that came with the one being opened, so that each is one click away on the Start page. */
+  @:allow(app.MainWeb) function rememberAlso(paths:Array<String>):Void {
+    if (paths.length == 0) return;
+    for (i in 0...paths.length) preferences.addRecent(paths[paths.length - 1 - i]);
+    log("Also loaded, see Recent files on the Start page: " + paths.join(", "));
+  }
+
   function requestOpenPath(path:String):Void {
     startFailure = null;
     openPathInNewTab(path);

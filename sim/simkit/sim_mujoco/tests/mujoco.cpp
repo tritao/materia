@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 namespace mujoco_tests {
 
@@ -1440,102 +1442,128 @@ void joint_far_from_the_origin_matches_single_precision_poses() {
 
 } // namespace mujoco_tests
 
-int main() {
-    using namespace mujoco_tests;
-    cross_level_accelerating_pair(400.0, 0.002, 4);
-    cross_level_accelerating_pair(1600.0, 0.002, 4);
-    cross_level_accelerating_pair(400.0, 0.001, 4);
-    ideal_position_source_has_no_authored_servo_sag();
-    rigid_coupling_holds_under_high_effort(false, 4, NKSIM_FIDELITY_IDEAL, 1.0);
-    plane_shape_stops_dynamic_body(NKSIM_FIDELITY_IDEAL);
-    held_light_shaft_drives_rigid_load();
-    generic_axis_tracks_its_streamed_reference();
-    generic_reference_reacts_on_physical_carriage();
-    physical_reference_accelerates_generic_arm();
-    generic_feedback_is_not_physical_reference_feedforward();
-    generic_coupled_drive_carries_its_load();
-    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_EULER);
-    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_IMPLICIT_FAST);
-    pressure_source_resolves_contact_load_with_carried_geometry();
-    exact_convex_box_keeps_clipped_corners();
-    convex_box_preserves_offset_and_compound_rotation();
-    mesh_splits_preserve_contact_support_and_static_friction();
-    noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_IMPLICIT_FAST, 56);
-    noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_DISCRETE, 56);
-    unstable_dynamics_reject_the_tick();
-    noslip_holding_does_not_depend_on_unrelated_inertia();
-    environment_pairs_preserve_both_contact_surfaces();
-    noslip_holds_static_friction_below_its_limit();
-    noslip_holds_a_resting_block_against_twist();
-    pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
-    spring_applied_brake_holds_without_a_motor_target();
-    joint_limit_softness_reaches_the_backend();
-    contact_filters_and_pairs_decide_contacts();
-    servo_target_is_a_saturating_pd();
-    servo_interpolates_accelerating_reference_between_controller_ticks();
-    servo_interpolates_accelerating_reference_between_controller_ticks(3.0);
-    servo_interpolates_accelerating_reference_between_controller_ticks(0.0, true);
-    servo_interpolates_accelerating_reference_between_controller_ticks(3.0, true);
-    servo_feedforward_reflects_transmission_load();
-    servo_feedforward_reflects_transmission_load(true);
-    servo_feedforward_uses_articulated_configuration();
-    saturated_servo_matches_effort_with_implicit_integration();
-    joint_dynamics_reach_the_backend();
-    a_bias_force_carries_its_share_of_the_weight();
-    a_counterbalanced_screw_axis_holds_still();
-    a_held_joint_rides_an_accelerating_parent();
-    surface_friction_decides_sliding();
-    world_options_are_validated();
-    revolute_joint_is_owned_by_nativekit();
-    joint_far_from_the_origin_matches_single_precision_poses();
-    prismatic_joint_uses_mujoco_velocity_control();
-    fixed_joint_rebuilds_and_can_be_removed();
-    kinematic_scene_state_drives_mujoco();
-    body_prefilter_preserves_contact_layers();
-    plane_shape_stops_dynamic_body();
-    cylinder_rests_on_its_flat_end();
-    mujoco_replay_is_deterministic();
-    rotated_free_body_preserves_world_angular_velocity();
-    wheel_velocity_target_does_not_stall();
-    position_target_holds_under_gravity();
-    position_target_holds_under_gravity(0.0);
-    position_target_holds_under_gravity(0.1);
-    position_target_holds_under_gravity(1.0);
-    effort_target_respects_max_force_clamp();
-    non_adjacent_links_do_not_self_collide();
-    cross_backend_link_poses_agree_with_fk();
-    kinematic_root_child_velocity_matches_joint_across_substeps();
-    two_joint_arm_on_kinematic_base_holds_position_under_gravity();
-    kinematic_base_is_not_moved_by_child_reaction();
-    kinematic_platform_carries_resting_box();
-    kinematic_bodies_never_contact_static_or_each_other();
-    distant_kinematic_pairs_skip_distance_calls();
-    kinematic_parent_child_gap_is_filtered();
-    world_welded_kinematic_root_reports_static_proximity();
-    kinematic_chain_self_collision_mask_blocks_proximity();
-    body_without_inertials_has_center_of_mass_at_origin();
-    applied_force_and_torque_act_on_their_own_axes();
-    coupled_prismatic_joints_use_equality_and_convex_collision();
-    for (auto substeps : {1u, 20u}) {
-        rigid_coupling_holds_under_high_effort(false, substeps);
-        rigid_coupling_holds_under_high_effort(true, substeps);
+namespace {
+
+/** Which checks a run makes: with the arguments `INDEX COUNT`, each COUNTth from INDEX on; all of them without. */
+struct Part {
+    unsigned index = 0, count = 1, seen = 0;
+
+    Part(int argc, char** argv) {
+        if (argc == 1) return;
+        if (argc == 3) {
+            index = static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10));
+            count = static_cast<unsigned>(std::strtoul(argv[2], nullptr, 10));
+        }
+        if (argc != 3 || index >= count) {
+            std::fprintf(stderr, "usage: %s [INDEX COUNT]\n", argv[0]);
+            std::exit(2);
+        }
     }
-    physical_screw_lead_transmits_workpiece_reaction();
-    a_helical_screw_turned_through_its_socket_clamps_its_seat();
-    a_follower_with_two_leaders_uses_a_tendon_equality();
-    a_coupling_rings_as_its_damping_ratio_says();
-    a_vertical_follower_sags_by_its_weight_over_the_stiffness();
-    velocity_drive_carries_a_compliant_transmission_load();
-    belt_stiffness_follows_physical_span_lengths();
-    a_belt_carriage_rings_at_its_belt_frequency();
-    a_belt_rings_the_same_in_implicit_steps_of_its_load();
-    a_light_shaft_moves_its_rigid_load_in_implicit_steps();
-    a_brake_holds_a_load_through_a_spring();
-    convex_hulls_overlapping_at_rest_do_not_collide();
-    mounted_contact_groups_span_articulations_only();
-    assembly_closures_compile_as_equalities();
-    compound_shape_preserves_an_l_shaped_gap();
-    convex_mesh_margin_detects_before_gap_force();
-    bodies_that_meet_within_a_tick_collide();
+
+    bool next() { return seen++ % count == index; }
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    using namespace mujoco_tests;
+    Part part(argc, argv);
+    if (part.next()) cross_level_accelerating_pair(400.0, 0.002, 4);
+    if (part.next()) cross_level_accelerating_pair(1600.0, 0.002, 4);
+    if (part.next()) cross_level_accelerating_pair(400.0, 0.001, 4);
+    if (part.next()) ideal_position_source_has_no_authored_servo_sag();
+    if (part.next()) rigid_coupling_holds_under_high_effort(false, 4, NKSIM_FIDELITY_IDEAL, 1.0);
+    if (part.next()) plane_shape_stops_dynamic_body(NKSIM_FIDELITY_IDEAL);
+    if (part.next()) held_light_shaft_drives_rigid_load();
+    if (part.next()) generic_axis_tracks_its_streamed_reference();
+    if (part.next()) generic_reference_reacts_on_physical_carriage();
+    if (part.next()) physical_reference_accelerates_generic_arm();
+    if (part.next()) generic_feedback_is_not_physical_reference_feedforward();
+    if (part.next()) generic_coupled_drive_carries_its_load();
+    if (part.next()) neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_EULER);
+    if (part.next()) neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_IMPLICIT_FAST);
+    if (part.next()) pressure_source_resolves_contact_load_with_carried_geometry();
+    if (part.next()) exact_convex_box_keeps_clipped_corners();
+    if (part.next()) convex_box_preserves_offset_and_compound_rotation();
+    if (part.next()) mesh_splits_preserve_contact_support_and_static_friction();
+    if (part.next()) noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_IMPLICIT_FAST, 56);
+    if (part.next()) noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_DISCRETE, 56);
+    if (part.next()) unstable_dynamics_reject_the_tick();
+    if (part.next()) noslip_holding_does_not_depend_on_unrelated_inertia();
+    if (part.next()) environment_pairs_preserve_both_contact_surfaces();
+    if (part.next()) noslip_holds_static_friction_below_its_limit();
+    if (part.next()) noslip_holds_a_resting_block_against_twist();
+    if (part.next()) pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
+    if (part.next()) spring_applied_brake_holds_without_a_motor_target();
+    if (part.next()) joint_limit_softness_reaches_the_backend();
+    if (part.next()) contact_filters_and_pairs_decide_contacts();
+    if (part.next()) servo_target_is_a_saturating_pd();
+    if (part.next()) servo_interpolates_accelerating_reference_between_controller_ticks();
+    if (part.next()) servo_interpolates_accelerating_reference_between_controller_ticks(3.0);
+    if (part.next()) servo_interpolates_accelerating_reference_between_controller_ticks(0.0, true);
+    if (part.next()) servo_interpolates_accelerating_reference_between_controller_ticks(3.0, true);
+    if (part.next()) servo_feedforward_reflects_transmission_load();
+    if (part.next()) servo_feedforward_reflects_transmission_load(true);
+    if (part.next()) servo_feedforward_uses_articulated_configuration();
+    if (part.next()) saturated_servo_matches_effort_with_implicit_integration();
+    if (part.next()) joint_dynamics_reach_the_backend();
+    if (part.next()) a_bias_force_carries_its_share_of_the_weight();
+    if (part.next()) a_counterbalanced_screw_axis_holds_still();
+    if (part.next()) a_held_joint_rides_an_accelerating_parent();
+    if (part.next()) surface_friction_decides_sliding();
+    if (part.next()) world_options_are_validated();
+    if (part.next()) revolute_joint_is_owned_by_nativekit();
+    if (part.next()) joint_far_from_the_origin_matches_single_precision_poses();
+    if (part.next()) prismatic_joint_uses_mujoco_velocity_control();
+    if (part.next()) fixed_joint_rebuilds_and_can_be_removed();
+    if (part.next()) kinematic_scene_state_drives_mujoco();
+    if (part.next()) body_prefilter_preserves_contact_layers();
+    if (part.next()) plane_shape_stops_dynamic_body();
+    if (part.next()) cylinder_rests_on_its_flat_end();
+    if (part.next()) mujoco_replay_is_deterministic();
+    if (part.next()) rotated_free_body_preserves_world_angular_velocity();
+    if (part.next()) wheel_velocity_target_does_not_stall();
+    if (part.next()) position_target_holds_under_gravity();
+    if (part.next()) position_target_holds_under_gravity(0.0);
+    if (part.next()) position_target_holds_under_gravity(0.1);
+    if (part.next()) position_target_holds_under_gravity(1.0);
+    if (part.next()) effort_target_respects_max_force_clamp();
+    if (part.next()) non_adjacent_links_do_not_self_collide();
+    if (part.next()) cross_backend_link_poses_agree_with_fk();
+    if (part.next()) kinematic_root_child_velocity_matches_joint_across_substeps();
+    if (part.next()) two_joint_arm_on_kinematic_base_holds_position_under_gravity();
+    if (part.next()) kinematic_base_is_not_moved_by_child_reaction();
+    if (part.next()) kinematic_platform_carries_resting_box();
+    if (part.next()) kinematic_bodies_never_contact_static_or_each_other();
+    if (part.next()) distant_kinematic_pairs_skip_distance_calls();
+    if (part.next()) kinematic_parent_child_gap_is_filtered();
+    if (part.next()) world_welded_kinematic_root_reports_static_proximity();
+    if (part.next()) kinematic_chain_self_collision_mask_blocks_proximity();
+    if (part.next()) body_without_inertials_has_center_of_mass_at_origin();
+    if (part.next()) applied_force_and_torque_act_on_their_own_axes();
+    if (part.next()) coupled_prismatic_joints_use_equality_and_convex_collision();
+    for (auto substeps : {1u, 20u}) {
+        if (part.next()) rigid_coupling_holds_under_high_effort(false, substeps);
+        if (part.next()) rigid_coupling_holds_under_high_effort(true, substeps);
+    }
+    if (part.next()) physical_screw_lead_transmits_workpiece_reaction();
+    if (part.next()) a_helical_screw_turned_through_its_socket_clamps_its_seat();
+    if (part.next()) a_follower_with_two_leaders_uses_a_tendon_equality();
+    if (part.next()) a_coupling_rings_as_its_damping_ratio_says();
+    if (part.next()) a_vertical_follower_sags_by_its_weight_over_the_stiffness();
+    if (part.next()) velocity_drive_carries_a_compliant_transmission_load();
+    if (part.next()) belt_stiffness_follows_physical_span_lengths();
+    if (part.next()) a_belt_carriage_rings_at_its_belt_frequency();
+    if (part.next()) a_belt_rings_the_same_in_implicit_steps_of_its_load();
+    if (part.next()) a_light_shaft_moves_its_rigid_load_in_implicit_steps("rack", 1630.0, 100.0, false);
+    if (part.next()) a_light_shaft_moves_its_rigid_load_in_implicit_steps("rack led by its shaft", 1630.0, 100.0, true);
+    if (part.next()) a_light_shaft_moves_its_rigid_load_in_implicit_steps("screw", 435.0, 1256.0, false);
+    if (part.next()) a_brake_holds_a_load_through_a_spring();
+    if (part.next()) convex_hulls_overlapping_at_rest_do_not_collide();
+    if (part.next()) mounted_contact_groups_span_articulations_only();
+    if (part.next()) assembly_closures_compile_as_equalities();
+    if (part.next()) compound_shape_preserves_an_l_shaped_gap();
+    if (part.next()) convex_mesh_margin_detects_before_gap_force();
+    if (part.next()) bodies_that_meet_within_a_tick_collide();
     return 0;
 }

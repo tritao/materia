@@ -54,7 +54,10 @@ import haxeon.ui.widgets.text.Text;
         app),
       commandCard("open", "editor.open", "Open file...", IconName.FolderOpen, ["Open a saved scene or project"], app)
     ];
-    #if !wasm
+    #if wasm
+    shortcuts.push(commandCard("open-folder", "editor.open-folder", "Open folder...", IconName.FolderOpen,
+      ["Open a design with the files it uses"], app));
+    #else
     shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
       ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
       app.requestNewProject)));

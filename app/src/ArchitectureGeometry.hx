@@ -159,10 +159,12 @@ class ArchitectureGeometry {
     return {key: "archkit:" + revision + (walls ? ":retaining" : ":site"), mesh: mesh, center: center, size: size};
   }
 
-  public function prepare(live:LiveModel, building:Building, ?scene:EditorScene):{
-    records:Array<SceneObjectData>,
-    meshes:Map<String, GeometryData>
-  } {
+  /** `services` are the routes to show with the building, if any. */
+  public function prepare(live:LiveModel, building:Building, ?scene:EditorScene,
+      ?services:archkit.ServiceLayout.ServiceRoutes):{
+        records:Array<SceneObjectData>,
+        meshes:Map<String, GeometryData>
+      } {
     final records:Array<SceneObjectData>= [];
     final meshes = new Map<String, GeometryData>();
     final nextSections = new Map<String, GeometryData>();
@@ -732,6 +734,11 @@ class ArchitectureGeometry {
         addOpenings(w.openings, w.assembly.thickness);
       }
     }
+    if (services != null) ServiceRouteGeometry.add(services, records, (key, build) -> {
+      final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
+      nextSections.set(key, mesh);
+      meshes.set(key, mesh);
+    });
     // Publish the cache only after the scene transaction has succeeded.
     final priorFrame = framing;
     framing = connected;

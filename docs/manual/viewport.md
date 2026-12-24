@@ -121,7 +121,8 @@ its name and shortcut):
   with three headings. **Grid** has spacing 0.1, 0.2 and 0.5 m. **Lighting** has
   Studio, Soft and Contrast. **Display** has anti-aliasing Off, 2x and 4x (options
   the graphics card cannot do are greyed);
-  **Toggle collisions**; **Cosmetic Threads**; and **Viewport overlays** with the
+  **Toggle collisions**; **Cosmetic Threads**;
+  **Pipes and cables**, the service routes of a building; and **Viewport overlays** with the
   annotations it controls: **Sensors**, **Sensor readings**, **Link frames**,
   **Collision details** and **Show annotations through geometry**. Check marks
   show what is on.

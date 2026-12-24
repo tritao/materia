@@ -141,3 +141,91 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
   rejects('servicePoint "P" #p { x = 1m z = 1m }', "Unknown level");
   rejects('servicePoint "P" #p { level = "11" space = #a0 height = 1m }', "not #11");
 }
+
+/** A room with one slanted corner beside another one. The box around #a1 starts at (1 m, 2 m). */
+function polygons(points:String, extra:String = ""):Result<Plan, String>
+  return Plan.load('Building "House" #1 {
+  assembly "Lining" #e2 { layer "Board" #e21 { thickness = 20mm } }
+  level "Ground" #10 { elevation = 100mm height = 3m slab = 200mm
+    polygonRoom "Studio" #a1 { thickness = 200mm ceilingAssembly = "e2" ceilingHeight = 2500mm
+      corner "South" #b1 { x = 2m y = 2m }
+      corner "Partition" #b2 { x = 5m y = 2m }
+      corner "North" #b3 { x = 5m y = 6m }
+      corner "West" #b4 { x = 1m y = 6m }
+    }
+    polygonRoom "Store" #a2 { thickness = 200mm
+      corner "Front" #c1 { x = 5m y = 2m }
+      corner "East" #c2 { x = 8m y = 2m }
+      corner "Rear" #c3 { x = 8m y = 6m }
+      corner "Return" #c4 { x = 5m y = 6m }
+    }
+  }
+  $extra
+  $points
+  serviceRun "R" #r { system = "cold" diameter = 20mm path = [#p, #q] }
+}');
+
+@:test function pointsStandInPolygonRooms():Void {
+  final points =
+    'servicePoint "P" #p { space = #a1 x = 2m y = 1m height = 500mm }
+    servicePoint "Q" #q { space = #a1 x = 2m y = 1m drop = 60mm }';
+  final plan = polygons(points).unwrap();
+  // The height is above the level and the drop is from the room's own ceiling.
+  Expect.equal(at(plan), "3000,3000,600 3000,3000,2540");
+  Expect.equal(at(plan.setLength("a1", "ceilingHeight", 2300).unwrap()), "3000,3000,600 3000,3000,2340");
+  Expect.equal(at(plan.setLength("10", "elevation", 400).unwrap()), "3000,3000,900 3000,3000,2840");
+  // The corner furthest west carries the points. One inside the box leaves them.
+  Expect.equal(at(plan.setLength("b4", "x", 1500).unwrap()), "3500,3000,600 3500,3000,2540");
+  Expect.equal(at(plan.setLength("b1", "x", 2300).unwrap()), "3000,3000,600 3000,3000,2540");
+  // Without a ceiling of its own, the room follows the storey height.
+  final bare = polygons(points.replace("#a1", "#a2")).unwrap();
+  Expect.equal(at(bare), "7000,3000,600 7000,3000,3040");
+  Expect.equal(at(bare.setLength("10", "height", 3200).unwrap()), "7000,3000,600 7000,3000,3240");
+}
+
+@:test function aRectangleAnchorsPointsAlikeAsAPolygon():Void {
+  final points =
+    'servicePoint "P" #p { space = #a1 x = 1200mm y = 700mm height = 500mm }
+    servicePoint "Q" #q { from = #p dy = 1m }';
+  function room(text:String):Plan return Plan.load('Building "House" #1 { exterior = "e0" partition = "e0"
+    assembly "Wall" #e0 { layer "Core" #e01 { thickness = 200mm } }
+    level "Ground" #10 { elevation = 0mm height = 3m slab = 200mm $text }
+    $points
+    serviceRun "R" #r { system = "cold" diameter = 20mm path = [#p, #q] }
+  }')
+    .unwrap();
+  final rectangle = room('space "Room" #a1 { use = "room" x = 1m y = 2m width = 4m depth = 3m }');
+  // The first corner does not matter.
+  final polygon =
+    room('polygonRoom "Room" #a1 { thickness = 200mm
+    corner "A" #b1 { x = 5m y = 5m } corner "B" #b2 { x = 1m y = 5m }
+    corner "C" #b3 { x = 1m y = 2m } corner "D" #b4 { x = 5m y = 2m } }');
+  Expect.equal(at(polygon), "2200,2700,500 2200,3700,500");
+  Expect.equal(at(polygon), at(rectangle));
+}
+
+@:test function polygonWallsHaveAFaceToEachRoom():Void {
+  final points =
+    'servicePoint "P" #p { wall = #b2 space = #a1 along = 1m offset = 30mm drop = 60mm }
+    servicePoint "Q" #q { wall = #b2 space = #a2 along = 1m offset = 30mm drop = 60mm }';
+  Expect.equal(at(polygons(points).unwrap()), "4870,3000,2540 5130,3000,3040");
+}
+
+@:test function polygonAnchorsAreChecked():Void {
+  function refuses(point:String, reason:String):Void
+    switch polygons('servicePoint "P" #p { $point } servicePoint "Q" #q { level = "10" x = 3m y = 3m z = 1m }') {
+      case Ok(_): Expect.that(false);
+      case Err(error): Expect.that(error.contains(reason));
+    }
+  // In the box, but beyond the slanted wall.
+  refuses("space = #a1 x = 100mm y = 100mm height = 1m", "Service point #p is outside space #a1");
+  refuses("space = #a1 x = 5m y = 1m height = 1m", "Service point #p is outside space #a1");
+  refuses('space = "a9" height = 1m', "Unknown space #a9 for service point #p");
+  refuses("space = #a1 x = 2m y = 1m", "one of height and drop");
+  // An edit that leaves a point outside is refused.
+  final plan =
+    polygons('servicePoint "P" #p { space = #a1 x = 3800mm y = 1m height = 1m }
+    servicePoint "Q" #q { from = #p dy = 1m }')
+    .unwrap();
+  Expect.that(plan.setLength("b4", "x", 1800).isErr());
+}

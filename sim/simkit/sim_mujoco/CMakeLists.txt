@@ -92,9 +92,13 @@ if(NK_BUILD_TESTS)
         tests/mujoco_transmissions.cpp)
     target_compile_features(nativekit_sim_mujoco_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_tests PRIVATE NativeKit::sim_mujoco)
-    add_test(NAME sim_mujoco COMMAND nativekit_sim_mujoco_tests)
-    # ASan+UBSan takes ~2 min on sim_mujoco (~22x Release's ~5.6s).
-    set_tests_properties(sim_mujoco PROPERTIES LABELS "sim;mujoco" TIMEOUT 240)
+    # In parts that run side by side: with ASan+UBSan the whole takes minutes.
+    set(_mujoco_parts 8)
+    math(EXPR _last_mujoco_part "${_mujoco_parts} - 1")
+    foreach(_part RANGE ${_last_mujoco_part})
+        add_test(NAME sim_mujoco_part_${_part} COMMAND nativekit_sim_mujoco_tests ${_part} ${_mujoco_parts})
+        set_tests_properties(sim_mujoco_part_${_part} PROPERTIES LABELS "sim;mujoco" TIMEOUT 240)
+    endforeach()
 
     add_executable(nativekit_sim_mujoco_contact_patch_tests tests/contact_patch.cpp)
     target_compile_features(nativekit_sim_mujoco_contact_patch_tests PRIVATE cxx_std_20)

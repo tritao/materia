@@ -4,6 +4,7 @@ import archkit.BuildingInput.ServicePointInput;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Storey;
 import std.schema.Quantity;
+import std.text.Format;
 
 struct ServicePoint {
   public final device:String;
@@ -38,15 +39,28 @@ struct ServiceSegment {
     return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
       || group == "water" && (system == "hot" || system == "cold");
 
-  public function ink():String return switch system {
-    case "electrical": "#6534a0";
-    case "telecom": "#8a6400";
-    case "cold": "#1167ae";
-    case "hot": "#c73d26";
-    case "waste": "#784327";
-    case "rain": "#3b6f8f";
-    default: "#008471";
+  /** The colour of the system, as 0xRRGGBB. */
+  public function color():Int return switch system {
+    case "electrical": 0x6534a0;
+    case "telecom": 0x8a6400;
+    case "cold": 0x1167ae;
+    case "hot": 0xc73d26;
+    case "waste": 0x784327;
+    case "rain": 0x3b6f8f;
+    default: 0x008471;
   }
+
+  public function ink():String return "#" + Format.hex(color(), 6).toLowerCase();
+}
+
+/** Every service point and run of a plan, in the order of the file. */
+struct ServiceRoutes {
+  public final points:Array<ServicePoint>;
+  public final segments:Array<ServiceSegment>;
+
+  /** A segment at the point, or null for a point without a run. All the runs at one point have the same system. */
+  public function at(point:ServicePoint):Null<ServiceSegment>
+    return segments.find(s -> s.a.id == point.id || s.b.id == point.id);
 }
 
 /**
@@ -150,10 +164,22 @@ private class ServicePoints {
       final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
       return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
     }
-    final polygon = plan.levels.exists(l -> l.polygons.exists(r -> r.id == p.space));
-    return Err(polygon ? 'Service point #$id needs a rectangular space. Use a wall of #${p.space}'
-      : 'Unknown space #${p.space} for service point #$id');
+    for (level in plan.levels) for (room in level.polygons) if (room.id == p.space) {
+      // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
+      final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.x));
+      final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.y));
+      final x = west + (try Plan.mm(p.x, id)), y = south + (try Plan.mm(p.y, id));
+      // The box is larger than the room. A point can still be in one of its walls.
+      if (!PolygonRoom.contains(room.outer, x, y))
+        return Err('Service point #$id is outside space #${p.space}. Its x and y are from the south-west corner of the box around the room');
+      return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+    }
+    return Err('Unknown space #${p.space} for service point #$id');
   }
+
+  /** The room at a point, up to the centrelines of its walls. */
+  static function roomAt(level:Storey, x:Float, y:Float):Null<String>
+    return PlanDrawing.room(level, x, y)?.id ?? level.polygons.find(r -> PolygonRoom.contains(r.corners, x, y))?.id;
 
   function onWall(p:ServicePointInput, id:String):Result<ServicePoint, String> {
     final along = try length(p.along, id), offset = try length(p.offset, id);
@@ -165,7 +191,7 @@ private class ServicePoints {
       if (p.space != "") {
         final sides = [1, -1].filter(s -> {
           final q = face.at(along, s, 1);
-          return PlanDrawing.room(level, q.x, q.y)?.id == p.space;
+          return roomAt(level, q.x, q.y) == p.space;
         });
         if (sides.length != 1) return Err('Wall #${p.wall} has no face to space #${p.space} at service point #$id');
         side = sides[0];
@@ -228,7 +254,11 @@ private struct WallFace {
 }
 
 class ServiceLayout {
-  public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String> {
+  public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String>
+    return routes(plan).map(found -> found.segments);
+
+  /** The runs with every point, also the ones that no run uses yet. */
+  public static function routes(plan:Plan):Result<ServiceRoutes, String> {
     final input = plan.binding.value;
     final points = try new ServicePoints(plan).resolve();
     final result:Array<ServiceSegment> = [];
@@ -261,7 +291,12 @@ class ServiceLayout {
       }
     }
     _ = try ElectricalLayout.validate(points, systems, result);
-    return Ok(result);
+    final placed:Array<ServicePoint> = [];
+    for (p in input.servicePoint) {
+      final point = points.get(p.header.id ?? "");
+      if (point != null) placed.push(point);
+    }
+    return Ok(new ServiceRoutes(placed, result));
   }
 
   /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */

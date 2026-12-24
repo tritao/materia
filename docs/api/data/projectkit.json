@@ -2769,7 +2769,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments)"
+       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments, ?written:(String, String) -> Result<String, String>)",
+       "doc": "A document composed from several files passes `written`, so that saving it does not merge them into one."
       },
       {
        "name": "open",
@@ -3030,8 +3031,8 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(path:String):Result<Bytes, CommandError>",
-       "doc": "The bytes of the file `path`, in the format its name asks for."
+       "signature": "(path:String, ?written:(String, String) -> Result<String, String>):Result<Bytes, CommandError>",
+       "doc": "The bytes of the file `path`, in the format its name asks for. `written` gives the text to keep there for HXON source."
       },
       {
        "name": "withVisibility",
@@ -3160,7 +3161,7 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition."
+       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. An open\nvariant keeps any `.hxon` name."
       },
       {
        "name": "overwrite",
