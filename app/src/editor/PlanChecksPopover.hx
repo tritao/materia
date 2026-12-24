@@ -65,12 +65,8 @@ class PlanChecksPopover {
       named.set(name, true);
       rows.push(new Keyed("warning-" + level + "-" + warning.elementId, row(state, warning, name, wrapped, tokens)));
     }
-    final list = new LayoutStyle();
-    list.width = LayoutAxis.grow();
-    list.childGap = 8.0;
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.fit(0.0, MAX_LIST_HEIGHT);
+    final list = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, MAX_LIST_HEIGHT)};
     final heading = TextStyleOverride.text(Length.px(11.0), Length.px(0.8));
     // Unlike the display options, this text is read closely, so the drawing must not show through it.
     final card = ViewportOverlayCard.card([
@@ -84,16 +80,10 @@ class PlanChecksPopover {
 
   static function row(state:ArchitectureSession, warning:BuildingWarning, name:String, wrapped:Null<TextStyleOverride>,
       tokens:ThemeTokens):View {
-    final button = new LayoutStyle();
-    button.width = LayoutAxis.grow();
-    button.padding = new Insets(6.0, 4.0, 6.0, 4.0);
-    final reason = new LayoutStyle();
-    reason.width = LayoutAxis.grow();
-    reason.padding = new Insets(6.0, 0.0, 6.0, 0.0);
-    final text = new LayoutStyle();
+    final button = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(6.0, 4.0, 6.0, 4.0)};
+    final reason = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(6.0, 0.0, 6.0, 0.0)};
     // From a zero basis, a long name is shortened instead of pushing the fix out of the card.
-    text.width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0);
-    text.childGap = 2.0;
+    final text = new LayoutStyle {width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0), childGap = 2.0};
     final cells = [new Keyed("about", new Column([
       new Keyed("go", new Button(warning.elementLabel, button, () -> state.showWarning(warning), null,
         ButtonVariant.Navigation, ellipsizeLabel: true,
@@ -104,11 +94,12 @@ class PlanChecksPopover {
       () -> state.addDoorFor(warning), null, ButtonVariant.Secondary, accessibilityLabel: "Add door to " + name)));
     else if (needsFlip(warning.reason)) cells.push(new Keyed("flip", new Button("Flip swing", null,
       () -> flipSwing(state, warning), null, ButtonVariant.Secondary, accessibilityLabel: "Flip swing of " + name)));
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6.0;
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0
+    };
     return new Row(cells, style);
   }
 }
