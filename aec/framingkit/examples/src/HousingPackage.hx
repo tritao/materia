@@ -70,6 +70,8 @@ class HousingPackage {
         try archkit.RoofMoistureReview.csv(plan)),
       new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
     ];
+    result.push(new PackageFile("service-rules.csv", "Portuguese power and telecom rules checked against the model",
+      archkit.ServiceRules.csv(try archkit.ServiceRules.check(plan))));
     final board = try archkit.BoardSchedule.resolve(plan);
     if (board != null)
       result.push(new PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",

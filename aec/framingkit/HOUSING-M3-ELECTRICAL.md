@@ -44,6 +44,24 @@ Fans have their own circuit because they protect the roof. The bathroom socket a
 
 Data and TV outlets went from three to five, with a second one in the living area and one in the kitchen.
 
+## Portuguese rules
+
+`service-rules.csv` in the [review package](HOUSING-M3-PACKAGE.md) checks the model against the low voltage rules (RTIEBT, [Portaria 949-A/2006](https://data.dre.pt/eli/port/949-a/2006/09/11/p/dre/pt/pdf)) and the [ITED manual, 4th edition](https://www.anacom.pt/streaming/ManualITED4edicao_2019.pdf?contentId=1476941&field=ATTACHED_FILE). It helps the designer. It does not replace the signed project.
+
+| Rule | Result |
+| --- | --- |
+| Voltage drop: 3% for lights, 5% for the rest | Passes inside the house. The cable from the meter to the board still has to be added |
+| At most eight points on a circuit | Passes |
+| Cable current with shared conduits | **Needs review on all 15 circuits.** Up to eight circuits share one conduit |
+| One data and TV outlet in each main room | Passes, provided each has a data and a coaxial socket |
+| Cabinet with room and air for active equipment | **Fails.** It needs 100 mm clear inside, and the box is 100 mm outside |
+| Main outlet group with two data, two coaxial and two fibre sockets, fed by three 25 mm conduits | **Missing** |
+| 40 mm conduits from the street chamber and from the roof | **Missing** |
+
+The lights are checked at 5 A a circuit, or 1,150 W, and the fans at 2 A. All other circuits are checked at their full breaker rating.
+
+Lights and switches need a connector block in the box. The rules allow cables to continue from a device's own terminals only at sockets and some lamps built for it.
+
 ## Cost
 
 | Line | Before | Now |

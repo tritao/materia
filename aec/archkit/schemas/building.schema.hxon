@@ -79,6 +79,7 @@ schema "Building" {
       values = ["lighting", "sockets", "appliance", "air-conditioning", "oven", "hob"]
     }
     field "group" { type = "String" default = "" }
+    field "load" { type = "Int" default = 0 }
   }
   block "ceilingHatch" {
     labels = 1

@@ -451,6 +451,8 @@ struct CircuitInput {
   public final code:String;
   public final type:String;
   public final group:String;
+  /** Current the devices draw together, in amperes. 0 takes the breaker's rating. */
+  public final load:Int;
 }
 
 struct CeilingHatchInput {

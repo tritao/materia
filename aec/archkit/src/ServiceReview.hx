@@ -47,6 +47,13 @@ class ServiceReview {
     }
   }
 
+  /** The most circuits that share one conduit anywhere along this circuit. */
+  public function sharing(circuit:String):Int {
+    var most = 1;
+    for (users in groups) if (users.contains(circuit) && users.length > most) most = users.length;
+    return most;
+  }
+
   public function csv():String {
     final rows = ["run,segment,start,end,diameter_mm,length_mm,circuit_count,circuits"];
     final text = QuantityExport.field;

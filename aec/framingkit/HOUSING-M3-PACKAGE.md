@@ -26,7 +26,7 @@ The last command adds the 3D model and takes several minutes. `index.md` lists e
 | Steel supplier | [Request text](PATAIAS-RFQ.md), `cut-list.csv`, `machining.csv`, `kit-list.csv`, `wall-panels.csv`, `house.ifc`. Add `roof-steel.csv` from the [Z purlin roof](HOUSING-M3-Z-ROOF.md) and the [panel house](HOUSING-M3-PANELS.md) package |
 | Window supplier | [Request text](PATAIAS-VAOS.md), `openings.csv`, `opening-installation.csv`, sheets A201 and A501 |
 | Façade and roof | [Request text](PATAIAS-ENVOLVENTE.md), sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
-| Plumber and electrician | [Request text](PATAIAS-SERVICOS.md), sheets A101, M101, M102, E101, E102 and E103, [reserved zones](examples/housing-m3-zones.csv), `services.csv`, `electrical.csv`, `board.csv`, `cables.csv`, `rainwater.csv`, and `service-frames.csv` and sheet M103 for the [panel house](HOUSING-M3-PANELS.md) |
+| Plumber and electrician | [Request text](PATAIAS-SERVICOS.md), sheets A101, M101, M102, E101, E102 and E103, [reserved zones](examples/housing-m3-zones.csv), `services.csv`, `electrical.csv`, `board.csv`, `service-rules.csv`, `cables.csv`, `rainwater.csv`, and `service-frames.csv` and sheet M103 for the [panel house](HOUSING-M3-PANELS.md) |
 | Kitchen and bathroom | [Request text](PATAIAS-COZINHA.md), sheets A101 and M101, `services.csv` |
 | Owner | `index.md`, `costs.csv`, `open-decisions.csv` |
 

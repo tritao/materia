@@ -32,6 +32,12 @@ struct BoardCircuit {
   public final points:Int;
   /** All its cable along the routes, in metres and without spare. */
   public final cable:Float;
+  /** Cable from the board to the farthest device, through every joint on the way. */
+  public final farthest:Float;
+  public final load:Int;
+
+  /** Percent of 230 V lost between the board and the farthest device, for copper at working temperature. */
+  public function drop():Float return 2 * 0.0225 * farthest * load / type.cable / 230 * 100;
 
   public function spaces():Int return group == "" ? 2 : 1;
 }
@@ -53,7 +59,9 @@ class BoardSchedule {
     for (c in circuits) {
       final id = try Plan.identity(c.header);
       if (c.code.trim() == "" || codes.exists(c.code)) return Err('Missing or duplicate circuit code on #$id');
-      if (!CircuitType.all.exists(t -> t.key == c.type)) return Err('Unknown circuit type "${c.type}" on #$id');
+      final type = CircuitType.all.find(t -> t.key == c.type);
+      if (type == null) return Err('Unknown circuit type "${c.type}" on #$id');
+      if (c.load < 0 || c.load > type.breaker) return Err('The load of circuit ${c.code} must not exceed its breaker');
       codes.set(c.code, true);
     }
     if (circuits.length == 0) return Ok(circuits);
@@ -84,9 +92,13 @@ class BoardSchedule {
     for (c in inputs) {
       final type = CircuitType.all.find(t -> t.key == c.type) ?? throw new Exception('Unchecked circuit ${c.code}');
       final own = cables.filter(r -> r.device.circuit == c.code);
-      var metres = 0.0;
-      for (r in own) metres += r.length;
-      final circuit = new BoardCircuit(c.code, c.header.labels[0], type, c.group, own.length, metres);
+      var metres = 0.0, farthest = 0.0;
+      for (r in own) {
+        metres += r.length;
+        farthest = Math.max(farthest, reach(own, r));
+      }
+      final circuit = new BoardCircuit(c.code, c.header.labels[0], type, c.group, own.length, metres, farthest,
+        c.load == 0 ? type.breaker : c.load);
       circuits.push(circuit);
       spaces += circuit.spaces();
       if (c.group != "" && !groups.contains(c.group)) {
@@ -96,6 +108,11 @@ class BoardSchedule {
     }
     circuits.sort((a, b) -> std.Comparison.compare(a.code, b.code));
     used = spaces;
+  }
+
+  static function reach(cables:Array<CableRun>, run:CableRun):Float {
+    final joint = cables.find(c -> c.device.id == run.from.id);
+    return run.length + (joint == null ? 0.0 : reach(cables, joint));
   }
 
   /** Room for later circuits: a tenth of the spaces in use. */
@@ -112,7 +129,10 @@ class BoardSchedule {
     "Residual current",
     "Spaces",
     "Points",
-    "Cable (m)"
+    "Cable (m)",
+    "Load (A)",
+    "Farthest (m)",
+    "Voltage drop (%)"
   ];
 
   static function cells(c:BoardCircuit):Array<String> return [
@@ -124,12 +144,15 @@ class BoardSchedule {
     c.group == "" ? "Own" : "Shared " + c.group,
     '${c.spaces()}',
     '${c.points}',
-    decimal(c.cable)
+    decimal(c.cable),
+    '${c.load}',
+    decimal(c.farthest),
+    decimal(c.drop())
   ];
 
   function rows():Array<Array<String>> {
     final result = [for (c in circuits) cells(c)];
-    function add(name:String, spaces:Int):Void result.push(["", name, "", "", "", "", '$spaces', "", ""]);
+    function add(name:String, spaces:Int):Void result.push(["", name, "", "", "", "", '$spaces', "", "", "", "", ""]);
     add("Main switch and surge protection", fixed);
     for (g in groups) add("Residual current switch " + g, residual);
     add("Free", box.spaces - used);
@@ -142,7 +165,7 @@ class BoardSchedule {
       points += c.points;
       metres += c.cable;
     }
-    return ["", "Total", "", "", "", "", '${box.spaces}', '$points', decimal(metres)];
+    return ["", "Total", "", "", "", "", '${box.spaces}', '$points', decimal(metres), "", "", ""];
   }
 
   public function layout():Result<PaperContent, String> {
@@ -151,7 +174,8 @@ class BoardSchedule {
   }
 
   public function csv():String {
-    final lines = ["circuit,name,type,breaker_a,cable_mm2,residual_current,spaces,points,cable_m"];
+    final lines =
+      ["circuit,name,type,breaker_a,cable_mm2,residual_current,spaces,points,cable_m,load_a,farthest_m,voltage_drop_percent"];
     for (row in rows().concat([total()])) lines.push([for (v in row) QuantityExport.field(v)].join(","));
     return lines.join("\r\n") + "\r\n";
   }

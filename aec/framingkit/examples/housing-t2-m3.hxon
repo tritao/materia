@@ -3395,8 +3395,18 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     depth = 100mm
     height = 600mm
   }
-  circuit "Living, hall and outside lights" #ef01 { code = "01" type = "lighting" group = "A" }
-  circuit "Bedroom and wet room lights" #ef02 { code = "02" type = "lighting" group = "B" }
+  circuit "Living, hall and outside lights" #ef01 {
+    code = "01"
+    type = "lighting"
+    group = "A"
+    load = 5
+  }
+  circuit "Bedroom and wet room lights" #ef02 {
+    code = "02"
+    type = "lighting"
+    group = "B"
+    load = 5
+  }
   circuit "Living and hall sockets" #ef03 { code = "03" type = "sockets" group = "B" }
   circuit "Bedroom sockets" #ef04 { code = "04" type = "sockets" group = "A" }
   circuit "Kitchen sockets" #ef05 { code = "05" type = "sockets" group = "B" }
@@ -3406,7 +3416,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   circuit "Washer" #ef09 { code = "09" type = "appliance" }
   circuit "Water heater" #ef10 { code = "10" type = "appliance" }
   circuit "Oven" #ef11 { code = "11" type = "oven" }
-  circuit "Fans" #ef12 { code = "12" type = "lighting" }
+  circuit "Fans" #ef12 { code = "12" type = "lighting" load = 2 }
   circuit "Living air conditioning" #ef13 { code = "13" type = "air-conditioning" }
   circuit "Bedroom heating" #ef14 { code = "14" type = "appliance" group = "B" }
   circuit "Bathroom socket and heater" #ef15 { code = "15" type = "appliance" }

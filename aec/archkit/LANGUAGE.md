@@ -147,6 +147,10 @@ hob. The type sets a starting breaker and cable size. Circuits with the same `gr
 and take one space each. Without a group, a circuit takes two for its own combined breaker. The board must keep a tenth
 of its used spaces free. A building with circuit blocks needs one for every code.
 
+`load` is the current the devices draw together, in whole amperes. It sets the voltage drop, and defaults to the
+breaker. `ServiceRules.check` compares circuits, outlets and the cabinet with the Portuguese rules and gives the source
+of each limit.
+
 ```hxon
 serviceBox "Board" #ef1 { level = "10" x = 2320mm y = -11mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
 circuit "Living sockets" #ef2 { code = "03" type = "sockets" group = "A" }

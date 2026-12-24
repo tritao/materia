@@ -4,6 +4,8 @@ import archkit.ElectricalLayout;
 import archkit.Plan;
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
+import archkit.ServiceRules;
+import archkit.ServiceRules.RuleResult;
 import std.test.Expect;
 
 final source = Embed.text("../../examples/housing-t2-m3.hxon");
@@ -62,6 +64,27 @@ function clashes(text:String):Array<String>
   rejects('code = "12"', 'code = "11"', "duplicate circuit code");
   rejects('code = "12"', 'code = "16"', "has no circuit block");
   rejects('type = "oven"', 'type = "kiln"', "Unknown circuit type");
+}
+
+@:test function portugueseRulesAreChecked():Void {
+  function rows(text:String, rule:String):Array<RuleResult>
+    return ServiceRules.check(Plan.load(text).unwrap()).unwrap().filter(r -> r.rule.startsWith(rule));
+  final board = BoardSchedule.resolve(Plan.load(source).unwrap()).unwrap() ?? throw new Exception("Missing board");
+  // Four bedroom and wet room lights in a chain, 42.598 m from the board at 5 A.
+  Expect.that(Math.abs(board.circuits[1].farthest - 42.598) < 0.05);
+  Expect.equal(rows(source, "Voltage drop").filter(r -> r.status != Pass).length, 0);
+  final full = rows(source.replace('group = "B" load = 5', 'group = "B"'), "Voltage drop");
+  Expect.equal([for (r in full) if (r.status == Fail) r.subject].join(", "), "02 Bedroom and wet room lights");
+  rejects('group = "B" load = 5', 'group = "B" load = 11', "must not exceed its breaker");
+  // Switches are not points of use.
+  Expect.equal(rows(source, "Points on")[0].found, "6");
+  // Shared conduits leave the cable sizes to the designer.
+  Expect.equal(rows(source, "Cable current").filter(r -> r.status == Review).length, 15);
+  Expect.equal(rows(source, "Data and TV").filter(r -> r.status == Pass).length, 3);
+  final bare = source.replace('#ec263 { level = "10" device = "outlet" x = 3580mm',
+    '#ec263 { level = "10" device = "outlet" x = 3620mm');
+  Expect.equal(rows(bare, "Data and TV").filter(r -> r.status == Fail).length, 1);
+  Expect.equal(rows(source, "Cabinet room")[0].status, Fail);
 }
 
 @:test function boxesFitBetweenTheStuds():Void {
