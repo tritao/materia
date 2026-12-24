@@ -20,6 +20,7 @@ import materia.tooling.panel.PanelCodec;
 
 /** The coupon uses the same source inserts, neutral carrier and exact graph as machine tooling. */
 class HobberSocketFixture {
+  @:processWide("counts this program's own checks, on its one thread")
   static var assertions = 0;
   static function check(ok:Bool, message:String):Void {
     assertions++;

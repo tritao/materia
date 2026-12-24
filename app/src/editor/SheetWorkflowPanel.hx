@@ -201,6 +201,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) @:access(app.editor.HierarchyPanel) class SheetWorkflowPanel {
+  @:processWide("the inventory open in the panel, on the editor's thread")
   static var workflow:Null<SheetWorkflowState> = null;
   static final files = new SheetPlanFiles();
 

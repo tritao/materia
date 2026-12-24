@@ -16,10 +16,15 @@ import std.StackTrace;
  * and `tick`. The editor itself is the one `Main.open` hosts on the desktop.
  */
 class MainWeb {
+  @:processWide("set by configure before the page's one editor starts; a page runs on one thread")
   static var width = 1280;
+  @:processWide("set by configure before the page's one editor starts")
   static var height = 800;
+  @:processWide("set by configure before the page's one editor starts")
   static var darkTheme = false;
+  @:processWide("whether the page's one editor has started")
   static var started = false;
+  @:processWide("the one editor of the page, which runs on one thread")
   static var editor:Null<ReferenceEditorApp>;
 
   /** Sets the initial canvas size in CSS pixels and the theme (0 = light, 1 = dark) before `main`. */

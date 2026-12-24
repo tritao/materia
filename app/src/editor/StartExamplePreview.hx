@@ -47,8 +47,11 @@ class StartExamplePreview {
   static inline var INSTALLED_DIRECTORY = "assets/previews";
 
   /** Screenshots by example or family id; null records one that is missing or failed to load, so it is tried once. */
+  @:processWide("shipped pictures, which do not change during a run, on the editor's thread")
   static final screenshots:Map<String, Null<Image>> = new Map();
+  @:processWide("where the program ships its pictures, which cannot change, on the editor's thread")
   static var searched:Null<Array<String>> = null;
+  @:processWide("one constant style sheet, made on the editor's thread")
   static var roundedImages:Null<StyleSheet> = null;
 
   /**

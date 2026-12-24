@@ -34,6 +34,7 @@ class EditorStyles {
   /** Compact close button inside a document tab container. */
   public static final DocTabClose = new StyleClass("doc-tab-close");
 
+  @:processWide("the one application sheet, made on the editor's thread and never changed after")
   static var built:Null<StyleSheet> = null;
 
   /** The editor's application sheet, its rules made on first use, in cascade order. */

@@ -11,6 +11,7 @@ import materia.project.FileAccess;
 class RepositoryFiles {
   public static inline var MARKER = "materia.workspace.toml";
 
+  @:processWide("the checkout the program runs from, which every thread finds alike")
   static var found:Null<String> = null;
 
   /** The repository root, or null when the program runs outside a checkout (an installed build). */

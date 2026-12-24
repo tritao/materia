@@ -21,6 +21,7 @@ typedef BrowserExample = {
 
 /** Browser host policy: a tiny index selects immutable resources, never executable project sources. */
 class BrowserExamples {
+  @:processWide("the examples the site ships, read once by configure; a page runs on one thread")
   static final entries:Map<String, BrowserExample> = [];
   public static function configure():Void {
     var response = MateriaWebFiles.materia_examples_catalog();

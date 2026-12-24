@@ -151,8 +151,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Test-only synchronous fault injection for scene edit publication boundaries. */
   @:allow(tests.SceneAtomicityTests) var failureInjection:Null<String->Void> = null;
   // Retained UI caches survive document replacement, so revisions must too.
+  @:processWide("counts across every scene, all made and edited on the editor's thread")
   static var nextRevision:Int = 0;
+  @:processWide("counts across every scene, on the editor's thread")
   static var nextVisualRevision:Int = 0;
+  @:processWide("counts across every scene, on the editor's thread")
   static var nextEnvironmentRevision:Int = 0;
   public final document:EditorDocument;
   /** A projected view keeps placements in its source and visibility local to this view. */

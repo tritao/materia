@@ -37,6 +37,7 @@ import toolpathkit.tool.Tool;
 class MateriaProjectRunner {
   static final MAX_OUTPUT_BYTES:Int = 150000000;
   /** Serialises this process's builds of generator projects, which share the cache directory's build trees. */
+  @:processWide("guards the generator build trees, which the whole process shares")
   static final generatorMutex:Mutex = new Mutex();
 
   /** Inspect a project without compiling or executing its entrypoint. */

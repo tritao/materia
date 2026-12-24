@@ -1,6 +1,5 @@
 package app;
 
-import cadkit.parametric.InstanceElement;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
@@ -19,6 +18,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
+import cadkit.parametric.InstanceElement;
 import haxeon.ui.Path;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -2012,7 +2012,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   static function sameAssemblyState(first:AssemblyStateRecord,
       second:AssemblyStateRecord):Bool return CanonicalJson.write(first) == CanonicalJson.write(second);
 
-  static var EDITABLE_FIELDS:Array<String> = [
+  static final EDITABLE_FIELDS:ReadonlyArray<String> = [
     "label",
     "x",
     "y",
@@ -2025,7 +2025,12 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     "visible",
     "hiddenBy"
   ];
-  static var VISUAL_FIELDS:Array<String> = ["visual.baseColor", "visual.finish", "visual.metallic", "visual.roughness"];
+  static final VISUAL_FIELDS:ReadonlyArray<String> = [
+    "visual.baseColor",
+    "visual.finish",
+    "visual.metallic",
+    "visual.roughness"
+  ];
 
   static function sameValue(property:String, a:Null<Any>, b:Null<Any>):Bool {
     if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));

@@ -152,6 +152,7 @@ import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 class Main {
   public static inline var DEFAULT_WINDOW_WIDTH:Int = 1600;
   public static inline var DEFAULT_WINDOW_HEIGHT:Int = 1000;
+  @:processWide("the one editor a development host keeps across reloads, on the editor's thread")
   static var liveEditor:Null<ReferenceEditorApp>;
 
   public static function liveState():String {
@@ -778,6 +779,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
 class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable implements std.Disposable {
+  @:processWide("always empty: the answer without collisions, which its readers only list")
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 38.0;

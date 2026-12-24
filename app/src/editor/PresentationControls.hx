@@ -24,6 +24,7 @@ import haxeon.ui.widgets.text.Text;
    * Label of the assembly view the latest `build` showed, for the scene card's summary. Read from what build
    * already read, so the card adds no reads of the presentation of its own; empty without a presentation.
    */
+  @:processWide("what the latest build of the one editor window showed, on the editor's thread")
   public static var lastViewLabel:String = "";
 
   static function explained(anchor:View, text:String):View

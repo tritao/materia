@@ -7,6 +7,7 @@ typedef PreparedSceneCacheContext = {
 
 /** Host policy only; decoding and preparation accept their cache as a dependency. */
 class PreparedSceneCaches {
+  @:processWide("the page's cache, set once before its editor starts; read only on Wasm, on one thread")
   static var browser:Null<PreparedSceneCacheContext>;
   public static function configureBrowser(buildIdentity:String):Void {
     if (buildIdentity == null || buildIdentity.length != 64) throw "Missing browser build identity";

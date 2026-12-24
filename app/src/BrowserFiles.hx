@@ -21,6 +21,7 @@ import runtime.MemoryFileSystem.MemoryFileSystemObserver;
 internal class BrowserFiles implements MemoryFileSystemObserver {
   static inline final DIRECTORY = "/files";
   /** Save targets by the path linked to them. */
+  @:processWide("the save targets of the one page, which runs on one thread")
   static final links:Map<String, String> = [];
 
   /** Where a chosen file named `name` lives: its file name only, in the chooser's directory. */

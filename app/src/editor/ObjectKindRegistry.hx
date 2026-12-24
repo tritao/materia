@@ -26,6 +26,7 @@ class ObjectKindRegistry {
   ];
 
   /** Replaced and never edited, so a list being read stays whole. */
+  @:processWide("replaced whole, and only on the editor's thread, so other threads read a complete list")
   static var providers = builtin;
 
   /**
