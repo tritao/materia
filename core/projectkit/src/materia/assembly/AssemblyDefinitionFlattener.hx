@@ -39,6 +39,8 @@ private class FlatBuilder {
   public var elasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>>;
   public var switches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>>;
   public var mates:Null<Array<AssemblyMate>>;
+  /** Occurrences expanded so far, subassembly references included. */
+  public var visited = 0;
 
   public function new(schemaVersion:Int,
       id:String,
@@ -440,6 +442,8 @@ class AssemblyDefinitionFlattener {
       if (occurrence == null || !validName(occurrence.id)
         || members.exists(occurrence.id)) throw "Nested assembly has an invalid or duplicate occurrence";
       var path = scoped(prefix, occurrence.id);
+      if (++flat.visited > AssemblyDefinitionCodec.MAX_EXPANSION)
+        throw 'Assembly expansion exceeds ${AssemblyDefinitionCodec.MAX_EXPANSION} occurrences at "$path"';
       var worldPose = AssemblyFrames.compose(pose, occurrence.initialPose);
       var connectors = new Map<String, FlatEndpoint>();
       if (occurrence.assembly != null) {
