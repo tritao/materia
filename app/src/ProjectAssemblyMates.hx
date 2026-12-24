@@ -119,19 +119,29 @@ class ProjectAssemblyMates {
 
   /**
 		The name of the connector on face `faceIndex` of `component`, and the overlay that has it: an existing
-		connector on that face is reused, else one is captured from `descriptors` as "face<index>".
+		connector that `descriptors` place on that face is reused, else one is captured as "face<index>". A rebuild
+		can renumber faces while connectors follow theirs, so a connector's name does not say which face it is on;
+		when another face's connector has the name, the new one is "face<index>-2" and so on.
 	*/
   public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>):{
     name:String,
     overlay:ProjectAssemblyMates
   } {
-    var name = "face" + faceIndex;
-    for (added in connectors) if (added.component == component && added.connector.name == name) return {
-      name: name,
-      overlay: this
-    };
     if (descriptors
       == null) throw 'Component "$component" has no face descriptors; rebuild the project to mate its faces';
+    var candidates = GeometricCandidates.ofDescriptors(descriptors);
+    var taken = new Map<String, Bool>();
+    for (added in connectors) if (added.component == component) {
+      var geometric = GeometricConnectors.reference(added.connector);
+      if (geometric != null && !geometric.flip
+        && GeometricConnectors.faceIndexAmong(candidates, added.connector) == faceIndex) return {
+          name: added.connector.name,
+          overlay: this
+        };
+      taken.set(added.connector.name, true);
+    }
+    var base = "face" + faceIndex, name = base, suffix = 2;
+    while (taken.exists(name)) name = base + "-" + suffix++;
     var connector = GeometricConnectors.captureDescribed(name, descriptors, faceIndex);
     var next = connectors.copy();
     next.push({component: component, connector: connector});

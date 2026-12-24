@@ -114,9 +114,102 @@ class MatesAndPressBrakeProjectTests {
     check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
       'removing it settles the mates: ${session.assemblyMateStatus()}');
     check(seat != shaft, "mates get distinct ids");
+    checkFaceRenumbering(manifest, generated);
     checkMatePick(manifest, generated);
     checkMateJoint(manifest, generated);
     checkDragLifecycle(manifest, generated);
+  }
+
+  /**
+   * A rebuild that renumbers faces: a stored connector follows its own face, so picking the face that now has the
+   * old index makes another connector, and each mate keeps its face through save, reopen and undo.
+   */
+  static function checkFaceRenumbering(manifest:String, generated:app.GeneratedAssemblyScene):Void {
+    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    var top = describedFace(descriptors, "plate", "plane", 1),
+      bottom = describedFace(descriptors, "plate", "plane", -1);
+    var base = describedFace(descriptors, "pin", "plane", -1);
+    var name = "face" + top;
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedScene(generated.objects,
+      manifest,
+      generated.geometryBySnapshot,
+      generated.assemblyDefinition,
+      generated.assemblyState,
+      generated.localCentersByDefinition,
+      generated.metresPerUnit,
+      generated.physical,
+      generated.recipeDocument,
+      generated.robotMotions,
+      descriptors);
+    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
+
+    var renumbered = [for (id => text in descriptors) id => text];
+    renumbered.set("plate", swapFaces(Present.of(descriptors.get("plate")), top, bottom));
+    var definition = Present.of(generated.assemblyDefinition);
+    var rebuilt = session.assemblyMates.reframe(definition, renumbered);
+    check(connectorHeight(rebuilt, name) == 10, "the stored connector follows the top face");
+    var faces = Present.of(renumbered.get("plate"));
+    var kept = rebuilt.faceConnector("plate", bottom, faces);
+    check(kept.name == name && kept.overlay == rebuilt, "the same face under its new index reuses its connector");
+    var picked = rebuilt.faceConnector("plate", top, faces);
+    check(picked.name == name + "-2" && picked.overlay.connectors.length == rebuilt.connectors.length + 1,
+      'the face that took the index gets its own connector: ${picked.name}');
+    check(connectorHeight(picked.overlay, name) == 10 && connectorHeight(picked.overlay, picked.name) == 0,
+      "both connectors are on the faces they were picked on");
+    var again = picked.overlay.faceConnector("plate", top, faces);
+    check(again.name == picked.name && again.overlay == picked.overlay, "picking it again reuses the new connector");
+    var refused = false;
+    try rebuilt.faceConnector("plate", top, null) catch (_:Exception) refused = true;
+    check(refused, "a taken name does not stand in for missing descriptors");
+
+    // The edit itself, against the renumbered faces.
+    session.assemblyFaceDescriptors = new Map();
+    var before = session.assemblyMates;
+    refused = false;
+    try session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base)
+    catch (_:Exception) refused = true;
+    check(refused && session.assemblyMates == before, "a mate without descriptors is refused and changes nothing");
+    session.assemblyFaceDescriptors = renumbered;
+    var second = session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base);
+    function expectFaces(mates:ProjectAssemblyMates, label:String):Void {
+      var mate = mates.mates.find(m -> m.id == second);
+      check(mates.mates.length == 2 && mate != null && mate.firstConnector == name + "-2"
+        && mates.mates[0].firstConnector == name, label + ": each mate names its own connector");
+      check(connectorHeight(mates, name) == 10 && connectorHeight(mates, name + "-2") == 0,
+        label + ": each connector is on its own face");
+    }
+    expectFaces(session.assemblyMates, "added");
+    var output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
+    session.save(output);
+    var reopened = new ProjectDocumentSession(null, false);
+    reopened.open(output);
+    std.fs.Files.delete(output).unwrap();
+    // Reopening rebuilds the project, which numbers the faces as it first did.
+    expectFaces(reopened.assemblyMates, "reopened");
+    check(session.document.undo() && session.assemblyMates.mates.length == 1
+      && connectorHeight(session.assemblyMates, name) == 10, "undo leaves the first mate on its face");
+    check(session.document.redo(), "the second mate redoes");
+    expectFaces(session.assemblyMates, "redone");
+  }
+
+  /** `descriptors` as a rebuild that exchanged the indices of two faces would write them. */
+  static function swapFaces(descriptors:String, a:Int, b:Int):String {
+    var records = std.json.Json.parse(descriptors).unwrap().asList();
+    if (records == null) throw "The descriptors are not a list";
+    return std.json.Json.print(std.json.JsonValue.List([for (entry in records) {
+      var record = Present.of(entry.asObject());
+      var index = record.int("index");
+      std.json.JsonValue.Object(std.json.JsonObject.of([for (field in record) field.name == "index"
+        ? new std.json.JsonField("index",
+        std.json.JsonValue.Integer(std.Int64.ofInt(index == a ? b : index == b ? a : Present.of(index)))) : field]));
+    }]));
+  }
+
+  static function connectorHeight(overlay:ProjectAssemblyMates, name:String):Float {
+    for (added in overlay.connectors) if (added.component == "plate" && added.connector.name == name)
+      return Math.round(added.connector.frame.z * 1e6) / 1e6;
+    throw 'No connector $name on the plate';
   }
 
   /**

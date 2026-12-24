@@ -250,16 +250,7 @@ class GeometricConnectors {
 	*/
   public static function frameAmong(candidates:GeometricCandidates, connector:GeometricConnector):AssemblyFrame {
     var list = candidates.among(connector.fingerprint.kind);
-    var resolution = TopologyResolver.resolveAmong([for (candidate in list) candidate.fingerprint],
-      connector.fingerprint);
-    // A connector with a strong name is found by it (or reported); matching by kind, direction and radius is for
-    // connectors without one, where it can only guess among look-alikes (plans/TOPOLOGICAL_NAMING.md, TN4).
-    var name = connector.fingerprint.name;
-    var named = name != null && ElementNames.isStrong(name);
-    var found = resolution.state == ReferenceState.Resolved
-      ? resolution.index : named
-      ? (resolution.state == ReferenceState.Ambiguous ? AMBIGUOUS : -1) : matchByProperties(list,
-      connector);
+    var found = positionAmong(list, connector);
     if (found == AMBIGUOUS) throw new GeometricConnectorError("ambiguous",
       connector.name,
       "several faces or edges match it");
@@ -271,6 +262,32 @@ class GeometricConnectors {
     var direction = feature.direction;
     if (!feature.signed && dot(direction, connector.direction) < 0) direction = negate(direction);
     return basis(feature.origin, connector.flip ? negate(direction) : direction, feature.reference);
+  }
+
+  /**
+		The index, in its component's current geometry, of the face `connector` is on: found as `frameAmong` finds
+		it. Null when it is not a geometric connector on a face, or when its face is gone or ambiguous.
+	*/
+  public static function faceIndexAmong(candidates:GeometricCandidates, connector:AssemblyConnector):Null<Int> {
+    var geometric = reference(connector);
+    if (geometric == null || geometric.fingerprint.kind != CadKit.ShapeKind.Face) return null;
+    var list = candidates.among(CadKit.ShapeKind.Face);
+    var found = positionAmong(list, geometric);
+    return found < 0 ? null : list[found].index;
+  }
+
+  /** The position in `list` of the connector's face or edge; -1 if none, `AMBIGUOUS` if several. */
+  static function positionAmong(list:Array<GeometricCandidate>, connector:GeometricConnector):Int {
+    var resolution = TopologyResolver.resolveAmong([for (candidate in list) candidate.fingerprint],
+      connector.fingerprint);
+    // A connector with a strong name is found by it (or reported); matching by kind, direction and radius is for
+    // connectors without one, where it can only guess among look-alikes (plans/TOPOLOGICAL_NAMING.md, TN4).
+    var name = connector.fingerprint.name;
+    var named = name != null && ElementNames.isStrong(name);
+    return resolution.state == ReferenceState.Resolved
+      ? resolution.index : named
+      ? (resolution.state == ReferenceState.Ambiguous ? AMBIGUOUS : -1) : matchByProperties(list,
+      connector);
   }
 
   /**
