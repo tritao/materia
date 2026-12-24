@@ -2,10 +2,12 @@
 #include "nativekit_sim.h"
 #include "nativekit_sim_host.h"
 
+#include <atomic>
 #include <cassert>
 #include <chrono>
 #include <cmath>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -282,9 +284,75 @@ void host_body_state_writes_teleport_kinematic_bodies() {
     nkscene_scene_destroy(scene);
 }
 
+void external_host_steps_on_its_callers_threads() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    const auto world = make_world(scene, 0.01);
+    nksim_host_desc host_desc{};
+    host_desc.struct_size = sizeof(host_desc);
+    host_desc.world = world;
+    host_desc.mode = NKSIM_HOST_MODE_EXTERNAL;
+    nksim_host host = 0;
+    assert(nksim_host_create(&host_desc, &host) == NKSIM_OK);
+    assert(nksim_host_start(host) == NKSIM_OK);
+
+    // Concurrent callers take turns: every tick happens once, and no index is handed out twice.
+    constexpr int callers = 4;
+    constexpr std::uint64_t steps = 500;
+    std::atomic<std::uint64_t> index_sum{0};
+    std::vector<std::thread> threads;
+    for (int caller = 0; caller < callers; ++caller)
+        threads.emplace_back([&] {
+            for (std::uint64_t count = 0; count < steps; ++count) {
+                nksim_step_result step{};
+                step.struct_size = sizeof(step);
+                assert(nksim_host_step(host, &step) == NKSIM_OK);
+                if (step.scene_changes) nkscene_change_set_destroy(step.scene_changes);
+                index_sum += step.step_index;
+                // Having just stepped does not make this thread the owner.
+                nksim_step_result direct{};
+                direct.struct_size = sizeof(direct);
+                assert(nksim_world_step(world, &direct) == NKSIM_ERROR_WRONG_THREAD);
+            }
+        });
+    for (auto &thread : threads) thread.join();
+    constexpr std::uint64_t total = callers * steps;
+    assert(index_sum == total * (total + 1) / 2);
+
+    // Stopping while another thread steps waits for that step and refuses the next one.
+    std::atomic<bool> stepping{false};
+    std::thread caller([&] {
+        for (;;) {
+            nksim_step_result step{};
+            step.struct_size = sizeof(step);
+            const auto result = nksim_host_step(host, &step);
+            if (result != NKSIM_OK) {
+                assert(result == NKSIM_ERROR_INVALID_STATE);
+                return;
+            }
+            if (step.scene_changes) nkscene_change_set_destroy(step.scene_changes);
+            stepping = true;
+        }
+    });
+    while (!stepping) std::this_thread::yield();
+    assert(nksim_host_stop(host) == NKSIM_OK);
+    nksim_clock clock{};
+    clock.struct_size = sizeof(clock);
+    assert(nksim_world_get_clock(world, &clock) == NKSIM_OK);
+    caller.join();
+    nksim_clock after{};
+    after.struct_size = sizeof(after);
+    assert(nksim_world_get_clock(world, &after) == NKSIM_OK);
+    assert(after.step_index == clock.step_index && after.step_index > total);
+    nksim_host_destroy(host);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
 } // namespace
 
 int main() {
+    external_host_steps_on_its_callers_threads();
     external_host_owns_world_and_publishes_snapshots();
     realtime_host_can_pause_and_resume();
     host_body_state_writes_teleport_kinematic_bodies();

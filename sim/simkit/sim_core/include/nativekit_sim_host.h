@@ -23,7 +23,12 @@
 extern "C" {
 #endif
 
-/** A dedicated owner thread for a synchronous nksim_world. */
+/**
+ * Owns a synchronous nksim_world while it runs. A realtime or unbounded host
+ * steps it on a dedicated thread. An external host has no thread: each step
+ * runs on the thread that asks for it, one at a time, and between steps the
+ * world belongs to no thread.
+ */
 typedef uint32_t nksim_host NK_HANDLE NK_HANDLE_DESTROY(nksim_host_destroy);
 
 #define NKSIM_INVALID_HOST ((nksim_host)0)
@@ -67,7 +72,10 @@ NKSIM_HOST_API nksim_result NKSIM_HOST_CALL nksim_host_stop(nksim_host host);
 NKSIM_HOST_API nksim_result NKSIM_HOST_CALL nksim_host_pause(nksim_host host);
 NKSIM_HOST_API nksim_result NKSIM_HOST_CALL nksim_host_resume(nksim_host host);
 
-/** Queue one fixed simulation tick and wait for its result. */
+/**
+ * Run one fixed simulation tick and return its result: on the calling thread
+ * for an external host, on the host's thread otherwise.
+ */
 NKSIM_HOST_API nksim_result NKSIM_HOST_CALL nksim_host_step(
     nksim_host host, nksim_step_result *out_result NK_INOUT);
 

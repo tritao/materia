@@ -54,8 +54,8 @@ void complete_request(const std::shared_ptr<StepRequest> &request, nksim_result 
     request->condition.notify_one();
 }
 
-// Builds without threads (Emscripten without pthreads) run an external host on the caller's thread: start()
-// publishes the first snapshot and step() steps inline. Realtime and unbounded hosts need their worker.
+// Realtime and unbounded hosts need a worker, so builds without threads (Emscripten without pthreads) only
+// offer external ones, which step on the caller's thread everywhere.
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 constexpr bool host_threads = false;
 #else
@@ -80,23 +80,22 @@ public:
     ~Host() { stop(); }
 
     nksim_result start() {
+        std::lock_guard turn(step_turn);
         std::unique_lock lock(mutex);
         if (started)
             return NKSIM_ERROR_INVALID_STATE;
-        if (!host_threads) {
-            if (mode != NKSIM_HOST_MODE_EXTERNAL)
-                return NKSIM_ERROR_UNSUPPORTED;
-            started = true;
+        if (mode != NKSIM_HOST_MODE_EXTERNAL && !host_threads)
+            return NKSIM_ERROR_UNSUPPORTED;
+        started = true;
+        if (mode == NKSIM_HOST_MODE_EXTERNAL) {
             lock.unlock();
             world->claim_thread();
             const auto result = publish_snapshot();
-            std::lock_guard state(mutex);
-            last_error = result;
-            ready = true;
-            running = result == NKSIM_OK;
+            if (result == NKSIM_OK)
+                world->release_thread();
+            announce_start(result);
             return result;
         }
-        started = true;
         worker = std::thread([this] { run(); });
         condition.wait(lock, [this] { return ready; });
         const auto result = last_error;
@@ -117,18 +116,19 @@ public:
             std::lock_guard lock(mutex);
             if (!started)
                 return NKSIM_ERROR_INVALID_STATE;
-            if (!host_threads) {
-                running = false;
-                stop_requested = true;
-            }
-            if (worker.joinable()) {
-                stop_requested = true;
-                condition.notify_all();
-                worker_to_join = std::move(worker);
-            }
+            stop_requested = true;
+            worker_to_join = std::move(worker);
         }
+        condition.notify_all();
         if (worker_to_join.joinable())
             worker_to_join.join();
+        // A step on another caller's thread finishes before the world changes hands.
+        std::lock_guard turn(step_turn);
+        {
+            std::lock_guard lock(mutex);
+            running = false;
+        }
+        condition.notify_all();
         world->claim_thread();
         return NKSIM_OK;
     }
@@ -157,17 +157,21 @@ public:
     nksim_result step(nksim_step_result *out_result) {
         if (!out_result || !valid_struct_size(out_result->struct_size, sizeof(*out_result)))
             return NKSIM_ERROR_INVALID_ARGUMENT;
-        auto request = std::make_shared<StepRequest>();
-        if (!host_threads) {
+        if (mode == NKSIM_HOST_MODE_EXTERNAL) {
+            std::lock_guard turn(step_turn);
             {
                 std::lock_guard lock(mutex);
                 if (!started || !running || stop_requested)
                     return NKSIM_ERROR_INVALID_STATE;
+                stepping = true;
             }
-            perform_step(request);
-            *out_result = request->step;
-            return request->result;
+            // Between steps the world belongs to no thread, so direct calls are refused while it is hosted.
+            world->claim_thread();
+            const auto result = perform_step(*out_result);
+            world->release_thread();
+            return result;
         }
+        auto request = std::make_shared<StepRequest>();
         {
             std::lock_guard lock(mutex);
             if (!started || !running || stop_requested)
@@ -408,7 +412,8 @@ private:
         return NKSIM_OK;
     }
 
-    void perform_step(const std::shared_ptr<StepRequest> &request) {
+    // Runs one tick on the thread that owns the world. A failed step leaves no change set to release.
+    nksim_result perform_step(nksim_step_result &out_step) {
         nksim_step_result step{};
         step.struct_size = sizeof(step);
         auto result = process_commands();
@@ -416,6 +421,11 @@ private:
             result = world->step(&step);
         if (result == NKSIM_OK)
             result = publish_snapshot();
+        if (result != NKSIM_OK && step.scene_changes) {
+            nkscene_change_set_destroy(step.scene_changes);
+            step.scene_changes = 0;
+        }
+        out_step = step;
 
         {
             std::lock_guard lock(mutex);
@@ -423,13 +433,17 @@ private:
             stepping = false;
         }
         condition.notify_all();
-        if (request) {
-            if (result != NKSIM_OK && step.scene_changes)
-                nkscene_change_set_destroy(step.scene_changes);
-            complete_request(request, result, step);
-        } else if (step.scene_changes) {
-            nkscene_change_set_destroy(step.scene_changes);
+        return result;
+    }
+
+    void announce_start(nksim_result result) {
+        {
+            std::lock_guard lock(mutex);
+            last_error = result;
+            ready = true;
+            running = result == NKSIM_OK;
         }
+        condition.notify_all();
     }
 
     void finish() {
@@ -447,16 +461,11 @@ private:
         condition.notify_all();
     }
 
+    // The worker of a realtime or unbounded host.
     void run() {
         world->claim_thread();
         const auto initial_result = publish_snapshot();
-        {
-            std::lock_guard lock(mutex);
-            last_error = initial_result;
-            ready = true;
-            running = initial_result == NKSIM_OK;
-        }
-        condition.notify_all();
+        announce_start(initial_result);
         if (initial_result != NKSIM_OK) {
             finish();
             return;
@@ -469,11 +478,7 @@ private:
             std::shared_ptr<StepRequest> request;
             {
                 std::unique_lock lock(mutex);
-                if (mode == NKSIM_HOST_MODE_EXTERNAL) {
-                    condition.wait(lock, [this] {
-                        return stop_requested || !step_requests.empty();
-                    });
-                } else if (paused) {
+                if (paused) {
                     condition.wait(lock, [this] {
                         return stop_requested || !step_requests.empty() || !paused;
                     });
@@ -489,13 +494,18 @@ private:
                 if (!step_requests.empty()) {
                     request = step_requests.front();
                     step_requests.pop_front();
-                } else if (mode == NKSIM_HOST_MODE_EXTERNAL || paused) {
+                } else if (paused) {
                     continue;
                 }
                 stepping = true;
             }
 
-            perform_step(request);
+            nksim_step_result step{};
+            const auto result = perform_step(step);
+            if (request)
+                complete_request(request, result, step);
+            else if (step.scene_changes)
+                nkscene_change_set_destroy(step.scene_changes);
             if (mode == NKSIM_HOST_MODE_REALTIME)
                 next_deadline = std::chrono::steady_clock::now() + interval;
         }
@@ -507,6 +517,8 @@ private:
     double time_scale = 1.0;
     std::uint32_t command_capacity = default_command_capacity;
 
+    // Held while the host starts, and by an external host's caller for a whole step. Taken before the state mutex.
+    std::mutex step_turn;
     mutable std::mutex mutex;
     std::condition_variable condition;
     std::deque<Command> commands;
