@@ -21,6 +21,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.settings.SettingsStore;
+import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
@@ -332,8 +333,8 @@ private class SceneCardLayer implements View {
 
     var cardStyle = new LayoutStyle();
     cardStyle.direction = LayoutDirection.TopToBottom;
-    cardStyle.childGap = 10;
-    cardStyle.padding = new Insets(8, 6, 8, collapsed ? 6 : 10);
+    cardStyle.childGap = 6;
+    cardStyle.padding = new Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8);
     cardStyle.background = tokens.surfaceRaised;
     var radius = 8.0;
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
@@ -354,14 +355,18 @@ private class SceneCardLayer implements View {
     if (!collapsed) {
       var body = new LayoutStyle();
       body.width = LayoutAxis.grow();
-      body.childGap = 10;
+      body.childGap = 8;
+      // Keeps the controls clear of the scrollbar.
+      body.padding = new Insets(0, 0, 12, 0);
       // In a short viewport the body scrolls, so the header and the last control both stay in reach.
       var room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
       var bodyViewport = new LayoutStyle();
       bodyViewport.width = LayoutAxis.grow();
       bodyViewport.height = LayoutAxis.fit(0.0, Math.max(80.0, room));
+      // The scrollbar shows without hovering: it is all that tells of the controls below the card's edge.
       rows.push(new Keyed("body",
-        new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls")));
+        new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls",
+        scrollbarVisibility: ScrollbarVisibility.Always)));
     } else if (headline != null) rows.push(new Keyed("mission", headline));
     if (model.dragging) {
       cardStyle.positioning = LayoutPositioning.Absolute;

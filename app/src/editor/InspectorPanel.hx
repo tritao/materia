@@ -115,13 +115,11 @@ import spatialkit.Radians;
     var selected = scene.object(scene.selectedId);
     if (selected == null) {
       var emptyRows:Array<Keyed> = [
-        new Keyed("heading", sectionHeading("INSPECTOR")),
-        new Keyed("hint", new Text("Select an object to edit its properties."))
+        new Keyed("heading", sectionHeading("INSPECTOR"))
       ];
-      var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
-      var projectPanel = app.projectUiPanel();
-      if (projectPanel != null) emptyRows.push(new Keyed("project-ui", projectPanel));
-      if (sheetWorkflow != null) emptyRows.push(new Keyed("sheet-workflow", sheetWorkflow));
+      // The hint is for an Inspector with nothing else to show.
+      if (!addProjectSections(app, emptyRows))
+        emptyRows.push(new Keyed("hint", new Text("Select an object to edit its properties.")));
       return scrollingRows(emptyRows, style);
     }
     var feature = scene.selectedFeatureKey;
@@ -385,11 +383,34 @@ import spatialkit.Radians;
     }
     // Each selected object has its own mount and keeps its state (`inspectorState`) when the selection moves away and back.
     rows.push(new Keyed("properties:" + modelKey, inspector));
-    var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
-    var projectPanel = app.projectUiPanel();
-    if (projectPanel != null) rows.push(new Keyed("project-ui", projectPanel));
-    if (sheetWorkflow != null) rows.push(new Keyed("sheet-workflow", sheetWorkflow));
+    _ = addProjectSections(app, rows);
     return scrollingRows(rows, style, inspectorState.scroll);
+  }
+
+  /** Adds the project's own panel and its cutting plan, each below a divider. Returns whether there was either. */
+  static function addProjectSections(app:ReferenceEditorApp, rows:Array<Keyed>):Bool {
+    var projectPanel = app.projectUiPanel();
+    if (projectPanel != null) {
+      rows.push(new Keyed("project-ui-divider", sectionDivider(app)));
+      rows.push(new Keyed("project-ui", projectPanel));
+    }
+    var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
+    if (sheetWorkflow != null) {
+      rows.push(new Keyed("sheet-workflow-divider", sectionDivider(app)));
+      rows.push(new Keyed("sheet-workflow", sheetWorkflow));
+    }
+    return projectPanel != null || sheetWorkflow != null;
+  }
+
+  /** A line with room above and below it, between two sections of the Inspector. */
+  static function sectionDivider(app:ReferenceEditorApp):View {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.padding = new Insets(0.0, 12.0, 0.0, 12.0);
+    return new Column([
+      new Keyed("line",
+        new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
+    ], style);
   }
 
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */

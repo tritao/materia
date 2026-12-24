@@ -225,7 +225,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       ? new Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
       : new Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
     return new Column([
-      new Keyed("heading", new Text("Sheet cutting plan")),
+      new Keyed("heading", app.sectionHeading("Sheet cutting plan")),
       new Keyed("empty", paragraph("This project has no cutting plan.", tokens.textPrimary)),
       new Keyed("how", paragraph(path == null
         ? "A cutting plan is a file beside its project. Save the project first, then create the plan here."
@@ -307,7 +307,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       opened = open(path);
     } catch (error:Exception) {
       return new Column([
-        new Keyed("heading", new Text("Sheet cutting plan")),
+        new Keyed("heading", app.sectionHeading("Sheet cutting plan")),
         new Keyed("error", paragraph("Could not open sheet records: " + error.message,
           app.appearance.theme.tokens.danger))
       ]);
@@ -327,7 +327,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
     var selectedPiece:Null<materia.sheet.StockPiece> = selectedPieceId == "" ? null : inventory.piece(selectedPieceId);
 
     var planningChildren:Array<Keyed> = [
-      new Keyed("heading", new Text("Cut planning")),
+      new Keyed("heading", app.sectionHeading("Cut planning")),
       new Keyed("saving", paragraph("Changes are saved immediately.", tokens.textSecondary)),
       new Keyed("history", historyActions(app, state))
     ];
@@ -673,7 +673,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       }
     }
     var operationsSection:Array<Keyed> = [
-      new Keyed("operations-heading", new Text("Operations")),
+      new Keyed("operations-heading", app.sectionHeading("Operations")),
       new Keyed("operations-toggle",
         new Button(state.operationsExpanded ? "Hide operations" : "Show operations",
         null,

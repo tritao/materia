@@ -51,12 +51,16 @@ import haxeon.ui.widgets.text.TextField;
     var cancel = new CommandButton("scene.cancel-sketch", app.commands, displayLabel: "Cancel",
       leadingIcon: IconName.Close);
     var style = ReferenceEditorApp.actionRowStyle();
+    style.width = LayoutAxis.fit(0.0, Math.max(200.0, app.viewportWidth * 0.5));
     style.childGap = 10.0;
     style.childAlignY = LayoutAlignmentY.Center;
+    style.padding = new Insets(10.0, 4.0, 10.0, 4.0);
     final tokens = app.appearance.theme.tokens;
+    style.background = tokens.surfaceRaised;
+    style.radius = haxeon.ui.CornerRadii.all(8.0);
     final conflict = inConflict(editor);
     final items = [
-      new Keyed("label", new Text(label)),
+      new Keyed("label", new Text(label, null, tokens.textPrimary)),
       new Keyed("divider",
         new SizedBox(new Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
       new Keyed("status", new Text(statusText(editor), null, conflict ? tokens.danger : tokens.textSecondary)),

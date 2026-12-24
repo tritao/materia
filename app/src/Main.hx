@@ -3439,11 +3439,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new StackChild("view-angle", viewAngle, 10.0, 10.0, 1)
     ];
     var sketchCorner = app.editor.SketchPanel.corner(this);
-    if (sketchCorner != null) layers.push(new StackChild("sketch-corner", sketchCorner, 10.0, 52.0, 2));
     var sketchStrip = app.editor.SketchPanel.strip(this);
-    if (sketchStrip != null)
-      layers.push(new StackChild("sketch-strip", sketchStrip, 10.0, 96.0, 2,
+    if (sketchCorner != null || sketchStrip != null) {
+      var hudItems:Array<Keyed> = [];
+      if (sketchCorner != null) hudItems.push(new Keyed("sketch-corner", sketchCorner));
+      if (sketchStrip != null) hudItems.push(new Keyed("sketch-strip", sketchStrip));
+      var hudStyle = new LayoutStyle();
+      hudStyle.width = LayoutAxis.stretch();
+      hudStyle.childGap = 6.0;
+      layers.push(new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
         LayoutAxis.fixed(Math.max(200.0, viewportWidth * 0.5))));
+    }
     var variantState = projectVariants.snapshot();
     var sceneControls:Array<Keyed> = [];
     var activeViewport = perspectiveViewport;
@@ -4187,7 +4193,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function projectUiPanel():Null<View> {
     if (session.projectReference == null) return null;
     if (projectUiError != null) return new Text("Project UI extension: " + projectUiError);
-    return projectUiExtension == null ? null : projectUiExtension.panel(projectUiAction);
+    return projectUiExtension == null ? null : projectUiExtension.panel(projectUiAction,
+      label -> sectionHeading(label));
   }
 
   function projectUiAction(id:String):Void {

@@ -79,6 +79,8 @@ import std.fs.Files;
     function saved():SheetInventory return SheetInventory.open(path);
 
     check(shows(editor, "Changes are saved immediately."), "the panel says when it saves");
+    check(UiQuery.labels(editor.submit(frame)).indexOf("Select an object to edit its properties.") < 0,
+      "an Inspector that shows the plan does not say it is empty");
     var actions = UiQuery.near(UiQuery.require(editor.submit(frame), "Cut planning"), AccessibilityRole.Button,
       "Refresh references");
     check(actions != null && UiQuery.find(actions.parent ?? actions, "Save", AccessibilityRole.Button) == null,

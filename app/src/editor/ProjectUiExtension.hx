@@ -117,11 +117,12 @@ class ProjectUiExtension implements std.Disposable {
     }
   }
 
-  public function panel(onAction:String->Void):View {
+  /** The project's panel; `heading` makes its title in the style of the editor's own sections. */
+  public function panel(onAction:String->Void, heading:String->View):View {
     var currentResponse = response;
     var panel = currentResponse == null ? null : currentResponse.object("panel");
     var title = panel == null ? null : panel.string("title");
-    var rows:Array<Keyed> = [new Keyed("heading", new Text(title == null ? "" : title))];
+    var rows:Array<Keyed> = [new Keyed("heading", heading(title == null ? "" : title))];
     var buttons:Array<Keyed> = [];
     var declarations = panel == null ? null : panel.array("actions");
     if (declarations != null) for (item in declarations) {

@@ -79,6 +79,11 @@ EXTENDED_SHOTS = (
     Shot("machine-picking-station", 1600, 1000, document=PICKING_STATION, needs_objects=True),
     Shot("machine-foam-cutter", 1600, 1000, document=FOAM_CUTTER, needs_objects=True),
     Shot("machine-extrusion-frame", 1600, 1000, document=EXTRUSION_FRAME, needs_objects=True),
+    # The main editors again in the dark theme, to compare contrast with the light shots above.
+    Shot("bim-apartment-dark", 1600, 1000, ("--dark",), document=APARTMENT, needs_objects=True),
+    Shot("cad-sketch-dark", 1600, 1000, ("--dark", "--sketch-demo")),
+    Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True),
+    Shot("worker-sim-dark", 1600, 1000, ("--dark", "--worker-demo=rack-to-table"), needs_objects=True),
 )
 ALL_SHOTS = SHOTS + EXTENDED_SHOTS
 
