@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "app.cabinets.tests"
+
+[package]
+name = "cabinet-occurrence-tests"
+
+[dependencies]
+app = { workspace = true }
+archkit = { workspace = true }
+"bimkit.core" = { workspace = true }
+cabinetrykit = { workspace = true }
+projectkit = { workspace = true }

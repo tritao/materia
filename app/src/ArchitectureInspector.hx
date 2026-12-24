@@ -884,6 +884,21 @@ class ArchitectureInspector {
       }
       for (w in l.walls) {
         if (w.id == id) {
+          final run = w.cabinetRun;
+          final cabinets = run == null || selected == "hxon:" + id ? null
+            : new CabinetRunView(l, w, run, state.generation(), revision);
+          final panel = cabinets?.selected(selected);
+          if (run != null && cabinets != null && panel != null) {
+            final part = panel.part, at = panel.world;
+            function detail(key:String, label:String, text:String):Void
+              reading("cabinet." + key, label, text, "Cabinet panel");
+            detail("panel", "Panel", part.component.label.split(" / ").pop() ?? "");
+            detail("number", "Cabinet", part.cabinet + " of " + run.count);
+            detail("blank", "Blank", part.length + " × " + part.width + " × " + part.thickness + " mm");
+            detail("material", "Material", part.material);
+            detail("identical", "Identical blanks", cabinets.identical(part) + " in this run");
+            detail("centre", "Centre", [for (v in [at.x, at.y, at.z]) Math.round(v * 10) / 10].join(", ") + " mm");
+          }
           ConstraintInspector.append(state, id, result);
           ConstraintInspector.wallDriver(state, l, w, result);
           final network = l.wallNetwork();
@@ -918,7 +933,6 @@ class ArchitectureInspector {
           inspect(w.owner);
           inspect(l.id);
           inspect(w.assembly.id);
-          final run = w.cabinetRun;
           if (run != null) {
             // Its cabinets select the wall they stand on, so the run is named among its own properties.
             final runName = renameField(state, run.id, "Cabinet run name");

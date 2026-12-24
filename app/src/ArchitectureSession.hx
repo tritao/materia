@@ -29,6 +29,9 @@ class ArchitectureSession implements Observable {
 
   public function revision():Int return session.document.revision;
 
+  /** Changes whenever the project loads another document, whose revisions start again. */
+  public function generation():Int return session.generation;
+
   public private(set) var draft:String;
   public private(set) var accepted:String;
 

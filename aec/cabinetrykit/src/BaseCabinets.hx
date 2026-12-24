@@ -14,6 +14,11 @@ struct CabinetPart {
   public final width:Float;
   public final thickness:Float;
   public final material:String;
+  /** Number of its cabinet along the run, from 1. */
+  public final cabinet:Int;
+
+  /** Panels with the same key are cut from interchangeable blanks. */
+  public function blank():String return '$material/${length}x${width}x$thickness';
 }
 
 /** One straight run of frameless base carcasses using Cabinetry's panel defaults. */
@@ -47,7 +52,7 @@ class BaseCabinets implements WallContribution {
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      append(result, id, run.label + " / " + (i + 1), start + i * WIDTH, wall.assembly.thickness / 2, sign);
+      append(result, i + 1, id, run.label + " / " + (i + 1), start + i * WIDTH, wall.assembly.thickness / 2, sign);
     }
     return result;
   }
@@ -58,19 +63,19 @@ class BaseCabinets implements WallContribution {
   /** A single standard cabinet in local coordinates for independent cut schedules. */
   public static function standardParts(id:String, label:String):Array<CabinetPart> {
     final parts:Array<CabinetPart> = [];
-    append(parts, id, label, 0, 0, 1);
+    append(parts, 1, id, label, 0, 0, 1);
     return parts;
   }
 
-  static function append(result:Array<CabinetPart>, id:String, labelPrefix:String, along:Float, wallFace:Float,
-      sign:Int):Void {
+  static function append(result:Array<CabinetPart>, cabinet:Int, id:String, labelPrefix:String, along:Float,
+      wallFace:Float, sign:Int):Void {
     final inside = WIDTH - 2 * PANEL;
     function part(key:String, label:String, x:Float, z:Float, y:Float, width:Float, height:Float,
         depth:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String):Void {
       final offset = sign * (wallFace + y + depth / 2);
       final component = new WallComponent(id + "/" + key, labelPrefix + " / " + label,
         along + x, z, width, height, depth, offset:);
-      result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material));
+      result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material, cabinet));
     }
     part("left", "Left side", 0, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
     part("right", "Right side", WIDTH - PANEL, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");

@@ -473,6 +473,11 @@ tags = ["cadkit", "mujoco"]
 cache = false
 
 [[projects]]
+path = "app/tests/cabinet-occurrences/tests/haxeon.toml"
+name = "app-cabinet-occurrences"
+tags = ["cadkit"]
+
+[[projects]]
 path = "app/tests/usability/haxeon.toml"
 name = "app-usability"
 tags = ["cadkit"]
