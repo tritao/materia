@@ -138,17 +138,13 @@ class WalkRun {
     var session = new PolicySession(robot, controller, null, PHYSICS_STEP);
     session.start(scenario.warmup);
 
-    var result:WalkResult = {
-      samples: [],
-      fell: false,
-      fallTime: 0.0,
-      worstTilt: 0.0,
-      lowest: 9.0,
-      worstEstimateError: 0.0,
-      meanEstimateError: [0.0, 0.0, 0.0],
-      clampedTargets: 0,
-      recording: scenario.record
-    };
+    var samples:Array<WalkSample> = [];
+    var fell = false;
+    var fallTime = 0.0;
+    var worstTilt = 0.0;
+    var lowest = 9.0;
+    var worstEstimateError = 0.0;
+    var meanEstimateError = [0.0, 0.0, 0.0];
     var errSum = [0.0, 0.0, 0.0], errCount = 0;
     var ticks = Math.round(scenario.seconds / PHYSICS_STEP);
     var nextReport = scenario.report;
@@ -170,7 +166,7 @@ class WalkRun {
       var local = rotateInverse(pose.rotation, velocity.linear);
       var q = pose.rotation;
       var yaw = Math.atan2(2.0 * (q[3] * q[2] + q[0] * q[1]), 1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
-      result.samples.push({
+      samples.push({
         t: (tick + 1) * PHYSICS_STEP,
         x: pose.position[0],
         y: pose.position[1],
@@ -181,12 +177,12 @@ class WalkRun {
         vy: local[1],
         wz: rotateInverse(pose.rotation, velocity.angular)[2]
       });
-      result.worstTilt = Math.max(result.worstTilt, tilt);
-      if (t > 0.5) result.lowest = Math.min(result.lowest, pose.position[2]);
+      worstTilt = Math.max(worstTilt, tilt);
+      if (t > 0.5) lowest = Math.min(lowest, pose.position[2]);
       if (controller.ready()) {
         var truth = rotateInverse(pose.rotation, [0.0, 0.0, -1.0]), estimate = controller.estimatedDown();
         var dot = truth[0] * estimate[0] + truth[1] * estimate[1] + truth[2] * estimate[2];
-        result.worstEstimateError = Math.max(result.worstEstimateError, Math.acos(Math.max(-1.0, Math.min(1.0, dot))));
+        worstEstimateError = Math.max(worstEstimateError, Math.acos(Math.max(-1.0, Math.min(1.0, dot))));
         if (t > 2.0) {
           for (a in 0...3) errSum[a] += estimate[a] - truth[a];
           errCount++;
@@ -195,21 +191,31 @@ class WalkRun {
       if (scenario.report > 0.0 && t >= nextReport) {
         nextReport += scenario.report;
         println('t=${round(t, 2)}: x=${round(pose.position[0], 3)} y=${round(pose.position[1], 3)} z=${round(pose.position[2], 3)} '
-          + 'tilt=${round(tilt, 3)} v=(${round(local[0], 2)}, ${round(local[1], 2)}) wz=${round(result.samples[result.samples.length - 1].wz, 2)}');
+          + 'tilt=${round(tilt, 3)} v=(${round(local[0], 2)}, ${round(local[1], 2)}) wz=${round(samples[samples.length - 1].wz, 2)}');
       }
       if (pose.position[2] < 0.35 || tilt > 1.0) {
-        result.fell = true;
-        result.fallTime = t;
+        fell = true;
+        fallTime = t;
         break;
       }
     }
-    result.clampedTargets = controller.clampedTargets;
-    if (errCount > 0) result.meanEstimateError = [for (v in errSum) round(v / errCount, 4)];
+    var clampedTargets = controller.clampedTargets;
+    if (errCount > 0) meanEstimateError = [for (v in errSum) round(v / errCount, 4)];
     if (writer != null) writer.close();
     robot.close();
     rig.harness.dispose();
     policy.dispose();
-    return result;
+    return {
+      samples: samples,
+      fell: fell,
+      fallTime: fallTime,
+      worstTilt: worstTilt,
+      lowest: lowest,
+      worstEstimateError: worstEstimateError,
+      meanEstimateError: meanEstimateError,
+      clampedTargets: clampedTargets,
+      recording: scenario.record
+    };
   }
 
   /**

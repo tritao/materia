@@ -43,10 +43,35 @@ class HobberTrayProposalPreview {
       var material = id == "tray-proposal" ? "compact-laminate" : id.startsWith("anchor-")
         ? "stainless-sheet" : id.startsWith("compression-") ? "machined-steel" : "rubber";
       var rendered = AssemblyPreview.part(id, name, body, material, null, null);
-      rendered.red = color[0];
-      rendered.green = color[1];
-      rendered.blue = color[2];
-      parts.push(rendered);
+      parts.push({
+        id: rendered.id,
+        name: rendered.name,
+        closed: rendered.closed,
+        red: color[0],
+        green: color[1],
+        blue: color[2],
+        appearance: rendered.appearance,
+        materialId: rendered.materialId,
+        materialDensity: rendered.materialDensity,
+        materialSpec: rendered.materialSpec,
+        volume: rendered.volume,
+        centerOfMass: rendered.centerOfMass,
+        inertia: rendered.inertia,
+        physicalMassKg: rendered.physicalMassKg,
+        physicalMassDeclared: rendered.physicalMassDeclared,
+        physicalInertiaKgM2: rendered.physicalInertiaKgM2,
+        vertexCount: rendered.vertexCount,
+        indexCount: rendered.indexCount,
+        vertices: rendered.vertices,
+        normals: rendered.normals,
+        indices: rendered.indices,
+        edgeSegments: rendered.edgeSegments,
+        edgeIds: rendered.edgeIds,
+        faceRanges: rendered.faceRanges,
+        faceDescriptors: rendered.faceDescriptors,
+        threads: rendered.threads,
+        details: rendered.details
+      });
     }
     // Lift the sheet 40 mm and the gasket 15 mm to expose the fastening/sealing interfaces.
     var bottom = proposal.trayUndersideMm + 40, top = proposal.trayTopMm + 40, seat = proposal.socketMouthMm;
@@ -109,8 +134,7 @@ class HobberTrayProposalPreview {
       model.add(part.id);
       model.ground(part.id);
     }
-    var definition = model.definition("tray-direct-mount-proposal");
-    for (d in definition.definitions) d.collisionHulls = [];
+    var definition = withoutCollisionHulls(model.definition("tray-direct-mount-proposal"));
     var scene:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
@@ -136,8 +160,7 @@ class HobberTrayProposalPreview {
     var detailModel = new AssemblyModel("mm");
     detailModel.add(detailBody.id);
     detailModel.ground(detailBody.id);
-    var detailDefinition = detailModel.definition("cast-in-socket-detail");
-    for (d in detailDefinition.definitions) d.collisionHulls = [];
+    var detailDefinition = withoutCollisionHulls(detailModel.definition("cast-in-socket-detail"));
     FileAccess.write(out + "/anchor-detail.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
@@ -149,4 +172,28 @@ class HobberTrayProposalPreview {
       }));
     println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
   }
+
+  static function withoutCollisionHulls(definition:materia.assembly.AssemblyDefinition):materia.assembly
+    .AssemblyDefinition return {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: [for (d in definition.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: definition.occurrences,
+      joints: definition.joints,
+      couplings: definition.couplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates,
+      actuators: definition.actuators,
+      encoders: definition.encoders,
+      elasticNetworks: definition.elasticNetworks,
+      sensors: definition.sensors,
+      switches: definition.switches
+    };
 }

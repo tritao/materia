@@ -223,11 +223,11 @@ class HobberSocketFixture {
       FileAccess.writeText(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing));
       FileAccess.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing));
     }
-    var scene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
-    var assemblyDefinition = scene.assemblyDefinition;
+    var baseScene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
+    var assemblyDefinition = baseScene.assemblyDefinition;
     if (assemblyDefinition == null) throw "Missing fixture assembly definition";
     var views = SocketFixtureCad.presentation(plan, assemblyDefinition);
-    scene.presentation = views;
+    var scene = withPresentation(baseScene, views, baseScene.recipeDiagnostics);
     // CAD face winding must agree with its outward normals before the renderer culls back faces.
     for (part in scene.parts) for (triangle in 0...(part.indexCount / 3).toInt()) {
       var ids = [for (corner in 0...3) part.indices.getInt32((triangle * 3 + corner) * 4)];
@@ -277,11 +277,9 @@ class HobberSocketFixture {
     check(assembly.encode() == engineering
       && materia.project.CanonicalJson.write(assembly.billOfMaterials().lines()) == bom,
       "Explode evaluation leaves the engineering recipe and exported BOM unchanged");
-    scene.recipeDiagnostics =
-      ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."];
-    scene.presentation = machinekit.tooling.ToolingPresentation.socket(plan, scene, removal, retainedScrewVolume);
-    var presentation = scene.presentation;
-    if (presentation == null) throw "Missing tooling procedures";
+    var presentation = machinekit.tooling.ToolingPresentation.socket(plan, scene, removal, retainedScrewVolume);
+    scene = withPresentation(scene, presentation,
+      ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."]);
     check(presentation.procedures[0].steps.map(step -> step.id).join("|") == steps.map(step -> step.id).join("|"),
       "Demoulding procedure exactly follows demolding-steps.json");
     var reset = materia.presentation.PresentationEvaluator.reset(presentation);
@@ -296,9 +294,7 @@ class HobberSocketFixture {
       fingerprint);
     check(failed.evidence == "Failed" && failed.visibility.get(plan.assembly.members[1].panel.id) == Shown,
       "Retained screw heads show a visible Failed plate withdrawal");
-    var thicker = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
-    thicker.recipe.panel.measuredThickness += 0.5;
-    thicker.recipe.revision++;
+    var thicker = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference(), 0.5, 2);
     var changedPlan = InsertFixturePlanner.plate(thicker, HobberSocketFixtureSetup.options(thicker, [25, 30, 35]));
     var changedAssembly = SocketFixtureCad.assembly(changedPlan, true),
       changedScene = AssemblyPreview.scene(changedAssembly,
@@ -331,4 +327,29 @@ class HobberSocketFixture {
       "  "));
     println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
   }
+
+  static function withPresentation(data:materia.project.SceneArtifact.SceneArtifactData,
+      presentation:Null<materia.presentation.AssemblyPresentation>,
+      recipeDiagnostics:Null<Array<String>>):materia.project.SceneArtifact.SceneArtifactData return {
+        sheets: data.sheets,
+        lengthUnit: data.lengthUnit,
+        metresPerUnit: data.metresPerUnit,
+        parts: data.parts,
+        assemblyDefinition: data.assemblyDefinition,
+        assemblyState: data.assemblyState,
+        presentation: presentation,
+        recipeDocument: data.recipeDocument,
+        recipeDiagnostics: recipeDiagnostics,
+        machining: data.machining,
+        mobileBase: data.mobileBase,
+        missions: data.missions,
+        robotTools: data.robotTools,
+        robotSensors: data.robotSensors,
+        machineMotion: data.machineMotion,
+        controllers: data.controllers,
+        signals: data.signals,
+        project: data.project,
+        printing: data.printing,
+        wireCutting: data.wireCutting
+      };
 }

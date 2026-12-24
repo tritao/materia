@@ -14,27 +14,15 @@ class WalkCommand {
         + "[--record <file.mcap>] [--warmup <s>] [--truth]");
       std.process.Environment.exit(2);
     }
-    var scenario:WalkScenario = {
-      model: args[0],
-      spec: args[1],
-      seconds: Float.parse(args[2].trim()).unwrapOr(Float.NaN),
-      commands: [{
-        from: 0.0,
-        vx: Float.parse(args[3].trim()).unwrapOr(Float.NaN),
-        vy: Float.parse(args[4].trim()).unwrapOr(Float.NaN),
-        wz: Float.parse(args[5].trim()).unwrapOr(Float.NaN)
-      }],
-      pushes: [],
-      record: null,
-      truthObservations: false,
-      report: 1.0,
-      warmup: 0.0
-    };
+    var pushes:Array<humanoid.WalkRun.Push> = [];
+    var record:Null<String> = null;
+    var truthObservations = false;
+    var warmup = 0.0;
     var i = 6;
     while (i < args.length) {
       switch args[i] {
         case "--push":
-          scenario.pushes.push({
+          pushes.push({
             at: Float.parse(args[i + 1].trim()).unwrapOr(Float.NaN),
             force: [
               Float.parse(args[i + 2].trim()).unwrapOr(Float.NaN),
@@ -45,19 +33,35 @@ class WalkCommand {
           });
           i += 5;
         case "--record":
-          scenario.record = args[i + 1];
+          record = args[i + 1];
           i += 2;
         case "--warmup":
-          scenario.warmup = Float.parse(args[i + 1].trim()).unwrapOr(Float.NaN);
+          warmup = Float.parse(args[i + 1].trim()).unwrapOr(Float.NaN);
           i += 2;
         case "--truth":
-          scenario.truthObservations = true;
+          truthObservations = true;
           i++;
         case other:
           println('unknown option $other');
           std.process.Environment.exit(2);
       }
     }
+    var scenario:WalkScenario = {
+      model: args[0],
+      spec: args[1],
+      seconds: Float.parse(args[2].trim()).unwrapOr(Float.NaN),
+      commands: [{
+        from: 0.0,
+        vx: Float.parse(args[3].trim()).unwrapOr(Float.NaN),
+        vy: Float.parse(args[4].trim()).unwrapOr(Float.NaN),
+        wz: Float.parse(args[5].trim()).unwrapOr(Float.NaN)
+      }],
+      pushes: pushes,
+      record: record,
+      truthObservations: truthObservations,
+      report: 1.0,
+      warmup: warmup
+    };
     var result = WalkRun.run(scenario);
     var last = result.samples[result.samples.length - 1];
     println('ran ${last.t} s: ended at (${last.x}, ${last.y}, ${last.z}), yaw ${last.yaw}, worst tilt ${result.worstTilt} rad, '

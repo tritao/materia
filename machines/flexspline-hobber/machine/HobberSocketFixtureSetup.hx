@@ -15,7 +15,8 @@ import materia.tooling.casting.InsertFixturePlanner.InsertPlateOptions;
 
 /** Declared coupon/setup choices. The library derives the carrier from this source. */
 class HobberSocketFixtureSetup {
-  public static function document(skeleton:HobberSkeleton):ToolingDocument {
+  public static function document(skeleton:HobberSkeleton, panelThicknessDelta:Float = 0.0,
+      recipeRevision:Int = 1):ToolingDocument {
     var placements:Array<CastInsertPlacement> = [for (i in 0...2) {
       id: "socket" + i, purpose: materia.casting.InsertSpec.InsertRole.TrayClampMount,
       part: skeleton.traySocket(),
@@ -25,14 +26,32 @@ class HobberSocketFixtureSetup {
       240).setNumber("height", 70),
       placements);
     var input = FoundationToolingAdapter.snapshot(foundation, "socket-coupon", 1);
-    var stock = materia.tooling.panel.PanelJoints.stock(18);
-    stock.materialSpec = "melamine-faced particleboard; supplier and sealing qualification pending";
-    stock.thicknessVariation = 0.1;
+    var baseStock = materia.tooling.panel.PanelJoints.stock(18);
+    var stock:materia.tooling.panel.PanelStockSpec = {
+      materialSpec: "melamine-faced particleboard; supplier and sealing qualification pending",
+      nominalThickness: baseStock.nominalThickness,
+      measuredThickness: baseStock.measuredThickness + panelThicknessDelta,
+      thicknessVariation: 0.1,
+      width: baseStock.width,
+      height: baseStock.height,
+      coatedFace: baseStock.coatedFace,
+      allowedRotations: baseStock.allowedRotations,
+      directionConstraint: baseStock.directionConstraint
+    };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
-      thicker.nominalThickness = 25;
-      thicker.measuredThickness = 25;
+      var thickerBase = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      var thicker:materia.tooling.panel.PanelStockSpec = {
+        materialSpec: thickerBase.materialSpec,
+        nominalThickness: 25,
+        measuredThickness: 25,
+        thicknessVariation: thickerBase.thicknessVariation,
+        width: thickerBase.width,
+        height: thickerBase.height,
+        coatedFace: thickerBase.coatedFace,
+        allowedRotations: thickerBase.allowedRotations,
+        directionConstraint: thickerBase.directionConstraint
+      };
       formerStocks.push(thicker);
     }
     return {
@@ -47,7 +66,7 @@ class HobberSocketFixtureSetup {
       },
       recipe: {
         id: "socket-coupon-study",
-        revision: 1,
+        revision: recipeRevision,
         former: {
           pocketScrew: {
             diameterMm: 4,
