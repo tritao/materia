@@ -174,6 +174,7 @@ class DesignProjectTests {
       document "Offset" #a1 { kind = "assembly" source = "offset.hxon" }
       document "Wide" #b1 { kind = "part" source = "wide.part.hxon" }
       document "Base" #b2 { kind = "part" source = "lug.part.hxon" }
+      document "Pair" #a2 { kind = "assembly" source = "pair.hxon" }
     }')
       .unwrap();
     final fonts = FontCollection.create();
@@ -210,12 +211,107 @@ class DesignProjectTests {
     editor.documents.save();
     check(tab.isDirty() && tab.assemblyRefreshError != null && pending == current()
       && pending.current.placementOrigin("c1")[0] == -80, "Refresh discarded pending placement");
+
+    function shows(factor:Float, x:Float, message:String):Void {
+      final view = current().current;
+      check(!tab.isDirty() && tab.assemblyRefreshError == null && !view.isClosed()
+        && Math.abs(view.volume("c1") - volume * factor) < 0.01 && view.placementOrigin("c1")[0] == x,
+        '$message: ${tab.assemblyRefreshError}');
+    }
+    function savePart(mm:Float):Void {
+      editor.switchTab(1);
+      check(part.edit("b1", "amount", Units.lengthMm(mm), part.revision).unwrap(), "Part edit refused");
+      editor.documents.save();
+      check(editor.documents.error == null, "Part save failed: " + editor.documents.error);
+    }
+    final frame = new LayoutFrame(1320, 900);
+    function step(command:String):Void {
+      editor.switchTab(0);
+      editor.commands.execute(command);
+      editor.submit(frame);
+    }
+    tab.save();
+    shows(1.5, -80, "Save did not retry the refresh");
+    check(pending.current.isClosed(), "Retry kept the old projection");
+
+    // Several saves while dirty, then undo to the saved state.
+    move(-85);
+    savePart(30);
+    savePart(36);
+    check(tab.isDirty() && current().current.placementOrigin("c1")[0] == -85, "Repeated saves lost an edit");
+    step("editor.undo");
+    shows(3, -80, "Undo did not retry the refresh");
+
+    // Undo leaves the saved state, and redo returns to it.
+    move(-85);
+    tab.save();
+    step("editor.undo");
+    savePart(24);
+    check(tab.isDirty() && tab.document.canRedo && tab.assemblyRefreshError != null, "Refresh dropped the redo entry");
+    step("editor.redo");
+    shows(2, -85, "Redo did not retry the refresh");
+
+    // A part that no longer builds does not stop the save, and the last good geometry stays.
+    final lugPath = directory + "/lug.part.hxon";
+    function breakPart():String {
+      final text = Files.readText(lugPath).unwrap();
+      Files.writeText(lugPath, text.replace('source = "a1"', 'source = "missing"')).unwrap();
+      return text;
+    }
+    move(-90);
+    savePart(18);
+    var good = breakPart();
+    final last = current();
+    tab.save();
+    check(!tab.isDirty() && tab.assemblyRefreshError != null && current() == last && !last.current.isClosed()
+      && Files.readText(assembly).unwrap().contains("-90mm"), "A failed retry lost the save or the geometry");
+    Files.writeText(lugPath, good).unwrap();
+    savePart(30);
+    shows(2.5, -90, "Repaired part did not recover");
+
+    // Both the base and the part are pending. An unrelated edit of the assembly file still stops the retry.
+    editor.openProjectLink(project, project.links[3]);
+    final baseTab = editor.session;
+    function saveBase(x:Float):Void {
+      final owner = baseTab.mechanical ?? throw new Exception("Missing base assembly"), before = owner.current.source;
+      check(owner.apply(before, before.setPlacement("c2", "x", x)).unwrap(), "Base placement refused");
+      baseTab.save();
+    }
+    good = breakPart();
+    saveBase(60);
+    check(tab.assemblyRefreshError != null && current().current.placementOrigin("c2")[0] == 50,
+      "Broken part refreshed");
+    final kept = Files.readText(assembly).unwrap(), noted = kept + "\n// external note\n";
+    Files.writeText(assembly, noted).unwrap();
+    Files.writeText(lugPath, good).unwrap();
+    final shown = current();
+    savePart(24);
+    check(tab.assemblyRefreshError?.contains("changed on disk") == true && current() == shown && refused(tab)
+      && Files.readText(assembly).unwrap() == noted, "Retry accepted an unrelated external edit");
+    Files.writeText(assembly, kept).unwrap();
+    savePart(18);
+    shows(1.5, -90, "Two pending files did not refresh together");
+    check(current().current.placementOrigin("c2")[0] == 60, "Refresh missed the saved base");
+
+    // An open pattern edit is not unsaved source, but a refresh would drop it.
+    final draft = app.PatternDraft.create(tab, "linearPattern", "c1", "recipe:c1");
+    tab.patternDraft = draft;
+    savePart(24);
+    check(!tab.isDirty() && tab.patternDraft == draft && draft.live(tab) && tab.assemblyRefreshError != null,
+      "Refresh dropped a pattern draft");
+    draft.cancel();
+    tab.patternDraft = null;
+    tab.save();
+    shows(2, -90, "Closing the draft did not allow a refresh");
+
+    move(-95);
+    final savedBase = Files.readText(base).unwrap();
     final external = Files.readText(assembly).unwrap() + "\n// external note\n";
     Files.writeText(assembly, external).unwrap();
     var conflict = false;
     try tab.save() catch (_:Exception) conflict = true;
     check(conflict && tab.isDirty() && Files.readText(assembly).unwrap() == external
-      && Files.readText(base).unwrap() == pair && Files.readText(directory + "/wide.part.hxon").unwrap() == wide,
+      && Files.readText(base).unwrap() == savedBase && Files.readText(directory + "/wide.part.hxon").unwrap() == wide,
       "A stale variant save changed a source file");
   }
 
@@ -615,11 +711,85 @@ class DesignProjectTests {
     AssemblyViewTests.sharedPartEdit(editor, first, active, path);
   }
 
+  static function refused(session:app.ProjectDocumentSession, ?destination:String):Bool {
+    try session.save(destination) catch (_:Exception) return true;
+    return false;
+  }
+
+  /** `session` has one unsaved edit of the design in `path`. Only Save As can write once the file changes on disk. */
+  static function externalEdit(session:app.ProjectDocumentSession, path:String, copy:String):Void {
+    final saved = Files.readText(path).unwrap(), external = saved + "\n// external note\n";
+    Files.writeText(path, external).unwrap();
+    check(refused(session) && refused(session, path) && session.isDirty() && session.document.canUndo
+      && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
+    final reloaded = new app.ProjectDocumentSession(null, false);
+    defer reloaded.dispose();
+    reloaded.restoreLiveState(session.liveState());
+    check(reloaded.isDirty() && refused(reloaded) && Files.readText(path).unwrap() == external,
+      "Live reload forgot the text of " + path);
+    Files.delete(path).unwrap();
+    check(refused(session) && session.isDirty() && Files.readText(path).isErr(), "Save restored a deleted " + path);
+    Files.writeText(path, external).unwrap();
+    session.save(copy);
+    check(!session.isDirty() && session.path == copy && Files.readText(copy).unwrap() != saved
+      && Files.readText(path).unwrap() == external, "Save As could not recover " + path);
+    session.save();
+    check(session.document.undo() && session.isDirty(), "A conflict lost the undo history of " + path);
+    session.save();
+    check(!session.isDirty(), "The copy did not become the saved file");
+  }
+
+  static function externalEdits():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final base = directory + "/lug.part.hxon";
+    Files.writeText(base, Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
+    final session = new app.ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function amount(target:app.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
+      final part = target.scene.part ?? throw new Exception("Missing part");
+      check(part.edit(id, field, Units.lengthMm(mm), part.revision).unwrap(), "Part edit refused");
+    }
+    session.open(base);
+    amount(session, "b1", "amount", 24);
+    externalEdit(session, base, directory + "/copy.part.hxon");
+
+    session.newBuilding("Empty");
+    final house = directory + "/house.hxon";
+    session.save(house);
+    final editing = session.architecture ?? throw new Exception("Missing building");
+    editing.input(editing.accepted + "\n// edited here\n");
+    editing.submit();
+    check(session.isDirty() && editing.draft == editing.accepted, "Building edit refused");
+    externalEdit(session, house, directory + "/house-copy.hxon");
+
+    // Putting an overridden value back to what the base held drops the override, so the base must still hold it.
+    final wide = directory + "/wide.part.hxon";
+    Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "42" { length = 9mm } }').unwrap();
+    session.open(base);
+    final field = (session.scene.part ?? throw new Exception("Missing base")).current.source;
+    check(field.contains("length = 8mm"), "Unexpected base length");
+    final open = new app.ProjectDocumentSession(null, false);
+    defer open.dispose();
+    open.open(wide);
+    amount(session, "42", "length", 10);
+    session.save();
+    final before = Files.readText(wide).unwrap(), changed = Files.readText(base).unwrap();
+    amount(open, "42", "length", 8);
+    check(refused(open) && refused(open, directory + "/other.part.hxon") && open.isDirty() && open.document.canUndo
+      && Files.readText(directory + "/other.part.hxon").isErr() && Files.readText(wide).unwrap() == before
+      && Files.readText(base).unwrap() == changed, "A stale base dropped an override");
+    open.open(wide);
+    amount(open, "42", "length", 11);
+    externalEdit(open, wide, directory + "/other.part.hxon");
+  }
+
   public static function run():Void {
     AssemblyViewTests.run();
     InterferenceTests.run();
     OccurrencePatternTests.run();
     PatternEditorTests.run();
+    externalEdits();
     linkedParts();
     linkedVariants();
     scoped var temp = TempDir.create().unwrap();

@@ -954,6 +954,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function captureThumbnail():Void {
     final path = recentPath();
     if (path == null) return;
+    // Saving can refresh the assembly, which disposes the scene that the viewport shows.
+    if (sceneGeneration != session.generation) documentChanged();
     try thumbnails.captureAndSave(path, perspectiveViewport) catch (failure:Exception)
       log('No thumbnail for this save: $failure');
   }
@@ -1049,6 +1051,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (warning != null) log(warning);
     }
     invalidateView();
+  }
+
+  /** Undo and redo can return an assembly to its saved state, where a postponed refresh can go ahead. */
+  function retryPendingRefresh():Void {
+    _ = session.retryRefresh();
+    if (sceneGeneration != session.generation) documentChanged();
   }
 
   function openProjectRoot(selection:DesignProject.DesignSelection):Void {

@@ -287,6 +287,37 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       throw new Exception(layers.explain(failure.message));
     }
     variant = layers;
+    savedSource = layers == null ? source : null;
+  }
+
+  /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
+  var savedSource:Null<String>;
+
+  /**
+   * A file behind the design that no longer holds the text last read or written here, or null. Compares whole files,
+   * since composing a variant can hide edits such as comments. The paths in `skipped` may differ.
+   */
+  function changedOnDisk(skipped:Array<String>):Null<String> {
+    final layers = variant, file = path;
+    final files:Array<{path:String, text:Null<String>}> = layers != null
+      ? [for (layer in layers.layers) {path: layer.path, text: layer.document.source}]
+      : file == null ? [] : [{path: file, text: savedSource}];
+    return files.find(saved -> !skipped.contains(saved.path) && switch std.fs.Files.readText(saved.path) {
+      case Ok(text): text != saved.text;
+      case Err(_): true;
+    })?.path;
+  }
+
+  /** Refuses a save that would replace, or build on, text this document has not read. */
+  function checkSavedFiles(absolute:String):Void {
+    final current = path;
+    // Save As leaves the current file alone, but a variant still depends on the files below it.
+    final changed = changedOnDisk(current == null || current == absolute ? [] : [current]);
+    if (changed == null) return;
+    throw new Exception('${std.fs.Path.of(changed).name()} was changed or deleted on disk. '
+      + (changed != current ? "This variant builds on it. Reopen the variant before saving."
+      : mechanical != null ? "Reopen the project before saving."
+      : "Use Save As to keep this version, or reopen the file to load the changes."));
   }
 
   /** Why the active variant file cannot hold this text of the document, or null when it can. */
@@ -299,13 +330,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   function writeDesign(absolute:String, source:String):Void {
     final layers = variant;
     if (layers == null) {
+      checkSavedFiles(absolute);
       AtomicWrite.text(absolute, source);
+      savedSource = source;
       return;
     }
     final next = switch layers.at(absolute).andThen(copy -> copy.revise(source)) {
       case Ok(revised): revised;
       case Err(reason): throw new Exception(reason);
     };
+    checkSavedFiles(absolute);
     AtomicWrite.text(absolute, next.active.document.source);
     variant = next;
   }
@@ -342,8 +376,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     placementError = message;
     mateRejectionRevision++;
   }
-
-  var savedAssembly:Null<String>;
 
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
   var interference:Null<{revision:app.RecipeProject.RecipeProjection, report:InterferenceReport}>;
@@ -541,7 +573,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       handedOff = true;
       replace(next, nextSensors, absolute, null, empty, project.document, background);
       mechanical = project;
-      savedAssembly = parsed.source;
     } catch (error:Exception) {
       if (!handedOff) {
         if (next != null) next.dispose();
@@ -584,24 +615,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     designProject = selection.project;
   }
 
-  /** Compare actual variant files too. Composing a document may omit edits such as comments. */
-  function assemblyUnchanged(item:projectkit.authoring.ProjectFiles.LinkedDocument, ?refreshing:String):Bool {
-    final prior = variant;
-    final disk = item.variant;
-    if (prior == null) return disk == null && item.document.source == savedAssembly;
-    if (disk == null || disk.layers.length != prior.layers.length) return false;
-    for (i in 0...prior.layers.length) {
-      final original = prior.layers[i], current = disk.layers[i];
-      if (current.path != original.path) return false;
-      if (current.path != refreshing && current.document.source != original.document.source) return false;
-    }
-    return true;
-  }
-
   static function usesFile(layers:Null<DocumentVariant>, saved:String):Bool
     return layers != null && layers.layers.exists(layer -> layer.path == saved);
 
-  /** Refresh only dependent tabs without pending edits. A failed rebuild leaves the previous projection live. */
+  /** Saved files this assembly uses that its geometry does not show yet. */
+  var pendingRefresh:Array<String> = [];
+
+  /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
   internal function refreshSavedPart(saved:String):Null<String> {
     final project = designProject;
     final assembly = mechanical;
@@ -611,15 +631,29 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final uses = usesFile(variant, saved) || project.links.exists(link -> source.referencesPart(link.id)
       && (project.location(link) == saved || usesFile(linkedLayers.get(link.id), saved)));
     if (!uses) return null;
+    if (!pendingRefresh.contains(saved)) pendingRefresh.push(saved);
+    return retryRefresh(true);
+  }
+
+  /**
+   * Rebuild from the pending files once nothing unsaved would be lost. This starts a new history. A failure returns its
+   * reason, and leaves the files pending and the previous projection live.
+   */
+  internal function retryRefresh(background:Bool = false):Null<String> {
+    final project = designProject;
+    if (pendingRefresh.length == 0 || project == null || mechanical == null) return null;
     final link = project.links.find(candidate -> project.location(candidate) == path);
     if (link == null) return null;
     try {
-      if (isDirty()) throw new Exception("The assembly has unsaved changes.");
+      if (isDirty()) throw new Exception("The assembly has unsaved changes. Save or undo them to refresh.");
+      if (patternDraft?.live(this) == true)
+        throw new Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
       final item = project.read(link.id).item;
-      if (!assemblyUnchanged(item, saved))
+      if (changedOnDisk(pendingRefresh) != null)
         throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
-      openMechanical(path, item.document, item.parts, true);
+      openMechanical(path, item.document, item.parts, background);
       variant = item.variant;
+      savedSource = item.variant == null ? item.document.source : null;
       linkedLayers = item.partLayers;
       designProject = project;
       return null;
@@ -664,6 +698,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       path = null;
       // The copy is a complete document, so that it can be saved anywhere.
       variant = null;
+      savedSource = null;
       return;
     }
     var absolute = checkedPath(file);
@@ -701,6 +736,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
       new JsonField("layers", JsonValue.List([for (layer in variant?.layers ?? [])
         JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
+      new JsonField("saved", savedSource == null ? JsonValue.Null : JsonValue.Text(savedSource)),
       new JsonField("dirty", JsonValue.Bool(document.isDirty))
     ])));
     var destination = path
@@ -743,6 +779,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       default: throw "Unknown live document type";
     }
     variant = liveLayers(state);
+    savedSource = state.string("saved");
     if (state.bool("dirty") == true) document.markExternallyDirty();
   }
 
@@ -2021,16 +2058,14 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       final revision = assembly.current.source.document;
       if (link == null) throw new Exception("Assembly is no longer linked to the project");
       final item = project.read(link.id, revision).item;
-      if (!assemblyUnchanged(item))
-        throw new Exception("Assembly changed on disk. Reopen the project before saving.");
       writeDesign(absolute, revision.source);
-      savedAssembly = variant?.source ?? revision.source;
       linkedLayers = item.partLayers;
       document.markSaved();
       scene.markSaved();
       // Assemblies that link this one rebuild from the saved file.
       final notify = onPartSaved;
       if (notify != null) notify(absolute);
+      _ = retryRefresh();
       return;
     }
     final editing = architecture;
@@ -2102,8 +2137,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     designProject = null;
     variant = null;
     mechanical = null;
-    savedAssembly = null;
+    savedSource = null;
     linkedLayers = [];
+    pendingRefresh = [];
     placementError = null;
     architecture = null;
     var previous = scene;
