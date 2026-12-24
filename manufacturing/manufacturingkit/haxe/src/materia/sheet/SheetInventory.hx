@@ -268,7 +268,7 @@ class SheetInventory implements Observable {
       throw 'Remnant "$id" is already ${piece(id).state}. Release it before reverting the cut';
     var next = cloneRecord(record);
     _ = next.executions.pop();
-    next.stockPieces = next.stockPieces.filter(item -> last.remnantPieceIds.indexOf(item.id) < 0);
+    for (id in last.remnantPieceIds) next.stockPieces.splice(findPieceIndex(next, id), 1);
     var index = findPieceIndex(next, last.consumedPieceId), source = next.stockPieces[index];
     next.stockPieces[index] = withPieceState(source, "allocated", last.planId, sourceFingerprint(source));
     commit(next, 'Revert ${last.id}');
