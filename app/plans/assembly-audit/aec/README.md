@@ -16,7 +16,7 @@ The [prototype](prototype/tests/src/PhysicalView.hx) projects real generator out
 | [Panel break wall](../../../../aec/framingkit/examples/panel-break.hxd), steel, H and U | 1 | 13 | 31 members |
 | Same wall, rivets | 2 | 2 | 60 |
 | [Two wall systems](../../../../aec/framingkit/examples/wall-systems.hxd), steel, H and U | 2 | 8 | 21 members |
-| M3 house, all steel, U | not measured | 127 families | 836 members |
+| Panelized M3, scheduled steel, U | not measured | 127 families | 836 members |
 
 `BaseCabinets.cutList` and `SteelFraming.cutList` write one row per instance. `WallSheathing.takeoff` aggregates by host and specification. Its piece counts equal the projected steel and rivet instances. A takeoff line hides machining differences, which is why 1 line covers 13 machined parts.
 
@@ -94,8 +94,7 @@ Floors, roof cassettes, purlins, openings, anchors and board poses are outside t
 ## Run
 
 ```sh
-source /tmp/domainenv
-$hx test --project app/plans/assembly-audit/aec/prototype/tests
+HAXEON_NATIVE_READY=1 haxeon/scripts/haxeon test --project app/plans/assembly-audit/aec/prototype/tests
 ```
 
 The local SDK sources match pin `df4ceab38`. For U, build a scratch snapshot. The Haxeon copy must be a built checkout at `b980faf37`.

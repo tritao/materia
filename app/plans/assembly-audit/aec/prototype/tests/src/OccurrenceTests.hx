@@ -1,3 +1,4 @@
+import PhysicalView.Piece;
 import archkit.HousingFitout;
 import archkit.Plan;
 import bimkit.core.Storey;
@@ -12,7 +13,6 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import PhysicalView.Piece;
 import std.test.Expect;
 
 final houseKitchen = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2.hxd");

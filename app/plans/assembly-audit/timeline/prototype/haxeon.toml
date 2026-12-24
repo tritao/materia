@@ -1,0 +1,14 @@
+version = 1
+entry = "OrderProbe"
+sourceRoots = ["."]
+
+[package]
+name = "timeline-order-probe"
+
+[dependencies]
+machinekit = { workspace = true }
+"machinekit.authoring" = { workspace = true }
+componentkit = { workspace = true }
+cadkit = { workspace = true }
+projectkit = { workspace = true }
+haxeon-document = { workspace = true }

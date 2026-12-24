@@ -1,5 +1,7 @@
 # One assembly model for linked parts and machines
 
+**Follow-up · 2026-12-24.** The [cross-domain decision record](assembly-audit/README.md) covers the newer HXON upstream, AEC evidence and recommended implementation order. The original baseline below is historical.
+
 **Proposed · 2026-12-23.** Source audit at `9e48ad019`. The current branch contains the linked-part editor. Upstream through `10b6ef419` has no competing assembly changes in the three commits since the common base. The migration below is prospective.
 
 **Recommendation.** Keep authored HXD and generator code as inputs. Publish one evaluated assembly per accepted revision, using ProjectKit's existing definition and state. Reuse CadKit and MachineKit for solving and analysis. Keep the directed placement rules until equivalence tests justify retiring each one. The first implementation should be a read-only projection of the lug pair and a mixed assembly, followed by an on-demand interference check.

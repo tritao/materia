@@ -1,3 +1,4 @@
+import PhysicalView.Piece;
 import archkit.Plan;
 import framingkit.ManufacturingAudit;
 import framingkit.ManufacturingAudit.ShopPart;
@@ -9,7 +10,6 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import PhysicalView.Piece;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 

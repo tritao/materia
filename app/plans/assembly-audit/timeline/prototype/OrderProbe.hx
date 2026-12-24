@@ -14,7 +14,8 @@ import std.document.Document;
 /** Audit probe: what block order and block IDs mean in a recipe assembly. Reads sources, writes nothing. */
 class OrderProbe {
   static final lug = Embed.text("../../../../../core/cadkit/examples/lug.part.hxd");
-  static final base = 'assembly "Order" {
+  static final base =
+    'assembly "Order" {
   version = 1
   linkedPart "Base" #c1 { document = "b1" }
   linkedPart "Pinned" #c2 { document = "b1" }
@@ -40,8 +41,17 @@ class OrderProbe {
     for (element in cad.allElements()) if (element.kind == "instance") {
       final key = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
       final p = cad.worldPlacement(cast(element, InstanceElement)).location.plane;
-      result.set(cast(key.value, String), [p.origin.x, p.origin.y, p.origin.z, p.xDirection.x, p.xDirection.y,
-        p.xDirection.z, p.normal.x, p.normal.y, p.normal.z]);
+      result.set(cast(key.value, String), [
+        p.origin.x,
+        p.origin.y,
+        p.origin.z,
+        p.xDirection.x,
+        p.xDirection.y,
+        p.xDirection.z,
+        p.normal.x,
+        p.normal.y,
+        p.normal.z
+      ]);
     }
     return result;
   }
@@ -148,8 +158,15 @@ class OrderProbe {
           grounded: id == grounded
         }],
         joints: [],
-        mates: [{id: "m", kind: AssemblyMateKind.Lock, first: "a", firstConnector: "face", second: "b",
-          secondConnector: "face", axis: new AssemblyVector(0, 0, 1)}]
+        mates: [{
+          id: "m",
+          kind: AssemblyMateKind.Lock,
+          first: "a",
+          firstConnector: "face",
+          second: "b",
+          secondConnector: "face",
+          axis: new AssemblyVector(0, 0, 1)
+        }]
       };
       final result = AssemblyMateSolver.solve(definition);
       return '${result.status}, moves ${[for (root in result.rootPoses) '${root.occurrence} to x=${Math.round(root.pose.x)}'].join(", ")}';
