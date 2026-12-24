@@ -41,13 +41,9 @@ class MainWeb {
       if (identity.status != 0) throw "Browser build identity is unavailable";
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
-      var options = new UiHostOptions();
-      options.title = "Materia";
-      options.onFrameRendered = () -> {
+      var options = new UiHostOptions {title = "Materia", onFrameRendered = () -> {
         if (editor != null) editor.projectFrameRendered();
-      };
-      options.width = width;
-      options.height = height;
+      }, width, height};
       // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
         new UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),

@@ -21,9 +21,7 @@ import spatialkit.Metres;
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
 class EnclosureGuardPanel {
   static function columnStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6};
     return style;
   }
 

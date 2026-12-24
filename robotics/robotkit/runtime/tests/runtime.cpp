@@ -155,15 +155,22 @@ public:
     bool emergency_stop_received = false;
 };
 
-void wait_for_sequence(robotkit::RobotRuntime &runtime, uint64_t sequence) {
-    for (int attempt = 0; attempt != 100; ++attempt) {
-        rk_robot_state state{};
-        assert(runtime.snapshot(state) == RK_OK);
-        if (state.sequence >= sequence)
-            return;
+/**
+ * Runs the worker until it publishes a sample it had not published before, then stops it. The worker applies the queued
+ * commands before it samples, and a tick that rejects them publishes nothing, so by then they have been handled.
+ */
+void run_until_next_sample(robotkit::RobotRuntime &runtime) {
+    rk_robot_state state{};
+    assert(runtime.snapshot(state) == RK_OK);
+    const auto previous = state.sequence;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    assert(runtime.start() == RK_OK);
+    while (state.sequence <= previous) {
+        assert(std::chrono::steady_clock::now() < deadline && "RobotRuntime worker did not publish a sample");
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        assert(runtime.snapshot(state) == RK_OK);
     }
-    assert(false && "RobotRuntime worker did not publish a sample");
+    assert(runtime.stop() == RK_OK);
 }
 
 } // namespace
@@ -859,16 +866,15 @@ int main() {
     command.targets[0] = {0, RK_TARGET_POSITION, 1.0, 1.0, 0.0};
     assert(runtime.submit(command) == RK_OK);
     assert(runtime.submit(command) == RK_ERROR_STALE_COMMAND);
-    assert(runtime.start() == RK_OK);
-    wait_for_sequence(runtime, 1);
-    assert(runtime.stop() == RK_OK);
+    run_until_next_sample(runtime);
 
     rk_robot_state state{};
     assert(runtime.snapshot(state) == RK_OK);
-    assert(state.sequence == 1);
+    assert(state.sequence >= 1);
     assert(state.mode == RK_ROBOT_MODE_TRACKING);
     assert(state.safety == RK_SAFETY_READY);
-    assert(state.position[0] > 0.0 && state.position[0] < 0.1);
+    // At 1 rad/s and the default 10 ms period, each tick moves the joint at most 0.01 rad.
+    assert(state.position[0] > 0.0 && state.position[0] < 0.01 * static_cast<double>(state.sequence) + 1e-9);
 
     // One runtime controller emits the same rate-bounded setpoints regardless
     // of whether its endpoint is the loopback adapter or a hardware-like peer.
@@ -993,9 +999,7 @@ int main() {
     command.kind = RK_COMMAND_EMERGENCY_STOP;
     command.target_count = 0;
     assert(runtime.submit(command) == RK_OK);
-    assert(runtime.start() == RK_OK);
-    wait_for_sequence(runtime, 2);
-    assert(runtime.stop() == RK_OK);
+    run_until_next_sample(runtime);
     assert(runtime.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_EMERGENCY_STOP);
 
@@ -1003,9 +1007,7 @@ int main() {
     command.kind = RK_COMMAND_JOINT_TARGETS;
     command.target_count = 1;
     assert(runtime.submit(command) == RK_OK);
-    assert(runtime.start() == RK_OK);
-    std::this_thread::sleep_for(std::chrono::milliseconds(2));
-    assert(runtime.stop() == RK_OK);
+    run_until_next_sample(runtime);
     assert(runtime.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_EMERGENCY_STOP);
 
@@ -1013,9 +1015,7 @@ int main() {
     command.kind = RK_COMMAND_RESET_SAFETY;
     command.target_count = 0;
     assert(runtime.submit(command) == RK_OK);
-    assert(runtime.start() == RK_OK);
-    wait_for_sequence(runtime, 3);
-    assert(runtime.stop() == RK_OK);
+    run_until_next_sample(runtime);
     assert(runtime.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_READY);
 
@@ -1024,9 +1024,7 @@ int main() {
     command.target_count = 1;
     command.targets[0].target = 2.0;
     assert(runtime.submit(command) == RK_OK);
-    assert(runtime.start() == RK_OK);
-    std::this_thread::sleep_for(std::chrono::milliseconds(2));
-    assert(runtime.stop() == RK_OK);
+    run_until_next_sample(runtime);
     assert(runtime.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);
 

@@ -72,9 +72,7 @@ class OpeningLibrary implements std.Observable {
   }
 
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(30);
+    final style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
@@ -88,9 +86,7 @@ class OpeningLibrary implements std.Observable {
     final item = selected != null ? selected : items.length == 0 ? null : items[0];
     final pending = editor.draft != editor.accepted;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 8;
+    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8};
     final bar = new LayoutStyle();
     bar.childGap = 6;
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
@@ -224,9 +220,7 @@ class OpeningLibrary implements std.Observable {
       }
     }
     if (error != "") text("error", error);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

@@ -33,18 +33,12 @@ import haxeon.ui.widgets.text.Text;
     return new Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 
   static function rowStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4;
-    style.rowGap = 4;
-    style.wrapMode = LayoutWrapMode.Wrap;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4, rowGap = 4, wrapMode = LayoutWrapMode.Wrap};
     return style;
   }
 
   static function columnStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4};
     return style;
   }
 

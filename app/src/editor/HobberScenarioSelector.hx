@@ -34,22 +34,24 @@ class HobberScenarioSelector {
   public static function build(tokens:ThemeTokens, selected:String, enabled:Bool, select:String->Void,
       width:Float, status:Null<String>, ?notice:String):View {
     var explanation = (notice ?? hint) + (status == null ? "" : "\n" + status);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(32);
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 8;
-    style.padding = new Insets(8, 2, 8, 2);
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(32),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 8,
+      padding = new Insets(8, 2, 8, 2)
+    };
     var cells:Array<Keyed> = [new Keyed("label",
       help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12))), explanation))];
     var change:String->Void = id -> {
       if (id != selected) select(id);
     };
     if (width < 440) {
-      var selectStyle = new LayoutStyle();
-      selectStyle.width = LayoutAxis.grow(0, 280);
-      selectStyle.height = LayoutAxis.fixed(28);
-      selectStyle.padding = new Insets(8, 0, 8, 0);
+      var selectStyle = new LayoutStyle {
+        width = LayoutAxis.grow(0, 280),
+        height = LayoutAxis.fixed(28),
+        padding = new Insets(8, 0, 8, 0)
+      };
       var control = new Select<String>([for (choice in choices)
         new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled:,
         accessibilityLabel: "Scenario");
@@ -58,9 +60,7 @@ class HobberScenarioSelector {
       var segments:Array<Keyed> = [];
       for (choice in choices) {
         var id = choice.id;
-        var buttonStyle = new LayoutStyle();
-        buttonStyle.height = LayoutAxis.fixed(24);
-        buttonStyle.padding = new Insets(8, 0, 8, 0);
+        var buttonStyle = new LayoutStyle {height = LayoutAxis.fixed(24), padding = new Insets(8, 0, 8, 0)};
         if (selected == id) buttonStyle.background = tokens.selection;
         buttonStyle.radius = CornerRadii.all(4);
         var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
@@ -71,9 +71,7 @@ class HobberScenarioSelector {
           null, "Scenario: " + choice.label);
         segments.push(new Keyed(id, help(button, explanation)));
       }
-      var groupStyle = new LayoutStyle();
-      groupStyle.childGap = 2;
-      groupStyle.padding = new Insets(1, 1, 1, 1);
+      var groupStyle = new LayoutStyle {childGap = 2, padding = new Insets(1, 1, 1, 1)};
       cells.push(new Keyed("selector", new Row(segments, groupStyle)));
     }
     var state = notice == null ? status : status == null ? notice : notice + " · " + status;

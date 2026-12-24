@@ -64,9 +64,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     ];
     var shown = trees.get("selection-tree");
     function make(key:String = "selection-tree"):TreeView {
-      var style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(400);
-      style.height = LayoutAxis.fixed(180);
+      var style = new LayoutStyle {width = LayoutAxis.fixed(400), height = LayoutAxis.fixed(180)};
       var controller = trees.get(key);
       if (controller == null) throw 'No tree controller $key';
       shown = controller;

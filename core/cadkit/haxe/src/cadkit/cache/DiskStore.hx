@@ -38,9 +38,13 @@ class DiskStore {
     std.build.InputFiles.ignorePrefix(directory);
   }
 
+  @:processWide("guards shared and sharedResolved")
   static final sharedLock = new std.thread.Mutex();
+  @:processWide("the one disk store of the process, under sharedLock")
   static var shared:Null<DiskStore>;
+  @:processWide("whether shared was read from the environment, under sharedLock")
   static var sharedResolved = false;
+  @:processWide("a test hook, one value written whole")
   static var verifyOverride:Null<Bool>;
 
   /** For tests: forces verify mode on or off (null: follow the environment). */

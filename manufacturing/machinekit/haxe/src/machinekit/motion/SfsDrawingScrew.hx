@@ -16,7 +16,7 @@ class SfsDrawingScrew extends LeadScrew {
   public static inline var LOCK_ROOT:Float = 23.4;
   /** Floating journal beyond the bearing and the ring groove. */
   public static inline var FLOAT_MARGIN:Float = 5;
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final model:String;
   public final journalDiameter:Float;
   /** Screw top to the race shoulder; screw bottom to the race end. */
@@ -56,13 +56,12 @@ class SfsDrawingScrew extends LeadScrew {
     ]);
   }
   public static function drawingRecipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.motion.sfs-drawing-screw", [
+    return recipe.get(() -> new ComponentType("machinekit.motion.sfs-drawing-screw", [
       P.choice("model", SfsFamilyData.models(), "BSC-AAM-SFSR-032-32"),
       P.length("length", 800)
     ],
       v -> new SfsDrawingScrew(v.token("model"), v.number("length")))
-      .numbered(v -> "SFS-DRAWING-" + v.token("model") + "-BK25-L" + Dimension.format(v.number("length")));
-    return recipe;
+      .numbered(v -> "SFS-DRAWING-" + v.token("model") + "-BK25-L" + Dimension.format(v.number("length"))));
   }
   override public function componentType():Null<ComponentType> return drawingRecipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("model",

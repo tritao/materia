@@ -9,7 +9,7 @@ class MineralCastColumn extends machinekit.structural.MineralFoundation {
 
   public static inline final COLUMN_SPINE_HALF_WIDTH = 60.0;
   public static inline final COLUMN_HEAD_WIDTH = 240.0;
-  /** The recess on the drive's side opens this far past the widest drive support (the pads, 80 wide, centred on the screw), mm. */
+  /** The recess on the drive's side opens at least this far past the wider ground bar under the drive's supports, mm. */
   public static inline final DRIVE_RECESS_CLEARANCE = 3.0;
   public static inline final COLUMN_HEAD_DEPTH = 100.0;
   public static inline final COLUMN_HEAD_CENTRE_Y = 60.0;

@@ -127,9 +127,7 @@ class HxdCodeIndex {
         while (j >= 0 && significant[j].kind == StringValue) label = quoted(significant[j--].text);
         // HXD records also use braces, but follow an operator, delimiter or assignment.
         if (j >= 0 && significant[j].kind == Declaration) {
-          final nextBlock = new HxdCodeBlock(significant[j], block, end);
-          nextBlock.id = id;
-          nextBlock.label = label;
+          final nextBlock = new HxdCodeBlock(significant[j], block, end) {id, label};
           blocks.push(nextBlock);
           block = nextBlock;
           if (id != null && id.text.length <= 17 && !definitions.exists(id.text.substr(1)))

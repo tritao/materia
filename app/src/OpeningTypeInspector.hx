@@ -15,10 +15,11 @@ class OpeningTypeInspector {
     final block = plan.binding.document.byId(o.id);
     if (block == null) return "";
     final current = OpeningTypes.typeId(block);
-    final choices = new PropertyDescriptorOptions();
-    choices.category = "Opening type";
-    choices.recordHistory = false;
-    choices.readOnly = state.draft != state.accepted;
+    final choices = new PropertyDescriptorOptions {
+      category = "Opening type",
+      recordHistory = false,
+      readOnly = state.draft != state.accepted
+    };
     choices.options.push(new PropertyOption(":individual", "Individual"));
     for (spec in plan.binding.document.roots[0].children) if (spec.kind == o.kind + "Type") {
       final id = spec.id ?? "";

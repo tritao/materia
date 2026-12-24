@@ -4,9 +4,14 @@ import std.collections.ReadonlyArray;
 
 /** Component recipes by stable id; loading a saved assembly rebuilds its members through one. */
 class ComponentRegistry {
-  static final fallbackLock = new std.thread.Mutex();
+  @:processWide("guards the fallback registry and the recorded recipes")
+  static final fallbackLock =
+    new std.thread.Mutex();
+  @:processWide("the registry decoding falls back to, under fallbackLock")
   static var fallbackRegistry:Null<ComponentRegistry>;
+  @:processWide("the recipes this process has built from, under fallbackLock")
   static final builtinTypes:Array<ComponentType> = [];
+  @:processWide("the ids in builtinTypes, under fallbackLock")
   static final builtinByKey:Map<String, Bool> = [];
 
   /** Installs the shared registry used when an assembly is decoded without passing one. */

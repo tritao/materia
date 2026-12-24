@@ -169,14 +169,6 @@ missing-root-package = true
 cross-package-source-roots = true
 redundant-defaults = true
 
-# Exceptions. Only ever remove entries.
-[lint.allow]
-# Whole manifest paths, not directories, so that a new manifest beside one of these is still checked.
-cross-package-source-roots = [
-  "app/tests/performance/haxeon.toml",
-  "app/tests/project-source/haxeon.toml",
-]
-
 [lint.excludeFilesByRule]
 shadowed-local = ["manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
 # Validation evidence records the hashes of the single files listed for these three rules.
@@ -189,7 +181,6 @@ legacy-property = [
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 object-initializer = [
-  "app/**",
   "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
 ]
 

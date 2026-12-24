@@ -14,7 +14,9 @@ class NativeIdentity {
   /** The file in an OCCT install that identifies its build. */
   public static inline var OCCT_STAMP = "occt.identity";
 
+  @:processWide("set once value is, which every thread computes alike")
   static var resolved = false;
+  @:processWide("the identity of the loaded native libraries, which cannot change")
   static var value:Null<String>;
 
   public static function get():Null<String> {

@@ -81,10 +81,11 @@ class ProjectVariantView {
         paragraph("Variants are locked until the open dialog or file operation finishes.")));
     }
     if (state.loading) {
-      var progressStyle = new LayoutStyle();
-      progressStyle.width = LayoutAxis.grow();
-      progressStyle.childAlignY = LayoutAlignmentY.Center;
-      progressStyle.childGap = 8;
+      var progressStyle = new LayoutStyle {
+        width = LayoutAxis.grow(),
+        childAlignY = LayoutAlignmentY.Center,
+        childGap = 8
+      };
       rows.push(new Keyed("progress",
         new Row([
           new Keyed("spinner", new Spinner("Loading project selection")),
@@ -101,9 +102,7 @@ class ProjectVariantView {
     }
     if (state.variants.length == 0 && state.error == null) rows.push(new Keyed("empty",
       new Text("This scene has no source project variants.")));
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6};
     return new Column(rows, style);
   }
 }

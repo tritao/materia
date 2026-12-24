@@ -9,10 +9,16 @@ class MineralCastBed extends machinekit.structural.MineralFoundation {
   public static inline final TABLE_SEAT_HEIGHT = 608.0;
   public static inline final TABLE_WELL_FLOOR_HEIGHT = 598.0;
   public static inline final WORK_WELL_TOP = 810.0;
-  public static inline final WORK_WELL_WIDTH = 398.0;
+  /** With `WORK_WELL_CENTRE_X`, the well's rear wall stands `CHIP_TRAY_WELL_CLEARANCE_MM` behind the chip tray's skirt, mm. */
+  public static inline final WORK_WELL_WIDTH = 396.0;
   public static inline final WORK_WELL_DEPTH = 350.0;
-  public static inline final WORK_WELL_CENTRE_X = -45.0;
-  public static inline final DRIVE_CHANNEL_FRONT_CLEARANCE = 12.5;
+  public static inline final WORK_WELL_CENTRE_X = -46.0;
+  /**
+   * The X drive channel opens this far in front of the drive seat, mm: 2 mm in front of the chip covers' feet and 2.5 mm in
+   * front of the floating support's bar, which both reach past the seat. More would thin the casting wall between the channel
+   * and the work well below its 25 mm.
+   */
+  public static inline final DRIVE_CHANNEL_FRONT_CLEARANCE = 10.0;
   public static inline final DRIVE_CHANNEL_FLOOR = 720.0;
   public static inline final DRIVE_CHANNEL_WIDTH = 110.0;
   public static inline final CHIP_DRAIN_DEPTH = 80.0;

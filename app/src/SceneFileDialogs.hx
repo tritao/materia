@@ -22,10 +22,11 @@ class SceneFileDialogs implements std.Disposable {
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:Null<String>->Void):Void {
-    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?");
-    options.title = "Unsaved changes";
-    options.kind = MessageKind.Warning;
-    options.buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel;
+    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?") {
+      title = "Unsaved changes",
+      kind = MessageKind.Warning,
+      buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel
+    };
     var future = host.events.requests.messageDialog(host.platformWindow, options);
     var mine = ++ticket;
     stopPending = () -> {

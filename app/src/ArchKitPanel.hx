@@ -62,16 +62,12 @@ class ArchKitPanel {
   }
 
   static function toolbarIconStyle(paddingX:Float = 6.0):LayoutStyle {
-    var style = new LayoutStyle();
-    style.padding = new Insets(paddingX, 5.0, paddingX, 5.0);
-    style.childGap = 4.0;
+    var style = new LayoutStyle {padding = new Insets(paddingX, 5.0, paddingX, 5.0), childGap = 4.0};
     return style;
   }
 
   static function selectStyle(width:Float):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(28.0);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(28.0)};
     return style;
   }
 
@@ -126,9 +122,7 @@ class ArchKitPanel {
   }
 
   static function codePanel(session:ProjectDocumentSession, state:ArchitectureSession, tokens:ThemeTokens):View {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final rows:Array<Keyed> = [];
     if (state.draftError != "" && session.path != null)
       rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
@@ -138,27 +132,29 @@ class ArchKitPanel {
   }
 
   static function primaryBarStyle(tokens:ThemeTokens):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(38.0);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 4.0;
-    style.padding = new Insets(8.0, 4.0, 8.0, 4.0);
-    style.background = tokens.surfaceRaised;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(38.0),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 4.0,
+      padding = new Insets(8.0, 4.0, 8.0, 4.0),
+      background = tokens.surfaceRaised
+    };
     return style;
   }
 
   static function contextBarStyle(tokens:ThemeTokens):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.wrapMode = LayoutWrapMode.Wrap;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6.0;
-    style.rowGap = 4.0;
-    style.padding = new Insets(8.0, 5.0, 8.0, 5.0);
-    style.background = tokens.surfaceRaised;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0,
+      rowGap = 4.0,
+      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      background = tokens.surfaceRaised
+    };
     return style;
   }
 
@@ -250,15 +246,17 @@ class ArchKitPanel {
   }
 
   static function noBuilding():View {
-    final actions = new LayoutStyle();
-    actions.width = LayoutAxis.grow();
-    actions.wrapMode = LayoutWrapMode.Wrap;
-    actions.childGap = 6.0;
-    actions.rowGap = 6.0;
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 8.0;
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    final actions = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 6.0,
+      rowGap = 6.0
+    };
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8.0,
+      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+    };
     return new Column([
       new Keyed("help", new Text("No building is open. Choose Empty, House or Apartment on the Start page, "
         + "or open an .hxd building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
@@ -272,13 +270,14 @@ class ArchKitPanel {
   static function planRibbonHeader(state:ArchitectureSession,
       tabs:Array<app.editor.RibbonBar.RibbonTab>,
       tokens:ThemeTokens):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fit(28.0);
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.padding = new Insets(8.0, 2.0, 8.0, 2.0);
-    style.background = tokens.surface;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(28.0),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      padding = new Insets(8.0, 2.0, 8.0, 2.0),
+      background = tokens.surface
+    };
     return new Row([
       new Keyed("tabs", app.editor.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
       new Keyed("simple", toolbarButton(state.simpleMode ? "All tools" : "Simple", null, "Toggle simple BIM toolbar",
@@ -407,11 +406,12 @@ class ArchKitPanel {
     ];
 
     // Measurement mode (Centrelines vs Clear faces)
-    var rowStyle = new LayoutStyle();
-    rowStyle.width = LayoutAxis.grow();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 6.0;
+    var rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6.0
+    };
 
     rows.push(new Keyed("measure-row", new Row([
       new Keyed("measure-label",
@@ -488,9 +488,7 @@ class ArchKitPanel {
       () -> state.compareTerrain = !state.compareTerrain, state.compareTerrain)));
     if (!state.compareTerrain) return;
     function item(id:String, text:String, ink:haxeon.ui.Color, line:Bool = false):Void {
-      final style = new LayoutStyle();
-      style.childAlignY = LayoutAlignmentY.Center;
-      style.childGap = 5;
+      final style = new LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 5};
       controls.push(new Keyed(id, new Row([
         new Keyed("swatch", new StyledBox(LayoutAxis.fixed(line ? 16 : 10), LayoutAxis.fixed(line ? 3 : 10), ink, 2)),
         new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))))
@@ -687,9 +685,7 @@ class ArchKitPanel {
         ], false);
       }
     } else for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new Column([
       new Keyed("actions", header),
       new Keyed("review",
@@ -702,9 +698,7 @@ class ArchKitPanel {
     if (maybeState == null) return noBuilding();
     final state:ArchitectureSession = maybeState;
     final tokens = themeTokens ?? Theme.light().tokens;
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     if (state.tool == "Quantities") return new Column([
       new Keyed("toolbar", new Row([viewSwitcher(state)], drawingBarStyle(tokens))),
       new Keyed("divider", dividerH(tokens)),
@@ -1533,9 +1527,7 @@ class ArchKitPanel {
     final tokens = themeTokens ?? Theme.light().tokens;
     final scene = session.scene;
     final selected = scene.object(scene.selectedId);
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
 
     // 38px header bar aligned with the 2D Plan and 3D Viewport toolbars. The title takes the room the buttons leave.
     final title = selected == null ? "Building" : selected.label;
@@ -1577,11 +1569,12 @@ class ArchKitPanel {
       }
     }
 
-    final bodyWrap = new LayoutStyle();
-    bodyWrap.width = LayoutAxis.grow();
-    bodyWrap.height = LayoutAxis.grow();
-    bodyWrap.padding = new Insets(10.0, 8.0, 10.0, 10.0);
-    bodyWrap.childGap = 8.0;
+    final bodyWrap = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      padding = new Insets(10.0, 8.0, 10.0, 10.0),
+      childGap = 8.0
+    };
     final bodyRows:Array<Keyed> = [];
 
     if (state.message != "" || state.pending) {
@@ -1602,12 +1595,13 @@ class ArchKitPanel {
       for (polygon in level.polygons) levelUsable += polygon.usableM2;
       for (room in level.spaces) levelUsable += state.plan.roomMeasure(level, room).areaM2;
       inline function fmtArea(v:Float):String return (Math.round(v * 10.0) / 10.0) + " m²";
-      final kpiStyle = new LayoutStyle();
-      kpiStyle.width = LayoutAxis.grow();
-      kpiStyle.direction = LayoutDirection.LeftToRight;
-      kpiStyle.wrapMode = LayoutWrapMode.Wrap;
-      kpiStyle.childGap = 6.0;
-      kpiStyle.rowGap = 6.0;
+      final kpiStyle = new LayoutStyle {
+        width = LayoutAxis.grow(),
+        direction = LayoutDirection.LeftToRight,
+        wrapMode = LayoutWrapMode.Wrap,
+        childGap = 6.0,
+        rowGap = 6.0
+      };
       bodyRows.push(new Keyed("kpi", new Row([
         new Keyed("usable", metricCard(level.label + " usable", fmtArea(levelUsable), tokens)),
         new Keyed("gross", metricCard("Gross", fmtArea(level.areaM2()), tokens)),
@@ -1615,9 +1609,7 @@ class ArchKitPanel {
       ], kpiStyle)));
     }
 
-    final propStyle = new LayoutStyle();
-    propStyle.width = LayoutAxis.grow();
-    propStyle.height = LayoutAxis.grow();
+    final propStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     bodyRows.push(new Keyed("inspector",
       new PropertyInspector(null, propStyle, sections: ArchitectureInspector.sections(state, scene.selectedId),
       label: "HXD properties", labelWidth: 112)));

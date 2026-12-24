@@ -404,9 +404,7 @@ import spatialkit.Radians;
 
   /** A line with room above and below it, between two sections of the Inspector. */
   static function sectionDivider(app:ReferenceEditorApp):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.padding = new Insets(0.0, 12.0, 0.0, 12.0);
+    var style = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(0.0, 12.0, 0.0, 12.0)};
     return new Column([
       new Keyed("line",
         new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))

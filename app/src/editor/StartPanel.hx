@@ -184,10 +184,11 @@ import haxeon.ui.widgets.text.Text;
 
   /** A section heading with its content beside it. */
   static function inlineRow(items:Array<Keyed>):View {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 10.0;
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 10.0
+    };
     return new Row(items, style);
   }
 
@@ -227,9 +228,7 @@ import haxeon.ui.widgets.text.Text;
       case Script(_) | WorkerRackToTable | WorkerGallery:
         "Open example";
     };
-    var actionStyle = new LayoutStyle();
-    actionStyle.childAlignY = LayoutAlignmentY.Center;
-    actionStyle.childGap = 4.0;
+    var actionStyle = new LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 4.0};
     details.push(new Keyed("open-label",
       new Row([
         new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(Length.px(12.0)))),
@@ -272,17 +271,17 @@ import haxeon.ui.widgets.text.Text;
       enabled:Bool,
       onClick:Void->Void,
       accessibleName:String):View {
-    var detailsStyle = new LayoutStyle();
-    detailsStyle.childGap = 4.0;
-    detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    detailsStyle.width = LayoutAxis.grow();
-    var labelStyle = new LayoutStyle();
-    labelStyle.width = LayoutAxis.grow();
-    labelStyle.height = LayoutAxis.fit();
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fit();
-    style.padding = new Insets(0, 0, 0, 0);
+    var detailsStyle = new LayoutStyle {
+      childGap = 4.0,
+      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      width = LayoutAxis.grow()
+    };
+    var labelStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    var style = new LayoutStyle {
+      width = LayoutAxis.fixed(width),
+      height = LayoutAxis.fit(),
+      padding = new Insets(0, 0, 0, 0)
+    };
     var button = new Button(title, style, onClick, enabled, ButtonVariant.Secondary, null,
       null, null, null, null, null, new Column([
         new Keyed("preview", preview),
@@ -297,16 +296,12 @@ import haxeon.ui.widgets.text.Text;
     var rows:Array<Keyed> = [];
     var index = 0;
     while (index < cards.length) {
-      var rowStyle = new LayoutStyle();
-      rowStyle.width = LayoutAxis.grow();
-      rowStyle.childGap = 10.0;
+      var rowStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 10.0};
       rows.push(new Keyed("row:" + index,
         new Row(cards.slice(index, index + columns), rowStyle)));
       index += columns;
     }
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 10.0;
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 10.0};
     return new Column(rows, style);
   }
 
@@ -316,11 +311,12 @@ import haxeon.ui.widgets.text.Text;
     var status = app.projectLoadingStatus();
     var text = status
       == null ? "Opening " + entry.title : status.title + " · " + status.phase + " · " + status.elapsedSeconds + " s";
-    var rowStyle = new LayoutStyle();
-    rowStyle.width = LayoutAxis.grow();
-    rowStyle.direction = LayoutDirection.LeftToRight;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
-    rowStyle.childGap = 10.0;
+    var rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 10.0
+    };
     var items:Array<Keyed> = [
       new Keyed("spinner", new Spinner("Opening " + entry.title)),
       new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
@@ -334,10 +330,11 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fit();
-    style.direction = LayoutDirection.TopToBottom;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(),
+      direction = LayoutDirection.TopToBottom
+    };
     // Tight enough for the first examples to show without scrolling in a 1600 x 1000 window.
     style.childGap = 8.0;
     style.padding = new Insets(24.0, 12.0, 24.0, 20.0);
@@ -346,22 +343,24 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function cardRow(cards:Array<Keyed>):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.wrapMode = LayoutWrapMode.Wrap;
-    style.childGap = 10.0;
-    style.rowGap = 10.0;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      wrapMode = LayoutWrapMode.Wrap,
+      childGap = 10.0,
+      rowGap = 10.0
+    };
     return new Row(cards, style);
   }
 
   static function cardStyle(app:ReferenceEditorApp, width:Float):LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.direction = LayoutDirection.TopToBottom;
-    style.childGap = 4.0;
-    style.padding = new Insets(10.0, 8.0, 10.0, 8.0);
-    style.background = app.appearance.theme.tokens.surfaceRaised;
+    var style = new LayoutStyle {
+      width = LayoutAxis.fixed(width),
+      direction = LayoutDirection.TopToBottom,
+      childGap = 4.0,
+      padding = new Insets(10.0, 8.0, 10.0, 8.0),
+      background = app.appearance.theme.tokens.surfaceRaised
+    };
     return style;
   }
 

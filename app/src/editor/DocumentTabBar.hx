@@ -48,11 +48,12 @@ class DocumentTabBar {
       onClose:Int->Void,
       onNew:Void->Void,
       newTabHint:String):View {
-    var stripStyle = new LayoutStyle();
-    stripStyle.width = LayoutAxis.grow();
-    stripStyle.direction = LayoutDirection.LeftToRight;
-    stripStyle.childAlignY = LayoutAlignmentY.Center;
-    stripStyle.childGap = 3.0;
+    var stripStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 3.0
+    };
 
     var items:Array<Keyed> = [];
     final titles = tabTitles(tabs);
@@ -73,10 +74,11 @@ class DocumentTabBar {
       var labelView = new MiddleEllipsisText(title, true,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.5)),
         TextStyleOverride.foreground(active ? tokens.textPrimary : tokens.textSecondary)));
-      var selectStyle = new LayoutStyle();
-      selectStyle.width = LayoutAxis.fit(0.0, MAX_LABEL_WIDTH);
-      selectStyle.padding = new Insets(8.0, 0.0, 4.0, 0.0);
-      selectStyle.childGap = 5.0;
+      var selectStyle = new LayoutStyle {
+        width = LayoutAxis.fit(0.0, MAX_LABEL_WIDTH),
+        padding = new Insets(8.0, 0.0, 4.0, 0.0),
+        childGap = 5.0
+      };
       var selectBtn = new Button(title, selectStyle, () -> onSelect(index), null, ButtonVariant.Navigation, active,
         [app.EditorStyles.DocTabLabel], icon, null, null, null, labelView, null, haxeon.ui.Length.px(13.0), name);
 
@@ -90,30 +92,33 @@ class DocumentTabBar {
         "Close " + title + " (Ctrl+W)");
       tabCells.push(new Keyed("close", closeBtn));
 
-      var rowStyle = new LayoutStyle();
-      rowStyle.height = LayoutAxis.fixed(24.0);
-      rowStyle.direction = LayoutDirection.LeftToRight;
-      rowStyle.childAlignY = LayoutAlignmentY.Center;
-      rowStyle.childGap = 2.0;
-      rowStyle.padding = new Insets(0.0, 0.0, 4.0, 0.0);
+      var rowStyle = new LayoutStyle {
+        height = LayoutAxis.fixed(24.0),
+        direction = LayoutDirection.LeftToRight,
+        childAlignY = LayoutAlignmentY.Center,
+        childGap = 2.0,
+        padding = new Insets(0.0, 0.0, 4.0, 0.0)
+      };
 
       var tabView:View = if (active) {
         var accentBar = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(2.0), tokens.accent);
-        var innerStyle = new LayoutStyle();
-        innerStyle.height = LayoutAxis.fixed(26.0);
-        innerStyle.direction = LayoutDirection.TopToBottom;
-        innerStyle.background = tokens.surface;
-        innerStyle.radius = new haxeon.ui.CornerRadii(4.0, 4.0, 3.0, 3.0);
-        innerStyle.clipToParent = true;
+        var innerStyle = new LayoutStyle {
+          height = LayoutAxis.fixed(26.0),
+          direction = LayoutDirection.TopToBottom,
+          background = tokens.surface,
+          radius = new haxeon.ui.CornerRadii(4.0, 4.0, 3.0, 3.0),
+          clipToParent = true
+        };
         var inner = new Column([
           new Keyed("accent", accentBar),
           new Keyed("content", new Row(tabCells, rowStyle))
         ], innerStyle);
-        var borderStyle = new LayoutStyle();
-        borderStyle.height = LayoutAxis.fixed(28.0);
-        borderStyle.padding = new Insets(1.0, 1.0, 1.0, 1.0);
-        borderStyle.background = tokens.border;
-        borderStyle.radius = new haxeon.ui.CornerRadii(5.0, 5.0, 4.0, 4.0);
+        var borderStyle = new LayoutStyle {
+          height = LayoutAxis.fixed(28.0),
+          padding = new Insets(1.0, 1.0, 1.0, 1.0),
+          background = tokens.border,
+          radius = new haxeon.ui.CornerRadii(5.0, 5.0, 4.0, 4.0)
+        };
         new Column([new Keyed("inner", inner)], borderStyle);
       } else {
         rowStyle.height = LayoutAxis.fixed(28.0);
@@ -128,11 +133,12 @@ class DocumentTabBar {
     }
 
     // The tabs shrink, and in the end are clipped, before they push the buttons after them out of the window.
-    var tabsStyle = new LayoutStyle();
-    tabsStyle.direction = LayoutDirection.LeftToRight;
-    tabsStyle.childAlignY = LayoutAlignmentY.Center;
-    tabsStyle.childGap = 3.0;
-    tabsStyle.clipHorizontal = true;
+    var tabsStyle = new LayoutStyle {
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 3.0,
+      clipHorizontal = true
+    };
     var stripItems:Array<Keyed> = [new Keyed("tabs", new Row(items, tabsStyle))];
 
     var addStyle = new LayoutStyle();

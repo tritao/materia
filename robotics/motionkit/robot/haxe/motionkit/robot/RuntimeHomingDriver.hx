@@ -16,7 +16,7 @@ import std.Int64;
 
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
 class RuntimeHomingDriver implements HomingGroupDriver {
-  static var nextTag:Int64 = Int64.ofInt(200000000);
+  static final tags = new PlanTagCounter(Int64.ofInt(200000000));
   final robot:Robot;
   final runtime:RobotRuntime;
   final observer:RuntimeHomingObserver;
@@ -160,8 +160,7 @@ class RuntimeHomingDriver implements HomingGroupDriver {
       var segments = trajectory.segments();
       stream.begin(segments, trajectory.durationSeconds());
       var native = runtime.snapshot();
-      var tag = nextTag;
-      nextTag = Int64.add(nextTag, Int64.ofInt(1));
+      var tag = tags.take();
       var tolerances = [for (_ in snapshot.positions.toArray()) 1e-6];
       var plan = stream.motionSubmission(trajectory,
         0,

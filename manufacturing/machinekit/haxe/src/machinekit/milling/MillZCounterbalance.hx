@@ -18,7 +18,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   public static inline var END_CAPS:Float = 60;
   public static inline var LUG:Float = 30;
   public static inline var PISTON:Float = 10;
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>
@@ -34,10 +34,9 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
     ];
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.z-counterbalance", parameters(),
+    return recipe.get(() -> new ComponentType("machinekit.milling.z-counterbalance", parameters(),
       v -> new MillZCounterbalance(v))
-      .numbered(v -> 'Z-COUNTERBALANCE-D${Dimension.format(v.number("bore"))}-S${Dimension.format(v.number("stroke"))}-${v.token("role").toUpperCase()}');
-    return recipe;
+      .numbered(v -> 'Z-COUNTERBALANCE-D${Dimension.format(v.number("bore"))}-S${Dimension.format(v.number("stroke"))}-${v.token("role").toUpperCase()}'));
   }
 
   public function new(?values:ComponentValues) {

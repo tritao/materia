@@ -94,10 +94,11 @@ import haxeon.ui.host.*;
 
   public static function main():Int {
     if (std.process.Environment.arguments().indexOf("--preview") >= 0) {
-      var options = new UiHostOptions();
-      options.title = "Hobbing report preview";
-      options.width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507;
-      options.height = 900;
+      var options = new UiHostOptions {
+        title = "Hobbing report preview",
+        width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507,
+        height = 900
+      };
       options.diagnostics.capture =
         new haxeon.ui.host.UiHostOptions.Capture(std.process.Environment.arguments().indexOf("--wide")
         >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",

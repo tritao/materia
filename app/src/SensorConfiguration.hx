@@ -787,12 +787,13 @@ class SensorConfiguration implements Observable implements std.Disposable {
 
   static function settings(category:String,
       min:Null<Float>, max:Null<Float>, unit:Null<String>, step:Float):PropertyDescriptorOptions {
-    var value = new PropertyDescriptorOptions();
-    value.category = category;
-    value.minimum = min;
-    value.maximum = max;
-    value.unit = unit;
-    value.step = step;
+    var value = new PropertyDescriptorOptions {
+      category,
+      minimum = min,
+      maximum = max,
+      unit,
+      step
+    };
     return value;
   }
   function ensureEditable():Void if (!isEditable()) throw 'Remote robot "$robotId" is read-only';

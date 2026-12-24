@@ -159,9 +159,7 @@ private class SheetCanvas implements Stateful<SheetState> {
   public function createState(context:BuildContext):SheetState return new SheetState();
 
   public function body(context:BuildContext, state:SheetState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("sheet"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.semantics = new Semantics(AccessibilityRole.Image, "Drawing sheet view");

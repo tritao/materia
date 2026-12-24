@@ -43,19 +43,21 @@ class VisibilityPanel implements TreeViewModel {
       height:Float,
       enabled:Bool,
       dismiss:Void->Void):View {
-    var body = new LayoutStyle();
-    body.width = LayoutAxis.fixed(Math.min(340, Math.max(200, width - 16)));
-    body.childGap = 6;
-    body.padding = new Insets(10, 10, 10, 10);
+    var body = new LayoutStyle {
+      width = LayoutAxis.fixed(Math.min(340, Math.max(200, width - 16))),
+      childGap = 6,
+      padding = new Insets(10, 10, 10, 10)
+    };
     var show = new Button("Show all", null, () -> {
       tree.showAll();
     }, enabled, ButtonVariant.Secondary);
     var isolate = new Button("Isolate selected", null, () -> {
       tree.isolateSelected();
     }, enabled && tree.selectionKey() != "scene", ButtonVariant.Secondary);
-    var listStyle = new LayoutStyle();
-    listStyle.width = LayoutAxis.grow();
-    listStyle.height = LayoutAxis.fixed(Math.min(380, Math.max(100, height - 150)));
+    var listStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(Math.min(380, Math.max(100, height - 150)))
+    };
     var list = new TreeView(new VisibilityPanel(tree, enabled),
       listStyle,
       null,

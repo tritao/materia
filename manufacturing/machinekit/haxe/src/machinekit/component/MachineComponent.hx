@@ -244,8 +244,10 @@ class MachineComponent {
   public final description:String;
   var cachedBom:Null<BomItem>;
   final recipeInputs:Null<ComponentValues>;
+  @:processWide("ids unique in the process, under instanceIdLock")
   static var nextInstanceId = 0;
   /** Components are built on several threads (sizing runs in parallel): each takes its id under this lock. */
+  @:processWide("guards nextInstanceId")
   static final instanceIdLock = new std.thread.Mutex();
 
   /** Tells this component from every other, including ones built from the same recipe. */

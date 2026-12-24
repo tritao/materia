@@ -141,18 +141,14 @@ class QuantityPanel {
     final rooms = state.rooms;
     if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 7;
+    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 7};
     final bar = new LayoutStyle();
     bar.childGap = 6;
     function line(id:String, children:Array<Keyed>):Void rows.push(new Keyed(id, new Row(children, bar)));
     function text(id:String, label:String):Void
       rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function filter(label:String, options:Array<QuantityOption>, active:String, choose:String->Void):Keyed {
-      final style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(195);
-      style.height = LayoutAxis.fixed(30);
+      final style = new LayoutStyle {width = LayoutAxis.fixed(195), height = LayoutAxis.fixed(30)};
       final choices = [new SelectOption<String>("all", "All " + label, "")];
       var found = active == "";
       for (o in options) {
@@ -216,9 +212,7 @@ class QuantityPanel {
           comparison(item.id, item.group + " · " + item.label + (item.measure == "fixed" ? " (fixed)" : ""),
             item.amount(baseline), item.amount(current.measures));
       }
-      final size = new LayoutStyle();
-      size.width = LayoutAxis.grow();
-      size.height = LayoutAxis.grow();
+      final size = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
       return new ScrollView(new Column(rows, stack), size);
     }
     if (isCostStudy(editor.plan)) line("pricing",
@@ -248,9 +242,7 @@ class QuantityPanel {
       final id = item.header.id ?? "";
       entries.push(new SelectOption<String>(id, item.header.labels[0], id));
     }
-    final box = new LayoutStyle();
-    box.width = LayoutAxis.fixed(195);
-    box.height = LayoutAxis.fixed(30);
+    final box = new LayoutStyle {width = LayoutAxis.fixed(195), height = LayoutAxis.fixed(30)};
     line("schedule", [new Keyed("picker",
       new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
         state.choose(editor.plan, id);
@@ -513,9 +505,7 @@ class QuantityPanel {
         }
       }
     }
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

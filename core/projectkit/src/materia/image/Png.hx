@@ -3,6 +3,7 @@ package materia.image;
 import std.bytes.Bytes;
 /** A minimal PNG writer for RGBA8 images: no filtering, stored (uncompressed) deflate blocks. */
 class Png {
+  @:processWide("a constant table, published whole and never changed")
   static var crcTable:Null<Array<Int>>;
 
   public static function rgba(width:Int, height:Int, pixels:Bytes):Bytes {

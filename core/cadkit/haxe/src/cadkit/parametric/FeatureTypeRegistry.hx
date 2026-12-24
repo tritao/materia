@@ -10,9 +10,29 @@ package cadkit.parametric;
 class FeatureTypeRegistry {
   // No `= null` initializers: Haxeon runs `__init__` before static field initializers, so explicit `= null`
   // would wipe providers registered by feature classes' `__init__` hooks.
+  @:processWide("guards the registry; made before the program has a second thread")
+  static var lock:Null<std.thread.Mutex>;
+  @:processWide("the feature types the program links, under lock")
   static var codecs:Null<Map<String, FeatureCodec>>;
+  @:processWide("the providers the program links, under lock")
   static var providerIds:Null<Map<String, Bool>>;
+  @:processWide("the providers not run yet, under lock")
   static var pendingProviders:Null<Array<() -> Array<FeatureCodec>>>;
+
+  static function __init__():Void sharedLock();
+
+  /**
+   * Guards the registry. It is made by whichever `__init__` comes first, this class's or a provider's; those all run on the
+   * thread that starts the program, before there is another.
+   */
+  static function sharedLock():std.thread.Mutex {
+    var known = lock;
+    if (known == null) {
+      known = new std.thread.Mutex();
+      lock = known;
+    }
+    return known;
+  }
 
   static function ensureMaps():Map<String, FeatureCodec> {
     var map = codecs;
@@ -30,6 +50,9 @@ class FeatureTypeRegistry {
   public static function registerProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
     if (id == null || id.trim() == "") throw new ParametricError("feature provider id must not be empty");
     if (provider == null) throw new ParametricError("feature provider must not be null");
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     var ids = providerIds;
     if (ids == null) {
       ids = new Map();
@@ -45,7 +68,10 @@ class FeatureTypeRegistry {
     pending.push(provider);
   }
 
-  /** Runs any registered lazy codec providers that have not been drained yet. */
+  /**
+   * Runs any registered lazy codec providers that have not been drained yet. Called with the lock held, so that no other
+   * thread looks a type up while its provider is still running.
+   */
   static function registerOwnTypes():Void {
     var pending = pendingProviders;
     if (pending == null || pending.length == 0) return;
@@ -55,6 +81,9 @@ class FeatureTypeRegistry {
 
   /** Register `codec` for its type. Registering the same codec again is a no-op; another codec for a taken type throws. */
   public static function register(codec:FeatureCodec):Void {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     registerOwnTypes();
     add(codec);
   }
@@ -72,17 +101,26 @@ class FeatureTypeRegistry {
   }
 
   public static function isRegistered(type:String):Bool {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     registerOwnTypes();
     return ensureMaps().exists(type);
   }
 
   public static function codec(type:String):Null<FeatureCodec> {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     registerOwnTypes();
     return ensureMaps().get(type);
   }
 
   /** Registered type names, sorted. */
   public static function types():Array<String> {
+    var held = sharedLock();
+    held.acquire();
+    defer held.release();
     registerOwnTypes();
     var result = [for (type in ensureMaps().keys()) type];
     std.Comparison.sort(result);

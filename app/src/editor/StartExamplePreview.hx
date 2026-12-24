@@ -78,22 +78,22 @@ class StartExamplePreview {
 
   /** `image` cropped to fill a rounded, bordered frame, as tall with its margin as a drawing. */
   public static function framed(image:Image, border:Color, cardWidth:Float):View {
-    var imageStyle = new LayoutStyle();
-    imageStyle.width = LayoutAxis.grow();
-    imageStyle.height = LayoutAxis.grow();
+    var imageStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // The card's button already names the example, so the image has no accessible name of its own.
     var picture = new ScopedStyleSheet(imageRounding(), new ImageView(image, null, imageStyle, ImageFit.Cover));
     // An image paints over its own box's border, so the border is the frame showing around it.
-    var frameStyle = new LayoutStyle();
-    frameStyle.width = LayoutAxis.grow();
-    frameStyle.height = LayoutAxis.grow();
-    frameStyle.padding = new Insets(FRAME_BORDER, FRAME_BORDER, FRAME_BORDER, FRAME_BORDER);
-    frameStyle.background = border;
-    frameStyle.radius = CornerRadii.all(FRAME_RADIUS);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(cardWidth);
-    style.height = LayoutAxis.fixed(DRAWING_HEIGHT);
-    style.padding = new Insets(FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN, 0.0);
+    var frameStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.grow(),
+      padding = new Insets(FRAME_BORDER, FRAME_BORDER, FRAME_BORDER, FRAME_BORDER),
+      background = border,
+      radius = CornerRadii.all(FRAME_RADIUS)
+    };
+    var style = new LayoutStyle {
+      width = LayoutAxis.fixed(cardWidth),
+      height = LayoutAxis.fixed(DRAWING_HEIGHT),
+      padding = new Insets(FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN, 0.0)
+    };
     return new Column([new Keyed("frame", new Column([new Keyed("image", picture)], frameStyle))], style);
   }
 
@@ -147,9 +147,7 @@ class StartExamplePreview {
   }
 
   static function drawing(id:String, ink:Color, width:Float):View {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
-    style.height = LayoutAxis.fixed(DRAWING_HEIGHT);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(DRAWING_HEIGHT)};
     return new CanvasView((canvas, geometry) -> {
       var left = (width - DRAWING_WIDTH) * 0.5;
       // Outlines carry the silhouette; details are thinner so small features stay legible.

@@ -73,3 +73,9 @@ jobs:
           git ls-files -z -- 'core/*.hx' 'aec/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
               'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only discarded-result --no-server --workspace materia.workspace.toml
+      # Guards against a library static that can change and does not say why jobs and threads may share it: move it into an object
+      # the job owns, or give the reason, and the lock that guards it, in `@:processWide("...")` or `@:threadScoped("...")`.
+      - run: |
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
+              ':!*/tests/*' ':!*/examples/*' ':!*/benchmarks/*' ':!*/studies/*' ':!*/scripts/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only shared-mutable-static --workspace materia.workspace.toml

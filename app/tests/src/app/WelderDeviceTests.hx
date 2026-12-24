@@ -130,9 +130,10 @@ class WelderDeviceTests {
     var generated = prepared == null ? MateriaProjectRunner.loadProject(manifest) : prepared;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
-    var simulation = new ApplicationSimulation(new RobotWorld());
-    simulation.virtualWelder = virtualDevice;
-    simulation.welderSupplyFactory = factory;
+    var simulation = new ApplicationSimulation(new RobotWorld()) {
+      virtualWelder = virtualDevice,
+      welderSupplyFactory = factory
+    };
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     var failure:Null<String> = null;
     try {

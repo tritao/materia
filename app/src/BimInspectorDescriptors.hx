@@ -79,10 +79,11 @@ class BimInspectorDescriptors {
   }
 
   private static function inputOptions(input:DefinitionInput, category:String):PropertyDescriptorOptions {
-    var options = new PropertyDescriptorOptions();
-    options.category = category;
-    options.unit = input.isNumeric() ? input.unit : null;
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {
+      category,
+      unit = input.isNumeric() ? input.unit : null,
+      recordHistory = false
+    };
     if (input.allowedValues != null) for (allowed in input.allowedValues)
       options.options.push(new PropertyOption(allowed,
       allowed));
@@ -211,9 +212,7 @@ class BimInspectorDescriptors {
   }
 
   private static function nameDescriptor(element:Element, ?edit:BimProjectEdit):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = "Identity";
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false};
     return new PropertyDescriptor("element:" + element.id.value + ":name",
       "Name", PropertyType.Text, () -> PropertyValue.Text(element.name), (_,
       value) -> switch (value) {
@@ -259,10 +258,11 @@ class BimInspectorDescriptors {
 
   private static function propertyDescriptor(prefix:String,
       schema:TypedProperty, write:TypedProperty->Void):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = schema.name.startsWith("bim.") ? "BIM" : "Properties";
-    options.unit = schema.unit;
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {
+      category = schema.name.startsWith("bim.") ? "BIM" : "Properties",
+      unit = schema.unit,
+      recordHistory = false
+    };
     var editorType = propertyType(schema);
     final structural = classifies(schema);
     if (editorType == null || structural) {
@@ -355,10 +355,7 @@ class BimInspectorDescriptors {
   }
 
   private static function readOnly(id:String, category:String, label:String, value:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
-    options.category = category;
-    options.readOnly = true;
-    options.recordHistory = false;
+    var options = new PropertyDescriptorOptions {category, readOnly = true, recordHistory = false};
     return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
       _) -> {}, options);
   }

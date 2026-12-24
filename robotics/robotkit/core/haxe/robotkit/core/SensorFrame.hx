@@ -3,6 +3,7 @@ package robotkit.core;
 import robotkit.streams.CameraImage;
 
 import std.Int64;
+import std.collections.ReadonlyArray;
 /** One immutable sensor observation shared by simulated and remote robots. */
 class SensorFrame {
   static final DEFAULT_MOUNT_POSITION:ImmutableFloatArray = ImmutableFloatArray.wrapOwned([0.0, 0.0, 0.0]);
@@ -27,7 +28,7 @@ class SensorFrame {
       frameId:String,
       sequence:Int64,
       sourceTimestampNs:Int64,
-      values:Array<Float>,
+      values:ReadonlyArray<Float>,
       ?receivedTimestampNs:Int64,
       ?linkId:String = "",
       ?mountPosition:Array<Float>,
@@ -47,7 +48,7 @@ class SensorFrame {
     this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.values = valuesOwned != null ? valuesOwned : new ImmutableFloatArray(values);
+    this.values = valuesOwned != null ? valuesOwned : ImmutableFloatArray.copyOf(values);
     this.linkId = linkId;
     this.mountPosition = mountPositionOwned != null ? mountPositionOwned
       : (sharedMount == null ? (mountPosition == null ? DEFAULT_MOUNT_POSITION : new ImmutableFloatArray(mountPosition))

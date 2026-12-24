@@ -56,7 +56,7 @@ class ServoPlanOptions {
  * moving, and the runtime or device brakes each joint at its limit.
  */
 class ServoPlan {
-  static var nextId:Int64 = Int64.ofInt(0x40000000);
+  static final ids = new PlanTagCounter(Int64.ofInt(0x40000001));
 
   public final options:ServoPlanOptions;
   final jointCount:Int;
@@ -136,8 +136,7 @@ class ServoPlan {
     var accelerationTolerance = [for (j in 0...jointCount) Math.abs(2.0
       * coefficients[j][2] - endAcceleration[j]) + 1e-5];
     var tight = [for (_ in 0...jointCount) 1e-6];
-    nextId = nextId + Int64.ofInt(1);
-    return new ExecutionPlanSubmission(nextId,
+    return new ExecutionPlanSubmission(ids.take(),
       options.modelRevision,
       options.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,

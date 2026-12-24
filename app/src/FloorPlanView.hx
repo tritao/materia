@@ -249,9 +249,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
   }
 
   public function body(context:BuildContext, state:FloorPlanState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("plan"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.semantics = new Semantics(AccessibilityRole.Image, "2D floor plan");

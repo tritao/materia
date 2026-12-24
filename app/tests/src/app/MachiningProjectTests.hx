@@ -856,11 +856,12 @@ class MachiningProjectTests {
     var fixtureSwitch = new robotkit.model.Sensor(clampSwitch[0].name,
       clampSwitch[0].kind,
       clampSwitch[0].updateRate,
-      clampSwitch[0].id);
-    fixtureSwitch.joint = clampSwitch[0].joint;
-    fixtureSwitch.windowLower = clampSwitch[0].windowLower + gripTravel;
-    fixtureSwitch.windowUpper = clampSwitch[0].windowUpper + gripTravel;
-    fixtureSwitch.hysteresis = clampSwitch[0].hysteresis;
+      clampSwitch[0].id) {
+        joint = clampSwitch[0].joint,
+        windowLower = clampSwitch[0].windowLower + gripTravel,
+        windowUpper = clampSwitch[0].windowUpper + gripTravel,
+        hysteresis = clampSwitch[0].hysteresis
+      };
     fixture.addSensor(fixtureSwitch);
     var blueprint = RobotRuntimeCompiler.compile(fixture, new robotkit.profile.RobotProfile());
     var expectedDoorSeconds = doorDrive.stroke * 0.98 / doorDrive.ratedSpeed;

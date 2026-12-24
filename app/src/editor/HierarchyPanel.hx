@@ -40,10 +40,11 @@ import haxeon.ui.widgets.text.TextField;
 
   /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
   public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
-    final rowStyle = new LayoutStyle();
-    rowStyle.width = LayoutAxis.stretch();
-    rowStyle.childGap = 8.0;
-    rowStyle.childAlignY = LayoutAlignmentY.Center;
+    final rowStyle = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      childGap = 8.0,
+      childAlignY = LayoutAlignmentY.Center
+    };
     final textStyle = new LayoutStyle();
     textStyle.width = LayoutAxis.grow();
     // Its accessible name tells it from the toolbar's Stop, which is on screen at the same time.
@@ -104,9 +105,7 @@ import haxeon.ui.widgets.text.TextField;
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var search = app.hierarchySearch;
-    var addStyle = new LayoutStyle();
-    addStyle.padding = new Insets(6.0, 8.0, 6.0, 8.0);
-    addStyle.childGap = 5.0;
+    var addStyle = new LayoutStyle {padding = new Insets(6.0, 8.0, 6.0, 8.0), childGap = 5.0};
     var addButton = new Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
@@ -506,15 +505,11 @@ import haxeon.ui.widgets.text.TextField;
         panel.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
           : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       }
-      final toolsStyle = new LayoutStyle();
-      toolsStyle.width = LayoutAxis.stretch();
-      toolsStyle.childGap = 6.0;
+      final toolsStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
       // Keeps the controls clear of the scrollbar.
       toolsStyle.padding = new Insets(0.0, 0.0, 12.0, 0.0);
       // As tall as the tools, and scrolled only when the panel is too short for them and the tree.
-      final toolsViewport = new LayoutStyle();
-      toolsViewport.width = LayoutAxis.grow();
-      toolsViewport.height = LayoutAxis.fit();
+      final toolsViewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
       // The scrollbar shows without hovering: it is all that tells of the tools below the panel's edge.
       panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools",
         scrollbarVisibility: ScrollbarVisibility.Always)));

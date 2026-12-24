@@ -22,10 +22,7 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
 @:access(app.Main.ReferenceEditorApp) class MotedisCatalogPanel {
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var state = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    style.padding = new Insets(10, 10, 10, 10);
-    style.childGap = 7;
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MOTEDIS PRODUCTS"))];
     function note(key:String, text:String):Void
       rows.push(new Keyed(key, ExtrusionLibraryPanel.note(text, tokens.textSecondary)));
@@ -51,9 +48,7 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
     }, null, "Name, SKU, article number…")));
     var options = [new SelectOption<String>("all", "All categories", "")];
     for (category in MotedisCatalog.categories()) options.push(new SelectOption<String>(category, category, category));
-    var selectStyle = new LayoutStyle();
-    selectStyle.width = LayoutAxis.stretch();
-    selectStyle.height = LayoutAxis.fixed(36);
+    var selectStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     rows.push(new Keyed("category", new Select<String>(options, state.motedisCategory, value -> {
       state.motedisCategory = value;
       state.motedisSelected = "";

@@ -30,14 +30,13 @@ import materia.project.MaterialLibrary;
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    var name = new PropertyDescriptorOptions();
-    name.category = "Object";
-    name.validator = (_, value) -> switch (value) {
+    var name = new PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         text.trim().length == 0
           || SceneCodec.containsNul(text) ? "Name cannot be empty or contain NUL" : null;
       default:
         "Name requires text";
+    }
     };
     result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
       var item = scene.object(id);
@@ -59,10 +58,7 @@ import materia.project.MaterialLibrary;
         {key: "partNumber", label: "Part number", value: partNumber},
         {key: "occurrencePath", label: "Occurrence path", value: id.substr(8)}
       ]) {
-        var identity = new PropertyDescriptorOptions();
-        identity.category = "Identity";
-        identity.readOnly = true;
-        identity.recordHistory = false;
+        var identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
         var text = field.value;
         result.push(new PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
@@ -76,9 +72,7 @@ import materia.project.MaterialLibrary;
       if ((model is app.CadImportedModel)) {
         var product = model.supplierProduct();
         if (product != null) {
-          var supplierOptions = new PropertyDescriptorOptions();
-          supplierOptions.category = "Supplier";
-          supplierOptions.readOnly = true;
+          var supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
           function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key,
             label, PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
           field("supplier-sku", "Motedis SKU", product.sku);
@@ -121,13 +115,12 @@ import materia.project.MaterialLibrary;
             throw "Visibility requires a boolean";
         }
       }, visibility));
-    var colour = new PropertyDescriptorOptions();
-    colour.category = "Rendering";
-    colour.validator = (_, value) -> switch (value) {
+    var colour = new PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
         "Colour requires #RRGGBB";
+    }
     };
     // Property history stores the displayed text. Retain exact channel snapshots so
     // undoing a hex edit restores values loaded from a document without quantizing them.
@@ -193,21 +186,18 @@ import materia.project.MaterialLibrary;
     }, finishOptions));
     for (channel in ["metallic", "roughness"]) {
       var field = channel;
-      var settings = new PropertyDescriptorOptions();
-      settings.category = "Rendering";
-      settings.minimum = 0.0;
-      settings.maximum = 1.0;
-      settings.step = 0.05;
-      settings.validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
-          case PropertyValue.Float(next):
-            next;
-          case PropertyValue.Int(next):
-            next;
-          default:
-            null;
-        };
-        return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
+      var settings = new PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
+        validator = (_, value) -> {
+          var number:Null<Float> = switch (value) {
+            case PropertyValue.Float(next):
+              next;
+            case PropertyValue.Int(next):
+              next;
+            default:
+              null;
+          };
+          return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
+        }
       };
       result.push(new PropertyDescriptor(prefix + field,
         field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, () -> {

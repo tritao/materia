@@ -4,8 +4,14 @@ import cadkit.Shape;
 
 /** Registry boundary that lets higher-level packages provide definition recipes. */
 class DefinitionEvaluatorRegistry {
-  private static var evaluators:Map<String, DefinitionEvaluator> = new Map();
-  private static var connectorEvaluators:Map<String, DefinitionConnectorEvaluator> = new Map();
+  /** Guards both maps. Held only to look up or add: an evaluator runs, and may look up others, without it. */
+  @:processWide("guards both registries")
+  static final lock = new std.thread.Mutex();
+  @:processWide("the recipes the program links, under lock")
+  static final evaluators:Map<String, DefinitionEvaluator> =
+    new Map();
+  @:processWide("the recipes the program links, under lock")
+  static final connectorEvaluators:Map<String, DefinitionConnectorEvaluator> = new Map();
 
   public static function register(recipe:String,
       evaluator:DefinitionEvaluator,
@@ -13,11 +19,12 @@ class DefinitionEvaluatorRegistry {
     if (recipe == null
       || recipe.trim() == "") throw new ParametricError("definition recipe name must not be empty");
     if (evaluator == null) throw new ParametricError("definition evaluator must not be null");
+    lock.acquire();
+    defer lock.release();
     var existing = evaluators.get(recipe);
     if (existing == evaluator) {
       if (connectors != null) {
         var previous = connectorEvaluators.get(recipe);
-        // Registering the same evaluators again must not write to the map: other threads may be reading it.
         if (previous == null) connectorEvaluators.set(recipe, connectors);
         else if (previous != connectors)
           throw new ParametricError("definition connector evaluator is already registered: " + recipe);
@@ -29,10 +36,22 @@ class DefinitionEvaluatorRegistry {
     if (connectors != null) connectorEvaluators.set(recipe, connectors);
   }
 
-  public static function isRegistered(recipe:String):Bool return evaluators.exists(recipe);
+  public static function isRegistered(recipe:String):Bool return evaluatorOf(recipe) != null;
+
+  static function evaluatorOf(recipe:String):Null<DefinitionEvaluator> {
+    lock.acquire();
+    defer lock.release();
+    return evaluators.get(recipe);
+  }
+
+  static function connectorEvaluatorOf(recipe:String):Null<DefinitionConnectorEvaluator> {
+    lock.acquire();
+    defer lock.release();
+    return connectorEvaluators.get(recipe);
+  }
 
   public static function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
-    var evaluator = connectorEvaluators.get(definition.recipe);
+    var evaluator = connectorEvaluatorOf(definition.recipe);
     if (evaluator
       == null) throw new ParametricError("definition recipe has no connector evaluator: " + definition.recipe);
     if (evaluator.connectorNames(definition,
@@ -41,13 +60,13 @@ class DefinitionEvaluatorRegistry {
   }
 
   public static function connectorNames(definition:Definition, instance:InstanceElement):Array<String> {
-    var evaluator = connectorEvaluators.get(definition.recipe);
+    var evaluator = connectorEvaluatorOf(definition.recipe);
     return evaluator == null ? [] : evaluator.connectorNames(definition, instance);
   }
 
   public static function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
     if (definition.subgraph != null) return new FeatureSubgraphEvaluator().evaluate(definition, instance, output);
-    var evaluator = evaluators.get(definition.recipe);
+    var evaluator = evaluatorOf(definition.recipe);
     if (evaluator == null) throw new ParametricError("unsupported definition recipe: " + definition.recipe);
     return evaluator.evaluate(definition, instance, output);
   }

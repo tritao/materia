@@ -5,6 +5,7 @@ import robotkit.core.ImmutableFloatArray;
 import robotkit.core.ImmutableSensorArray;
 import robotkit.core.SensorFrame;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /**
  * Immutable-by-ownership copy of one robot runtime observation.
@@ -14,7 +15,7 @@ import std.Int64;
  * reaching back into mutable runtime state.
  */
 class RobotSnapshot {
-  static final EMPTY_FLOATS:Array<Float> = [];
+  static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
   public final robotId:Int64;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
@@ -49,9 +50,9 @@ class RobotSnapshot {
       safety:Int,
       endpoint:Int,
       faultCode:Int,
-      q:Array<Float>,
-      dq:Array<Float>,
-      effort:Array<Float>,
+      q:ReadonlyArray<Float>,
+      dq:ReadonlyArray<Float>,
+      effort:ReadonlyArray<Float>,
       ?receivedTimestampNs:Int64,
       ?sensors:Array<SensorFrame>,
       ?trajectoryQueueDepth:Int,
@@ -82,9 +83,9 @@ class RobotSnapshot {
     this.safety = safety;
     this.endpoint = endpoint;
     this.faultCode = faultCode;
-    this.q = qOwned != null ? qOwned : new ImmutableFloatArray(q);
-    this.dq = dqOwned != null ? dqOwned : new ImmutableFloatArray(dq);
-    this.effort = effortOwned != null ? effortOwned : new ImmutableFloatArray(effort);
+    this.q = qOwned != null ? qOwned : ImmutableFloatArray.copyOf(q);
+    this.dq = dqOwned != null ? dqOwned : ImmutableFloatArray.copyOf(dq);
+    this.effort = effortOwned != null ? effortOwned : ImmutableFloatArray.copyOf(effort);
     this.sensors = sensorsOwned != null ? sensorsOwned : new ImmutableSensorArray(sensors);
     this.trajectoryQueueDepth = trajectoryQueueDepth == null ? 0 : trajectoryQueueDepth;
     this.trajectoryActive = trajectoryActive == true;
@@ -96,7 +97,7 @@ class RobotSnapshot {
     this.activePlanId = activePlanId == null ? Int64.ofInt(0) : activePlanId;
     this.committedUntilNs = committedUntilNs == null ? Int64.ofInt(0) : committedUntilNs;
     this.queueEndTimeNs = queueEndTimeNs == null ? Int64.ofInt(0) : queueEndTimeNs;
-    this.setpoint = setpointOwned != null ? setpointOwned : new ImmutableFloatArray(setpoint == null ? q : setpoint);
+    this.setpoint = setpointOwned != null ? setpointOwned : ImmutableFloatArray.copyOf(setpoint == null ? q : setpoint);
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */

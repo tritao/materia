@@ -266,7 +266,7 @@ Press **F5** to home the machine and run the mission. The yaw variant
 alternating direction.
 
 The end-to-end checks for this example live in
-`app/tests/src/app/ProjectSourceTests.hx` (`checkGantryPicker`). They cover
+`app/tests/project-source/src/app/ProjectSourceTests.hx` (`checkGantryPicker`). They cover
 planner limits staying within the derived limits, placement within 2 mm and 2°,
 no unintended contacts, homing time, and no predicted stalls:
 

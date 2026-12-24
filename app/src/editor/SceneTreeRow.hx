@@ -83,11 +83,12 @@ struct SceneTreeRow implements Component implements Equatable {
     var text = new MiddleEllipsisText(label, false, TextStyleOverride.foreground(color));
     var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
       fillAnchor: true, onlyWhenTruncated: detail == null);
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.direction = LayoutDirection.LeftToRight;
-    style.childAlignY = LayoutAlignmentY.Center;
-    style.childGap = 6;
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      childGap = 6
+    };
     // Keep the 24px eye target clear of the overlay scrollbar's hit area (24px, which widens the 12px strip inward
     // for touch, + 2px inset).
     style.padding = new Insets(0, 0, 26, 0);
@@ -153,9 +154,7 @@ private class IsolateAction implements View {
     var result = (() -> {
       var flags = context.interactionStates.get(id);
       var focused = flags.contains(StyleState.Focused);
-      var style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(24);
-      style.height = LayoutAxis.fixed(24);
+      var style = new LayoutStyle {width = LayoutAxis.fixed(24), height = LayoutAxis.fixed(24)};
       var node = context.createNode(id, LayoutVisualKind.Custom, style);
       node.states = flags;
       node.focusable = true;
@@ -206,9 +205,7 @@ private class VisibilityEye implements View {
     this.toggle = toggle;
   }
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(24);
-    style.height = LayoutAxis.fixed(24);
+    var style = new LayoutStyle {width = LayoutAxis.fixed(24), height = LayoutAxis.fixed(24)};
     var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.states = context.interactionStates.get(node.id);

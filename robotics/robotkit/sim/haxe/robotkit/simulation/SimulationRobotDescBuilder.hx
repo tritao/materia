@@ -25,10 +25,13 @@ class SimulationRobotDescBuilder {
    * Reuse one zero-initialized scratch struct under `descMutex`, resetting every
    * count/header field and clearing any array slots dirtied by the prior call.
    */
+  @:processWide("guards the shared scratch description")
   static final descMutex = new Mutex();
   static final descScratch = new rk_simulation_robot_desc();
   static final zeroPose = createZeroPose();
+  @:processWide("what the last call left in the scratch description, under descMutex")
   static var prevVirtualDevice:Bool = false;
+  @:processWide("what the last call left in the scratch description, under descMutex")
   static var prevCollisionBoxLinks:Int = 0;
 
   static function createZeroPose():rk_simulation_pose {

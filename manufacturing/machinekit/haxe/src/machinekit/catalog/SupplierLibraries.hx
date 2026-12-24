@@ -5,6 +5,7 @@ package machinekit.catalog;
  * holds hash-addressed files under `cad/assets/<sha256>.step`.
  */
 class SupplierLibraries {
+  @:processWide("where tests and tools keep the library, one value written whole")
   static var vallderOverride:Null<String>;
 
   /** For tests and tools that prepare the library elsewhere. */

@@ -171,10 +171,7 @@ class TelemetryPanel implements Observable {
       }
       return new Column(groups);
     }));
-    var contentStyle = new LayoutStyle();
-    contentStyle.width = LayoutAxis.stretch();
-    contentStyle.height = LayoutAxis.fit();
-    contentStyle.childGap = 6.0;
+    var contentStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
     // The caption says what the plot is, so it stays above it, in view in a short dock too.
     return new ScrollView(new Column([header, caption, new Keyed("plot", plot), physics, workers], contentStyle), style,
       label: "Telemetry");
@@ -195,9 +192,7 @@ class TelemetryPanel implements Observable {
   }
 
   static function fillStyle():LayoutStyle {
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 }

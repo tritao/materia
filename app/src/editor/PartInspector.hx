@@ -42,11 +42,12 @@ class PartInspector {
             || node.kind == "draft" || node.kind == "revolve") && dimension == Units.ANGLE)):
             final angular = dimension == Units.ANGLE;
             final displayed = angular ? amount * 180 / Math.PI : amount;
-            final options = new PropertyDescriptorOptions();
-            options.category = node.label == "" ? node.kind + " #" + node.id : node.label;
-            options.unit = angular ? "deg" : "mm";
-            options.readOnly = project.rolledBack || project.editingFeature || !row.isEditableLiteral;
-            options.recordHistory = false;
+            final options = new PropertyDescriptorOptions {
+              category = node.label == "" ? node.kind + " #" + node.id : node.label,
+              unit = angular ? "deg" : "mm",
+              readOnly = project.rolledBack || project.editingFeature || !row.isEditableLiteral,
+              recordHistory = false
+            };
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {
               case Float(entered): switch project.edit(node.id, field,

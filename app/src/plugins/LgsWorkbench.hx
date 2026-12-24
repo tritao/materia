@@ -483,14 +483,12 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       && w.assembly.wallContribution == SteelFraming.ID) {
       final plan = state.plan;
       function distance(key:String, label:String, current:Float, change:Int->Result<archkit.Plan, String>):Void {
-        final options = new PropertyDescriptorOptions();
-        options.category = "LGS layout";
-        options.recordHistory = false;
-        options.readOnly = state.accepted != state.draft;
-        options.commit = (_, value, _) -> switch value {
-          case Float(n) if (state.plan == plan && n >= 0 && n <= 2147483647 && n == Math.floor(n)):
-            state.create(change((n).toInt())) ? Applied : Rejected(state.message);
-          default: Rejected("Select the current wall and enter whole millimetres");
+        final options = new PropertyDescriptorOptions {category = "LGS layout", recordHistory = false,
+          readOnly = state.accepted != state.draft, commit = (_, value, _) -> switch value {
+            case Float(n) if (state.plan == plan && n >= 0 && n <= 2147483647 && n == Math.floor(n)):
+              state.create(change((n).toInt())) ? Applied : Rejected(state.message);
+            default: Rejected("Select the current wall and enter whole millimetres");
+          }
         };
         rows.unshift(new PropertyDescriptor("lgs." + key, label, PropertyType.Float, () -> Float(current), (_, _) -> {},
           options));
@@ -520,9 +518,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     if (!enabled) return exports.length == 0 ? [] : [exports];
     function menu(key:String, label:String, items:Array<SelectOption<String>>, current:String, width:Float,
         run:String->Void):Keyed {
-      final style = new LayoutStyle();
-      style.width = LayoutAxis.fixed(width);
-      style.height = LayoutAxis.fixed(28);
+      final style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(28)};
       return new Keyed(key, new Select<String>(items, current, run, style, accessibilityLabel: label));
     }
     function choices(values:Array<String>):Array<SelectOption<String>> return [for (s in values)
@@ -824,9 +820,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       rows.push([btn("auto", "Auto frame", () -> automatic = true)]);
     }
     if (w != null && w.assembly.wallContribution == SteelFraming.ID) {
-      final size = new LayoutStyle();
-      size.width = LayoutAxis.fixed(173);
-      size.height = LayoutAxis.fixed(28);
+      final size = new LayoutStyle {width = LayoutAxis.fixed(173), height = LayoutAxis.fixed(28)};
       rows.push([
         new Keyed("system-name", new TextField(systemName, s -> systemName = s, size, "New system name")),
         btn("save-system", "Save system", () -> saveSystem(state, scene))

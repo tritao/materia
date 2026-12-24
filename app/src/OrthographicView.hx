@@ -95,9 +95,7 @@ class OrthographicView implements Stateful<OrthographicState> {
   }
 
   public function body(context:BuildContext, state:OrthographicState):ViewRoot {
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.grow();
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("section"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.semantics = new Semantics(AccessibilityRole.Image,

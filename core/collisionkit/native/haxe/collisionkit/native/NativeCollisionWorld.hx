@@ -21,7 +21,6 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
   var bodies = 0;
   /** Room for this many pairs in the first query call; grown to the largest count seen. */
   var capacity = 32;
-  static final none:Array<Float> = [];
 
   public function new() {
     var version = CollisionKitNative.ck_api_version();
@@ -235,7 +234,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
       margins.flat(),
       margins.contact ? 1 : 0,
       margins.ceiling == null ? -1.0 : margins.ceiling,
-      inflation == null ? none : inflation,
+      inflation == null ? [] : inflation,
       4,
       2);
     check(result.status, "violation");
@@ -259,7 +258,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     requireLive();
     var result = CollisionKitNative.ck_violation_batch(owner.borrow(),
       poses,
-      inflation == null ? none : inflation,
+      inflation == null ? [] : inflation,
       margins.flat(),
       margins.contact ? 1 : 0,
       margins.ceiling == null ? -1.0 : margins.ceiling,
@@ -274,7 +273,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets(owner.borrow(),
       poses,
-      inflation == null ? none : inflation,
+      inflation == null ? [] : inflation,
       margins.flat(),
       margins.contact ? 1 : 0,
       margins.ceiling == null ? -1.0 : margins.ceiling,
@@ -291,7 +290,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(),
       poses,
-      inflation == null ? none : inflation,
+      inflation == null ? [] : inflation,
       rigidGroups,
       margins.flat(),
       margins.contact ? 1 : 0,
@@ -308,7 +307,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets_relative(owner.borrow(),
       poses,
-      inflation == null ? none : inflation,
+      inflation == null ? [] : inflation,
       bodyPairs,
       relativeInflation,
       margins.flat(),

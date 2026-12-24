@@ -224,10 +224,7 @@ import spatialkit.Radians;
     var blocked = app.documents.blocked();
     var editable = !active && !owned && !blocked;
     var tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 8;
-    style.padding = new Insets(12, 12, 12, 12);
+    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
     // Secondary text under a control: what it accepts, or how to use it.
     function caption(text:String):Text
       return new Text(text, null, tokens.textSecondary,
@@ -478,18 +475,14 @@ import spatialkit.Radians;
           dial.release = release;
           scrub.hold = hold;
           scrub.release = release;
-          var stripStyle = new LayoutStyle();
-          stripStyle.width = LayoutAxis.grow(120);
-          stripStyle.childGap = 3;
+          var stripStyle = new LayoutStyle {width = LayoutAxis.grow(120), childGap = 3};
           var strip = new Column([
             new Keyed("scrub", scrub),
             new Keyed("hint", caption("Drag to turn · Shift for fine"))
           ],
             stripStyle);
           // The joint's angle under the dial, so the dial, its value and a typed draft can be told apart.
-          var dialStyle = new LayoutStyle();
-          dialStyle.childGap = 2;
-          dialStyle.childAlignX = LayoutAlignmentX.Center;
+          var dialStyle = new LayoutStyle {childGap = 2, childAlignX = LayoutAlignmentX.Center};
           var dialColumn = new Column([
             new Keyed("dial", dial),
             new Keyed("readout",
@@ -571,10 +564,11 @@ import spatialkit.Radians;
         }
         var apply = new Button("Apply", null, applyPosition, editable && pending,
           accessibilityLabel: rotary ? null : "Apply " + title);
-        var valueStyle = new LayoutStyle();
-        valueStyle.width = LayoutAxis.grow();
-        valueStyle.childGap = 8;
-        valueStyle.childAlignY = LayoutAlignmentY.Center;
+        var valueStyle = new LayoutStyle {
+          width = LayoutAxis.grow(),
+          childGap = 8,
+          childAlignY = LayoutAlignmentY.Center
+        };
         controls.push(new Keyed("value",
           new Row([new Keyed("field", field), new Keyed("apply", apply)], valueStyle)));
         controls.push(new Keyed("range", caption(range)));
@@ -604,10 +598,7 @@ import spatialkit.Radians;
         if (maximum != null) button("max", "Max", maximum, "Go to the upper limit,");
         controls.push(new Keyed("buttons",
           new Row(buttons, ReferenceEditorApp.actionRowStyle())));
-        var axisStyle = new LayoutStyle();
-        axisStyle.width = LayoutAxis.grow();
-        axisStyle.childGap = 8;
-        axisStyle.padding = new Insets(12, 12, 12, 12);
+        var axisStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
         if (carriesSelection) {
           axisStyle.background = tokens.selection;
           axisStyle.radius = CornerRadii.all(tokens.radiusMedium);
@@ -626,9 +617,7 @@ import spatialkit.Radians;
     var sections:Array<Keyed> = [];
     var problem = error;
     if (problem != null) {
-      var errorStyle = new LayoutStyle();
-      errorStyle.width = LayoutAxis.grow();
-      errorStyle.padding = new Insets(12, 8, 12, 8);
+      var errorStyle = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(12, 8, 12, 8)};
       sections.push(new Keyed("error",
         new Text(problem, errorStyle, app.appearance.theme.tokens.danger,
         TextStyleOverride.paragraph(TextWrap.WordCharacter))));

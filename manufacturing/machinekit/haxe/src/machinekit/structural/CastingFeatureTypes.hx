@@ -29,13 +29,16 @@ import std.json.JsonValue;
  * (`casting-anchors`) and the post-cure receivers (`casting-receivers`). Registered with CadKit's feature-type registry.
  */
 class CastingFeatureTypes {
-  static var registered = false;
+  static final codecs:ReadonlyArray<FeatureCodec> = [
+    new BodyCodec(),
+    new CavityCodec(),
+    new AnchorsCodec(),
+    new ReceiversCodec()
+  ];
 
+  /** Safe to call again, from any thread: it registers the same codecs each time, and they are there when it returns. */
   public static function register():Void {
-    if (registered) return;
-    registered = true;
-    for (codec in ([new BodyCodec(), new CavityCodec(), new AnchorsCodec(), new ReceiversCodec()]:Array<FeatureCodec>))
-      FeatureTypeRegistry.register(codec);
+    for (codec in codecs) FeatureTypeRegistry.register(codec);
   }
 }
 

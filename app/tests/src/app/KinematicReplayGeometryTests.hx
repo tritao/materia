@@ -58,9 +58,10 @@ class KinematicReplayGeometryTests {
     var root = model.addLink(new Link("base")), parent = root;
     for (axis in 0...3) {
       var id = ["x", "y", "z"][axis], child = model.addLink(new Link(id));
-      var joint = new Joint(id, JointType.Prismatic, parent, child);
-      joint.axis = [for (index in 0...3) index == axis ? 1.0 : 0.0];
-      joint.limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0);
+      var joint = new Joint(id, JointType.Prismatic, parent, child) {
+        axis = [for (index in 0...3) index == axis ? 1.0 : 0.0],
+        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+      };
       model.addJoint(joint);
       parent = child;
     }

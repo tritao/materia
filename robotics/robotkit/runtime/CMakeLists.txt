@@ -154,7 +154,8 @@ if(RK_BUILD_TESTS)
         add_test(NAME robotkit_device_virtual_rust COMMAND ${RK_VIRTUAL_CARGO_EXECUTABLE}
             test --offline --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/../device_virtual/Cargo.toml
             --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo-virtual-tests --lib)
-        set_tests_properties(robotkit_device_virtual_rust PROPERTIES LABELS "robot;rust;virtual" TIMEOUT 60)
+        # Builds the crate and then runs its tests: about 52 s on an idle machine, more on a busy one.
+        set_tests_properties(robotkit_device_virtual_rust PROPERTIES LABELS "robot;rust;virtual" TIMEOUT 180)
     endif()
 
 

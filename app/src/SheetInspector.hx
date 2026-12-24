@@ -53,9 +53,7 @@ class SheetInspector {
 
   /** Fills a narrow dock and stops growing at `widest`. Fields side by side start from nothing, so they share evenly. */
   static function field(widest:Float):LayoutStyle {
-    final s = new LayoutStyle();
-    s.width = LayoutAxis.grow(0, widest, 1, 0);
-    s.height = LayoutAxis.fixed(30);
+    final s = new LayoutStyle {width = LayoutAxis.grow(0, widest, 1, 0), height = LayoutAxis.fixed(30)};
     return s;
   }
 
@@ -67,15 +65,8 @@ class SheetInspector {
     // The card on an empty sheet has a button with the same text, so this one names its place.
     final set = new Button("Create drawing set", null, () -> settings.addSet(editor),
       accessibilityLabel: "Create drawing set from the Inspector");
-    final stack = new LayoutStyle();
-    stack.width = LayoutAxis.stretch();
-    stack.padding = new Insets(10, 10, 10, 10);
-    stack.childGap = 9;
-    final bar = new LayoutStyle();
-    bar.width = LayoutAxis.grow();
-    bar.childGap = 6;
-    bar.rowGap = 6;
-    bar.wrapMode = LayoutWrapMode.Wrap;
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
+    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     if (sheet == null) {
       row("start", [
@@ -87,9 +78,7 @@ class SheetInspector {
       return new Column(rows, stack);
     }
     // Two fields that stay on one line, however narrow the dock.
-    final pair = new LayoutStyle();
-    pair.width = LayoutAxis.grow(0, 260);
-    pair.childGap = 6;
+    final pair = new LayoutStyle {width = LayoutAxis.grow(0, 260), childGap = 6};
     final edited = settings.edited(plan);
     final submit = (_:String) -> {
       _ = settings.settle(editor);
@@ -180,9 +169,7 @@ class SheetInspector {
     final status = editor.message != "" ? editor.message : settings.exported;
     if (status != "") rows.push(new Keyed("message",
       new Text(status, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    final viewport = new LayoutStyle();
-    viewport.width = LayoutAxis.grow();
-    viewport.height = LayoutAxis.grow();
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new ScrollView(new Column(rows, stack), viewport);
   }
 }

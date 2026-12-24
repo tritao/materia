@@ -13,10 +13,11 @@ import std.expression.Value;
 /** Snapshot rows. The host checks freshness and owns validation and history. */
 class ComponentInspector {
   static function settings(field:ParameterState, category:String, locked:Bool):PropertyDescriptorOptions {
-    final options = new PropertyDescriptorOptions();
-    options.recordHistory = false;
-    options.category = category;
-    options.readOnly = locked || field.formula;
+    final options = new PropertyDescriptorOptions {
+      recordHistory = false,
+      category,
+      readOnly = locked || field.formula
+    };
     final origin = switch field.source {
       case Authored: "Authored here";
       case Inherited(id): "Inherited from #" + id;

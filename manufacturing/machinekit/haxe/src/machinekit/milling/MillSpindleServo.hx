@@ -20,13 +20,12 @@ class MillSpindleServo extends ServoMotor {
   public static inline var BORE:Float = 14;
   public static inline var HOLE_PITCH:Float = 141.4;
 
-  static var recipe:Null<ComponentType>;
+  static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.milling.spindle-servo-study", [],
+    return recipe.get(() -> new ComponentType("machinekit.milling.spindle-servo-study", [],
       v -> new MillSpindleServo())
-      .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW");
-    return recipe;
+      .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW"));
   }
 
   public function new() {

@@ -14,9 +14,10 @@ import toolpathkit.setup.TravelEnvelope;
 class CncStartAdmissionTests {
   public static function main():Int {
     var load = new AxisLoad("z", true, 1.0, 0.0, false, 0.0);
-    var motor = new Actuator("motor", 1.0, 1.0, SimpleTransmission("z", 1.0, 0.0));
-    motor.fullStepsPerRevolution = 200.0;
-    motor.microsteps = 16;
+    var motor = new Actuator("motor", 1.0, 1.0, SimpleTransmission("z", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16
+    };
     load.motors.push(new MotorLoad(motor, "z", 2.0 * Math.PI / 0.002, 1.0, 0.0, 0.0));
     var travel = new TravelEnvelope(new Vec3(-1.0, -1.0, -0.08), new Vec3(1.0, 1.0, 0.0));
     function rejected(start:Float, target:String):Bool {

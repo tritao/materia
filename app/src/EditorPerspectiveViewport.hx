@@ -3347,10 +3347,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
 
   static function defaultStyle():LayoutStyle {
-    var result = new LayoutStyle();
-    result.width = LayoutAxis.stretch();
-    result.height = LayoutAxis.stretch();
-    result.clipToParent = true;
+    var result = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
     return result;
   }
 }

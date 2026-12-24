@@ -342,12 +342,13 @@ import haxeon.ui.widgets.text.TextField;
   /** The Sketch dock panel: a scrolling column of foldable sections. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var _ = context;
-    var content = new LayoutStyle();
-    content.width = LayoutAxis.stretch();
-    content.height = LayoutAxis.fit();
-    content.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    content.childGap = 6.0;
-    content.rowGap = 6.0;
+    var content = new LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      childGap = 6.0,
+      rowGap = 6.0
+    };
     var scroll = ReferenceEditorApp.fillStyle();
     scroll.background = app.appearance.theme.tokens.surface;
     var items = app.scene.hasActiveSketchEdit() ? foldedAway(app, SketchPanel.rows(app)) : [

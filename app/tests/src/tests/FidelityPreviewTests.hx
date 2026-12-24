@@ -56,11 +56,12 @@ class FidelityPreviewTests {
     var joint = model.addJoint(new Joint("lift", JointType.Prismatic, base, arm));
     joint.axis = [0.0, 0.0, 1.0];
     joint.limits = new JointLimits(-0.5, 0.5, 1.0, 100.0, 10.0);
-    var actuator = new Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0));
-    actuator.drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384);
-    actuator.positionLoopRate = 4000.0;
-    actuator.servoBandwidthHz = 30.0;
-    actuator.servoDampingRatio = 1.0;
+    var actuator = new Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0)) {
+      drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384),
+      positionLoopRate = 4000.0,
+      servoBandwidthHz = 30.0,
+      servoDampingRatio = 1.0
+    };
     model.addActuator(actuator);
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     check(blueprint.joints[0].servoStiffness > 0.0, "servo joint compiles positive stiffness");

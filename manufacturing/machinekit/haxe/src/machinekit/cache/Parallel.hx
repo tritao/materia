@@ -21,9 +21,12 @@ class Parallel {
   /** More threads than this do not pay for the build steps there are (two foundations, a handful of trials). */
   static inline final MAX_THREADS = 8;
 
+  @:processWide("guards threadCount and helpers")
   static final threadLock = new Mutex();
+  @:processWide("the thread cap of the process, under threadLock")
   static var threadCount = 0;
   /** Helper threads running now, across all steps. */
+  @:processWide("the helper threads running in the process, under threadLock")
   static var helpers = 0;
 
   /** The workers a step may use (1: serial). */
@@ -66,7 +69,9 @@ class Parallel {
   }
 
   /** Native work that must not run on two threads at once, one call at a time process-wide. */
-  static final serialLock = new Mutex();
+  @:processWide("one caller at a time in native code that keeps process-wide state")
+  static final serialLock =
+    new Mutex();
 
   /**
    * `work` run while no other thread runs serialized work: OCCT's STEP translator keeps process-wide state (its static

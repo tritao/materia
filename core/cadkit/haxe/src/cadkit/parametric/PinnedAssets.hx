@@ -12,8 +12,11 @@ import std.text.StringBuilder;
  * copy of the shape.
  */
 class PinnedAssets {
+  @:processWide("where the host keeps its libraries, one function replaced whole")
   static var resolver:Null<String->String->String> = null;
+  @:processWide("shapes of files named by their digest, under lock and handed out as copies")
   static final loaded:Map<String, Shape> = new Map();
+  @:processWide("guards loaded")
   static final lock = new std.thread.Mutex();
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */

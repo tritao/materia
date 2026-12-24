@@ -134,9 +134,7 @@ class ProjectLinkEditor implements Observable {
       if (message != "") rows.push(new Keyed("error", new Text(message)));
       button("cancel", "Cancel", reset);
     }
-    final style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 6.0;
+    final style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
 }

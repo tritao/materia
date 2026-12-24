@@ -14,6 +14,7 @@ import robotkit.model.DriveLoads.AxisLoad;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import std.collections.ReadonlyArray;
+import std.collections.ReadonlyMap;
 
 /**
  * What a plan check assumes about the machine and how much it asks of the drives. The friction
@@ -133,10 +134,9 @@ class PlanCheckOptions {
     }
   }
 
-  static final EMPTY_GEAR_MAP:Map<Int, Float> = new Map();
-  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:Map<Int, Float>, acceleration:Map<Int, Float>} = {
-    velocity: EMPTY_GEAR_MAP,
-    acceleration: EMPTY_GEAR_MAP
+  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:ReadonlyMap<Int, Float>, acceleration:ReadonlyMap<Int, Float>} = {
+    velocity: new Map<Int, Float>(),
+    acceleration: new Map<Int, Float>()
   };
 
   function resolveMasterMotion(segments:StreamSegments,
@@ -179,8 +179,8 @@ class PlanCheckOptions {
   }
 
   function gearContributions(segments:StreamSegments, segment:Int, tau:Float):{
-    velocity:Map<Int, Float>,
-    acceleration:Map<Int, Float>
+    velocity:ReadonlyMap<Int, Float>,
+    acceleration:ReadonlyMap<Int, Float>
   } {
     var hasActive = false;
     for (_ in gears.active.keys()) {

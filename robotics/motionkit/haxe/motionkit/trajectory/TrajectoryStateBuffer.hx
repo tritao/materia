@@ -18,6 +18,7 @@ class TrajectoryStateBuffer {
   static final state = createState();
 
   #if (target.threaded && !eval)
+  @:processWide("guards the shared native buffer from acquire to release")
   static final mutex = new Mutex();
   #end
 
