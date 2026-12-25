@@ -24,6 +24,7 @@ class AppTests {
         name: "ViewportCoordinatesTests",
         run: () -> checkExit("ViewportCoordinatesTests", ViewportCoordinatesTests.main)
       },
+      {name: "OrbitFrameTests", run: OrbitFrameTests.run},
       {name: "StartPageTests", run: () -> checkExit("StartPageTests", StartPageTests.main)},
       {name: "SimulationStopJobTests", run: SimulationStopJobTests.run},
       {name: "MissionJobsTests", run: () -> checkExit("MissionJobsTests", MissionJobsTests.main)},
