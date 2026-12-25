@@ -6726,6 +6726,12 @@
        "signature": "(other:Part):Part"
       },
       {
+       "name": "intersectionVolume",
+       "kind": "method",
+       "signature": "(other:Part):Float",
+       "doc": "The signed volume (mm³) of `intersect(other)`, closing the temporary result. Zero for an empty intersection. It applies\nno tolerance or validity check, and throws as `intersect` does."
+      },
+      {
        "name": "fillet",
        "kind": "method",
        "signature": "(selection:Selection, radius:Float):Part"
@@ -8375,6 +8381,18 @@
        "signature": "(name:String, recipe:String, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>):Definition"
       },
       {
+       "name": "bindEvaluator",
+       "kind": "method",
+       "signature": "(recipe:String, evaluator:DefinitionEvaluator, ?connectors:DefinitionConnectorEvaluator):Void",
+       "doc": "Evaluate `recipe` in this document with `evaluator` and `connectors` instead of the registered pair; without\n`connectors` the recipe has none here. Bind before installing definitions so cached geometry and connector dispatch always agree."
+      },
+      {
+       "name": "boundEvaluator",
+       "kind": "method",
+       "signature": "(recipe:String):Null<DefinitionEvaluator>",
+       "doc": "The evaluator bound to `recipe` in this document, or null; registered evaluators are not returned."
+      },
+      {
        "name": "createSubgraphDefinition",
        "kind": "method",
        "signature": "(name:String, graph:Document, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>, inputBindings:Map<String, String>, outputFeatures:Map<String, Int>):Definition",
@@ -9104,14 +9122,14 @@
       {
        "name": "tryDecodeBytes",
        "kind": "method",
-       "signature": "(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Result<Document, DocumentCodecError>",
+       "signature": "(bytes:Bytes, clone:Bool = false, evaluate:Bool = true, ?configure:(Document) -> Void):Result<Document, DocumentCodecError>",
        "static": true,
        "doc": "Decode a binary `@:wire` MessagePack document payload without throwing."
       },
       {
        "name": "decodeBytes",
        "kind": "method",
-       "signature": "(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Document",
+       "signature": "(bytes:Bytes, clone:Bool = false, evaluate:Bool = true, ?configure:(Document) -> Void):Document",
        "static": true,
        "doc": "Decode a binary `@:wire` MessagePack document payload, throwing `ParametricError` on failure."
       },
@@ -9177,13 +9195,14 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(text:String, clone:Bool = false, evaluate:Bool = true):Document",
-       "static": true
+       "signature": "(text:String, clone:Bool = false, evaluate:Bool = true, ?configure:(Document) -> Void):Document",
+       "static": true,
+       "doc": "`configure` runs on the new, still empty document, so a host can bind its evaluators before evaluation."
       },
       {
        "name": "tryDecode",
        "kind": "method",
-       "signature": "(text:String, clone:Bool = false, evaluate:Bool = true):Result<Document, DocumentCodecError>",
+       "signature": "(text:String, clone:Bool = false, evaluate:Bool = true, ?configure:(Document) -> Void):Result<Document, DocumentCodecError>",
        "static": true,
        "doc": "Non-throwing variant of `decode`, returning a typed `DocumentCodecError` on failure."
       },

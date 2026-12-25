@@ -3114,6 +3114,29 @@
      ]
     },
     {
+     "name": "BoundedSolid",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx",
+     "fields": [
+      {
+       "name": "borrow",
+       "kind": "var",
+       "signature": ":() -> Shape"
+      },
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":() -> PartBox"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A solid whose bounds are known without its geometry, which is borrowed only when another solid is near."
+    },
+    {
      "name": "Carriage",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/LinearAxis.hx",
@@ -5175,6 +5198,34 @@
        "signature": "(solids:Array<InterferenceSolid>, ?allowance:(String, String) -> Null<Float>, ?commonVolume:(Part, PartBox, Part, PartBox) -> Float):InterferenceReport",
        "static": true,
        "doc": "Each unordered pair of `solids` once. `allowance` answers the declared volume for a pair, or null. `commonVolume`\nreplaces the boolean, for tests."
+      },
+      {
+       "name": "against",
+       "kind": "method",
+       "signature": "(moving:BoundedSolid, others:Array<BoundedSolid>, ?allowance:(String, String) -> Null<Float>):InterferenceReport",
+       "static": true,
+       "doc": "`moving` against each of `others`, and no other pairs. Every reported pair has `moving` first. Solids whose boxes are\napart are clear without borrowing geometry."
+      },
+      {
+       "name": "movingGroup",
+       "kind": "method",
+       "signature": "(moving:Array<BoundedSolid>, stationary:Array<BoundedSolid>, ?allowance:(String, String) -> Null<Float>):InterferenceReport",
+       "static": true,
+       "doc": "Each `moving` solid against every `stationary` one and every other moving one, once each, and no stationary pairs.\nThe two sets are disjoint and their IDs unique. Every reported pair has a moving solid first. Solids whose boxes are\napart are clear without borrowing geometry."
+      },
+      {
+       "name": "plain",
+       "kind": "method",
+       "signature": "(shape:Shape):Shape",
+       "static": true,
+       "doc": "A new owned copy for measuring only. It has no names, face attributes or construction key, so booleans skip naming\nand leave no entry in the persistent operation cache for each pose of a drag."
+      },
+      {
+       "name": "boxOf",
+       "kind": "method",
+       "signature": "(shape:Shape):PartBox",
+       "static": true,
+       "doc": "The box of a borrowed solid. Throws when it holds no solid."
       }
      ]
     },
@@ -6453,7 +6504,7 @@
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly):MachineAssemblyDescription",
+       "signature": "(assembly:MachineAssembly, ?live:ComponentRegistry):MachineAssemblyDescription",
        "static": true
       },
       {
@@ -8057,7 +8108,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "Parts of an assembly placed at poses for clearance checks, which pose the same part again and again (against each of\nseveral others, at each position of a sweep).\n\nA component's geometry is built once per `geometryKey` and kept, with its box; each pose is a new part made by moving it, so\nthe expensive solid construction is not repeated. Pair checks (`overlap`, `volume`, `checkClear`) first compare the posed\nboxes (`box`, the kept box carried to the pose) and move geometry only for pairs that may touch: moving a solid copies it\nand measuring its tight box afterwards is an optimisation over its surfaces, and most posed pairs are far apart. The kept\nshapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close\nand stay valid after it is closed.",
+     "doc": "Parts of an assembly placed at poses for clearance checks, which pose the same part again and again (against each of\nseveral others, at each position of a sweep).\n\nA component's geometry is built once per `geometryCacheKey` and kept, with its box; each pose is a new part made by moving it, so\nthe expensive solid construction is not repeated. Pair checks (`overlap`, `volume`, `checkClear`) first compare the posed\nboxes (`box`, the kept box carried to the pose) and move geometry only for pairs that may touch: moving a solid copies it\nand measuring its tight box afterwards is an optimisation over its surfaces, and most posed pairs are far apart. The kept\nshapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close\nand stay valid after it is closed.",
      "fields": [
       {
        "name": "APART_MARGIN",
@@ -10202,6 +10253,38 @@
      ]
     },
     {
+     "name": "HandleState",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/authoring/src/PlacementFreedom.hx",
+     "doc": "What supplies one placement coordinate.",
+     "fields": [
+      {
+       "name": "Editable",
+       "kind": "case",
+       "signature": "(value:Float)",
+       "doc": "`setEditablePlacement` accepts it. The value is the authored one: millimetres, or degrees for yaw."
+      },
+      {
+       "name": "MateDriven",
+       "kind": "case",
+       "signature": "(mate:String)",
+       "doc": "Face or concentric mate `mate` supplies it, from a literal or an expression."
+      },
+      {
+       "name": "JointZero",
+       "kind": "case",
+       "signature": "(joint:String)",
+       "doc": "It is part of the zero of joint `joint`, which moves the part instead."
+      },
+      {
+       "name": "Formula",
+       "kind": "case",
+       "signature": "",
+       "doc": "An HXON expression in the placement supplies it."
+      }
+     ]
+    },
+    {
      "name": "HardwareInsert",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/HardwareInsert.hx",
@@ -10396,6 +10479,31 @@
      ]
     },
     {
+     "name": "JointMotion",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/PlacementFreedom.hx",
+     "fields": [
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":JointControl",
+       "final": true
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "False when an HXON expression drives the joint coordinate."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(control:JointControl, editable:Bool)"
+      }
+     ]
+    },
+    {
      "name": "LinkedAssemblyEdit",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/LinkedAssemblyEdit.hx",
@@ -10540,6 +10648,36 @@
      ]
     },
     {
+     "name": "MateFreedom",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/authoring/src/PlacementFreedom.hx",
+     "doc": "One coordinate that no mate on the part drives. Axes are world axes.",
+     "fields": [
+      {
+       "name": "Translate",
+       "kind": "case",
+       "signature": "(axis:String)"
+      },
+      {
+       "name": "Rotate",
+       "kind": "case",
+       "signature": "(axis:String)"
+      },
+      {
+       "name": "Slide",
+       "kind": "case",
+       "signature": "(mate:String, axis:String)",
+       "doc": "Travel along the cylinder of concentric mate `mate`. `axis` is its independent coordinate, not its direction."
+      },
+      {
+       "name": "Turn",
+       "kind": "case",
+       "signature": "(mate:String, axis:String)",
+       "doc": "Turn about the cylinder of concentric mate `mate`."
+      }
+     ]
+    },
+    {
      "name": "NestedAssembly",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/NestedAssembly.hx",
@@ -10619,6 +10757,13 @@
        "kind": "var",
        "signature": ":String",
        "final": true
+      },
+      {
+       "name": "space",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "World steps pre-multiply the seed pose. Seed steps are constant local offsets."
       },
       {
        "name": "slots",
@@ -10705,6 +10850,13 @@
        "doc": "Why `seed` cannot be patterned, or null."
       },
       {
+       "name": "jointed",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, seed:String):Bool",
+       "static": true,
+       "doc": "A jointed seed can only be patterned in seed space, where the copies move with it."
+      },
+      {
        "name": "patternsOf",
        "kind": "method",
        "signature": "(source:RecipeDocument, seed:String):Array<Block>",
@@ -10766,6 +10918,66 @@
       }
      ],
      "doc": "The text a pattern edit writes. `fields` holds only the fields that are literal in the source, so a formula is\nnever rewritten. `suppressed` is null when `suppress` is a formula."
+    },
+    {
+     "name": "PlacementFreedom",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/PlacementFreedom.hx",
+     "doc": "How one linked part can still move, read from the rules authored on it.\n\nThis counts coordinates that the directed mates leave undriven, relative to the parents. It is not the rank of a\nconstraint system: contact, collisions, joint limits and motion of the parents are not considered. A face mate\ndrives one translation only, so rotations stay listed although a turn can leave it without a flat face to measure.\n\nFreedoms and handles do not correspond one to one. A formula removes a handle but no freedom. A concentric mate\nwithout twist leaves one turn, yet yaw stays editable: the mate realigns the part after applying it.",
+     "fields": [
+      {
+       "name": "freedoms",
+       "kind": "var",
+       "signature": ":ReadonlyArray<MateFreedom>",
+       "final": true,
+       "doc": "Freedoms left by the mates, without the one that `joint` controls. Empty for a jointed part."
+      },
+      {
+       "name": "handles",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PlacementHandle>",
+       "final": true,
+       "doc": "Always `x`, `y`, `z` and `yaw`, in that order."
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<JointMotion>",
+       "final": true
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String):Null<PlacementFreedom>",
+       "static": true,
+       "doc": "Null unless `id` is a directly linked part. Pattern copies, nested parts and linked assemblies have no mates."
+      }
+     ]
+    },
+    {
+     "name": "PlacementHandle",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/PlacementFreedom.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`x`, `y`, `z` or `yaw`."
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":HandleState",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:String, state:HandleState)"
+      }
+     ]
     },
     {
      "name": "PrismaticJoint",
@@ -10919,9 +11131,9 @@
       {
        "name": "loadRegistered",
        "kind": "method",
-       "signature": "(doc:Document, ?parts:Map<String, String>):Result<RecipeDocument, String>",
+       "signature": "(doc:Document, ?parts:Map<String, String>, ?registry:ComponentRegistry):Result<RecipeDocument, String>",
        "static": true,
-       "doc": "Desktop hosts can opt into the built-in generator registry. Explicit contracts\nremain available for hosts with a narrower allowlist or custom validation."
+       "doc": "Snapshot an explicit host allowlist for this revision and its edits. Omitted registries retain built-in lookup."
       },
       {
        "name": "hasLinkedParts",
@@ -11013,6 +11225,23 @@
        "doc": "Roll, pitch and yaw in degrees of `plane`, as Rz(yaw) Ry(pitch) Rx(roll). At either pole roll is zero."
       },
       {
+       "name": "placementParent",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "canReparentPlacement",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "A change of reference frame rewrites the entire pose. Protect expressions and independent drivers."
+      },
+      {
+       "name": "reparentPlacement",
+       "kind": "method",
+       "signature": "(id:String, parent:Null<String>, pose:Placement):Result<RecipeDocument, String>",
+       "doc": "Write a pose already expressed in the new frame. Only validate the complete edit."
+      },
+      {
        "name": "prismaticJoints",
        "kind": "method",
        "signature": "():Array<PrismaticJoint>"
@@ -11096,10 +11325,21 @@
        "name": "placementValue",
        "kind": "method",
        "signature": "(id:String, axis:String):Null<Float>",
-       "doc": "Only literal placement fields on project occurrences are directly manipulable."
+       "doc": "A free world coordinate. World-space mates must never overwrite a local offset."
+      },
+      {
+       "name": "editablePlacementValue",
+       "kind": "method",
+       "signature": "(id:String, axis:String):Null<Float>",
+       "doc": "Literal coordinate in the authored frame, relative to the parent for a mounted part."
       },
       {
        "name": "setPlacement",
+       "kind": "method",
+       "signature": "(id:String, axis:String, value:Float):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "setEditablePlacement",
        "kind": "method",
        "signature": "(id:String, axis:String, value:Float):Result<RecipeDocument, String>"
       },
@@ -13785,27 +14025,6 @@
      "doc": "Component recipes by stable id; loading a saved assembly rebuilds its members through one.",
      "fields": [
       {
-       "name": "setFallback",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true,
-       "doc": "Installs the shared registry used when an assembly is decoded without passing one."
-      },
-      {
-       "name": "recordBuiltin",
-       "kind": "method",
-       "signature": "(type:Null<ComponentType>):Void",
-       "static": true,
-       "doc": "Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog."
-      },
-      {
-       "name": "fallback",
-       "kind": "method",
-       "signature": "():ComponentRegistry",
-       "static": true,
-       "doc": "The shared registry used when an assembly is decoded without passing one."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -13814,6 +14033,12 @@
        "name": "register",
        "kind": "method",
        "signature": "(type:ComponentType):Void"
+      },
+      {
+       "name": "include",
+       "kind": "method",
+       "signature": "(type:ComponentType):Void",
+       "doc": "Collect repeated occurrences of one resolved type without allowing conflicting bindings."
       },
       {
        "name": "registerFamily",
@@ -13872,6 +14097,13 @@
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentType.hx",
      "doc": "Stable recipe for one kind of single part.",
      "fields": [
+      {
+       "name": "cacheIdentity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Only for in-memory caches. Different providers can implement the same saved recipe ID."
+      },
       {
        "name": "id",
        "kind": "var",
@@ -14972,6 +15204,12 @@
        "kind": "method",
        "signature": "(detail:ComponentDetail = Preview):String",
        "doc": "Names the geometry `geometry(detail)` builds, with its material, for a cache of it: for a part that records, what it\nrecords (the same recording builds the same shape, whichever part made it); otherwise its recipe inputs, or for a\ncomponent without a recipe (nothing says which components are alike) its own."
+      },
+      {
+       "name": "geometryCacheKey",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):String",
+       "doc": "Runtime reuse must distinguish independently supplied implementations. Recorded solids\nalready have content keys. Keep geometryKey deterministic for persisted comparisons."
       },
       {
        "name": "geometryFidelity",
@@ -19352,13 +19590,13 @@
       {
        "name": "describeDocument",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly):MachineDocumentRecord",
+       "signature": "(assembly:MachineAssembly, ?live:ComponentRegistry):MachineDocumentRecord",
        "static": true
       },
       {
        "name": "describeAssembly",
        "kind": "method",
-       "signature": "(root:Element):MachineDocumentRecord",
+       "signature": "(root:Element, ?live:ComponentRegistry):MachineDocumentRecord",
        "static": true,
        "doc": "The document's assembly as data, with members and port connections read from the document."
       },
@@ -19485,9 +19723,22 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(text:String):Document",
+       "signature": "(text:String, ?registry:ComponentRegistry):Document",
        "static": true,
        "doc": "Decode a recipe document a project generated. A recipe whose component type lives in that project, not in this\nprocess, is hosted by the project: running the project gives its geometry and refuses its bad inputs."
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(document:Document, type:ComponentType):Void",
+       "static": true,
+       "doc": "Keep selection local even when the host supplies a different implementation of a built-in ID."
+      },
+      {
+       "name": "instanceType",
+       "kind": "method",
+       "signature": "(instance:InstanceElement):Null<ComponentType>",
+       "static": true
       },
       {
        "name": "typeOrNull",
@@ -60922,7 +61173,7 @@
       {
        "name": "describeEndEffector",
        "kind": "method",
-       "signature": "():EndEffectorDescription"
+       "signature": "(?live:ComponentRegistry):EndEffectorDescription"
       },
       {
        "name": "encode",
@@ -61190,7 +61441,7 @@
       {
        "name": "describeSet",
        "kind": "method",
-       "signature": "():EndEffectorSetDescription"
+       "signature": "(?live:ComponentRegistry):EndEffectorSetDescription"
       },
       {
        "name": "encode",
