@@ -1,6 +1,7 @@
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 
 /** Native checks of the study's continuous mount profiles against real router
  * members. Profiles omit production drilling: overlap is a blocked candidate,
@@ -13,10 +14,8 @@ class RouterMountClearanceTests {
     var maxY = materia.casting.CastingRecordCodec.number(b, "maxY");
     var minZ = materia.casting.CastingRecordCodec.number(b, "minZ");
     var maxZ = materia.casting.CastingRecordCodec.number(b, "maxZ");
-    var raw = Part.box(maxX - minX, maxY - minY, maxZ - minZ);
-    var result = raw.translated(new Vector((maxX + minX) / 2, (maxY + minY) / 2, (maxZ + minZ) / 2));
-    raw.close();
-    return result;
+    return PartRecordings.evaluate(doc -> doc.translate(doc.block(maxX - minX, maxY - minY, maxZ - minZ),
+      (maxX + minX) / 2, (maxY + minY) / 2, (maxZ + minZ) / 2));
   }
   public static function main():Void {
     var input = std.process.Environment.variable("ROUTER_MOUNT_SCREEN"),
@@ -32,10 +31,10 @@ class RouterMountClearanceTests {
       var state = new AssemblyState(router.definition());
       var flags = bed.asObject()?.array("nativeChecksRequired");
       if (flags == null) throw "Router mount screen missing nativeChecksRequired";
-      var candidates:Map<String, Part> = [], members:Map<String, Part> = [];
+      var candidates:Map<String, Part> = [], validated:Map<String, Bool> = [], cache = new PosedParts();
       defer {
         for (p in candidates) p.close();
-        for (p in members) p.close();
+        cache.close();
       }
       for (flag in flags) {
         var fields = flag.asObject(),
@@ -49,10 +48,10 @@ class RouterMountClearanceTests {
           blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec
           .field(materia.casting.CastingRecordCodec.field(bed, "candidateBoxes"),
           side), candidate)));
-        if (!members.exists(existingMember)) {
-          var body = router.component(existingMember).geometry();
-          if (!body.valid()) throw 'Invalid existing solid $existingMember';
-          members.set(existingMember, body);
+        var component = router.component(existingMember);
+        if (!validated.exists(existingMember)) {
+          if (!cache.local(component).valid()) throw 'Invalid existing solid $existingMember';
+          validated.set(existingMember, true);
         }
         var minimum = 1e100, maximum = 0.0, governing:Null<{x:Float, y:Float, z:Float}> = null, checked = 0;
         for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, bedMm / 2.0, bedMm]) for (z in [0.0, 200.0]) {
@@ -60,10 +59,7 @@ class RouterMountClearanceTests {
           state.setJoint("y", y);
           state.setJoint("z", z);
           state.forwardKinematics();
-          var memberPart = members.get(existingMember);
-          if (memberPart == null) throw 'Missing existing solid $existingMember';
-          var placed = machinekit.assembly.PosedParts.moved(memberPart,
-            state.worldPose(existingMember));
+          var placed = cache.posed(component, state.worldPose(existingMember));
           var target = candidates.get(key), common = placed.intersect(target);
           var volume = common.volume(), gap = placed.distance(target);
           common.close();

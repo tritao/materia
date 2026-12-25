@@ -1,7 +1,7 @@
 import hobber.*;
 import machinekit.structural.MineralCasting;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.assembly.PosedParts;
 import cadkit.modeling.Part;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -39,10 +39,8 @@ class FoundationDesignTests {
     var removed = scope.own(before.subtract(after));
     var regions:Array<Part> = [];
     for (side in [-1, 1]) {
-      var local = scope.own(Part.box(radius, frame.layout.columnDepth, radius));
-      regions.push(scope.own(local.translated(new cadkit.modeling.Vector(side
-        * (frame.layout.columnWidth / 2 + radius / 2),
-        0,
+      regions.push(scope.own(PartRecordings.evaluate(b -> b.translate(b.block(radius, frame.layout.columnDepth,
+        radius), side * (frame.layout.columnWidth / 2 + radius / 2), 0,
         machinekit.milling.MillFrameLayout.COLUMN_FOOT_HEIGHT))));
     }
     var outside = scope.own(added.subtractAll(regions));
@@ -88,16 +86,13 @@ class FoundationDesignTests {
       var a = entries[index], b = entries[other];
       if (a.bounds != null && b.bounds != null && materia.casting.BoxAlgebra.intersection(a.bounds,
         b.bounds) == null) continue;
-      var common = Solids.building([machinekit.structural.CastingCavityCad.part(a.cavity)],
-        parts -> {
-          parts.push(machinekit.structural.CastingCavityCad.part(b.cavity));
-          parts.push(parts[0].intersect(parts[1]));
-          parts[0].close();
-          parts[1].close();
-          return parts[2];
-        });
       var volume:Float;
       {
+        var partA = machinekit.structural.CastingCavityCad.part(a.cavity);
+        defer partA.close();
+        var partB = machinekit.structural.CastingCavityCad.part(b.cavity);
+        defer partB.close();
+        var common = partA.intersect(partB);
         defer common.close();
         volume = common.volume();
       }
@@ -347,8 +342,9 @@ class FoundationDesignTests {
       "generic-mount").setToken("holes",
       machinekit.structural.InsertHoles.fromNeutral([blind])));
     var drilled = blindInsert.geometry(), actualBlind = drilled.massProperties();
-    var pin = machinekit.tooling.ToolingPin.boreMask(blind).geometry(), mask = PosedParts.moved(pin, blind.frame);
-    pin.close();
+    var maskCache = new PosedParts();
+    var mask = maskCache.posed(machinekit.tooling.ToolingPin.boreMask(blind), blind.frame);
+    maskCache.close();
     var common = mask.intersect(drilled), overlapVolume = common.volume();
     common.close();
     mask.close();
@@ -561,14 +557,11 @@ class FoundationDesignTests {
           "[]");
         var nativeBoxes = new MineralCasting(boxValues).geometry();
         var neutralBoxes:Part;
-        try neutralBoxes = Solids.building([],
-          owned -> {
-            for (cell in cells) owned.push(machinekit.tooling.ToolingBlock.placedBox(cell));
-            return Solids.union(owned);
-          }) catch (error:Exception) {
-          nativeBoxes.close();
-          throw error;
-        }
+        try neutralBoxes = PartRecordings.evaluate(b -> b.unionAll([for (cell in cells) b.boxBetween(cell.x,
+          cell.x + cell.width, cell.y, cell.y + cell.depth, cell.z, cell.z + cell.height)])) catch (error:Exception) {
+            nativeBoxes.close();
+            throw error;
+          }
         {
           defer {
             nativeBoxes.close();

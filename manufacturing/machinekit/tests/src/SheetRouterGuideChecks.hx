@@ -35,24 +35,22 @@ class SheetRouterGuideChecks {
       check(Math.abs(machine.zeroPose("foot03").y - 1575) < 1e-6
         && Math.abs(machine.zeroPose("foot13").y - 1575) < 1e-6,
         "additional anchored leg pair at Y1575");
-      var ram = zPlate.geometry(), posedRam = machinekit.assembly.PosedParts.moved(ram, state.worldPose("zCarriage"));
-      ram.close();
+      var cache = new machinekit.assembly.PosedParts();
+      defer cache.close();
+      var posedRam = cache.posed(zPlate, state.worldPose("zCarriage"));
       var gap = posedRam.shape.bounds().get_min().get_z() - machine.boardTop;
       posedRam.close();
       var tip = state.worldConnector("longestTool", "tip"), beam = state.worldPose("beam");
       check(Math.abs(gap - 149) < 1e-6, "149 mm ram clearance retained after datum recovery");
       check(Math.abs(beam.z - tip.z - 367.75) < 1e-6, "60 mm spindle drop recovered: 367.75 mm beam-to-tip lever");
       var entryY = machine.zeroPose("frameFront").y - 200, exitY = machine.workOrigin.y;
-      var blank = cadkit.modeling.Part.box(machine.routerSpec.workX, exitY - entryY, machine.routerSpec.sheetThickness);
-      var loading = blank.translated(new cadkit.modeling.Vector(machine.routerSpec.workX / 2,
+      var loading = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(machine.routerSpec.workX,
+        exitY - entryY, machine.routerSpec.sheetThickness),
+        machine.routerSpec.workX / 2,
         (entryY + exitY) / 2,
         machine.boardTop));
-      blank.close();
       for (id in ["base", "frameFront", "frameLeft", "frameRight", "railPadYLeft", "railPadYRight"]) {
-        var body = machine.component(id).geometry(),
-          placed = machinekit.assembly.PosedParts.moved(body,
-            machine.zeroPose(id));
-        body.close();
+        var placed = cache.posed(machine.component(id), machine.zeroPose(id));
         var common = placed.intersect(loading), volume = common.volume();
         common.close();
         placed.close();

@@ -33,18 +33,14 @@ class FeatureGeometryTests {
     return CastingFeatureCodec.decode(CastingFeatureCodec.encode([f]))[0];
   }
   static function fillGeometry():Void {
-    var local = cadkit.modeling.Part.prism([
+    var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+    var wedge = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
       new cadkit.modeling.Vector(0, 0),
       new cadkit.modeling.Vector(40, 0),
       new cadkit.modeling.Vector(40, 20),
       new cadkit.modeling.Vector(10, 40),
       new cadkit.modeling.Vector(0, 40)
-    ],
-      0,
-      30);
-    var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-    var wedge = machinekit.assembly.PosedParts.moved(local, pose);
-    local.close();
+    ]), 30), pose));
     var geometry = new machinekit.tooling.CastingFillGeometry("sloped-ceiling", wedge);
     var heights = geometry.criticalHeights();
     check(heights.length == 3
@@ -70,9 +66,7 @@ class FeatureGeometryTests {
     geometry.close();
     wedge.close();
     rejects(() -> geometry.section(20), "Closed fill geometry: sloped-ceiling");
-    var cylinder = cadkit.modeling.Part.cylinderSpan(5, 0, 20);
-    var horizontal = machinekit.assembly.PosedParts.moved(cylinder, pose);
-    cylinder.close();
+    var horizontal = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(5, 0, 20), pose));
     geometry = new machinekit.tooling.CastingFillGeometry("round-section", horizontal);
     horizontal.close();
     heights = geometry.criticalHeights();
@@ -85,12 +79,10 @@ class FeatureGeometryTests {
     half.close();
     geometry.close();
     for (edgeContact in [false, true]) {
-      var a = cadkit.modeling.Part.box(10, 10, 10), localB = cadkit.modeling.Part.box(10, 10, 10);
-      var b = localB.translated(new cadkit.modeling.Vector(10, edgeContact ? 10 : 0, 0));
-      localB.close();
-      var joined = cadkit.modeling.Part.fuseAll([a, b]);
-      a.close();
-      b.close();
+      var joined = machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
+        b.block(10, 10, 10),
+        b.translate(b.block(10, 10, 10), 10, edgeContact ? 10 : 0, 0)
+      ]));
       geometry = new machinekit.tooling.CastingFillGeometry("contact", joined);
       joined.close();
       air = geometry.airComponents(0);

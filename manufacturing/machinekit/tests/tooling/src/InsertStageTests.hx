@@ -1,5 +1,4 @@
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentValues;
 import machinekit.design.DesignInterfaces;
 import machinekit.structural.CastInsert;
@@ -372,11 +371,9 @@ class InsertStageTests {
       near(savedDifference.volume() + savedReverse.volume(),
         0,
         "restored pre-cast CAD equals original by symmetric difference");
-      var cylinder = Part.cylinder(1, 1);
-      owned.push(cylinder);
-      var postWitness = cylinder.translated(new Vector(12, 0, 18));
+      var postWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, 12, 0));
       owned.push(postWitness);
-      var preWitness = cylinder.translated(new Vector(-12, 0, 18));
+      var preWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, -12, 0));
       owned.push(preWitness);
       var postRaw = a.intersect(postWitness);
       owned.push(postRaw);

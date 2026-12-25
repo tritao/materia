@@ -186,12 +186,8 @@ class SealedScaleTests {
       "the head's M4 pair 56 mm apart, 10.5 mm past the reading finger's centre");
     // The counterbores are cut from both faces and the holes run through the thickness: the mounting face keeps no Ø15 bearing ring beyond the relief.
     var body = h.geometry(),
-      full = machinekit.component.Solids.named(cadkit.modeling.Part.prism([
-        new cadkit.modeling.Vector(-13.5, 0),
-        new cadkit.modeling.Vector(18.7, 0),
-        new cadkit.modeling.Vector(18.7, 18),
-        new cadkit.modeling.Vector(-13.5, 18)
-      ], 0, h.overallLength()), "ref");
+      full = machinekit.component.PartRecordings.evaluate(b -> b.label(b.boxBetween(-13.5, 18.7, 0, 18, 0,
+        h.overallLength()), "ref"));
     var removed = full.volume() - body.volume(),
       expected = 2 * Math.PI / 4 * (9.6 * 9.6 * 18 + 2 * (15 * 15 - 9.6 * 9.6) * 5.75);
     check(Math.abs(removed - expected) < 0.5 * expected / 100,

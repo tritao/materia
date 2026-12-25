@@ -21,13 +21,12 @@ class ScrewLinearModuleChecks {
       if (receivingPose == null) throw 'Missing pose for ${joint.receivingMember}';
       var frame = F.compose(receivingPose, face.frame);
       for (volume in joint.volumes) if (volume.access) for (targetIndex => hole in joint.hostHoles) {
-        var raw = cadkit.modeling.Part.cylinderSpan(1.75, volume.to - ScrewLinearModuleSpec.KEY_LEG, volume.to, hole.x,
-          hole.y),
-          stub = PosedParts.moved(raw, frame);
-        raw.close();
+        var stub = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(1.75,
+          volume.to - ScrewLinearModuleSpec.KEY_LEG, volume.to, hole.x, hole.y), frame));
         var elbow = F.transformPoint(frame, hole.x, hole.y, volume.to - ScrewLinearModuleSpec.KEY_LEG);
-        var handle = cadkit.modeling.Part.cylinderAlong(1.75, new cadkit.modeling.Vector(elbow.x, elbow.y, elbow.z),
-          new cadkit.modeling.Vector(-1, 0, 0), 90);
+        var handle =
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(elbow.x,
+          elbow.y, elbow.z), new cadkit.modeling.Vector(-1, 0, 0), 1.75, 0, 90));
         for (tool in [stub, handle]) {
           var box = PosedParts.boxOf(tool);
           for (other in axis.components()) {
@@ -48,10 +47,9 @@ class ScrewLinearModuleChecks {
             for (physical in otherJoint.volumes) if (["head", "head washer", "nut",
               "nut washer"].contains(physical.name)) for (index => atHole in otherJoint.hostHoles) {
               if (otherJoint.id == joint.id && index == targetIndex) continue;
-              var cylinder = cadkit.modeling.Part.cylinderSpan(physical.diameter / 2, physical.from, physical.to,
-                atHole.x, atHole.y),
-                hardware = PosedParts.moved(cylinder, otherFrame);
-              cylinder.close();
+              var hardware =
+                machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(physical.diameter
+                / 2, physical.from, physical.to, atHole.x, atHole.y), otherFrame));
               if (!PosedParts.apart(box, PosedParts.boxOf(hardware), 0)) {
                 var common = tool.intersect(hardware), overlap = common.volume();
                 common.close();
@@ -69,8 +67,8 @@ class ScrewLinearModuleChecks {
     check(count == 2, "Two serviceable scale head screws");
     var port = F.compose(axis.spec.scalePose(), axis.spec.scaleHousing.connector("air").frame);
     var direction = F.transformVector(port, 0, 0, 1);
-    var air = cadkit.modeling.Part.cylinderAlong(7, new cadkit.modeling.Vector(port.x, port.y, port.z),
-      new cadkit.modeling.Vector(direction.x, direction.y, direction.z), 35),
+    var air = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(port.x,
+      port.y, port.z), new cadkit.modeling.Vector(direction.x, direction.y, direction.z), 7, 0, 35)),
       airBox = PosedParts.boxOf(air);
     for (other in axis.components()) if (other.id != "scaleHousing") {
       var pose = poses.get(other.id);
@@ -113,23 +111,19 @@ class ScrewLinearModuleChecks {
         for (id in step.parts) check(axis.component(id) != null, "Assembly step references a modelled part: " + id);
       }
       // Match-pins are installer holes: verify the chosen sites in the bought feet.
-      var pinPoses = axis.solvedPoses();
+      var pinPoses = axis.solvedPoses(), pinCache = new PosedParts();
+      defer pinCache.close();
       for (id in ["motorMount", "floatingBearing"]) {
         var pinPose = pinPoses.get(id);
         if (pinPose == null) throw 'Missing pose for $id';
-        var component = axis.component(id), rawFoot = component.geometry();
-        var foot = PosedParts.moved(rawFoot, pinPose);
-        rawFoot.close();
+        final resolvedPinPose = pinPose;
+        var component = axis.component(id), foot = pinCache.posed(component, resolvedPinPose);
         for (face in component.pinnedFaces()) for (hole in face.holes) {
-          var outer = cadkit.modeling.Part.cylinderSpan(face.diameter / 2 + 1, spec.supportLift + 0.05,
-            face.depth - 0.05, hole.x, hole.y);
-          var inner = cadkit.modeling.Part.cylinderSpan(face.diameter / 2 + 0.01, spec.supportLift, face.depth + 1,
-            hole.x, hole.y);
-          var ring = outer.subtract(inner);
-          outer.close();
-          inner.close();
-          var probe = PosedParts.moved(ring, F.compose(pinPose, face.frame));
-          ring.close();
+          var probe =
+            machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinderZ(face.diameter
+            / 2 + 1, spec.supportLift + 0.05, face.depth - 0.05, hole.x, hole.y),
+            b.cylinderZ(face.diameter / 2 + 0.01, spec.supportLift, face.depth + 1, hole.x, hole.y)),
+            F.compose(resolvedPinPose, face.frame)));
           var material = foot.intersect(probe);
           var share = material.volume() / probe.volume();
           check(share > 0.99999, 'Match-pin bearing material in $id at ${hole.x},${hole.y}: $share');
@@ -216,9 +210,8 @@ class ScrewLinearModuleChecks {
       }
       var floor = axis.component("base").geometry();
       for (offset in [-spec.stroke / 2 - spec.overtravel, 0.0, spec.stroke / 2 + spec.overtravel]) {
-        var raw = cadkit.modeling.Part.box(1, 1, 0.25);
-        var probe = raw.translated(new cadkit.modeling.Vector(spec.centre + offset, 0, spec.baseThickness - 0.5));
-        raw.close();
+        var probe = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(1, 1, 0.25),
+          spec.centre + offset, 0, spec.baseThickness - 0.5));
         var common = floor.intersect(probe);
         check(common.volume() > 0.2499, "Full floor thickness under the nut-carrier travel; no relief pocket");
         common.close();
@@ -232,13 +225,11 @@ class ScrewLinearModuleChecks {
           var thread = h.thread;
           if (thread == null) throw "Missing seat hole thread";
           var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
-          var outside = cadkit.modeling.Part.cylinderSpan(JointFasteners.EDGE_DIAMETERS * bolt.diameter,
-            spec.baseThickness + 0.01, spec.baseThickness + 0.21, h.position.x, h.position.y);
-          var inside = cadkit.modeling.Part.cylinderSpan(bolt.clearanceMedium / 2 + 0.01, spec.baseThickness,
-            spec.baseThickness + 1, h.position.x, h.position.y);
-          var ring = outside.subtract(inside);
-          outside.close();
-          inside.close();
+          var ring =
+            machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(JointFasteners.EDGE_DIAMETERS
+            * bolt.diameter, spec.baseThickness + 0.01, spec.baseThickness + 0.21, h.position.x, h.position.y),
+            b.cylinderZ(bolt.clearanceMedium / 2 + 0.01, spec.baseThickness, spec.baseThickness + 1, h.position.x,
+            h.position.y)));
           var supported = pad.intersect(ring);
           check(supported.volume() / ring.volume() > 0.99999, "Support pad has the required 1.5d clearance-hole land");
           supported.close();

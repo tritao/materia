@@ -1,6 +1,6 @@
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
 import machinekit.welding.WeldProbeParkingBounds;
@@ -39,9 +39,7 @@ class WeldProbeTests {
     });
   }
   public static function main():Void {
-    var plate = Part.box(100, 80, 10);
-    var cutter = Part.box(20, 20, 20);
-    var pierced = plate.subtract(cutter);
+    var pierced = PartRecordings.evaluate(b -> b.subtract(b.block(100, 80, 10), b.block(20, 20, 20)));
     var parts:Map<String, Part> = new Map();
     parts.set("plate", pierced);
     var geometry = WeldProbeGeometry.of(parts, ["plate"]);
@@ -56,7 +54,7 @@ class WeldProbeTests {
     check(!top.containsRegion(new Vector(15, 0, 10), 25, 30, 0),
       "A region enclosing a hole is rejected even with material at all corners");
     check(!top.containsRegion(new Vector(30, 0, 10), 5, 25, 0), "A region crossing the outside boundary is rejected");
-    var curved = Part.cylinder(10, 20);
+    var curved = PartRecordings.evaluate(b -> b.cylinder(10, 20));
     var curvedParts:Map<String, Part> = new Map();
     curvedParts.set("curved", curved);
     var rejected = false;
@@ -75,8 +73,7 @@ class WeldProbeTests {
     var samples = top.samples(9, 2);
     check(samples.length > 10, "Probe samples derive from actual face bounds");
     for (point in samples) check(top.contains(point, 2), "Every generated sample remains within its CAD patch");
-    var clampLocal = Part.box(10, 10, 20);
-    var clamp = clampLocal.placed(Location.translation(new Vector(30, 0, 10)));
+    var clamp = PartRecordings.evaluate(b -> b.translate(b.block(10, 10, 20), 30, 0, 10));
     parts.set("clamp", clamp);
     geometry = WeldProbeGeometry.of(parts, ["plate"]);
     top = [for (face in geometry.faces) if (face.member == "plate" && face.normal.z > 0.9) face][0];
@@ -88,10 +85,7 @@ class WeldProbeTests {
     for (face in geometry.faces) if (face.member == "clamp") check(!face.target,
       "Fixture geometry is not a registration target");
     clamp.close();
-    clampLocal.close();
     pierced.close();
-    cutter.close();
-    plate.close();
 
     var cell = new MobileWelderCell();
     var weldment = cell.weldment();

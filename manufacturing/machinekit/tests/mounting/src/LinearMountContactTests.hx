@@ -49,7 +49,7 @@ class LinearMountContactTests {
       allocation);
     var facet = machinekit.structural.InsertHoles.facet(derived.holes, width, length, height);
     var member = machinekit.structural.LinearMountSteel.receiver(width, length, height, derived);
-    var parts:Array<Part> = [];
+    var parts:Array<Part> = [], cache = new PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
@@ -61,6 +61,7 @@ class LinearMountContactTests {
     {
       defer {
         for (p in parts) p.close();
+        cache.close();
       }
       var receiver = own(member.geometry());
       var registry = machinekit.component.MachineKitComponents.standard();
@@ -153,7 +154,7 @@ class LinearMountContactTests {
       if (output != null) std.fs.Files.writeText(output + '/fem-compliance.json',
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
 
-      var raw = own(rack.geometry()), placed = own(PosedParts.moved(raw, pose));
+      var placed = own(cache.posed(rack, pose));
       check(receiver.valid() && placed.valid(), "receiver and supplier rack are valid native solids");
       check(Math.abs(placed.distance(receiver) - washer.thickness) < 1e-6,
         "rack stand-off equals actual washer thickness");
@@ -171,10 +172,8 @@ class LinearMountContactTests {
           [20, 25, 30, 35]);
         check(screw.length == 25, "real M6x25 fits counterbore, grip, thread, tip gap and back wall");
         var screwPose = F.compose(seat, F.inverse(screw.connector("head").frame));
-        var screwRaw = own(screw.geometry()), screwBody = own(PosedParts.moved(screwRaw, screwPose));
-        var washerRaw = own(washer.geometry()),
-          spacer = own(PosedParts.moved(washerRaw,
-            F.translation(hole.frame.x, hole.frame.y, height)));
+        var screwBody = own(cache.posed(screw, screwPose));
+        var spacer = own(cache.posed(washer, F.translation(hole.frame.x, hole.frame.y, height)));
         spacers.push(spacer);
         var toRack = spacer.distance(placed), toSteel = spacer.distance(receiver);
         check(toRack < 1e-6 && toSteel < 1e-6, "real washer closes both sides of the rack load path");
@@ -196,13 +195,13 @@ class LinearMountContactTests {
         }
       }
       var pinion = new machinekit.transmission.HelicalPinion(new ComponentValues().setToken("hand", "left"));
-      var gearRaw = own(pinion.geometry(Envelope));
       for (i in 0...9) {
         var station = 25 + i * (rack.spec.lengthMm - 50) / 8;
-        var gear = own(PosedParts.moved(gearRaw,
+        var gear = own(cache.posed(pinion,
           F.translation(holeHeight - pinion.pitchDiameter() / 2,
           -rack.spec.lengthMm / 2 + station,
-          height + washer.thickness - (pinion.n("faceWidth") - rack.spec.faceWidthMm) / 2)));
+          height + washer.thickness - (pinion.n("faceWidth") - rack.spec.faceWidthMm) / 2),
+          Envelope));
         var gap = gear.distance(receiver);
         for (spacer in spacers) gap = Math.min(gap, gear.distance(spacer));
         check(gap >= 0.5, "pinion conservative envelope clears receiver and support hardware");
@@ -224,7 +223,7 @@ class LinearMountContactTests {
             c.frame);
           return {x: p.x, y: p.y, diameter: 7.0};
         })}], null, "steel");
-      var backingBody = own(backing.geometry()), railBody = own(PosedParts.moved(own(rail.geometry()), railPose));
+      var backingBody = own(backing.geometry()), railBody = own(cache.posed(rail, railPose));
       check(backingBody.distance(railBody) < 1e-6, "thin backing retains the rail datum and real base contact");
       for (c in railElement.connectors) {
         var railSeat = F.compose(railPose, F.compose(c.frame, F.translation(0, -railElement.bore.counterboreDepth, 0)));
@@ -233,8 +232,8 @@ class LinearMountContactTests {
           railSeat,
           materia.assembly.AssemblyFrames.axial(railSeat.x, railSeat.y, 0),
           [20, 25, 30, 35, 40]);
-        var w = own(PosedParts.moved(own(stack.washer.geometry()), stack.washerPose));
-        var n = own(PosedParts.moved(own(stack.nut.geometry()), stack.nutPose));
+        var w = own(cache.posed(stack.washer, stack.washerPose));
+        var n = own(cache.posed(stack.nut, stack.nutPose));
         check(w.distance(backingBody) < 1e-6 && w.distance(n) < 1e-6, "nut and washer close the backing load path");
         check(stack.projectionMm >= 2 * stack.screw.thread.pitch - 1e-6,
           "two pitches project beyond the fully engaged nut");

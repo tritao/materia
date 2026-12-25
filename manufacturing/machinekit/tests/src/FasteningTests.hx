@@ -1,9 +1,10 @@
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import CadKit;
 import machinekit.assembly.FlangeBearingAssembly;
@@ -11,7 +12,6 @@ import machinekit.assembly.FlangeTappedPlate;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.CollisionHullFacet;
-import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.HexNut;
@@ -32,11 +32,9 @@ class FasteningClamp extends MachineComponent {
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Part.box(20, 20, 5);
-    var base = block.translated(new Vector(0, 0, -5));
-    block.close();
-    return Solids.cut(base, [Solids.named(Part.cylinderSpan(diameter / 2, -5.1, 0.1), "clearance")]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var base = b.translate(b.block(20, 20, 5), 0, 0, -5);
+    return b.cutAll(base, [b.label(b.cylinderZ(diameter / 2, -5.1, 0.1), "clearance")]);
   }
 }
 
@@ -49,14 +47,11 @@ class FasteningTap extends MachineComponent {
     this.shift = shift;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Part.box(20, 20, 20);
-    var base = block.translated(new Vector(0, 0, -25));
-    block.close();
-    var tool = Threads.tappedBore(spec, Math.min(5, spec.majorDiameter - 0.2), 15);
-    var tap = tool.translated(new Vector(shift, 0, -5));
-    tool.close();
-    return Solids.cut(base, [tap]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var base = b.translate(b.block(20, 20, 20), 0, 0, -25);
+    var tapDrill = Math.min(5, spec.majorDiameter - 0.2);
+    var tap = b.thread(b.cylinderZ(tapDrill / 2, -20, -5, shift, 0), "cyl.side", spec, AxisMaximum, 15);
+    return b.cutAll(base, [tap]);
   }
 }
 
@@ -67,11 +62,9 @@ class FasteningObstacle extends MachineComponent {
     this.bored = bored;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Part.box(20, 20, 2);
-    var base = block.translated(new Vector(0, 0, -7));
-    block.close();
-    return bored ? Solids.cut(base, [Solids.named(Part.cylinderSpan(3.3, -7.1, -4.9), "plain")]) : base;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var base = b.translate(b.block(20, 20, 2), 0, 0, -7);
+    return bored ? b.cutAll(base, [b.label(b.cylinderZ(3.3, -7.1, -4.9), "plain")]) : base;
   }
 }
 
@@ -82,22 +75,17 @@ class FasteningConicalTap extends MachineComponent {
     this.spec = spec;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var block = Part.box(20, 20, 20);
-    var base = block.translated(new Vector(0, 0, -25));
-    block.close();
-    var tool = Part.revolve([{r: 0.0, z: -20.0}, {r: 2.0, z: -20.0}, {r: 2.5, z: -5.0}, {r: 0.0, z: -5.0}]);
-    var names:Array<String> = [];
-    for (index in 0...tool.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = tool.shape.subshape(CadKit.ShapeKind.Face, index);
-      names.push(face.surfaceKind() == CadKit.SurfaceKind.Cone ? "bore-wall" : "");
-      face.close();
-    }
-    var named = tool.shape.withElementNames(CadKit.ShapeKind.Face, names);
-    tool.close();
-    var tap = new Part(Threads.attach(named, "bore-wall", spec, AxisMaximum, 15));
-    named.close();
-    return Solids.cut(base, [tap]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var base = b.translate(b.block(20, 20, 20), 0, 0, -25);
+    var profile = b.profile([
+      Straight(new Vector(0, -20), new Vector(2, -20)),
+      Named("wall", Straight(new Vector(2, -20), new Vector(2.5, -5))),
+      Straight(new Vector(2.5, -5), new Vector(0, -5)),
+      Straight(new Vector(0, -5), new Vector(0, -20))
+    ], Plane.XZ());
+    var cone = b.revolve(profile, new Vector(), Vector.Z(), Math.PI * 2);
+    var tap = b.thread(cone, DocumentBuilder.sweptFace(cone, "wall"), spec, AxisMaximum, 15);
+    return b.cutAll(base, [tap]);
   }
 }
 

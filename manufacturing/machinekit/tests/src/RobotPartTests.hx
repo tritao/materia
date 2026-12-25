@@ -9,7 +9,6 @@ import MachineKitTestSupport.placedAt;
 import MachineKitTestSupport.solid;
 import MachineKitTestSupport.throws;
 import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.component.ComponentDetail;
@@ -193,11 +192,12 @@ class RobotPartTests {
     check(detailedPedestal.connector("anchor1").role == Mount, "detailed pedestal anchor connector");
     near(detailedPedestal.connector("floor").frame.z, -6, "detailed pedestal floor connector");
     for (point in detailedPedestal.floorBoltPattern()) {
-      var holeVolume = Part.cylinderSpan(detailedPedestal.anchorHoleDiameter / 2,
+      var holeVolume = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(detailedPedestal.anchorHoleDiameter
+        / 2,
         detailedPedestal.baseThickness + 0.1,
         detailedPedestal.gussetHeight + 0.1,
         point.x,
-        point.y);
+        point.y));
       var gussetOverlap = detailedPreview.intersect(holeVolume);
       holeVolume.close();
       near(gussetOverlap.volume(), 0, "pedestal gussets clear the anchor-hole envelope", 1e-6);

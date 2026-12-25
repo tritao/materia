@@ -535,7 +535,8 @@ private class MassTestBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 10, 10);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.block(10, 10, 10);
 }
 
 private class MassTestTube extends MachineComponent {
@@ -552,7 +553,8 @@ private class PortTestComponent extends MachineComponent {
   public function new(name:String) super(name, name, "steel", true);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(1, 1, 1);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.block(1, 1, 1);
 
   public function definePort(name:String,
       kind:PortKind,

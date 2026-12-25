@@ -321,8 +321,6 @@ private class DriverServiceSource extends machinekit.component.MachineComponent 
     });
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:machinekit.component.ComponentDetail =
-    Preview):cadkit.modeling.Part return cadkit.modeling.Part.box(20,
-    20,
-    20);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> return b.block(20, 20, 20);
 }

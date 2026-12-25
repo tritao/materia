@@ -26,26 +26,22 @@ class SheetRouterChecks {
       machine.zeroPose("pinionX"),
       F.compose(machine.zeroPose(mount.host), mount.datum),
       rack);
-    var pinion = wheel.geometry(), bar = rack.geometry();
-    var placedRack = machinekit.assembly.PosedParts.moved(bar, location.pose);
-    bar.close();
-    defer {
-      pinion.close();
-      placedRack.close();
-    }
-    for (step in 0...11) {
-      state.setJoint("x", step * 0.5);
-      state.forwardKinematics();
-      var placed = machinekit.assembly.PosedParts.moved(pinion,
-        state.worldPose("pinionX")),
-        common = placed.intersect(placedRack);
-      var volume = common.volume();
-      common.close();
-      placed.close();
-      println("SR3 tooth sweep " + step + ": " + volume + " mm3");
-      _ = std.io.Stdio.stdout().flush();
-      check(volume < 0.05, "helical tooth clearance over one pitch: " + volume);
-    }
+    machinekit.assembly.PosedParts.scope(posed -> {
+      var placedRack = posed.posed(rack, location.pose);
+      defer placedRack.close();
+      for (step in 0...11) {
+        state.setJoint("x", step * 0.5);
+        state.forwardKinematics();
+        var placed = posed.posed(wheel, state.worldPose("pinionX")),
+          common = placed.intersect(placedRack);
+        var volume = common.volume();
+        common.close();
+        placed.close();
+        println("SR3 tooth sweep " + step + ": " + volume + " mm3");
+        _ = std.io.Stdio.stdout().flush();
+        check(volume < 0.05, "helical tooth clearance over one pitch: " + volume);
+      }
+    });
   }
   public static function run():Void {
     var short = new machinekit.transmission.HelicalRack(new machinekit.component.ComponentValues().setInteger("teeth",

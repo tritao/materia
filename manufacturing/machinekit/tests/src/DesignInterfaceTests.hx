@@ -1,4 +1,5 @@
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -299,12 +300,13 @@ private class DesignFixturePart extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var v = values(), plate = v.boolean("plate"), body = Part.box(v.boolean("thin") ? 12 : 40, 40, plate ? 4 : 20);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var v = values(), plate = v.boolean("plate"), body = b.block(v.boolean("thin") ? 12 : 40, 40, plate ? 4 : 20);
     if (v.boolean("undrilled")) return body;
     var interfaces = DesignInterfaces.of(this);
     if (interfaces == null) throw "Missing design interfaces";
-    return Solids.cut(body, interfaces.drillingTools());
+    var drilling = interfaces.recordDrilling(b);
+    return b.cutAll(body, drilling.tools, drilling.labels);
   }
 }
 

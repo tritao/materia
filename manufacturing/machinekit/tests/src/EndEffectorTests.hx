@@ -1,6 +1,7 @@
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -19,7 +20,7 @@ private class EndEffectorTestPart extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 class EndEffectorTests {

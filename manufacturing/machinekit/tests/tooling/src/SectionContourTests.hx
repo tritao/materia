@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
+import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingSectionContours as S;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingProfileGeometry as G;
@@ -16,8 +16,8 @@ class SectionContourTests {
     var scope = new Scope();
     {
       defer scope.close();
-      var outer = scope.own(Part.cylinder(20, 40)), inner = scope.own(Part.cylinder(10, 40));
-      var ring = scope.own(outer.subtractAll([inner]));
+      var outer = scope.own(PartRecordings.evaluate(b -> b.cylinder(20, 40)));
+      var ring = scope.own(PartRecordings.evaluate(b -> b.subtract(b.cylinder(20, 40), b.cylinder(10, 40))));
       var section = S.section(ring, F.translation(0, 0, 20), "annulus");
       var summary = materia.tooling.ToolingCodec.canonical([for (row in section) {
         depth: row.depth, area: G.area(row.contour), bounds: G.bounds(row.contour)
@@ -27,7 +27,10 @@ class SectionContourTests {
       near(G.area(section[0].contour) - G.area(section[1].contour), 300 * Math.PI, "exact annular section area");
       check(section[0].contour.length == 2 && section[0].contour.filter(segment -> segment.center == null).length == 0,
         "full circles remain exact half arcs");
-      var island = scope.own(Part.cylinder(5, 40)), nested = scope.own(Part.fuseAll([ring, island]));
+      var nested = scope.own(PartRecordings.evaluate(b -> b.unionAll([
+        b.subtract(b.cylinder(20, 40), b.cylinder(10, 40)),
+        b.cylinder(5, 40)
+      ])));
       var loops = S.section(nested, F.translation(0, 0, 20), "nested");
       check(loops.length == 3 && loops[2].depth == 2, "nested material islands retain their containment depth");
       near(G.area(loops[0].contour) - G.area(loops[1].contour) + G.area(loops[2].contour),
@@ -35,8 +38,7 @@ class SectionContourTests {
         "nested circular section area");
       check(S.section(ring, F.translation(0, 0, 60), "above-ring").length == 0,
         "an absent section never becomes a stock-bounds profile");
-      var block = scope.own(Part.box(40, 40, 40)), tool = scope.own(Part.cylinderSpan(10, 30, 45));
-      var blind = scope.own(block.subtractAll([tool]));
+      var blind = scope.own(PartRecordings.evaluate(b -> b.subtract(b.block(40, 40, 40), b.cylinderZ(10, 30, 45))));
       for (height in [20.0, 30.0, 35.0, 40.0]) {
         var material = S.section(blind, F.translation(0, 0, height), "blind-floor"), area = 0.0;
         for (row in material) area += (row.depth % 2 == 0 ? 1 : -1) * G.area(row.contour);
@@ -45,7 +47,8 @@ class SectionContourTests {
           "a blind-hole floor is material, not a spurious inner wire at a critical level");
       }
       var placement = F.fromRotationMatrix(30, -17, 8, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
-      var placed = scope.own(machinekit.assembly.PosedParts.moved(ring, placement));
+      var placed = scope.own(PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinder(20, 40),
+        b.cylinder(10, 40)), placement)));
       var posed = S.section(placed, F.compose(placement, F.translation(0, 0, 20)), "placed-ring");
       near(G.area(posed[0].contour) - G.area(posed[1].contour),
         300 * Math.PI,

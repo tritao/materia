@@ -1,6 +1,6 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 import machinekit.tooling.ReplicationContactCad;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -256,17 +256,18 @@ class ReplicationContactTests {
       defer {
         for (part in parts) part.close();
       }
-      var master = own(Part.box(10, 10, 2));
-      var small = own(Part.box(8, 8, 2)), target = own(small.translated(new Vector(0, 0, -2)));
+      var master = own(PartRecordings.evaluate(b -> b.block(10, 10, 2)));
+      var target = own(PartRecordings.evaluate(b -> b.translate(b.block(8, 8, 2), 0, 0, -2)));
       var report = machinekit.tooling.PlanarContactCad.coverage(master, F.identity(), target, F.identity());
       check(report.status == ToolingCheckStatus.Pass, "larger master covers the actual target boundary");
       near(areas(report).target, 64, "exact rectangular contact area");
       near(areas(report).uncovered, 0, "no missing contact area");
-      var narrow = own(Part.box(7, 12, 2));
+      var narrow = own(PartRecordings.evaluate(b -> b.block(7, 12, 2)));
       report = machinekit.tooling.PlanarContactCad.coverage(narrow, F.identity(), target, F.identity());
       check(report.status == ToolingCheckStatus.Fail, "narrow master fails finite face coverage");
       near(areas(report).uncovered, 8, "missing edge strips have exact area");
-      var disk = own(Part.cylinder(5, 2)), square = own(master.translated(new Vector(0, 0, -2)));
+      var disk = own(PartRecordings.evaluate(b -> b.cylinder(5, 2))),
+        square = own(master.translated(new Vector(0, 0, -2)));
       report = machinekit.tooling.PlanarContactCad.coverage(disk, F.identity(), square, F.identity());
       check(report.status == ToolingCheckStatus.Fail,
         "identical bounding boxes do not make a circular master cover square corners");
@@ -275,22 +276,21 @@ class ReplicationContactTests {
       report = machinekit.tooling.PlanarContactCad.coverage(master, F.identity(), roundTarget, F.identity());
       check(report.status == ToolingCheckStatus.Pass, "square master covers an exact circular target");
       near(areas(report).target, 25 * Math.PI, "circular target area");
-      var core = own(Part.cylinder(2, 2)), ring = own(disk.subtractAll([core]));
-      var smallerDisk = own(Part.cylinder(4, 2)), solidTarget = own(smallerDisk.translated(new Vector(0, 0, -2)));
+      var ring = own(PartRecordings.evaluate(b -> b.subtract(b.cylinder(5, 2), b.cylinder(2, 2))));
+      var solidTarget = own(PartRecordings.evaluate(b -> b.cylinderZ(4, -2, 0)));
       report = machinekit.tooling.PlanarContactCad.coverage(ring, F.identity(), solidTarget, F.identity());
       check(report.status == ToolingCheckStatus.Fail,
         "a master hole leaves uncovered target despite enclosing its perimeter");
       near(areas(report).uncovered, 4 * Math.PI, "missing central region is the exact bore area");
-      var smallerRing = own(smallerDisk.subtractAll([core])),
-        ringTarget = own(smallerRing.translated(new Vector(0,
-          0,
-          -2)));
+      var ringTarget = own(PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(4, -2, 0), b.cylinderZ(2, -2, 0))));
       report = machinekit.tooling.PlanarContactCad.coverage(ring, F.identity(), ringTarget, F.identity());
       check(report.status == ToolingCheckStatus.Pass,
         "actual target holes are retained rather than filled by a bounding outline");
       near(areas(report).target, 12 * Math.PI, "annular contact area excludes its hole");
       var common = F.compose(F.translation(30, 20, -10), F.turnY(0.45));
-      var rotatedMaster = own(PosedParts.moved(master, common)), rotatedTarget = own(PosedParts.moved(target, common));
+      var rotatedMaster = own(PartRecordings.evaluate(b -> b.placeFrame(b.block(10, 10, 2), common))),
+        rotatedTarget = own(PartRecordings.evaluate(b -> b.placeFrame(b.translate(b.block(8, 8, 2), 0, 0, -2),
+          common)));
       report = machinekit.tooling.PlanarContactCad.coverage(rotatedMaster, common, rotatedTarget, common);
       check(report.status == ToolingCheckStatus.Pass,
         "exact contact coverage is invariant under a common oblique rigid transform");

@@ -12,7 +12,8 @@ import materia.assembly.AssemblyDefinition;
 
 /** OCCT checks across moving bodies; fixed-body contacts and declared drive meshes are interfaces. */
 class GantryClearanceChecks {
-  final localParts = new Map<String, Part>();
+  final posedCache = new PosedParts();
+  final members = new Map<String, machinekit.component.MachineComponent>();
   final localBoxes = new Map<String, PartBox>();
   final body = new Map<String, String>();
   final interfaces = new Map<String, Bool>();
@@ -20,7 +21,9 @@ class GantryClearanceChecks {
   final rackMeshes:Array<{pinion:String, rack:String}> = [];
   final shaftSeatings:Array<{parent:String, child:String}> = [];
   final chains:Array<{id:String, axis:String, chain:machinekit.motion.CableChain, offset:Float}> = [];
+  final chainById = new Map<String, {id:String, axis:String, chain:machinekit.motion.CableChain, offset:Float}>();
   final chainPositions:Map<String, Float> = [];
+  final chainRouted:Map<String, Float> = [];
   final clearPairs:Map<String, Bool> = [];
   final clearMeshPhases:Map<String, Bool> = [];
   final shaftJoints:Map<String, String> = [];
@@ -30,8 +33,11 @@ class GantryClearanceChecks {
     if (seatedInterfaces != null) for (pair in seatedInterfaces) allow(pair.a, pair.b);
     for (group in AssemblyBodies.of(definition)) for (member in group.occurrences) body.set(member, group.id);
     for (binding in gantry.cableChainBindings) {
-      chains.push({id: binding.member, axis: binding.axis, chain: binding.chain, offset: binding.positionOffset});
+      var entry = {id: binding.member, axis: binding.axis, chain: binding.chain, offset: binding.positionOffset};
+      chains.push(entry);
+      chainById.set(binding.member, entry);
       chainPositions.set(binding.member, 0.0);
+      chainRouted.set(binding.member, binding.chain.n("travel") / 2);
       body.set(binding.member, binding.member);
     }
     // A shaft is seated inside the motor or journal on its moving mate.
@@ -66,9 +72,8 @@ class GantryClearanceChecks {
     try {
       for (member in gantry.components()) {
         if (!body.exists(member.id)) throw 'Gantry body ownership is missing for ${member.id}';
-        var part = member.component.geometry(ComponentDetail.Preview);
-        localParts.set(member.id, part);
-        localBoxes.set(member.id, PosedParts.boxOf(part));
+        members.set(member.id, member.component);
+        localBoxes.set(member.id, PosedParts.boxOf(posedCache.local(member.component, ComponentDetail.Preview)));
       }
     } catch (error:Exception) {
       close();
@@ -82,7 +87,7 @@ class GantryClearanceChecks {
   }
 
   public function close():Void {
-    for (part in localParts) if (!part.shape.isClosed()) part.close();
+    posedCache.close();
   }
 
   static function boxesOverlap(a:PartBox,
@@ -103,9 +108,18 @@ class GantryClearanceChecks {
     function at(id:String):Part {
       var world = placed.get(id);
       if (world != null) return world;
-      var part = localParts.get(id);
-      if (part == null) throw "Gantry clearance member is missing";
-      var moved = PosedParts.moved(part, state.worldPose(id));
+      var chain = chainById.get(id);
+      var moved:Part;
+      if (chain != null) {
+        final active = chain;
+        var routed = chainRouted.get(id) ?? active.chain.n("travel") / 2;
+        moved = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(active.chain.recordAt(b,
+          routed, ComponentDetail.Preview), state.worldPose(id)));
+      } else {
+        var component = members.get(id);
+        if (component == null) throw "Gantry clearance member is missing";
+        moved = posedCache.posed(component, state.worldPose(id), ComponentDetail.Preview);
+      }
       placed.set(id, moved);
       return moved;
     }
@@ -133,15 +147,14 @@ class GantryClearanceChecks {
       for (binding in chains) {
         var position = state.joint(binding.axis);
         if (chainPositions.get(binding.id) != position) {
-          var old = localParts.get(binding.id);
-          if (old != null) old.close();
           var routed = binding.chain.geometryAt(position + binding.offset);
-          localParts.set(binding.id, routed);
           localBoxes.set(binding.id, PosedParts.boxOf(routed));
+          routed.close();
           chainPositions.set(binding.id, position);
+          chainRouted.set(binding.id, position + binding.offset);
         }
       }
-      for (id in localParts.keys()) {
+      for (id in members.keys()) {
         var local = localBoxes.get(id);
         if (local == null) throw "Missing gantry geometry";
         boxes.set(id, PosedParts.carried(local, state.worldPose(id)));

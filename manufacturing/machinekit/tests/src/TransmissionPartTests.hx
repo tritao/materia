@@ -10,7 +10,6 @@ import MachineKitTestSupport.solid;
 import MachineKitTestSupport.throws;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Location;
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
@@ -199,9 +198,8 @@ class TransmissionPartTests {
     // Square ends: a 0.01 mm slice at each end is the full bar section below the root line
     // (faceWidth x barHeight); the nearest tooth flank starts about 0.66 mm in.
     for (end in [0.0, 1.0]) {
-      var slab = Part.box(100, 100, 1.01);
-      var placedSlab = slab.translated(new Vector(0, 0, end == 0 ? -1 : rack.length - 0.01));
-      slab.close();
+      var placedSlab = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(100, 100, 1.01), 0, 0,
+        end == 0 ? -1 : rack.length - 0.01));
       var cap = rackPart.intersect(placedSlab);
       placedSlab.close();
       near(cap.volume(),

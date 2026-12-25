@@ -1,9 +1,11 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
+import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingFillAnalysis;
 import machinekit.tooling.CastingFillGeometry;
 import machinekit.tooling.ToolingBlock;
+import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis;
@@ -36,26 +38,26 @@ class FillGeometryNativeTests {
     depth: 2,
     height: height
   };
-  static function source(boxes:Array<MoldBox>):Part return Solids.building([],
-    owned -> {
-      for (box in boxes) owned.push(ToolingBlock.placedBox(box));
-      return Part.fuseAll(owned);
-    });
+  static function source(boxes:Array<MoldBox>):Part
+    return PartRecordings.evaluate(b -> b.unionAll([for (box in boxes) b.boxBetween(box.x, box.x + box.width, box.y,
+      box.y + box.depth, box.z, box.z + box.height)]));
   /** The washer is against the anchor's head, not clamped against the insert.
 	 * Its clearance bore is open below; the real head closes its upper end. */
   static function anchorWasherPocket():Void {
-    var scope = new cadkit.modeling.Scope();
-    defer scope.close();
+    var scope = new cadkit.modeling.Scope(), cache = new PosedParts();
+    defer {
+      scope.close();
+      cache.close();
+    }
     var screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12, machinekit.standard.PropertyClass.Steel88);
     var washer = machinekit.standard.FlatWasher.metric("M3");
-    var boltLocal = scope.own(screw.geometry()), washerLocal = scope.own(washer.geometry());
-    var bolt = scope.own(boltLocal.translated(new Vector(0, 0, 8)));
-    var washerPart = scope.own(machinekit.assembly.PosedParts.moved(washerLocal,
-      new AssemblyFrame(0, 0, 8, 1, 0, 0, 0)));
+    var boltPose = F.translation(0, 0, 8), washerPose = new AssemblyFrame(0, 0, 8, 1, 0, 0, 0);
+    var bolt = scope.own(cache.posed(screw, boltPose));
+    var washerPart = scope.own(cache.posed(washer, washerPose));
     bolt.shape.setThreadedFaces([]);
-    var body = scope.own(Part.box(20, 20, 14));
+    var body = scope.own(PartRecordings.evaluate(b -> b.block(20, 20, 14)));
     var resin = scope.own(body.subtractAll([bolt, washerPart]));
-    var nearMiss = scope.own(Part.cylinderSpan(1.49, 7.5, 8));
+    var nearMiss = scope.own(PartRecordings.evaluate(b -> b.cylinderZ(1.49, 7.5, 8)));
     var boundaries:Array<machinekit.tooling.CastingFillAnalysis.NativeFillPart> = [
       {id: "anchor-A-bolt", sourceIds: ["seat-A", "back-anchor"], part: bolt},
       {id: "anchor-A-washer", sourceIds: ["seat-A", "back-anchor"], part: washerPart},
@@ -80,8 +82,8 @@ class FillGeometryNativeTests {
       switch pocket.geometry {
         case CadAirAbove(height, key):
           var regions = geometry.airComponents(height);
-          var outer = scope.own(Part.cylinderSpan(1.6, 7.5, 8)), inner = scope.own(Part.cylinderSpan(1.5, 7.5, 8));
-          var annulus = scope.own(outer.subtract(inner));
+          var annulus = scope.own(PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(1.6, 7.5, 8),
+            b.cylinderZ(1.5, 7.5, 8))));
           var matches = 0;
           for (region in regions) {
             if (CastingFillGeometry.componentKey(region) == key) {
@@ -103,8 +105,11 @@ class FillGeometryNativeTests {
     check(materia.tooling.ToolingCodec.canonical(reordered.trappedPockets)
       == materia.tooling.ToolingCodec.canonical(report.trappedPockets),
       "hardware boundary order cannot change pocket IDs or attribution");
-    var flipped = scope.own(machinekit.assembly.PosedParts.moved(resin,
-      new AssemblyFrame(0, 0, 14, 1, 0, 0, 0)));
+    var flip = new AssemblyFrame(0, 0, 14, 1, 0, 0, 0);
+    var flippedBolt = scope.own(cache.posed(screw, F.compose(flip, boltPose)));
+    flippedBolt.shape.setThreadedFaces([]);
+    var flippedWasher = scope.own(cache.posed(washer, F.compose(flip, washerPose)));
+    var flipped = scope.own(body.subtractAll([flippedBolt, flippedWasher]));
     var inverted = CastingFillAnalysis.analyze("washer-fixture", flipped, 14, s);
     check(inverted.trappedPockets.length == 1,
       "inverting the real screw vents the washer but exposes its downward-open hex socket");
@@ -228,18 +233,14 @@ class FillGeometryNativeTests {
     }
     geometry.close();
     part.close();
-    var local = Part.prism([
+    var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+    var slope = PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
       new Vector(0, 0),
       new Vector(40, 0),
       new Vector(40, 20),
       new Vector(10, 40),
       new Vector(0, 40)
-    ],
-      0,
-      30);
-    var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-    var slope = machinekit.assembly.PosedParts.moved(local, pose);
-    local.close();
+    ]), 30), pose));
     var baseSlopeSettings = settings();
     s = {
       sourceFingerprint: baseSlopeSettings.sourceFingerprint,

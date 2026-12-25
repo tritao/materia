@@ -1,12 +1,13 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.component.MachineKitComponents;
+import machinekit.component.PartRecordings;
+import machinekit.standard.FastenerThreads;
 import machinekit.structural.LevelingFoot;
 import machinekit.structural.LevelingFootSpec;
 import machinekit.structural.LevelingFootSpec.LevelingFootCodec;
-import machinekit.component.Solids;
-import machinekit.component.MachineKitComponents;
-import machinekit.assembly.MachineAssembly;
-import machinekit.standard.FastenerThreads;
 
 /** Migration controls use the retired solids independently of the new recipe builder. */
 class LevelingFootTests {
@@ -75,25 +76,26 @@ class LevelingFootTests {
     var poses = frame.solvedPoses();
     var feet = frame.components().filter(row -> row.id.startsWith("levelingFoot"));
     check(feet.length == 4, "mill installs four shared feet");
+    var cache = new PosedParts();
+    defer cache.close();
     for (row in feet) {
       var pose = poses.get(row.id);
       if (pose == null) throw 'Missing pose for ${row.id}';
-      var floor = materia.assembly.AssemblyFrames.compose(pose, row.component.connector("floor").frame);
-      var mount = materia.assembly.AssemblyFrames.compose(pose, row.component.connector("mount").frame);
+      final footPose = pose;
+      var floor = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("floor").frame);
+      var mount = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("mount").frame);
       check(Math.abs(floor.z + 50) < 1e-6, "installed mill floor remains -50 mm");
       // The complete foot hangs from the removable roof plate's underside, which is the source steel seat.
       var seat = frame.casting.footRoof - frame.casting.footPlateThickness;
       check(Math.abs(mount.z - seat) < 1e-6, "foot mount follows its source steel seat: " + mount.z + " vs " + seat);
-      var local = row.component.geometry();
-      var actual = machinekit.assembly.PosedParts.moved(local, pose);
-      local.close();
+      var actual = cache.posed(row.component, footPose);
       // Pad on the floor, threaded stem to the roof less its end clearance, no collar.
       var casting = frame.casting, padTop = -casting.footGroundClearance + casting.levelingPadHeight;
       var stemTop = casting.footRoof - casting.footStemEndClearance;
-      var old = Solids.union([
-        Part.cylinderSpan(casting.levelingPadDiameter / 2, -casting.footGroundClearance, padTop, pose.x, pose.y),
-        Part.cylinderSpan(casting.levelingThread.majorDiameter / 2, padTop, stemTop, pose.x, pose.y)
-      ]);
+      var old = PartRecordings.evaluate(b -> b.unionAll([
+        b.cylinderZ(casting.levelingPadDiameter / 2, -casting.footGroundClearance, padTop, footPose.x, footPose.y),
+        b.cylinderZ(casting.levelingThread.majorDiameter / 2, padTop, stemTop, footPose.x, footPose.y)
+      ]));
       defer {
         actual.close();
         old.close();
@@ -109,13 +111,21 @@ class LevelingFootTests {
     var m16 = FastenerThreads.metric(16, 2), m24 = FastenerThreads.metric(24, 3);
     equivalent("mill foot in floor frame",
       Foot(70, 20, m16, 20, 115, 90, Nominal, RoundCollar(28, 10, 90)),
-      Solids.union([Part.cylinderSpan(35, 0, 20), Part.cylinderSpan(8, 20, 115), Part.cylinderSpan(14, 90, 100)]));
+      PartRecordings.evaluate(b -> b.unionAll([
+        b.cylinderZ(35, 0, 20),
+        b.cylinderZ(8, 20, 115),
+        b.cylinderZ(14, 90, 100)
+      ])));
     equivalent("hobber foot",
       Foot(100, 15, m24, 15, 232, 207, Nominal, NoCollar),
-      Solids.union([Part.cylinderSpan(50, 0, 15), Part.cylinderSpan(12, 15, 232), Part.cylinderSpan(12, 39, 47)]));
+      PartRecordings.evaluate(b -> b.unionAll([
+        b.cylinderZ(50, 0, 15),
+        b.cylinderZ(12, 15, 232),
+        b.cylinderZ(12, 39, 47)
+      ])));
     equivalent("router foot",
       Foot(100, 20, FastenerThreads.metric(20, 2.5), 20, 120, 100, Nominal, NoCollar),
-      Solids.union([Part.cylinderSpan(50, 0, 20), Part.cylinderSpan(10, 20, 120)]));
+      PartRecordings.evaluate(b -> b.unionAll([b.cylinderZ(50, 0, 20), b.cylinderZ(10, 20, 120)])));
     for (s in [
       machinekit.structural.TSlotExtrusion.forProfile("HFS5-2020"),
       machinekit.structural.TSlotExtrusion.forProfile("HFS5-4040")
@@ -124,25 +134,26 @@ class LevelingFootTests {
       var t = FastenerThreads.metric(thread.diameter, thread.pitch);
       equivalent("table foot " + s.designation,
         Foot(s.size, 8, t, 7, 40 + hardware.footEngagement, 40, ThreadRoot, NoCollar),
-        Solids.union([
-          Part.cylinderSpan(s.size / 2, 0, 8),
-          Part.cylinderSpan(t.externalMinorDiameter() / 2, 7, 40 + hardware.footEngagement)
-        ]));
+        PartRecordings.evaluate(b -> b.unionAll([
+          b.cylinderZ(s.size / 2, 0, 8),
+          b.cylinderZ(t.externalMinorDiameter() / 2, 7, 40 + hardware.footEngagement)
+        ])));
     }
     equivalent("removable plate",
       Plate(110, 110, 15, 26),
-      Solids.cut(Part.box(110, 110, 15), [Part.cylinderSpan(13, -1, 16)]));
+      PartRecordings.evaluate(b -> b.cutAll(b.block(110, 110, 15), [b.cylinderZ(13, -1, 16)])));
     equivalent("support nut",
       Nut(Hexagon(36), 19, m24),
-      Solids.cut(Part.prism(Polygon.regular(6, 36), 0, 19), [Part.cylinderSpan(12, -1, 20)]));
+      PartRecordings.evaluate(b -> b.cutAll(b.extrude(b.polygon(Polygon.regular(6, 36)), 19),
+      [b.cylinderZ(12, -1, 20)])));
     equivalent("round nut",
       Nut(Round(28), 10, m16),
-      Solids.cut(Part.cylinderSpan(14, 0, 10), [Part.cylinderSpan(8, -1, 11)]));
-    equivalent("separate pad", Pad(70, 20), Part.cylinderSpan(35, 0, 20));
-    equivalent("separate nominal screw", Screw(m16, 95, Nominal), Part.cylinderSpan(8, 0, 95));
+      PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(14, 0, 10), [b.cylinderZ(8, -1, 11)])));
+    equivalent("separate pad", Pad(70, 20), PartRecordings.evaluate(b -> b.cylinderZ(35, 0, 20)));
+    equivalent("separate nominal screw", Screw(m16, 95, Nominal), PartRecordings.evaluate(b -> b.cylinderZ(8, 0, 95)));
     equivalent("separate root screw",
       Screw(m16, 95, ThreadRoot),
-      Part.cylinderSpan(m16.externalMinorDiameter() / 2, 0, 95));
+      PartRecordings.evaluate(b -> b.cylinderZ(m16.externalMinorDiameter() / 2, 0, 95)));
     rejects(() -> LevelingFootCodec.decode('{"version":0,"part":{}}'), "schema version");
     rejects(() -> LevelingFootCodec.decode('{"version":1,"part":{"kind":"pad","diameter":70,"height":20,"extra":1}}'),
       "fields");
