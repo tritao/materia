@@ -273,10 +273,11 @@ class AssemblySimulationBridge {
     var joints = new Map<String, Bool>();
     for (edge in selectedJoints) joints.set(edge.id, true);
     var selectedCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
-    if (definition.couplings != null) {
-      for (coupling in definition.couplings) if (joints.exists(coupling.source)
+    var couplings = definition.couplings;
+    if (couplings != null) {
+      for (coupling in couplings) if (joints.exists(coupling.source)
         != joints.exists(coupling.target)) throw 'Coupling "${coupling.id}" crosses the mobile robot boundary';
-      selectedCouplings = [for (coupling in definition.couplings) if (joints.exists(coupling.source)) coupling];
+      selectedCouplings = [for (coupling in couplings) if (joints.exists(coupling.source)) coupling];
     }
     var selectedActuators = definition.actuators == null ? null
       : [for (actuator in definition.actuators) if (joints.exists(actuator.joint)) actuator];

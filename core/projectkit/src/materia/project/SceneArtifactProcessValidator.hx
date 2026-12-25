@@ -237,9 +237,10 @@ class SceneArtifactProcessValidator {
       && (!SceneArtifactValidator.finite(stockSpacing) || stockSpacing <= 0))
       fail("needs positive finite stock spacing");
     var targetIds = new Map<String, Bool>();
-    if (machining.targets != null) {
+    var targets = machining.targets;
+    if (targets != null) {
       if (machining.target != null) fail("cannot combine legacy target and per-part targets");
-      for (entry in machining.targets) {
+      for (entry in targets) {
         if (entry.id == null || entry.id.trim().length == 0 || targetIds.exists(entry.id)
           || !parts.exists(entry.part) || !stockIds.exists(entry.stock) || entry.position == null
           || entry.position.length != 3

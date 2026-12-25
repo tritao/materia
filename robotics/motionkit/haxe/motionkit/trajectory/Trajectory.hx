@@ -76,7 +76,8 @@ import std.Int64;
     var made = TrajectoryCore.mk_trajectory_select_joints(owner.borrow(), indices);
     check(made.status, "trajectory.selectJoints");
     var result = new Trajectory(made.out_trajectory);
-    if (controlAcceleration != null) result.controlAcceleration = [for (index in indices) controlAcceleration[index]];
+    var accel = controlAcceleration;
+    if (accel != null) result.controlAcceleration = [for (index in indices) accel[index]];
     return result;
   }
 
