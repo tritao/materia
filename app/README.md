@@ -193,6 +193,10 @@ Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z a
 - Outside gap mode, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
 - Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.
 
+Select a directly linked part to see which motions its mates leave free relative to its parents. X, Y and Z indicate translations. RX, RY and RZ indicate rotations. A concentric mate can leave a slide or turn along its bore. A declared joint gets a separate motion label. The count excludes joint motion and ignores collisions and limits. A rotation can still invalidate a required flat support. **Direct edits** lists the placement controls, with formula-driven coordinates marked HXON.
+
+To retarget an existing face mate, select its child and choose **Pick parent face**. Pick a flat outer face with the indicated axis and side. The gap stays unchanged. An incompatible face leaves the picker active for another try. Escape cancels the pick, and Undo restores the previous parent.
+
 Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXON file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
 ### Patterning a linked part

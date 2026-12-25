@@ -206,6 +206,15 @@ class PrismaticJointTests {
     UiQuery.click(editor.ui, UiQuery.require(ui, "Make Prismatic joint"));
     editor.submit(frame);
     final made = project.current.source;
+    final bare = machinekit.authoring.PlacementFreedom.describe(free, "c1") ?? throw new Exception("Bare bore");
+    final beforeJoint = machinekit.authoring.PlacementFreedom.describe(base,
+      "c1") ?? throw new Exception("Constrained");
+    final afterJoint = machinekit.authoring.PlacementFreedom.describe(made, "c1") ?? throw new Exception("Joint");
+    check(bare.freedoms.length == 2 && beforeJoint.freedoms.length == 1
+      && beforeJoint.freedoms[0].match(Slide(_, _)), "Unexpected freedom before conversion");
+    final motion = afterJoint.joint ?? throw new Exception("Missing controlled motion");
+    check(afterJoint.freedoms.length == 0 && motion.editable && motion.control.prismatic == true,
+      "Double counted joint motion");
     check(made.prismaticJoints().length == 1 && session.placementError == null && session.isDirty()
       && session.scene.selectedId == "recipe:c1", "Inspector did not convert: " + session.placementError);
     check(!editor.commands.execute("assembly.convert-to-joint"), "Offered a second joint");

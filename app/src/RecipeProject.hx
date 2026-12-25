@@ -135,7 +135,8 @@ class RecipeProjection {
     return instances.exists(id) ? id : null;
   }
 
-  @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
+  @:allow(app.RecipeScene, app.FaceAlignment,
+    app.MatePickTool) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
     final id = memberOf(sceneId) ?? throw new Exception("Pick an assembly occurrence");
     if (id.contains("/")) throw new Exception("Pattern copies and nested parts cannot be mated");

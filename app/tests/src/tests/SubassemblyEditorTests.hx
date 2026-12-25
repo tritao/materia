@@ -170,7 +170,9 @@ class SubassemblyEditorTests {
   }
 
   /** Replace top-level linked parts beside formulas, mates and a pattern. */
-  static function replacePart(lug:String):Void {
+  @:access(app.Main.ReferenceEditorApp)
+  @:access(app.editor.ViewportInputController)
+  static function replacePart(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/stack.project.hxon";
@@ -232,6 +234,51 @@ class SubassemblyEditorTests {
         && view.partQuantity(base) == count, message);
     }
     heights(14, 27, "Initial stack");
+    final free = machinekit.authoring.PlacementFreedom.describe(initial, "c1") ?? throw new Exception("Free base");
+    final middle = machinekit.authoring.PlacementFreedom.describe(initial, "c2") ?? throw new Exception("Middle");
+    check(free.freedoms.length == 6 && free.handles[0].state.match(Formula)
+      && middle.freedoms.length == 5 && middle.handles[2].state.match(MateDriven("f1")),
+      "Expression and mate controls were conflated");
+    for (status in [free, middle]) for (handle in status.handles)
+      check(handle.state.match(Editable(_))
+      == (initial.placementValue(status == free ? "c1" : "c2", handle.axis) != null),
+      "Handle differs from the viewport " + handle.axis);
+    check(machinekit.authoring.PlacementFreedom.describe(initial, "f9/1") == null, "Pattern copy owns placement");
+
+    // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
+    final viewport = new app.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    editor.perspectiveViewport = viewport;
+    editor.workspace.activate("perspective");
+    editor.invalidateView();
+    function pickPlane(id:String, sign:Int):Void {
+      final shape = project.current.occurrenceInstance(id).shape();
+      for (i in 0...shape.faces().count()) {
+        if (machinekit.authoring.OuterFaces.at(shape, i, 2)?.sign != sign) continue;
+        app.editor.ViewportInputController.pickMateFace(viewport, RecipeScene.objectId(id), i);
+        return;
+      }
+      throw new Exception("Missing support plane on " + id);
+    }
+    session.scene.select("recipe:c3");
+    shows("Free under mates (5) · X, Y, RX, RY, RZ");
+    click("Pick parent face");
+    check(viewport.activeMatePick() != null, "Missing parent face picker");
+    viewport.cancelDrag();
+    check(viewport.activeMatePick() == null && !session.document.canUndo, "Cancel changed the mate");
+    click("Pick parent face");
+    pickPlane("c3", 1);
+    pickPlane("c1", -1);
+    check(viewport.activeMatePick() != null && !session.document.canUndo && project.current.source == initial,
+      "Self or wrong side accepted as a parent");
+    pickPlane("c1", 1);
+    check(viewport.activeMatePick() == null && project.current.source.document.source
+      == text.replace('parent = "c2" child = "c3"', 'parent = "c1" child = "c3"'),
+      "Parent pick changed unrelated fields");
+    heights(14, 13, "Retargeted top");
+    check(session.document.undo() && !session.document.canUndo && project.current.source == initial
+      && !session.isDirty(),
+      "Parent pick must undo in one step");
+    heights(14, 27, "Undone parent pick");
 
     session.scene.select("recipe:f9/1");
     editor.submit(frame);
@@ -702,7 +749,8 @@ class SubassemblyEditorTests {
   public static function run():Void {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
-    replacePart(lug);
+    TestEventRuntime.withEvents(events -> replacePart(lug,
+      UiHostContext.detached(TestPaths.hostFonts(), events, () -> {})));
     TestEventRuntime.withEvents(events -> insertAndRemove(lug,
       UiHostContext.detached(TestPaths.hostFonts(), events, () -> {})));
     variantLink(lug, false);

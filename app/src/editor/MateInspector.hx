@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.EditorPerspectiveViewport;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.widgets.Keyed;
@@ -29,6 +30,38 @@ private typedef ConcentricEdits = {
 
 /** Bind each control to the exact projection used to display its starting value. */
 class MateInspector {
+  /** Distinguish the motion left by directed mates from the coordinates a user can drag. */
+  public static function appendFreedom(rows:Array<Keyed>, source:machinekit.authoring.RecipeDocument, id:String):Void {
+    final status = machinekit.authoring.PlacementFreedom.describe(source, id);
+    if (status == null) return;
+    final joint = status.joint;
+    if (joint != null) {
+      final motion = joint.control.prismatic ? "Slide" : "Turn";
+      rows.push(new Keyed("joint-motion",
+        new Text('Joint motion · $motion' + (joint.editable ? "" : " · Driven by HXON"))));
+      return;
+    }
+    final motions = [for (motion in status.freedoms) switch motion {
+      case Translate(axis): axis.toUpperCase();
+      case Rotate(axis): "R" + axis.toUpperCase();
+      case Slide(_, _): "Slide";
+      case Turn(_, _): "Turn";
+    }];
+    final summary = motions.length == 0 ? "Fully constrained by mates"
+      : "Free under mates (" + motions.length + ") · " + motions.join(", ");
+    rows.push(new Keyed("mate-freedom", new Text(summary)));
+    final handles:Array<String> = [];
+    final formulas:Array<String> = [];
+    for (handle in status.handles) switch handle.state {
+      case Editable(_): handles.push(handle.axis.toUpperCase());
+      case Formula: formulas.push(handle.axis.toUpperCase());
+      default:
+    }
+    final direct = handles.length == 0 ? "None" : handles.join(", ");
+    rows.push(new Keyed("placement-handles", new Text("Direct edits · " + direct
+      + (formulas.length == 0 ? "" : " · HXON · " + formulas.join(", ")))));
+  }
+
   public static function appendConcentric(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       mate:CoaxialMate, blocked:Void->Bool):Void {
     final view = project.current;
@@ -198,7 +231,7 @@ class MateInspector {
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:FaceMate, blocked:Void->Bool):Void {
+      mate:FaceMate, blocked:Void->Bool, ?viewport:EditorPerspectiveViewport):Void {
     final view = project.current;
     final source = view.source;
     final scene = session.scene;
@@ -236,6 +269,19 @@ class MateInspector {
       || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null)))
       parents.push(new SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
     choice("parent", "Parent", parents, mate.parent, id -> SetParent(id));
+    final picking = viewport?.activeMatePick();
+    if (viewport != null && picking != null && picking.reparenting?.id == mate.id) {
+      rows.push(new Keyed(prefix + "pick-message", new Text(picking.message)));
+      rows.push(new Keyed(prefix + "pick-cancel", new Button("Cancel parent pick", null, () -> {
+        if (viewport.activeMatePick() == picking) viewport.cancelDrag();
+      }, true)));
+    } else {
+      final pickable = picking == null && viewport != null && available() && source.editableMateField(mate, "parent");
+      rows.push(new Keyed(prefix + "pick-parent", new Button("Pick parent face", null, () -> {
+        if (viewport != null && viewport.activeMatePick() == null && available())
+          viewport.beginMatePick(app.MatePickTool.forFaceParent(session, project, mate, blocked));
+      }, pickable)));
+    }
     choice("axis", "Axis", [for (name in ["x", "y", "z"])
       new SelectOption(name, "Axis · " + name.toUpperCase(), name,
       name == mate.axis || source.placementValue(mate.child, name) != null)],

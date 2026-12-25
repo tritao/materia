@@ -523,10 +523,15 @@ class RecipeDocument {
     if (document.byId(id)?.kind != "linkedPart" || !LinkedAssemblyEdit.AXES.contains(axis)) return null;
     // The placement of a jointed part is its joint zero; its position is what moves it.
     if (joints.exists(joint -> joint.mate.child == id) || turns.exists(joint -> joint.mate.child == id)) return null;
-    if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
-    if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
-    if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.drives(axis))) return null;
-    return literalPlacement(id, axis);
+    return placementDriver(id, axis) == null ? literalPlacement(id, axis) : null;
+  }
+
+  /** The directed mate supplying this coordinate, independent of joint and expression ownership. */
+  internal function placementDriver(id:String, axis:String):Null<String> {
+    final rotation = ["yaw", "pitch", "roll"].contains(axis);
+    if (!rotation) for (mate in mates) if (mate.child == id && mate.axis == axis) return mate.id;
+    for (line in coaxial) if (line.child == id && (rotation ? line.twist != null : line.drives(axis))) return line.id;
+    return null;
   }
 
   /** The placement field of `id` when it is absent or a literal, else null. Relations are not considered. */

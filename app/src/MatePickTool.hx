@@ -2,6 +2,9 @@ package app;
 
 import cadkit.parametric.GeometricConnectors;
 import machinekit.authoring.CoaxialMate.CylinderPick;
+import machinekit.authoring.FaceMate;
+import machinekit.authoring.FaceMate.FaceMateEdit;
+import machinekit.authoring.OuterFaces;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 
 private enum MateTarget {
@@ -15,6 +18,9 @@ class MatePickTool {
   public private(set) var message:String;
   public private(set) var finished:Bool = false;
   public private(set) var mateId:Null<String> = null;
+  /** The face mate whose parent this tool is replacing, or null when it adds a mate. */
+  public private(set) var reparenting:Null<FaceMate> = null;
+  var reparentLive:Null<Void->Bool>;
   final session:ProjectDocumentSession;
   final unchanged:Void->Bool;
   final linked:Bool;
@@ -29,9 +35,24 @@ class MatePickTool {
     return tool;
   }
 
+  /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */
+  public static function forFaceParent(session:ProjectDocumentSession, project:RecipeProject, mate:FaceMate,
+      blocked:Void->Bool):MatePickTool {
+    final tool = new MatePickTool(session, AssemblyMateKind.Planar);
+    final view = project.current;
+    tool.reparenting = mate;
+    tool.reparentLive = () -> !blocked() && session.canSaveAssembly() && session.mechanical == project
+      && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
+    final side = mate.sign > 0 ? "maximum" : "minimum";
+    tool.message = 'Pick the $side ${mate.axis.toUpperCase()} face of the new parent (Esc cancels)';
+    return tool;
+  }
+
   /** A cancelled or replaced insertion must stop intercepting viewport input. */
   public function current():Bool {
     final insertion = pending;
+    final live = reparentLive;
+    if (live != null && !live()) return false;
     return !finished && (insertion == null ? session.activeInsertion() == null
       : insertion.draft.live(session) && insertion.draft.concentric == null);
   }
@@ -56,6 +77,11 @@ class MatePickTool {
       return;
     }
     try {
+      final mate = reparenting;
+      if (mate != null) {
+        reparent(mate, sceneId, faceIndex);
+        return;
+      }
       final target = resolve(sceneId, faceIndex);
       final insertion = pending;
       if (insertion != null) {
@@ -92,6 +118,33 @@ class MatePickTool {
       }
       finished = true;
     } catch (error:Exception) message = error.message;
+  }
+
+  /** Throws to reject a face and keep picking. */
+  function reparent(mate:FaceMate, sceneId:Null<String>, index:Int):Void {
+    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final view = project.current;
+    final source = view.source;
+    final id = sceneId == null || index < 0 ? null : view.memberOf(sceneId);
+    if (id == null || id.contains("/")) throw new Exception("Pick a flat face of an assembly part");
+    if (id == mate.child) throw new Exception("Pick a face of another part");
+    if (id == mate.parent) throw new Exception("That part is already the parent");
+    final plane = OuterFaces.at(view.shape(id), index, ["x", "y", "z"].indexOf(mate.axis));
+    if (plane == null || plane.sign != mate.sign) {
+      final side = mate.sign > 0 ? "maximum" : "minimum";
+      throw new Exception('Pick the flat $side ${mate.axis.toUpperCase()} face of the new parent');
+    }
+    switch project.apply(source, source.editFace(mate, SetParent(id))) {
+      case Err(reason):
+        session.rejectMateEdit(mate.id, reason);
+        message = reason;
+      case Ok(_):
+        mateId = mate.id;
+        session.placementError = null;
+        session.scene.select(RecipeScene.objectId(mate.child));
+        finished = true;
+        message = "Parent face changed";
+    }
   }
 
   function resolve(sceneId:Null<String>, index:Int):MateTarget {

@@ -116,6 +116,9 @@ import spatialkit.Radians;
           () -> app.session != session || app.documents.blocked());
         return scrollingRows(rows, style);
       }
+      final member = mechanical.current.memberOf(scene.selectedId);
+      if (member != null && session.canSaveAssembly()) MateInspector.appendFreedom(rows, mechanical.current.source,
+        member);
       AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
         () -> app.session != session || app.documents.blocked() || app.perspectiveViewport?.activeMatePick() != null
         || app.treeModel.selectionKey() != groupKey);
@@ -145,7 +148,8 @@ import spatialkit.Radians;
             IconName.Plus)));
       }
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
-        MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
+        MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked(),
+        app.perspectiveViewport);
       FastenerInspector.append(rows, session, mechanical, () -> app.session != session || app.documents.blocked());
       PatternInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
         () -> app.session != session || app.documents.blocked(), () -> app.invalidateView());
