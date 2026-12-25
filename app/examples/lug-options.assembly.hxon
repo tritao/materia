@@ -1,0 +1,12 @@
+assembly "Lug options" {
+  version = 1
+
+  linkedPart "Left lug" #c1 { document = "b1" }
+  linkedPart "Right lug" #c2 { document = "b2" }
+
+  // Restore this occurrence to try the three-lug arrangement.
+  linkedPart "Middle lug" #c3 { document = "b1" suppressed = true }
+
+  placement #d1 { member = "c1" y = -60mm }
+  placement #d2 { member = "c2" y = 60mm }
+}

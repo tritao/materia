@@ -64,6 +64,9 @@ class RecipeAssembly {
         block.id ?? "", "Unknown member #" + id);
       return id;
     }
+    function active(relation:String, id:String):Void if (LinkedPartSuppression.suppressed(source, id))
+      throw new RecipeFailure("assembly.suppressed", relation,
+      'Mate #$relation needs suppressed part #$id. Restore the part or release the mate.');
     for (block in blocks) if (block.kind == "placement") {
       final id = member(block, "member");
       if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
@@ -85,6 +88,7 @@ class RecipeAssembly {
       }
       final part = source.binding.partSources.get(key)
         ?? throw new RecipeFailure("assembly.part", id, "Unknown project part #" + key);
+      if (LinkedPartSuppression.read(model, block)) continue;
       result.linked.push({
         id: id,
         label: block.labels[0],
@@ -93,6 +97,10 @@ class RecipeAssembly {
         pose: pose
       });
     }
+    // Links always yield occurrences unless suppressed, and an assembly without any cannot be published.
+    if (source.hasLinkedParts() && result.linked.length == 0 && assembly.components().length == 0)
+      throw new RecipeFailure("assembly.empty", "",
+        "Every part of the assembly is suppressed. Keep at least one part active.");
     for (block in blocks) if (block.kind == "faceMate") {
       final id = block.id ?? throw new Exception("Missing face mate ID");
       final parent = text(block, "parent"),
@@ -105,6 +113,8 @@ class RecipeAssembly {
         || source.document.byId(child)?.kind != "linkedPart" || !["x", "y", "z"].contains(axis)
         || !["min", "max"].contains(side) || !Math.isFinite(gap) || gap < 0)
         throw new RecipeFailure("assembly.face", id, "Invalid face mate members, direction or gap");
+      active(id, parent);
+      active(id, child);
       if (source.placement(child)?.field(axis) != null)
         throw new RecipeFailure("directed.driver", id, 'Placement already drives #$child.$axis');
       result.mates.push(new FaceMate(id, parent, child, axis, side == "max" ? 1 : -1, gap));
@@ -117,6 +127,8 @@ class RecipeAssembly {
       if (owner == null || (owner.kind != "linkedPart" && !source.binding.isMember(owner.kind))
         || source.document.byId(child)?.kind != "linkedPart" || !["x", "y", "z"].contains(axis))
         throw new RecipeFailure("assembly.axis", id, "Invalid coaxial mate members or direction");
+      active(id, parent);
+      active(id, child);
       final twist:Null<Float> = block.field("twist") == null ? null : number(block, "twist");
       if (twist != null && !Math.isFinite(twist)) throw new RecipeFailure("assembly.twist", id, "Twist must be finite");
       final offset:Null<Float> = block.field("offset") == null ? null : number(block, "offset");
@@ -167,6 +179,9 @@ class RecipeAssembly {
     for (block in blocks) if (OccurrencePattern.isPattern(block.kind)) {
       final pattern = OccurrencePattern.read(block,
         key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
+      if (LinkedPartSuppression.suppressed(source, pattern.seed))
+        throw new RecipeFailure("assembly.suppressed", pattern.id,
+          'Pattern #${pattern.id} needs suppressed seed #${pattern.seed}. Restore the part or remove the pattern.');
       final seed = result.linked.find(part -> part.id == pattern.seed);
       if (seed == null || pattern.seed.contains("/")) throw new RecipeFailure("assembly.pattern", pattern.id,
         'Pattern #${pattern.id}: seed #${pattern.seed} is not a linked part');

@@ -1,0 +1,11 @@
+project "Lug options" {
+  version = 1
+  root = "a1"
+
+  document "Bracket" #a1 { kind = "assembly" source = "app/examples/lug-options.assembly.hxon" }
+  document "Pivot lug" #b1 { kind = "part" source = "core/cadkit/examples/lug.part.hxon" }
+  document "Drilled lug" #b2 {
+    kind = "part"
+    source = "core/cadkit/examples/two-sketch-lug.part.hxon"
+  }
+}

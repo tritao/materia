@@ -43,6 +43,7 @@ class AppTests {
       {name: "DesignProjectTests", run: DesignProjectTests.run},
       {name: "NestedAssemblyTests", run: NestedAssemblyTests.run},
       {name: "SubassemblyEditorTests", run: SubassemblyEditorTests.run},
+      {name: "LinkedPartSuppressionTests", run: LinkedPartSuppressionTests.run},
       {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "FastenerPlacementTests", run: FastenerPlacementTests.run},
       {name: "FastenerStackTests", run: FastenerStackTests.run},

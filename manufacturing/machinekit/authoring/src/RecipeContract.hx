@@ -229,7 +229,11 @@ class RecipeContract {
           field "side" { type = "String" }
           field "gap" { type = "quantity:length" default = 0mm }
         }');
-        rules.push('block "linkedPart" { labels = 1 field "document" { type = "String" } }');
+        rules.push('block "linkedPart" {
+          labels = 1
+          field "document" { type = "String" }
+          field "suppressed" { type = "Bool" default = false }
+        }');
         rules.push('block "linkedAssembly" { labels = 1 field "document" { type = "String" } }');
       }
       children.push("recipe");

@@ -394,7 +394,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
   public final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor
+  @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor
     .HierarchyPanel) @:allow(app.editor
     .SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;

@@ -87,8 +87,14 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
     }
     final types = group(assembly, root.labels[0], "Assembly");
     for (block in root.children) if (block.kind == "linkedPart") {
-      final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing linked part ID"));
-      if (available.exists(id)) {
+      final owner = block.id ?? throw new Exception("Missing linked part ID");
+      final id = RecipeScene.objectId(owner);
+      if (machinekit.authoring.LinkedPartSuppression.suppressed(source, owner)) {
+        final key = AssemblyLinkInspector.SUPPRESSED + owner;
+        group(key, block.labels[0] + " (suppressed)", "Suppressed part");
+        types.push(key);
+        parents.set(key, assembly);
+      } else if (available.exists(id)) {
         types.push(id);
         parents.set(id, assembly);
       }

@@ -182,7 +182,8 @@ class MateInspector {
     rows.push(new Keyed(prefix + "heading", new Text('Face mate #${mate.id} · $axis = $position mm')));
     final parents:Array<SelectOption<String>> = [];
     for (b in source.document.roots[0].children) if (b.id != null && b.id != mate.child
-      && (b.kind == "linkedPart" || source.binding.isMember(b.kind)))
+      && (source.binding.isMember(b.kind)
+      || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null)))
       parents.push(new SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
     choice("parent", "Parent", parents, mate.parent, id -> SetParent(id));
     choice("axis", "Axis", [for (name in ["x", "y", "z"])

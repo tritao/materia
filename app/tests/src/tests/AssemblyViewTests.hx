@@ -7,7 +7,10 @@ import app.RecipeProject.RecipeProjection;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import machinekit.authoring.AssemblyRelations;
+import machinekit.authoring.LinkedPartSuppression;
+import machinekit.authoring.PatternEdit;
 import machinekit.authoring.RecipeDocument;
+import machinekit.authoring.RecipeStructureCopy;
 import materia.assembly.AssemblyFrames;
 import std.expression.Units;
 
@@ -248,6 +251,134 @@ class AssemblyViewTests {
       "Linked parts changed purchase quantities: " + before);
   }
 
+  static function refused(result:Result<RecipeDocument, String>, reason:String):Void {
+    switch result {
+      case Ok(_): throw new Exception("Accepted: " + reason);
+      case Err(message): check(message.contains(reason), 'Expected "$reason" in: $message');
+    }
+  }
+
+  static function suppression(pair:String, lug:String, motor:String):Void {
+    final project = new RecipeProject("suppression", load(pair, lug));
+    defer project.close();
+    final base = project.current.source;
+    final placed = project.current.placementOrigin("c2");
+    check(!LinkedPartSuppression.suppressed(base, "c2")
+      && LinkedPartSuppression.set(base, "c2", false).unwrap() == base, "An active part was edited");
+    final hidden = LinkedPartSuppression.set(base, "c2", true).unwrap();
+    final right = '"Right lug" #c2 { document = "b1" ';
+    check(hidden.document.source == pair.replace(right, right + "suppressed = true "),
+      "Suppression rewrote other source: " + hidden.document.source);
+    check(LinkedPartSuppression.suppressed(hidden, "c2") && !LinkedPartSuppression.suppressed(hidden, "c1")
+      && LinkedPartSuppression.set(hidden, "c2", true).unwrap() == hidden, "Wrong suppressed state");
+    check(project.apply(base, Ok(hidden)).unwrap(), "Suppression rejected");
+    verify(project.current);
+    final published = project.current.assembly ?? throw new Exception("Missing view");
+    check(ids(project.current).join(",") == "c1" && published.partQuantity("b1") == 1
+      && project.current.memberOf("recipe:c2") == null, "Suppressed part was projected");
+    check(RecipeStructureCopy.of(hidden).unwrap().equivalent(), "Structural copy lost the suppressed part");
+    check(PatternEdit.refusal(hidden, "c2")?.contains("suppressed") == true, "Offered to pattern a suppressed part");
+
+    // The last active occurrence stays, whether it is authored here or under a linked assembly.
+    refused(LinkedPartSuppression.set(hidden, "c1", true), "Keep at least one part active");
+    // The placement of a suppressed part is still authored, and applies once it is restored.
+    final moved = hidden.setPlacement("c2", "z", 5).unwrap();
+    final restored = LinkedPartSuppression.set(moved, "c2", false).unwrap();
+    check(project.apply(hidden, Ok(moved)).unwrap() && ids(project.current).join(",") == "c1"
+      && project.apply(moved, Ok(restored)).unwrap(), "Placement or restore rejected");
+    verify(project.current);
+    final origin = project.current.placementOrigin("c2");
+    check(ids(project.current).join(",") == "c1,c2" && Math.abs(origin[0] - placed[0]) < 1e-6
+      && Math.abs(origin[1] - placed[1]) < 1e-6 && Math.abs(origin[2] - 5) < 1e-6,
+      "Restoring lost identity or placement");
+    final again = LinkedPartSuppression.set(restored, "c2", true).unwrap();
+    check(LinkedPartSuppression.set(again, "c2", false).unwrap().document.source == restored.document.source,
+      "Toggling drifted the source");
+
+    // A formula is evaluated, follows its inputs and is never overwritten.
+    final formula = "suppressed = !linkedPart.id_c2.suppressed";
+    final driven = load(pair.replace('#c1 { document = "b1" ', '#c1 { document = "b1" $formula '), lug);
+    check(LinkedPartSuppression.suppressed(driven, "c1"), "Formula was not evaluated");
+    refused(LinkedPartSuppression.set(driven, "c1", false), "Edit the suppressed expression in HXON");
+    final swapped = LinkedPartSuppression.set(driven, "c2", true).unwrap();
+    check(!LinkedPartSuppression.suppressed(swapped, "c1") && swapped.document.source.contains(formula),
+      "Formula did not follow its input");
+
+    for (id in ["c9", "d1", "e1/c1"]) {
+      refused(LinkedPartSuppression.set(base, id, true), "Unknown linked part #" + id);
+      check(!LinkedPartSuppression.suppressed(base, id), "Unknown part is suppressed");
+    }
+    refused(RecipeDocument.load(base.binding, hidden.document.source.replace(right, right.replace("b1", "zz"))),
+      "Unknown project part #zz");
+    check(RecipeDocument.load(base.binding, hidden.document.source.replace("suppressed = true", "suppressed = 1"))
+      .isErr(), "Accepted a numeric suppression");
+
+    // Generated hardware keeps an assembly publishable, and its purchases, without any linked part.
+    final hardware = new RecipeProject("hardware", load(motor));
+    defer hardware.close();
+    final bare = new RecipeProject("bare", load(motor.replace("version = 1\n",
+      'version = 1\n  linkedPart "Lug" #f1 { document = "b1" suppressed = true }\n'), lug));
+    defer bare.close();
+    verify(bare.current);
+    check(ids(bare.current).join(",") == ids(hardware.current).join(",")
+      && purchases(bare.current) == purchases(hardware.current), "Suppressed part changed the hardware");
+  }
+
+  /** A relation that needs a suppressed part is refused under its own ID. Nothing is suppressed with it. */
+  static function suppressedDependencies(lug:String):Void {
+    final source =
+      load('assembly "Dependencies" {
+      version = 1
+      linkedPart "Base" #c1 { document = "b1" }
+      linkedPart "Seated" #c2 { document = "b1" }
+      linkedPart "Shaft" #c3 { document = "b1" }
+      linkedPart "Seed" #c4 { document = "b1" }
+      linkedPart "Free" #c5 { document = "b1" }
+      faceMate #e1 { parent = "c1" child = "c2" axis = "z" side = "max" }
+      coaxialMate #e2 { parent = "c5" child = "c3" axis = "z" parentFace = "a" childFace = "b" }
+      linearPattern "Row" #f9 { seed = "c4" count = 3 dx = 90mm }
+    }',
+      lug);
+    for (id => reason in [
+      "c1" => "Mate #e1 needs suppressed part #c1",
+      "c2" => "Mate #e1 needs suppressed part #c2",
+      "c3" => "Mate #e2 needs suppressed part #c3",
+      "c4" => "Pattern #f9 needs suppressed seed #c4",
+      "c5" => "Mate #e2 needs suppressed part #c5"
+    ]) refused(LinkedPartSuppression.set(source, id, true), reason);
+    final issues:Array<componentkit.ComponentDiagnostic> = [];
+    final text = source.document.source.replace('#c4 { document = "b1" }', '#c4 { document = "b1" suppressed = true }');
+    check(RecipeDocument.load(source.binding, text, issues).isErr() && issues.length == 1
+      && issues[0].code == "assembly.suppressed" && issues[0].id == "f9", "Wrong suppressed seed diagnostic");
+  }
+
+  static function nestedSuppression(pair:String, lug:String):Void {
+    final half = pair.replace('#c2 { document = "b1" }', '#c2 { document = "b1" suppressed = true }');
+    final none = half.replace('#c1 { document = "b1" }', '#c1 { document = "b1" suppressed = true }');
+    final row =
+      'assembly "Row" {
+      version = 1
+      linkedAssembly "First" #e1 { document = "a2" }
+      linkedAssembly "Second" #e2 { document = "a2" }
+      linkedPart "Loose" #c9 { document = "b1" }
+    }';
+    function open(source:String, nested:String):Result<RecipeDocument, String>
+      return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["a2" => nested, "b1" => lug]);
+    function expect(nested:String, paths:String):Void {
+      final project = new RecipeProject("nested", open(row, nested).unwrap());
+      defer project.close();
+      verify(project.current);
+      check(ids(project.current).join(",") == paths, "Wrong nested paths: " + ids(project.current).join(","));
+    }
+    expect(pair, "e1/c1,e1/c2,e2/c1,e2/c2,c9");
+    expect(half, "e1/c1,e2/c1,c9");
+    expect(none, "c9");
+    refused(LinkedPartSuppression.set(open(row, none).unwrap(), "c9", true), "Keep at least one part active");
+    refused(open(row, half.replace('#c2 { document = "b1"', '#c2 { document = "zz"')), "unknown project part #zz");
+    check(open(row.replace('#e1 { document = "a2" }', '#e1 { document = "a2" suppressed = true }'), pair).isErr(),
+      "Accepted a suppressed linked assembly");
+  }
+
   static function session(pair:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
@@ -302,6 +433,9 @@ class AssemblyViewTests {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     linkedOnly(pair, lug);
     impacts(lug);
+    suppression(pair, lug, Embed.text("../../../templates/motor.assembly.hxon"));
+    suppressedDependencies(lug);
+    nestedSuppression(pair, lug);
     recipeOnly(Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon"));
     mixed(lug, Embed.text("../../../templates/motor.assembly.hxon"));
     session(pair, lug);

@@ -13,9 +13,16 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.authoring.LinkedAssemblyEdit;
+import machinekit.authoring.LinkedPartSuppression;
+import projectkit.authoring.ProjectModel.ProjectLink;
 
-/** Insert, repoint and place linked assemblies. Controls act only on the revision that built them. */
-class SubassemblyInspector {
+/**
+ * Insert, repoint and place linked assemblies, and replace top-level linked parts. Controls act only on the revision
+ * that built them.
+ */
+class AssemblyLinkInspector {
+  /** Suppressed parts have a hierarchy key but no scene object. */
+  public static inline final SUPPRESSED = "recipe-suppressed:";
   static inline final GROUP_PREFIX = "recipe-assembly:";
 
   /** The `linkedAssembly` block of the selected hierarchy group or nested occurrence, or null. */
@@ -31,44 +38,74 @@ class SubassemblyInspector {
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      groupKey:String, blocked:Void->Bool):Void {
+      groupKey:String, select:String->Void, blocked:Void->Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
     final source = view.source;
     final owner = selectedOwner(session, project, groupKey);
     final candidates = SubassemblyEdit.candidates(session);
-    function available():Bool return !blocked() && session.canSaveRecipeAssembly()
+    function available():Bool return !blocked() && session.patternDraft == null && session.canSaveRecipeAssembly()
       && session.mechanical == project && project.current == view;
-    function reject(reason:String):Void session.rejectEdit("Linked assembly · " + reason);
+    function reject(reason:String, noun:String):Void session.rejectEdit(noun + " · " + reason);
     function selectFirst(id:String):Void {
       final prefix = RecipeScene.objectId(id) + "/";
       final leaf = session.scene.items().find(item -> item.id.startsWith(prefix));
       if (leaf != null) session.scene.select(leaf.id);
     }
+    function reference(prefix:String, id:String, noun:String, links:Array<ProjectLink>, changed:Void->Void):Void {
+      final target = LinkedAssemblyEdit.target(source, id);
+      if (target == null) {
+        rows.push(new Keyed(prefix + "reference-fx", new Text("Reference is driven by HXON")));
+        return;
+      }
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.grow();
+      final options = [for (link in links)
+        new SelectOption(link.id, 'Reference · ${link.label} #${link.id}', link.id)];
+      rows.push(new Keyed(prefix + "reference-" + session.mateRejectionRevision,
+        new Select<String>(options, target, value -> {
+          if (!available()) return;
+          switch SubassemblyEdit.retarget(session, project, source, id, value) {
+            case Ok(edited): if (edited) changed();
+            case Err(reason): reject(reason, noun);
+          }
+        }, style, available(), noun + " reference")));
+    }
+    // Pattern copies and nested parts have a path, but no block of their own.
+    final restore = groupKey.startsWith(SUPPRESSED);
+    final part = restore ? groupKey.substr(SUPPRESSED.length) : view.memberOf(session.scene.selectedId);
+    final placed = part == null ? null : source.document.byId(part);
+    if (part != null && placed != null && placed.kind == "linkedPart"
+      && LinkedPartSuppression.suppressed(source, part) == restore) {
+      final prefix = "linked-part-" + part + "-";
+      if (!restore) {
+        final parts = SubassemblyEdit.parts(session);
+        if (parts.length > 1) {
+          rows.push(new Keyed(prefix + "heading", new Text('Linked part #$part · ${placed.labels[0]}')));
+          reference(prefix, part, "Linked part", parts, () -> {});
+        }
+      }
+      final field = placed.field("suppressed");
+      if (field != null && !field.expression.match(Boolean(_)))
+        rows.push(new Keyed(prefix + "driven", new Text("Suppression is driven by HXON")));
+      else rows.push(new Keyed(prefix + "suppression",
+        new Button(restore ? "Restore part" : "Suppress part", null, () -> {
+          if (!available()) return;
+          switch project.apply(source, LinkedPartSuppression.set(source, part, !restore)) {
+            case Ok(changed): if (changed) select(restore ? RecipeScene.objectId(part) : SUPPRESSED + part);
+            case Err(reason): reject(reason, "Linked part");
+          }
+        }, available())));
+    }
     if (owner != null) {
       final block = source.document.byId(owner);
       if (block != null) {
         final prefix = "subassembly-" + owner + "-";
-        final style = new LayoutStyle();
-        style.width = LayoutAxis.grow();
         rows.push(new Keyed(prefix + "heading", new Text('Linked assembly #$owner · ${block.labels[0]}')));
         final path = view.memberOf(session.scene.selectedId);
         if (path != null && path.startsWith(owner + "/"))
           rows.push(new Keyed(prefix + "path", new Text('Selected part $path · read-only, edits move #$owner')));
-        final target = LinkedAssemblyEdit.target(source, owner);
-        if (target == null) rows.push(new Keyed(prefix + "reference-fx", new Text("Reference is driven by HXON")));
-        else {
-          final options = [for (link in candidates)
-            new SelectOption(link.id, 'Reference · ${link.label} #${link.id}', link.id)];
-          rows.push(new Keyed(prefix + "reference-" + session.mateRejectionRevision,
-            new Select<String>(options, target, value -> {
-              if (!available()) return;
-              switch SubassemblyEdit.retarget(session, project, source, owner, value) {
-                case Ok(changed): if (changed) selectFirst(owner);
-                case Err(reason): reject(reason);
-              }
-            }, style, available(), "Linked assembly reference")));
-        }
+        reference(prefix, owner, "Linked assembly", candidates, () -> selectFirst(owner));
         for (axis in LinkedAssemblyEdit.AXES) {
           final angle = ["roll", "pitch", "yaw"].contains(axis);
           final title = (angle ? axis.charAt(0).toUpperCase() + axis.substr(1) : axis.toUpperCase())
@@ -88,7 +125,7 @@ class SubassemblyInspector {
               final entered = Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
               switch SubassemblyEdit.place(session, project, source, owner, axis, entered) {
                 case Ok(_): session.placementError = null;
-                case Err(reason): reject(reason);
+                case Err(reason): reject(reason, "Linked assembly");
               }
             })));
         }
@@ -99,7 +136,7 @@ class SubassemblyInspector {
         if (!available()) return;
         switch SubassemblyEdit.insert(session, project, source, link) {
           case Ok(id): selectFirst(id);
-          case Err(reason): reject(reason);
+          case Err(reason): reject(reason, "Linked assembly");
         }
       }, available())));
   }

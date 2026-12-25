@@ -36,7 +36,7 @@ enum CopiedTarget {
   Occurrence(id:String);
   Component(id:String);
   Joint(id:String);
-  /** A recipe alias or type block, which has no ProjectKit counterpart. */
+  /** A recipe alias, type block or suppressed part, which has no ProjectKit counterpart. */
   Binding(id:String);
   ProjectDocument(id:String);
 }
@@ -90,7 +90,7 @@ class RecipeStructureCopy {
     final header = copyBlock(bytes, source.document.roots[0]);
     final blocks = [for (block in source.document.roots[0].children) copyBlock(bytes, block)];
     final definition = view.definition();
-    final copy = new RecipeStructureCopy(definition, view.state(), header, blocks, map(definition, blocks));
+    final copy = new RecipeStructureCopy(definition, view.state(), header, blocks, map(source, definition, blocks));
     copy.verify(source, purchases(built.cad));
     return Ok(copy);
   }
@@ -132,7 +132,8 @@ class RecipeStructureCopy {
     };
   }
 
-  static function map(definition:AssemblyDefinition, blocks:Array<CopiedBlock>):Array<CopiedReference> {
+  static function map(source:RecipeDocument, definition:AssemblyDefinition,
+      blocks:Array<CopiedBlock>):Array<CopiedReference> {
     final occurrences = [for (entry in definition.occurrences) entry.id => entry.definition];
     final joints = [for (joint in definition.joints) joint.id => true];
     final result:Array<CopiedReference> = [];
@@ -149,7 +150,8 @@ class RecipeStructureCopy {
         final target = switch name {
           case "type": Binding(value);
           case "document": ProjectDocument(value);
-          default: Occurrence(value);
+          // Only the placement of a suppressed part can still name it.
+          default: LinkedPartSuppression.suppressed(source, value) ? Binding(value) : Occurrence(value);
         };
         result.push({source: block.id, field: name, target: target});
       }

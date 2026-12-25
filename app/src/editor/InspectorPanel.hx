@@ -106,8 +106,8 @@ import spatialkit.Radians;
       }
       warning("refresh-warning", session.assemblyRefreshError);
       warning("placement-warning", session.placementError);
-      SubassemblyInspector.append(rows, session, mechanical, groupKey,
-        () -> app.session != session || app.documents.blocked());
+      AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
+        () -> app.session != session || app.documents.blocked() || app.treeModel.selectionKey() != groupKey);
       if (session.canSaveAssembly()) rows.push(new Keyed("concentric",
         sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
       for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))

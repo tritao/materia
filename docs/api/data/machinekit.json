@@ -10016,7 +10016,7 @@
        "name": "Binding",
        "kind": "case",
        "signature": "(id:String)",
-       "doc": "A recipe alias or type block, which has no ProjectKit counterpart."
+       "doc": "A recipe alias, type block or suppressed part, which has no ProjectKit counterpart."
       },
       {
        "name": "ProjectDocument",
@@ -10393,7 +10393,7 @@
      "name": "LinkedAssemblyEdit",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/LinkedAssemblyEdit.hx",
-     "doc": "Edits of `linkedAssembly` blocks. A link change is made in two steps: propose the source, let the host read the\ndocuments that source needs from its project, then `publish` it. Existing source text is kept.",
+     "doc": "Edits of `linkedAssembly` blocks, and of the document a `linkedPart` names. A link change is made in two steps:\npropose the source, let the host read the documents that source needs from its project, then `publish` it. The\nhost checks that each document has the kind its link expects. Existing source text is kept.",
      "fields": [
       {
        "name": "AXES",
@@ -10408,7 +10408,7 @@
        "kind": "method",
        "signature": "(source:RecipeDocument, id:String):Null<String>",
        "static": true,
-       "doc": "The project document a `linkedAssembly` names, or null when it is written as an expression."
+       "doc": "The project document a linked part or assembly names, or null when it is written as an expression."
       },
       {
        "name": "insert",
@@ -10420,7 +10420,8 @@
        "name": "retarget",
        "kind": "method",
        "signature": "(source:RecipeDocument, id:String, document:String):Result<LinkedAssemblyProposal, String>",
-       "static": true
+       "static": true,
+       "doc": "Name another document, changing only that field. Relations are checked when the result is projected."
       },
       {
        "name": "publish",
@@ -10495,6 +10496,28 @@
       }
      ],
      "doc": "One linked part leaf. `id` is its slash-separated path under the authored block that placed it."
+    },
+    {
+     "name": "LinkedPartSuppression",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/LinkedPartSuppression.hx",
+     "doc": "Persistent suppression of `linkedPart` blocks. A suppressed part keeps its source, ID and placement but has no\noccurrence in any projection. Relations and patterns that need it are refused rather than suppressed with it.",
+     "fields": [
+      {
+       "name": "suppressed",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, id:String):Bool",
+       "static": true,
+       "doc": "Whether `id` is a suppressed linked part of `base` itself. Parts inside linked assemblies have no ID here."
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, id:String, value:Bool):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Suppress or restore one linked part. Only a literal or omitted field is written, never a formula."
+      }
+     ]
     },
     {
      "name": "NestedAssembly",

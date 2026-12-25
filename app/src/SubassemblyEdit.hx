@@ -6,8 +6,8 @@ import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
- * Linked assembly edits on the revision `base` they were chosen from. Each success is one undo step on the
- * session's recipe project; each failure leaves the assembly unchanged.
+ * Linked assembly edits and linked part replacement on the revision `base` they were chosen from. Each success is
+ * one undo step on the session's recipe project; each failure leaves the assembly unchanged.
  */
 class SubassemblyEdit {
   /** Assembly documents of the open project that the open assembly can name. Cycles are refused on use. */
@@ -18,10 +18,16 @@ class SubassemblyEdit {
       : design.links.filter(link -> link.kind == Assembly && link.id != own);
   }
 
+  /** Part documents of the open project, any of which a linked part can name. */
+  public static function parts(session:ProjectDocumentSession):Array<ProjectLink> {
+    final design = session.designProject;
+    return design == null ? [] : design.links.filter(link -> link.kind == Part);
+  }
+
   static function editable(session:ProjectDocumentSession, project:RecipeProject,
       base:RecipeDocument):Result<Void, String> {
     if (session.mechanical != project || project.current.isClosed() || project.current.source != base)
-      return Err("Stale linked assembly edit");
+      return Err("Stale link edit");
     if (!session.canSaveRecipeAssembly()) return Err("Open the assembly from its project to edit links");
     return Ok();
   }
@@ -35,7 +41,10 @@ class SubassemblyEdit {
     return Ok(proposal.id);
   }
 
-  /** Point `id` at another project assembly, keeping its placement. */
+  /**
+   * Point the linked part or assembly `id` at another project document of the same kind. Its ID, name, placement and
+   * relations stay as authored. A part that one of its relations cannot be solved with is refused.
+   */
   public static function retarget(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
       id:String, document:String):Result<Bool, String> {
     _ = try editable(session, project, base);

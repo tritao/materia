@@ -1,19 +1,21 @@
 package machinekit.authoring;
 
 import componentkit.ComponentContract;
+import std.document.Block;
 import std.document.Document;
 import std.json.Json;
 
 /** A link edit whose dependencies are not resolved yet. */
 typedef LinkedAssemblyProposal = {
-  /** The authored `linkedAssembly` block that was added or changed. */
+  /** The authored `linkedAssembly` or `linkedPart` block that was added or changed. */
   final id:String;
   final document:Document;
 }
 
 /**
- * Edits of `linkedAssembly` blocks. A link change is made in two steps: propose the source, let the host read the
- * documents that source needs from its project, then `publish` it. Existing source text is kept.
+ * Edits of `linkedAssembly` blocks, and of the document a `linkedPart` names. A link change is made in two steps:
+ * propose the source, let the host read the documents that source needs from its project, then `publish` it. The
+ * host checks that each document has the kind its link expects. Existing source text is kept.
  */
 @:access(machinekit.authoring.RecipeDocument)
 class LinkedAssemblyEdit {
@@ -23,11 +25,15 @@ class LinkedAssemblyEdit {
   static function isContainer(source:RecipeDocument, id:String):Bool
     return source.document.byId(id)?.kind == NestedAssembly.KIND;
 
-  /** The project document a `linkedAssembly` names, or null when it is written as an expression. */
-  public static function target(source:RecipeDocument, id:String):Null<String> {
+  /** The authored link `id`. Pattern copies and nested parts have none. */
+  static function link(source:RecipeDocument, id:String):Null<Block> {
     final block = source.document.byId(id);
-    if (block == null || block.kind != NestedAssembly.KIND) return null;
-    final field = block.field("document");
+    return block != null && RecipeDocument.isLink(block) ? block : null;
+  }
+
+  /** The project document a linked part or assembly names, or null when it is written as an expression. */
+  public static function target(source:RecipeDocument, id:String):Null<String> {
+    final field = link(source, id)?.field("document");
     if (field == null) return null;
     return switch field.expression {
       case Text(value): value;
@@ -53,11 +59,14 @@ class LinkedAssemblyEdit {
     };
   }
 
+  /** Name another document, changing only that field. Relations are checked when the result is projected. */
   public static function retarget(source:RecipeDocument, id:String,
       document:String):Result<LinkedAssemblyProposal, String> {
-    final block = source.document.byId(id);
-    if (block == null || block.kind != NestedAssembly.KIND) return Err("Unknown linked assembly #" + id);
+    final block = link(source, id);
+    if (block == null) return Err("Unknown linked part or assembly #" + id);
     if (target(source, id) == null) return Err("Edit the document expression in HXON.");
+    // Nothing projects a suppressed part, so a replacement that cannot be built would go unnoticed.
+    if (LinkedPartSuppression.suppressed(source, id)) return Err('#$id is suppressed. Restore it first');
     return switch source.document.setField(block, "document", Json.print(Text(document))) {
       case Ok(next): Ok({id: id, document: next});
       case Err(problem): Err(problem.describe(source.document.source));

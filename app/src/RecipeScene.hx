@@ -1,6 +1,7 @@
 package app;
 
 import app.RecipeProject.RecipeProjection;
+import machinekit.authoring.LinkedPartSuppression;
 import nativekit.scene.GeometryData;
 
 class RecipeScene {
@@ -17,6 +18,7 @@ class RecipeScene {
     for (block in source.document.roots[0].children) if (source.binding.isMember(block.kind)
       || block.kind == "linkedPart") {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
+      if (block.kind == "linkedPart" && LinkedPartSuppression.suppressed(source, id)) continue;
       records.push(CadSceneGeometry.preview(view.shape(id), objectId(id), block.labels[0],
         "recipe:" + generation + ":" + id, meshes));
     }

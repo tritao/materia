@@ -32,6 +32,7 @@ class PatternEdit {
   /** Why `seed` cannot be patterned, or null. */
   public static function refusal(source:RecipeDocument, seed:String):Null<String> {
     if (source.document.byId(seed)?.kind != "linkedPart") return "Only a directly linked part can be patterned";
+    if (LinkedPartSuppression.suppressed(source, seed)) return '#$seed is suppressed. Restore it first';
     if (source.prismaticJoints().exists(joint -> joint.mate.child == seed)
       || source.revoluteJoints().exists(joint -> joint.mate.child == seed))
       return '#$seed has a joint, which copies cannot follow';

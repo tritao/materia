@@ -21,6 +21,7 @@ private typedef NestedMember = {
   var id:String;
   var label:String;
   var container:Bool;
+  var suppressed:Bool;
   var target:String;
   var pose:AssemblyFrame;
 }
@@ -65,7 +66,14 @@ class NestedAssembly {
       else {
         final text = source.binding.partSources.get(member.target)
           ?? throw fail(child, "unknown project part #" + member.target);
-        into.push({id: child, label: name, key: member.target, text: text, pose: world});
+        // A suppressed link is still checked, so restoring the part cannot uncover a broken reference.
+        if (!member.suppressed) into.push({
+          id: child,
+          label: name,
+          key: member.target,
+          text: text,
+          pose: world
+        });
       }
     }
   }
@@ -115,6 +123,7 @@ class NestedAssembly {
       id: ids[i],
       label: block.labels[0],
       container: block.kind == KIND,
+      suppressed: LinkedPartSuppression.read(model, block),
       target: text(block, "document"),
       pose: poses.get(ids[i]) ?? AssemblyFrames.identity()
     }];

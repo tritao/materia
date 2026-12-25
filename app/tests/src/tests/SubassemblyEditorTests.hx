@@ -3,13 +3,15 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.SubassemblyEdit;
-import app.editor.SubassemblyInspector;
+import app.editor.AssemblyLinkInspector;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import machinekit.authoring.LinkedAssemblyEdit;
+import machinekit.authoring.RecipeDocument;
+import std.document.Document;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -97,8 +99,8 @@ class SubassemblyEditorTests {
       && session.document.redo() && project.current.source == inserted, "Insert must be one edit");
 
     session.scene.select("recipe:e3/c1");
-    check(SubassemblyInspector.selectedOwner(session, project, "") == "e3"
-      && SubassemblyInspector.selectedOwner(session, project, "recipe-assembly:e1") == "e1", "Wrong owner");
+    check(AssemblyLinkInspector.selectedOwner(session, project, "") == "e3"
+      && AssemblyLinkInspector.selectedOwner(session, project, "recipe-assembly:e1") == "e1", "Wrong owner");
     type("Linked assembly X (mm)", "120");
     near(project.current.placementOrigin("e3/c1")[0], 120, "typed x " + session.placementError);
     type("Linked assembly Yaw (°)", "90");
@@ -112,6 +114,10 @@ class SubassemblyEditorTests {
     refused(SubassemblyEdit.retarget(session, project, placed, "e3", "c9"), "assembly cycle #a1 → #c9 → #a1");
     refused(SubassemblyEdit.retarget(session, project, placed, "e3", "f9"), "unsupported");
     refused(SubassemblyEdit.retarget(session, project, placed, "e3", "ff"), "unknown document #ff");
+    refused(SubassemblyEdit.retarget(session, project, placed, "e3", "b1"), "expected an assembly for #b1");
+    refused(SubassemblyEdit.retarget(session, project, placed, "e3/c1", "b1"), "Unknown linked part");
+    editor.submit(frame);
+    check(UiQuery.find(editor.submit(frame), "Linked part reference") == null, "Nested part offered a replacement");
     // e2 gets its y from a formula.
     refused(SubassemblyEdit.place(session, project, placed, "e2", "y", 1), "driven");
     check(LinkedAssemblyEdit.placementValue(placed, "e2", "y") == null
@@ -159,6 +165,152 @@ class SubassemblyEditorTests {
     Files.writeText(manifest, Files.readText(manifest).unwrap() + "// changed\n").unwrap();
     refused(SubassemblyEdit.retarget(session, project, current, "e1", "d1"), "manifest changed");
     check(project.current.source == current, "A refused link changed the assembly");
+  }
+
+  /** Replace top-level linked parts beside formulas, mates and a pattern. */
+  static function replacePart(lug:String):Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final manifest = directory + "/stack.project.hxon";
+    final text =
+      'assembly "Stack" {
+  version = 1
+
+  // The base carries the other parts.
+  linkedPart "Base" #c1 { document = "b1" } // replaceable
+  linkedPart "Middle" #c2 { document = "b1" }
+  linkedPart "Top" #c3 { document = "b1" }
+  placement #d1 { member = "c1" x = 20mm * 2 yaw = 30deg }
+  faceMate #f1 { parent = "c1" child = "c2" axis = "z" side = "max" gap = 1mm + 1mm }
+  faceMate #f2 { parent = "c2" child = "c3" axis = "z" side = "max" gap = 1mm }
+  linearPattern "Row" #f9 { seed = "c1" count = 3 dx = 90mm }
+}
+';
+    Files.writeText(manifest, 'project "Stack" {\n  version = 1\n  root = "a1"\n'
+      + declaration("a1", "assembly", "stack.hxon") + declaration("b1", "part", "lug.part.hxon")
+      + declaration("b2", "part", "thick.part.hxon") + declaration("b3", "part", "block.part.hxon")
+      + declaration("b4", "part", "broken.part.hxon") + declaration("a2", "assembly", "single.hxon")
+      + "\n}\n").unwrap();
+    Files.writeText(directory + "/stack.hxon", text).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
+    Files.writeText(directory + "/block.part.hxon",
+      'part "Block" #aa09 {\n  output = "b9"\n  block "Block" #b9 { x = 60mm y = 40mm z = 10mm }\n}\n').unwrap();
+    // Valid HXON of the right kind that has no solid.
+    Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
+    Files.writeText(directory + "/single.hxon", single("b1")).unwrap();
+
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    defer editor.dispose();
+    final frame = new LayoutFrame(1320, 1400);
+    editor.documents.requestOpenPath(manifest);
+    final session = editor.session;
+    final project = session.mechanical ?? throw new Exception("Stack did not open: " + editor.documents.error);
+    final initial = project.current.source;
+    function click(label:String):Void {
+      editor.submit(frame);
+      UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label));
+      editor.submit(frame);
+    }
+    function choose(document:String):Void {
+      click("Linked part reference");
+      click('Reference · Doc $document #$document');
+    }
+    function shows(label:String):Void {
+      editor.submit(frame);
+      _ = UiQuery.require(editor.submit(frame), label);
+    }
+    function heights(middle:Float, top:Float, message:String):Void {
+      near(project.current.placementOrigin("c2")[2], middle, message + " c2");
+      near(project.current.placementOrigin("c3")[2], top, message + " c3");
+    }
+    function parts(message:String, base:String, count:Int):Void {
+      final view = project.current.assembly ?? throw new Exception("Missing assembly view");
+      check(view.occurrence("c1").part == base && view.occurrence("f9/2").part == base
+        && view.partQuantity(base) == count, message);
+    }
+    heights(14, 27, "Initial stack");
+
+    session.scene.select("recipe:f9/1");
+    editor.submit(frame);
+    check(UiQuery.find(editor.submit(frame), "Linked part reference") == null, "Pattern copy offered a replacement");
+    session.scene.select("recipe:c3");
+    shows("Linked part reference");
+    session.scene.select("recipe:c1");
+    shows("May affect 3 directly · 1 more indirectly");
+
+    // Only the reference changes. The pattern and the mates follow the new part.
+    choose("b2");
+    final replaced = project.current.source;
+    check(replaced.document.source == text.replace('#c1 { document = "b1" }', '#c1 { document = "b2" }'),
+      "Replacement changed other source text: " + session.placementError);
+    check(session.scene.selectedId == "recipe:c1" && session.isDirty(), "Replacement lost the selection");
+    parts("Replacement", "b2", 3);
+    near(project.current.placementOrigin("c1")[0], 40, "Replacement moved the part");
+    heights(22, 35, "Replaced base");
+    check(session.document.undo() && project.current.source == initial && !session.isDirty(), "Replacement undo");
+    parts("Undone", "b1", 5);
+    heights(14, 27, "Undone base");
+
+    // A part without a solid fails while projecting, and leaves the redo step in place.
+    check(SubassemblyEdit.retarget(session, project, initial, "c1", "b4").isErr() && project.current.source == initial
+      && session.document.canRedo && session.document.redo() && project.current.source == replaced,
+      "Refused replacement lost history");
+    parts("Redone", "b2", 3);
+    heights(22, 35, "Redone base");
+
+    refused(SubassemblyEdit.retarget(session, project, initial, "c1", "b3"), "Stale");
+    refused(SubassemblyEdit.retarget(session, project, replaced, "c1", "a2"), "expected a part for #a2");
+    refused(SubassemblyEdit.retarget(session, project, replaced, "c1", "ff"), "unknown document #ff");
+    refused(SubassemblyEdit.retarget(session, project, replaced, "f9/1", "b1"), "Unknown linked part");
+    refused(SubassemblyEdit.retarget(session, project, replaced, "f1", "b1"), "Unknown linked part");
+    check(SubassemblyEdit.retarget(session, project, replaced, "c1", "b2").match(Ok(false)), "Same part was an edit");
+    check(project.current.source == replaced, "A refused replacement changed the assembly");
+
+    // A concentric mate names faces, so it survives only on a part that has them.
+    final mated = replaced.constrainCylinders(PrismaticJointTests.cylinder(project, "c1"),
+      PrismaticJointTests.cylinder(project, "c3")).unwrap();
+    check(project.apply(replaced, Ok(mated)).unwrap(), "Concentric mate");
+    choose("b3");
+    final reason = session.placementError ?? "";
+    check(project.current.source == mated && reason.startsWith("Linked part · ")
+      && reason.contains("Missing or ambiguous cylinder"), "Lost cylinder: " + reason);
+    refused(SubassemblyEdit.retarget(session, project, mated, "c3", "b3"), "Missing or ambiguous cylinder");
+    choose("b1");
+    check(project.current.source.document.source == mated.document.source.replace('document = "b2"',
+      'document = "b1"'), "Compatible replacement: " + session.placementError);
+    near(project.current.placementOrigin("c3")[0], 40, "Concentric mate after replacement");
+    heights(14, 27, "Mated stack");
+    // The middle part has only face mates, which a plain block satisfies.
+    check(SubassemblyEdit.retarget(session, project, project.current.source, "c2", "b3").unwrap(), "Replace middle");
+    near(project.current.placementOrigin("c3")[2], 25, "Top on the block");
+
+    session.save();
+    final saved = project.current.source.document.source;
+    check(!session.isDirty() && Files.readText(directory + "/stack.hxon").unwrap() == saved, "Replacement save");
+    final reopened = new ProjectDocumentSession(null, false);
+    defer reopened.dispose();
+    check(reopened.tryOpenDesign(manifest), "Replacement reopen");
+    final again = reopened.mechanical ?? throw new Exception("Missing reopened stack");
+    check(again.current.source.document.source == saved && again.current.assembly?.occurrence("c2")?.part == "b3",
+      "Reopen lost the replacement");
+    near(again.current.placementOrigin("c3")[2], 25, "Top after reopen");
+  }
+
+  /** References that are refused before any document is read. */
+  static function refusedReferences(lug:String):Void {
+    final source =
+      RecipeDocument.loadRegistered(Document.parse('assembly "Driven" {
+  version = 1
+  linkedPart "First" #c1 { document = "b1" }
+  linkedPart "Second" #c2 { document = linkedPart.id_c1.document }
+  linkedPart "Third" #c3 { document = "b1" suppressed = true }
+}')
+      .unwrap(), ["b1" => lug]).unwrap();
+    check(LinkedAssemblyEdit.target(source, "c1") == "b1" && LinkedAssemblyEdit.target(source, "c2") == null,
+      "Driven target");
+    refused(LinkedAssemblyEdit.retarget(source, "c2", "b2"), "Edit the document expression");
+    refused(LinkedAssemblyEdit.retarget(source, "c3", "b2"), "suppressed");
   }
 
   /** The first link of an assembly that had none, beside generated hardware. */
@@ -222,6 +374,8 @@ class SubassemblyEditorTests {
   public static function run():Void {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
+    replacePart(lug);
+    refusedReferences(lug);
     firstLink(lug);
     patternAndLink(lug);
   }
