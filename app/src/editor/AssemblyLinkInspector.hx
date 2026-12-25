@@ -41,7 +41,8 @@ class AssemblyLinkInspector {
       viewport:Null<app.EditorPerspectiveViewport>, select:String->Void, blocked:Void->Bool):Void {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
-    rows.push(new Keyed("placing-help", new Text("Drag the arrows or yaw ring")));
+    rows.push(new Keyed("placing-help", new Text(draft.concentric == null ? "Drag the arrows or yaw ring"
+      : "Release concentric mate to rotate")));
     rows.push(new Keyed("placing-align", new Text("During an axis drag · G align · P mate")));
     final fixed = draft.concentric;
     final pick = viewport?.activeMatePick();
@@ -80,6 +81,9 @@ class AssemblyLinkInspector {
           if (available()) draft.release(i);
         }, available())));
     }
+    if (draft.pitch != 0 || draft.roll != 0)
+      rows.push(new Keyed("placing-tilt", new Text("Pitch " + Math.round(draft.pitch * 1000) / 1000
+        + "° · Roll " + Math.round(draft.roll * 1000) / 1000 + "°")));
     rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
       if (!available() || viewport?.activeMatePick() != null) return;
       switch draft.commit(session) {

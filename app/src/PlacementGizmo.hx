@@ -13,13 +13,16 @@ class PlacementGizmo {
   public static final axes = ["x", "y", "z", "yaw"];
   public final origin:Array<Float>;
   final camera:PerspectiveCamera;
+  final travel:Null<Array<Float>>;
   final width:Float;
   final height:Float;
   final center:Null<PerspectiveScreenPoint>;
   final tips:Map<Int, PerspectiveScreenPoint> = [];
   final ring:Array<PerspectiveScreenPoint> = [];
 
-  public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>) {
+  public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>,
+      ?travel:Array<Float>) {
+    this.travel = travel;
     this.camera = camera;
     this.width = width;
     this.height = height;
@@ -36,7 +39,9 @@ class PlacementGizmo {
     final scale = camera.pixelSizeAt(camera.orthographic ? camera.distance : depth, height);
     final size = 108 * scale;
     for (i in 0...3) if (enabled[i]) {
-      final tip = point(i == 0 ? size : 0, i == 1 ? size : 0, i == 2 ? size : 0);
+      final v = direction(i);
+      final length = size / Math.sqrt(dot(v, v));
+      final tip = point(v[0] * length, v[1] * length, v[2] * length);
       if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
     }
     if (enabled[3] && Math.abs(camera.orthographic ? back[2] : (eye[2] - origin[2]) / depth) > 0.08) {
@@ -75,6 +80,11 @@ class PlacementGizmo {
     return axis;
   }
 
+  static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  /** One world-coordinate unit of translation. A mate leaves only its travel arrow enabled. */
+  public function direction(axis:Int):Array<Float> return travel ?? [for (i in 0...3) i == axis ? 1.0 : 0.0];
+
   /** Closest point of the pointer ray on an axis, or polar angle on the yaw plane. */
   public function coordinate(axis:Int, x:Float, y:Float):Null<Float> {
     if (axis == 3) {
@@ -85,9 +95,11 @@ class PlacementGizmo {
     final ray = camera.screenRay(x, y, width, height);
     final o = [ray.originX - origin[0], ray.originY - origin[1], ray.originZ - origin[2]];
     final d = [ray.directionX, ray.directionY, ray.directionZ];
-    final denom = 1 - d[axis] * d[axis];
-    if (denom < 0.0001) return null;
-    return 1000 * (o[axis] - d[axis] * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2])) / denom;
+    final v = direction(axis);
+    final projection = dot(d, v), squared = dot(v, v);
+    final denom = squared - projection * projection;
+    if (denom < 0.0001 * squared) return null;
+    return 1000 * (dot(o, v) - projection * dot(o, d)) / denom;
   }
 
   public function snap(scene:EditorScene, moving:Null<String>, x:Float, y:Float,

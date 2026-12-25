@@ -142,6 +142,21 @@ class RecipeProjection {
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 
+  final travel:Map<String, Null<Array<Float>>> = [];
+
+  /** A projection is immutable. Resolve the parent axis only once per occurrence and revision. */
+  public function travelVector(id:String):Null<Array<Float>> {
+    if (!travel.exists(id)) {
+      final mate = source.coaxialMates().find(candidate -> candidate.child == id);
+      if (mate == null) travel.set(id, null);
+      else {
+        final v = mate.travelVector(shape(mate.parent));
+        travel.set(id, [v.x, v.y, v.z]);
+      }
+    }
+    return travel.get(id);
+  }
+
   public function placementPose(id:String):Placement return cad.worldPlacement(instance(id));
   public function placementOrigin(id:String):Array<Float> {
     final origin = placementPose(id).location.plane.origin;

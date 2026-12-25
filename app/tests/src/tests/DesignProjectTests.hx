@@ -315,6 +315,74 @@ class DesignProjectTests {
       "A stale variant save changed a source file");
   }
 
+  /** Pitch a real bore, drag along its projected axis, then compare the preview with the committed pose. */
+  static function tiltedInsertion(session:app.ProjectDocumentSession, bore:Int):Void {
+    final project = session.mechanical ?? throw new Exception("No linked projection");
+    final original = project.current.source;
+    final camera = new app.PerspectiveCamera();
+    camera.setAngle(-Math.PI / 2, 0.65);
+    camera.setOrthographic(true);
+    camera.setTarget(0, 0, 0, 0.3);
+    var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
+    final handles = new app.RecipeHandles(session, project, value -> preview = value);
+    defer handles.dispose();
+    function near(value:Float, expected:Float, what:String):Void
+      check(Math.abs(value - expected) < 1e-5, '$what: $value vs $expected');
+    function drag(z:Float, change:Float):Void {
+      function point(at:Float) return camera.project((50 + at / Math.sqrt(3)) / 1000, 0, at / 1000, 800, 600)
+        ?? throw new Exception("Missing travel projection");
+      final start = z + 80 * camera.pixelSizeAt(camera.distance, 600) * 1000 * Math.sqrt(3) / 2;
+      final grip = point(start), end = point(start + change);
+      check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing inclined travel handle");
+      handles.move(end.x - grip.x, end.y - grip.y);
+    }
+    for (angle in [30, 90]) {
+      check(project.apply(original, original.setPlacement("c2", "pitch", angle)).unwrap(), "Cannot incline parent");
+      final draft = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
+      session.insertion = draft;
+      final parent = project.current.cylinder("recipe:c2", bore);
+      final child = draft.cylinders.find(item -> item.pick.name == parent.name)
+        ?? throw new Exception("Missing insertion cylinder");
+      final tool = app.MatePickTool.forInsertion(session, draft, child.pick);
+      tool.pick("recipe:c2", bore);
+      check(tool.finished, "Tilted mate failed: " + tool.message);
+      final box = draft.corners();
+      final height = Math.abs(box[4][0] - box[0][0]);
+      near(height, angle == 30 ? 6 : 12, "Preview failed to rotate");
+      if (angle == 30) {
+        drag(0, 10);
+        near(draft.pose[0], 50 + 10 / Math.sqrt(3), "Preview left the bore");
+        near(draft.pose[2], 10, "Travel coordinate");
+        handles.finish(false);
+        near(draft.pose[0], 50, "Cancelled move left a transverse offset");
+        drag(0, 10);
+        handles.finish(true);
+      } else {
+        check(draft.free(0) && !draft.free(2), "Horizontal axis did not switch to X travel");
+        draft.place(0, 25);
+        draft.releaseCylinder();
+        near(Math.abs(draft.pitch), 90, "Release lost the horizontal orientation");
+      }
+      final id = draft.commit(session).unwrap();
+      final solved = project.current.placementPose(id).location.plane;
+      near(Math.abs(solved.normal.x), angle == 30 ? 0.5 : 1.0, "Committed normal");
+      near(solved.origin.x, draft.pose[0], "Committed X");
+      near(solved.origin.z, draft.pose[2], "Committed Z");
+      if (angle == 30) {
+        session.scene.select(app.RecipeScene.objectId(id));
+        final item = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing placed part");
+        drag(10, 5);
+        final pose = preview ?? throw new Exception("Missing placed travel preview");
+        near(pose.position[0] - item.x, 0.005 / Math.sqrt(3), "Placed transverse preview");
+        handles.finish(true);
+        near(project.current.placementOrigin(id)[0], 50 + 15 / Math.sqrt(3), "Placed transverse motion");
+        check(session.document.undo(), "Could not undo travel");
+      } else check(project.current.source.coaxialMates().length == 0, "Released mate was committed");
+      check(session.document.undo() && session.document.undo() && project.current.source == original
+        && !session.isDirty(), "Tilted insertion changed history");
+    }
+  }
+
   static function linkedParts():Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -361,6 +429,8 @@ class DesignProjectTests {
     final atBore = screen(0.05, 0.008, 0.008);
     final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
       ?? throw new Exception("Missing cylinder");
+    tiltedInsertion(session, bore.face);
+    session.scene.select("recipe:c1");
     // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.
     final insertion = app.PartInsertion.begin(session, first, app.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;

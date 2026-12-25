@@ -11,6 +11,8 @@ import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
 import machinekit.authoring.OuterFaces;
 import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import spatialkit.Quat;
+import spatialkit.Vec3;
 
 private typedef PendingFace = {parent:String, sign:Int, gap:Float}
 
@@ -23,12 +25,20 @@ class PartInsertion implements std.Observable {
   final parts:Map<String, String>;
   final previewSource:RecipeDocument;
   final supports:Map<Int, Null<Float>> = [];
-  var supportYaw:Float = 0.0;
+  /** Roll, pitch and yaw at which `supports` were measured. */
+  var supportAngles:Array<Float> = [0.0, 0.0, 0.0];
   public private(set) var mates:Array<Null<PendingFace>> = [null, null, null];
   final box:Array<Array<Float>>;
   public final label:String;
   public final id:String;
+  /** World x, y, z in millimetres and yaw in degrees. */
   public private(set) var pose:Array<Float> = [0.0, 0.0, 0.0, 0.0];
+  public private(set) var roll:Float = 0.0;
+  public private(set) var pitch:Float = 0.0;
+  /** Roll, pitch and yaw to author under a pending concentric mate. The solver turns the part from these. */
+  var authoredAngles:Array<Float> = [0.0, 0.0, 0.0];
+  /** World displacement per millimetre of the concentric mate's independent coordinate. */
+  var travel:Null<Array<Float>> = null;
   public final cylinders:Array<FoundCylinder>;
   /** Parent cylinder of the pending concentric mate. */
   public private(set) var concentric:Null<CylinderPick> = null;
@@ -98,18 +108,21 @@ class PartInsertion implements std.Observable {
     return session.insertion == this && session.mechanical?.current == view && !view.isClosed()
       && session.canSaveRecipeAssembly();
 
-  public function key():String return label + ":" + pose.join(",") + ":" + [for (mate in mates) mate != null].join(",")
-    + ":" + concentric?.member + ":" + concentric?.name + ":" + concentricChild?.name;
+  public function key():String return label + ":" + pose.join(",") + ":" + roll + "," + pitch + ":"
+    + [for (mate in mates) mate != null].join(",") + ":" + concentric?.member + ":" + concentric?.name + ":"
+    + concentricChild?.name;
 
-  /** Query the real yawed solid once per axis, never on pointer motion. Positions exclude translation. */
+  /** Query the real rotated solid once per axis, never on pointer motion. Positions exclude translation. */
   internal function support(axis:Int, sign:Int):Null<Float> {
-    if (supportYaw != pose[3]) {
+    final angles = [roll, pitch, pose[3]];
+    if (roll != supportAngles[0] || pitch != supportAngles[1] || pose[3] != supportAngles[2]) {
       supports.clear();
-      supportYaw = pose[3];
+      supportAngles = angles;
     }
     final key = (axis + 1) * sign;
     if (!supports.exists(key)) {
-      final source = switch previewSource.setPlacement(id, "yaw", supportYaw) {
+      var source = previewSource;
+      for (i => name in ["roll", "pitch", "yaw"]) source = switch source.setPlacement(id, name, angles[i]) {
         case Ok(value): value;
         case Err(reason): throw new Exception(reason);
       };
@@ -123,7 +136,7 @@ class PartInsertion implements std.Observable {
 
   /**
    * Yaw changes horizontal support planes. Release their mates before rotating. A concentric mate locks yaw and
-   * both transverse axes.
+   * leaves one independent coordinate, which carries the other two along the cylinder.
    */
   public function free(axis:Int):Bool {
     final parent = concentric;
@@ -146,8 +159,8 @@ class PartInsertion implements std.Observable {
   }
 
   /**
-   * Make `child`, on the new part, concentric with `parent`. Only a solve that translates the part at its current
-   * yaw can be previewed. A failure leaves the draft unchanged.
+   * Make `child`, on the new part, concentric with `parent`. The draft takes the solved position and orientation.
+   * A failure leaves the draft unchanged.
    */
   public function alignCylinder(parent:CylinderPick, child:CylinderPick):std.Result<Bool, String> {
     if (view.isClosed() || parent.member == id || parent.member.contains("/") || child.member != id)
@@ -155,66 +168,84 @@ class PartInsertion implements std.Observable {
     final moving = cylinders.find(c -> c.pick.name == child.name)?.pick;
     if (moving == null) return Err("Pick a cylinder offered by this insertion");
     final fixed = try parentCylinder(parent);
+    final original = orientation();
     final mated = try authored(previewSource, fixed, moving);
     try {
       final after = RecipeProjection.prepare(mated, null);
       defer after.dispose();
-      // The draft has translation and yaw only. Its ghost cannot represent a tilted solve.
-      final angle = pose[3] * Math.PI / 180;
-      final x = new Vector(Math.cos(angle), Math.sin(angle), 0);
-      final to = after.placementPose(id).location.plane;
-      if (Vector.Z().subtract(to.normal).length() > 1e-9 || x.subtract(to.xDirection).length() > 1e-9)
-        return Err("The cylinders are not parallel at this yaw, and a rotating mate cannot be previewed");
       final origin = after.placementOrigin(id);
-      final next = pose.copy();
-      for (i in 0...3) if (PlacementGizmo.axes[i] != fixed.axis) next[i] = origin[i];
+      final angles = RecipeDocument.orientationAngles(after.placementPose(id).location.plane);
+      final next = [for (i in 0...3) settle(origin[i], pose[i])];
+      next.push(settleAngle(angles[2], pose[3]));
+      final nextRoll = settleAngle(angles[0], roll), nextPitch = settleAngle(angles[1], pitch);
+      final line = after.travelVector(id) ?? throw new Exception("Missing cylinder travel");
+      authoredAngles = original;
+      travel = line;
       pose = next;
+      roll = nextRoll;
+      pitch = nextPitch;
       concentric = fixed;
       concentricChild = moving;
       return Ok(true);
     } catch (error:Exception) return Err(error.message);
   }
 
-  /** The part stays where the mate put it. */
+  /** The part stays where the mate put it, tilt included, as a free placement. */
   public function releaseCylinder():Void {
     concentric = null;
     concentricChild = null;
+    travel = null;
   }
+
+  /** World XYZ displacement per millimetre of the independent coordinate, or null without a concentric mate. */
+  public function travelVector():Null<Array<Float>> return travel?.copy();
+
+  /** Keep the current value through solver noise, and author no noise around zero. */
+  static function settle(solved:Float, current:Float):Float
+    return Math.abs(solved - current) < 1e-9 ? current : Math.abs(solved) < 1e-9 ? 0.0 : solved;
+
+  static function settleAngle(solved:Float, current:Float):Float
+    return settle(solved - 360 * Math.round((solved - current) / 360), current);
+
+  /** Roll, pitch and yaw as authored: the solved ones, except while a concentric mate is pending. */
+  function orientation():Array<Float> return concentric == null ? [roll, pitch, pose[3]] : authoredAngles.copy();
 
   function parentCylinder(parent:CylinderPick):std.Result<CylinderPick, String> {
     try {
       final shape = view.shape(parent.member);
       final index = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, parent.name).index;
-      final pick = CoaxialMate.capture(parent.member, shape, index);
-      final face = shape.subshape(CadKit.ShapeKind.Face, index);
-      defer face.close();
-      final d = Vector.fromNative(face.faceAxis().get_direction()).normalized();
-      final axis = pick.axis == "x" ? Vector.X() : pick.axis == "y" ? Vector.Y() : Vector.Z();
-      if (d.cross(axis).length() > 1e-9) return Err("Choose a cylinder parallel to a world axis");
-      return Ok(pick);
+      return Ok(CoaxialMate.capture(parent.member, shape, index));
     } catch (error:Exception) return Err(error.message);
   }
 
   public function place(axis:Int, value:Float):Void {
     if (axis < 0 || axis >= pose.length || !free(axis) || !Math.isFinite(value)) return;
     final next = pose.copy();
+    final line = travel;
+    if (line != null && axis < 3) for (i in 0...3) next[i] += line[i] * (value - pose[axis]);
     next[axis] = value;
     pose = next;
   }
 
   public function corners():Array<Array<Float>> {
-    final angle = pose[3] * Math.PI / 180;
-    final c = Math.cos(angle), s = Math.sin(angle);
-    return [for (p in box)[pose[0] + p[0] * c - p[1] * s, pose[1] + p[0] * s + p[1] * c, pose[2] + p[2]]];
+    final radians = Math.PI / 180;
+    final rotation = Quat.fromRollPitchYaw(roll * radians, pitch * radians, pose[3] * radians);
+    return [for (p in box) {
+      final point = rotation.rotate(new Vec3(p[0], p[1], p[2]));
+      [pose[0] + point.x, pose[1] + point.y, pose[2] + point.z];
+    }];
   }
 
   /** Face mates go first, so the concentric mate refuses any transverse axis they already drive. */
   function authored(source:RecipeDocument, parent:Null<CylinderPick>,
       child:Null<CylinderPick>):std.Result<RecipeDocument, String> {
     var next = source;
-    for (i in 0...pose.length) if (pose[i] != 0
-      && (i == 3 || (mates[i] == null && (parent == null || PlacementGizmo.axes[i] == parent.axis))))
+    for (i in 0...3) if (pose[i] != 0 && mates[i] == null
+      && (parent == null || PlacementGizmo.axes[i] == parent.axis))
       next = try next.setPlacement(id, PlacementGizmo.axes[i], pose[i]);
+    final angles = orientation();
+    for (i => name in ["roll", "pitch", "yaw"]) if (angles[i] != 0)
+      next = try next.setPlacement(id, name, angles[i]);
     for (i in 0...mates.length) {
       final mate = mates[i];
       if (mate != null) next = try next.constrainFace(id, mate.parent, PlacementGizmo.axes[i], mate.sign, mate.gap);

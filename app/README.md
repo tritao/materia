@@ -160,9 +160,9 @@ Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instan
 
 During an axis drag, press **G** for a one-time alignment or **P** to keep a face mate. Point at a flat outer face and optionally type the clearance in millimetres. A pending mate hides its axis arrow. Release it in the Inspector to keep the current position and free the axis. Release X and Y mates before changing yaw. A Z mate allows rotation.
 
-To line up a bore or shaft, choose **Mate cylinder…** and select a cylinder on the new part by diameter and local centre (in millimetres). Click a cylindrical wall on an existing part. The preview moves onto that axis. Press Escape to cancel just the pick. **Release concentric mate** keeps the position and frees the transverse axes and yaw.
+To line up a bore or shaft, choose **Mate cylinder…** and select a cylinder on the new part by diameter and local centre (in millimetres). Click a cylindrical wall on an existing part. The preview rotates and moves onto the cylinder axis, including tilted bores. Press Escape to cancel just the pick. **Release concentric mate** preserves the solved position and orientation and frees the transverse axes and yaw.
 
-During insertion, the cylinders must already be parallel to the same world axis. Set yaw before mating. The part can slide along the axis unless a face mate sets its position there. A face mate across the axis must be released first. For tilted axes or automatic rotation, place the part and use **Concentric mate** afterwards. **Place part** commits all pending mates with the occurrence in one undo step.
+Drag the remaining arrow to slide along the bore. Its label tells you which world coordinate controls travel. On a tilted bore marked Z, entering 10 sets the part origin to Z = 10 mm and adjusts X and Y to keep the cylinders aligned. A face mate can fix the travel coordinate if the rotated part has a compatible flat outer face. Release any face mate driving a transverse coordinate before aligning the cylinders. **Place part** commits all pending mates with the occurrence in one undo step.
 
 To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
 

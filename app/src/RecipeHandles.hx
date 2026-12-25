@@ -84,12 +84,15 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final base = project.current.source;
     final draft = session.activeInsertion();
     if (draft != null) return new PlacementGizmo(camera, width, height,
-      [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)]);
+      [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)], draft.travelVector());
     final origin = [for (v in project.current.placementOrigin(id)) v / 1000];
     final active = drag;
-    if (active != null && active.axis < 3) origin[active.axis] = active.value / 1000;
+    if (active != null && active.axis < 3) {
+      final v = active.gizmo.direction(active.axis);
+      for (i in 0...3) origin[i] += v[i] * (active.value - active.initial) / 1000;
+    }
     return new PlacementGizmo(camera, width, height, origin,
-      [for (axis in PlacementGizmo.axes) base.placementValue(id, axis) != null]);
+      [for (axis in PlacementGizmo.axes) base.placementValue(id, axis) != null], project.current.travelVector(id));
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
@@ -221,8 +224,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final delta = target - active.initial;
     final p = active.center.copy();
     final radians = axis == 3 ? delta * Math.PI / 180 : 0.0;
-    if (axis < 3) p[axis] += delta / 1000;
-    else {
+    if (axis < 3) {
+      final v = active.gizmo.direction(axis);
+      for (i in 0...3) p[i] += v[i] * delta / 1000;
+    } else {
       final origin = active.gizmo.origin;
       final x = p[0] - origin[0], y = p[1] - origin[1];
       p[0] = origin[0] + x * Math.cos(radians) - y * Math.sin(radians);
