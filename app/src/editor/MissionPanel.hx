@@ -18,6 +18,7 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
+import haxeon.ui.widgets.collections.ListView.ListViewItemMetadata;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
@@ -25,6 +26,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
+import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import spatialkit.Metres;
@@ -175,20 +177,24 @@ import spatialkit.Radians;
       return new Column(items, style);
     }
     var active = controller.activeStep();
-    if (!following) items.push(new Keyed("follow", new Button("Follow current step", null, () -> {
-      following = true;
-      followed = -1;
-      selected = -1;
-      scroll.jumpTo(scroll.offsetX, scroll.offsetY);
-      lastOffset = scroll.offsetY;
-      controller.requestRefresh();
-    })));
+    // Before the mission starts there is no step to follow, only a picked one to let go of.
+    if (!following && (active >= 0 || selected >= 0)) items.push(new Keyed("follow",
+      new Button(active >= 0 ? "Follow current step" : "Clear selection", null, () -> {
+        following = true;
+        followed = -1;
+        selected = -1;
+        scroll.jumpTo(scroll.offsetX, scroll.offsetY);
+        lastOffset = scroll.offsetY;
+        controller.requestRefresh();
+      })));
     var listStyle = fill();
     listStyle.clipVertical = true;
     var list = new ListView(model, listStyle, scroll, 300.0, selected, index -> {
       selected = index;
+      // The details now stay on this step, so the way back to the running one has to be in sight.
+      following = false;
       controller.inspectStep(index);
-    }, onScroll: _ -> {
+    }, itemMetadata: model, onScroll: _ -> {
       if (following) {
         following = false;
         controller.requestRefresh();
@@ -224,7 +230,7 @@ import spatialkit.Radians;
  * The mission's steps, each with how far it got. Observable, so the list, which keeps its rows while nothing they read
  * changed, follows the run. `MissionPanel.update` writes it between builds.
  */
-private class MissionListModel implements ListViewModel implements Observable {
+private class MissionListModel implements ListViewModel implements ListViewItemMetadata implements Observable {
   var mission:Null<SceneArtifactMission> = null;
   /** The run's phase and place in the loop; an empty phase before it starts. */
   var phase = "";
@@ -251,13 +257,28 @@ private class MissionListModel implements ListViewModel implements Observable {
   public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return count() * MissionPanel.ROW_HEIGHT;
 
-  public function buildItem(index:Int):View {
+  /** How far step `index` got; empty while it has not started. */
+  function stateOf(index:Int):String return index < completedInLoop ? "Done" : index != stepIndex ? ""
+    : phase == "failed" ? "Failed" : phase == "executing" ? "Current" : "";
+
+  function described(index:Int):String {
     var currentMission = mission;
-    if (currentMission == null) return new Text("");
-    var state = index < completedInLoop ? "Done" : index != stepIndex ? "" : phase == "failed"
-      ? "Failed" : phase == "executing" ? "Current" : "";
-    return new MissionStepRow((index + 1) + "  " + MissionStepPresentation.label(currentMission.steps[index])
-      + (state == "" ? "" : " · " + state), state == "Done", state == "Current", state == "Failed");
+    return currentMission == null ? "" : MissionStepPresentation.label(currentMission.steps[index]);
+  }
+
+  /**
+   * Names the row by its number, which tells repeated steps apart. How far the step got is in the row's text: the list
+   * asks for a kept row's name only once, so a name with it would go stale.
+   */
+  public function labelAt(index:Int):String return 'Step ${index + 1}: ' + described(index);
+
+  public function enabledAt(index:Int):Bool return true;
+
+  public function buildItem(index:Int):View {
+    var state = stateOf(index);
+    var text = '${index + 1}  ' + described(index) + (state == "" ? "" : " · " + state);
+    return new MissionStepRow(text, state == "Done", state == "Current",
+      state == "Failed");
   }
 }
 
@@ -281,7 +302,9 @@ private class MissionStepRow implements View {
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
     if (current || failed) style.background = tokens.surfaceSunken;
-    return new Text(label, style, failed ? tokens.danger : done ? tokens.textSecondary : tokens.textPrimary)
+    var color = failed ? tokens.danger : done ? tokens.textSecondary : tokens.textPrimary;
+    // One row holds one line: a step longer than the dock is shortened in the middle, which keeps how far it got.
+    return new Row([new Keyed("text", new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color)))], style)
       .build(context);
   }
 }

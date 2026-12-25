@@ -15,6 +15,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import machinekit.catalog.MotedisCatalog;
+import machinekit.catalog.MotedisCatalog.MotedisDownload;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes.Result as NativeResult;
 
@@ -28,24 +29,25 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
       rows.push(new Keyed(key, ExtrusionLibraryPanel.note(text, tokens.textSecondary)));
     /** An action whose reason for being off is its tooltip, and whose failure shows right below it. */
     function action(key:String, label:String, run:Void->Void, ?reason:String,
-        variant:ButtonVariant = ButtonVariant.Secondary):Void {
+        variant:ButtonVariant = ButtonVariant.Secondary, ?accessibilityLabel:String):Void {
       rows.push(new Keyed(key, ExtrusionLibraryPanel.guardedButton(label, () -> {
         state.motedisError = null;
         run();
         app.invalidateView();
-      }, reason, variant)));
+      }, reason, variant, accessibilityLabel)));
       var failed = state.motedisError;
       if (failed != null && failed.action == key) rows.push(new Keyed(key + ":error",
         ExtrusionLibraryPanel.note(failed.message, tokens.danger)));
     }
-    action("back", "Back to extrusion library", () -> state.motedisEnabled = false);
+    action("back", "Back to library", () -> state.motedisEnabled = false, null, ButtonVariant.Secondary,
+      "Back to extrusion library");
     rows.push(new Keyed("search", new SearchField(state.motedisQuery, value -> {
       state.motedisQuery = value;
       state.motedisSelected = "";
       state.motedisLimit = 50;
       state.motedisError = null;
       app.invalidateView();
-    }, null, "Name, SKU, article number…")));
+    }, null, "Search products…")));
     var options = [new SelectOption<String>("all", "All categories", "")];
     for (category in MotedisCatalog.categories()) options.push(new SelectOption<String>(category, category, category));
     var selectStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
@@ -57,10 +59,16 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
       app.invalidateView();
     }, selectStyle, true, "Motedis category")));
     var found = MotedisCatalog.search(state.motedisQuery, state.motedisCategory);
-    rows.push(new Keyed("count", new Text(found.length + " products · checked " + MotedisCatalog.checkedDate())));
+    rows.push(new Keyed("count", new Text(ExtrusionLibraryPanel.counted(found.length, "product") + " · checked "
+      + MotedisCatalog.checkedDate())));
     if (state.motedisSelected == "") {
       var shown = found.slice(0, state.motedisLimit);
-      if (shown.length == 0) note("empty", "No matching products.");
+      if (shown.length == 0) {
+        note("empty", state.motedisQuery.trim() == "" ? "No matching products."
+          : "No matching products. Search by name, SKU or article number.");
+        if (state.motedisCategory != "") action("clear-category", "Show all categories",
+          () -> state.motedisCategory = "");
+      }
       for (product in shown) {
         var id = product.id;
         action(id, product.sku + " · " + product.name, () -> state.motedisSelected = id);
@@ -69,16 +77,21 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
     } else {
       action("results", "Back to product results", () -> state.motedisSelected = "");
       var product = MotedisCatalog.product(state.motedisSelected);
-      rows.push(new Keyed("selected", ExtrusionLibraryPanel.note(product.name + "\nSKU: " + product.sku + "\nArticle: "
-        + product.articleNumber + "\nMPN: " + product.mpn, tokens.textPrimary)));
+      // Some products have no article number of their own.
+      rows.push(new Keyed("selected", ExtrusionLibraryPanel.note(product.name + "\nSKU: " + product.sku
+        + (product.articleNumber == "" ? "" : "\nArticle: " + product.articleNumber)
+        + (product.mpn == "" ? "" : "\nMPN: " + product.mpn), tokens.textPrimary)));
       for (property in product.properties) note("fact:" + property.name + ":" + property.value,
         property.name + ": " + property.value);
-      action("shop", "Open official product page", () -> openLink(app, "shop", product.productUrl));
-      for (download in product.downloads) {
-        var url = download.url;
-        var format = download.format == "application/zip" ? "CAD archive (ZIP)" : download.format == "application/pdf"
-          ? "Drawing (PDF)" : "Technical download";
-        action(url, format + " · " + download.size, () -> openLink(app, url, url));
+      action("shop", "Open product page", () -> openLink(app, "shop", product.productUrl), null,
+        ButtonVariant.Secondary, "Open official product page");
+      var names = [for (download in product.downloads) downloadName(download)];
+      for (index in 0...names.length) {
+        var url = product.downloads[index].url, name = names[index];
+        // Files of one kind and size are told apart by their order.
+        var alike = [for (other in 0...names.length) if (names[other] == name) other];
+        action(url, alike.length == 1 ? name : name + " · " + (alike.indexOf(index) + 1) + " of " + alike.length,
+          () -> openLink(app, url, url));
       }
       var editLock = ExtrusionLibraryPanel.lockReason(app);
       var importLock = editLock != null ? editLock : ExtrusionLibraryPanel.fileReason(app);
@@ -110,6 +123,12 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
     note("scope",
       "Official CAD/technical catalog snapshot. Shop products without a technical listing are outside this snapshot. Prices and stock are checked on Motedis.");
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
+  }
+
+  static function downloadName(download:MotedisDownload):String {
+    var format = download.format == "application/zip" ? "CAD (ZIP)" : download.format == "application/pdf"
+      ? "Drawing (PDF)" : download.format.startsWith("image/") ? "Image" : "Technical download";
+    return format + " · " + download.size;
   }
 
   static function openLink(app:ReferenceEditorApp, key:String, url:String):Void {

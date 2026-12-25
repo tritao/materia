@@ -10,6 +10,7 @@ import machinekit.control.RobotController;
 import machinekit.robot.RobotScene;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.DualArmGripperTool;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
@@ -210,9 +211,11 @@ class TendingControllers extends MachineAssembly {
     var target = [for (part in millProject.parts) if (part.id == updatedJob.target) part];
     if (target.length != 1) throw 'Tending mill target "${updatedJob.target}" is missing';
     scene.parts.push(target[0]);
-    if (scene.assemblyDefinition == null || scene.assemblyState == null)
+    var definition = scene.assemblyDefinition;
+    if (definition == null || scene.assemblyState == null)
       throw "Tending cell preview needs its assembled machine state";
-    var state = new AssemblyState(scene.assemblyDefinition, scene.assemblyState);
+    stateMillJerk(definition, millProject.assemblyDefinition);
+    var state = new AssemblyState(definition, scene.assemblyState);
     for (spec in cell.mill.mill.specs) state.setJoint('mill/mill/${spec.id}', spec.initial);
     var park = cell.reach.parkPose;
     if (park.length != 6) throw "Tending cell needs a six-axis arm parking pose";
@@ -240,6 +243,54 @@ class TendingControllers extends MachineAssembly {
       wireCutting: scene.wireCutting
     };
     return SceneArtifact.encode(scene);
+  }
+
+  /**
+   * Gives the cell's mill the drive jerk limits its own project states, which the CNC job cannot be timed without. They
+   * hold here too: the axes carry the same loads, whatever stands beside the mill.
+   */
+  static function stateMillJerk(cell:AssemblyDefinition, mill:Null<AssemblyDefinition>):Void {
+    if (mill == null) throw "Tending cell needs the bench mill's assembly";
+    var stated = 0;
+    for (source in mill.joints) {
+      var jerk = source.limits.jerk;
+      if (jerk == null) continue;
+      stated++;
+      var index = cell.joints.findIndex(joint -> joint.id == "mill/" + source.id);
+      if (index < 0) throw 'Tending cell lost the mill joint "${source.id}"';
+      var joint = cell.joints[index], limits = joint.limits;
+      cell.joints[index] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: {
+          lower: limits.lower,
+          upper: limits.upper,
+          velocity: limits.velocity,
+          effort: limits.effort,
+          overtravel: limits.overtravel,
+          acceleration: limits.acceleration,
+          jerk: jerk,
+          rackingTolerance: limits.rackingTolerance,
+          assumptions: limits.assumptions,
+          detents: limits.detents,
+          rest: limits.rest
+        },
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
+    }
+    if (stated == 0) throw "The bench mill's project states no drive jerk limits";
   }
 }
 
@@ -288,6 +339,9 @@ class TendingControllerChecks {
       throw "A tending cell starts with an empty vise; its stock arrives as a free infeed blank";
     if (tendingJob == null || infeedStockIds.length != 6 || tendingJob.stocks.length != infeedStockIds.length)
       throw "The tending CNC job needs every dynamic infeed blank as a stock source";
+    for (axis in tendingJob.axes)
+      if (sceneDefinition.joints.filter(joint -> joint.id == axis && joint.limits.jerk != null).length != 1)
+        throw 'The tending CNC axis "$axis" needs its drive jerk limit';
     for (id in infeedStockIds) if (tendingJob.stocks.indexOf(id) < 0)
       throw 'The tending CNC job omits infeed stock "$id"';
     var mill = [for (control in controllers) if (control.id == "mill/cncController") control][0];

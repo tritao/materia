@@ -532,7 +532,7 @@ import materia.assembly.AssemblyFrames;
   static function applyEnabled(field:haxeon.ui.core.RenderNode):Bool {
     var row = field.parent;
     if (row == null || row.children.length != 2) throw "The angle field is not in a row with its Apply button";
-    var apply = findControl(row.children[1], "Apply");
+    var apply = findControlByPrefix(row.children[1], "Apply");
     if (apply == null || apply.semantics == null) throw "Missing Apply button beside the angle field";
     return !apply.semantics.states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled);
   }
@@ -541,6 +541,16 @@ import materia.assembly.AssemblyFrames;
     if (node.semantics != null && node.semantics.label == label) return node;
     for (child in node.children) {
       var found = findControl(child, label);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  static function findControlByPrefix(node:haxeon.ui.core.RenderNode, prefix:String):Null<haxeon.ui.core.RenderNode> {
+    if (node.semantics != null && node.semantics.label != null
+      && (node.semantics.label == prefix || node.semantics.label.startsWith(prefix + " "))) return node;
+    for (child in node.children) {
+      var found = findControlByPrefix(child, prefix);
       if (found != null) return found;
     }
     return null;

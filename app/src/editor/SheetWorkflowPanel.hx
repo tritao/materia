@@ -853,7 +853,7 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
   static function historyButton(app:ReferenceEditorApp,
       state:SheetWorkflowState, verb:String, step:Null<String>, action:Void->String):View {
     if (step == null) return button(app, state, Planning, verb, action,
-      "Nothing to " + verb.toLowerCase() + " in the cutting plan.");
+      "Nothing to " + verb.toLowerCase() + " in the cutting plan.", verb + " in the cutting plan");
     var name = stepName(step), short = isCutStep(step) ? name : step.split(" ")[0];
     return HierarchyPanel.explained(new Button(verb + ": " + short, null,
       () -> attempt(app, state, Planning, action), accessibilityLabel: verb + ": " + name), verb + ": " + step);
@@ -879,9 +879,20 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
     return "Redid: " + stepName(label);
   }
 
-  /** Inside the panel the undo keys belong to the cutting plan. They would otherwise change the open document. */
+  /**
+   * Inside the panel the undo keys belong to the cutting plan. They would otherwise change the open document. Escape
+   * leaves the open form or confirmation as its Cancel does.
+   */
   static function historyKeys(app:ReferenceEditorApp, state:SheetWorkflowState):RootModifier {
     function route(event:UiEvent):Void {
+      if (event.key == UiKey.Escape && event.modifiers.isEmpty() && !event.defaultPrevented
+        && (state.registering || state.confirming != null)) {
+        state.clear();
+        state.registering = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       var command = event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super);
       if (!command || event.defaultPrevented || (event.key != UiKey.Z && event.key != UiKey.Y)) return;
       var again = event.key == UiKey.Y || event.modifiers.contains(UiModifier.Shift);

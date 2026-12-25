@@ -11,6 +11,7 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.properties.PropertyEditor;
 import haxeon.ui.widgets.CanvasView;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -44,18 +45,36 @@ import materia.project.AtomicWrite;
       variant:ButtonVariant = ButtonVariant.Secondary,
       selected:Bool = false,
       ?accessibilityLabel:String):Button {
-    return new Button(label, stretchStyle(), onClick, enabled, variant, selected, accessibilityLabel:);
+    // A narrow dock shortens a long label instead of cutting it off; the accessible name stays whole.
+    return new Button(label, stretchStyle(), onClick, enabled, variant, selected, ellipsizeLabel: true,
+      accessibilityLabel:);
   }
 
-  /** A full-width action that `reason`, when there is one, keeps off and explains on hover and keyboard focus. */
+  /**
+   * A full-width action that `reason`, when there is one, keeps off and explains on hover and keyboard focus. Without
+   * one, hovering tells the whole name of an action the panel is too narrow for.
+   */
   public static function guardedButton(label:String,
       onClick:Void->Void,
       reason:Null<String>,
-      variant:ButtonVariant = ButtonVariant.Secondary):View {
-    var button = actionButton(label, onClick, reason == null, variant);
-    return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below,
-      fillAnchor: true);
+      variant:ButtonVariant = ButtonVariant.Secondary,
+      ?accessibilityLabel:String):View {
+    var button = actionButton(label, onClick, reason == null, variant, false, accessibilityLabel);
+    return new Tooltip(button, new Text(reason ?? accessibilityLabel ?? label), placement: TooltipPlacement.Below,
+      fillAnchor: true, onlyWhenTruncated: reason == null);
   }
+
+  /** "1 part", "2 parts". */
+  public static function counted(count:Int, noun:String):String return '$count $noun' + (count == 1 ? "" : "s");
+
+  /**
+   * A text field in the inspector's box, which keeps its height while it is empty: a field without a box is as tall as
+   * its text, and disappears with it.
+   */
+  static function inputField(value:String, onChange:String->Void, label:String, ?placeholder:String,
+      ?onSubmit:String->Void):TextField
+    return new TextField(value, onChange, fieldStyle(), label, placeholder:, classes: [PropertyEditor.InputClass],
+      onSubmit:);
 
   /** Text that wraps at the panel's width. */
   public static function note(text:String, color:Color, size:Float = 12):Text
@@ -168,7 +187,7 @@ import materia.project.AtomicWrite;
       app.invalidateView();
     }, filterStyle, true, "Part type")));
     var found = browser.filtered();
-    rows.push(new Keyed("count", new Text(found.length + " parts", null, tokens.textSecondary,
+    rows.push(new Keyed("count", new Text(counted(found.length, "part"), null, tokens.textSecondary,
       TextStyleOverride.text(Length.px(12)))));
     var results:Array<Keyed> = [];
     for (entry in found) {
@@ -180,8 +199,16 @@ import materia.project.AtomicWrite;
     }
     var listStyle = stretchStyle();
     listStyle.childGap = 4;
-    if (results.length == 0) rows.push(new Keyed("empty", new Text("No matching parts.")));
-    else {
+    if (results.length == 0) {
+      rows.push(new Keyed("empty", new Text("No matching parts.")));
+      if (browser.series != "" || browser.kind != "") rows.push(new Keyed("clear-filters",
+        actionButton("Show all series and types", () -> {
+          browser.series = "";
+          browser.kind = "";
+          browser.error = null;
+          app.invalidateView();
+        })));
+    } else {
       var listViewport = stretchStyle();
       listViewport.height = LayoutAxis.fixed(Math.min(RESULTS_HEIGHT, results.length * 40));
       rows.push(new Keyed("results:" + browser.query + ":" + browser.series + ":" + browser.kind,
@@ -202,12 +229,12 @@ import materia.project.AtomicWrite;
       if (selected.kind == "profile") {
         actions.push(new Keyed("length-label", note("Cut length (mm, or with a unit such as 1.2 m)",
           tokens.textSecondary)));
-        actions.push(new Keyed("length", new TextField(browser.lengthText, value -> {
+        actions.push(new Keyed("length", inputField(browser.lengthText, value -> {
           browser.lengthText = value;
           browser.previewPending = true;
           browser.error = null;
           app.invalidateView();
-        }, fieldStyle(), "Cut length (mm)", onSubmit: _ -> {
+        }, "Cut length (mm)", onSubmit: _ -> {
           browser.applyPreview();
           app.invalidateView();
         })));
@@ -279,8 +306,8 @@ import materia.project.AtomicWrite;
     try {
       var current = new ExtrusionProjectSchedule(app.session), schedule = current.schedule;
       rows.push(new Keyed("totals",
-        new Text(schedule.memberCount + " cut profiles · " + schedule.totalLength + " mm total\n"
-        + schedule.componentCount + " itemized components")));
+        new Text(counted(schedule.memberCount, "cut profile") + " · " + schedule.totalLength + " mm total\n"
+        + counted(schedule.componentCount, "itemized component"))));
       for (line in schedule.cutList()) rows.push(new Keyed(line.profile + ":" + line.length,
         new Text(line.quantity + " × " + line.profile + " · " + line.length + " mm", null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(12)))));
@@ -289,7 +316,7 @@ import materia.project.AtomicWrite;
         tokens.textSecondary)));
       function exportButton(cuts:Bool):Void {
         var key = cuts ? "cut-list" : "bom";
-        rows.push(new Keyed(key, guardedButton(cuts ? "Export cut list CSV…" : "Export project BOM CSV…", () -> {
+        rows.push(new Keyed(key, guardedButton(cuts ? "Export cut list CSV…" : "Export BOM CSV…", () -> {
           var chooser = app.files;
           if (chooser == null) return;
           chooser.chooseExport(cuts ? "Export extrusion cut list" : "Export project BOM", key + ".csv",
@@ -306,18 +333,18 @@ import materia.project.AtomicWrite;
               app.invalidateView();
             });
         }, schedule.componentCount == 0 ? "This project has no library parts to list." : fileReason(app),
-          cuts ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+          cuts ? ButtonVariant.Primary : ButtonVariant.Secondary, cuts ? null : "Export project BOM CSV…")));
       }
       exportButton(true);
       exportButton(false);
       rows.push(new Keyed("stock-heading", app.sectionHeading("STOCK CUTTING PLAN")));
-      function stockInput(key:String, label:String, value:String, change:String->Void):Void {
+      function stockInput(key:String, label:String, value:String, change:String->Void, ?placeholder:String):Void {
         rows.push(new Keyed(key + "-label", new Text(label)));
-        rows.push(new Keyed(key + "-input", new TextField(value, text -> {
+        rows.push(new Keyed(key + "-input", inputField(value, text -> {
           change(text);
           browser.error = null;
           app.invalidateView();
-        }, fieldStyle(), label)));
+        }, label, placeholder)));
       }
       stockInput("lengths", "Available bar lengths (mm, comma separated)", browser.stockLengths,
         text -> browser.stockLengths = text);
@@ -325,13 +352,14 @@ import materia.project.AtomicWrite;
       stockInput("minimum", "Minimum reusable offcut (mm)", browser.reusableMinimum,
         text -> browser.reusableMinimum = text);
       stockInput("offcuts", "Offcuts: profile:length:quantity; …", browser.stockOffcuts,
-        text -> browser.stockOffcuts = text);
+        text -> browser.stockOffcuts = text, "None");
       try {
         var plan = browser.stockPlan(schedule);
         for (purchase in plan.purchases()) rows.push(new Keyed("purchase-" + purchase.profile + ":" + purchase.length,
           new Text("Buy " + purchase.quantity + " × " + purchase.profile + " · " + purchase.length + " mm")));
-        rows.push(new Keyed("stock-totals",
-          new Text("Purchased: " + plan.purchasedLength + " mm\nKerf: " + plan.kerfLoss + " mm · scrap: "
+        rows.push(new Keyed("stock-totals", plan.bars.length == 0
+          ? note("There are no profiles to cut. Insert one from the library first.", tokens.textSecondary)
+          : new Text("Purchased: " + plan.purchasedLength + " mm\nKerf: " + plan.kerfLoss + " mm · scrap: "
           + plan.scrapLength + " mm\nReusable offcuts: " + plan.reusableLength + " mm")));
         for (i in 0...Math.min(100, plan.bars.length).toInt()) {
           var bar = plan.bars[i];
@@ -342,7 +370,7 @@ import materia.project.AtomicWrite;
         }
         if (plan.bars.length > 100) rows.push(new Keyed("stock-more",
           new Text("Showing the first 100 bars. Export includes every bar.")));
-        rows.push(new Keyed("stock-export", guardedButton("Export stock cutting plan CSV…", () -> {
+        rows.push(new Keyed("stock-export", guardedButton("Export plan CSV…", () -> {
           var chooser = app.files;
           if (chooser == null) return;
           chooser.chooseExport("Export stock cutting plan", "stock-cutting-plan.csv", (path, error) -> {
@@ -355,7 +383,8 @@ import materia.project.AtomicWrite;
             } catch (failure:Exception) browser.error = '$failure';
             app.invalidateView();
           });
-        }, plan.bars.length == 0 ? "There are no profiles to cut." : fileReason(app))));
+        }, plan.bars.length == 0 ? "There are no profiles to cut." : fileReason(app),
+          accessibilityLabel: "Export stock cutting plan CSV…")));
       } catch (failure:Exception) rows.push(new Keyed("stock-error", note('$failure', tokens.danger)));
       rows.push(new Keyed("stock-method",
         new Text("Greedy plan; not guaranteed optimal. Offcuts are used first. Each cut consumes kerf except an exact remaining length. No end trimming is included. Settings and offcuts are planning inputs; exporting does not consume inventory.",
@@ -384,10 +413,10 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("current-settings",
         new Text("Current: " + currentFrame.width + " × " + currentFrame.depth + " × " + currentFrame.height
         + " mm · " + currentFrame.profile)));
-      rows.push(new Keyed("load", actionButton("Load current frame dimensions", () -> {
+      rows.push(new Keyed("load", actionButton("Load dimensions", () -> {
         browser.loadFrame(currentFrame);
         app.invalidateView();
-      })));
+      }, accessibilityLabel: "Load current frame dimensions")));
     }
     var options = [for (id in ExtrusionCatalog.seriesIds())
       new SelectOption<String>(id, id + " · fully open single cell", id + "-1x1")];
@@ -400,19 +429,21 @@ import materia.project.AtomicWrite;
     if (current != null) rows.push(new Keyed("proposal", new Text("Proposed dimensions")));
     function dimension(key:String, label:String, value:String, change:String->Void):Void {
       rows.push(new Keyed(key + "-label", new Text(label + " (mm)")));
-      rows.push(new Keyed(key, new TextField(value, next -> {
+      rows.push(new Keyed(key, inputField(value, next -> {
         change(next);
         browser.error = null;
         app.invalidateView();
-      }, fieldStyle(), label + " in mm")));
+      }, label + " in mm")));
     }
     dimension("width", "Outside width", browser.frameWidth, value -> browser.frameWidth = value);
     dimension("depth", "Outside depth", browser.frameDepth, value -> browser.frameDepth = value);
     dimension("height", "Post height", browser.frameHeight, value -> browser.frameHeight = value);
-    var valid = false;
+    var valid = false, unchanged = false;
     try {
-      browser.frame();
+      var proposed = browser.frame();
       valid = true;
+      unchanged = current != null && proposed.profile == current.profile && proposed.width == current.width
+        && proposed.depth == current.depth && proposed.height == current.height;
       rows.push(new Keyed("summary",
         new Text("12 cut profiles · 16 brackets\n32 nuts · 32 screws · 8 caps\nDimensions cover the stock; caps add 2 mm at each post end.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
@@ -435,23 +466,31 @@ import materia.project.AtomicWrite;
           app.invalidateView();
         }
       }, !valid ? "Correct the frame dimensions first."
-        : problems.length > 0 ? "Move or detach the attachments listed above first." : lockReason(app),
+        : problems.length > 0 ? "Move or detach the attachments listed above first."
+        : unchanged ? "The frame already has these dimensions." : lockReason(app),
         ButtonVariant.Primary)));
       rows.push(new Keyed("attachment-note",
         new Text("Incompatible attachments must be moved along their slot or detached before applying. Resizing is one undoable edit.")));
     }
-    rows.push(new Keyed("create", guardedButton("Create new frame project…", () -> createFrameProject(app),
+    rows.push(new Keyed("create", guardedButton("Create frame…", () -> createFrameProject(app),
       !valid ? "Correct the frame dimensions first."
       : app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : fileReason(app),
-      current == null ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+      current == null ? ButtonVariant.Primary : ButtonVariant.Secondary, "Create new frame project…")));
     if (!app.isEmptyUntitledTab()) rows.push(new Keyed("create-note",
-      note("The new project opens in its own tab. " + app.session.label() + " stays open.", tokens.textSecondary)));
+      note("The new project opens in its own tab. " + documentName(app) + " stays open.", tokens.textSecondary)));
     rows.push(new Keyed("note",
       new Text("Creates a fixed-joint assembly with matching hardware. No load capacity is certified.", null,
       tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error", note(error, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
+  }
+
+  /** The open document's name as its tab shows it; a generated project has only a reference, not a path. */
+  static function documentName(app:ReferenceEditorApp):String {
+    var project = app.session.projectReference;
+    return app.session.path == null && project != null ? std.fs.Path.of(project).name() ?? project
+      : app.session.label();
   }
 
   /** Saves the frame and opens it in the tab New would use, so it never replaces the open document. */
@@ -583,12 +622,12 @@ import materia.project.AtomicWrite;
       }, filterStyle, true, "Profile slot")));
       rows.push(new Keyed("position-label", new Text("Distance from start (mm)", null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(12)))));
-      rows.push(new Keyed("position", new TextField(browser.mountDistance, value -> {
+      rows.push(new Keyed("position", inputField(browser.mountDistance, value -> {
         browser.mountDistance = value;
         browser.previewPending = true;
         browser.error = null;
         app.invalidateView();
-      }, fieldStyle(), "Distance from profile start in mm", onSubmit: _ -> {
+      }, "Distance from profile start in mm", onSubmit: _ -> {
         browser.applyPreview(app.scene);
         app.invalidateView();
       })));

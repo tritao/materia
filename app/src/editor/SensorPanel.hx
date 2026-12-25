@@ -85,7 +85,6 @@ import std.Int64;
     var documentChanged = () -> app.documentChanged();
     var refreshScriptMaterialization = (message:String) -> app.refreshScriptMaterialization(message);
     var style = fillStyle();
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = appearance.theme.tokens.surface;
     var robotRows:Array<Keyed> = [];
     var attachedIds = world.robotIds();
@@ -176,6 +175,12 @@ import std.Int64;
       return new Tooltip(new CommandButton(commandId, commands, variant:, displayLabel: label), new Text(explanation),
         placement: TooltipPlacement.Below);
     }
+    // The toolbar has these actions too, so here their accessible names say which panel's they are.
+    function repeatedAction(commandId:String, label:String, explanation:String):View {
+      var enabled = context.commandFlags(commands, commandId) & 1 != 0;
+      return new Tooltip(new Button(label, null, () -> _ = commands.execute(commandId), enabled,
+        accessibilityLabel: "Sensors: " + label), new Text(explanation), placement: TooltipPlacement.Below);
+    }
     var applied = simulation.appliedRevision != 0;
     // Before a build and after Stop nothing runs an old configuration: Play builds the current one by itself.
     var outdated = pending && simulation.isActive();
@@ -191,9 +196,9 @@ import std.Int64;
     else {
       runtimeRows.push(new Keyed("configuration", new Row([
         new Keyed("undo",
-          commandAction("editor.undo", "Undo", "Undo" + app.shortcutHint("editor.undo") + ": revert the last edit")),
+          repeatedAction("editor.undo", "Undo", "Undo" + app.shortcutHint("editor.undo") + ": revert the last edit")),
         new Keyed("redo",
-          commandAction("editor.redo", "Redo", "Redo" + app.shortcutHint("editor.redo") + ": repeat the undone edit")),
+          repeatedAction("editor.redo", "Redo", "Redo" + app.shortcutHint("editor.redo") + ": repeat the undone edit")),
         apply
       ], actionRowStyle())));
       runtimeRows.push(new Keyed("playback", new Row([
@@ -201,16 +206,16 @@ import std.Int64;
           commandAction("sim.play", "Run",
           "Run" + app.shortcutHint("sim.toggle") + ": start or resume the simulation")),
         new Keyed("pause",
-          commandAction("sim.pause", "Pause",
+          repeatedAction("sim.pause", "Pause",
           "Pause" + app.shortcutHint("sim.toggle") + ": freeze time, keeping the simulation")),
         new Keyed("step",
-          commandAction("sim.step", "Step",
+          repeatedAction("sim.step", "Step",
           "Step" + app.shortcutHint("sim.step") + ": advance the simulation by one step")),
         new Keyed("reset",
-          commandAction("sim.reset", "Reset",
+          repeatedAction("sim.reset", "Reset",
           "Reset" + app.shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate")),
         new Keyed("design",
-          commandAction("sim.stop", "Stop",
+          repeatedAction("sim.stop", "Stop",
           "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
       ], actionRowStyle())));
     }
@@ -284,13 +289,13 @@ import std.Int64;
         })), new Keyed("overrides", new Button(overrideLabel, null, () -> {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
         refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
-      }))])),
+      }))], actionRowStyle())),
         new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, () -> {
         if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
           refreshScriptMaterialization("Simulation settings reverted to script values");
       })), new Keyed("remove-stale", new Button("Remove stale", null, () -> {
         if (ownership.removeStaleOverrides()) refreshScriptMaterialization("Stale overrides removed");
-      }))]))])));
+      }))], actionRowStyle()))], actionColumnStyle())));
       content.insert(5,
         new Keyed("simulation-origins",
         textLines(ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET, ["backend", "timestep"]))));
@@ -340,8 +345,11 @@ import std.Int64;
           new Keyed("decrease", decreaseRate),
           new Keyed("increase", increaseRate),
           new Keyed("revert", revertRate)
-        ]);
+        ], actionRowStyle());
         content.push(new Keyed("rate-actions", rateActions));
+        if (!ownership.overridesEnabled) content.push(new Keyed("rate-locked",
+          new Text("Enable overrides above to change the script's values.", null,
+          appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
         var revertSensor = new Button("Revert selected sensor", null, () -> {
           if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
         }, ownership.overridesEnabled);
@@ -357,9 +365,10 @@ import std.Int64;
         app.sensorInspectorSensor = selected;
         app.sensorInspectorModel = sensors.model;
       }
+      // A narrow dock has no room for a name beside its value, such as the list of sensors that share a mount.
       var inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
       var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
-        enabled: editable, labelWidth: viewportWidth < 820.0 ? 76.0 : 100.0, scrollable: false);
+        enabled: editable, labelWidth: 100.0, stackedRows: viewportWidth < 1180.0, scrollable: false);
       // Each sensor has its own mount, so edited controls reset when the selection changes.
       content.push(new Keyed("properties:" + selected.id, inspector));
     }
@@ -377,7 +386,8 @@ import std.Int64;
     var contentStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(8.0, 8.0, 8.0, 8.0),
+      // Around the content and not on the scroll view, which would leave as much of the panel's end out of reach.
+      padding = new Insets(20.0, 20.0, 20.0, 20.0),
       childGap = 6.0
     };
     return new ScrollView(new Column(content, contentStyle), style);

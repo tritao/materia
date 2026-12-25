@@ -57,6 +57,7 @@ class UsabilitySuite {
     {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()},
     {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
     {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
+    {name: "sheetMetalAndAssemblyJourney", run: suite -> SheetMetalAndAssemblyJourney.run(suite)},
     {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()},
     {name: "bimBeginnerWorkflow", run: suite -> suite.bimBeginnerWorkflow()},
     {name: "bimOpeningsJourney", run: suite -> BimOpeningsJourney.run(suite)},
@@ -66,10 +67,12 @@ class UsabilitySuite {
     {name: "bimTerrainJourney", run: suite -> BimTerrainJourney.run(suite)},
     {name: "bimCabinetryJourney", run: suite -> BimCabinetryJourney.run(suite)},
     {name: "bimDeliverablesJourney", run: suite -> BimDeliverablesJourney.run(suite)},
+    {name: "printingCncExtrusionJourney", run: suite -> PrintingCncExtrusionJourney.run(suite)},
     {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()},
     {name: "machineControlAndCnc", run: suite -> suite.machineControlAndCnc()},
     {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()},
     {name: "sensorsAndInspectionCamera", run: suite -> suite.sensorsAndInspectionCamera()},
+    {name: "roboticsTendingVisionJourney", run: suite -> RoboticsTendingVisionJourney.run(suite)},
     {name: "codeTabsAndMaterials", run: suite -> suite.codeTabsAndMaterials()},
     {name: "extrusionsAndCuttingPlan", run: suite -> suite.extrusionsAndCuttingPlan()}
   ];

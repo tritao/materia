@@ -258,12 +258,17 @@ import spatialkit.Radians;
         var grades = MaterialLibrary.sheetMaterials();
         for (grade in session.customMaterials) if (grade.sheet != null) grades.push(grade);
         var options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
+        // Without this the list would show its first grade as if it were chosen.
+        if ([for (grade in grades) if (grade.id == input.materialId) grade].length == 0)
+          options.unshift(new SelectOption<String>("unlisted",
+            input.materialId == "" ? "Choose a sheet grade" : "Other: " + input.materialId, input.materialId));
         rows.push(new Keyed("sheet-material-select",
           new Select<String>(options, input.materialId, value -> {
             input.materialId = value;
             input.kFactor = "";
 
-          })));
+          }, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)},
+            accessibilityLabel: "Sheet grade")));
         entries.push({
           key: "material",
           label: "Sheet material identity",
@@ -309,7 +314,11 @@ import spatialkit.Radians;
         });
       }
       for (entry in entries) {
-        var field = new TextField(entry.read(), entry.write, label: entry.label);
+        var field = new TextField(entry.read(), entry.write, new LayoutStyle {
+          width = LayoutAxis.grow(),
+          height = LayoutAxis.fixed(32)
+        },
+          label: entry.label);
         rows.push(new Keyed("sheet-input-" + entry.key, field));
       }
     }

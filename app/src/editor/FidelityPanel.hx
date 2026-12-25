@@ -2,6 +2,7 @@ package app.editor;
 
 import app.KinematicPreview;
 import app.Main.ReferenceEditorApp;
+import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
@@ -14,14 +15,15 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
 
 /** Preview level, and the scrubbing of an open geometry preview. */
-@:access(app.Main.ReferenceEditorApp)
-class FidelityPanel {
+@:access(app.ReferenceEditorApp) class FidelityPanel {
   /** Every preview level, in the order they are offered. */
   public static final LEVELS:Array<SimulationFidelity> = [
     SimulationFidelity.Kinematic,
@@ -29,11 +31,14 @@ class FidelityPanel {
     SimulationFidelity.Physical
   ];
 
+  /** How the message of a preview that could not be opened starts. */
+  static inline var REFUSED = "Preview rejected: ";
+
   public static function build(app:ReferenceEditorApp):View {
-    var style = new LayoutStyle();
-    style.childGap = 6.0;
+    var style = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
     var levelEditable = app.simulationBuild == null && app.simulationStop == null && !app.simulation.isActive();
     var buttons:Array<Keyed> = [], reasons:Array<Keyed> = [];
+    if (!levelEditable) reasons.push(new Keyed("locked", paragraph("Stop the simulation to choose another level.")));
     for (level in LEVELS) {
       var chosen = level;
       var label = SimulationCheck.label(chosen);
@@ -46,55 +51,76 @@ class FidelityPanel {
       if (blocked != null) reasons.push(new Keyed("blocked-" + label,
         paragraph(label + " is unavailable: " + blocked)));
     }
-    var preview = app.kinematicPreview;
+    var preview = app.kinematicPreview, danger = app.appearance.theme.tokens.danger;
     var actual = preview != null ? "Kinematic · geometry only" : app.simulation.isActive()
       ? app.simulation.fidelityLabel() : "No active session";
-    var start = new CommandButton("sim.preview",
-      app.commands,
-      displayLabel: "Preview " + SimulationCheck.label(app.previewFidelity));
     var levelsStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
       wrapMode = LayoutWrapMode.Wrap,
       childGap = 6.0,
       rowGap = 4.0
     };
+    // Why the level was refused, beside the button that asked for it: the status bar is far from it.
+    var failure = app.lastFailure, refusals:Array<Keyed> = [];
+    if (failure != null && failure.startsWith(REFUSED)) refusals.push(new Keyed("reason", paragraph(failure, danger)));
     var rows:Array<Keyed> = [
-      new Keyed("actual", new Text("Active: " + actual)),
+      new Keyed("actual", paragraph("Active: " + actual)),
       new Keyed("levels", new Row(buttons, levelsStyle)),
       new Keyed("reasons", new Column(reasons, style)),
-      new Keyed("preview", start),
+      new Keyed("refused", new Column(refusals, style)),
       new Keyed("contract",
         paragraph("Kinematic: geometry and scrubbing. Play resumes an open geometry preview, and otherwise uses "
         + "physical dynamics; Test stays diagnostic."))
     ];
     var transport = app.previewTransport;
+    // An open geometry preview is played on and paused below; opening it again would do nothing new.
+    if (preview == null || app.previewFidelity != SimulationFidelity.Kinematic) rows.insert(3, new Keyed("preview",
+      new CommandButton("sim.preview", app.commands,
+      displayLabel: "Preview " + SimulationCheck.label(app.previewFidelity))));
     if (preview != null && transport != null) {
       var cursor = preview.cursor;
+      var waiting = transport.waitingForInput();
+      var play = new Button(cursor.playing ? "Pause preview" : cursor.completed ? "Replay preview" : "Continue preview",
+        null, () -> _ = app.commands.execute("sim.toggle"), enabled: cursor.failure == null && !waiting);
+      rows.push(new Keyed("transport", new Row([
+        new Keyed("play",
+          explained(play, cursor.failure != null ? "The preview stopped with an error. Scrub back or close it."
+          : waiting ? "The program waits for an input. Assume it below to go on."
+          : "Plays the program's motion, without forces or devices.")),
+        new Keyed("close", new CommandButton("sim.stop", app.commands, displayLabel: "Close preview"))
+      ], levelsStyle)));
       rows.push(new Keyed("physics",
         new CommandButton("sim.play", app.commands, displayLabel: "Close preview and start physics")));
-      rows.push(new Keyed("status", new Text(transport.computing() ? "Computing…" : cursor.status())));
+      rows.push(new Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status(),
+        cursor.failure == null ? null : danger)));
       rows.push(new Keyed("time",
-        new Text('Geometry time ${Math.round(cursor.time * 1000) / 1000} s · '
+        paragraph('Geometry time ${Math.round(cursor.time * 1000) / 1000} s · '
         + 'computed through ${Math.round(cursor.furthest * 1000) / 1000} s')));
       rows.push(new Keyed("material-time",
-        new Text('Material sampled through ${Math.round(preview.stockTime * 10000) / 10000} s')));
+        paragraph('Material sampled through ${Math.round(preview.stockTime * 10000) / 10000} s')));
+      var scrubStyle = new LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
       rows.push(new Keyed("scrub",
         new Slider("Geometry time (seconds)", transport.shownTime(), 0.0, Math.max(1.0, cursor.furthest), 0.001,
         value -> {
           transport.scrub(value);
           app.invalidateView();
-        })));
-      var assume = new Button("Assume input satisfied now (0 s wait)", null, () -> {
+        }, scrubStyle)));
+      var assume = new Button("Assume input now", null, () -> {
         try transport.assumeInput() catch (error:Exception) app.log("Preview assumption rejected: " + '$error');
         app.invalidateView();
-      }, enabled: transport.waitingForInput());
-      rows.push(new Keyed("assumption", assume));
+      }, enabled: waiting, accessibilityLabel: "Assume input satisfied now (0 s wait)");
+      rows.push(new Keyed("assumption", explained(assume, waiting
+        ? "Goes on as if the machine had reported this input. Nothing is measured."
+        : "The program is not waiting for an input now.")));
     }
     return new Column(rows, style);
   }
 
-  static function paragraph(text:String):Text
-    return new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+  static function explained(anchor:View, text:String):View
+    return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
+
+  static function paragraph(text:String, ?color:Color):Text
+    return new Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 }
 
 /**

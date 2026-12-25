@@ -15,6 +15,15 @@ class CadCommands {
     return key != null && key.startsWith("source:") ? key.substr("source:".length) : null;
   }
 
+  /** A file name for exporting the selected part: its own name, without what file systems refuse in one. */
+  static function exportName(host:WorkbenchHost, suffix:String):String {
+    final selected = host.scene.object(host.scene.selectedId);
+    var name = selected == null ? "" : selected.label;
+    for (refused in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]) name = name.replace(refused, "-");
+    name = name.trim();
+    return (name == "" ? "CAD part" : name) + suffix;
+  }
+
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     commands.register(new Command("scene.create-part", "Add empty CAD part", () -> {
       host.runSceneEdit("Could not add CAD part", () -> host.scene.createCadPart());
@@ -45,7 +54,7 @@ class CadCommands {
     commands.register(new Command("scene.export-step", "Export STEP", () -> {
       var chooser = host.files;
       if (chooser == null) return;
-      chooser.chooseExport("Export selected CAD part", "CAD part.step", (path, error) -> {
+      chooser.chooseExport("Export selected CAD part", exportName(host, ".step"), (path, error) -> {
         if (error != null) {
           host.reportFailure(error);
           return;
@@ -90,7 +99,7 @@ class CadCommands {
         "Export flat " + extension.toUpperCase(), () -> {
           final chooser = host.files;
           if (chooser == null) return;
-          chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, (path, error) -> {
+          chooser.chooseExport("Export flat pattern", exportName(host, " flat pattern." + extension), (path, error) -> {
             if (error != null) {
               host.reportFailure(error);
               return;

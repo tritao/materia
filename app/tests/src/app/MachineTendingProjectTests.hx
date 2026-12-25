@@ -1818,7 +1818,8 @@ class MachineTendingProjectTests {
         std.time.Clock.sleep(0.005);
       }
       check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
-        "Background playback advances and publishes complete presentation snapshots");
+        "Background playback advances and publishes complete presentation snapshots: simulation error="
+        + simulation.error);
       editor.commands.execute("sim.pause");
       var paused = Present.of(simulation.activeSession()).simulationTime();
       std.time.Clock.sleep(0.02);

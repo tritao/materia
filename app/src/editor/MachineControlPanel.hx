@@ -563,7 +563,7 @@ import spatialkit.Radians;
           buttons.push(new Keyed(key, explained(b, goes + " " + number(value) + unit)));
         }
         var apply = new Button("Apply", null, applyPosition, editable && pending,
-          accessibilityLabel: rotary ? null : "Apply " + title);
+          accessibilityLabel: "Apply " + title);
         var valueStyle = new LayoutStyle {
           width = LayoutAxis.grow(),
           childGap = 8,

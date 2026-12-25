@@ -35,6 +35,9 @@ PICKING_STATION = ROOT / "manufacturing/machinekit/examples/picking-station/mate
 BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxon"
 FOAM_CUTTER = ROOT / "manufacturing/machinekit/examples/foam-cutter/materia.project.hxon"
 EXTRUSION_FRAME = ROOT / "manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon"
+PRINTER = ROOT / "manufacturing/machinekit/examples/printer/materia.project.hxon"
+ROBOT_ARM = ROOT / "manufacturing/machinekit/examples/robot-arm/materia.project.hxon"
+MACHINE_TENDING = ROOT / "manufacturing/machinekit/examples/machine-tending/materia.project.hxon"
 CAPTURED = ("frame.png", "app-state.json", "ui-tree.txt")
 # Everything a run writes to a shot's directory; removed first, so a failed run cannot pass off an old capture.
 WRITTEN = CAPTURED + ("layout.json", "frame-metrics.json", "events.jsonl", "frame-timeline.jsonl", "launch.log")
@@ -99,6 +102,20 @@ EXTENDED_SHOTS = (
     Shot("cad-sketch-dark", 1600, 1000, ("--dark", "--sketch-demo")),
     Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True),
     Shot("worker-sim-dark", 1600, 1000, ("--dark", "--worker-demo=rack-to-table"), needs_objects=True),
+    # Non-BIM workbenches: 3D printing, foam cutting, extrusion framing, robotics/tending, vision & cutting plan.
+    Shot("machine-printer", 1600, 1000, document=PRINTER, needs_objects=True),
+    Shot("machine-printer-dark", 1600, 1000, ("--dark",), document=PRINTER, needs_objects=True),
+    Shot("machine-foam-cutter-dark", 1600, 1000, ("--dark",), document=FOAM_CUTTER, needs_objects=True),
+    Shot("machine-extrusion-frame-dark", 1600, 1000, ("--dark",), document=EXTRUSION_FRAME, needs_objects=True),
+    Shot("robot-arm", 1600, 1000, document=ROBOT_ARM, needs_objects=True),
+    Shot("robot-arm-dark", 1600, 1000, ("--dark",), document=ROBOT_ARM, needs_objects=True),
+    Shot("machine-tending", 1600, 1000, document=MACHINE_TENDING, needs_objects=True),
+    Shot("machine-tending-dark", 1600, 1000, ("--dark",), document=MACHINE_TENDING, needs_objects=True),
+    Shot("inspection-camera-dark", 1600, 1000, ("--dark", "--simulate", "--inspection-camera"),
+         document=EXTRUSION_FRAME, needs_objects=True),
+    Shot("assembly-presentation-1024", 1024, 720, document=EXTRUSION_FRAME, needs_objects=True),
+    Shot("cutting-plan-1024", 1024, 720, document=PICKING_STATION, needs_objects=True),
+    Shot("cutting-plan-dark", 1600, 1000, ("--dark",), document=PICKING_STATION, needs_objects=True),
 )
 ALL_SHOTS = SHOTS + EXTENDED_SHOTS
 

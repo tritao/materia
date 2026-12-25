@@ -8,8 +8,10 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.RootModifier;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
@@ -58,13 +60,13 @@ import haxeon.ui.widgets.text.Text;
     viewport = null;
     shownPreview = null;
     simulationRevision = -1;
+    zoom = 1;
   }
   /** Synchronize the live renderer before checking retained UI dependencies. Builds only describe controls. */
   public function update(app:ReferenceEditorApp):Void {
     if (generation != app.session.generation) {
       dispose();
       generation = app.session.generation;
-      zoom = 1;
     }
     var presentation = app.session.presentation;
     if (presentation == null || app.hostContext == null) return;
@@ -121,6 +123,12 @@ import haxeon.ui.widgets.text.Text;
     if (other != null) _ = app.ui.focusWidget(other);
   }
 
+  /** After the view was picked or reset, which also takes the zoom back to its own. */
+  function viewChanged(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):Void {
+    zoom = viewport.presentationZoom();
+    app.invalidateView();
+  }
+
   /** Picks the assembly view, or null without a presentation. */
   static function viewSelect(viewport:EditorPerspectiveViewport, changed:Void->Void, minimum:Float = 0.0):Null<View> {
     var controller = viewport.presentation;
@@ -132,7 +140,7 @@ import haxeon.ui.widgets.text.Text;
       view.id)], frame == null ? controller.cursor.view : frame.view, id -> {
         viewport.selectPresentationView(id);
         changed();
-      }, style, accessibilityLabel: "Assembly view");
+      }, style, accessibilityLabel: "Inspection camera view");
   }
 
   /** View choice while a simulation or geometry preview is active. */
@@ -141,14 +149,22 @@ import haxeon.ui.widgets.text.Text;
     var rows:Array<Keyed> = [];
     var select = viewSelect(viewport, changed);
     if (select != null) rows.push(new Keyed("view", select));
-    rows.push(new Keyed("reset", new Button("Reset view", null, () -> {
-      viewport.resetPresentation();
-      changed();
-    })));
+    rows.push(new Keyed("reset", resetButton(viewport, changed, "Reset view")));
     rows.push(new Keyed("locked",
-      new Text("Stop the simulation or preview to explode the assembly or step through procedures.")));
+      paragraph("Stop the simulation or preview to explode the assembly or step through procedures.")));
     return new Column(rows, style);
   }
+
+  /** Returns to the default view and zoom. Its accessible name tells it from the scene card's. */
+  static function resetButton(viewport:EditorPerspectiveViewport, changed:Void->Void, label:String):Button
+    return new Button(label, null, () -> {
+      viewport.resetPresentation();
+      changed();
+    }, accessibilityLabel: label + " of inspection camera");
+
+  static function paragraph(text:String):Text
+    return new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+
   /** Leaves picture in picture without opening the dock tab. */
   function closeOverlay(app:ReferenceEditorApp):Void {
     setOverlay(false);
@@ -174,9 +190,10 @@ import haxeon.ui.widgets.text.Text;
       background = tokens.surface
     };
     var tools:Array<Keyed> = [];
-    var select = viewSelect(viewport, () -> app.invalidateView(), 96);
+    var select = viewSelect(viewport, () -> viewChanged(app, viewport), 96);
     if (select != null) tools.push(new Keyed("view", select));
     for (tool in zoomTools(app, viewport)) tools.push(tool);
+    tools.push(new Keyed("reset", resetButton(viewport, () -> viewChanged(app, viewport), "Reset")));
     tools.push(new Keyed("presentation", new Button("Dock", null, () -> {
       setOverlay(false);
       app.openInspectionCamera();
@@ -221,15 +238,15 @@ import haxeon.ui.widgets.text.Text;
         app.invalidateView();
       });
       return new Column([
-        new Keyed("notice", new Text("Camera is shown in the main viewport.")),
+        new Keyed("notice", paragraph("Camera is shown in the main viewport.")),
         new Keyed("dock", dock)
       ],
         style);
     }
-    if (app.session.presentation == null) return new Text("Open an assembly to inspect its views.");
-    if (app.hostContext == null) return new Text("Inspection rendering requires the desktop GPU host.");
+    if (app.session.presentation == null) return paragraph("Open an assembly to inspect its views.");
+    if (app.hostContext == null) return paragraph("Inspection rendering requires the desktop GPU host.");
     var currentViewport = viewport;
-    if (currentViewport == null) return new Text("Inspection camera is not ready.");
+    if (currentViewport == null) return paragraph("Inspection camera is not ready.");
     final activeViewport = currentViewport;
     if (inOverlay) return buildOverlay(app, activeViewport);
     // The picture and the way out to picture in picture come first, so a short dock shows both without scrolling.
@@ -247,8 +264,8 @@ import haxeon.ui.widgets.text.Text;
     // only looks.
     rows.push(new Keyed("views",
       activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
-      () -> app.invalidateView()) : liveViews(activeViewport, () -> app.invalidateView())));
-    rows.push(new Keyed("caption", new Text("Orbit / pan / wheel zoom · independent view")));
+      () -> viewChanged(app, activeViewport)) : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
+    rows.push(new Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
     // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), label: "Inspection camera controls",
       fillViewport: true);

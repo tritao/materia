@@ -7,7 +7,10 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -33,6 +36,8 @@ class AssemblyPanel implements Observable {
   var material = "";
   var thickness = "";
   var face = "";
+  /** Why the typed thickness cannot be used; empty when it can. */
+  var problem = "";
 
   public function new() {}
 
@@ -45,6 +50,7 @@ class AssemblyPanel implements Observable {
 
   function start(plan:Plan, action:String, id:String, label:String, mm:String, role:String = ""):Void {
     face = role;
+    problem = "";
     base = plan;
     mode = action;
     layer = id;
@@ -60,6 +66,9 @@ class AssemblyPanel implements Observable {
     final mm:Float = face == "" ? PlanCreation.dimension(input)
       : Patterns.compile("[0-9]+([.][0-9]+)?").matchesWhole(input)
       ? Float.parse(input).unwrapOr(Math.NaN) : -1;
+    problem = mode == "rename" || mm > 0 ? "" : face == "" ? "Enter the thickness in whole millimetres, above 0."
+      : "Enter a thickness in mm, above 0.";
+    if (problem != "") return;
     final result = switch mode {
       case "new": AssemblyEdit.create(plan, name, material, (mm).toInt());
       case "rename": AssemblyEdit.rename(plan, id, name);
@@ -105,6 +114,7 @@ class AssemblyPanel implements Observable {
     final current = items.length == 0 ? null : (items.find(a -> a.header.id == active) ?? items[0]);
     final id = current == null ? "" : (current.header.id ?? "");
     final editing = base == plan;
+    final submit = (_:String) -> save(editor, id);
     row("top", [new Keyed("back", new Button("Properties", null, () -> {
       open = false;
       base = null;
@@ -121,10 +131,12 @@ class AssemblyPanel implements Observable {
       });
       if (mode == "new" || mode == "rename")
         rows.push(new Keyed("name",
-          new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name")));
+          new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
+          onSubmit: submit)));
       if (mode != "rename") {
         rows.push(new Keyed("material",
-          new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name")));
+          new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
+          onSubmit: submit)));
         if (face != "") {
           final roles = [for (f in ["interior", "exterior", "cavity", "opening"]) new SelectOption<String>(f, f, f)];
           rows.push(new Keyed("face",
@@ -132,9 +144,10 @@ class AssemblyPanel implements Observable {
         }
         row("thickness", [
           new Keyed("mm", new TextField(thickness, s -> thickness = s, field(135), "Thickness in millimetres",
-            placeholder: "Thickness")),
+            placeholder: "Thickness", onSubmit: submit)),
           new Keyed("unit", new Text("mm"))
         ]);
+        if (problem != "") text("problem", problem);
       }
       row("apply", [
         new Keyed("save", new Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
@@ -151,7 +164,8 @@ class AssemblyPanel implements Observable {
       rows.push(new Keyed("library",
         new Select<String>(options, id, s -> active = s, field(255), accessibilityLabel: "Assembly")));
       if (current.layer.length == 0) {
-        text("preset", current.steelAssembly + " · " + AssemblyEdit.users(plan, id) + " uses");
+        final uses = AssemblyEdit.users(plan, id);
+        text("preset", current.steelAssembly + " · " + uses + (uses == 1 ? " use" : " uses"));
         rows.push(new Keyed("customize",
           new Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
       } else {
@@ -209,6 +223,12 @@ class AssemblyPanel implements Observable {
     }
     if (editor.message != "") text("status", editor.message);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new ScrollView(new Column(rows, stack), viewport);
+    // Escape leaves the form as Cancel does; without one it stays the plan's.
+    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+      if (base != plan || event.defaultPrevented || event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      base = null;
+    }).modify(new ScrollView(new Column(rows, stack), viewport));
   }
 }
