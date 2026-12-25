@@ -69,7 +69,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(m, rates).get("self_house"), 132341.76);
+  Expect.equal(new HousingCost(m, rates).get("self_house"), 132858.47);
   final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

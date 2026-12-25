@@ -39,8 +39,8 @@ import std.test.Expect;
       Expect.that(c.station > o.sill && c.station + c.length < o.sill + o.height);
     }
   }
-  Expect.equal(count, 137);
-  Expect.equal(brackets, 44);
+  Expect.equal(count, 156);
+  Expect.equal(brackets, 50);
 }
 
 @:test function installationIsOptionalAndRejectsImpossibleGeometry():Void {
@@ -50,5 +50,5 @@ import std.test.Expect;
   Expect.that(Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
   Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
   final closer = Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
-  Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 142);
+  Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 161);
 }

@@ -31,13 +31,13 @@ Gross, with 23% VAT.
 | Ceiling carriers, fitted, at €12/m | — | €588 | +€588 |
 | Roof rim | €784 | €362 | −€422 |
 | Pipes and conduit | | | +€23 |
-| **House, team assembles** | **€132,342** | **€130,211** | **−€2,130** |
-| Hired assembly | €5,091 | €1,327 | −€3,764 |
-| **House, hired crew** | **€135,453** | **€129,559** | **−€5,894** |
+| **House, team assembles** | **€132,858** | **€130,728** | **−€2,130** |
+| Hired assembly | €5,116 | €1,352 | −€3,764 |
+| **House, hired crew** | **€135,995** | **€130,100** | **−€5,894** |
 
-Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€112,070**, or €110,170 without wardrobes. Leaving out the appliances as well brings it to €107,170, under the €110,000 target.
+Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€112,540**, or €110,640 without wardrobes. Leaving out the appliances as well brings it to €107,640, under the €110,000 target.
 
-**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €115,320. Ask for one price to supply and erect the walls and this roof together.
+**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 42 hours for the 217 wall members. If the crew saved no hours at all, the 6% price would be about €115,790. Ask for one price to supply and erect the walls and this roof together.
 
 Purlin and beam rates come from CYPE's Portuguese price generator for [cold-formed roof steel](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Estruturas_para_coberturas/EAT010_Aco_enformado_em_frio__em_estrutura.html) at €4.07/kg and [hot-rolled beams](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Vigas/Aco_em_vigas.html) at €2.45/kg, before VAT. Both add 25% for a small job. The carrier rate is an allowance. Engineering, lifting and fixing lots are unchanged.
 

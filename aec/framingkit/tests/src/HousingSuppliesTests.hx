@@ -31,9 +31,9 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function houseCountsWhatItNeedsToBuy():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon"), m3 = house(source);
   final expected = [
-    "window_tilt_and_turn_1200x1200" => 4,
+    "window_tilt_and_turn_1200x1200" => 5,
     "window_tilt_and_turn_600x600" => 1,
-    "door_single_900x2100" => 1,
+    "door_single_1000x2100" => 1,
     "door_sliding_1800x2100" => 1,
     "internal_door_single_900x2100" => 4,
     "fixture_shower" => 1,
@@ -75,15 +75,15 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 
   // The allowance still matches the cost catalogue and splits without a remainder.
   final lining = rows[0];
-  near(lining.allowance, 7514.75);
+  near(lining.allowance, 7456.05);
   near(lining.labour + lining.materials(), lining.allowance);
   near(lining.contracted, lining.materials() * 1.06 / 1.23);
   Expect.that(!lining.local.old && lining.local.missing.length == 0);
   Expect.equal(lining.imported.missing.length, 2);
 
   final openings = rows[1];
-  near(openings.materials(), 6.12 * 400);
-  near(openings.local.total, 1082.4);
+  near(openings.materials(), 7.56 * 400);
+  near(openings.local.total, 1328.4);
   near(openings.imported.total, 1082.4);
   Expect.that(plan.uncovered.contains("1 × window_tilt_and_turn_600x600"));
 

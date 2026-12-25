@@ -40,7 +40,7 @@ panel,system,circuit,tag,device,name,x_mm,y_mm,z_mm,joined_at,cable_m
 "b18","electrical","02","S02","switch","Laundry lighting",5800,5680,1250,"Laundry light",4.2
 "b19","electrical","09","A09","appliance","Washer",5720,7650,1250,"Entry distribution board",14.5
 "b19","electrical","15","A15","appliance","Bathroom heating",5680,6250,1250,"Bathroom basin",5.9
-"b2/start","electrical","03","P03","socket","Living east",10760,1480,450,"Living corner",2.6
+"b2/start","electrical","03","P03","socket","Living east",10760,1000,450,"Living corner",3.1
 "b3/start","electrical","06","A06","appliance","Fridge",40,1100,600,"Extractor hood",8.6
 "b4/start","electrical","04","P04","socket","Bedroom 1 bedside 5500",40,5500,450,"Bedroom 1 bedside 7660",2.8
 "b5/start","electrical","04","P04","socket","Bedroom 2 bedside 5340",10760,5340,450,"Bedroom 2 bedside 7000",2.3

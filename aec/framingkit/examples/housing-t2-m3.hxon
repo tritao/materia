@@ -88,7 +88,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   material "Ochre entry panel" #bc4 { density = 500 color = "#A65B36" }
   material "Warm white leaf" #bc5 { density = 500 color = "#F3F0E9" }
   doorType "Entry" #de1 {
-    width = 900mm
+    width = 1000mm
     height = 2100mm
     frameWidth = 55mm
     frameDepth = 90mm
@@ -446,7 +446,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     assembly = "c2"
     steelBase = "raft"
     door "Entry" #d1 {
-      along = 1200mm
+      along = 1100mm
       type = "de1"
       mark = "D01"
       installationGap = 10mm
@@ -480,7 +480,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     }
     deck "Entrance landing" #f20 {
       kind = "terrace"
-      along = 750mm
+      along = 700mm
       width = 1800mm
       depth = 1500mm
       wallGap = 76mm
@@ -496,6 +496,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     assembly = "c2"
     steelRoofHead = true
     steelBase = "raft"
+    window "Living east" #d9 {
+      along = 1800mm
+      type = "fe1"
+      mark = "W06"
+      installationGap = 10mm
+      bracketPitch = 600mm
+    }
   }
   wall "West 1" #b3 {
     owner = "a1"
@@ -1544,7 +1551,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     circuit = "03"
     joint = "ec119"
     x = 10760mm
-    y = 1480mm
+    y = 1000mm
     z = 450mm
   }
   servicePoint "Hall" #ec245 {
@@ -2301,7 +2308,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   servicePoint "Junction" #ec29c {
     level = "10"
     x = 10701mm
-    y = 1480mm
+    y = 1000mm
     z = 175mm
   }
   servicePoint "Junction" #ec29d {
@@ -2313,7 +2320,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   servicePoint "Junction" #ec29e {
     level = "10"
     x = 10760mm
-    y = 1480mm
+    y = 1000mm
     z = 175mm
   }
   servicePoint "Junction" #ec29f {

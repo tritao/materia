@@ -20,8 +20,7 @@ function rows(text:String, rule:String):Array<RuleResult>
 @:test function openFindingsAreKnown():Void {
   final open = RuleResult.all(house(source)).unwrap().filter(r -> r.status != Pass);
   Expect.equal([for (r in open) '${r.rule}: ${r.subject}: ${r.status}'].join("\n"),
-    "Forma do compartimento: Living + kitchen: A VERIFICAR\n" + "Largura útil da porta: Entry: NÃO CUMPRE\n"
-    + "Espaço para equipamento ativo no ATI: Telecom cabinet: A VERIFICAR");
+    "Espaço para equipamento ativo no ATI: Telecom cabinet: A VERIFICAR");
 }
 
 @:test function voltageDropFollowsTheLoad():Void {
@@ -42,6 +41,18 @@ function rows(text:String, rule:String):Array<RuleResult>
   Expect.equal(rows(bare, "Conduta da cobertura")[0].status, Fail);
   final shallow = changed("depth = 130mm", "depth = 100mm");
   Expect.equal(rows(shallow, "Espaço para equipamento")[0].status, Fail);
+}
+
+@:test function entranceDoorNeedsItsClearWidth():Void {
+  final narrow = changed('"Entry" #de1 {\n    width = 1000mm', '"Entry" #de1 {\n    width = 900mm');
+  Expect.equal(rows(narrow, "Largura útil").filter(r -> r.subject == "Entry")[0].status, Fail);
+}
+
+@:test function longRoomNeedsWindowsAtBothEnds():Void {
+  final start = source.indexOf('    window "Living east" #d9'), end = source.indexOf("    }\n", start) + 6;
+  Expect.that(start > 0 && end > start);
+  final dark = source.substring(0, start) + source.substring(end);
+  Expect.equal(rows(dark, "Forma do compartimento").filter(r -> r.subject == "Living + kitchen")[0].status, Review);
 }
 
 @:test function circlesNeedOpenFloor():Void {

@@ -24,6 +24,7 @@ variant "Workshop wall panels" {
   set "d1" { fitted = "workshop" }
   set "d3" { fitted = "workshop" }
   set "d4" { fitted = "workshop" }
+  set "d9" { fitted = "workshop" }
   set "e5" { fitted = "workshop" }
   set "e6" { fitted = "workshop" }
   set "e7" { fitted = "workshop" }
@@ -33,7 +34,7 @@ variant "Workshop wall panels" {
   }
   // Whole gable walls are too tall and too wide for a lorry in any position.
   add "b2" {
-    panelBreak "East 1 ridge side" #fd2 { along = 2100mm }
+    panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
   }
   add "b3" {
     panelBreak "West 1 ridge side" #fd3 { along = 1500mm }

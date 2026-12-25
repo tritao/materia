@@ -97,7 +97,7 @@ class RoomRules {
     add(LegalText.rgeu, "65", "Pé-direito livre", room.label, mm(height), 'pelo menos ${mm(least)}', height >= least);
     final empty = new ClearFloor(floor.parts, []);
     if (main) {
-      shape(room, floor.areaM2, empty);
+      shape(level, room, floor.areaM2, empty);
       daylight(level, room, floor.areaM2);
     }
     if (room.use == "hall")
@@ -136,7 +136,7 @@ class RoomRules {
     return top - base;
   }
 
-  function shape(room:Space, area:Float, floor:ClearFloor):Void {
+  function shape(level:Storey, room:Space, area:Float, floor:ClearFloor):Void {
     if (area < 15) {
       final circle = area < 9.5 ? 2100 : area < 12 ? 2400 : 2700;
       add(LegalText.rgeu, "69", "Forma do compartimento", room.label, floor.holds(circle) ? "cabe" : "não cabe",
@@ -144,20 +144,30 @@ class RoomRules {
       return;
     }
     final long = Math.max(room.width, room.depth), short = Math.min(room.width, room.depth);
-    // The law accepts a longer room with windows at both ends, and a kitchen area may count apart.
+    // Windows in the two walls furthest apart light a longer room.
+    final ends = room.width > room.depth ? ["west", "east"] : ["south", "north"];
+    final lit = !ends.exists(face -> !windowOn(level, room, face));
     add(LegalText.rgeu, "69", "Forma do compartimento", room.label,
-      'comprimento ${RuleResult.number(long / short, 1)} vezes a largura', "até 2 vezes, salvo vãos nos dois topos",
-      long <= 2 * short, Review);
+      'comprimento ${RuleResult.number(long / short, 1)} vezes a largura' + (lit ? ", com vãos nos dois topos" : ""),
+      "até 2 vezes, salvo vãos nos dois topos", long <= 2 * short || lit, Review);
   }
 
   function daylight(level:Storey, room:Space, area:Float):Void {
     var glass = 0.0;
     for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "") for (o in wall.openings)
-      if (o.kind == "window" || o.sliding()) glass += o.width * 1.0 * o.height / 1000000;
+      if (glazed(o)) glass += o.width * 1.0 * o.height / 1000000;
     final least = Math.max(1.08, area / 10);
     add(LegalText.rgeu, "71", "Área de vãos para o exterior", room.label, RuleResult.number(glass, 2) + " m²",
       'pelo menos ${RuleResult.number(least, 2)} m²', glass >= least);
   }
+
+  static function windowOn(level:Storey, room:Space, face:String):Bool {
+    for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "" && wall.face == face)
+      for (o in wall.openings) if (glazed(o)) return true;
+    return false;
+  }
+
+  static function glazed(o:Opening):Bool return o.kind == "window" || o.sliding();
 
   function door(o:Opening):Void {
     // An open leaf stands in the frame, so its thickness narrows the way through.
