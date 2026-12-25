@@ -1,4 +1,5 @@
 version = 1
+rootPackage = "audit.aec.tests"
 [package]
 name = "aec-occurrence-audit"
 

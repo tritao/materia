@@ -9,6 +9,10 @@ trap 'rm -rf "$work"' EXIT
 top=$(git -C "$here" rev-parse --show-toplevel)
 git -C "$top" archive "$revision" materia.workspace.toml aec core/componentkit core/projectkit core/spatialkit \
 	core/materialkit core/drawingkit | tar -x -C "$work"
+# Earlier audit revisions predate FramingKit's SupplyKit dependency.
+if git -C "$top" cat-file -e "$revision:core/supplykit" 2>/dev/null; then
+	git -C "$top" archive "$revision" core/supplykit | tar -x -C "$work"
+fi
 ln -s "$haxeon" "$work/haxeon"
 # The CLI finds tests in a directory of that name.
 mkdir "$work/probe"

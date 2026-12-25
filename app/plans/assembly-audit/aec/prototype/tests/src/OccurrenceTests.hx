@@ -27,6 +27,9 @@ function swap(source:String, from:String, to:String):String {
   return source.replace(from, to);
 }
 
+function verticalWall(source:String, length:String):String
+  return swap(swap(source, "endX = " + length, "endX = 0mm"), "endY = 0mm", "endY = " + length);
+
 function cabinets(plan:Plan):Array<Piece> {
   final storey = plan.levels[0], wall = storey.walls[0];
   return [for (p in BaseCabinets.parts(wall, storey)) PhysicalView.cabinet(p, wall, storey)];
@@ -74,7 +77,7 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
 
 @:test function cabinetsShareOneDefinitionAndMatchTheViewport():Void {
   for (vertical in [false, true]) {
-    final source = vertical ? swap(kitchen, "endX = 3200mm endY = 0mm", "endX = 0mm endY = 3200mm") : kitchen;
+    final source = vertical ? verticalWall(kitchen, "3200mm") : kitchen;
     final plan = load(source), storey = plan.levels[0], wall = storey.walls[0];
     Expect.equal(wall.vertical, vertical);
     final nested = runView(plan), flat = AssemblyDefinitionFlattener.flatten(nested);
@@ -163,7 +166,7 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
 }
 
 @:test function steelWorldPosesMatchTheViewport():Void {
-  final vertical = swap(panels, "endX = 7200mm endY = 0mm", "endX = 0mm endY = 7200mm");
+  final vertical = verticalWall(panels, "7200mm");
   for (source in [panels, systems, vertical]) {
     final frame = new ResolvedFraming(load(source).building);
     final flat = AssemblyDefinitionFlattener.flatten(wallView(frame, []));
