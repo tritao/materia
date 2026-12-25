@@ -205,6 +205,15 @@ import tests.PrismaticJointTests.rejects;
         return {x: bounds.x + screen.x, y: bounds.y + screen.y};
       }
       function value():Float return joint(project.current.source).value;
+      function previewReport() {
+        viewport.preparePresentationFrame();
+        final report = session.placementReport ?? throw new Exception("No live joint interference report");
+        check(report.complete() && report.checkedPairs == 2
+          && report.interfering.exists(pair -> pair.a == "c1" && pair.b == "c3"), "Missing joint overlap");
+        viewport.preparePresentationFrame();
+        check(session.placementReport == report, "Repeated an unchanged joint check");
+        return report;
+      }
       final history = session.document.history.undoCount;
       final grab = at(0), target = at(10);
 
@@ -214,9 +223,11 @@ import tests.PrismaticJointTests.rejects;
       ui.pointerMove(target.x, target.y);
       check(viewport.editPoses != null && project.current.source == initial
         && session.document.history.undoCount == history, "Preview wrote the source");
+      previewReport();
       ui.key(UiEventKind.KeyDown, UiKey.Escape);
       ui.pointerUp(target.x, target.y, 0);
-      check(viewport.editPoses == null && !viewport.dragging() && project.current.source == initial
+      check(session.placementReport == null && viewport.editPoses == null && !viewport.dragging()
+        && project.current.source == initial
         && session.document.history.undoCount == history, "Cancel left an edit");
 
       // Compare the displayed motion of an off-axis point to the accepted CAD placement.
@@ -227,9 +238,17 @@ import tests.PrismaticJointTests.rejects;
       // Release: one edit.
       ui.pointerDown(grab.x, grab.y, 0);
       ui.pointerMove(target.x, target.y);
+      final live = previewReport();
       final visual = (viewport.editPoses ?? throw new Exception("Missing joint preview"))[0];
       final shown = spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offset);
       ui.pointerUp(target.x, target.y, 0);
+      check(session.placementReport == null, "Commit left preview interference");
+      final accepted = session.checkInterference();
+      check(accepted.complete() && accepted.interfering.length == live.interfering.length,
+        "Joint preview and commit interfere differently");
+      for (pair in live.interfering) check(accepted.interfering
+        .exists(other -> ((other.a == pair.a && other.b == pair.b) || (other.a == pair.b && other.b == pair.a))
+        && Math.abs(other.volume - pair.volume) < 0.01), "Joint preview volume: " + pair.a + " " + pair.b);
       final afterPlane = project.current.placementPose("c1").location.plane;
       final committed = afterPlane.origin.add(afterPlane.xDirection.scale(10));
       check(shown.scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
@@ -320,7 +339,12 @@ import tests.PrismaticJointTests.rejects;
         .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
         .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
       Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-      Files.writeText(directory + "/pair.hxon", source.document.source).unwrap();
+      // The stationary obstacle overlaps the moving lug at both test coordinates and clears its parent.
+      final fixture = source.document.source.replace("version = 1",
+        'version = 1
+        linkedPart "Obstacle" #c3 { document = "b1" }
+        placement #d3 { member = "c3" x = 50mm z = 13mm }');
+      Files.writeText(directory + "/pair.hxon", fixture).unwrap();
       drag(directory, manifest, fonts, joint(source).prismatic);
     }
   }

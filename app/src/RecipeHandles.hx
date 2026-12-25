@@ -1,6 +1,7 @@
 package app;
 
 import app.ApplicationSimulation.SimulationPoseVisual;
+import app.PlacementMotion.PlacementPreview;
 import app.ViewportParameters.PrecisionDrag;
 import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
@@ -15,8 +16,6 @@ import spatialkit.Vec3;
 
 private class PlacementDrag {
   public var insertion:Null<PartInsertion>;
-  public var hasDependents = false;
-  public var settleAt:Float = 0;
   public final base:RecipeDocument;
   public final id:String;
   public final axis:Int;
@@ -77,7 +76,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     this.project = project;
     this.preview = preview;
     scene = session.scene;
-    joints = new JointHandles(session, project, pose -> preview(pose == null ? null : [pose]));
+    joints = new JointHandles(session, project, showMotion);
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
@@ -132,8 +131,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (start == null || initial == null) return false;
     drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
     drag.insertion = draft;
-    final assembly = project.current.assembly;
-    drag.hasDependents = draft == null && assembly != null && assembly.relations.usedBy(id).length > 0;
     return true;
   }
 
@@ -233,12 +230,34 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       active.insertion.place(axis, target);
       return;
     }
-    session.invalidateInterference();
-    if (active.hasDependents) {
+    showMotion({
+      base: active.base,
+      id: active.id,
+      center: active.center,
+      motion: active.motion(),
+      value: target,
+      proposal: () -> proposal(active)
+    });
+  }
+
+  var moving:Null<PlacementPreview>;
+  var settleAt:Null<Float>;
+
+  function showMotion(next:Null<PlacementPreview>):Void {
+    moving = next;
+    settleAt = null;
+    if (next == null) {
       clearCheck();
-      active.settleAt = PlatformClock.now() + 0.1;
+      preview(null);
+      return;
     }
-    preview([PlacementMotion.preview(active.id, active.center, active.motion())]);
+    session.invalidateInterference();
+    final assembly = project.current.assembly;
+    if (assembly != null && assembly.relations.usedBy(next.id).length > 0) {
+      clearCheck();
+      settleAt = PlatformClock.now() + 0.1;
+    }
+    preview([PlacementMotion.preview(next.id, next.center, next.motion)]);
   }
 
   static function proposal(active:PlacementDrag):std.Result<RecipeDocument, String> {
@@ -266,8 +285,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
         draft.constrain(active.axis, pending, active.input == "" ? 0.0 : typed(active.input));
       return;
     }
-    clearCheck();
-    preview(null);
+    showMotion(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
       || (!active.persistent && active.value == active.initial)) return;
     switch project.apply(active.base, proposal(active)) {
@@ -278,7 +296,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
 
   var checker:Null<PlacementInterference>;
   var checkedDraft:Null<PartInsertion>;
-  var checkedDrag:Null<PlacementDrag>;
   var checkedPose:String = "";
   var checkRevision:Int = 0;
   var nextCheck:Float = 0;
@@ -286,7 +303,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   function clearCheck():Void {
     checker = null;
     checkedDraft = null;
-    checkedDrag = null;
     checkedPose = "";
     nextCheck = 0;
     if (session.placementReport != null) {
@@ -299,18 +315,18 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   public function preparePreview():Bool {
     final draft = session.activeInsertion();
     scene.insertionPreview.prepare(scene, draft);
-    if (draft != null) return sample(draft, null, draft.id, draft.key(), check -> check.insertion(draft));
-    final moving = drag;
-    if (moving != null && moving.insertion == null && moving.base == project.current.source
-      && selected() == moving.id) {
-      if (moving.hasDependents && PlatformClock.now() < moving.settleAt) return true;
-      return sample(null, moving, moving.id, "" + moving.value, check -> {
-        if (!moving.hasDependents) return check.move(moving.id, moving.motion());
-        final source = switch proposal(moving) {
+    if (draft != null) return sample(draft, draft.id, draft.key(), check -> check.insertion(draft));
+    final active = moving;
+    if (active != null && active.base == project.current.source && selected() == active.id && canAccept()) {
+      final deadline = settleAt;
+      if (deadline != null && PlatformClock.now() < deadline) return true;
+      return sample(null, active.id, "" + active.value, check -> {
+        if (deadline == null) return check.move(active.id, active.motion);
+        final source = switch active.proposal() {
           case Ok(value): value;
           case Err(reason): throw new Exception(reason);
         };
-        final group = check.group(moving.id, source);
+        final group = check.group(active.id, source);
         final poses:Array<SimulationPoseVisual> = [];
         for (id => motion in group.motions) {
           final item = scene.object(RecipeScene.objectId(id));
@@ -324,12 +340,12 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     return false;
   }
 
-  function sample(draft:Null<PartInsertion>, moving:Null<PlacementDrag>, id:String, pose:String,
+  function sample(draft:Null<PartInsertion>, id:String, pose:String,
       evaluate:PlacementInterference->InterferenceReport):Bool {
-    final same = checker?.current == project.current && checkedDraft == draft && checkedDrag == moving;
+    final same = checker?.current == project.current && checkedDraft == draft;
     if (same && checkedPose == pose && session.placementReport != null) return false;
     final now = PlatformClock.now();
-    if (same && drag != null && now < nextCheck) {
+    if (same && (drag != null || joints.dragging()) && now < nextCheck) {
       // Never show a result for the previous position while waiting for the next sample.
       if (session.placementReport != null) {
         session.placementReport = null;
@@ -340,7 +356,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final check = same && checker != null ? checker : new PlacementInterference(project.current);
     checker = check;
     checkedDraft = draft;
-    checkedDrag = moving;
     checkedPose = pose;
     try {
       session.placementReport = evaluate(check);

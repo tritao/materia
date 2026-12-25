@@ -1,8 +1,19 @@
 package app;
 
+import machinekit.authoring.RecipeDocument;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+
+/** The displayed motion is cheap. Only a settled dependent group needs the full recipe edit. */
+typedef PlacementPreview = {
+  final base:RecipeDocument;
+  final id:String;
+  final center:Array<Float>;
+  final motion:Transform3;
+  final value:Float;
+  final proposal:Void->std.Result<RecipeDocument, String>;
+}
 
 /** Relative motion from a placement edit in recipe coordinates (world millimetres). */
 class PlacementMotion {

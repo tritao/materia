@@ -1,6 +1,6 @@
 package app;
 
-import app.ApplicationSimulation.SimulationPoseVisual;
+import app.PlacementMotion.PlacementPreview;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.RecipeProject.RecipeProjection;
 import app.drawing.DrawingSurface;
@@ -64,13 +64,13 @@ class JointHandles {
 
   final session:ProjectDocumentSession;
   final project:RecipeProject;
-  final preview:Null<SimulationPoseVisual>->Void;
+  final preview:Null<PlacementPreview>->Void;
   final surface = new DrawingSurface();
   var drag:Null<JointDrag>;
   /** Painting asks for the axis every frame, and reading it copies the published definition. */
   var cached:Null<{view:RecipeProjection, joint:String, axis:Null<JointAxis>}>;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<SimulationPoseVisual>->Void) {
+  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<PlacementPreview>->Void) {
     this.session = session;
     this.project = project;
     this.preview = preview;
@@ -278,8 +278,14 @@ class JointHandles {
     final change = target - initial;
     final motion = active.joint.prismatic ? PlacementMotion.slide(direction, change)
       : PlacementMotion.turn([for (v in active.axis.point) v * 1000], change, direction);
-    session.invalidateInterference();
-    preview(PlacementMotion.preview(active.joint.mate.child, active.center, motion));
+    preview({
+      base: active.base,
+      id: active.joint.mate.child,
+      center: active.center,
+      motion: motion,
+      value: target,
+      proposal: () -> JointControls.setValue(active.base, active.joint, target)
+    });
   }
 
   public function finish(commit:Bool):Void {

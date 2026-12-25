@@ -363,7 +363,7 @@ Select the jointed part and drag the orange arrow along its line, or the orange 
 **Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
 
 - A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXON.
-- Limits are not collision stops. Nothing checks interference during a drag, and only the jointed part moves.
+- During a slide or turn, the viewport marks interference in red and the inspector reports overlapping parts or incomplete checks. Only the jointed part moves. These warnings sample individual poses and allow you to continue through an overlap. The authored joint limits still stop the handle.
 - There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
 
 ### Persistent face mates
