@@ -132,6 +132,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
   var mateJointCache:Null<{key:String, joint:AssemblyMateJoint}> = null;
   var assemblyRevision:Int = 0;
+  /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
+  var assemblyDefinitionRevision:Int = 0;
+
+  @:allow(app.MatePickTool) function matePickCheck():Void->Bool {
+    final loaded = generation, revision = assemblyDefinitionRevision;
+    final projection = mechanical?.current;
+    return () -> generation == loaded && assemblyDefinitionRevision == revision && mechanical?.current == projection
+      && (projection == null || !projection.isClosed());
+  }
+
   var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
   var assemblyMetresPerUnit:Float = 1.0;
   final assemblyOccurrenceIds:Map<String, Bool> = new Map();

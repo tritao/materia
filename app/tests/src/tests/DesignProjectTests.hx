@@ -361,10 +361,21 @@ class DesignProjectTests {
     final atBore = screen(0.05, 0.008, 0.008);
     final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
       ?? throw new Exception("Missing cylinder");
-    final tool = new app.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial);
+    final kind = materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial;
+    final pending = new app.MatePickTool(session, kind);
+    pending.pick("recipe:c2", bore.face);
+    final original = first.current.source;
+    check(first.apply(original, original.setPlacement("c1", "x", -40)).unwrap() && first.document.undo(),
+      "Could not undo a placement between picks");
+    pending.pick("recipe:c1", bore.face);
+    check(!pending.finished && pending.message.contains("Restart") && first.current.source == original
+      && first.document.canRedo, "A stale cylinder pick changed the assembly or its history");
+    final tool = new app.MatePickTool(session, kind);
     tool.pick("recipe:c2", face?.face ?? -1);
     check(!tool.finished && tool.message.contains("cylindrical"), "Accepted plane as cylinder");
     tool.pick("recipe:c2", bore.face);
+    tool.pick("recipe:c2", bore.face);
+    check(!tool.finished && tool.message.contains("different linked part"), "Accepted two picks on one occurrence");
     tool.pick("recipe:c1", bore.face);
     check(tool.finished, "Coaxial picks: " + tool.message);
     final coax = first.current.source;

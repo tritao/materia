@@ -1,99 +1,92 @@
 package app;
 
 import cadkit.parametric.GeometricConnectors;
+import machinekit.authoring.CoaxialMate.CylinderPick;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 
-/**
-	The two picks of a face mate (plan C4.5c): the viewport hands it each
-	clicked face (a scene id and face index); after the second, on another
-	part, it adds the mate to the session. A face whose feature cannot take
-	the mate (a cylinder for a planar mate, say) is refused at once, so the
-	user can pick again. `message` says what to do next or what went wrong.
-*/
+private enum MateTarget {
+  Face(id:String, index:Int);
+  Cylinder(pick:CylinderPick);
+}
+
+/** Two compatible picks on distinct occurrences. A rejected second pick keeps the first. */
 class MatePickTool {
   public final kind:AssemblyMateKind;
   public private(set) var message:String;
-  /** The mate is added: the tool has nothing left to do. */
   public private(set) var finished:Bool = false;
-  /** The id of the mate added, once `finished`. */
   public private(set) var mateId:Null<String> = null;
   final session:ProjectDocumentSession;
-  var firstId:Null<String> = null;
-  var firstFace:Int = -1;
-  final projection:Null<app.RecipeProject.RecipeProjection>;
-  var cylinder:Null<machinekit.authoring.CoaxialMate.CylinderPick>;
+  final unchanged:Void->Bool;
+  final linked:Bool;
+  var first:Null<MateTarget>;
 
   public function new(session:ProjectDocumentSession, kind:AssemblyMateKind) {
     this.session = session;
     this.kind = kind;
-    projection = kind == AssemblyMateKind.Coaxial ? session.mechanical?.current : null;
-    message = projection == null
-      ? 'Pick the first face for a $kind mate (Esc cancels)' : "Pick the parent cylinder (Esc cancels)";
+    unchanged = session.matePickCheck();
+    linked = kind == AssemblyMateKind.Coaxial && session.mechanical != null;
+    message = linked ? "Pick the parent cylinder (Esc cancels)" : 'Pick the first face for a $kind mate (Esc cancels)';
   }
 
-  /** Offers a clicked face (`sceneId` null or `faceIndex` < 0 for a click on nothing usable). */
   public function pick(sceneId:Null<String>, faceIndex:Int):Void {
     if (finished) return;
-    if (projection != null) {
-      final project = session.mechanical;
-      if (project == null || project.current != projection || !session.canSaveAssembly()) {
-        message = "Assembly changed. Restart the mate tool.";
-        return;
-      }
-      try {
-        if (sceneId == null) throw new Exception("Pick a cylindrical face");
-        final picked = project.current.cylinder(sceneId, faceIndex);
-        final parent = cylinder;
-        if (parent == null) {
-          cylinder = picked;
-          message = "Pick a cylinder on the linked part to move (Esc cancels)";
-          return;
-        }
-        final source = project.current.source;
-        switch project.apply(source, source.constrainCylinders(parent, picked)) {
-          case Err(reason): message = reason;
-          case Ok(_):
-            mateId = project.current.source.coaxialMates().find(m -> m.child == picked.member
-              && m.axis == parent.axis)?.id;
-            session.scene.select(sceneId);
-            session.placementError = null;
-            finished = true;
-            message = "Concentric mate added";
-        }
-      } catch (error:Exception) message = error.message;
+    if (!unchanged()) {
+      first = null;
+      message = "Assembly changed. Restart the mate tool.";
       return;
     }
-    if (sceneId == null || faceIndex < 0 || !sceneId.startsWith("project:")) {
-      message = "Pick a face of an assembly part";
-      return;
-    }
-    var feature = session.assemblyFaceFeature(sceneId, faceIndex);
-    if (feature == null) {
-      message = "That face offers nothing to mate; pick a flat or round face";
-      return;
-    }
-    if (!GeometricConnectors.compatible(feature, kind)) {
-      message = 'That face is a $feature; a $kind mate cannot use it';
-      return;
-    }
-    var first = firstId;
-    if (first == null) {
-      firstId = sceneId;
-      firstFace = faceIndex;
-      message = 'Pick a face of another part for the $kind mate';
-      return;
-    }
-    if (first == sceneId) {
-      message = "Pick a face of another part";
+    if (linked && !session.canSaveAssembly()) {
+      message = "This assembly cannot be edited.";
       return;
     }
     try {
-      mateId = session.addAssemblyFaceMate(kind, first, firstFace, sceneId, faceIndex);
+      final target = resolve(sceneId, faceIndex);
+      final parent = first;
+      if (parent == null) {
+        first = target;
+        message = linked ? "Pick a cylinder on the linked part to move (Esc cancels)"
+          : 'Pick a face of another part for the $kind mate';
+        return;
+      }
+      switch [parent, target] {
+        case [Face(a, from), Face(b, to)]:
+          if (a == b) throw new Exception("Pick a face of another part");
+          try mateId = session.addAssemblyFaceMate(kind, a, from, b, to)
+          catch (error:Exception) throw new Exception("Could not add the mate: " + error);
+          message = session.assemblyMateStatus() ?? "Mate added";
+        case [Cylinder(a), Cylinder(b)]:
+          addConcentric(a, b);
+          message = "Concentric mate added";
+        case _: throw new Exception("Incompatible mate selections");
+      }
       finished = true;
-      var status = session.assemblyMateStatus();
-      message = status == null ? "Mate added" : status;
-    } catch (error:Exception) {
-      message = "Could not add the mate: " + '$error';
+    } catch (error:Exception) message = error.message;
+  }
+
+  function resolve(sceneId:Null<String>, index:Int):MateTarget {
+    if (linked) {
+      if (sceneId == null) throw new Exception("Pick a cylindrical face");
+      final project = session.mechanical ?? throw new Exception("Missing assembly");
+      return Cylinder(project.current.cylinder(sceneId, index));
+    }
+    if (sceneId == null || index < 0 || !sceneId.startsWith("project:"))
+      throw new Exception("Pick a face of an assembly part");
+    final feature = session.assemblyFaceFeature(sceneId, index)
+      ?? throw new Exception("That face offers nothing to mate; pick a flat or round face");
+    if (!GeometricConnectors.compatible(feature, kind))
+      throw new Exception('That face is a $feature; a $kind mate cannot use it');
+    return Face(sceneId, index);
+  }
+
+  function addConcentric(parent:CylinderPick, child:CylinderPick):Void {
+    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final source = project.current.source;
+    switch project.apply(source, source.constrainCylinders(parent, child)) {
+      case Err(reason): throw new Exception(reason);
+      case Ok(_):
+        mateId = project.current.source.coaxialMates().find(m -> m.child == child.member && m.axis == parent.axis)?.id;
+        session.scene.select(RecipeScene.objectId(child.member));
+        session.placementError = null;
     }
   }
 }

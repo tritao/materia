@@ -93,7 +93,7 @@ class MatesAndPressBrakeProjectTests {
       "undo removes the mate and its face connectors");
     check(session.document.redo(), "and redoes");
     expectPin(session, 30, 20, 10, "redo seats the pin again");
-    checkMateDrag(session, generated.metresPerUnit);
+    checkMateDrag(session, generated.metresPerUnit, base);
 
     var output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
@@ -387,6 +387,17 @@ class MatesAndPressBrakeProjectTests {
     var base = describedFace(Present.of(descriptors),
       "pin", "plane", -1),
       bottom = describedFace(descriptors, "plate", "plane", -1);
+    var stale = new MatePickTool(session, AssemblyMateKind.Planar);
+    stale.pick("project:plate", top);
+    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
+    var beforeUndo = new MatePickTool(session, AssemblyMateKind.Planar);
+    beforeUndo.pick("project:plate", top);
+    check(session.document.undo(), "Could not undo the intervening mate");
+    for (pending in [stale, beforeUndo]) {
+      pending.pick("project:pin", base);
+      check(!pending.finished && pending.message.contains("Restart") && session.assemblyMates.mates.length == 0,
+        "An old face pick survived a mate change and undo");
+    }
     var tool = new MatePickTool(session, AssemblyMateKind.Planar);
     tool.pick("project:pin", side);
     check(tool.message.indexOf("cannot use") >= 0, 'a cylinder is refused for a planar mate: ${tool.message}');
@@ -415,7 +426,9 @@ class MatesAndPressBrakeProjectTests {
    * which stays in the bore; the drag commits as one undoable edit. A part without mates and joints still
    * cannot be dragged.
    */
-  static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float):Void {
+  static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float, pinBase:Int):Void {
+    final pending = new MatePickTool(session, AssemblyMateKind.Planar);
+    pending.pick("project:pin", pinBase);
     var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, "the mated assembly has a state");
     var pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
@@ -438,6 +451,8 @@ class MatesAndPressBrakeProjectTests {
     }
     check(Present.of(drag).following(), 'pulled around the bore, the pin follows: ${Present.of(drag).message()}');
     check(Present.of(drag).commit(), "the drag commits");
+    pending.pick("project:pin", pinBase);
+    check(pending.message == "Pick a face of another part", "Moving the pin invalidated a valid first pick");
     expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
     var turned = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     var moved = materia.assembly.AssemblyFrames.transformPoint(turned, 5, 0, 15);

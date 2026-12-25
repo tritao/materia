@@ -56,6 +56,7 @@ import spatialkit.LengthUnit;
       ?mateProblem:String):Void {
     session.assemblyOccurrenceIds.clear();
     session.assemblyFaceDescriptors = faceDescriptors == null ? new Map() : faceDescriptors;
+    session.assemblyDefinitionRevision++;
     session.assemblyMates = mates == null ? ProjectAssemblyMates.empty() : mates;
     session.generatedAssemblyDefinition = generated == null ? definition : generated;
     session.assemblyMateResult = null;
@@ -195,6 +196,7 @@ import spatialkit.LengthUnit;
       state:AssemblyStateRecord,
       initial:Null<AssemblyStateRecord>):Void {
     session.initialAssemblyState = initial;
+    session.assemblyDefinitionRevision++;
     session.assemblyMates = overlay;
     session.assemblyMateProblem = null;
     session.projectAssemblyDefinition = definition;
@@ -377,6 +379,7 @@ import spatialkit.LengthUnit;
   static function setMates(session:ProjectDocumentSession,
       overlay:ProjectAssemblyMates,
       result:Null<AssemblyMateSolveResult>, state:Null<AssemblyStateRecord>):Void {
+    session.assemblyDefinitionRevision++;
     session.assemblyMates = overlay;
     session.assemblyMateResult = result;
     session.assemblyMateProblem = null;
