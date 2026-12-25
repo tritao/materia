@@ -164,6 +164,6 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   rejects("rails = [1100mm]", "rails = [1400mm]", "overlap or are out of order");
   rejects("rails = [1100mm]", 'rails = [1100mm] profile = "C1"', "Unknown stud profile");
   // A post in line with the shower riser is reported as a clash.
-  final moved = house(change.replace("y = 8161mm\n      width = 1882mm", "y = 8200mm\n      width = 1882mm")).unwrap();
+  final moved = house(change.replace("along = 159mm", "along = 130mm")).unwrap();
   Expect.that(ServiceReview.clashes(moved).unwrap().exists(c -> c.other.startsWith("fd10/")));
 }

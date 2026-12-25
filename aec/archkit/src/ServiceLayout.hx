@@ -74,6 +74,8 @@ private class ServicePoints {
   final inputs:Map<String, ServicePointInput> = [];
   final found:Map<String, ServicePoint> = [];
   final open:Array<String> = [];
+  /** What is above each point, which is the ceiling of the room in front for a point inside a wall. */
+  final overhead:Map<String, Float> = [];
 
   public function new(plan:Plan) this.plan = plan;
 
@@ -113,14 +115,15 @@ private class ServicePoints {
       return Ok();
     }
     final grid = p.from == null && p.wall == null && p.space == null;
-    try only(["along", "offset"], [p.along, p.offset], p.wall != null, "a wall");
+    try only(["along", "fromEnd", "offset"], [p.along, p.fromEnd, p.offset], p.wall != null, "a wall");
+    if (p.along != null && p.fromEnd != null) return Err('Service point #$id has both along and fromEnd');
     try only(["dx", "dy", "dz"], [p.dx, p.dy, p.dz], p.from != null, "from");
     try only(["z"], [p.z], grid, "the level. Use height, drop or dz");
-    try only(["height"], [p.height], p.wall != null || p.space != null, "a wall or space");
-    try only(["drop"], [p.drop], p.from == null, "a level, wall or space");
+    try only(["height"], [p.height], !grid, "a wall, space or from");
     if ((p.wall != null || p.from != null) && (p.x.amount != 0 || p.y.amount != 0))
       return Err('x and y on service point #$id need a level, fixture or space');
-    final heights = [p.z, p.height, p.drop].count(value -> value != null);
+    final heights = [p.z, p.height, p.drop, p.dz].count(value -> value != null);
+    if (p.from != null && heights > 1) return Err('Service point #$id needs only one of dz, height and drop');
     if (p.from == null && heights != 1)
       return Err('Service point #$id needs one of ${grid ? "z" : "height"} and drop');
     return Ok();
@@ -133,10 +136,13 @@ private class ServicePoints {
     return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z,
       p.joint ?? "");
 
-  /** The height of a point: up from its storey, or down from what is above `x` and `y`. */
-  function elevation(p:ServicePointInput, id:String, level:Storey, x:Float, y:Float):Result<Float, String> {
+  /** The height of a point: up from its storey, or down from what is above `x` and `y`. With nothing there, `above` counts. */
+  function elevation(p:ServicePointInput, id:String, level:Storey, x:Float, y:Float,
+      ?above:Float):Result<Float, String> {
+    final top = covering(level, x, y) ?? above ?? level.elevation * 1.0 + level.clearHeight;
+    overhead.set(id, top);
     final drop = p.drop;
-    if (drop != null) return Ok(soffit(level, x, y) - (try Plan.mm(drop, id)));
+    if (drop != null) return Ok(top - (try Plan.mm(drop, id)));
     return Ok(level.elevation * 1.0 + (try length(p.z ?? p.height, id)));
   }
 
@@ -156,9 +162,12 @@ private class ServicePoints {
   }
 
   function offset(p:ServicePointInput, id:String, from:String):Result<ServicePoint, String> {
-    final origin = try point(from);
-    return Ok(placed(p, id, origin.level, origin.x + (try length(p.dx, id)), origin.y + (try length(p.dy, id)),
-      origin.z + (try length(p.dz, id))));
+    final origin = try point(from), x = origin.x + (try length(p.dx, id)), y = origin.y + (try length(p.dy, id));
+    final level = plan.levels.find(l -> l.id == origin.level);
+    if (level == null) return Err('Unknown level for service point #$id');
+    final z = try elevation(p, id, level, x, y, overhead.get(from));
+    return Ok(placed(p, id, level.id, x, y,
+      p.height != null || p.drop != null ? z : origin.z + (try length(p.dz, id))));
   }
 
   function inSpace(p:ServicePointInput, id:String, space:String):Result<ServicePoint, String> {
@@ -185,10 +194,11 @@ private class ServicePoints {
     return PlanDrawing.room(level, x, y)?.id ?? level.polygons.find(r -> PolygonRoom.contains(r.corners, x, y))?.id;
 
   function onWall(p:ServicePointInput, id:String, wall:String):Result<ServicePoint, String> {
-    final along = try length(p.along, id), offset = try length(p.offset, id);
+    final offset = try length(p.offset, id), back = p.fromEnd;
     for (level in plan.levels) {
       final face = face(level, wall);
       if (face == null) continue;
+      final along = back == null ? (try length(p.along, id)) * 1.0 : face.length - (try Plan.mm(back, id));
       if (along < 0 || along > face.length) return Err('Service point #$id is beyond the end of wall #$wall');
       var side = face.side;
       if (p.space != null) {
@@ -200,30 +210,27 @@ private class ServicePoints {
         side = sides[0];
       }
       final q = face.at(along, side, offset);
-      // On the face itself, the ceiling is the one of the room in front.
-      final probe = offset == 0 ? face.at(along, side, 1) : q;
-      return Ok(placed(p, id, level.id, q.x, q.y, try elevation(p, id, level, probe.x, probe.y)));
+      // On the face or inside the wall, the ceiling is the one of the room in front.
+      final front = face.at(along, side, 1), probe = offset > 0 ? q : front;
+      return Ok(placed(p, id, level.id, q.x, q.y,
+        try elevation(p, id, level, probe.x, probe.y, covering(level, front.x, front.y))));
     }
     return Err('Unknown wall #$wall for service point #$id');
   }
 
   function face(level:Storey, id:String):Null<WallFace> {
     final wall = level.walls.find(w -> w.id == id || plan.wallBlock(w.id)?.id == id);
-    if (wall != null) {
-      // Without a room to choose, the face is the one to the owner, or the interior one of an independent wall.
-      final positive = wall.owner == "" ? !wall.exteriorPositive : wall.face == "east" || wall.face == "south";
-      return new WallFace(wall.x, wall.y, wall.vertical ? 0 : 1, wall.vertical ? 1 : 0, wall.length,
-        wall.faceDepth(true), wall.faceDepth(false), positive ? 1 : -1);
-    }
+    if (wall != null) return WallFace.of(wall);
     for (room in level.polygons) for (part in room.parts) if (!part.floor && part.start.id == id)
       return new WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
       part.depth / 2, PolygonRoom.area(room.corners) > 0 ? 1 : -1);
     return null;
   }
 
-  /** The lowest flat ceiling or beam above a point of a storey. */
-  function soffit(level:Storey, x:Float, y:Float):Float {
-    var z = level.elevation * 1.0 + level.clearHeight;
+  /** The lowest flat ceiling or beam above a point of a storey, if there is one. */
+  function covering(level:Storey, x:Float, y:Float):Null<Float> {
+    final storey = level.elevation * 1.0 + level.clearHeight;
+    var z = Math.POSITIVE_INFINITY;
     for (panel in level.ceilings) {
       final p = panel.part;
       if (x >= p.x && x <= p.east() && y >= p.y && y <= p.north())
@@ -234,25 +241,7 @@ private class ServicePoints {
       if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
     for (beam in plan.building.beams) if (beam.spec.level == level.id && x >= beam.left && x <= beam.left + beam.sizeX()
       && y >= beam.south && y <= beam.south + beam.sizeY()) z = Math.min(z, beam.bottom);
-    return z;
-  }
-}
-
-/** A straight wall from its start, with its two faces. The positive one is on the left. */
-private struct WallFace {
-  public final x:Float;
-  public final y:Float;
-  public final ux:Float;
-  public final uy:Float;
-  public final length:Float;
-  public final positive:Float;
-  public final negative:Float;
-  /** The face that offsets are measured from by default, 1 or -1. */
-  public final side:Int;
-
-  public function at(along:Float, side:Int, offset:Float):{x:Float, y:Float} {
-    final v = side > 0 ? positive + offset : -negative - offset;
-    return {x: x + ux * along - uy * v, y: y + uy * along + ux * v};
+    return z == Math.POSITIVE_INFINITY ? null : Math.min(z, storey);
   }
 }
 

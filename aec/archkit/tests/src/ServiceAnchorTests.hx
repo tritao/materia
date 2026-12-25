@@ -78,6 +78,40 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
     "3950,1000,2500 4150,1050,1500");
 }
 
+@:test function followersKeepTheirOwnHeight():Void {
+  // Inside the wall there is no ceiling, so the one in front of the wall counts.
+  Expect.equal(placed('servicePoint "P" #p { wall = #b1 along = 1m offset = -30mm height = 450mm }
+    servicePoint "Q" #q { from = #p drop = -100mm }'),
+    "3980,1000,550 3980,1000,2700");
+  Expect.equal(placed('servicePoint "P" #p { wall = #b1 along = 1m offset = -30mm drop = 60mm }
+    servicePoint "Q" #q { from = #p dx = -200mm height = 175mm }'),
+    "3980,1000,2540 3780,1000,275");
+}
+
+@:test function pointsCanCountFromTheFarEnd():Void {
+  final points = 'servicePoint "P" #p { wall = #b2 fromEnd = 200mm offset = 30mm height = 1m } $grid';
+  Expect.that(placed(points).startsWith("3800,180,1100 "));
+  final plan = load(points, 'serviceRun "R" #r { system = "cold" diameter = 20mm path = [#p, #q] }');
+  Expect.that(at(plan.setLength("a0", "width", 3600).unwrap()).startsWith("3400,180,1100 "));
+}
+
+@:test function boxesAndFramesStandOnWalls():Void {
+  final parts =
+    'serviceFrame "F" #f { wall = #b1 along = 500mm width = 1m depth = 150mm height = 1450mm }
+    serviceFrame "G" #g { wall = #b1 space = #a1 along = 500mm width = 1m depth = 150mm height = 1450mm }';
+  final plan = load("", "", parts);
+  function frames(house:Plan):String
+    return [for (f in house.building.serviceFrames) '${f.x},${f.y},${f.width},${f.depth}'].join(" ");
+  Expect.equal(frames(plan), "3800,500,150,1000 4050,500,150,1000");
+  Expect.equal(plan.building.serviceFrames[0].face, West);
+  Expect.equal(plan.building.serviceFrames[1].face, East);
+  Expect.equal(frames(plan.setLength("a0", "width", 3600).unwrap()), "3400,500,150,1000 3650,500,150,1000");
+  switch Plan.load(source("", "", parts.replace("along = 500mm", "along = 2500mm"))) {
+    case Ok(_): Expect.that(false);
+    case Err(error): Expect.that(error.contains("beyond the end of wall"));
+  }
+}
+
 @:test function routesFollowWallsAndCeilings():Void {
   final points =
     'servicePoint "P" #p { wall = #b1 along = 1m offset = 30mm drop = 100mm }
@@ -159,7 +193,9 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
   rejects('servicePoint "P" #p { wall = #b1 x = 1m height = 1m }', "x and y");
   rejects('servicePoint "P" #p { level = "10" x = 1m }', "one of z and drop");
   rejects('servicePoint "P" #p { level = "10" z = 1m along = 1m }', "along on service point #p needs a wall");
-  rejects('servicePoint "P" #p { from = #q drop = 1m } $grid', "drop");
+  rejects('servicePoint "P" #p { from = #q drop = 1m dz = 1m } $grid', "only one of dz, height and drop");
+  rejects('servicePoint "P" #p { wall = #b1 along = 1m fromEnd = 1m height = 1m }', "both along and fromEnd");
+  rejects('servicePoint "P" #p { wall = #b1 fromEnd = 3500mm height = 1m }', "beyond the end");
   rejects('servicePoint "P" #p { x = 1m z = 1m }', "Unknown level");
   rejects('servicePoint "P" #p { level = "11" space = #a0 height = 1m }',
     "Wrong reference in servicePoint.id_p.level: no block has the ID #11");

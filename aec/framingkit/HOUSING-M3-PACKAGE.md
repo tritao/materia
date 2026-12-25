@@ -23,6 +23,10 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house" 
 
 The command fails when a run hits something, a connection is wrong or a rule is not met. Rules the model cannot settle are listed to decide and do not fail it. Steel strength is not checked. That needs the engineer. The clash check counts each part as a full box, so holes and notches do not count as free space. It skips rivets, door and window handles and outside shades.
 
+## Change a room
+
+Services are placed from walls, rooms and other points, so they follow when a wall, room or ceiling moves. To move a socket, change `along` on the socket and its conduit follows. The rooms themselves have fixed corners: when one grows, also move the rooms beside it. Run the check afterwards. The two beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) have fixed positions, so move them with the walls that carry them.
+
 ## Make the package
 
 Run from the Materia root. PDF export needs `uv`.

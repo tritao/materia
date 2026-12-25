@@ -8628,19 +8628,19 @@
        "final": true
       },
       {
-       "name": "level",
+       "name": "wall",
        "kind": "var",
        "signature": ":String",
        "final": true
       },
       {
-       "name": "x",
+       "name": "space",
        "kind": "var",
-       "signature": ":Quantity",
+       "signature": ":Null<String>",
        "final": true
       },
       {
-       "name": "y",
+       "name": "along",
        "kind": "var",
        "signature": ":Quantity",
        "final": true
@@ -8678,7 +8678,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, level:String, x:Quantity, y:Quantity, z:Quantity, width:Quantity, depth:Quantity, height:Quantity, spaces:Int)"
+       "signature": "(header:BlockHeader, wall:String, space:Null<String>, along:Quantity, z:Quantity, width:Quantity, depth:Quantity, height:Quantity, spaces:Int)"
       }
      ]
     },
@@ -8732,19 +8732,19 @@
        "final": true
       },
       {
-       "name": "level",
+       "name": "wall",
        "kind": "var",
        "signature": ":String",
        "final": true
       },
       {
-       "name": "x",
+       "name": "space",
        "kind": "var",
-       "signature": ":Quantity",
+       "signature": ":Null<String>",
        "final": true
       },
       {
-       "name": "y",
+       "name": "along",
        "kind": "var",
        "signature": ":Quantity",
        "final": true
@@ -8768,12 +8768,6 @@
        "final": true
       },
       {
-       "name": "face",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "profile",
        "kind": "var",
        "signature": ":String",
@@ -8794,7 +8788,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, level:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, face:String, profile:String, spacing:Quantity, rails:Array<Quantity>)"
+       "signature": "(header:BlockHeader, wall:String, space:Null<String>, along:Quantity, width:Quantity, depth:Quantity, height:Quantity, profile:String, spacing:Quantity, rails:Array<Quantity>)"
       }
      ]
     },
@@ -8988,6 +8982,12 @@
        "final": true
       },
       {
+       "name": "fromEnd",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
        "name": "offset",
        "kind": "var",
        "signature": ":Null<Quantity>",
@@ -9026,7 +9026,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:String, circuit:String, joint:Null<String>, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
+       "signature": "(device:String, circuit:String, joint:Null<String>, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, fromEnd:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
       }
      ]
     },
@@ -11469,6 +11469,57 @@
        "kind": "method",
        "signature": "(plan:Plan, first:String, second:String):Result<Plan, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallFootprint",
+     "kind": "class",
+     "file": "aec/archkit/src/WallFace.hx",
+     "doc": "A rectangle on the plan grid, standing against a wall.",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Face",
+       "final": true,
+       "doc": "The side turned to the room."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:Storey, x:Int, y:Int, width:Int, depth:Int, face:Face)",
+       "doc": "A rectangle on the plan grid, standing against a wall."
       }
      ]
     },

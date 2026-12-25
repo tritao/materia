@@ -75,12 +75,12 @@ A point can also follow the building. Give it one anchor instead of a fixture:
 
 | Anchor | Position | Height |
 | --- | --- | --- |
-| `wall = #b1` | `along` from the start of the wall, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
+| `wall = #b1` | `along` from the start of the wall or `fromEnd` back from its end, `offset` out of its face (negative goes into the wall) | `height` above the level, or `drop` |
 | `space = #a1` | `x` and `y` from the south-west corner of the room, or of the box around a polygon room | `height` or `drop` |
-| `from = #ad1` | `dx` and `dy` from another point | `dz` from that point |
+| `from = #ad1` | `dx` and `dy` from another point | `dz` from that point, or `height` or `drop` |
 
 `drop` measures down from the lowest thing overhead: the storey height, the room or framed ceiling, or a beam over the
-point. A negative `drop` is above the ceiling. A point with only a `level` also takes `drop` instead of `z`. The wall face
+point. A negative `drop` is above the ceiling. Inside a wall it is the ceiling of the room in front that counts. A point with only a `level` also takes `drop` instead of `z`. The wall face
 is the one of the room that owns the wall. Name the other room with `space` to use its face. The level comes from the anchor.
 
 ```hxon
@@ -88,6 +88,14 @@ servicePoint "Kitchen riser" #ad3 { wall = #b1 along = 900mm offset = 30mm heigh
 servicePoint "Under ceiling" #ad4 { wall = #b1 along = 900mm offset = 30mm drop = 60mm }
 servicePoint "Over the sink" #ad5 { from = #ad4 dx = 1200mm }
 serviceRun "Kitchen cold" #ae2 { system = "cold" diameter = 20mm path = [#ad3, #ad4, #ad5] }
+```
+
+For a socket, put the device on the wall and let its conduit follow it with `from`. Then the whole drop moves with the
+socket, and the conduit still ends above the ceiling. Use `fromEnd` for a point that belongs to the far corner.
+
+```hxon
+servicePoint "Desk" #ec2 { device = "socket" circuit = "03" wall = #b1 along = 900mm offset = -49mm height = 450mm }
+servicePoint "Over the desk" #ec3 { from = #ec2 drop = -100mm }
 ```
 
 Moving the wall, resizing the room or changing the ceiling height moves these points and the runs through them. Polygon
@@ -139,8 +147,9 @@ skirting at least as deep as their diameter count as skirting, not conduit.
 servicePoint "Shelf" #ec3 { level = "10" device = "socket" circuit = "03" joint = "ec2" x = 4500mm y = 40mm z = 450mm }
 ```
 
-A `serviceBox` keeps the space for the board or cabinet in a wall. `x`, `y` and `z` give its lowest south-west corner,
-and the device point must lie inside. A board also counts its module `spaces`. Use the board's box ID as the `view` of a
+A `serviceBox` keeps the space for the board or cabinet in a wall. `wall` and `along` place its
+near edge along the wall and `z` its underside. The front is flush with the wall face, on the side of the owner unless
+`space` names the other room. The device point must lie inside. A board also counts its module `spaces`. Use the board's box ID as the `view` of a
 viewport at scale 1 to draw its schedule.
 
 Each `circuit` names a code used by the devices and a `type`: lighting, sockets, appliance, air-conditioning, oven or
@@ -152,7 +161,7 @@ of its used spaces free. A building with circuit blocks needs one for every code
 breaker. The [Portuguese rules package](../codes-pt/README.md) compares circuits, outlets and rooms with the law.
 
 ```hxon
-serviceBox "Board" #ef1 { level = "10" x = 2320mm y = -11mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
+serviceBox "Board" #ef1 { wall = "b1" along = 2320mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
 circuit "Living sockets" #ef2 { code = "03" type = "sockets" group = "A" }
 circuit "Hob" #ef3 { code = "08" type = "hob" }
 ```
@@ -164,13 +173,14 @@ position. None takes a circuit. A cabinet box can also hold one mains socket. `-
 
 ### Water frames and ceiling hatches
 
-A `serviceFrame` is a low steel frame made in the workshop, with its pipes behind it. `x` and `y` give its south-west
-corner on the plan grid. The posts and rails stand in one layer on the side named by `face`. `spacing` limits the
+A `serviceFrame` is a low steel frame made in the workshop, with its pipes behind it. It stands
+against `wall`, starting at `along`, in the room of the owner unless `space` names the other one. The posts and rails
+stand in one layer on the room side. `spacing` limits the
 distance between post centres and `rails` lists the undersides of any rails between the bottom and the top one.
 
 ```hxon
 serviceFrame "Bathroom" #fd1 {
-  level = "10" face = "south" x = 3759mm y = 8161mm width = 1882mm depth = 150mm height = 1450mm rails = [1100mm]
+  wall = "b7" along = 159mm width = 1882mm depth = 150mm height = 1450mm rails = [1100mm]
 }
 ceilingHatch "H1" #fd2 { space = "a1" x = 1350mm y = 2700mm }
 ```

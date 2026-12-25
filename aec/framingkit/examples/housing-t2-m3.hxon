@@ -933,10 +933,10 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     }
   }
   servicePoint "Cold inlet 1" #ad100 {
-    level = "10"
-    x = 6660mm
-    y = 8800mm
-    z = 550mm
+    wall = "b8"
+    along = 960mm
+    offset = -489mm
+    height = 550mm
   }
   servicePoint "Cold inlet 2" #ad101 {
     level = "10"
@@ -970,28 +970,28 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   serviceRun "Heater outlet" #ae03 { system = "hot" diameter = 20mm path = ["ad103", "ad104"] }
   servicePoint "Bathroom cold 2" #ad105 {
-    level = "10"
-    x = 6120mm
-    y = 8211mm
-    z = 550mm
+    wall = "b8"
+    along = 420mm
+    offset = 100mm
+    height = 550mm
   }
   servicePoint "Bathroom cold 3" #ad106 {
-    level = "10"
-    x = 5240mm
-    y = 8211mm
-    z = 550mm
+    wall = "b7"
+    along = 1640mm
+    offset = 100mm
+    height = 550mm
   }
   servicePoint "Bathroom cold 4" #ad107 {
-    level = "10"
-    x = 4334mm
-    y = 8211mm
-    z = 550mm
+    wall = "b7"
+    along = 734mm
+    offset = 100mm
+    height = 550mm
   }
   servicePoint "Bathroom cold 5" #ad108 {
-    level = "10"
-    x = 3740mm
-    y = 8211mm
-    z = 550mm
+    wall = "b7"
+    along = 140mm
+    offset = 100mm
+    height = 550mm
   }
   servicePoint "Bathroom cold 6" #ad109 {
     level = "10"
@@ -1045,19 +1045,19 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     fixture = "f125"
     x = -244mm
     y = 0mm
-    z = 3160mm
+    drop = -360mm
   }
   servicePoint "Kitchen cold 4" #ad117 {
-    level = "10"
-    x = 3190mm
-    y = 4050mm
-    z = 3160mm
+    wall = "b10"
+    along = 3190mm
+    offset = 91mm
+    drop = -360mm
   }
   servicePoint "Kitchen cold drop" #af118 {
-    level = "10"
-    x = 3190mm
-    y = 4050mm
-    z = 550mm
+    wall = "b10"
+    along = 3190mm
+    offset = 91mm
+    height = 550mm
   }
   servicePoint "Kitchen cold 5" #ad118 {
     level = "10"
@@ -1087,28 +1087,28 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   serviceRun "Dishwasher" #ae09 { system = "cold" diameter = 16mm path = ["ad118", "ad121"] }
   servicePoint "Bathroom hot 2" #ad122 {
-    level = "10"
-    x = 6120mm
-    y = 8259mm
-    z = 720mm
+    wall = "b8"
+    along = 420mm
+    offset = 52mm
+    height = 720mm
   }
   servicePoint "Bathroom hot 3" #ad123 {
-    level = "10"
-    x = 5140mm
-    y = 8259mm
-    z = 720mm
+    wall = "b7"
+    along = 1540mm
+    offset = 52mm
+    height = 720mm
   }
   servicePoint "Bathroom hot 4" #ad124 {
-    level = "10"
-    x = 4184mm
-    y = 8259mm
-    z = 720mm
+    wall = "b7"
+    along = 584mm
+    offset = 52mm
+    height = 720mm
   }
   servicePoint "Bathroom hot 5" #ad125 {
-    level = "10"
-    x = 3685mm
-    y = 8259mm
-    z = 720mm
+    wall = "b7"
+    along = 85mm
+    offset = 52mm
+    height = 720mm
   }
   servicePoint "Bathroom hot 6" #ad126 {
     level = "10"
@@ -1146,19 +1146,19 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     fixture = "f125"
     x = -299mm
     y = 0mm
-    z = 3160mm
+    drop = -360mm
   }
   servicePoint "Kitchen hot 4" #ad132 {
-    level = "10"
-    x = 3130mm
-    y = 4100mm
-    z = 3160mm
+    wall = "b10"
+    along = 3130mm
+    offset = 41mm
+    drop = -360mm
   }
   servicePoint "Kitchen hot drop" #af133 {
-    level = "10"
-    x = 3130mm
-    y = 4100mm
-    z = 720mm
+    wall = "b10"
+    along = 3130mm
+    offset = 41mm
+    height = 720mm
   }
   servicePoint "Kitchen hot 5" #ad133 {
     level = "10"
@@ -1214,16 +1214,16 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     z = 180mm
   }
   servicePoint "WC and outlet 2" #ad141 {
-    level = "10"
-    x = 5140mm
-    y = 7810mm
-    z = -640mm
+    space = "a4"
+    x = 1540mm
+    y = 2110mm
+    height = -640mm
   }
   servicePoint "WC and outlet 3" #ad142 {
-    level = "10"
-    x = 5140mm
-    y = 8900mm
-    z = -665mm
+    wall = "b7"
+    along = 1540mm
+    offset = -589mm
+    height = -665mm
   }
   serviceRun "WC and outlet" #ae15 {
     system = "waste"
@@ -1288,29 +1288,29 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     path = ["ad147", "ad148", "ad146"]
   }
   servicePoint "Bath extract 1" #ad149 {
-    level = "10"
-    x = 4100mm
-    y = 7650mm
-    z = 2680mm
+    space = "a4"
+    x = 500mm
+    y = 1950mm
+    drop = 120mm
   }
   servicePoint "Bath extract 2" #ad150 {
-    level = "10"
-    x = 4100mm
-    y = 8830mm
-    z = 2680mm
+    wall = "b7"
+    along = 500mm
+    offset = -519mm
+    drop = 120mm
   }
   serviceRun "Bath extract" #ae19 { system = "extract" diameter = 100mm path = ["ad149", "ad150"] }
   servicePoint "Laundry extract 1" #ad151 {
-    level = "10"
-    x = 6500mm
-    y = 7720mm
-    z = 2680mm
+    space = "a5"
+    x = 800mm
+    y = 2020mm
+    drop = 120mm
   }
   servicePoint "Laundry extract 2" #ad152 {
-    level = "10"
-    x = 6500mm
-    y = 8830mm
-    z = 2680mm
+    wall = "b8"
+    along = 800mm
+    offset = -519mm
+    drop = 120mm
   }
   serviceRun "Laundry extract" #ae20 {
     system = "extract"
@@ -1329,13 +1329,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     fixture = "f107"
     x = 0mm
     y = -391mm
-    z = 2680mm
+    drop = 120mm
   }
   servicePoint "Cooker extract 3" #ad155 {
-    level = "10"
-    x = -410mm
-    y = 3450mm
-    z = 2680mm
+    wall = "b3"
+    along = 3450mm
+    offset = -499mm
+    drop = 120mm
   }
   serviceRun "Cooker extract" #ae21 {
     system = "extract"
@@ -1363,2401 +1363,1547 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   // Cables drop between the studs, 20 mm on the room side of the centre of an inside wall.
   // Heights count from the raft top, so 175 and 210 mm run inside the hollow skirting.
   servicePoint "Entry distribution board" #ec100 {
-    level = "10"
     device = "board"
-    x = 2500mm
-    y = 39mm
-    z = 1550mm
+    wall = "b1"
+    along = 2500mm
+    offset = -50mm
+    height = 1550mm
   }
   servicePoint "Kitchen light" #ec101 {
-    level = "10"
     device = "light"
     circuit = "01"
+    space = "a1"
     x = 1650mm
     y = 2200mm
-    z = 2800mm
+    drop = 0mm
   }
   servicePoint "Dining light" #ec102 {
-    level = "10"
     device = "light"
     circuit = "01"
     joint = "ec101"
+    space = "a1"
     x = 4600mm
     y = 2000mm
-    z = 2800mm
+    drop = 0mm
   }
   servicePoint "Living light" #ec103 {
-    level = "10"
     device = "light"
     circuit = "01"
     joint = "ec102"
+    space = "a1"
     x = 8640mm
     y = 2280mm
-    z = 2800mm
+    drop = 0mm
   }
   servicePoint "Hall light" #ec104 {
-    level = "10"
     device = "light"
     circuit = "01"
     joint = "ec102"
-    x = 5350mm
-    y = 4940mm
-    z = 2800mm
+    space = "a3"
+    x = 1750mm
+    y = 740mm
+    drop = 0mm
   }
   servicePoint "Bedroom 1 light" #ec105 {
-    level = "10"
     device = "light"
     circuit = "02"
     joint = "ec107"
+    space = "a2"
     x = 1800mm
-    y = 6300mm
-    z = 2800mm
+    y = 2100mm
+    drop = 0mm
   }
   servicePoint "Bedroom 2 light" #ec106 {
-    level = "10"
     device = "light"
     circuit = "02"
     joint = "ec108"
-    x = 8940mm
-    y = 6300mm
-    z = 2800mm
+    space = "a6"
+    x = 1740mm
+    y = 2100mm
+    drop = 0mm
   }
   servicePoint "Bathroom light" #ec107 {
-    level = "10"
     device = "light"
     circuit = "02"
-    x = 4700mm
-    y = 6860mm
-    z = 2800mm
+    space = "a4"
+    x = 1100mm
+    y = 1160mm
+    drop = 0mm
   }
   servicePoint "Laundry light" #ec108 {
-    level = "10"
     device = "light"
     circuit = "02"
     joint = "ec107"
-    x = 6540mm
-    y = 6780mm
-    z = 2800mm
+    space = "a5"
+    x = 840mm
+    y = 1080mm
+    drop = 0mm
   }
   servicePoint "Kitchen lighting" #ec109 {
-    level = "10"
     device = "switch"
     circuit = "01"
     joint = "ec101"
-    x = 950mm
-    y = 40mm
-    z = 1250mm
+    wall = "b1"
+    along = 950mm
+    offset = -49mm
+    height = 1250mm
   }
   servicePoint "Entry and hall lighting" #ec110 {
-    level = "10"
     device = "switch"
     circuit = "01"
     joint = "ec104"
-    x = 2200mm
-    y = 40mm
-    z = 1250mm
+    wall = "b1"
+    along = 2200mm
+    offset = -49mm
+    height = 1250mm
   }
   servicePoint "Living and dining lighting" #ec111 {
-    level = "10"
     device = "switch"
     circuit = "01"
     joint = "ec103"
-    x = 7470mm
-    y = 40mm
-    z = 1250mm
+    wall = "b1"
+    along = 7470mm
+    offset = -49mm
+    height = 1250mm
   }
   servicePoint "Bedroom 1 lighting" #ec112 {
-    level = "10"
     device = "switch"
     circuit = "02"
     joint = "ec105"
-    x = 3580mm
-    y = 5560mm
-    z = 1250mm
+    wall = "b13"
+    fromEnd = 140mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Bedroom 2 lighting" #ec113 {
-    level = "10"
     device = "switch"
     circuit = "02"
     joint = "ec106"
-    x = 7220mm
-    y = 5580mm
-    z = 1250mm
+    wall = "b15"
+    space = "a6"
+    fromEnd = 120mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Bathroom lighting" #ec114 {
-    level = "10"
     device = "switch"
     circuit = "02"
     joint = "ec107"
-    x = 3980mm
-    y = 5680mm
-    z = 1250mm
+    wall = "b17"
+    along = 380mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Laundry lighting" #ec115 {
-    level = "10"
     device = "switch"
     circuit = "02"
     joint = "ec108"
-    x = 5800mm
-    y = 5680mm
-    z = 1250mm
+    wall = "b18"
+    along = 100mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Entrance light" #ec248 {
-    level = "10"
     device = "light"
     circuit = "01"
     joint = "ec104"
-    x = 2260mm
-    y = -200mm
-    z = 2050mm
+    wall = "b1"
+    along = 2260mm
+    offset = -289mm
+    height = 2050mm
   }
   servicePoint "Terrace light" #ec251 {
-    level = "10"
     device = "light"
     circuit = "01"
     joint = "ec103"
-    x = 7600mm
-    y = -200mm
-    z = 2050mm
+    wall = "b1"
+    along = 7600mm
+    offset = -289mm
+    height = 2050mm
   }
   servicePoint "Dining" #ec116 {
-    level = "10"
     device = "socket"
     circuit = "03"
-    x = 3500mm
-    y = 40mm
-    z = 450mm
+    wall = "b1"
+    along = 3500mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Media" #ec118 {
-    level = "10"
     device = "socket"
     circuit = "03"
-    x = 8560mm
-    y = 4180mm
-    z = 450mm
+    wall = "b12"
+    along = 1360mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Living corner" #ec119 {
-    level = "10"
     device = "socket"
     circuit = "03"
     joint = "ec118"
-    x = 10760mm
-    y = 3450mm
-    z = 450mm
+    wall = "b2"
+    along = 3450mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Living east" #ec117 {
-    level = "10"
     device = "socket"
     circuit = "03"
     joint = "ec119"
-    x = 10760mm
-    y = 1000mm
-    z = 450mm
+    wall = "b2"
+    along = 1000mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Hall" #ec245 {
-    level = "10"
     device = "socket"
     circuit = "03"
     joint = "ec118"
-    x = 5600mm
-    y = 5680mm
-    z = 450mm
+    wall = "b17"
+    fromEnd = 100mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Bedroom 1 reading" #ec122 {
-    level = "10"
     device = "socket"
     circuit = "04"
-    x = 3580mm
-    y = 7020mm
-    z = 450mm
+    wall = "b14"
+    along = 1320mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Bedroom 1 bedside 7660" #ec121 {
-    level = "10"
     device = "socket"
     circuit = "04"
     joint = "ec122"
-    x = 40mm
-    y = 7660mm
-    z = 450mm
+    wall = "b4"
+    along = 3460mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Bedroom 1 bedside 5500" #ec120 {
-    level = "10"
     device = "socket"
     circuit = "04"
     joint = "ec121"
-    x = 40mm
-    y = 5500mm
-    z = 450mm
+    wall = "b4"
+    along = 1300mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Bedroom 2 desk" #ec123 {
-    level = "10"
     device = "socket"
     circuit = "04"
-    x = 7220mm
-    y = 7070mm
-    z = 450mm
+    wall = "b16"
+    space = "a6"
+    along = 1370mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Bedroom 2 bedside 7000" #ec125 {
-    level = "10"
     device = "socket"
     circuit = "04"
     joint = "ec123"
-    x = 10760mm
-    y = 7000mm
-    z = 450mm
+    wall = "b5"
+    along = 2800mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Bedroom 2 bedside 5340" #ec124 {
-    level = "10"
     device = "socket"
     circuit = "04"
     joint = "ec125"
-    x = 10760mm
-    y = 5340mm
-    z = 450mm
+    wall = "b5"
+    along = 1140mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Kitchen prep" #ec126 {
-    level = "10"
     device = "socket"
     circuit = "05"
-    x = 1150mm
-    y = 4180mm
-    z = 1300mm
+    wall = "b10"
+    along = 1150mm
+    offset = -39mm
+    height = 1300mm
   }
   servicePoint "Kitchen counter" #ec127 {
-    level = "10"
     device = "socket"
     circuit = "05"
     joint = "ec126"
-    x = 40mm
-    y = 3250mm
-    z = 1300mm
+    wall = "b3"
+    along = 3250mm
+    offset = -49mm
+    height = 1300mm
   }
   servicePoint "Bathroom basin" #ec235 {
-    level = "10"
     device = "socket"
     circuit = "15"
-    x = 3620mm
-    y = 6400mm
-    z = 1250mm
+    wall = "b14"
+    space = "a4"
+    along = 700mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Extractor hood" #ec131 {
-    level = "10"
     device = "appliance"
     circuit = "06"
-    x = 2200mm
-    y = 4180mm
-    z = 2270mm
+    wall = "b10"
+    along = 2200mm
+    offset = -39mm
+    height = 2270mm
   }
   servicePoint "Fridge" #ec128 {
-    level = "10"
     device = "appliance"
     circuit = "06"
     joint = "ec131"
-    x = 40mm
-    y = 1100mm
-    z = 600mm
+    wall = "b3"
+    along = 1100mm
+    offset = -49mm
+    height = 600mm
   }
   servicePoint "Dishwasher" #ec129 {
-    level = "10"
     device = "appliance"
     circuit = "07"
-    x = 2420mm
-    y = 4110mm
-    z = 600mm
+    wall = "b10"
+    along = 2420mm
+    offset = 31mm
+    height = 600mm
   }
   servicePoint "Hob" #ec130 {
-    level = "10"
     device = "appliance"
     circuit = "08"
-    x = 1650mm
-    y = 4110mm
-    z = 600mm
+    wall = "b10"
+    along = 1650mm
+    offset = 31mm
+    height = 600mm
   }
   servicePoint "Washer" #ec132 {
-    level = "10"
     device = "appliance"
     circuit = "09"
-    x = 5720mm
-    y = 7650mm
-    z = 1250mm
+    wall = "b19"
+    space = "a5"
+    along = 1950mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Water heater" #ec133 {
-    level = "10"
     device = "appliance"
     circuit = "10"
-    x = 7180mm
-    y = 7650mm
-    z = 1450mm
+    wall = "b16"
+    along = 1950mm
+    offset = -39mm
+    height = 1450mm
   }
   servicePoint "Oven" #ec218 {
-    level = "10"
     device = "appliance"
     circuit = "11"
-    x = 1450mm
-    y = 4110mm
-    z = 500mm
+    wall = "b10"
+    along = 1450mm
+    offset = 31mm
+    height = 500mm
   }
   servicePoint "Laundry fan" #ec239 {
-    level = "10"
     device = "appliance"
     circuit = "12"
-    x = 6400mm
-    y = 7400mm
-    z = 2800mm
+    space = "a5"
+    x = 700mm
+    y = 1700mm
+    drop = 0mm
   }
   servicePoint "Bathroom fan" #ec233 {
-    level = "10"
     device = "appliance"
     circuit = "12"
     joint = "ec239"
-    x = 4100mm
-    y = 7400mm
-    z = 2800mm
+    space = "a4"
+    x = 500mm
+    y = 1700mm
+    drop = 0mm
   }
   servicePoint "Living air conditioning" #ec229 {
-    level = "10"
     device = "appliance"
     circuit = "13"
-    x = 10760mm
-    y = 2400mm
-    z = 2450mm
+    wall = "b2"
+    along = 2400mm
+    offset = -49mm
+    height = 2450mm
   }
   servicePoint "Bedroom 1 heating" #ec222 {
-    level = "10"
     device = "appliance"
     circuit = "14"
-    x = 2614mm
-    y = 8360mm
-    z = 450mm
+    wall = "b6"
+    along = 2614mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Bedroom 2 heating" #ec243 {
-    level = "10"
     device = "appliance"
     circuit = "14"
-    x = 8100mm
-    y = 8360mm
-    z = 450mm
+    wall = "b9"
+    along = 900mm
+    offset = -49mm
+    height = 450mm
   }
   servicePoint "Bathroom heating" #ec237 {
-    level = "10"
     device = "appliance"
     circuit = "15"
     joint = "ec235"
-    x = 5680mm
-    y = 6250mm
-    z = 1250mm
+    wall = "b19"
+    along = 550mm
+    offset = -39mm
+    height = 1250mm
   }
   servicePoint "Junction" #ec134 {
-    level = "10"
+    space = "a1"
     x = 2500mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec149 {
-    level = "10"
+    space = "a1"
     x = 2200mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec147 {
-    level = "10"
+    space = "a1"
     x = 1800mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec144 {
-    level = "10"
+    space = "a1"
     x = 1650mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec155 {
-    level = "10"
+    space = "a1"
     x = 3440mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec158 {
-    level = "10"
+    space = "a1"
     x = 3980mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec160 {
-    level = "10"
+    space = "a1"
     x = 4600mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec162 {
-    level = "10"
+    space = "a1"
     x = 4700mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec164 {
-    level = "10"
+    space = "a1"
     x = 5350mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec166 {
-    level = "10"
+    space = "a1"
     x = 5800mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec168 {
-    level = "10"
+    space = "a1"
     x = 5900mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec170 {
-    level = "10"
+    space = "a1"
     x = 6540mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec172 {
-    level = "10"
+    space = "a1"
     x = 6990mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec174 {
-    level = "10"
+    space = "a1"
     x = 7360mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec177 {
-    level = "10"
+    space = "a1"
     x = 7470mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec179 {
-    level = "10"
+    space = "a1"
     x = 8640mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec182 {
-    level = "10"
+    space = "a1"
     x = 8940mm
     y = 3050mm
-    z = 3030mm
+    drop = -230mm
   }
-  servicePoint "Junction" #ec136 {
-    level = "10"
-    x = 270mm
-    y = 1100mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec137 {
-    level = "10"
-    x = 270mm
-    y = 3250mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec141 {
-    level = "10"
-    x = 950mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec143 {
-    level = "10"
-    x = 1150mm
-    y = 4040mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec145 {
-    level = "10"
-    x = 1650mm
-    y = 2200mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec148 {
-    level = "10"
-    x = 1800mm
-    y = 6300mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec150 {
-    level = "10"
-    x = 2200mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec151 {
-    level = "10"
-    x = 2200mm
-    y = 4040mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec152 {
-    level = "10"
-    x = 2500mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec156 {
-    level = "10"
-    x = 3440mm
-    y = 5560mm
-    z = 3030mm
-  }
+  servicePoint "Junction" #ec136 { from = "ec128" dx = 230mm drop = -230mm }
+  servicePoint "Junction" #ec137 { from = "ec127" dx = 230mm drop = -230mm }
+  servicePoint "Junction" #ec141 { from = "ec109" dy = 190mm drop = -230mm }
+  servicePoint "Junction" #ec143 { from = "ec126" dy = -140mm drop = -230mm }
+  servicePoint "Junction" #ec145 { from = "ec101" drop = -230mm }
+  servicePoint "Junction" #ec148 { from = "ec105" drop = -230mm }
+  servicePoint "Junction" #ec150 { from = "ec110" dy = 190mm drop = -230mm }
+  servicePoint "Junction" #ec151 { from = "ec131" dy = -140mm drop = -230mm }
+  servicePoint "Junction" #ec152 { from = "ec100" dy = 191mm drop = -230mm }
+  servicePoint "Junction" #ec156 { from = "ec112" dx = -140mm drop = -230mm }
   servicePoint "Junction" #ec157 {
-    level = "10"
-    x = 3440mm
-    y = 7120mm
-    z = 3060mm
+    wall = "b14"
+    along = 1420mm
+    offset = 101mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec159 {
-    level = "10"
-    x = 3980mm
-    y = 5530mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec161 {
-    level = "10"
-    x = 4600mm
-    y = 2000mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec163 {
-    level = "10"
-    x = 4700mm
-    y = 6860mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec165 {
-    level = "10"
-    x = 5350mm
-    y = 4940mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec167 {
-    level = "10"
-    x = 5800mm
-    y = 5530mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec169 {
-    level = "10"
-    x = 5900mm
-    y = 7650mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec171 {
-    level = "10"
-    x = 6540mm
-    y = 6780mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec173 {
-    level = "10"
-    x = 6990mm
-    y = 7650mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec175 {
-    level = "10"
-    x = 7360mm
-    y = 5580mm
-    z = 3030mm
-  }
+  servicePoint "Junction" #ec159 { from = "ec114" dy = -150mm drop = -230mm }
+  servicePoint "Junction" #ec161 { from = "ec102" drop = -230mm }
+  servicePoint "Junction" #ec163 { from = "ec107" drop = -230mm }
+  servicePoint "Junction" #ec165 { from = "ec104" drop = -230mm }
+  servicePoint "Junction" #ec167 { from = "ec115" dy = -150mm drop = -230mm }
+  servicePoint "Junction" #ec169 { from = "ec132" dx = 180mm drop = -230mm }
+  servicePoint "Junction" #ec171 { from = "ec108" drop = -230mm }
+  servicePoint "Junction" #ec173 { from = "ec133" dx = -190mm drop = -230mm }
+  servicePoint "Junction" #ec175 { from = "ec113" dx = 140mm drop = -230mm }
   servicePoint "Junction" #ec176 {
-    level = "10"
-    x = 7360mm
-    y = 7170mm
-    z = 3030mm
+    space = "a6"
+    x = 160mm
+    y = 2970mm
+    drop = -230mm
   }
-  servicePoint "Junction" #ec178 {
-    level = "10"
-    x = 7470mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec180 {
-    level = "10"
-    x = 8640mm
-    y = 2280mm
-    z = 3030mm
-  }
+  servicePoint "Junction" #ec178 { from = "ec111" dy = 190mm drop = -230mm }
+  servicePoint "Junction" #ec180 { from = "ec103" drop = -230mm }
   servicePoint "Junction" #ec181 {
-    level = "10"
-    x = 8640mm
-    y = 4020mm
-    z = 3030mm
+    wall = "b12"
+    along = 1440mm
+    offset = 121mm
+    drop = -230mm
   }
-  servicePoint "Junction" #ec183 {
-    level = "10"
-    x = 8940mm
-    y = 6300mm
-    z = 3030mm
-  }
+  servicePoint "Junction" #ec183 { from = "ec106" drop = -230mm }
   servicePoint "Junction" #ec195 {
-    level = "10"
-    x = 4700mm
-    y = 5530mm
-    z = 3030mm
+    wall = "b17"
+    along = 1100mm
+    offset = 111mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec196 {
-    level = "10"
-    x = 5350mm
-    y = 5530mm
-    z = 3030mm
+    wall = "b17"
+    along = 1750mm
+    offset = 111mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec197 {
-    level = "10"
-    x = 5900mm
-    y = 5530mm
-    z = 3030mm
+    wall = "b18"
+    along = 200mm
+    offset = 111mm
+    drop = -230mm
   }
   servicePoint "Junction" #ec198 {
-    level = "10"
-    x = 6540mm
-    y = 5530mm
-    z = 3030mm
+    wall = "b18"
+    along = 840mm
+    offset = 111mm
+    drop = -230mm
   }
-  servicePoint "Junction" #ec244 {
-    level = "10"
-    x = 5600mm
-    y = 5530mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec246 {
-    level = "10"
-    x = 2260mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec249 {
-    level = "10"
-    x = 7600mm
-    y = 230mm
-    z = 3030mm
-  }
-  servicePoint "Junction" #ec270 {
-    level = "10"
-    x = 2500mm
-    y = 39mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec271 {
-    level = "10"
-    x = 2500mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec272 {
-    level = "10"
-    x = 2200mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec273 {
-    level = "10"
-    x = 2200mm
-    y = 40mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec274 {
-    level = "10"
-    x = 950mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec275 {
-    level = "10"
-    x = 950mm
-    y = 40mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec276 {
-    level = "10"
-    x = 2260mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec277 {
-    level = "10"
-    x = 2260mm
-    y = 40mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec278 {
-    level = "10"
-    x = 2260mm
-    y = 40mm
-    z = 2050mm
-  }
-  servicePoint "Junction" #ec279 {
-    level = "10"
-    x = 270mm
-    y = 1100mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27a {
-    level = "10"
-    x = 40mm
-    y = 1100mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27b {
-    level = "10"
-    x = 270mm
-    y = 3250mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27c {
-    level = "10"
-    x = 40mm
-    y = 3250mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27d {
-    level = "10"
-    x = 1150mm
-    y = 4040mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27e {
-    level = "10"
-    x = 1150mm
-    y = 4180mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec27f {
-    level = "10"
-    x = 2200mm
-    y = 4040mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec280 {
-    level = "10"
-    x = 2200mm
-    y = 4180mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec281 {
-    level = "10"
-    x = 3980mm
-    y = 5530mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec282 {
-    level = "10"
-    x = 3980mm
-    y = 5680mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec283 {
-    level = "10"
-    x = 3440mm
-    y = 5560mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec284 {
-    level = "10"
-    x = 3580mm
-    y = 5560mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec285 {
-    level = "10"
-    x = 5600mm
-    y = 5530mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec286 {
-    level = "10"
-    x = 5600mm
-    y = 5680mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec287 {
-    level = "10"
-    x = 5800mm
-    y = 5530mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec288 {
-    level = "10"
-    x = 5800mm
-    y = 5680mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec289 {
-    level = "10"
-    x = 7360mm
-    y = 5580mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28a {
-    level = "10"
-    x = 7220mm
-    y = 5580mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28b {
-    level = "10"
-    x = 5900mm
-    y = 7650mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28c {
-    level = "10"
-    x = 5720mm
-    y = 7650mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28d {
-    level = "10"
-    x = 6990mm
-    y = 7650mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28e {
-    level = "10"
-    x = 7180mm
-    y = 7650mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec28f {
-    level = "10"
-    x = 7470mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec290 {
-    level = "10"
-    x = 7470mm
-    y = 40mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec291 {
-    level = "10"
-    x = 7600mm
-    y = 230mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec292 {
-    level = "10"
-    x = 7600mm
-    y = 40mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec293 {
-    level = "10"
-    x = 7600mm
-    y = 40mm
-    z = 2050mm
-  }
+  servicePoint "Junction" #ec244 { from = "ec245" dy = -150mm drop = -230mm }
+  servicePoint "Junction" #ec246 { from = "ec248" dy = 430mm drop = -230mm }
+  servicePoint "Junction" #ec249 { from = "ec251" dy = 430mm drop = -230mm }
+  servicePoint "Junction" #ec270 { from = "ec100" drop = -100mm }
+  servicePoint "Junction" #ec271 { from = "ec100" dy = 191mm drop = -100mm }
+  servicePoint "Junction" #ec272 { from = "ec110" dy = 190mm drop = -100mm }
+  servicePoint "Junction" #ec273 { from = "ec110" drop = -100mm }
+  servicePoint "Junction" #ec274 { from = "ec109" dy = 190mm drop = -100mm }
+  servicePoint "Junction" #ec275 { from = "ec109" drop = -100mm }
+  servicePoint "Junction" #ec276 { from = "ec248" dy = 430mm drop = -100mm }
+  servicePoint "Junction" #ec277 { from = "ec248" dy = 240mm drop = -100mm }
+  servicePoint "Junction" #ec278 { from = "ec248" dy = 240mm }
+  servicePoint "Junction" #ec279 { from = "ec128" dx = 230mm drop = -100mm }
+  servicePoint "Junction" #ec27a { from = "ec128" drop = -100mm }
+  servicePoint "Junction" #ec27b { from = "ec127" dx = 230mm drop = -100mm }
+  servicePoint "Junction" #ec27c { from = "ec127" drop = -100mm }
+  servicePoint "Junction" #ec27d { from = "ec126" dy = -140mm drop = -100mm }
+  servicePoint "Junction" #ec27e { from = "ec126" drop = -100mm }
+  servicePoint "Junction" #ec27f { from = "ec131" dy = -140mm drop = -100mm }
+  servicePoint "Junction" #ec280 { from = "ec131" drop = -100mm }
+  servicePoint "Junction" #ec281 { from = "ec114" dy = -150mm drop = -100mm }
+  servicePoint "Junction" #ec282 { from = "ec114" drop = -100mm }
+  servicePoint "Junction" #ec283 { from = "ec112" dx = -140mm drop = -100mm }
+  servicePoint "Junction" #ec284 { from = "ec112" drop = -100mm }
+  servicePoint "Junction" #ec285 { from = "ec245" dy = -150mm drop = -100mm }
+  servicePoint "Junction" #ec286 { from = "ec245" drop = -100mm }
+  servicePoint "Junction" #ec287 { from = "ec115" dy = -150mm drop = -100mm }
+  servicePoint "Junction" #ec288 { from = "ec115" drop = -100mm }
+  servicePoint "Junction" #ec289 { from = "ec113" dx = 140mm drop = -100mm }
+  servicePoint "Junction" #ec28a { from = "ec113" drop = -100mm }
+  servicePoint "Junction" #ec28b { from = "ec132" dx = 180mm drop = -100mm }
+  servicePoint "Junction" #ec28c { from = "ec132" drop = -100mm }
+  servicePoint "Junction" #ec28d { from = "ec133" dx = -190mm drop = -100mm }
+  servicePoint "Junction" #ec28e { from = "ec133" drop = -100mm }
+  servicePoint "Junction" #ec28f { from = "ec111" dy = 190mm drop = -100mm }
+  servicePoint "Junction" #ec290 { from = "ec111" drop = -100mm }
+  servicePoint "Junction" #ec291 { from = "ec251" dy = 430mm drop = -100mm }
+  servicePoint "Junction" #ec292 { from = "ec251" dy = 240mm drop = -100mm }
+  servicePoint "Junction" #ec293 { from = "ec251" dy = 240mm }
   servicePoint "Junction" #ec294 {
-    level = "10"
-    x = 8640mm
-    y = 4180mm
-    z = 175mm
+    wall = "b12"
+    along = 1440mm
+    offset = -39mm
+    height = 175mm
   }
   servicePoint "Junction" #ec295 {
-    level = "10"
-    x = 8640mm
-    y = 4131mm
-    z = 175mm
+    wall = "b12"
+    along = 1440mm
+    offset = 10mm
+    height = 175mm
   }
   servicePoint "Junction" #ec296 {
-    level = "10"
-    x = 8640mm
-    y = 4020mm
-    z = 2900mm
+    wall = "b12"
+    along = 1440mm
+    offset = 121mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec297 {
-    level = "10"
-    x = 8640mm
-    y = 4180mm
-    z = 2900mm
+    wall = "b12"
+    along = 1440mm
+    offset = -39mm
+    drop = -100mm
   }
-  servicePoint "Junction" #ec298 {
-    level = "10"
-    x = 8560mm
-    y = 4131mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec299 {
-    level = "10"
-    x = 8560mm
-    y = 4180mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec298 { from = "ec118" dy = -49mm height = 175mm }
+  servicePoint "Junction" #ec299 { from = "ec118" height = 175mm }
   servicePoint "Junction" #ec29a {
-    level = "10"
-    x = 10701mm
-    y = 4131mm
-    z = 175mm
+    wall = "b12"
+    fromEnd = 99mm
+    offset = 10mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec29b {
-    level = "10"
-    x = 10701mm
-    y = 3450mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec29c {
-    level = "10"
-    x = 10701mm
-    y = 1000mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec29d {
-    level = "10"
-    x = 10760mm
-    y = 3450mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec29e {
-    level = "10"
-    x = 10760mm
-    y = 1000mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec29f {
-    level = "10"
-    x = 2440mm
-    y = 39mm
-    z = 1230mm
-  }
-  servicePoint "Junction" #ec2a0 {
-    level = "10"
-    x = 2440mm
-    y = 39mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec29b { from = "ec119" dx = -59mm height = 175mm }
+  servicePoint "Junction" #ec29c { from = "ec117" dx = -59mm height = 175mm }
+  servicePoint "Junction" #ec29d { from = "ec119" height = 175mm }
+  servicePoint "Junction" #ec29e { from = "ec117" height = 175mm }
+  servicePoint "Junction" #ec29f { from = "ec100" dx = -60mm height = 1230mm }
+  servicePoint "Junction" #ec2a0 { from = "ec100" dx = -60mm height = 175mm }
   servicePoint "Junction" #ec2a1 {
-    level = "10"
-    x = 2440mm
-    y = 99mm
-    z = 175mm
+    from = "ec100"
+    dx = -60mm
+    dy = 60mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec2a2 {
-    level = "10"
-    x = 3500mm
-    y = 99mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2a3 {
-    level = "10"
-    x = 3500mm
-    y = 40mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec2a2 { from = "ec116" dy = 59mm height = 175mm }
+  servicePoint "Junction" #ec2a3 { from = "ec116" height = 175mm }
   servicePoint "Junction" #ec2a4 {
-    level = "10"
-    x = 3531mm
-    y = 7120mm
-    z = 175mm
+    wall = "b14"
+    along = 1420mm
+    offset = 10mm
+    height = 175mm
   }
   servicePoint "Junction" #ec2a5 {
-    level = "10"
-    x = 3440mm
-    y = 7120mm
-    z = 2900mm
+    wall = "b14"
+    along = 1420mm
+    offset = 101mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec2a6 {
-    level = "10"
-    x = 3580mm
-    y = 7120mm
-    z = 2900mm
+    wall = "b14"
+    along = 1420mm
+    offset = -39mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec2a7 {
-    level = "10"
-    x = 3580mm
-    y = 7120mm
-    z = 175mm
+    wall = "b14"
+    along = 1420mm
+    offset = -39mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec2a8 {
-    level = "10"
-    x = 3531mm
-    y = 7020mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2a9 {
-    level = "10"
-    x = 3580mm
-    y = 7020mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec2a8 { from = "ec122" dx = -49mm height = 175mm }
+  servicePoint "Junction" #ec2a9 { from = "ec122" height = 175mm }
   servicePoint "Junction" #ec2aa {
-    level = "10"
-    x = 3531mm
-    y = 8301mm
-    z = 175mm
+    wall = "b14"
+    fromEnd = 99mm
+    offset = 10mm
+    height = 175mm
   }
   servicePoint "Junction" #ec2ab {
-    level = "10"
-    x = 99mm
-    y = 8301mm
-    z = 175mm
+    wall = "b6"
+    along = 99mm
+    offset = 10mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec2ac {
-    level = "10"
-    x = 99mm
-    y = 7660mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2ad {
-    level = "10"
-    x = 99mm
-    y = 5500mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2ae {
-    level = "10"
-    x = 40mm
-    y = 7660mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2af {
-    level = "10"
-    x = 40mm
-    y = 5500mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec2ac { from = "ec121" dx = 59mm height = 175mm }
+  servicePoint "Junction" #ec2ad { from = "ec120" dx = 59mm height = 175mm }
+  servicePoint "Junction" #ec2ae { from = "ec121" height = 175mm }
+  servicePoint "Junction" #ec2af { from = "ec120" height = 175mm }
   servicePoint "Junction" #ec2b0 {
-    level = "10"
-    x = 7269mm
-    y = 7170mm
-    z = 175mm
+    space = "a6"
+    x = 69mm
+    y = 2970mm
+    height = 175mm
   }
   servicePoint "Junction" #ec2b1 {
-    level = "10"
-    x = 7360mm
-    y = 7170mm
-    z = 2900mm
+    space = "a6"
+    x = 160mm
+    y = 2970mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec2b2 {
-    level = "10"
-    x = 7220mm
-    y = 7170mm
-    z = 2900mm
+    wall = "b16"
+    space = "a6"
+    along = 1470mm
+    offset = -39mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec2b3 {
-    level = "10"
-    x = 7220mm
-    y = 7170mm
-    z = 175mm
+    wall = "b16"
+    space = "a6"
+    along = 1470mm
+    offset = -39mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec2b4 {
-    level = "10"
-    x = 7269mm
-    y = 7070mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2b5 {
-    level = "10"
-    x = 7220mm
-    y = 7070mm
-    z = 175mm
-  }
+  servicePoint "Junction" #ec2b4 { from = "ec123" dx = 49mm height = 175mm }
+  servicePoint "Junction" #ec2b5 { from = "ec123" height = 175mm }
   servicePoint "Junction" #ec2b6 {
-    level = "10"
-    x = 7269mm
-    y = 8301mm
-    z = 175mm
+    wall = "b9"
+    along = 69mm
+    offset = 10mm
+    height = 175mm
   }
   servicePoint "Junction" #ec2b7 {
-    level = "10"
-    x = 10701mm
-    y = 8301mm
-    z = 175mm
+    wall = "b5"
+    fromEnd = 99mm
+    offset = 10mm
+    height = 175mm
   }
-  servicePoint "Junction" #ec2b8 {
-    level = "10"
-    x = 10701mm
-    y = 7000mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2b9 {
-    level = "10"
-    x = 10701mm
-    y = 5340mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2ba {
-    level = "10"
-    x = 10760mm
-    y = 7000mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec2bb {
-    level = "10"
-    x = 10760mm
-    y = 5340mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec210 {
-    level = "10"
-    x = 2668mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec211 {
-    level = "10"
-    x = 2668mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec2b8 { from = "ec125" dx = -59mm height = 175mm }
+  servicePoint "Junction" #ec2b9 { from = "ec124" dx = -59mm height = 175mm }
+  servicePoint "Junction" #ec2ba { from = "ec125" height = 175mm }
+  servicePoint "Junction" #ec2bb { from = "ec124" height = 175mm }
+  servicePoint "Junction" #ec210 { from = "ec100" dx = 168mm height = 1870mm }
+  servicePoint "Junction" #ec211 { from = "ec100" dx = 168mm drop = -100mm }
   servicePoint "Junction" #ec212 {
-    level = "10"
+    space = "a1"
     x = 2668mm
     y = 2650mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec213 {
-    level = "10"
+    space = "a1"
     x = 2668mm
     y = 2650mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec214 {
-    level = "10"
+    space = "a1"
     x = 2668mm
     y = 3250mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec220 {
-    level = "10"
+    space = "a2"
     x = 2614mm
-    y = 7800mm
-    z = 2900mm
+    y = 3600mm
+    drop = -100mm
   }
-  servicePoint "Junction" #ec221 {
-    level = "10"
-    x = 2614mm
-    y = 8360mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec221 { from = "ec222" drop = -100mm }
   servicePoint "Junction" #ec223 {
-    level = "10"
+    space = "a1"
     x = 4500mm
     y = 3250mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec224 {
-    level = "10"
+    space = "a1"
     x = 6400mm
     y = 3250mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec225 {
-    level = "10"
+    space = "a1"
     x = 8100mm
     y = 3250mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec226 {
-    level = "10"
+    space = "a1"
     x = 10380mm
     y = 3250mm
-    z = 3100mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec227 {
-    level = "10"
-    x = 10380mm
-    y = 2400mm
-    z = 3100mm
-  }
-  servicePoint "Junction" #ec228 {
-    level = "10"
-    x = 10380mm
-    y = 2400mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2c3 {
-    level = "10"
-    x = 10760mm
-    y = 2400mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec227 { from = "ec229" dx = -380mm drop = -300mm }
+  servicePoint "Junction" #ec228 { from = "ec229" dx = -380mm drop = -100mm }
+  servicePoint "Junction" #ec2c3 { from = "ec229" drop = -100mm }
   servicePoint "Junction" #ec230 {
-    level = "10"
-    x = 4500mm
-    y = 6250mm
-    z = 3060mm
+    space = "a4"
+    x = 900mm
+    y = 550mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec231 {
-    level = "10"
-    x = 4500mm
-    y = 7400mm
-    z = 3060mm
+    space = "a4"
+    x = 900mm
+    y = 1700mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec232 {
-    level = "10"
-    x = 4100mm
-    y = 7400mm
-    z = 3060mm
-  }
-  servicePoint "Junction" #ec2c5 {
-    level = "10"
-    x = 3760mm
-    y = 6400mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2c6 {
-    level = "10"
-    x = 3620mm
-    y = 6400mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2c7 {
-    level = "10"
-    x = 5530mm
-    y = 6250mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec2c8 {
-    level = "10"
-    x = 5680mm
-    y = 6250mm
-    z = 2900mm
-  }
-  servicePoint "Junction" #ec238 {
-    level = "10"
-    x = 6400mm
-    y = 7400mm
-    z = 3060mm
-  }
+  servicePoint "Junction" #ec232 { from = "ec233" drop = -260mm }
+  servicePoint "Junction" #ec2c5 { from = "ec235" dx = 140mm drop = -100mm }
+  servicePoint "Junction" #ec2c6 { from = "ec235" drop = -100mm }
+  servicePoint "Junction" #ec2c7 { from = "ec237" dx = -150mm drop = -100mm }
+  servicePoint "Junction" #ec2c8 { from = "ec237" drop = -100mm }
+  servicePoint "Junction" #ec238 { from = "ec239" drop = -260mm }
   servicePoint "Junction" #ec241 {
-    level = "10"
-    x = 8100mm
-    y = 7800mm
-    z = 2900mm
+    space = "a6"
+    x = 900mm
+    y = 3600mm
+    drop = -100mm
   }
-  servicePoint "Junction" #ec242 {
-    level = "10"
-    x = 8100mm
-    y = 8360mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec242 { from = "ec243" drop = -100mm }
   servicePoint "Telecom cabinet" #ec252 {
-    level = "10"
     device = "cabinet"
-    x = 3045mm
-    y = 39mm
-    z = 1550mm
+    wall = "b1"
+    along = 3045mm
+    offset = -50mm
+    height = 1550mm
   }
   servicePoint "Telecom junction" #ec256 {
-    level = "10"
+    space = "a1"
     x = 3240mm
     y = 2930mm
-    z = 3240mm
+    drop = -440mm
   }
   servicePoint "Telecom junction" #ec257 {
-    level = "10"
+    space = "a1"
     x = 7160mm
     y = 2890mm
-    z = 3240mm
+    drop = -440mm
   }
   servicePoint "Telecom junction" #ec258 {
-    level = "10"
+    space = "a1"
     x = 8780mm
     y = 2850mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec259 {
-    level = "10"
-    x = 8780mm
-    y = 4020mm
-    z = 3240mm
-  }
+  servicePoint "Telecom junction" #ec259 { from = "ec260" dy = -160mm drop = -440mm }
   servicePoint "Main data" #ec260 {
-    level = "10"
     device = "main-outlet"
-    x = 8780mm
-    y = 4180mm
-    z = 450mm
+    wall = "b12"
+    along = 1580mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Bedroom 1 data and TV" #ec263 {
-    level = "10"
     device = "outlet"
-    x = 3580mm
-    y = 7220mm
-    z = 450mm
+    wall = "b14"
+    along = 1520mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Bedroom 2 data and TV" #ec266 {
-    level = "10"
     device = "outlet"
-    x = 7220mm
-    y = 7270mm
-    z = 450mm
+    wall = "b16"
+    space = "a6"
+    along = 1570mm
+    offset = -39mm
+    height = 450mm
   }
   servicePoint "Kitchen data" #ec267 {
-    level = "10"
     device = "outlet"
-    x = 850mm
-    y = 4180mm
-    z = 1300mm
+    wall = "b10"
+    along = 850mm
+    offset = -39mm
+    height = 1300mm
   }
   servicePoint "Dining data and TV" #ec268 {
-    level = "10"
     device = "outlet"
-    x = 3700mm
-    y = 40mm
-    z = 450mm
+    wall = "b1"
+    along = 3700mm
+    offset = -49mm
+    height = 450mm
   }
-  servicePoint "Telecom junction" #ec261 {
-    level = "10"
-    x = 3240mm
-    y = 7220mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec262 {
-    level = "10"
-    x = 3440mm
-    y = 7220mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec264 {
-    level = "10"
-    x = 7160mm
-    y = 7270mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec265 {
-    level = "10"
-    x = 7360mm
-    y = 7270mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec2c9 {
-    level = "10"
-    x = 8780mm
-    y = 4020mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2ca {
-    level = "10"
-    x = 8780mm
-    y = 4180mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2cb {
-    level = "10"
-    x = 3440mm
-    y = 7220mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2cc {
-    level = "10"
-    x = 3580mm
-    y = 7220mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2cd {
-    level = "10"
-    x = 7360mm
-    y = 7270mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2ce {
-    level = "10"
-    x = 7220mm
-    y = 7270mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec261 { from = "ec263" dx = -340mm drop = -440mm }
+  servicePoint "Telecom junction" #ec262 { from = "ec263" dx = -140mm drop = -440mm }
+  servicePoint "Telecom junction" #ec264 { from = "ec266" dx = -60mm drop = -440mm }
+  servicePoint "Telecom junction" #ec265 { from = "ec266" dx = 140mm drop = -440mm }
+  servicePoint "Telecom junction" #ec2c9 { from = "ec260" dy = -160mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2ca { from = "ec260" drop = -100mm }
+  servicePoint "Telecom junction" #ec2cb { from = "ec263" dx = -140mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2cc { from = "ec263" drop = -100mm }
+  servicePoint "Telecom junction" #ec2cd { from = "ec266" dx = 140mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2ce { from = "ec266" drop = -100mm }
   servicePoint "Telecom junction" #ec2cf {
-    level = "10"
+    space = "a1"
     x = 850mm
     y = 2850mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2d0 {
-    level = "10"
-    x = 850mm
-    y = 4040mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec2d1 {
-    level = "10"
-    x = 850mm
-    y = 4040mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2d2 {
-    level = "10"
-    x = 850mm
-    y = 4180mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2d3 {
-    level = "10"
-    x = 3045mm
-    y = 39mm
-    z = 210mm
-  }
-  servicePoint "Telecom junction" #ec2d4 {
-    level = "10"
-    x = 3045mm
-    y = 99mm
-    z = 210mm
-  }
-  servicePoint "Telecom junction" #ec2d5 {
-    level = "10"
-    x = 3700mm
-    y = 99mm
-    z = 210mm
-  }
-  servicePoint "Telecom junction" #ec2d6 {
-    level = "10"
-    x = 3700mm
-    y = 40mm
-    z = 210mm
-  }
-  servicePoint "Telecom junction" #ec2d7 {
-    level = "10"
-    x = 2900mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2d8 {
-    level = "10"
-    x = 2900mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2d0 { from = "ec267" dy = -140mm drop = -440mm }
+  servicePoint "Telecom junction" #ec2d1 { from = "ec267" dy = -140mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2d2 { from = "ec267" drop = -100mm }
+  servicePoint "Telecom junction" #ec2d3 { from = "ec252" height = 210mm }
+  servicePoint "Telecom junction" #ec2d4 { from = "ec252" dy = 60mm height = 210mm }
+  servicePoint "Telecom junction" #ec2d5 { from = "ec268" dy = 59mm height = 210mm }
+  servicePoint "Telecom junction" #ec2d6 { from = "ec268" height = 210mm }
+  servicePoint "Telecom junction" #ec2d7 { from = "ec252" dx = -145mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2d8 { from = "ec252" dx = -145mm drop = -100mm }
   servicePoint "Telecom junction" #ec2d9 {
-    level = "10"
+    space = "a1"
     x = 2900mm
     y = 2930mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2da {
-    level = "10"
+    space = "a1"
     x = 2900mm
     y = 2930mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2db {
-    level = "10"
-    x = 2940mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2dc {
-    level = "10"
-    x = 2940mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2db { from = "ec252" dx = -105mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2dc { from = "ec252" dx = -105mm drop = -100mm }
   servicePoint "Telecom junction" #ec2dd {
-    level = "10"
+    space = "a1"
     x = 2940mm
     y = 2890mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2de {
-    level = "10"
+    space = "a1"
     x = 2940mm
     y = 2890mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2df {
-    level = "10"
-    x = 2860mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2e0 {
-    level = "10"
-    x = 2860mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2df { from = "ec252" dx = -185mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2e0 { from = "ec252" dx = -185mm drop = -100mm }
   servicePoint "Telecom junction" #ec2e1 {
-    level = "10"
+    space = "a1"
     x = 2860mm
     y = 2850mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2e2 {
-    level = "10"
+    space = "a1"
     x = 2860mm
     y = 2850mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2e3 {
-    level = "10"
-    x = 2990mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2e4 {
-    level = "10"
-    x = 2990mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2e3 { from = "ec252" dx = -55mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2e4 { from = "ec252" dx = -55mm drop = -100mm }
   servicePoint "Telecom junction" #ec2e5 {
-    level = "10"
+    space = "a1"
     x = 2990mm
     y = 2850mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2e6 {
-    level = "10"
+    space = "a1"
     x = 2990mm
     y = 2850mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2e7 {
-    level = "10"
-    x = 3030mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2e8 {
-    level = "10"
-    x = 3030mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2e7 { from = "ec252" dx = -15mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2e8 { from = "ec252" dx = -15mm drop = -100mm }
   servicePoint "Telecom junction" #ec2e9 {
-    level = "10"
+    space = "a1"
     x = 3030mm
     y = 2810mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2ea {
-    level = "10"
+    space = "a1"
     x = 3030mm
     y = 2810mm
-    z = 3240mm
+    drop = -440mm
   }
   servicePoint "Telecom junction" #ec2eb {
-    level = "10"
+    space = "a1"
     x = 8840mm
     y = 2810mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2ec {
-    level = "10"
-    x = 8840mm
-    y = 4020mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec2ed {
-    level = "10"
-    x = 8840mm
-    y = 4020mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2ee {
-    level = "10"
-    x = 8840mm
-    y = 4180mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2ec { from = "ec2ef" dy = -160mm drop = -440mm }
+  servicePoint "Telecom junction" #ec2ed { from = "ec2ef" dy = -160mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2ee { from = "ec2ef" drop = -100mm }
   servicePoint "Main coaxial" #ec2ef {
-    level = "10"
     device = "main-outlet"
-    x = 8840mm
-    y = 4180mm
-    z = 450mm
+    wall = "b12"
+    along = 1640mm
+    offset = -39mm
+    height = 450mm
   }
-  servicePoint "Telecom junction" #ec2f0 {
-    level = "10"
-    x = 3070mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2f1 {
-    level = "10"
-    x = 3070mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2f0 { from = "ec252" dx = 25mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2f1 { from = "ec252" dx = 25mm drop = -100mm }
   servicePoint "Telecom junction" #ec2f2 {
-    level = "10"
+    space = "a1"
     x = 3070mm
     y = 2770mm
-    z = 2900mm
+    drop = -100mm
   }
   servicePoint "Telecom junction" #ec2f3 {
-    level = "10"
+    space = "a1"
     x = 3070mm
     y = 2770mm
-    z = 3240mm
+    drop = -440mm
   }
   servicePoint "Telecom junction" #ec2f4 {
-    level = "10"
+    space = "a1"
     x = 8900mm
     y = 2770mm
-    z = 3240mm
+    drop = -440mm
   }
-  servicePoint "Telecom junction" #ec2f5 {
-    level = "10"
-    x = 8900mm
-    y = 4020mm
-    z = 3240mm
-  }
-  servicePoint "Telecom junction" #ec2f6 {
-    level = "10"
-    x = 8900mm
-    y = 4020mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2f7 {
-    level = "10"
-    x = 8900mm
-    y = 4180mm
-    z = 2900mm
-  }
+  servicePoint "Telecom junction" #ec2f5 { from = "ec2f8" dy = -160mm drop = -440mm }
+  servicePoint "Telecom junction" #ec2f6 { from = "ec2f8" dy = -160mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2f7 { from = "ec2f8" drop = -100mm }
   servicePoint "Main fibre" #ec2f8 {
-    level = "10"
     device = "main-outlet"
-    x = 8900mm
-    y = 4180mm
-    z = 450mm
+    wall = "b12"
+    along = 1700mm
+    offset = -39mm
+    height = 450mm
   }
-  servicePoint "Telecom junction" #ec2f9 {
-    level = "10"
-    x = 3130mm
-    y = 39mm
-    z = 1850mm
-  }
-  servicePoint "Telecom junction" #ec2fa {
-    level = "10"
-    x = 3130mm
-    y = 39mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2fb {
-    level = "10"
-    x = 3130mm
-    y = 2690mm
-    z = 2900mm
-  }
-  servicePoint "Telecom junction" #ec2fc {
-    level = "10"
-    x = 3130mm
-    y = 2690mm
-    z = 3240mm
-  }
+  servicePoint "Telecom junction" #ec2f9 { from = "ec252" dx = 85mm height = 1850mm }
+  servicePoint "Telecom junction" #ec2fa { from = "ec252" dx = 85mm drop = -100mm }
+  servicePoint "Telecom junction" #ec2fb { from = "ec2fd" drop = -100mm }
+  servicePoint "Telecom junction" #ec2fc { from = "ec2fd" drop = -440mm }
   servicePoint "Roof entry" #ec2fd {
-    level = "10"
     device = "roof-entry"
+    space = "a1"
     x = 3130mm
     y = 2690mm
-    z = 3500mm
+    drop = -700mm
   }
-  servicePoint "Telecom junction" #ec2fe {
-    level = "10"
-    x = 3110mm
-    y = 39mm
-    z = 1250mm
-  }
-  servicePoint "Telecom junction" #ec2ff {
-    level = "10"
-    x = 3110mm
-    y = 39mm
-    z = 100mm
-  }
+  servicePoint "Telecom junction" #ec2fe { from = "ec252" dx = 65mm height = 1250mm }
+  servicePoint "Telecom junction" #ec2ff { from = "ec252" dx = 65mm height = 100mm }
   servicePoint "Telecom junction" #ec377 {
-    level = "10"
-    x = 3110mm
-    y = -270mm
-    z = 100mm
+    from = "ec252"
+    dx = 65mm
+    dy = -309mm
+    height = 100mm
   }
   servicePoint "Telecom junction" #ec378 {
-    level = "10"
-    x = 3110mm
-    y = -270mm
-    z = -600mm
+    from = "ec252"
+    dx = 65mm
+    dy = -309mm
+    height = -600mm
   }
-  servicePoint "Street chamber" #ec300 {
-    level = "10"
-    device = "street-entry"
-    x = 3110mm
-    y = -1500mm
-    z = -600mm
-  }
-  servicePoint "Junction" #ec301 {
-    level = "10"
-    x = 2880mm
-    y = 99mm
-    z = 175mm
-  }
-  servicePoint "Junction" #ec302 {
-    level = "10"
-    x = 2880mm
-    y = 39mm
-    z = 175mm
-  }
+  servicePoint "Street chamber" #ec300 { device = "street-entry" from = "ec378" dy = -1230mm }
+  servicePoint "Junction" #ec301 { from = "ec303" dy = 60mm height = 175mm }
+  servicePoint "Junction" #ec302 { from = "ec303" height = 175mm }
   servicePoint "Telecom cabinet supply" #ec303 {
-    level = "10"
     device = "socket"
     circuit = "03"
     joint = "ec116"
-    x = 2880mm
-    y = 39mm
-    z = 1300mm
+    wall = "b1"
+    along = 2880mm
+    offset = -50mm
+    height = 1300mm
   }
-  servicePoint "Junction" #ec309 {
-    level = "10"
-    x = 2340mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec30a {
-    level = "10"
-    x = 2340mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec309 { from = "ec100" dx = -160mm height = 1870mm }
+  servicePoint "Junction" #ec30a { from = "ec100" dx = -160mm drop = -100mm }
   servicePoint "Junction" #ec30b {
-    level = "10"
-    x = 2340mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = -160mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec30c {
-    level = "10"
-    x = 2340mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = -160mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec30d {
-    level = "10"
+    space = "a1"
     x = 2340mm
     y = 3440mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec30e {
-    level = "10"
+    space = "a1"
     x = 2340mm
     y = 3440mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec30f {
-    level = "10"
+    space = "a1"
     x = 1150mm
     y = 3440mm
-    z = 3100mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec310 {
-    level = "10"
-    x = 1150mm
-    y = 4040mm
-    z = 3100mm
-  }
+  servicePoint "Junction" #ec310 { from = "ec126" dy = -140mm drop = -300mm }
   servicePoint "Junction" #ec311 {
-    level = "10"
+    space = "a1"
     x = 1150mm
     y = 3440mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec312 {
-    level = "10"
+    space = "a1"
     x = 300mm
     y = 3440mm
-    z = 3060mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec313 {
-    level = "10"
-    x = 300mm
-    y = 3250mm
-    z = 3060mm
-  }
-  servicePoint "Junction" #ec314 {
-    level = "10"
-    x = 2460mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec315 {
-    level = "10"
-    x = 2460mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec313 { from = "ec127" dx = 260mm drop = -260mm }
+  servicePoint "Junction" #ec314 { from = "ec100" dx = -40mm height = 1870mm }
+  servicePoint "Junction" #ec315 { from = "ec100" dx = -40mm drop = -100mm }
   servicePoint "Junction" #ec316 {
-    level = "10"
-    x = 2460mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = -40mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec317 {
-    level = "10"
-    x = 2460mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = -40mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec318 {
-    level = "10"
+    space = "a1"
     x = 2460mm
     y = 3480mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec319 {
-    level = "10"
+    space = "a1"
     x = 2460mm
     y = 3480mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec31a {
-    level = "10"
+    space = "a1"
     x = 2200mm
     y = 3480mm
-    z = 3100mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec31b {
-    level = "10"
-    x = 2200mm
-    y = 4040mm
-    z = 3100mm
-  }
+  servicePoint "Junction" #ec31b { from = "ec131" dy = -140mm drop = -300mm }
   servicePoint "Junction" #ec31c {
-    level = "10"
+    space = "a1"
     x = 2200mm
     y = 3480mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec31d {
-    level = "10"
+    space = "a1"
     x = 240mm
     y = 3480mm
-    z = 3060mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec31e {
-    level = "10"
-    x = 240mm
-    y = 1100mm
-    z = 3060mm
-  }
-  servicePoint "Junction" #ec31f {
-    level = "10"
-    x = 2535mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec320 {
-    level = "10"
-    x = 2535mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec31e { from = "ec128" dx = 200mm drop = -260mm }
+  servicePoint "Junction" #ec31f { from = "ec100" dx = 35mm height = 1870mm }
+  servicePoint "Junction" #ec320 { from = "ec100" dx = 35mm drop = -100mm }
   servicePoint "Junction" #ec321 {
-    level = "10"
-    x = 2535mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = 35mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec322 {
-    level = "10"
-    x = 2535mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = 35mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec323 {
-    level = "10"
+    space = "a2"
     x = 2535mm
-    y = 4410mm
-    z = 3060mm
+    y = 210mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec324 {
-    level = "10"
+    space = "a2"
     x = 2535mm
-    y = 4410mm
-    z = 3100mm
+    y = 210mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec325 {
-    level = "10"
-    x = 3440mm
-    y = 4410mm
-    z = 3100mm
+    wall = "b13"
+    along = 210mm
+    offset = 101mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec326 {
-    level = "10"
-    x = 7360mm
-    y = 4410mm
-    z = 3100mm
+    space = "a6"
+    x = 160mm
+    y = 210mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec327 {
-    level = "10"
-    x = 7360mm
-    y = 7170mm
-    z = 3100mm
+    space = "a6"
+    x = 160mm
+    y = 2970mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec328 {
-    level = "10"
-    x = 3440mm
-    y = 4410mm
-    z = 3060mm
+    wall = "b13"
+    along = 210mm
+    offset = 101mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec32a {
-    level = "10"
-    x = 2560mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec32b {
-    level = "10"
-    x = 2560mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec32a { from = "ec100" dx = 60mm height = 1870mm }
+  servicePoint "Junction" #ec32b { from = "ec100" dx = 60mm drop = -100mm }
   servicePoint "Junction" #ec32c {
-    level = "10"
-    x = 2560mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = 60mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec32d {
-    level = "10"
-    x = 2560mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = 60mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec32e {
-    level = "10"
+    space = "a2"
     x = 2560mm
-    y = 4470mm
-    z = 3060mm
+    y = 270mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec32f {
-    level = "10"
+    space = "a2"
     x = 2560mm
-    y = 4470mm
-    z = 3100mm
+    y = 270mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec330 {
-    level = "10"
-    x = 5900mm
-    y = 4470mm
-    z = 3100mm
+    space = "a3"
+    x = 2300mm
+    y = 270mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec331 {
-    level = "10"
-    x = 5900mm
-    y = 7650mm
-    z = 3100mm
-  }
-  servicePoint "Junction" #ec332 {
-    level = "10"
-    x = 2587mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec333 {
-    level = "10"
-    x = 2587mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec331 { from = "ec132" dx = 180mm drop = -300mm }
+  servicePoint "Junction" #ec332 { from = "ec100" dx = 87mm height = 1870mm }
+  servicePoint "Junction" #ec333 { from = "ec100" dx = 87mm drop = -100mm }
   servicePoint "Junction" #ec334 {
-    level = "10"
-    x = 2587mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = 87mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec335 {
-    level = "10"
-    x = 2587mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = 87mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec336 {
-    level = "10"
+    space = "a2"
     x = 2587mm
-    y = 4440mm
-    z = 3060mm
+    y = 240mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec337 {
-    level = "10"
+    space = "a2"
     x = 2587mm
-    y = 4440mm
-    z = 3100mm
+    y = 240mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec338 {
-    level = "10"
-    x = 6990mm
-    y = 4440mm
-    z = 3100mm
+    wall = "b15"
+    along = 240mm
+    offset = 151mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec339 {
-    level = "10"
-    x = 6990mm
-    y = 7650mm
-    z = 3100mm
-  }
-  servicePoint "Junction" #ec33a {
-    level = "10"
-    x = 2614mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec33b {
-    level = "10"
-    x = 2614mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec339 { from = "ec133" dx = -190mm drop = -300mm }
+  servicePoint "Junction" #ec33a { from = "ec100" dx = 114mm height = 1870mm }
+  servicePoint "Junction" #ec33b { from = "ec100" dx = 114mm drop = -100mm }
   servicePoint "Junction" #ec33c {
-    level = "10"
-    x = 2614mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = 114mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec33d {
-    level = "10"
-    x = 2614mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = 114mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec33e {
-    level = "10"
+    space = "a2"
     x = 2614mm
-    y = 4380mm
-    z = 3060mm
+    y = 180mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec33f {
-    level = "10"
+    space = "a2"
     x = 2614mm
-    y = 7800mm
-    z = 3060mm
+    y = 3600mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec340 {
-    level = "10"
+    space = "a2"
     x = 2614mm
-    y = 4380mm
-    z = 3100mm
+    y = 180mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec341 {
-    level = "10"
-    x = 8100mm
-    y = 4380mm
-    z = 3100mm
+    space = "a6"
+    x = 900mm
+    y = 180mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec342 {
-    level = "10"
-    x = 8100mm
-    y = 7800mm
-    z = 3100mm
+    space = "a6"
+    x = 900mm
+    y = 3600mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec343 {
-    level = "10"
-    x = 2640mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec344 {
-    level = "10"
-    x = 2640mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec343 { from = "ec100" dx = 140mm height = 1870mm }
+  servicePoint "Junction" #ec344 { from = "ec100" dx = 140mm drop = -100mm }
   servicePoint "Junction" #ec345 {
-    level = "10"
-    x = 2640mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = 140mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec346 {
-    level = "10"
-    x = 2640mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = 140mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec347 {
-    level = "10"
+    space = "a2"
     x = 2640mm
-    y = 4500mm
-    z = 3060mm
+    y = 300mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec348 {
-    level = "10"
+    space = "a2"
     x = 2640mm
-    y = 4500mm
-    z = 3100mm
+    y = 300mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec349 {
-    level = "10"
-    x = 4560mm
-    y = 6250mm
-    z = 3100mm
+    space = "a4"
+    x = 960mm
+    y = 550mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec34a {
-    level = "10"
-    x = 4560mm
-    y = 4500mm
-    z = 3100mm
+    space = "a3"
+    x = 960mm
+    y = 300mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec34b {
-    level = "10"
-    x = 4560mm
-    y = 6400mm
-    z = 3100mm
+    space = "a4"
+    x = 960mm
+    y = 700mm
+    drop = -300mm
   }
-  servicePoint "Junction" #ec34c {
-    level = "10"
-    x = 3760mm
-    y = 6400mm
-    z = 3100mm
-  }
-  servicePoint "Junction" #ec34d {
-    level = "10"
-    x = 5530mm
-    y = 6250mm
-    z = 3100mm
-  }
+  servicePoint "Junction" #ec34c { from = "ec235" dx = 140mm drop = -300mm }
+  servicePoint "Junction" #ec34d { from = "ec237" dx = -150mm drop = -300mm }
   servicePoint "Junction" #ec34e {
-    level = "10"
+    space = "a1"
     x = 4500mm
     y = 3250mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec34f {
-    level = "10"
+    space = "a1"
     x = 6400mm
     y = 3250mm
-    z = 3060mm
+    drop = -260mm
   }
-  servicePoint "Junction" #ec350 {
-    level = "10"
-    x = 2430mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec351 {
-    level = "10"
-    x = 2430mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec350 { from = "ec100" dx = -70mm height = 1870mm }
+  servicePoint "Junction" #ec351 { from = "ec100" dx = -70mm drop = -100mm }
   servicePoint "Junction" #ec352 {
-    level = "10"
-    x = 2430mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = -70mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec353 {
-    level = "10"
-    x = 2430mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = -70mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec354 {
-    level = "10"
+    space = "a1"
     x = 2430mm
     y = 3320mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec355 {
-    level = "10"
+    space = "a1"
     x = 2430mm
     y = 3320mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec356 {
-    level = "10"
+    space = "a1"
     x = 1000mm
     y = 3320mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec357 {
-    level = "10"
-    x = 1000mm
-    y = 4040mm
-    z = 3100mm
+    wall = "b10"
+    along = 1000mm
+    offset = 101mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec358 {
-    level = "10"
-    x = 1000mm
-    y = 4040mm
-    z = 2900mm
+    wall = "b10"
+    along = 1000mm
+    offset = 101mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec359 {
-    level = "10"
-    x = 1000mm
-    y = 4180mm
-    z = 2900mm
+    wall = "b10"
+    along = 1000mm
+    offset = -39mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec35a {
-    level = "10"
-    x = 1000mm
-    y = 4180mm
-    z = 850mm
+    wall = "b10"
+    along = 1000mm
+    offset = -39mm
+    height = 850mm
   }
   servicePoint "Junction" #ec35b {
-    level = "10"
-    x = 1000mm
-    y = 4110mm
-    z = 850mm
+    wall = "b10"
+    along = 1000mm
+    offset = 31mm
+    height = 850mm
   }
-  servicePoint "Junction" #ec35c {
-    level = "10"
-    x = 1450mm
-    y = 4110mm
-    z = 850mm
-  }
-  servicePoint "Junction" #ec35d {
-    level = "10"
-    x = 2400mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec35e {
-    level = "10"
-    x = 2400mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec35c { from = "ec218" height = 850mm }
+  servicePoint "Junction" #ec35d { from = "ec100" dx = -100mm height = 1870mm }
+  servicePoint "Junction" #ec35e { from = "ec100" dx = -100mm drop = -100mm }
   servicePoint "Junction" #ec35f {
-    level = "10"
-    x = 2400mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = -100mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec360 {
-    level = "10"
-    x = 2400mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = -100mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec361 {
-    level = "10"
+    space = "a1"
     x = 2400mm
     y = 3350mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec362 {
-    level = "10"
+    space = "a1"
     x = 2400mm
     y = 3350mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec363 {
-    level = "10"
+    space = "a1"
     x = 1030mm
     y = 3350mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec364 {
-    level = "10"
-    x = 1030mm
-    y = 4040mm
-    z = 3100mm
+    wall = "b10"
+    along = 1030mm
+    offset = 101mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec365 {
-    level = "10"
-    x = 1030mm
-    y = 4040mm
-    z = 2900mm
+    wall = "b10"
+    along = 1030mm
+    offset = 101mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec366 {
-    level = "10"
-    x = 1030mm
-    y = 4180mm
-    z = 2900mm
+    wall = "b10"
+    along = 1030mm
+    offset = -39mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec367 {
-    level = "10"
-    x = 1030mm
-    y = 4180mm
-    z = 890mm
+    wall = "b10"
+    along = 1030mm
+    offset = -39mm
+    height = 890mm
   }
   servicePoint "Junction" #ec368 {
-    level = "10"
-    x = 1030mm
-    y = 4110mm
-    z = 890mm
+    wall = "b10"
+    along = 1030mm
+    offset = 31mm
+    height = 890mm
   }
-  servicePoint "Junction" #ec369 {
-    level = "10"
-    x = 1650mm
-    y = 4110mm
-    z = 890mm
-  }
-  servicePoint "Junction" #ec36a {
-    level = "10"
-    x = 2370mm
-    y = 39mm
-    z = 1870mm
-  }
-  servicePoint "Junction" #ec36b {
-    level = "10"
-    x = 2370mm
-    y = 39mm
-    z = 2900mm
-  }
+  servicePoint "Junction" #ec369 { from = "ec130" height = 890mm }
+  servicePoint "Junction" #ec36a { from = "ec100" dx = -130mm height = 1870mm }
+  servicePoint "Junction" #ec36b { from = "ec100" dx = -130mm drop = -100mm }
   servicePoint "Junction" #ec36c {
-    level = "10"
-    x = 2370mm
-    y = 500mm
-    z = 2900mm
+    from = "ec100"
+    dx = -130mm
+    dy = 461mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec36d {
-    level = "10"
-    x = 2370mm
-    y = 500mm
-    z = 3060mm
+    from = "ec100"
+    dx = -130mm
+    dy = 461mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec36e {
-    level = "10"
+    space = "a1"
     x = 2370mm
     y = 3380mm
-    z = 3060mm
+    drop = -260mm
   }
   servicePoint "Junction" #ec36f {
-    level = "10"
+    space = "a1"
     x = 2370mm
     y = 3380mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec370 {
-    level = "10"
+    space = "a1"
     x = 1060mm
     y = 3380mm
-    z = 3100mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec371 {
-    level = "10"
-    x = 1060mm
-    y = 4040mm
-    z = 3100mm
+    wall = "b10"
+    along = 1060mm
+    offset = 101mm
+    drop = -300mm
   }
   servicePoint "Junction" #ec372 {
-    level = "10"
-    x = 1060mm
-    y = 4040mm
-    z = 2900mm
+    wall = "b10"
+    along = 1060mm
+    offset = 101mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec373 {
-    level = "10"
-    x = 1060mm
-    y = 4180mm
-    z = 2900mm
+    wall = "b10"
+    along = 1060mm
+    offset = -39mm
+    drop = -100mm
   }
   servicePoint "Junction" #ec374 {
-    level = "10"
-    x = 1060mm
-    y = 4180mm
-    z = 930mm
+    wall = "b10"
+    along = 1060mm
+    offset = -39mm
+    height = 930mm
   }
   servicePoint "Junction" #ec375 {
-    level = "10"
-    x = 1060mm
-    y = 4110mm
-    z = 930mm
+    wall = "b10"
+    along = 1060mm
+    offset = 31mm
+    height = 930mm
   }
-  servicePoint "Junction" #ec376 {
-    level = "10"
-    x = 2420mm
-    y = 4110mm
-    z = 930mm
-  }
+  servicePoint "Junction" #ec376 { from = "ec129" height = 930mm }
   serviceRun "Board riser" #ed121 {
     system = "electrical"
     diameter = 32mm
@@ -4216,9 +3362,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   // Both boxes sit between two studs, flush with the plasterboard. The cabinet is deeper, for active equipment.
   serviceBox "Electrical board" #ef20 {
-    level = "10"
-    x = 2320mm
-    y = -11mm
+    wall = "b1"
+    along = 2320mm
     z = 1230mm
     width = 360mm
     depth = 100mm
@@ -4226,9 +3371,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     spaces = 36
   }
   serviceBox "Telecom cabinet" #ef21 {
-    level = "10"
-    x = 2820mm
-    y = -41mm
+    wall = "b1"
+    along = 2820mm
     z = 1250mm
     width = 450mm
     depth = 130mm
@@ -4299,40 +3443,40 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     }
   }
   servicePoint "South gully" #af200 {
-    level = "10"
-    x = 176mm
-    y = -315mm
-    z = -150mm
+    wall = "b1"
+    along = 176mm
+    offset = -404mm
+    height = -150mm
   }
   servicePoint "South gully outlet" #af201 {
-    level = "10"
-    x = 176mm
-    y = -315mm
-    z = -569mm
+    wall = "b1"
+    along = 176mm
+    offset = -404mm
+    height = -569mm
   }
   servicePoint "Rainwater chamber SW" #af202 {
-    level = "10"
-    x = -1000mm
-    y = -1000mm
-    z = -623mm
+    from = "af201"
+    dx = -1176mm
+    dy = -685mm
+    height = -623mm
   }
   servicePoint "North gully" #af203 {
-    level = "10"
-    x = 176mm
-    y = 8715mm
-    z = -150mm
+    wall = "b6"
+    along = 176mm
+    offset = -404mm
+    height = -150mm
   }
   servicePoint "North gully outlet" #af204 {
-    level = "10"
-    x = 176mm
-    y = 8715mm
-    z = -505mm
+    wall = "b6"
+    along = 176mm
+    offset = -404mm
+    height = -505mm
   }
   servicePoint "Rainwater chamber NW" #af205 {
-    level = "10"
-    x = -1000mm
-    y = 9400mm
-    z = -519mm
+    from = "af204"
+    dx = -1176mm
+    dy = 685mm
+    height = -519mm
   }
   serviceRun "South roof drain" #af206 {
     system = "rain"

@@ -68,20 +68,44 @@ function clashes(text:String):Array<String>
   Expect.equal(clashes(source).join(", "), "");
   final wide = clashes(source.replace("width = 360mm\n    depth = 100mm", "width = 460mm\n    depth = 100mm"));
   Expect.that(wide.length > 0 && wide[0].startsWith("ef20 b1/"));
-  rejects("x = 2820mm", "x = 3820mm", "must hold the cabinet");
+  rejects("along = 2820mm", "along = 3820mm", "must hold the cabinet");
 }
 
 @:test function conduitsClearSteelOpeningsAndRoof():Void {
-  final socket = "x = 10760mm\n    y = 1000mm\n    z = 450mm";
+  final socket = "along = 1000mm\n    offset = -49mm\n    height = 450mm";
   Expect.that(source.contains(socket));
   function moved(to:String):Array<String> return clashes(source.replace(socket, to));
-  Expect.equal(moved("x = 10760mm\n    y = 1300mm\n    z = 450mm").join(", "), "ed154 b2/end-start/stud/2");
+  Expect.equal(moved("along = 1300mm\n    offset = -49mm\n    height = 450mm").join(", "),
+    "ed154 b2/end-start/stud/2, ed154 b2/end-start/stud/2");
   // Across the window beside the socket.
-  Expect.that(moved("x = 10760mm\n    y = 2900mm\n    z = 1200mm").contains("ed154 d9"));
+  Expect.that(moved("along = 2100mm\n    offset = -49mm\n    height = 1200mm").contains("ed154 d9"));
   // A ceiling light pushed up through the loft.
-  final light = source.indexOf("z = 2800mm", source.indexOf('device = "light"'));
-  Expect.equal(clashes(source.substr(0, light) + "z = 3900mm" + source.substr(light + 10)).join(", "),
+  final light = source.indexOf("drop = 0mm", source.indexOf('device = "light"'));
+  Expect.equal(clashes(source.substr(0, light) + "drop = -1100mm" + source.substr(light + 10)).join(", "),
     "ed110 f9:derived:cover-da4");
+}
+
+@:test function servicesFollowTheRooms():Void {
+  final wall = "    height = 3000mm\n", ceiling = "ceilingHeight = 2650mm";
+  Expect.that(source.contains(wall) && source.contains(ceiling));
+  final taller = source.replace(wall, "    height = 3200mm\n").replace(ceiling, "ceilingHeight = 2850mm");
+  Expect.equal(clashes(taller).join(", "), "");
+  // The living room grows by 300 mm and pushes the five rooms behind it north.
+  final plan = Plan.load(source).unwrap();
+  var text = source;
+  function grow(room:String, field:String, from:Int, to:Int):Void {
+    final at = text.indexOf('$field = ${from}mm', text.indexOf('" #$room {'));
+    Expect.that(at > 0);
+    text = text.substr(0, at) + '$field = ${to}mm' + text.substr(at + '$field = ${from}mm'.length);
+  }
+  grow("a1", "depth", 4200, 4500);
+  for (room in ["a2", "a3", "a6"]) grow(room, "y", 4200, 4500);
+  for (room in ["a4", "a5"]) grow(room, "y", 5700, 6000);
+  final deeper = Plan.load(text).unwrap();
+  Expect.equal([for (c in ServiceReview.clashes(deeper).unwrap()) '${c.run} ${c.other}'].join(", "), "");
+  function at(house:Plan,
+      id:String):Float return ServiceLayout.routes(house).unwrap().points.find(p -> p.id == id)?.y ?? 0;
+  Expect.equal(at(deeper, "ec124") - at(plan, "ec124"), 300.0);
 }
 
 @:test function hatchesAreChecked():Void {

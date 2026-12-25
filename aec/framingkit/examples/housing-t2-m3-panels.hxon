@@ -49,20 +49,16 @@ variant "Workshop wall panels" {
   // room side, and both pipes pass between it and the end stud of the wall they cross.
   add "1" {
     serviceFrame "Bathroom water frame" #fd10 {
-      level = "10"
-      face = "south"
-      x = 3759mm
-      y = 8161mm
+      wall = "b7"
+      along = 159mm
       width = 1882mm
       depth = 150mm
       height = 1450mm
       rails = [1100mm]
     }
     serviceFrame "Laundry water frame" #fd11 {
-      level = "10"
-      face = "south"
-      x = 5759mm
-      y = 8161mm
+      wall = "b8"
+      along = 59mm
       width = 1382mm
       depth = 150mm
       height = 1450mm
@@ -92,13 +88,13 @@ variant "Workshop wall panels" {
   set "ad104" { y = 457mm }
   set "ad111" { y = 424mm }
   set "af110" { y = 513mm }
-  set "ad105" { y = 8224mm }
-  set "ad106" { y = 8224mm }
-  set "ad107" { y = 8224mm }
-  set "ad108" { y = 8224mm }
-  set "ad122" { y = 8257mm }
-  set "ad123" { y = 8257mm }
-  set "ad124" { y = 8257mm }
-  set "ad125" { y = 8257mm }
+  set "ad105" { offset = 87mm }
+  set "ad106" { offset = 87mm }
+  set "ad107" { offset = 87mm }
+  set "ad108" { offset = 87mm }
+  set "ad122" { offset = 54mm }
+  set "ad123" { offset = 54mm }
+  set "ad124" { offset = 54mm }
+  set "ad125" { offset = 54mm }
   set "af127" { y = 546mm }
 }

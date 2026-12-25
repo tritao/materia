@@ -405,6 +405,7 @@ struct ServicePointInput {
   public final y:Quantity;
   public final z:Null<Quantity>;
   public final along:Null<Quantity>;
+  public final fromEnd:Null<Quantity>;
   public final offset:Null<Quantity>;
   public final height:Null<Quantity>;
   public final drop:Null<Quantity>;
@@ -422,13 +423,12 @@ struct ServiceRunInput {
 
 struct ServiceFrameInput {
   public final header:BlockHeader;
-  public final level:String;
-  public final x:Quantity;
-  public final y:Quantity;
+  public final wall:String;
+  public final space:Null<String>;
+  public final along:Quantity;
   public final width:Quantity;
   public final depth:Quantity;
   public final height:Quantity;
-  public final face:String;
   public final profile:String;
   public final spacing:Quantity;
   public final rails:Array<Quantity>;
@@ -436,9 +436,9 @@ struct ServiceFrameInput {
 
 struct ServiceBoxInput {
   public final header:BlockHeader;
-  public final level:String;
-  public final x:Quantity;
-  public final y:Quantity;
+  public final wall:String;
+  public final space:Null<String>;
+  public final along:Quantity;
   public final z:Quantity;
   public final width:Quantity;
   public final depth:Quantity;

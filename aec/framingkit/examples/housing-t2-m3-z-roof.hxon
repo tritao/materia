@@ -25,102 +25,102 @@ variant "Z purlin roof" {
   // The kitchen pipes pass south of the post on the bedroom 1 wall.
   add "1" {
     servicePoint "Kitchen cold bend" #ff10 {
-      level = "10"
-      x = 3740mm
-      y = 6100mm
-      z = 3160mm
+      space = "a4"
+      x = 140mm
+      y = 400mm
+      drop = -360mm
     }
     servicePoint "Kitchen hot bend" #ff11 {
-      level = "10"
-      x = 3685mm
-      y = 6100mm
-      z = 3160mm
+      space = "a4"
+      x = 85mm
+      y = 400mm
+      drop = -360mm
     }
   }
   set "ae08" { path = ["ad109", "ad115", "ff10", "ad117", "af118", "ad118", "ad120"] }
   set "ae12" { path = ["ad126", "ad130", "ff11", "ad132", "af133", "ad133", "ad135"] }
   // Bedroom 2 telecom runs beside the east beam posts.
   set "ec257" { x = 7100mm }
-  set "ec264" { x = 7100mm }
+  set "ec264" { dx = -120mm }
   // Both living room trunks bridge the beams.
   add "1" {
     servicePoint "Junction" #ff12 {
-      level = "10"
+      space = "a1"
       x = 3440mm
       y = 3050mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff13 {
-      level = "10"
+      space = "a1"
       x = 3740mm
       y = 3050mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff14 {
-      level = "10"
+      space = "a1"
       x = 3740mm
       y = 3050mm
-      z = 3030mm
+      drop = -230mm
     }
     servicePoint "Junction" #ff15 {
-      level = "10"
+      space = "a1"
       x = 6990mm
       y = 3050mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff16 {
-      level = "10"
+      space = "a1"
       x = 7360mm
       y = 3050mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff20 {
-      level = "10"
+      space = "a1"
       x = 3440mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
     servicePoint "Junction" #ff21 {
-      level = "10"
+      space = "a1"
       x = 3440mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff22 {
-      level = "10"
+      space = "a1"
       x = 3740mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff23 {
-      level = "10"
+      space = "a1"
       x = 3740mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
     servicePoint "Junction" #ff24 {
-      level = "10"
+      space = "a1"
       x = 6990mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
     servicePoint "Junction" #ff25 {
-      level = "10"
+      space = "a1"
       x = 6990mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff26 {
-      level = "10"
+      space = "a1"
       x = 7360mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff27 {
-      level = "10"
+      space = "a1"
       x = 7360mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
   }
   set "ed161" {
