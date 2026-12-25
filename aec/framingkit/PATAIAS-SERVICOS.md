@@ -18,9 +18,9 @@ Anexamos a planta A101, as folhas M101, M102, E101, E102 e E103, os mapas `servi
 | Interruptores | 7 |
 | Tomadas, uma no armário de telecomunicações | 15 |
 | Ligações de equipamentos | 13 |
-| Tubagem elétrica, 20, 25 e 32 mm | 187,0 + 61,2 + 11,8 m |
-| Cabo elétrico ao longo dos percursos, sem folga | 405 m |
-| Rodapé técnico oco de 20 × 80 mm, com separador | 54,3 m |
+| Tubagem elétrica, 20, 25 e 32 mm | 187,4 + 61,2 + 11,8 m |
+| Cabo elétrico ao longo dos percursos, sem folga | 406 m |
+| Rodapé técnico oco de 20 × 80 mm, com separador | 54,2 m |
 | Armário de telecomunicações | 1 |
 | Pontos de dados e TV, com cabo sem uniões, três deles juntos na sala | 7 |
 | Tubagem de telecomunicações, 20, 25 e 40 mm | 40,9 + 43,3 + 8,3 m |
@@ -43,7 +43,7 @@ Os cabos correm acima do teto, descem entre os montantes e ligam as tomadas pelo
 
 | Rede | Comprimento |
 |---|---:|
-| Água fria, 16, 20 e 25 mm | 1,9 + 13,4 + 0,6 m |
+| Água fria, 16, 20 e 25 mm | 2,0 + 13,4 + 0,6 m |
 | Água quente, 16 e 20 mm | 0,6 + 13,2 m |
 | Esgoto, 40, 50 e 110 mm | 0,6 + 10,2 + 1,9 m |
 

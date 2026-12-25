@@ -56,7 +56,7 @@ Agradecemos linhas separadas para:
 
 1. Que comprimento, altura e peso máximos conseguem fabricar, transportar e elevar?
 2. Montam as janelas em oficina? Quem garante a estanquidade depois do transporte?
-3. Se fornecerem perfis soltos, trabalham a partir de bobina ou de barra? Barras de 12 010 mm permitem cortar quatro montantes de 2 997 mm e, na nossa simulação da casa com cobertura 2A, reduzem o aço comprado em cerca de 213 kg.
+3. Se fornecerem perfis soltos, trabalham a partir de bobina ou de barra? Barras de 12 010 mm permitem cortar quatro montantes de 2 997 mm e, na nossa simulação da casa com cobertura 2A, reduzem o aço comprado em cerca de 195 kg.
 4. Que formatos aceitam? Podem enviar um exemplo de desenho, etiqueta e lista de peças?
 5. Qual é o prazo de entrega, a validade do preço e o prazo de substituição de peças?
 
