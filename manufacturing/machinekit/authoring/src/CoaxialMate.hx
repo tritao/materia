@@ -103,6 +103,14 @@ class CoaxialMate {
     return component(direction, ["x", "y", "z"].indexOf(axis)) < 0 ? direction.scale(-1) : direction;
   }
 
+  /** World displacement for one unit of the independent placement coordinate, even on a tilted bore. */
+  public function travelVector(fixed:Shape):Vector {
+    final direction = travelDirection(fixed);
+    final along = component(direction, ["x", "y", "z"].indexOf(axis));
+    if (along < 1e-6) throw new RecipeFailure("directed.travel", id, "Cylinder no longer travels along " + axis);
+    return direction.scale(1 / along);
+  }
+
   /** A point on the parent's cylinder line. */
   internal function linePoint(fixed:Shape):Vector
     return Vector.fromNative(resolve(fixed, parent, parentFace).get_origin());

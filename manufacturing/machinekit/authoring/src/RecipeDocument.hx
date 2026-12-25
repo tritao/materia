@@ -313,19 +313,23 @@ class RecipeDocument {
     return free.withOrientation(mate.child, plane);
   }
 
-  /** Author the roll, pitch and yaw that reproduce `plane`. A formula that would have to change is refused. */
-  function withOrientation(id:String, plane:cadkit.modeling.Plane):Result<RecipeDocument, String> {
-    var free = this;
-    // Decompose Rz(yaw) Ry(pitch) Rx(roll). At either pole choose zero roll.
+  /** Roll, pitch and yaw in degrees of `plane`, as Rz(yaw) Ry(pitch) Rx(roll). At either pole roll is zero. */
+  public static function orientationAngles(plane:cadkit.modeling.Plane):Array<Float> {
     final x = plane.xDirection, y = plane.yDirection, z = plane.normal;
     final horizontal = Math.sqrt(x.x * x.x + x.y * x.y);
-    final angles = [
+    return [for (radians in [
       horizontal < 1e-10 ? 0.0 : Math.atan2(y.z, z.z),
       Math.atan2(-x.z, horizontal),
       horizontal < 1e-10 ? Math.atan2(-y.x, y.y) : Math.atan2(x.y, x.x)
-    ];
+    ]) radians * 180 / Math.PI];
+  }
+
+  /** Author the roll, pitch and yaw that reproduce `plane`. A formula that would have to change is refused. */
+  function withOrientation(id:String, plane:cadkit.modeling.Plane):Result<RecipeDocument, String> {
+    var free = this;
+    final angles = orientationAngles(plane);
     for (i => key in ["roll", "pitch", "yaw"]) {
-      final value = angles[i] * 180 / Math.PI;
+      final value = angles[i];
       final block = free.placement(id);
       final previous = block == null
         ? 0.0 : switch free.model.resolve(ComponentContract.path(block) + "." + key).unwrap() {

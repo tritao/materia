@@ -9917,6 +9917,12 @@
        "static": true
       },
       {
+       "name": "travelVector",
+       "kind": "method",
+       "signature": "(fixed:Shape):Vector",
+       "doc": "World displacement for one unit of the independent placement coordinate, even on a tilted bore."
+      },
+      {
        "name": "drives",
        "kind": "method",
        "signature": "(coordinate:String):Bool"
@@ -10998,6 +11004,13 @@
        "name": "releaseCoaxial",
        "kind": "method",
        "signature": "(mate:CoaxialMate, pose:Placement):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "orientationAngles",
+       "kind": "method",
+       "signature": "(plane:Plane):Array<Float>",
+       "static": true,
+       "doc": "Roll, pitch and yaw in degrees of `plane`, as Rz(yaw) Ry(pitch) Rx(roll). At either pole roll is zero."
       },
       {
        "name": "prismaticJoints",
