@@ -11081,6 +11081,21 @@
      ]
     },
     {
+     "name": "ProjectPartFamily",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/ProjectPartFamily.hx",
+     "doc": "A host-approved mechanical family backed by a snapshot of a project CAD part.",
+     "fields": [
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, inputs:Map<String, String>, connectors:Array<Connector>):Result<ComponentType, String>",
+       "static": true,
+       "doc": "Map public length names to persistent param IDs. Connector frames are fixed in the part's local coordinates."
+      }
+     ]
+    },
+    {
      "name": "RecipeAssembly",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/RecipeAssembly.hx",

@@ -48,6 +48,7 @@ class AppTests {
       {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "FastenerPlacementTests", run: FastenerPlacementTests.run},
       {name: "LinkedCatalogTests", run: LinkedCatalogTests.run},
+      {name: "ProjectFamilyTests", run: ProjectFamilyTests.run},
       {name: "ProviderEditorTests", run: ProviderEditorTests.run},
       {name: "ProviderIsolationTests", run: ProviderIsolationTests.run},
       {name: "FastenerStackTests", run: FastenerStackTests.run},

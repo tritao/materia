@@ -1,0 +1,6 @@
+part "Spacer" #b1 {
+  material = "machined-steel"
+  param "Thickness" #a1 { value = 5mm }
+  param "Width" #a2 { value = param.thickness.value * 2 }
+  block "Body" #b2 { x = param.width.value y = 20mm z = param.thickness.value }
+}

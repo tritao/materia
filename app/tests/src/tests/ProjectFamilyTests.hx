@@ -1,0 +1,147 @@
+package tests;
+
+import app.ProjectDocumentSession;
+import app.RecipeProject;
+import app.RecipeProject.RecipeProjection;
+import machinekit.authoring.ProjectPartFamily;
+import machinekit.authoring.RecipeDocument;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
+import machinekit.component.Connector;
+import materia.assembly.AssemblyFrames;
+import projectkit.authoring.ProjectFiles;
+import std.expression.Units;
+import std.fs.Files;
+import std.fs.TempDir;
+
+/** A host-approved project part bound as a recipe family: type edits, overrides, history and reload. */
+class ProjectFamilyTests {
+  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+
+  static function near(actual:Float, expected:Float, message:String):Void
+    check(Math.abs(actual - expected) < 1e-5, '$message: $actual, expected $expected');
+
+  static function bind(source:String, inputs:Map<String, String>, id:String = "b1"):Result<ComponentType, String> {
+    final connectors:Array<Connector> = [
+      {name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}
+    ];
+    return ProjectPartFamily.bind(id, source, inputs, connectors);
+  }
+
+  static function approve(source:String, id:String = "b1"):ComponentRegistry {
+    final registry = new ComponentRegistry();
+    registry.register(bind(source, ["thickness" => "a1"], id).unwrap());
+    return registry;
+  }
+
+  static function load(source:String, registry:ComponentRegistry):RecipeDocument
+    return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), null, registry).unwrap();
+
+  static function edit(project:RecipeProject, id:String, thickness:Float):Void {
+    final base = project.current.source;
+    check(project.apply(base, base.edit(id, ["thickness" => Units.lengthMm(thickness)])).unwrap(),
+      'Edit of #$id changed nothing');
+  }
+
+  /** The block is 2t by `depth` by t, so volume also checks the derived width. */
+  static function sized(view:RecipeProjection, id:String, thickness:Float, depth:Float = 20):Void {
+    near(view.source.values(id).unwrap().number("thickness"), thickness, 'Thickness of #$id');
+    near(view.volume(id), 2 * thickness * depth * thickness, 'Volume of #$id');
+  }
+
+  /** `yaw` turns the frame about Z; its +Y, the face normal, stays on -Z. */
+  static function connectorAt(view:RecipeProjection, id:String, x:Float, yaw:Float):Void {
+    final plane = view.connector(id, "base").location.plane;
+    final origin = plane.origin, axis = plane.xDirection, normal = plane.normal;
+    near(origin.x, x, '#$id connector x');
+    near(origin.y, 0, '#$id connector y');
+    near(origin.z, 0, '#$id connector z');
+    final radians = yaw * Math.PI / 180;
+    near(axis.x, Math.cos(radians), '#$id connector x axis');
+    near(axis.y, Math.sin(radians), '#$id connector x axis');
+    near(axis.z, 0, '#$id connector x axis');
+    near(normal.z * axis.x - normal.x * axis.z, 0, '#$id connector y axis');
+    near(normal.x * axis.y - normal.y * axis.x, -1, '#$id connector face normal');
+  }
+
+  public static function run():Void {
+    final part = Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.part.hxon");
+    final assembly = Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer-pair.assembly.hxon");
+
+    check(bind(part, ["width" => "a2"]).isErr(), "Published a formula parameter");
+    check(bind(part, ["depth" => "a1", "height" => "a1"]).isErr(), "Bound one input twice");
+    check(bind(part, ["thickness" => "b2"]).isErr(), "Exposed a feature as a parameter");
+    check(RecipeDocument.loadRegistered(std.document.Document.parse(assembly).unwrap(), ["b1" => part],
+      new ComponentRegistry()).isErr(), "Project files implicitly registered a family");
+
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final path = directory + "/spacer.project.hxon";
+    Files.writeText(path,
+      Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.project.hxon")).unwrap();
+    Files.writeText(directory + "/spacer.part.hxon", part).unwrap();
+    Files.writeText(directory + "/spacer-pair.assembly.hxon", assembly).unwrap();
+    function selection():ComponentRegistry {
+      final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw new Exception("Missing part");
+      return approve(linked.document.source, linked.link.id);
+    }
+    final registry = selection();
+    check(registry.all()[0].id == "project:b1", "Wrong recipe ID: " + registry.all()[0].id);
+
+    final session = new ProjectDocumentSession(null, false, registry);
+    defer session.dispose();
+    check(session.tryOpenDesign(path), "Manifest did not open");
+    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    sized(project.current, "c1", 5);
+    sized(project.current, "c2", 5);
+    connectorAt(project.current, "c1", 0, 0);
+    connectorAt(project.current, "c2", 50, 90);
+
+    final before = project.current.source;
+    check(project.apply(before, before.edit("c1", ["thickness" => Units.lengthMm(-1)])).isErr()
+      && project.current.source == before && !project.document.canUndo, "Rejected edit changed project history");
+
+    // Both occurrences inherit the type until one overrides it.
+    edit(project, "a1", 8);
+    sized(project.current, "c1", 8);
+    sized(project.current, "c2", 8);
+    edit(project, "c1", 6);
+    sized(project.current, "c1", 6);
+    sized(project.current, "c2", 8);
+
+    final overridden = project.current.source;
+    check(project.apply(overridden, overridden.reset("c1", "thickness")).unwrap(), "Reset changed nothing");
+    sized(project.current, "c1", 8);
+    check(project.document.undo(), "Undo refused");
+    sized(project.current, "c1", 6);
+    sized(project.current, "c2", 8);
+    check(project.document.redo(), "Redo refused");
+    sized(project.current, "c1", 8);
+    check(project.document.undo(), "Second undo refused");
+
+    // Saved HXON keeps both the shared value and the override.
+    final saved = project.current.source.document.source;
+    session.save();
+    check(Files.readText(directory + "/spacer.part.hxon").unwrap() == part, "Edited the part template");
+    check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
+    final next = new ProjectDocumentSession(null, false, selection());
+    defer next.dispose();
+    check(next.tryOpenDesign(path), "Reopen failed");
+    final reopened = next.mechanical ?? throw new Exception("Missing reopened assembly");
+    sized(reopened.current, "c1", 6);
+    sized(reopened.current, "c2", 8);
+    connectorAt(reopened.current, "c2", 50, 90);
+
+    // The same ID bound to other source builds that source, without disturbing the first binding.
+    final deeper = part.replace("y = 20mm", "y = 30mm");
+    check(deeper != part, "Fixture depth was not replaced");
+    final rebound = new RecipeProject("project-family-rebound", load(saved, approve(deeper)));
+    defer rebound.close();
+    sized(rebound.current, "c1", 6, 30);
+    sized(rebound.current, "c2", 8, 30);
+    final original = new RecipeProject("project-family-original", load(saved, registry));
+    defer original.close();
+    sized(original.current, "c1", 6);
+    sized(original.current, "c2", 8);
+  }
+}

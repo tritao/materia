@@ -1,0 +1,8 @@
+assembly "Spacer pair" {
+  version = 1
+  recipe "spacer" "project:b1" #b1 { version = 1 }
+  spacerType "Standard" #a1 {}
+  spacer "Left" #c1 { type = "a1" }
+  spacer "Right" #c2 { type = "a1" }
+  placement #d1 { member = "c2" x = 50mm yaw = 90deg }
+}

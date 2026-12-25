@@ -1,0 +1,6 @@
+project "Spacer pair" {
+  version = 1
+  root = "a1"
+  document "Pair" #a1 { kind = "assembly" source = "spacer-pair.assembly.hxon" }
+  document "Spacer" #b1 { kind = "part" source = "spacer.part.hxon" }
+}

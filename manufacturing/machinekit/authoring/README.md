@@ -47,6 +47,24 @@ See the [supplier package](../../../app/tests/provider-fixture/src/Shim.hx) and 
 
 For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.loadRegistered(item.document, item.parts)`. The host supplies the document IDs and text. MachineKit performs no path lookup. Each referenced millimetre part becomes one CadKit feature graph definition, shared by its occurrences. The existing `placement` block positions each occurrence. Linked parts have no recipe connectors or purchase data, so they cannot participate in fixed mates and do not contribute to the purchase BOM. See the [lug pair](../../../app/examples/lug-pair.assembly.hxon).
 
+## Project CAD families
+
+The [spacer project](../tests/authoring/spacer.project.hxon) uses [one CAD part](../tests/authoring/spacer.part.hxon) for [two occurrences](../tests/authoring/spacer-pair.assembly.hxon). Its host explicitly publishes a mechanical component with a thickness input and a fixed base connector. The part formula keeps width equal to twice the thickness.
+
+```haxe
+final files = ProjectFiles.open(path).unwrap();
+final item = files.byId("b1") ?? throw new Exception("Missing spacer");
+final spacer = ProjectPartFamily.bind(item.link.id, item.document.source,
+  ["thickness" => "a1"],
+  [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}]).unwrap();
+final registry = new ComponentRegistry();
+registry.register(spacer);
+```
+
+Pass this registry to the project’s editor session. The assembly refers to `project:b1` at version 1. The input map names persistent `param` block IDs inside the part. The assembly stores type values and occurrence overrides. Baking geometry applies all exposed values to a separate HXON snapshot. The part file keeps its defaults and formulas. See [ProjectFamilyTests](../../../app/tests/src/tests/ProjectFamilyTests.hx) for the full setup.
+
+This first adapter supports millimetre documents, an explicit material library ID, literal length inputs and fixed part-local connector frames. A project family participates in MachineKit’s BOM. An ordinary `linkedPart` still works without any registration. Opening a manifest alone never approves a mechanical family. When changing the template, the host must bind the new snapshot and reopen with a fresh project registry. Automatic refresh and a publishing UI remain open.
+
 ## Mixed recipes
 
 The [motor mount](../tests/authoring/motor-mount.hxon) attaches a plate to a NEMA 17 motor and seats four M3 screws. The host chooses the generators once when compiling the contract.
