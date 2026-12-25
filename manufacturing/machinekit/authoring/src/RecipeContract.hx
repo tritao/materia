@@ -75,7 +75,7 @@ class RecipeContract {
   }
 
   /** A registry contract over a new set of linked documents; this contract is unchanged. */
-  internal function withParts(parts:Map<String, String>):Result<RecipeContract, String> {
+  internal function withParts(parts:Null<Map<String, String>>):Result<RecipeContract, String> {
     if (!mixed || !extensible) return Err("This recipe contract cannot change its linked documents");
     final result = try compileAssembly(recipes, validation, parts);
     result.extensible = true;

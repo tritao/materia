@@ -10393,7 +10393,7 @@
      "name": "LinkedAssemblyEdit",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/LinkedAssemblyEdit.hx",
-     "doc": "Edits of `linkedAssembly` blocks, and of the document a `linkedPart` names. A link change is made in two steps:\npropose the source, let the host read the documents that source needs from its project, then `publish` it. The\nhost checks that each document has the kind its link expects. Existing source text is kept.",
+     "doc": "Edits of `linkedAssembly` and `linkedPart` blocks. A link change is made in two steps: propose the source, let the\nhost read the documents that source needs from its project, then `publish` it. The host checks that each document\nhas the kind its link expects. Other source text is kept.",
      "fields": [
       {
        "name": "AXES",
@@ -10415,6 +10415,20 @@
        "kind": "method",
        "signature": "(source:RecipeDocument, label:String, document:String):Result<LinkedAssemblyProposal, String>",
        "static": true
+      },
+      {
+       "name": "insertPart",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, name:String, document:String):Result<LinkedAssemblyProposal, String>",
+       "static": true,
+       "doc": "Add a `linkedPart` at the assembly origin. A name already in use gets a number."
+      },
+      {
+       "name": "removePart",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, id:String):Result<LinkedAssemblyProposal, String>",
+       "static": true,
+       "doc": "Remove the linked part `id`, suppressed or not, together with its placement. A part that a mate, a pattern or an\nexpression still names is refused. Pattern copies and parts inside linked assemblies have no block to remove."
       },
       {
        "name": "retarget",
