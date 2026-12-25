@@ -39,7 +39,9 @@ Sheet E103 gives the electrician one page with breakers, cable sizes, spaces and
 | 11 oven | 25 A | 4 mm² |
 | 08 hob | 32 A | 6 mm² |
 
-These are usual starting sizes, not a calculation. Seven circuits share two residual current switches, arranged so that one trip never takes out all the lights. The other eight have their own. The 45 points need about 405 m of cable along the routes, before spare.
+These are usual starting sizes, not a calculation. Seven circuits share two residual current switches, arranged so that one trip never takes out all the lights. The other eight have their own. The 45 points need about 402 m of cable along the routes, before spare.
+
+Circuit 14 feeds both bedroom air conditioners. The smallest units draw about 1 kW each at most, so 16 A is ample.
 
 Fans have their own circuit because they protect the roof. The bathroom socket and heater stay at least 600 mm from the shower tray.
 
@@ -81,7 +83,9 @@ Every rate is a placeholder until an electrician quotes. The skirting rate start
 
 ## Checks
 
-The screen compares 426 service segments with the steel, openings, roof and each other, and finds no conflicts. It also checks that both boxes clear the wall steel and that the board has a tenth of its used spaces free.
+The screen compares 444 service segments with the steel, openings, roof and each other, and finds no conflicts. It also checks that both boxes clear the wall steel and that the board has a tenth of its used spaces free.
+
+The bedroom air conditioners shorten two conduits and the empty floor mat conduit adds one. Together they take €16 off the house, which the tables here and in the other cost documents do not show.
 
 An earlier version of this page said the drops ran inside the walls. They were drawn 10 to 18 cm in front of them.
 
@@ -89,6 +93,6 @@ An earlier version of this page said the drops ran inside the walls. They were d
 
 - Loads, cable sizes, protection, earth and contracted power.
 - The telecom cabinet product, the street connection and the roof entry through the panels.
-- Power and position of the outdoor air conditioning unit. The [heating loads](HOUSING-M3-HEATING.md) give the size each room needs.
+- Air conditioner models. The [heating loads](HOUSING-M3-HEATING.md) give the sizes and the positions drawn. Some makers feed the outdoor unit instead of the indoor one.
 - Which switches control the outside lights.
 - Doorbell and smoke alarms.

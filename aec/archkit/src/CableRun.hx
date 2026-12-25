@@ -24,7 +24,7 @@ struct CableRun {
     final result:Array<CableRun> = [];
     for (s in cables) {
       final device = s.b;
-      if (device.device == "") continue;
+      if (device.device == "" || device.device == "spare") continue;
       final up = path(feeds, device);
       if (device.joint == "") {
         result.push(new CableRun(host(panels, device), s.system, device, up[up.length - 1].a, metres(up)));

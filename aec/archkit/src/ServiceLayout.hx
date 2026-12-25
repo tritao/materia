@@ -39,7 +39,8 @@ struct ServiceSegment {
 
   public function visible(group:String):Bool
     return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
-      || group == "water" && (system == "hot" || system == "cold");
+      || group == "water" && (system == "hot" || system == "cold")
+      || group == "air-conditioning" && (system == "refrigerant" || system == "condensate");
 
   /** The colour of the system, as 0xRRGGBB. */
   public function color():Int return switch system {
@@ -49,6 +50,8 @@ struct ServiceSegment {
     case "hot": 0xc73d26;
     case "waste": 0x784327;
     case "rain": 0x3b6f8f;
+    case "refrigerant": 0xb0489a;
+    case "condensate": 0x2f8fa8;
     default: 0x008471;
   }
 
@@ -273,8 +276,8 @@ class ServiceLayout {
           edges.set(edge, true);
           final segment = new ServiceSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
           if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$id');
-          if ((run.system == "waste" || run.system == "rain") && p.z >= prior.z)
-            return Err('${run.system == "waste" ? "Waste" : "Rain"} run #$id must descend towards its outlet');
+          if (["waste", "rain", "condensate"].contains(run.system) && p.z >= prior.z)
+            return Err('${run.system.substr(0, 1).toUpperCase() + run.system.substr(1)} run #$id must descend towards its outlet');
           result.push(segment);
         }
         prior = p;

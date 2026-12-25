@@ -122,11 +122,16 @@ def screen(runs, boxes, report=None):
 
 
 def read_devices(path, runs):
-    points, starts, ends = {}, set(), set()
+    points, starts, ends, outdoor, feeds = {}, set(), set(), set(), {}
     for row, a, b, _ in runs:
-        if row["system"] in ("electrical", "telecom"):
-            starts.add(row["start"])
-            ends.add(row["end"])
+        if row["system"] in ("electrical", "telecom", "refrigerant"):
+            if row["system"] == "refrigerant":
+                outdoor.add(row["end"])
+                outdoor.discard(row["start"])
+            else:
+                starts.add(row["start"])
+                ends.add(row["end"])
+                feeds[row["end"]] = row["start"]
             for key, xyz in [(row["start"], a), (row["end"], b)]:
                 points[key] = xyz
     if not points and not path:
@@ -135,8 +140,21 @@ def read_devices(path, runs):
         raise ValueError("Provide --electrical with the device schedule for these routes")
     with path.open(newline="") as stream:
         devices = list(csv.DictReader(stream))
-    ids = {d["point"] for d in devices}
-    if len(ids) != len(devices) or ids != (starts ^ ends):
+    kinds = {d["point"]: d["device"] for d in devices}
+
+    def empty(point):
+        """Whether the nearest device before an open conduit end is a spare box."""
+        while point in feeds:
+            point = feeds[point]
+            if point in kinds:
+                return kinds[point] == "spare"
+        return False
+
+    terminals = starts ^ ends
+    # An empty conduit may leave a spare box and end without a device.
+    expected = {p for p in terminals if p in kinds or not empty(p)} | outdoor
+    expected |= {p for p, kind in kinds.items() if kind == "spare" and p in ends}
+    if len(kinds) != len(devices) or set(kinds) != expected:
         raise ValueError("Electrical terminals differ from the route schedule")
     for d in devices:
         if not np.array_equal(points[d["point"]], [float(d[k+"_mm"]) for k in "xyz"]):
@@ -163,6 +181,8 @@ def add_services(model, runs, devices=()):
                "waste": ("WASTEWATER", (.47,.26,.15)),
                "rain": ("STORMWATER", (.23,.44,.56)),
                "extract": ("VENTILATION", (.0,.52,.44)),
+               "refrigerant": ("REFRIGERATION", (.69,.28,.60)),
+               "condensate": ("DRAINAGE", (.18,.56,.66)),
                "electrical": ("ELECTRICAL", (.40,.20,.63)),
                "telecom": ("DATA", (.54,.39,.0))}
     products = []
@@ -193,7 +213,7 @@ def add_services(model, runs, devices=()):
                             guid(tag), history, row["name"], "Coordination envelope only",
                             None, placement, shape, tag, subtype)
             members.append(member)
-        if system in ("electrical", "telecom"):
+        if system in ("electrical", "telecom", "refrigerant"):
             types = {"board": ("IfcElectricDistributionBoard", "DISTRIBUTIONBOARD"),
                      "light": ("IfcLightFixture", "POINTSOURCE"),
                      "switch": ("IfcSwitchingDevice", "TOGGLESWITCH"),
@@ -203,11 +223,14 @@ def add_services(model, runs, devices=()):
                      "outlet": ("IfcOutlet", "DATAOUTLET"),
                      "main-outlet": ("IfcOutlet", "DATAOUTLET"),
                      "street-entry": ("IfcJunctionBox", "DATA"),
-                     "roof-entry": ("IfcJunctionBox", "DATA")}
-            telecom = {"cabinet", "outlet", "main-outlet", "street-entry", "roof-entry"}
+                     "roof-entry": ("IfcJunctionBox", "DATA"),
+                     "spare": ("IfcJunctionBox", "POWER"),
+                     "outdoor-unit": ("IfcCondenser", "AIRCOOLED")}
+            owners = {"cabinet": "telecom", "outlet": "telecom", "main-outlet": "telecom",
+                      "street-entry": "telecom", "roof-entry": "telecom", "outdoor-unit": "refrigerant"}
             circuits = {}
             for device in devices:
-                if (device["device"] in telecom) != (system == "telecom"):
+                if owners.get(device["device"], "electrical") != system:
                     continue
                 key = device["point"]
                 entity, subtype = types[device["device"]]

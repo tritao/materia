@@ -46,7 +46,7 @@ def verify(filename, schedule, electrical=None, zones=None):
         assert {c.Name for c in circuits} == {d["circuit"] for d in schedule_rows} - {""}
         assigned = {p.Tag: group.Name for group in circuits for rel in group.IsGroupedBy
                     for p in rel.RelatedObjects}
-        devices = {part.Tag: part for group in groups if group.Name in ("electrical", "telecom")
+        devices = {part.Tag: part for group in groups if group.Name in ("electrical", "telecom", "refrigerant")
                    for rel in group.IsGroupedBy for part in rel.RelatedObjects
                    if not part.is_a("IfcFlowSegment")}
         assert len(devices) == len(schedule_rows)
@@ -54,7 +54,8 @@ def verify(filename, schedule, electrical=None, zones=None):
         kinds = {"board":"IfcElectricDistributionBoard", "light":"IfcLightFixture",
                  "socket":"IfcOutlet", "switch":"IfcSwitchingDevice", "appliance":"IfcJunctionBox",
                  "cabinet":"IfcJunctionBox", "outlet":"IfcOutlet", "main-outlet":"IfcOutlet",
-                 "street-entry":"IfcJunctionBox", "roof-entry":"IfcJunctionBox"}
+                 "street-entry":"IfcJunctionBox", "roof-entry":"IfcJunctionBox",
+                 "spare":"IfcJunctionBox", "outdoor-unit":"IfcCondenser"}
         for d in schedule_rows:
             part = devices.pop(d["point"])
             assert part.is_a(kinds[d["device"]])

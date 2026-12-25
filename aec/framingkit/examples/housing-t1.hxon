@@ -71,6 +71,14 @@ variant "T1" {
   remove "ed158" {}
   remove "ed157" {}
   remove "ed183" {}
+  remove "eb30" {}
+  remove "eb31" {}
+  remove "eb32" {}
+  remove "eb33" {}
+  remove "eb34" {}
+  remove "eb35" {}
+  remove "eb36" {}
+  remove "eb37" {}
   remove "ed191" {}
   remove "ec106" {}
   remove "ec113" {}

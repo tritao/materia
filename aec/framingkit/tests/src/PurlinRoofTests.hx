@@ -44,9 +44,9 @@ function rejects(from:String, to:String, reason:String):Void {
     Expect.that(Math.abs(after.get(key) - before.get(key)) < 1e-6);
   Expect.equal(after.get("roof_kg"), 0.0);
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(before, prices).get("self_house"), 132858.47);
-  Expect.equal(new HousingCost(after, prices).get("self_house"), 130728.18);
-  Expect.equal(new HousingCost(after, prices).get("hired_house"), 130100.47);
+  Expect.equal(new HousingCost(before, prices).get("self_house"), 132842.87);
+  Expect.equal(new HousingCost(after, prices).get("self_house"), 130712.58);
+  Expect.equal(new HousingCost(after, prices).get("hired_house"), 130084.87);
 }
 
 @:test function purlinsRestOnWallsAndBeams():Void {

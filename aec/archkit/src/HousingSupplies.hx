@@ -48,6 +48,8 @@ class HousingSupplies implements SupplyMeasures {
     "device_appliance",
     "device_cabinet",
     "device_outlet",
+    "device_outdoor_unit",
+    "device_spare",
     "light_inside",
     "light_outside",
     "wall_boxes",
@@ -75,7 +77,7 @@ class HousingSupplies implements SupplyMeasures {
   /** Measures with a size in their name, so that a size this design lacks counts as none. */
   static final sizedPattern =
     "^((window_(fixed|sliding|casement|tilt_and_turn)|(internal_)?door_(single|double|sliding))_[0-9]+x[0-9]+"
-    + "|run_(water|waste|rain|extract|electrical|telecom)_[0-9]+_m|cable_[0-9]+(_[0-9]+)?_m|(breaker|rcbo)_[0-9]+a)$";
+    + "|run_(water|waste|rain|extract|refrigerant|condensate|electrical|telecom)_[0-9]+_m|cable_[0-9]+(_[0-9]+)?_m|(breaker|rcbo)_[0-9]+a)$";
 
   public final cost:HousingCost;
   final sizedKey:Regex;

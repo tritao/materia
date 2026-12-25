@@ -44,12 +44,12 @@ panel,system,circuit,tag,device,name,x_mm,y_mm,z_mm,joined_at,cable_m
 "b3/start","electrical","06","A06","appliance","Fridge",40,1100,600,"Extractor hood",8.6
 "b4/start","electrical","04","P04","socket","Bedroom 1 bedside 5500",40,5500,450,"Bedroom 1 bedside 7660",2.8
 "b5/start","electrical","04","P04","socket","Bedroom 2 bedside 5340",10760,5340,450,"Bedroom 2 bedside 7000",2.3
-"b6","electrical","14","A14","appliance","Bedroom 1 heating",2614,8360,450,"Entry distribution board",12.5
-"b9","electrical","14","A14","appliance","Bedroom 2 heating",8100,8360,450,"Entry distribution board",18
+"b6","electrical","14","A14","appliance","Bedroom 1 air conditioning",2614,8360,2450,"Entry distribution board",10.5
+"b9","electrical","14","A14","appliance","Bedroom 2 air conditioning",8100,8360,2450,"Entry distribution board",16
 "fd1","electrical","01","L01","light","Terrace light",7600,-200,2050,"Living light",6.5
 "fd1","electrical","01","S01","switch","Living and dining lighting",7470,40,1250,"Living light",7
 "fd2","electrical","03","P03","socket","Living corner",10760,3450,450,"Media",3.5
-"fd2","electrical","13","A13","appliance","Living air conditioning",10760,2400,2450,"Entry distribution board",14.4
+"fd2","electrical","13","A13","appliance","Living air conditioning",10760,2600,2450,"Entry distribution board",14.2
 "fd3","electrical","05","P05","socket","Kitchen counter",40,3250,1300,"Kitchen prep",5.6
 "fd4","electrical","04","P04","socket","Bedroom 1 bedside 7660",40,7660,450,"Bedroom 1 reading",6
 "fd5","electrical","04","P04","socket","Bedroom 2 bedside 7000",10760,7000,450,"Bedroom 2 desk",6.6

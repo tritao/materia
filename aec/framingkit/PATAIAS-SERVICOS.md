@@ -18,19 +18,19 @@ Anexamos a planta A101, as folhas M101, M102, E101, E102 e E103, os mapas `servi
 | Interruptores | 7 |
 | Tomadas, uma no armário de telecomunicações | 15 |
 | Ligações de equipamentos | 13 |
-| Tubagem elétrica, 20, 25 e 32 mm | 187,4 + 61,2 + 11,8 m |
-| Cabo elétrico ao longo dos percursos, sem folga | 406 m |
+| Tubagem elétrica, 20, 25 e 32 mm | 186,8 + 61,0 + 11,8 m |
+| Cabo elétrico ao longo dos percursos, sem folga | 402 m |
 | Rodapé técnico oco de 20 × 80 mm, com separador | 54,2 m |
 | Armário de telecomunicações | 1 |
 | Pontos de dados e TV, com cabo sem uniões, três deles juntos na sala | 7 |
 | Tubagem de telecomunicações, 20, 25 e 40 mm | 40,9 + 43,3 + 8,3 m |
 
-As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa, aquecedor de água, dois ventiladores, ar condicionado na sala e aquecimento nos dois quartos e na casa de banho.
+As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa, aquecedor de água, dois ventiladores, ar condicionado na sala e nos dois quartos e aquecimento na casa de banho.
 
 **É uma proposta, sem cálculo elétrico.** A folha E103 indica disjuntores, secções e módulos de partida. Confirmem ou corrijam e cotem à parte:
 
 1. Terra, proteções, potência a contratar, projeto se necessário, ensaios e certificação.
-2. Alimentação da unidade exterior de ar condicionado e, na solução 2 do lote E, das unidades nos quartos.
+2. Alimentação das três unidades de ar condicionado. Está prevista na unidade interior. Digam se o modelo a exige na exterior.
 3. Comando das duas luzes exteriores e classe de proteção dos pontos no exterior e na casa de banho.
 4. Regras ITED aplicáveis, entradas da rua e da cobertura e modelo do armário. Reservámos 450 × 600 × 130 mm, com tomada. O interior deve ter 100 mm livres.
 5. Campainha, detetores de fumo e outros pontos que considerem necessários.
@@ -69,7 +69,7 @@ Tubo de 110 mm com 13,9 m, dois ralos abertos no pé dos tubos de queda e duas c
 | 1 · Simples | Uma unidade de ar condicionado na sala e aquecimento elétrico fixo nos quartos e casa de banho |
 | 2 · Completa | Unidades de ar condicionado na sala e nos dois quartos, com aquecimento elétrico na casa de banho |
 
-Para comparar, usem 10,3 °C como temperatura média do mês mais frio, paredes com 80 mm de EPS e lã mineral no interior, painel de cobertura de 80 mm e vidro duplo. Indiquem as cargas por divisão, potência, consumo anual estimado, ruído, condensados, posição da unidade exterior e manutenção anual.
+Para comparar, usem 10,3 °C como temperatura média do mês mais frio, paredes com 80 mm de EPS e lã mineral no interior, painel de cobertura de 80 mm e vidro duplo. Indiquem as cargas por divisão, potência, consumo anual estimado, ruído, condensados, posição das unidades exteriores e manutenção anual. A folha M104 mostra a solução 2, com cada unidade exterior encostada à parede da respetiva unidade interior e o tubo de condensados até ao chão. Na solução 1, os mesmos pontos dos quartos servem o aquecimento elétrico.
 
 ## Lote F · Instalações preparadas em oficina, como alternativa
 

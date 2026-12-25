@@ -1722,25 +1722,25 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     device = "appliance"
     circuit = "13"
     wall = "b2"
-    along = 2400mm
+    along = 2600mm
     offset = -49mm
     height = 2450mm
   }
-  servicePoint "Bedroom 1 heating" #ec222 {
+  servicePoint "Bedroom 1 air conditioning" #ec222 {
     device = "appliance"
     circuit = "14"
     wall = "b6"
     along = 2614mm
     offset = -49mm
-    height = 450mm
+    height = 2450mm
   }
-  servicePoint "Bedroom 2 heating" #ec243 {
+  servicePoint "Bedroom 2 air conditioning" #ec243 {
     device = "appliance"
     circuit = "14"
     wall = "b9"
     along = 900mm
     offset = -49mm
-    height = 450mm
+    height = 2450mm
   }
   servicePoint "Bathroom heating" #ec237 {
     device = "appliance"
@@ -3270,7 +3270,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     diameter = 20mm
     path = ["ec100", "ec36a", "ec36b", "ec36c", "ec36d", "ec36e", "ec36f", "ec370", "ec371", "ec372", "ec373", "ec374", "ec375", "ec376", "ec129"]
   }
-  serviceRun "Bedroom 1 heating" #ed174 {
+  serviceRun "Bedroom 1 air conditioning" #ed174 {
     system = "electrical"
     diameter = 20mm
     path = ["ec100", "ec33a", "ec33b", "ec33c", "ec33d", "ec33e", "ec33f", "ec220", "ec221", "ec222"]
@@ -3310,7 +3310,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     diameter = 20mm
     path = ["ec224", "ec34f", "ec238", "ec239"]
   }
-  serviceRun "Bedroom 2 heating" #ed183 {
+  serviceRun "Bedroom 2 air conditioning" #ed183 {
     system = "electrical"
     diameter = 20mm
     path = ["ec33e", "ec340", "ec341", "ec342", "ec241", "ec242", "ec243"]
@@ -3406,7 +3406,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   circuit "Oven" #ef11 { code = "11" type = "oven" }
   circuit "Fans" #ef12 { code = "12" type = "lighting" load = 2 }
   circuit "Living air conditioning" #ef13 { code = "13" type = "air-conditioning" }
-  circuit "Bedroom heating" #ef14 { code = "14" type = "appliance" group = "B" }
+  circuit "Bedroom air conditioning" #ef14 { code = "14" type = "appliance" group = "B" }
   circuit "Bathroom socket and heater" #ef15 { code = "15" type = "appliance" }
   // The only ceiling hatch. It reaches the main runs and the fan ducts. No cable is joined there.
   ceilingHatch "H1" #ef22 { space = "a5" x = 400mm y = 250mm }
@@ -3498,5 +3498,176 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       x = 100mm
       y = 20mm
     }
+  }
+  // Each air conditioner stands back to back with its outdoor unit, so the pipes only cross the wall.
+  servicePoint "Living air conditioner pipes" #eb10 {
+    wall = "b2"
+    along = 3200mm
+    offset = 0mm
+    height = 2400mm
+  }
+  servicePoint "Living air conditioner pipes outside" #eb11 {
+    wall = "b2"
+    along = 3200mm
+    offset = -450mm
+    height = 2400mm
+  }
+  servicePoint "Living air conditioner outdoor unit" #eb12 {
+    device = "outdoor-unit"
+    wall = "b2"
+    along = 3200mm
+    offset = -450mm
+    height = 350mm
+  }
+  serviceRun "Living air conditioner pipes" #eb13 {
+    system = "refrigerant"
+    diameter = 50mm
+    path = ["eb10", "eb11", "eb12"]
+  }
+  servicePoint "Living air conditioner drain" #eb14 {
+    wall = "b2"
+    along = 3280mm
+    offset = 0mm
+    height = 2370mm
+  }
+  servicePoint "Living air conditioner drain outside" #eb15 {
+    wall = "b2"
+    along = 3280mm
+    offset = -450mm
+    height = 2350mm
+  }
+  servicePoint "Living air conditioner drain end" #eb16 {
+    wall = "b2"
+    along = 3280mm
+    offset = -450mm
+    height = -50mm
+  }
+  serviceRun "Living air conditioner drain" #eb17 {
+    system = "condensate"
+    diameter = 20mm
+    path = ["eb14", "eb15", "eb16"]
+  }
+  servicePoint "Bedroom 1 air conditioner pipes" #eb20 {
+    wall = "b6"
+    along = 2750mm
+    offset = 0mm
+    height = 2400mm
+  }
+  servicePoint "Bedroom 1 air conditioner pipes outside" #eb21 {
+    wall = "b6"
+    along = 2750mm
+    offset = -450mm
+    height = 2400mm
+  }
+  servicePoint "Bedroom 1 air conditioner outdoor unit" #eb22 {
+    device = "outdoor-unit"
+    wall = "b6"
+    along = 2750mm
+    offset = -450mm
+    height = 350mm
+  }
+  serviceRun "Bedroom 1 air conditioner pipes" #eb23 {
+    system = "refrigerant"
+    diameter = 50mm
+    path = ["eb20", "eb21", "eb22"]
+  }
+  servicePoint "Bedroom 1 air conditioner drain" #eb24 {
+    wall = "b6"
+    along = 2830mm
+    offset = 0mm
+    height = 2370mm
+  }
+  servicePoint "Bedroom 1 air conditioner drain outside" #eb25 {
+    wall = "b6"
+    along = 2830mm
+    offset = -450mm
+    height = 2350mm
+  }
+  servicePoint "Bedroom 1 air conditioner drain end" #eb26 {
+    wall = "b6"
+    along = 2830mm
+    offset = -450mm
+    height = -50mm
+  }
+  serviceRun "Bedroom 1 air conditioner drain" #eb27 {
+    system = "condensate"
+    diameter = 20mm
+    path = ["eb24", "eb25", "eb26"]
+  }
+  servicePoint "Bedroom 2 air conditioner pipes" #eb30 {
+    wall = "b9"
+    along = 450mm
+    offset = 0mm
+    height = 2400mm
+  }
+  servicePoint "Bedroom 2 air conditioner pipes outside" #eb31 {
+    wall = "b9"
+    along = 450mm
+    offset = -450mm
+    height = 2400mm
+  }
+  servicePoint "Bedroom 2 air conditioner outdoor unit" #eb32 {
+    device = "outdoor-unit"
+    wall = "b9"
+    along = 450mm
+    offset = -450mm
+    height = 350mm
+  }
+  serviceRun "Bedroom 2 air conditioner pipes" #eb33 {
+    system = "refrigerant"
+    diameter = 50mm
+    path = ["eb30", "eb31", "eb32"]
+  }
+  servicePoint "Bedroom 2 air conditioner drain" #eb34 {
+    wall = "b9"
+    along = 530mm
+    offset = 0mm
+    height = 2370mm
+  }
+  servicePoint "Bedroom 2 air conditioner drain outside" #eb35 {
+    wall = "b9"
+    along = 530mm
+    offset = -450mm
+    height = 2350mm
+  }
+  servicePoint "Bedroom 2 air conditioner drain end" #eb36 {
+    wall = "b9"
+    along = 530mm
+    offset = -450mm
+    height = -50mm
+  }
+  serviceRun "Bedroom 2 air conditioner drain" #eb37 {
+    system = "condensate"
+    diameter = 20mm
+    path = ["eb34", "eb35", "eb36"]
+  }
+  sheet "Air conditioning coordination study" #eb40 {
+    number = "M104"
+    discipline = "hvac"
+    viewport "OU outdoor unit    /    Refrigerant (pink) and drains (blue)" #eb41 {
+      view = "10"
+      services = "air-conditioning"
+      scale = 60
+      x = 100mm
+      y = 20mm
+    }
+  }
+  // An empty box and conduit, for an electric floor mat that can still be added until the tiles go down.
+  servicePoint "Floor mat thermostat" #eb50 {
+    device = "spare"
+    wall = "b19"
+    along = 750mm
+    offset = -39mm
+    height = 1250mm
+  }
+  servicePoint "Junction" #eb51 { from = "eb50" dx = -150mm drop = -300mm }
+  servicePoint "Junction" #eb52 { from = "eb50" dx = -150mm drop = -100mm }
+  servicePoint "Junction" #eb53 { from = "eb50" drop = -100mm }
+  servicePoint "Junction" #eb54 { from = "eb50" height = 120mm }
+  servicePoint "Floor mat conduit" #eb55 { from = "eb50" dx = -90mm height = 120mm }
+  serviceRun "Floor mat feed" #eb56 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["ec34d", "eb51", "eb52", "eb53", "eb50", "eb54", "eb55"]
   }
 }

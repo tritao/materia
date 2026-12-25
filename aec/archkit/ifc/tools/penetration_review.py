@@ -171,7 +171,7 @@ def draw(path, rows, boxes, parts, revision, clashes):
     @media print{body{padding:0;max-width:none}section{break-before:page}
     svg{height:225mm}tr{break-inside:avoid}thead{display:table-header-group}}
     """
-    palette = dict(electrical="#6442a0",cold="#246dab",hot="#bd4327",waste="#8b5a2b",extract="#00776d",telecom="#8a6400",rain="#3b6f8f")
+    palette = dict(electrical="#6442a0",cold="#246dab",hot="#bd4327",waste="#8b5a2b",extract="#00776d",telecom="#8a6400",rain="#3b6f8f",refrigerant="#b0489a",condensate="#2f8fa8")
     walls = [(low, high) for (_,_,low,high), (_,_,original) in zip(boxes,parts) if "/sheathing/" in original]
     title = f"Service penetrations · {revision[:12]}"
     out = [f'<!doctype html><meta charset="utf-8"><title>{title}</title><style>{styles}</style>']
