@@ -3,20 +3,29 @@ package app;
 import app.RecipeProject.RecipeProjection;
 import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
+import machinekit.authoring.OuterFaces;
+import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
-/** Unpublished occurrence. Only detached bounds survive preview generation. */
+private typedef PendingFace = {parent:String, sign:Int, gap:Float}
+
+/** Unpublished occurrence. Only detached geometry measurements survive preview generation. */
 class PartInsertion implements std.Observable {
   final view:RecipeProjection;
   final proposal:LinkedAssemblyProposal;
   final parts:Map<String, String>;
+  final previewSource:RecipeDocument;
+  final supports:Map<Int, Null<Float>> = [];
+  var supportYaw:Float = 0.0;
+  public private(set) var mates:Array<Null<PendingFace>> = [null, null, null];
   final box:Array<Array<Float>>;
   public final label:String;
   public final id:String;
   public private(set) var pose:Array<Float> = [0.0, 0.0, 0.0, 0.0];
 
   function new(view:RecipeProjection, proposal:LinkedAssemblyProposal, label:String, parts:Map<String, String>,
-      box:Array<Array<Float>>) {
+      box:Array<Array<Float>>, source:RecipeDocument) {
+    previewSource = source;
     this.view = view;
     this.proposal = proposal;
     this.label = label;
@@ -42,7 +51,7 @@ class PartInsertion implements std.Observable {
         (i & 2) == 0 ? low.get_y() : high.get_y(),
         (i & 4) == 0 ? low.get_z() : high.get_z()
       ]];
-      return Ok(new PartInsertion(view, proposal, link.label, item.parts, box));
+      return Ok(new PartInsertion(view, proposal, link.label, item.parts, box, source));
     } catch (error:Exception) return Err(error.message);
   }
 
@@ -50,10 +59,47 @@ class PartInsertion implements std.Observable {
     return session.insertion == this && session.mechanical?.current == view && !view.isClosed()
       && session.canSaveRecipeAssembly();
 
-  public function key():String return label + ":" + pose.join(",");
+  public function key():String return label + ":" + pose.join(",") + ":" + [for (mate in mates) mate != null].join(",");
+
+  /** Query the real yawed solid once per axis, never on pointer motion. Positions exclude translation. */
+  internal function support(axis:Int, sign:Int):Null<Float> {
+    if (supportYaw != pose[3]) {
+      supports.clear();
+      supportYaw = pose[3];
+    }
+    final key = (axis + 1) * sign;
+    if (!supports.exists(key)) {
+      final source = switch previewSource.setPlacement(id, "yaw", supportYaw) {
+        case Ok(value): value;
+        case Err(reason): throw new Exception(reason);
+      };
+      final preview = RecipeProjection.prepare(source, null);
+      defer preview.dispose();
+      final shape = preview.occurrenceInstance(id).shape();
+      for (side in [-1, 1]) supports.set((axis + 1) * side, OuterFaces.support(shape, axis, side));
+    }
+    return supports.get(key);
+  }
+
+  /** Yaw changes horizontal support planes. Release their mates before rotating. */
+  public function free(axis:Int):Bool return axis == 3 ? mates[0] == null && mates[1] == null : mates[axis] == null;
+
+  internal function constrain(axis:Int, alignment:FaceAlignment, gap:Float):Void {
+    final parent = alignment.parent;
+    if (parent == null || !free(axis)) return;
+    final next = mates.copy();
+    next[axis] = {parent: parent, sign: alignment.sign, gap: gap};
+    mates = next;
+  }
+
+  public function release(axis:Int):Void {
+    final next = mates.copy();
+    next[axis] = null;
+    mates = next;
+  }
 
   public function place(axis:Int, value:Float):Void {
-    if (axis < 0 || axis >= pose.length || !Math.isFinite(value)) return;
+    if (axis < 0 || axis >= pose.length || !free(axis) || !Math.isFinite(value)) return;
     final next = pose.copy();
     next[axis] = value;
     pose = next;
@@ -65,13 +111,17 @@ class PartInsertion implements std.Observable {
     return [for (p in box)[pose[0] + p[0] * c - p[1] * s, pose[1] + p[0] * s + p[1] * c, pose[2] + p[2]]];
   }
 
-  internal function positioned(source:machinekit.authoring.RecipeDocument,
-      current:Map<String, String>):Result<machinekit.authoring.RecipeDocument, String> {
+  internal function positioned(source:RecipeDocument,
+      current:Map<String, String>):Result<RecipeDocument, String> {
     for (key => value in parts) if (current.get(key) != value)
       return Err("Linked geometry changed. Cancel and insert again.");
     var next = source;
-    for (i in 0...pose.length) if (pose[i] != 0)
+    for (i in 0...pose.length) if (pose[i] != 0 && (i == 3 || free(i)))
       next = try next.setPlacement(id, PlacementGizmo.axes[i], pose[i]);
+    for (i in 0...mates.length) {
+      final mate = mates[i];
+      if (mate != null) next = try next.constrainFace(id, mate.parent, PlacementGizmo.axes[i], mate.sign, mate.gap);
+    }
     return Ok(next);
   }
 

@@ -358,6 +358,66 @@ class DesignProjectTests {
       "Missing edge snap: " + edge?.kind);
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
+    // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.
+    final insertion = app.PartInsertion.begin(session, first, app.SubassemblyEdit.parts(session)[0]).unwrap();
+    session.insertion = insertion;
+    insertion.place(2, 5);
+    insertion.place(3, 30);
+    camera.setAngle(-1.05, 0.65);
+    function sideMate():Bool {
+      final grip = screen(0, 90 * camera.pixelSizeAt(camera.distance, 600), 0.005);
+      final side = screen(0.020, -0.020, 0.006);
+      check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.P), "Missing insertion Y arrow");
+      handles.move(side.x - grip.x, side.y - grip.y);
+      final valid = handles.canAccept();
+      handles.finish(true);
+      return valid;
+    }
+    check(!sideMate() && insertion.free(1) && insertion.pose[1] == 0,
+      "A rotated bounding box supplied a nonexistent flat face");
+    insertion.place(3, 0);
+    check(sideMate() && !insertion.free(1) && !insertion.free(3) && Math.abs(insertion.pose[1] + 40) < 1e-5,
+      "Horizontal mate lost its signed support or allowed rotation");
+    insertion.place(3, 30);
+    check(insertion.pose[3] == 0, "Rotated through a pending mate");
+    insertion.release(1);
+    insertion.place(1, 0);
+    insertion.place(3, 30);
+    camera.setAngle(-Math.PI / 2, 0.65);
+    function alignDraft(key:UiKey):Void {
+      final grip = screen(0, 0, insertion.pose[2] / 1000 + 90 * camera.pixelSizeAt(camera.distance, 600));
+      final target = screen(0.008, 0, 0.012);
+      check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(key), "Missing insertion alignment");
+      handles.move(target.x - grip.x, target.y - grip.y);
+      check(handles.canAccept(), "Draft could not pick the top face");
+    }
+    alignDraft(UiKey.G);
+    handles.finish(true);
+    check(insertion.free(2) && Math.abs(insertion.pose[2] - 12) < 1e-5, "Draft alignment constrained the part");
+    alignDraft(UiKey.P);
+    handles.typeValue(UiKey.Value3);
+    handles.finish(false);
+    check(insertion.free(2) && Math.abs(insertion.pose[2] - 12) < 1e-5, "Cancelled mate changed the preview");
+    alignDraft(UiKey.P);
+    handles.typeValue(UiKey.Value2);
+    handles.finish(true);
+    check(!insertion.free(2) && insertion.free(3) && Math.abs(insertion.pose[2] - 14) < 1e-5
+      && !session.isDirty() && !session.document.canUndo, "Pending mate position or history");
+    insertion.release(2);
+    check(insertion.free(2) && Math.abs(insertion.pose[2] - 14) < 1e-5, "Release moved the draft");
+    alignDraft(UiKey.P);
+    handles.typeValue(UiKey.Value2);
+    handles.finish(true);
+    final placed = insertion.commit(session).unwrap();
+    final authored = first.current.source;
+    check(authored.faceMates().length == 1 && authored.faceMates()[0].parent == "c2"
+      && authored.faceMates()[0].child == placed && authored.placementValue(placed, "z") == null
+      && authored.placementValue(placed, "yaw") == 30 && Math.abs(first.current.placementOrigin(placed)[2] - 14) < 1e-5,
+      "Committed insertion differs from preview");
+    check(session.document.undo() && !session.document.canUndo && !session.isDirty()
+      && session.document.redo() && first.current.source == authored && session.document.undo(),
+      "Mated insertion history");
+    session.scene.select("recipe:c1");
     final atBore = screen(0.05, 0.008, 0.008);
     final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
       ?? throw new Exception("Missing cylinder");

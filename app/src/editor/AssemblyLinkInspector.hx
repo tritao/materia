@@ -42,10 +42,19 @@ class AssemblyLinkInspector {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
     rows.push(new Keyed("placing-help", new Text("Drag the arrows or yaw ring")));
+    rows.push(new Keyed("placing-align", new Text("During an axis drag · G align · P mate")));
     for (i in 0...4) {
       final unit = i == 3 ? "°" : " mm";
       rows.push(new Keyed("placing-" + i,
         new Text(app.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
+      if (i == 3 && !draft.free(i)) rows.push(new Keyed("placing-yaw-lock", new Text("Release X/Y mates to rotate")));
+      if (i == 3) continue;
+      final mate = draft.mates[i];
+      if (mate != null) rows.push(new Keyed("release-insert-" + i,
+        new Button("Release " + app.PlacementGizmo.axes[i].toUpperCase() + ' mate · #${mate.parent} · ${mate.gap} mm',
+        null, () -> {
+          if (available()) draft.release(i);
+        }, available())));
     }
     rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
       if (!available()) return;

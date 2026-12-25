@@ -90,7 +90,8 @@ class PlacementGizmo {
     return 1000 * (o[axis] - d[axis] * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2])) / denom;
   }
 
-  public function snap(scene:EditorScene, moving:String, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap>
+  public function snap(scene:EditorScene, moving:Null<String>, x:Float, y:Float,
+      faceOnly:Bool = false):Null<PlacementSnap>
     return PlacementSnap.pick(scene, camera, width, height, moving, x, y, faceOnly);
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, active:Int,

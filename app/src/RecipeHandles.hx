@@ -84,7 +84,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final base = project.current.source;
     final draft = session.activeInsertion();
     if (draft != null) return new PlacementGizmo(camera, width, height,
-      [for (i in 0...3) draft.pose[i] / 1000], [true, true, true, true]);
+      [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)]);
     final origin = [for (v in project.current.placementOrigin(id)) v / 1000];
     final active = drag;
     if (active != null && active.axis < 3) origin[active.axis] = active.value / 1000;
@@ -163,10 +163,16 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (joints.dragging()) return joints.typeValue(key);
     final active = drag;
     if (active == null) return false;
-    if (active.insertion == null && (key == UiKey.G || key == UiKey.P) && active.axis < 3) {
+    if ((key == UiKey.G || key == UiKey.P) && active.axis < 3) {
       final persistent = key == UiKey.P;
-      active.alignment = active.alignment != null
-        && active.persistent == persistent ? null : new FaceAlignment(project.current, active.id, active.axis);
+      try {
+        active.alignment = active.alignment != null && active.persistent == persistent ? null
+          : new FaceAlignment(project.current, active.id, active.axis, active.insertion, active.initial);
+      } catch (error:Exception) {
+        finish(false);
+        session.placementError = error.message;
+        return true;
+      }
       active.persistent = active.alignment != null && persistent;
       active.input = "";
       updatePreview(active);
@@ -193,7 +199,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final alignment = active.alignment;
     final snap = alignment != null
       || (active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0))
-      ? active.gizmo.snap(scene, RecipeScene.objectId(active.id), active.x + active.dx, active.y + active.dy,
+      ? active.gizmo.snap(scene, active.insertion == null ? RecipeScene.objectId(active.id) : null,
+      active.x + active.dx, active.y + active.dy,
       alignment != null) : null;
     active.target = snap;
     final offset = alignment == null
@@ -240,7 +247,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (active == null) return;
     final draft = active.insertion;
     if (draft != null) {
+      final pending = active.alignment;
       if (!commit || !valid) draft.place(active.axis, active.initial);
+      else if (active.persistent && pending != null)
+        draft.constrain(active.axis, pending, active.input == "" ? 0.0 : typed(active.input));
       return;
     }
     preview(null);

@@ -22,12 +22,16 @@ class PlacementSnap {
 
   /** Pick through the moving mesh without changing visibility or selection in the document. */
   public static function pick(scene:EditorScene, camera:PerspectiveCamera, width:Float, height:Float,
-      moving:String, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap> {
-    if (x < 0 || y < 0 || x >= width || y >= height || scene.object(moving) == null) return null;
+      moving:Null<String>, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap> {
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
     final matrix = camera.viewProjection(width / height);
     final view = new SceneView().setViewProjection(matrix);
-    view.setVisibility(scene.info(moving).node(), false);
-    for (node in scene.runtimePartNodes(moving)) view.setVisibility(node, false);
+    // A pending insertion is drawn as an overlay and has no mesh to hide.
+    if (moving != null) {
+      if (scene.object(moving) == null) return null;
+      view.setVisibility(scene.info(moving).node(), false);
+      for (node in scene.runtimePartNodes(moving)) view.setVisibility(node, false);
+    }
     final ray = camera.screenRay(x, y, width, height);
     // Parallel camera rays have no angular separation. Use the same pixel footprint at target depth.
     final tolerance = faceOnly ? 0.0 : 6 * camera.pixelSizeAt(1, height);

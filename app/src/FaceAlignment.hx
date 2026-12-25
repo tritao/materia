@@ -12,10 +12,15 @@ class FaceAlignment {
   final planes:Map<String, Null<OuterPlane>> = [];
   final supports:Map<Int, Null<Float>> = [];
 
-  public function new(view:RecipeProjection, moving:String, axis:Int) {
+  public function new(view:RecipeProjection, moving:String, axis:Int, ?draft:PartInsertion, initial:Float = 0.0) {
     this.view = view;
     this.moving = moving;
     this.axis = axis;
+    // Freeze both opposing planes at drag start, even when switching modes mid-drag.
+    if (draft != null) for (side in [-1, 1]) {
+      final local = draft.support(axis, -side);
+      supports.set(side, local == null ? null : initial + local);
+    }
   }
 
   public var parent(default, null):Null<String>;
