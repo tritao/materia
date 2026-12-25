@@ -18,7 +18,7 @@ function labels(view:Viewport):Array<String> {
 
 @:test function everyM3SheetCanBeIssued():Void {
   final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
-  Expect.equal(plan.binding.value.sheet.length, 12);
+  Expect.equal(plan.binding.value.sheet.length, 13);
   for (s in plan.binding.value.sheet) {
     final page = Sheets.compose(plan, s.header.id ?? "").unwrap();
     Expect.equal(page.problem(), "");
@@ -73,7 +73,7 @@ function labels(view:Viewport):Array<String> {
   final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   final devices = ElectricalLayout.csv(plan).trim().split("\n").length - 1;
   var shown = 0;
-  for (id in ["ef91", "ef95"]) {
+  for (id in ["ef91", "ef95", "eb40"]) {
     final view = Sheets.compose(plan, id).unwrap().views[0];
     final boxes = [for (m in view.marks) switch m {
       case Box(x, y, w, h, _, _) if (w == DeviceTag.width && h == DeviceTag.height): {x: x, y: y};

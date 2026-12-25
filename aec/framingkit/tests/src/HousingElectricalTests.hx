@@ -139,3 +139,28 @@ function clashes(text:String):Array<String>
     Expect.that(inWall);
   }
 }
+
+@:test function everyMainRoomHasItsAirConditioner():Void {
+  final plan = Plan.load(source).unwrap(), routes = ServiceLayout.routes(plan).unwrap();
+  final feeds = routes.points.filter(p -> p.device == "appliance" && p.label.contains("air conditioning"));
+  final units = routes.points.filter(p -> p.device == "outdoor-unit");
+  Expect.equal([for (p in feeds) p.circuit].join(" "), "13 14 14");
+  Expect.equal(units.length, 3);
+  // One indoor unit covers its box and its pipes, and the outdoor unit is just behind the wall.
+  for (i in 0...feeds.length) {
+    final dx = Math.abs(feeds[i].x - units[i].x), dy = Math.abs(feeds[i].y - units[i].y);
+    Expect.that(Math.min(dx, dy) < 500 && Math.max(dx, dy) < 700);
+  }
+  Expect.equal(routes.segments.filter(s -> s.system == "condensate" && s.b.z < 0).length, 3);
+  rejects("height = 2350mm", "height = 2370mm", "Condensate run #eb17 must descend");
+  rejects('device = "outdoor-unit"', 'device = "outdoor-unit" circuit = "13"', "must end a refrigerant run");
+  rejects('device = "outlet"', 'device = "outdoor-unit"', "must end a refrigerant run");
+}
+
+@:test function emptyConduitStartsAtASpareBox():Void {
+  Expect.that(source.contains('device = "spare"'));
+  // Nothing is wired to the box, so it has no cable of its own.
+  Expect.that(!CableRun.all(Plan.load(source).unwrap(), []).exists(c -> c.device.device == "spare"));
+  rejects('device = "spare"', 'device = "spare" circuit = "15"', "Spare box #eb50 takes no circuit");
+  rejects('device = "spare"', "", "Unterminated electrical route");
+}

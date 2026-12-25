@@ -19,7 +19,9 @@ schema "Building" {
         "outlet",
         "main-outlet",
         "street-entry",
-        "roof-entry"
+        "roof-entry",
+        "outdoor-unit",
+        "spare"
       ]
       default = ""
     }
@@ -55,7 +57,7 @@ schema "Building" {
     labels = 1
     field "system" {
       type = "String"
-      values = ["cold", "hot", "waste", "extract", "electrical", "telecom", "rain"]
+      values = ["cold", "hot", "waste", "extract", "refrigerant", "condensate", "electrical", "telecom", "rain"]
     }
     field "diameter" { type = "quantity:length" }
     field "path" { type = "List<reference:servicePoint>" }
@@ -432,7 +434,7 @@ schema "Building" {
     field "cropHeight" { type = "quantity:length" default = 0mm }
     field "services" {
       type = "String"
-      values = ["", "water", "waste-extract", "waste", "extract", "electrical", "telecom", "rain", "all"]
+      values = ["", "water", "waste-extract", "waste", "extract", "air-conditioning", "electrical", "telecom", "rain", "all"]
       default = ""
     }
     field "dimensions" { type = "Bool" default = false }

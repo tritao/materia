@@ -44,6 +44,8 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
     "device_appliance" => 13,
     "device_outlet" => 7,
     "device_cabinet" => 1,
+    "device_outdoor_unit" => 3,
+    "device_spare" => 1,
     "light_inside" => 8,
     "light_outside" => 2,
     "wall_boxes" => 42,

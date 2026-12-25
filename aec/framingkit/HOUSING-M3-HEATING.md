@@ -18,6 +18,21 @@
 - **One outdoor unit for three rooms: ask for its minimum output first.** A single bedroom at night needs far less than such a unit usually delivers.
 - **Bathroom: 500 to 750 W.** The 1,500 W heater only warms the room faster.
 
+## Where the units stand
+
+Sheet M104 shows them. Each indoor unit hangs high on an outside wall with its outdoor unit right behind it, so the pipes only cross the wall.
+
+| Room | Indoor unit | Outdoor unit |
+| --- | --- | --- |
+| Living room | East wall, north of the window | East side |
+| Bedroom 1 | North wall, east of the window | North side |
+| Bedroom 2 | North wall, west of the window | North side |
+
+- **Drains** fall 20 mm through the wall, then run down to the ground. They stay out of the waste pipes, so they need no trap.
+- **Bedroom outdoor units stand beside bedroom windows.** Choose quiet ones and mount them on the ground, not on the wall.
+- **Bathroom.** The towel heater stays on circuit 15. An empty box and conduit allow an electric floor mat until the tiles are laid.
+- The wall holes are not cut in the model. Seal each one at the airtight layer.
+
 ## If the plot turns the house
 
 The table assumes that the entrance faces south. With the garden door facing east or west, the living room needs about 3 kW of cooling and a bedroom up to 0.9 kW. Fit outside blinds there before choosing a larger unit.

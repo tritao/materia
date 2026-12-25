@@ -104,13 +104,13 @@ walls work by their corner ID.
 In a polygon room, `x` and `y` start at the lowest x and the lowest y of its corners. Only moving the corners that set those
 two values moves the point. A point must be inside the room or its walls, so an edit that would leave it outside is refused.
 
-Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
+Use cold, hot, waste, extract, refrigerant, condensate, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
-level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
+level, each edge must be unique, and waste, rain and condensate descend in path order. Start a rain run with a
 vertical drop at a downpipe foot. The FramingKit example checks gutters,
 downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
-`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
+`"waste-extract"`, `"waste"`, `"extract"`, `"air-conditioning"` for refrigerant and condensate, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`, and
 lists runs that hit steel, a raft anchor, a beam, a column, a door or window, the
@@ -169,7 +169,14 @@ circuit "Hob" #ef3 { code = "08" type = "hob" }
 Telecom uses a separate tree with `system = "telecom"`. Start it at one
 `device = "cabinet"` and end every branch at an `outlet`, a `main-outlet`, a
 `street-entry` or a `roof-entry`. Main outlets stand together at the main TV
-position. None takes a circuit. A cabinet box can also hold one mains socket. `--electrical` lists both trees.
+position. None takes a circuit. A cabinet box can also hold one mains socket. `--electrical` lists both trees and the
+outdoor units.
+
+An air conditioner is an `appliance` on its circuit, a `refrigerant` run that ends at a point with
+`device = "outdoor-unit"`, and a `condensate` run to its outlet.
+
+Use `device = "spare"` for an empty box on a power route, without a circuit. The conduit may go on from there and end
+without a device.
 
 ### Water frames and ceiling hatches
 

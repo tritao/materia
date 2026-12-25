@@ -14,12 +14,18 @@ class ElectricalLayout {
     case "outlet": "D";
     case "main-outlet": "MD";
     case "street-entry", "roof-entry": "TE";
+    case "outdoor-unit": "OU";
+    case "spare": "SB";
     default: "A" + p.circuit;
   }
 
   internal static function validate(points:Map<String, ServicePoint>, systems:Map<String, String>,
       segments:Array<ServiceSegment>):Result<Bool, String> {
-    for (p in points) if ((p.device != "" || p.circuit != "")
+    for (p in points) if (p.device == "outdoor-unit") {
+      final ends = segments.filter(s -> s.a.id == p.id || s.b.id == p.id);
+      if (p.circuit != "" || ends.length == 0 || ends.exists(s -> s.system != "refrigerant" || s.a.id == p.id))
+        return Err('Outdoor unit #${p.id} must end a refrigerant run and takes no circuit');
+    } else if ((p.device != "" || p.circuit != "")
       && !["electrical", "telecom"].contains(systems.get(p.id) ?? ""))
       return Err('Device #${p.id} needs an electrical or telecom route');
     _ = try tree("electrical", "board", ["socket", "light", "switch", "appliance"], true, points, systems, segments);
@@ -65,8 +71,12 @@ class ElectricalLayout {
         if ((p.circuit.trim() != "") != circuits || branches.exists(id))
           return Err(circuits
             ? 'Expected circuit and terminal at #$id' : 'Expected a terminal without circuit at #$id');
+      } else if (p.device == "spare" && circuits) {
+        if (p.circuit != "") return Err('Spare box #$id takes no circuit');
       } else if (p.device != "") return Err('Unknown $system device #$id');
-      else if (p.circuit != "" || !branches.exists(id)) return Err('Unterminated $system route at #$id');
+      // Only an empty conduit from a spare box may end without a device.
+      else if (p.circuit != "" || !branches.exists(id) && !fromSpare(id, parent, points))
+        return Err('Unterminated $system route at #$id');
     }
     final reached:Map<String, Bool> = [];
     if (source != "") reached.set(source, true);
@@ -82,6 +92,19 @@ class ElectricalLayout {
       for (key in path) reached.set(key, true);
     }
     return Ok(true);
+  }
+
+  /** Whether the nearest device before a point is a spare box. */
+  static function fromSpare(id:String, parent:Map<String, String>, points:Map<String, ServicePoint>):Bool {
+    final seen:Array<String> = [];
+    var at = parent.get(id);
+    while (at != null && !seen.contains(at)) {
+      final device = points.get(at)?.device ?? "";
+      if (device != "") return device == "spare";
+      seen.push(at);
+      at = parent.get(at);
+    }
+    return false;
   }
 
   public static function csv(plan:Plan):String {
