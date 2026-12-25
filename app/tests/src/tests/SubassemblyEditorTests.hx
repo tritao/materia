@@ -261,6 +261,17 @@ class SubassemblyEditorTests {
     }
     session.scene.select("recipe:c3");
     shows("Free under mates (5) · X, Y, RX, RY, RZ");
+    check(session.assemblyAuthority().match(LinkedAssembly(_)), "Expected a recipe assembly");
+    for (command in ["planar", "parallel", "perpendicular"])
+      check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
+        "Started a generated mate command on a recipe");
+    final wrong = new app.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
+    wrong.pick("recipe:c1", 0);
+    check(wrong.message.contains("concentric") && !session.document.canUndo,
+      "A direct planar pick bypassed the recipe boundary");
+    check(editor.commands.execute("assembly.mate-coaxial") && viewport.activeMatePick() != null,
+      "Linked assembly lost the concentric tool");
+    viewport.cancelDrag();
     click("Pick parent face");
     check(viewport.activeMatePick() != null, "Missing parent face picker");
     viewport.cancelDrag();

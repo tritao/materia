@@ -1023,6 +1023,12 @@ mission or playback status for a plain machine. Open the source `.project.hxon`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
 
+If a generated assembly opens with **Joint editing paused**, the viewport shows
+the generator’s pose. Saving keeps your connectors, mates, joints, initial
+positions and dependent-joint choices. Restore the missing component or face
+in the generator and reopen the scene to recover the saved configuration.
+If the same problem occurs during refresh, the editor keeps the previous scene.
+
 Inside the project block, declare each variant alongside its entrypoint.
 
 ```hcl

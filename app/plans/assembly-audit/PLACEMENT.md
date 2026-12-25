@@ -51,7 +51,7 @@ A linked recipe records how a part is placed. A generated project records config
 
 [AssemblyConvergenceTests](../../tests/src/tests/AssemblyConvergenceTests.hx) supplies the deciding examples. A tilted child can lose its required flat support in a directed face mate. A general planar mate can level that child. Zero twist and omitted twist are different instructions on a cylinder. Agreement on a single starting pose cannot justify replacing either solver. Keep `AssemblyContract.resolve` concerned with document routing. Keep generated mechanisms usable with live jogs, dependent joints and couplings.
 
-Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared viewport picking lifecycle. Avoid adding a second editable copy of an assembly. Require a real consumer and a round-trip fixture before adding another shared contract. If a new operation needs explicit routing, derive its editor from the active session and test command enablement and invocation together. Avoid storing a second mutable mode flag.
+Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared viewport picking lifecycle. Avoid adding a second editable copy of an assembly. Require a real consumer and a round-trip fixture before adding another shared contract. `ProjectDocumentSession.assemblyAuthority()` derives the editing contract from the active session. Commands and face picking use that decision. A suspended generated assembly has no editing authority. Test command enablement and invocation together when adding operations.
 
 ### Consolidation implemented
 
@@ -59,13 +59,11 @@ Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared 
 - CadKit's `Part.intersectionVolume` owns the temporary solid intersection. FramingKit retains its absolute volume cutoff. MachineKit retains engagement allowances and its own tolerance. Live preview still uses an unkeyed shape boolean so a drag does not record an operation per pose.
 - Pending insertion still suppresses some rotations and replays its mate choices when preparing the edit. Keep a test for that distinction. Concurrent movement of dependants remains outside the single-part advisory.
 
-### Next investigation — saved joints after generator changes
+### Recovering saved joints after generator changes
 
-**Source-level risk, pending an end-to-end reproduction.** In [ProjectAssemblyController.overlayDefinition](../../src/ProjectAssemblyController.hx), a failure to apply an overlay can return the bare generator definition and a problem. A saved state may still contain coordinates belonging to a joint introduced by that overlay. Both open and refresh in [ProjectPersistence](../../src/ProjectPersistence.hx) decode the saved state against the resulting definition. `AssemblyDefinitionCodec` rejects unknown joint IDs. A failure to reframe one face can instead leave a valid effective definition, so exercise the two failures separately.
+The [pin and plate regression](../../tests/src/app/MatesAndPressBrakeProjectTests.hx) simulates a lost component by changing a connector reference in a temporary saved scene. The original loader fell back to the generator definition. Validation of the saved dependent-joint choice then failed before state decoding could check the missing coordinate.
 
-1. Extend [the pin and plate tests](../../tests/src/app/MatesAndPressBrakeProjectTests.hx) from `checkMateJoint`. Save a converted joint with a known initial coordinate, distinct from a live jog.
-2. Regenerate once without its component and separately with its connector face missing. Exercise both open and refresh. Record whether dependent-joint validation, overlay application or state decoding fails first.
-3. Require a clear diagnostic. Preserve the last accepted scene on rejected refresh. Never silently replace saved coordinates with defaults. If a degraded scene can be saved, round-trip the original overlay, initial state and dependent choices while unresolved.
-4. Restore the generator and verify joint identity, coordinate, dependent choices and connectors. Continue rejecting unrelated corrupt state.
-
-Resolve this before widening generated-project mate editing. The successful save and reopen case alone cannot prove recovery.
+- On open, if the generator still supplies an assembly but the overlay containing joints fails to resolve, [ProjectPersistence](../../src/ProjectPersistence.hx) displays the generator pose and reports the problem. Joint editing pauses. Saving retains the original overlay, initial state and dependent choices together.
+- [ProjectAssemblyController](../../src/ProjectAssemblyController.hx) checks the suspended joint coordinates and dependent choices against the saved joints and the generator. The ordinary state codec checks the remaining state. Unknown coordinates still fail validation.
+- A failed refresh leaves the accepted scene and its history in place. Restoring the connector reference in the re-saved fixture and reopening recovers the joint, its dependent choice and its initial angle of 0.35 radians. The live jog to 0.8 radians stays transient.
+- A separate face test supplies an empty set of plate faces, checks the diagnostic and retained mate, then restores the faces in a different order. Missing descriptor data skips geometric matching, so omitting the plate entry would exercise a different path.

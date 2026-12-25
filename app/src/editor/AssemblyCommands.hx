@@ -63,54 +63,69 @@ class AssemblyCommands {
       catch (error:Exception) host.log("Could not check interference: " + error.message);
       host.invalidateView();
     }, null, () -> host.session.canCheckInterference() && !host.documents.blocked()));
+    function canConvert():Bool {
+      final id = host.scene.selectedId;
+      if (id == null) return false;
+      return switch host.session.assemblyAuthority() {
+        case LinkedAssembly(_):
+          !host.documents.blocked()
+            && (host.session.prismaticCandidate(id) != null || host.session.revoluteCandidate(id) != null);
+        case GeneratedAssembly:
+          if (!host.canEditObjects()) false;
+          else {
+            final joint = host.session.assemblyMateJoint(id);
+            joint != null && joint.type != null;
+          }
+        case NoAssembly: false;
+      }
+    }
     commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       var id = host.scene.selectedId;
-      if (id == null) return;
-      final project = host.session.mechanical;
-      if (project != null) {
-        // A mate leaves at most one of the two motions free.
-        final slide = host.session.prismaticCandidate(id);
-        final mate = slide ?? host.session.revoluteCandidate(id);
-        if (mate == null) return;
-        final base = project.current.source;
-        switch slide != null ? host.session.makePrismatic(base, mate) : host.session.makeRevolute(base, mate) {
-          case Ok(_):
-            host.session.placementError = null;
-            host.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
-          case Err(reason):
-            host.session.rejectMateEdit(mate.id, reason);
-            host.log("Could not make a joint: " + reason);
-        }
-        host.invalidateView();
-        return;
+      if (id == null || !canConvert()) return;
+      switch host.session.assemblyAuthority() {
+        case LinkedAssembly(project):
+          // A mate leaves at most one of the two motions free.
+          final slide = host.session.prismaticCandidate(id);
+          final mate = slide ?? host.session.revoluteCandidate(id);
+          if (mate == null) return;
+          final base = project.current.source;
+          switch slide != null ? host.session.makePrismatic(base, mate) : host.session.makeRevolute(base, mate) {
+            case Ok(_):
+              host.session.placementError = null;
+              host.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
+            case Err(reason):
+              host.session.rejectMateEdit(mate.id, reason);
+              host.log("Could not make a joint: " + reason);
+          }
+          host.invalidateView();
+        case GeneratedAssembly:
+          try {
+            var joint = host.session.convertMatesToJoint(id);
+            host.log("Mates replaced by joint " + joint);
+          } catch (error:Exception) {
+            host.log("Could not make a joint: " + '$error');
+          }
+          host.documentChanged();
+        case NoAssembly:
       }
-      try {
-        var joint = host.session.convertMatesToJoint(id);
-        host.log("Mates replaced by joint " + joint);
-      } catch (error:Exception) {
-        host.log("Could not make a joint: " + '$error');
-      }
-      host.documentChanged();
-    }, null, () -> {
-      var id = host.scene.selectedId;
-      if (id == null) return false;
-      if (host.session.mechanical != null) return !host.documents.blocked()
-        && (host.session.prismaticCandidate(id) != null || host.session.revoluteCandidate(id) != null);
-      if (!host.canEditObjects()) return false;
-      var joint = host.session.assemblyMateJoint(id);
-      return joint != null && joint.type != null;
-    }));
+    }, null, canConvert));
   }
 
   static function registerMate(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
       kind:AssemblyMateKind):Void {
+    function available():Bool {
+      if (host.perspectiveViewport == null || host.documents.blocked() || host.session.activeInsertion() != null)
+        return false;
+      return switch host.session.assemblyAuthority() {
+        case LinkedAssembly(_): kind == AssemblyMateKind.Coaxial && host.session.canSaveAssembly();
+        case GeneratedAssembly: host.canEditObjects() && host.session.canMateFaces();
+        case NoAssembly: false;
+      }
+    }
     commands.register(new Command(id, label, () -> {
       var viewport = host.perspectiveViewport;
-      if (viewport == null) return;
+      if (viewport == null || !available()) return;
       viewport.beginMatePick(new MatePickTool(host.session, kind));
-
-    }, null, () -> host.perspectiveViewport != null && !host.documents.blocked()
-      && host.session.activeInsertion() == null && ((host.canEditObjects() && host.session.canMateFaces())
-      || (kind == AssemblyMateKind.Coaxial && host.session.canSaveAssembly()))));
+    }, null, available));
   }
 }

@@ -16,7 +16,9 @@ import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.PressCarrier;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
+import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyFrames;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
@@ -147,7 +149,11 @@ class MatesAndPressBrakeProjectTests {
     var renumbered = [for (id => text in descriptors) id => text];
     renumbered.set("plate", swapFaces(Present.of(descriptors.get("plate")), top, bottom));
     var definition = Present.of(generated.assemblyDefinition);
-    var rebuilt = session.assemblyMates.reframe(definition, renumbered);
+    final missingFace = ProjectAssemblyController.overlayDefinition(definition, session.assemblyMates,
+      ["plate" => "[]"]);
+    check(missingFace.problem != null && missingFace.overlay.mates.length == 1,
+      "A missing face needs a diagnostic and must preserve the mate");
+    var rebuilt = missingFace.overlay.reframe(definition, renumbered);
     check(connectorHeight(rebuilt, name) == 10, "the stored connector follows the top face");
     var faces = Present.of(renumbered.get("plate"));
     var kept = rebuilt.faceConnector("plate", bottom, faces);
@@ -289,6 +295,18 @@ class MatesAndPressBrakeProjectTests {
 
     session.convertMatesToJoint("project:pin");
     exercise("joint");
+    final validOverlay = session.assemblyMates;
+    final priorDefinition = session.projectAssemblyDefinition;
+    final priorRevision = session.document.revision;
+    final priorState = recorded();
+    session.assemblyMates = missingComponent(validOverlay);
+    var rejected = false;
+    try ProjectPersistence.refreshRecipeScene(session) catch (failure:Exception) rejected =
+      failure.message.contains("lost-pin");
+    check(rejected && session.projectAssemblyDefinition == priorDefinition,
+      "Stale joint refresh replaced the assembly");
+    untouched(priorState, priorRevision, "failed joint refresh");
+    session.assemblyMates = validOverlay;
     var interrupted = start();
     pull(interrupted);
     check(session.document.undo(), "the conversion undoes under a drag");
@@ -352,6 +370,8 @@ class MatesAndPressBrakeProjectTests {
     var coordinate = [for (value in reopenedState.jointCoordinates) if (value.joint == jointId) value.value];
     check(coordinate.length == 1 && Math.abs(coordinate[0]) < 1e-9,
       'saved joint keeps its initial coordinate rather than the travel preview: $coordinate');
+    checkStaleMateJoint(reopened, jointId);
+    reopened.dispose();
 
     check(session.document.undo() && session.document.undo(), "the turn and the conversion undo");
     check(session.assemblyMates.mates.length == 2 && session.assemblyMates.joints.length == 0,
@@ -360,6 +380,157 @@ class MatesAndPressBrakeProjectTests {
     check(restored != null && [for (joint in restored.joints) if (joint.id == jointId) joint].length == 0,
       "and removes the joint");
     expectPin(session, 30, 20, 10, "the pin is where the mates put it");
+  }
+
+  /**
+   * A converted joint whose overlay names a component the generator no longer has: the project opens on the bare
+   * generated definition with a problem, a save keeps the unresolved overlay, initial coordinate and dependent
+   * choice, and the joint returns with all three once the component does.
+   */
+  static function checkStaleMateJoint(session:ProjectDocumentSession, jointId:String):Void {
+    var output = "/tmp/materia-pin-plate-stale-joint-" + std.process.Environment.id() + ".materia.json";
+    defer {
+      if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
+    }
+    var initial = 0.35;
+    check(session.setAssemblyJointCoordinate(jointId, initial) && session.saveCurrentPoseAsInitial(),
+      "the joint has an initial coordinate of its own");
+    check(session.setAssemblyJointCoordinate(jointId, 0.8), "and a different live jog");
+    session.save(output);
+    var converted = std.fs.Files.readText(output).unwrap();
+
+    // Dependent choices need a closure: a second hinge on the same connectors, which any turn satisfies. The driven
+    // tree joint is not dependent by default, so the choice is saved.
+    var overlay = ProjectAssemblyMates.decode(savedProject(converted).assemblyMates);
+    var joints:Array<KinematicJoint> = [];
+    for (joint in overlay.joints) {
+      joints.push({
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        driven: true
+      });
+      joints.push({
+        id: joint.id + "-closure",
+        type: joint.type,
+        role: AssemblyJointRole.Closure,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue
+      });
+    }
+    var authored = new ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
+    function reopen(text:String):ProjectDocumentSession {
+      std.fs.Files.writeText(output, text).unwrap();
+      var next = new ProjectDocumentSession(null, false);
+      try next.open(output) catch (error:Exception) {
+        next.dispose();
+        throw error;
+      }
+      return next;
+    }
+    function expectJoint(opened:ProjectDocumentSession, label:String):Void {
+      check(opened.assemblyMateProblem == null, '$label: the overlay fits: ${opened.assemblyMateProblem}');
+      var definition = Present.of(opened.projectAssemblyDefinition);
+      check([for (joint in definition.joints) if (joint.id == jointId) joint].length == 1,
+        label + ": the joint is there");
+      check(CanonicalJson.encodeText(opened.assemblyMates.encode()) == CanonicalJson.encodeText(authored),
+        label + ": the connectors and joints are the authored ones");
+      var value = opened.initialJointCoordinate(jointId, -1);
+      check(Math.abs(value - initial) < 1e-9, '$label: the initial coordinate is $value, not $initial');
+      check(opened.assemblyJointIsDependent(jointId), label + ": the joint is still chosen as dependent");
+      expectPin(opened, 30, 20, 10, label);
+    }
+
+    var healthy = reopen(withProjectFields(converted, [
+      new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored)),
+      new std.json.JsonField("assemblyDependentJoints", std.json.JsonValue.List([std.json.JsonValue.Text(jointId)]))
+    ]));
+    expectJoint(healthy, "before the component is lost");
+    healthy.save(output);
+    healthy.dispose();
+    var valid = std.fs.Files.readText(output).unwrap(), before = savedProject(valid);
+    var state = Present.of(before.assemblyState), dependents = Present.of(before.assemblyDependentJoints);
+    check(dependents.length == 1 && dependents[0] == jointId, 'the dependent choice is saved: $dependents');
+
+    // Only the pin's connectors lose their component; the generator, state and dependent choice are untouched.
+    var lost = missingComponent(ProjectAssemblyMates.decode(authored)).encode();
+    var degraded = reopen(withProjectFields(valid,
+      [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(lost))]));
+    var problem = degraded.assemblyMateProblem;
+    check(problem != null && problem.contains("lost-pin"), 'the lost component is reported: $problem');
+    check(Present.of(degraded.projectAssemblyDefinition).joints.length == 0, "the unresolved joint is not installed");
+    check(degraded.assemblyAuthority().match(NoAssembly) && !degraded.canMateFaces()
+      && degraded.beginAssemblyDrag("project:pin", [0.0, 0.0, 0.0]) == null, "Unresolved configuration accepted edits");
+    expectPin(degraded, 120, -40, 75, "without its joint the pin is where the generator put it");
+    check(CanonicalJson.encodeText(degraded.assemblyMates.encode()) == CanonicalJson.encodeText(lost),
+      "the unresolved overlay is kept in the session");
+    degraded.save(output);
+    degraded.dispose();
+    var resaved = std.fs.Files.readText(output).unwrap(), after = savedProject(resaved);
+    var keptMates = after.assemblyMates,
+      keptState = after.assemblyState,
+      keptDependents = after.assemblyDependentJoints;
+    check(keptMates != null && CanonicalJson.encodeText(keptMates) == CanonicalJson.encodeText(lost),
+      'a save keeps the unresolved overlay: $keptMates');
+    check(keptState != null && CanonicalJson.encodeText(keptState) == CanonicalJson.encodeText(state),
+      'a save keeps the unresolved joint state: $keptState');
+    check(keptDependents != null && keptDependents.join(",") == dependents.join(","),
+      'a save keeps the unresolved dependent choice: $keptDependents');
+
+    // Repair the file the degraded session wrote, not the original.
+    var repaired = reopen(withProjectFields(resaved,
+      [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored))]));
+    expectJoint(repaired, "once the component is back");
+    repaired.dispose();
+
+    // The fallback is for an overlay that does not fit: a state that names an unknown joint is still corrupt.
+    var corrupt = state.replace('"$jointId"', '"unknown-joint"');
+    check(corrupt != state, "the state names the joint");
+    var refused = false;
+    try reopen(withProjectFields(valid,
+      [new std.json.JsonField("assemblyState", std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception)
+      refused = true;
+    check(refused, "a state with an unknown joint is refused when the overlay fits");
+    refused = false;
+    try reopen(withProjectFields(resaved, [new std.json.JsonField("assemblyState",
+      std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception) refused = true;
+    check(refused, "A stale overlay masked unrelated corrupt state");
+  }
+
+  static function missingComponent(overlay:ProjectAssemblyMates):ProjectAssemblyMates
+    return new ProjectAssemblyMates([for (added in overlay.connectors) {
+      component: added.component == "pin" ? "lost-pin" : added.component,
+      connector: added.connector
+    }], overlay.mates, overlay.joints);
+
+  static function savedProject(text:String):ProjectSceneRecord {
+    var record = SceneCodec.decodeProject(text);
+    if (record == null) throw "The saved scene has no project record";
+    return record;
+  }
+
+  /** Saved scene `text` with `changes` in place of (or added to) its project record's fields. */
+  static function withProjectFields(text:String, changes:Array<std.json.JsonField>):String {
+    var root = std.json.Json.parse(text).unwrap().asObject();
+    var project = root == null ? null : root.object("project");
+    if (root == null || project == null) throw "The saved scene has no project record";
+    var fields = [for (field in project) if (![for (change in changes) change.name].contains(field.name)) field];
+    for (change in changes) fields.push(change);
+    return std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([for (field in root) field.name
+      == "project" ? new std.json.JsonField("project",
+      std.json.JsonValue.Object(std.json.JsonObject.of(fields))) : field])));
   }
 
   /**

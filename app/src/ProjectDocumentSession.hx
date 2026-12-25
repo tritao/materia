@@ -42,6 +42,15 @@ import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import toolpathkit.motion.CncJob;
 
+/** Which source owns assembly edits. */
+enum AssemblyAuthority {
+  /** A linked HXON recipe: edits change its source. */
+  LinkedAssembly(project:RecipeProject);
+  /** A generated assembly: edits are mates laid over it. */
+  GeneratedAssembly;
+  NoAssembly;
+}
+
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
 class ProjectDocumentSession implements Observable implements std.Disposable {
   public static inline var MAX_HISTORY_OPERATIONS:Int = 1000;
@@ -150,6 +159,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   final demoContent:Bool;
   var staleProjectEdits:Array<String> = [];
   var staleProjectRecord:Null<ProjectSceneRecord> = null;
+  /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
+  var suspendedAssembly:Null<ProjectSceneRecord> = null;
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool {
     if (staleProjectEdits.length == 0) return false;
@@ -367,6 +378,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (mechanical == null || project == null || path == null) return null;
     for (link in project.links) if (project.location(link) == path) return link.id;
     return null;
+  }
+
+  /** Derived on each call; an open HXON recipe takes precedence over generated assembly data. */
+  public function assemblyAuthority():AssemblyAuthority {
+    final project = mechanical;
+    if (project != null) return LinkedAssembly(project);
+    return projectAssemblyDefinition != null && assemblyRuntime != null ? GeneratedAssembly : NoAssembly;
   }
 
   /** Whether linked parts can be placed: a saveable assembly that has some. */
@@ -1077,6 +1095,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     projectBaseline = null;
     staleProjectEdits = [];
     staleProjectRecord = null;
+    suspendedAssembly = null;
     projectAssemblyDefinition = null;
     projectAssemblyState = null;
     initialAssemblyState = null;

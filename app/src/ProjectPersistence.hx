@@ -332,12 +332,19 @@ import toolpathkit.motion.CncJob;
     }
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
     var generatedDefinition = generated.assemblyDefinition;
+    final original = ProjectAssemblyMates.decode(project.assemblyMates);
     var overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
-      ProjectAssemblyMates.decode(project.assemblyMates),
+      original,
       generated.faceDescriptorsByDefinition);
-    generated.assemblyDefinition = overlaid.definition;
+    // A converted joint removes the child's root pose and adds a coordinate. Neither can be
+    // interpreted against the bare generator. Keep the saved configuration intact until repair.
+    final suspended = overlaid.problem != null && original.joints.length > 0 && generatedDefinition != null;
+    if (suspended && generatedDefinition != null)
+      ProjectAssemblyController.validateSuspended(generatedDefinition, original, project);
+    generated.assemblyDefinition = suspended ? generatedDefinition : overlaid.definition;
     // Null means no saved choice (derive from the definition); an empty list is an explicit choice of none.
-    var dependentJoints = project.assemblyDependentJoints == null ? null : project.assemblyDependentJoints.copy();
+    var dependentJoints = suspended
+      || project.assemblyDependentJoints == null ? null : project.assemblyDependentJoints.copy();
     if (dependentJoints != null)
       ProjectAssemblyController.validateAssemblyDependentJoints(generated.assemblyDefinition, dependentJoints);
     var savedPresentation = project.presentation == null ? null : PresentationEdits.decode(project.presentation);
@@ -347,7 +354,7 @@ import toolpathkit.motion.CncJob;
       generated.presentation,
       savedPresentation);
     var stateRecord = generated.assemblyState;
-    if (project.assemblyState != null) {
+    if (!suspended && project.assemblyState != null) {
       if (generated.assemblyDefinition == null) throw "Generated project state has no kinematic assembly definition";
       stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, project.assemblyState);
     }
@@ -405,6 +412,7 @@ import toolpathkit.motion.CncJob;
     session.presentation = presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
       session.authoredPresentation);
+    session.suspendedAssembly = suspended ? project : null;
     session.staleProjectEdits = diagnostics;
     session.staleProjectRecord = diagnostics.length == 0 ? null : project;
     ProjectAssemblyController.installAssemblyRuntime(session,
@@ -414,9 +422,9 @@ import toolpathkit.motion.CncJob;
       generated.metresPerUnit,
       dependentJoints,
       generated.faceDescriptorsByDefinition,
-      overlaid.overlay,
+      suspended ? original : overlaid.overlay,
       generatedDefinition,
-      overlaid.problem);
+      suspended ? "Joint editing paused until the generator is repaired. " + overlaid.problem : overlaid.problem);
     session.projectPhysical = generated.physical;
     session.robotMotions = generated.robotMotions == null ? [] : generated.robotMotions.copy();
     session.cncJob = generated.cncJob;
@@ -583,6 +591,8 @@ import toolpathkit.motion.CncJob;
     var overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
       session.assemblyMates,
       generated.faceDescriptorsByDefinition);
+    if (session.assemblyMates.joints.length > 0 && (generatedDefinition == null || overlaid.problem != null))
+      throw new Exception("Cannot refresh saved joints. " + (overlaid.problem ?? "Missing assembly definition"));
     generated.assemblyDefinition = overlaid.definition;
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null
@@ -618,6 +628,7 @@ import toolpathkit.motion.CncJob;
     session.navigation = generated.navigation;
     session.generatedPresentation = generated.presentation;
     session.presentation = nextPresentation;
+    session.suspendedAssembly = null;
     ProjectAssemblyController.installAssemblyRuntime(session,
       generated.assemblyDefinition,
       nextState,
@@ -672,6 +683,7 @@ import toolpathkit.motion.CncJob;
     var savedAssemblyState = session.projectAssemblyDefinition == null
       || session.assemblyRuntime == null ? null : AssemblyDefinitionCodec.encodeState(session.projectAssemblyDefinition,
       session.initialAssemblyState == null ? session.assemblyRuntime.record() : session.initialAssemblyState);
+    final suspended = session.suspendedAssembly;
     var record:ProjectSceneRecord = {
       version: 2,
       reference: relativeReference(destination, reference),
@@ -679,11 +691,13 @@ import toolpathkit.motion.CncJob;
       overrides: overrides,
       removed: removed,
       instances: instances,
-      assemblyState: savedAssemblyState,
+      assemblyState: suspended == null ? savedAssemblyState : suspended.assemblyState,
       presentation: session.authoredPresentation == null
         ? null : PresentationEdits.encode(session.authoredPresentation),
-      assemblyDependentJoints: ProjectAssemblyController.savedDependentJoints(session),
-      assemblyMates: session.assemblyMates.isEmpty() ? null : session.assemblyMates.encode()
+      assemblyDependentJoints: suspended == null
+        ? ProjectAssemblyController.savedDependentJoints(session) : suspended.assemblyDependentJoints,
+      assemblyMates: suspended != null ? suspended.assemblyMates : session.assemblyMates.isEmpty()
+        ? null : session.assemblyMates.encode()
     };
     return {record: record, authored: authored};
   }

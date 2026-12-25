@@ -64,7 +64,7 @@ import spatialkit.LengthUnit;
     session.assemblyRevision++;
     session.assemblyDependentJoints.clear();
     session.projectAssemblyDefinition = definition;
-    session.assemblyRuntime = state;
+    session.assemblyRuntime = session.suspendedAssembly == null ? state : null;
     session.assemblyRuntimeDefinition = definition;
     session.assemblyLocalCentersByDefinition = centers;
     session.assemblyMetresPerUnit = metresPerUnit;
@@ -759,6 +759,7 @@ import spatialkit.LengthUnit;
   /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
   public static function discardAssemblyPreview(session:ProjectDocumentSession):Void {
     session.assemblyDragPreview = null;
+    if (session.suspendedAssembly != null) return;
     var state = session.projectAssemblyState;
     if (state != null && session.assemblyLocalCentersByDefinition != null) applyAssemblyStateRecord(session, state);
   }
@@ -770,10 +771,10 @@ import spatialkit.LengthUnit;
   public static function previewAssemblyDrag(session:ProjectDocumentSession,
       record:AssemblyStateRecord,
       poseOf:String->AssemblyFrame):Void {
-    session.assemblyDragPreview = record;
     var definition = session.projectAssemblyDefinition;
     var centers = session.assemblyLocalCentersByDefinition;
-    if (definition == null || centers == null) throw "Assembly placement data is unavailable";
+    if (definition == null || centers == null
+      || session.suspendedAssembly != null) throw "Assembly placement data is unavailable";
     var transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
       var center = centers.get(occurrence.definition);
@@ -790,6 +791,7 @@ import spatialkit.LengthUnit;
       });
     }
     session.scene.setAssemblyOccurrenceTransforms(transforms);
+    session.assemblyDragPreview = record;
   }
 
   public static function finishAssemblyDrag(session:ProjectDocumentSession,
@@ -894,7 +896,8 @@ import spatialkit.LengthUnit;
       stateRecord:AssemblyStateRecord):Void {
     var definition = session.projectAssemblyDefinition;
     var centers = session.assemblyLocalCentersByDefinition;
-    if (definition == null || centers == null) throw "Assembly placement data is unavailable";
+    if (definition == null || centers == null
+      || session.suspendedAssembly != null) throw "Assembly placement data is unavailable";
     // Coordinate edits keep topology unchanged; configurations own their mutable state.
     var runtime = session.assemblyRuntime;
     var candidate = runtime == null || session.assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
@@ -939,15 +942,69 @@ import spatialkit.LengthUnit;
     return result;
   }
 
+  /**
+   * Validate a saved configuration without installing it. A missing component can remove both the joint
+   * added by the overlay and its parent root. Only those references get special handling. The normal
+   * codec still validates the remaining coordinates, root poses, definition ID and schema version.
+   */
+  public static function validateSuspended(generated:AssemblyDefinition, overlay:ProjectAssemblyMates,
+      project:ProjectSceneRecord):Void {
+    final encoded = project.assemblyState;
+    final joints = overlay.joints;
+    final added = new Map<String, KinematicJoint>();
+    for (joint in joints) {
+      if (added.exists(joint.id)) throw new Exception("Duplicate saved joint " + joint.id);
+      added.set(joint.id, joint);
+    }
+    if (project.assemblyDependentJoints != null)
+      validateDependencies(generated.joints.concat(joints), project.assemblyDependentJoints);
+    if (encoded == null) return;
+    final state = switch std.wire.JsonWire.decode<AssemblyStateRecord>(encoded) {
+      case Ok(value): value;
+      case Err(error): throw new std.wire.WireFailure(error);
+    };
+    final seen = new Map<String, Bool>();
+    for (coordinate in state.jointCoordinates) {
+      final joint = added.get(coordinate.joint);
+      if (joint == null) continue;
+      final value = coordinate.value;
+      if (seen.exists(joint.id) || joint.role != AssemblyJointRole.Tree
+        || !AssemblyDefinitionCodec.hasCoordinate(joint.type) || !Math.isFinite(value)
+        || (joint.limits.lower != null && value < joint.limits.lower)
+        || (joint.limits.upper != null && value > joint.limits.upper))
+        throw new Exception("Invalid saved joint coordinate " + joint.id);
+      seen.set(joint.id, true);
+    }
+    final lost = new Map<String, Bool>();
+    for (root in state.rootPoses) {
+      if (!joints.exists(joint -> joint.parent == root.occurrence)
+        || generated.occurrences.exists(item -> item.id == root.occurrence)) continue;
+      if (lost.exists(root.occurrence)) throw new Exception("Duplicate root pose " + root.occurrence);
+      materia.assembly.AssemblyCodec.validateFrame(root.pose);
+      lost.set(root.occurrence, true);
+    }
+    AssemblyDefinitionCodec.validateState(generated, {
+      definition: state.definition, schemaVersion: state.schemaVersion,
+      jointCoordinates: state.jointCoordinates.filter(value -> !added.exists(value.joint)),
+      rootPoses: state.rootPoses.filter(root -> !lost.exists(root.occurrence))
+    });
+  }
+
   public static function validateAssemblyDependentJoints(definition:Null<AssemblyDefinition>,
       dependentJointIds:Array<String>):Void {
     if (dependentJointIds == null) throw "Assembly dependent-joint list is required";
     if (dependentJointIds.length == 0) return;
-    if (definition == null || dependentJointIds.length
-      > definition.joints.length) throw "Assembly dependent joints need a matching assembly definition";
+    if (definition == null) throw "Assembly dependent joints need a matching assembly definition";
+    validateDependencies(definition.joints, dependentJointIds);
+  }
+
+  static function validateDependencies(available:Array<KinematicJoint>, dependentJointIds:Array<String>):Void {
+    if (dependentJointIds.length == 0) return;
+    if (dependentJointIds.length > available.length)
+      throw "Assembly dependent joints need a matching assembly definition";
     var joints = new Map<String, KinematicJoint>();
     var hasClosure = false;
-    for (joint in definition.joints) {
+    for (joint in available) {
       joints.set(joint.id, joint);
       if (joint.role == AssemblyJointRole.Closure) hasClosure = true;
     }

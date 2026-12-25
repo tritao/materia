@@ -61,7 +61,10 @@ class MatePickTool {
     this.session = session;
     this.kind = kind;
     unchanged = session.matePickCheck();
-    linked = kind == AssemblyMateKind.Coaxial && session.mechanical != null;
+    linked = switch session.assemblyAuthority() {
+      case LinkedAssembly(_): true;
+      case GeneratedAssembly | NoAssembly: false;
+    }
     message = linked ? "Pick the parent cylinder (Esc cancels)" : 'Pick the first face for a $kind mate (Esc cancels)';
   }
 
@@ -72,8 +75,9 @@ class MatePickTool {
       message = "Assembly changed. Restart the mate tool.";
       return;
     }
-    if (linked && pending == null && !session.canSaveAssembly()) {
-      message = "This assembly cannot be edited.";
+    final refused = refusal();
+    if (refused != null) {
+      message = refused;
       return;
     }
     try {
@@ -118,6 +122,20 @@ class MatePickTool {
       }
       finished = true;
     } catch (error:Exception) message = error.message;
+  }
+
+  /** Why the assembly's authority does not accept this tool's picks, or null. */
+  function refusal():Null<String> {
+    // Insertion and reparenting are linked-only; `current` checks the rest of their liveness.
+    final sourceEdit = pending != null || reparenting != null;
+    return switch session.assemblyAuthority() {
+      case LinkedAssembly(_):
+        if (sourceEdit) null;
+        else if (kind != AssemblyMateKind.Coaxial) "Only concentric mates can be picked in a linked assembly.";
+        else session.canSaveAssembly() ? null : "This assembly cannot be edited.";
+      case GeneratedAssembly: sourceEdit ? "Assembly changed. Restart the mate tool." : null;
+      case NoAssembly: "There is no assembly to mate.";
+    }
   }
 
   /** Throws to reject a face and keep picking. */
