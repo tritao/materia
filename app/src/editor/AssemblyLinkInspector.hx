@@ -17,8 +17,8 @@ import machinekit.authoring.LinkedPartSuppression;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
- * Insert, repoint and place linked assemblies, and replace top-level linked parts. Controls act only on the revision
- * that built them.
+ * Insert, repoint and place linked assemblies, and insert, replace, suppress and remove top-level linked parts.
+ * Controls act only on the revision that built them.
  */
 class AssemblyLinkInspector {
   /** Suppressed parts have a hierarchy key but no scene object. */
@@ -44,6 +44,7 @@ class AssemblyLinkInspector {
     final source = view.source;
     final owner = selectedOwner(session, project, groupKey);
     final candidates = SubassemblyEdit.candidates(session);
+    final parts = SubassemblyEdit.parts(session);
     function available():Bool return !blocked() && session.patternDraft == null && session.canSaveRecipeAssembly()
       && session.mechanical == project && project.current == view;
     function reject(reason:String, noun:String):Void session.rejectEdit(noun + " · " + reason);
@@ -78,12 +79,9 @@ class AssemblyLinkInspector {
     if (part != null && placed != null && placed.kind == "linkedPart"
       && LinkedPartSuppression.suppressed(source, part) == restore) {
       final prefix = "linked-part-" + part + "-";
-      if (!restore) {
-        final parts = SubassemblyEdit.parts(session);
-        if (parts.length > 1) {
-          rows.push(new Keyed(prefix + "heading", new Text('Linked part #$part · ${placed.labels[0]}')));
-          reference(prefix, part, "Linked part", parts, () -> {});
-        }
+      if (!restore && parts.length > 1) {
+        rows.push(new Keyed(prefix + "heading", new Text('Linked part #$part · ${placed.labels[0]}')));
+        reference(prefix, part, "Linked part", parts, () -> {});
       }
       final field = placed.field("suppressed");
       if (field != null && !field.expression.match(Boolean(_)))
@@ -96,6 +94,14 @@ class AssemblyLinkInspector {
             case Err(reason): reject(reason, "Linked part");
           }
         }, available())));
+      rows.push(new Keyed(prefix + "remove", new Button("Remove part", null, () -> {
+        if (!available()) return;
+        switch SubassemblyEdit.removePart(session, project, source, part) {
+          // A suppressed part is selected by its hierarchy row, which the scene cannot clear.
+          case Ok(changed): if (changed) select("scene");
+          case Err(reason): reject(reason, "Linked part");
+        }
+      }, available())));
     }
     if (owner != null) {
       final block = source.document.byId(owner);
@@ -130,6 +136,21 @@ class AssemblyLinkInspector {
             })));
         }
       }
+    }
+    if (parts.length > 0) {
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.grow();
+      // One row however many parts the project has. The empty value stays selected, so a part can be picked again.
+      final options = [new SelectOption("", "Insert part…", "")].concat([for (link in parts)
+        new SelectOption(link.id, 'Insert part · ${link.label} #${link.id}', link.id)]);
+      rows.push(new Keyed("linked-part-insert", new Select<String>(options, "", value -> {
+        final link = parts.find(link -> link.id == value);
+        if (link == null || !available()) return;
+        switch SubassemblyEdit.insertPart(session, project, source, link) {
+          case Ok(id): select(RecipeScene.objectId(id));
+          case Err(reason): reject(reason, "Linked part");
+        }
+      }, style, available(), "Insert linked part")));
     }
     for (link in candidates) rows.push(new Keyed("subassembly-insert-" + link.id,
       new Button('Insert assembly · ${link.label} #${link.id}', null, () -> {

@@ -156,7 +156,9 @@ The project opens with that design as its startup document. The original file st
 
 ## Using a project part in an assembly
 
-Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Edit the assembly HXON to add an occurrence like this one.
+Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Select **Insert part…** in the Inspector and choose **Pivot lug** to add a third occurrence. It starts at the assembly origin and is selected so you can drag it into position. To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
+
+In HXON, each occurrence points at a project document. Its optional placement points at the occurrence.
 
 ```hcl
 linkedPart "Left lug" #c1 { document = "b1" }
@@ -232,13 +234,14 @@ Select an occurrence with a mate or pattern in the 3D view or Hierarchy. **Relat
 
 The list uses the accepted assembly. Its order has no effect on placement. A prismatic or revolute joint appears with its concentric mate. **May affect** counts direct dependents, then any others reached through them. Each occurrence is counted once across all axes, so a change along one axis can move fewer parts. Navigation leaves the design and undo history unchanged.
 
-#### Suppressing and replacing linked parts
+#### Suppressing, replacing and removing linked parts
 
 Open [lug-options.project.hxon](../lug-options.project.hxon). Select **Middle lug (suppressed)** in the hierarchy and choose **Restore part**. The middle lug reappears at its saved placement. Select **Right lug** and change **Reference** to **Pivot lug** to remove the extra drill hole from that occurrence. Undo twice to return to the original arrangement.
 
 - **Suppress part** writes `suppressed = true` on a top-level `linkedPart`. The ID, placement and project link stay in the assembly. The part leaves the viewport, interference checks and quantities, including in assemblies that link this one. **Restore part** writes `false`. A formula driving suppression is editable in HXON.
 - Keep at least one active occurrence. Remove or redirect a dependent mate or pattern before suppressing its endpoint or seed. To omit just one pattern copy, edit its slot in the pattern.
 - **Reference** appears when the project offers another part. It changes the selected occurrence's document and keeps its ID, label and authored relationships. Check **Relations** for dependents. Replacing a pattern seed also changes its copies. The editor rebuilds the proposed assembly and refuses an invalid part or an unsatisfied mate. Check the resulting fit before saving.
+- **Remove part** deletes the selected occurrence and its placement from the assembly. It leaves the part file and its project link intact. You can also remove a suppressed occurrence from its hierarchy row. Resolve any mates, patterns or formulas that still need the occurrence or its placement first. The assembly must keep at least one active occurrence.
 - Restore a suppressed part before replacing it. For a nested part, open the assembly that defines it. Each successful change takes one undo step. Only **Save** writes the assembly file.
 
 #### Editing links in the inspector
@@ -249,9 +252,9 @@ Open an assembly from its project, for example `nested-parts.project.hxon`.
 - Select a nested part, or its group in the hierarchy, to edit the top-level link that places it. **Reference** points the link at another assembly and keeps its placement.
 - **X**, **Y**, **Z** (mm) and **Roll**, **Pitch**, **Yaw** (°) write its `placement`. Press Enter to apply.
 
-Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXON before repointing the links.
+Each change is one undo step, and only Save writes it to the file. Inserting, replacing or removing a link reads the saved versions of all documents the assembly still references. Saved changes to other links can appear at the same time. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXON before repointing the links.
 
-Use HXON to remove or rename links. Links have no drag handle. Values written as HXON formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. If the assembly has unsaved changes, Materia postpones a linked file refresh until the assembly returns to its saved state.
+Use HXON to remove or rename a linked assembly. Linked assemblies have no drag handle. Values written as HXON formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. If the assembly has unsaved changes, Materia postpones a linked file refresh until the assembly returns to its saved state.
 
 ### Checking interference
 

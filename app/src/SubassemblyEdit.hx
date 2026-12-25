@@ -6,8 +6,9 @@ import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
 
 /**
- * Linked assembly edits and linked part replacement on the revision `base` they were chosen from. Each success is
- * one undo step on the session's recipe project; each failure leaves the assembly unchanged.
+ * Linked assembly edits, and insertion, replacement and removal of linked parts, on the revision `base` they were
+ * chosen from. Each success is one undo step on the session's recipe project; each failure leaves the assembly
+ * unchanged.
  */
 class SubassemblyEdit {
   /** Assembly documents of the open project that the open assembly can name. Cycles are refused on use. */
@@ -18,7 +19,7 @@ class SubassemblyEdit {
       : design.links.filter(link -> link.kind == Assembly && link.id != own);
   }
 
-  /** Part documents of the open project, any of which a linked part can name. */
+  /** Part documents of the open project, any of which can be inserted or named by a linked part. */
   public static function parts(session:ProjectDocumentSession):Array<ProjectLink> {
     final design = session.designProject;
     return design == null ? [] : design.links.filter(link -> link.kind == Part);
@@ -39,6 +40,23 @@ class SubassemblyEdit {
     final proposal = try LinkedAssemblyEdit.insert(base, link.label, link.id);
     _ = try apply(session, project, base, proposal);
     return Ok(proposal.id);
+  }
+
+  /** Insert the project part `link` as a top-level linked part. Returns the new block ID. */
+  public static function insertPart(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      link:ProjectLink):Result<String, String> {
+    _ = try editable(session, project, base);
+    final proposal = try LinkedAssemblyEdit.insertPart(base, link.label, link.id);
+    _ = try apply(session, project, base, proposal);
+    return Ok(proposal.id);
+  }
+
+  /** Remove the top-level linked part `id`, suppressed or not. Parts inside linked assemblies have no ID here. */
+  public static function removePart(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      id:String):Result<Bool, String> {
+    _ = try editable(session, project, base);
+    final proposal = try LinkedAssemblyEdit.removePart(base, id);
+    return apply(session, project, base, proposal);
   }
 
   /**

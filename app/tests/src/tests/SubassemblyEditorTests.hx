@@ -2,6 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
+import app.RecipeScene;
 import app.SubassemblyEdit;
 import app.editor.AssemblyLinkInspector;
 import haxeon.ui.FontCollection;
@@ -297,8 +298,160 @@ class SubassemblyEditorTests {
     near(again.current.placementOrigin("c3")[2], 25, "Top after reopen");
   }
 
-  /** A replacement can introduce a base file that the saved assembly has never referenced. */
-  static function variantReplacement(lug:String):Void {
+  /** Insert and remove top-level linked parts beside a pattern, a nested assembly and a suppressed part. */
+  static function insertAndRemove(lug:String):Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final manifest = directory + "/kit.project.hxon";
+    Files.writeText(manifest, 'project "Kit" {\n  version = 1\n  root = "a1"\n'
+      + declaration("a1", "assembly", "kit.hxon") + declaration("a2", "assembly", "single.hxon")
+      + declaration("b1", "part", "lug.part.hxon") + declaration("b2", "part", "thick.part.hxon")
+      + declaration("b4", "part", "broken.part.hxon") + "\n}\n").unwrap();
+    Files.writeText(directory + "/kit.hxon",
+      'assembly "Kit" {
+  version = 1
+
+  // The base stays.
+  linkedPart "Base" #c1 { document = "b1" }
+  linkedPart "Spare" #c2 { document = "b1" suppressed = true }
+  linkedPart "Seed" #c3 { document = "b1" }
+  placement #d1 { member = "c1" x = 20mm * 2 }
+  placement #d2 { member = "c2" y = 80mm }
+  linearPattern "Row" #f9 { seed = "c3" count = 2 dx = 90mm }
+  linkedAssembly "Nested" #e1 { document = "a2" }
+}
+')
+      .unwrap();
+    Files.writeText(directory + "/single.hxon", single("b1")).unwrap();
+    Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
+    Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
+
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    defer editor.dispose();
+    final frame = new LayoutFrame(1320, 1400);
+    editor.documents.requestOpenPath(manifest);
+    final session = editor.session;
+    final project = session.mechanical ?? throw new Exception("Kit did not open: " + editor.documents.error);
+    final initial = project.current.source;
+    function shown(label:String):haxeon.ui.core.RenderNode {
+      editor.submit(frame);
+      return UiQuery.require(editor.submit(frame), label);
+    }
+    function click(label:String):Void {
+      UiQuery.click(editor.ui, shown(label));
+      editor.submit(frame);
+    }
+    function insert(document:String):Void {
+      click("Insert linked part");
+      click('Insert part · Doc $document #$document');
+    }
+    function rejected(source:RecipeDocument, message:String):Void {
+      check(project.current.source == source && (session.placementError ?? "").startsWith("Linked part · "),
+        message + ": " + session.placementError);
+    }
+    check(session.scene.items().length == 4, "Unexpected kit");
+    for (id in ["recipe:e1/c1", "recipe:f9/1"]) {
+      session.scene.select(id);
+      editor.submit(frame);
+      check(UiQuery.find(editor.submit(frame), "Remove part") == null, "Offered to remove " + id);
+    }
+
+    insert("b2");
+    final inserted = project.current.source;
+    final object = session.scene.selectedId;
+    final id = project.current.memberOf(object) ?? throw new Exception("Insert did not select: "
+      + session.placementError);
+    check(initial.document.byId(id) == null && inserted.document.byId(id)?.kind == "linkedPart"
+      && LinkedAssemblyEdit.target(inserted, id) == "b2" && session.scene.items().length == 5 && session.isDirty(),
+      "Insert part");
+    check(inserted.document.source.contains("// The base stays.")
+      && inserted.document.source.contains("x = 20mm * 2"), "Insert changed other source text");
+    check(session.document.undo() && project.current.source == initial && !session.isDirty()
+      && session.scene.object(object) == null && session.scene.selectedId == "scene"
+      && session.document.redo() && project.current.source == inserted, "Insert must be one edit");
+
+    // The same part again is another occurrence with its own ID.
+    insert("b2");
+    check(session.scene.selectedId != object && session.scene.items().length == 6
+      && project.current.assembly?.partQuantity("b2") == 2, "Second insert: " + session.placementError);
+    check(session.document.undo() && project.current.source == inserted, "Second insert undo");
+    session.scene.select(object);
+    insert("b4");
+    rejected(inserted, "Part without a solid");
+    check(session.scene.selectedId == object && session.document.canRedo, "Refused insert lost selection or history");
+
+    // Controls drawn for an older revision do nothing, not even report an error.
+    final remove = shown("Remove part");
+    check(session.document.undo(), "Undo under a drawn button");
+    UiQuery.click(editor.ui, remove);
+    check(project.current.source == initial && session.placementError == null && session.document.canRedo,
+      "Stale remove button");
+    click("Insert linked part");
+    final option = shown("Insert part · Doc b2 #b2");
+    check(session.document.redo(), "Redo under an open list");
+    UiQuery.click(editor.ui, option);
+    check(project.current.source == inserted && session.placementError == null, "Stale insert option");
+
+    final part = SubassemblyEdit.parts(session)[0];
+    final nested = SubassemblyEdit.candidates(session)[0];
+    refused(SubassemblyEdit.insertPart(session, project, initial, part), "Stale");
+    refused(SubassemblyEdit.removePart(session, project, initial, "c1"), "Stale");
+    refused(SubassemblyEdit.insertPart(session, project, inserted, nested), "expected a part for #a2");
+    for (other in ["e1", "e1/c1", "f9", "f9/1", "d1", "missing"])
+      check(SubassemblyEdit.removePart(session, project, inserted, other).isErr(), "Removed #" + other);
+    session.scene.select("recipe:c3");
+    click("Remove part");
+    rejected(inserted, "Pattern seed");
+    check(session.scene.selectedId == "recipe:c3", "Refused removal lost the selection");
+
+    session.scene.select(object);
+    click("Remove part");
+    final removed = project.current.source;
+    check(removed.document.byId(id) == null && !removed.referencesPart("b2") && session.scene.object(object) == null
+      && session.scene.items().length == 4 && editor.treeModel.selectionKey() == "scene",
+      "Remove part: " + session.placementError);
+    check(session.document.undo() && project.current.source == inserted && session.scene.object(object) != null
+      && session.document.redo() && project.current.source == removed && session.document.undo(),
+      "Removal must be one edit");
+
+    // A suppressed part has only a hierarchy row. Its placement goes with it.
+    final row = AssemblyLinkInspector.SUPPRESSED + "c2";
+    editor.treeModel.selectKey(row);
+    click("Remove part");
+    final trimmed = project.current.source;
+    check(trimmed.document.byId("c2") == null && trimmed.document.byId("d2") == null
+      && session.scene.items().length == 5 && !editor.treeModel.isGroup(row)
+      && editor.treeModel.selectionKey() == "scene", "Remove suppressed part: " + session.placementError);
+    check(session.document.undo() && project.current.source == inserted && editor.treeModel.isGroup(row)
+      && session.document.redo() && project.current.source == trimmed && !editor.treeModel.isGroup(row),
+      "Suppressed removal history");
+
+    session.save();
+    final saved = Files.readText(directory + "/kit.hxon").unwrap();
+    check(!session.isDirty() && saved == trimmed.document.source && saved.contains("x = 20mm * 2"), "Save");
+    final reopened = new ProjectDocumentSession(null, false);
+    defer reopened.dispose();
+    check(reopened.tryOpenDesign(manifest) && reopened.scene.items().length == 5
+      && reopened.scene.object(RecipeScene.objectId(id)) != null
+      && (reopened.mechanical ?? throw new Exception("Missing reopened project")).current.source.document.source
+      == saved, "Reopen");
+
+    // An assembly keeps at least one part to show.
+    final design = session.designProject ?? throw new Exception("Missing kit project");
+    reopened.openLinked(design.read("a2"));
+    final lone = reopened.mechanical ?? throw new Exception("Missing single assembly");
+    final only = lone.current.source;
+    check(SubassemblyEdit.removePart(reopened, lone, only, "c1").isErr() && lone.current.source == only
+      && !reopened.document.canUndo, "Removed the last part");
+
+    // Removal is a way out when the part no longer reads.
+    Files.writeText(directory + "/thick.part.hxon", "broken {").unwrap();
+    check(SubassemblyEdit.removePart(session, project, trimmed, id).match(Ok(true)), "Remove a broken link");
+  }
+
+  /** A replacement or insertion can introduce a base file that the saved assembly has never referenced. */
+  static function variantLink(lug:String, insert:Bool):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = write(directory, single("b1"), lug);
@@ -313,8 +466,12 @@ class SubassemblyEditorTests {
     final tab = editor.session;
     final design = tab.designProject ?? throw new Exception("Missing variant project");
     final project = tab.mechanical ?? throw new Exception("Missing variant assembly");
-    check(SubassemblyEdit.retarget(tab, project, project.current.source, "c1", "b2").unwrap(), "Variant replacement");
-    final volume = project.current.volume("c1");
+    final source = project.current.source;
+    var id = "c1";
+    if (insert) id = SubassemblyEdit.insertPart(tab, project, source,
+      design.links.find(link -> link.id == "b2") ?? throw new Exception("No variant link")).unwrap();
+    else check(SubassemblyEdit.retarget(tab, project, source, id, "b2").unwrap(), "Variant replacement");
+    final volume = project.current.volume(id);
     check(tab.document.undo(), "Undo variant link");
     editor.openProjectLink(design, design.links.find(link -> link.id == "b3") ?? throw new Exception("No base link"));
     final base = editor.session.scene.part ?? throw new Exception("No base part");
@@ -331,7 +488,11 @@ class SubassemblyEditorTests {
     tab.save();
     final refreshed = tab.mechanical ?? throw new Exception("Refresh lost assembly");
     check(refreshed != project && tab.assemblyRefreshError == null && !tab.isDirty()
-      && Math.abs(refreshed.current.volume("c1") - 2 * volume) < 0.01, "Saved replacement kept stale geometry");
+      && Math.abs(refreshed.current.volume(id) - 2 * volume) < 0.01, "Saved link kept stale geometry");
+    if (!insert) return;
+    check(SubassemblyEdit.removePart(tab, refreshed, refreshed.current.source, id).unwrap(), "Remove variant part");
+    resize(30);
+    check(tab.mechanical == refreshed && tab.assemblyRefreshError == null, "Removed part kept its base file");
   }
 
   /** References that are refused before any document is read. */
@@ -412,7 +573,9 @@ class SubassemblyEditorTests {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
     replacePart(lug);
-    variantReplacement(lug);
+    insertAndRemove(lug);
+    variantLink(lug, false);
+    variantLink(lug, true);
     refusedReferences(lug);
     firstLink(lug);
     patternAndLink(lug);

@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.RecipeProject;
 import app.RecipeScene;
+import app.SubassemblyEdit;
 import haxeon.ui.FontCollection;
 import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectFiles;
@@ -197,6 +198,29 @@ class NestedAssemblyTests {
     check(editor.documents.error == null && !child.isDirty(), "Child save failed");
     near((parent.mechanical ?? throw new Exception("Lost parent")).current.placementOrigin("e1/c1")[0], -70,
       "Parent did not refresh");
+
+    // Each child change should reach both instances of the pair together, and only on Save.
+    final part = project.links.find(candidate -> candidate.id == "b1") ?? throw new Exception("Missing part link");
+    final added = SubassemblyEdit.insertPart(child, opened, opened.current.source, part).unwrap();
+    function checkParent(present:Bool):Void {
+      final current = (parent.mechanical ?? throw new Exception("Lost parent")).current;
+      final assembly = current.assembly ?? throw new Exception("Missing parent assembly");
+      check(assembly.partQuantity(part.id) == (present ? 6 : 4), "Wrong quantity after child edit");
+      for (row in ["e1", "e2"])
+        check((parent.scene.object(RecipeScene.objectId(row + "/" + added)) != null) == present,
+          "Stale occurrence in " + row);
+    }
+    checkParent(false);
+    editor.documents.save();
+    checkParent(true);
+    check(SubassemblyEdit.removePart(child, opened, opened.current.source, added).unwrap(), "Remove inserted part");
+    checkParent(true);
+    editor.documents.save();
+    checkParent(false);
+    check(child.document.undo(), "Undo saved removal");
+    editor.documents.save();
+    checkParent(true);
+    check(Files.readText(directory + "/lug.part.hxon").unwrap() == lug, "Part file changed with its occurrences");
   }
 
   static function combined(pair:String, lug:String):Void {
