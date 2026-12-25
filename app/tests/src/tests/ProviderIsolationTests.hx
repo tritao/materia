@@ -23,6 +23,7 @@ class ProviderIsolationTests {
   recipe "shim" "test.provider-isolation" #b1 { version = 1 }
   shimType "Shim" #a1 { size = 10mm }
   shim "Only" #c1 { type = "a1" }
+  placement #d1 { member = "c1" x = 7mm y = -3mm z = 2mm yaw = 90deg }
 }
 ';
 
@@ -53,7 +54,12 @@ class ProviderIsolationTests {
       check(Math.abs(volume - 1000 * host.depth) < 1e-6, '$when: wrong volume $volume for ${host.connector}');
       final names = instance.connectorNames().join(",");
       check(names == host.connector, '$when: wrong connectors $names for ${host.connector}');
-      instance.connector(host.connector);
+      // The local axial connector points along -Y. A quarter turn about world Z takes it to +X.
+      final plane = instance.connector(host.connector).location.plane;
+      check(Math.abs(plane.origin.x - 7) < 1e-6 && Math.abs(plane.origin.y + 3) < 1e-6
+        && Math.abs(plane.origin.z - (2 + 10 * host.depth)) < 1e-6
+        && Math.abs(plane.normal.x - 1) < 1e-6 && Math.abs(plane.xDirection.y - 1) < 1e-6,
+        '$when: wrong world connector frame for ${host.connector}');
       final component = MachineKitRecipes.component(instance);
       check(component.componentType() == host.type, '$when: wrong component provider for ${host.connector}');
     }

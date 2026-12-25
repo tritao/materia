@@ -1,12 +1,9 @@
 package machinekit.document;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.Document;
-import cadkit.parametric.Placement;
 import cadkit.parametric.TypedProperty;
 import machinekit.component.Bom;
 import machinekit.component.ComponentParameter;
@@ -15,8 +12,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
 import machinekit.component.ToolSpec;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Definition construction and BOM extraction for MachineKit document instances. */
 class MachineKitDocuments {
@@ -70,15 +65,6 @@ class MachineKitDocuments {
       if (MachineKitRecipes.instanceType(instance) != null) result.addComponent(MachineKitRecipes.component(instance));
     }
     return result;
-  }
-
-  /** Convert the kinematics frame convention to a CadKit local placement. */
-  public static function placement(frame:AssemblyFrame):Placement {
-    var x = AssemblyFrames.transformVector(frame, 1, 0, 0);
-    var z = AssemblyFrames.transformVector(frame, 0, 0, 1);
-    return new Placement(new Plane(new Vector(frame.x, frame.y, frame.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)));
   }
 
   static function number(value:ComponentValue):Float return switch value {

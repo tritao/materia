@@ -19722,13 +19722,6 @@
        "kind": "method",
        "signature": "(document:Document):Bom",
        "static": true
-      },
-      {
-       "name": "placement",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):Placement",
-       "static": true,
-       "doc": "Convert the kinematics frame convention to a CadKit local placement."
       }
      ]
     },

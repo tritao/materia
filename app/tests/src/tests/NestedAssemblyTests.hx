@@ -107,6 +107,10 @@ class NestedAssemblyTests {
       + 'faceMate #f1 { parent = "c1" child = "c1" axis = "z" side = "max" }')), 'unsupported "faceMate" block');
     rejects(top, with(assembly('linkedPart "A" #c1 { document = "b1" }\nplacement #d1 { member = "ff" x = 1mm }')),
       "placement of unknown member #ff");
+    final duplicate = assembly('linkedPart "A" #c1 { document = "b1" }\n'
+      + 'placement #d1 { member = "c1" x = 0mm }\nplacement #d2 { member = "c1" y = 1mm }');
+    rejects(duplicate, ["b1" => lug], "Duplicate placement for #c1");
+    rejects(top, with(duplicate), "document #f1: duplicate placement for #c1");
     rejects(top, with('assembly "Empty" { version = 1 contract = "machinekit.recipe" }'), "no linked parts");
     // Each level links the next twice; the bound stops it long before all leaves exist.
     final wide = with(assembly(link("ab1", "w1") + link("ab2", "w1")));

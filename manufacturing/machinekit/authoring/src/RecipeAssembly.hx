@@ -14,7 +14,6 @@ import machinekit.assembly.PairAllowances;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.document.MachineAssemblyDocuments;
 import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
 import std.expression.Evaluator;
 import std.expression.Value;
@@ -37,8 +36,6 @@ class RecipeAssembly {
 
   internal static function build(source:RecipeDocument, model:Evaluator):RecipeAssembly {
     final blocks = source.document.roots[0].children;
-    final poses = new Map<String, AssemblyFrame>();
-    final links:Array<RigidPlacement> = [];
     final result = new RecipeAssembly();
     function resolve(block:Block, key:String):Value
       return switch model.resolve(ComponentContract.path(block) + "." + key) {
@@ -69,18 +66,11 @@ class RecipeAssembly {
     function active(relation:String, id:String):Void if (LinkedPartSuppression.suppressed(source, id))
       throw new RecipeFailure("assembly.suppressed", relation,
       'Mate #$relation needs suppressed part #$id. Restore the part or release the mate.');
-    for (block in blocks) if (block.kind == "placement") {
-      final id = member(block, "member");
-      if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
-        "Duplicate placement for #" + id);
-      final pose = NestedAssembly.placement(model, block);
-      poses.set(id, pose);
-      if (block.field("parent") != null)
-        links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
-          id, pose));
-    }
+    final placed = RigidPlacement.collect(source.document, model, text, block -> member(block, "member"),
+      (block, id) -> new RecipeFailure("assembly.placement", block.id ?? "", "Duplicate placement for #" + id));
+    final poses = placed.poses;
     final attached = new Map<String, Bool>();
-    for (link in RigidPlacement.ordered(source.document, model, links)) {
+    for (link in placed.links) {
       result.attachments.push(link);
       result.fixed.push({id: link.id, parent: link.parent, child: link.child});
       attached.set(link.child, true);

@@ -116,6 +116,8 @@ Step 8 is in progress. FastenerInspector and ProjectDocumentSession share one Mo
 
 [LinkedCatalogTests](../../app/tests/src/tests/LinkedCatalogTests.hx) exercises the lug pair with an empty host registry. Run `--only LinkedCatalogTests` in a fresh process to catch initialization of the shared mechanical catalog. The test inserts a third lug with a concentric mate, checks undo and redo, then compares occurrence IDs, poses and the saved mate after reopening. MachineKitRecipes skips the default catalog lookup for CadKit subgraphs during BOM collection. Build-time separation remains open.
 
+Step 9 has begun. [RigidPlacement](../../manufacturing/machinekit/authoring/src/RigidPlacement.hx) replaces separate placement loops in RecipeAssembly and NestedAssembly. [NestedAssemblyTests](../../app/tests/src/tests/NestedAssemblyTests.hx) checks both duplicate diagnostics and parent-relative poses. MachineKit connector evaluation now uses CadKit’s PlacementFrames conversion, removing the separate quaternion conversion in MachineKitDocuments. [ProviderIsolationTests](../../app/tests/src/tests/ProviderIsolationTests.hx) checks world connector orientation and position for both provider implementations after text and binary round trips.
+
 | Step | Evidence required before moving on | What to retire |
 | --- | --- | --- |
 | 7a. Bind recipes once | Compare the servo mount and a separate test family through validation, CAD definition and evaluation. Reject alias and version conflicts. | Default lookups in `recipeDefinition` and evaluator-driven `component`. |

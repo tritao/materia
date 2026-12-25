@@ -12,6 +12,7 @@ import cadkit.parametric.DocumentCodec;
 import machinekit.component.ComponentRegistry;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
+import cadkit.parametric.PlacementFrames;
 import cadkit.parametric.UnitConversion;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameterType;
@@ -458,7 +459,7 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
     var component = MachineKitRecipes.componentFor(instance, type);
     for (connector in component.connectors()) if (connector.name
-      == output) return MachineKitDocuments.placement(connector.frame);
+      == output) return PlacementFrames.fromAssemblyFrame(connector.frame);
     throw 'Unknown connector "$output" for ${type.id}';
   }
 

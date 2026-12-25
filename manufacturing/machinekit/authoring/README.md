@@ -29,6 +29,10 @@ The [plate stack](../tests/authoring/plate-stack.hxon) uses the same component d
 
 [RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXON source to retain type inheritance. Recipe-to-recipe connections currently support fixed mates. Linked CAD parts also support [face and concentric mates](../../../app/README.md#persistent-face-mates), evaluated by [AxisDriver](src/AxisDriver.hx) after the machine instances have been placed. A concentric mate with a set twist and free travel can be declared a [prismatic joint](../../../app/README.md#making-a-concentric-mate-a-prismatic-joint), and one with a set offset and free twist a [revolute joint](../../../app/README.md#making-a-concentric-mate-a-revolute-joint).
 
+[RigidPlacement](src/RigidPlacement.hx) reads placement blocks for both top-level and nested assemblies. It rejects duplicate placements and orders parent links before children. Nested assemblies compose local frames during expansion. In the active assembly, followers wait until their parents have solved poses.
+
+Use `cadkit.parametric.PlacementFrames.fromAssemblyFrame(frame)` in place of the removed `MachineKitDocuments.placement(frame)`. Connector frames and linked parts now use the same conversion. Supply a finite frame with a unit quaternion. The conversion validates it through ProjectKit.
+
 ## Linked CAD parts
 
 A host can restrict recipe selection with `RecipeDocument.loadRegistered(document, parts, registry)`. The loader snapshots the registry entries for that revision. Adding hardware must use the same selection, even if the host later expands the registry. Reload to pick up new entries. Omitting the registry keeps the existing built-in lookup. CAD definitions use the selected member types for evaluation, connector queries and assembly reconstruction.

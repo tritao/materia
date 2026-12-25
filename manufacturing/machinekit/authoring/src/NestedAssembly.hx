@@ -6,7 +6,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.hxon.AssemblyContract;
 import std.document.Block;
 import std.document.Document;
-import std.expression.Evaluator;
 
 /** One linked part leaf. `id` is its slash-separated path under the authored block that placed it. */
 typedef LinkedLeaf = {
@@ -112,19 +111,13 @@ class NestedAssembly {
     if (occurrences.length == 0) throw fail(path, 'document #$id has no linked parts or assemblies');
     final ids = [for (block in occurrences) block.id
       ?? throw fail(path, 'document #$id: missing persistent ID for ${block.kind}')];
-    final poses = new Map<String, AssemblyFrame>();
-    final links:Array<RigidPlacement> = [];
-    for (block in blocks) if (block.kind == "placement") {
+    final placed = RigidPlacement.collect(doc, model, text, block -> {
       final member = text(block, "member");
       if (!ids.contains(member)) throw fail(path, 'document #$id: placement of unknown member #$member');
-      if (poses.exists(member)) throw fail(path, 'document #$id: duplicate placement for #$member');
-      final pose = placement(model, block);
-      poses.set(member, pose);
-      if (block.field("parent") != null)
-        links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
-          member, pose));
-    }
-    for (link in RigidPlacement.ordered(doc, model, links))
+      return member;
+    }, (_, member) -> fail(path, 'document #$id: duplicate placement for #$member'));
+    final poses = placed.poses;
+    for (link in placed.links)
       poses.set(link.child, AssemblyFrames.compose(poses.get(link.parent) ?? AssemblyFrames.identity(), link.local));
     final result:Array<NestedMember> = [for (i => block in occurrences) {
       id: ids[i],
@@ -136,19 +129,5 @@ class NestedAssembly {
     }];
     documents.set(id, result);
     return result;
-  }
-
-  /** The frame of one `placement` block: translation, then yaw, pitch and roll. */
-  internal static function placement(model:Evaluator, block:Block):AssemblyFrame {
-    function number(key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
-      case Number(value, _): value;
-      default: throw new Exception("Expected quantity for " + key);
-    };
-    final translation = AssemblyFrames.translation(number("x"), number("y"), number("z"));
-    final rotation = AssemblyFrames.axisMotion("revolute", new materia.assembly.AssemblyDefinition.AssemblyVector(0,
-      0, 1), number("yaw") * Math.PI / 180);
-    final tilt = AssemblyFrames.compose(AssemblyFrames.turnY(number("pitch") * Math.PI / 180),
-      AssemblyFrames.turnX(number("roll") * Math.PI / 180));
-    return AssemblyFrames.compose(translation, AssemblyFrames.compose(rotation, tilt));
   }
 }
