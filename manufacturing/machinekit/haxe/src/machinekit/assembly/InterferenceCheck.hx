@@ -95,24 +95,56 @@ class InterferenceCheck {
    */
   public static function against(moving:BoundedSolid, others:Array<BoundedSolid>,
       ?allowance:(String, String) -> Null<Float>):InterferenceReport {
+    return movingGroup([moving], others, allowance);
+  }
+
+  /**
+   * Each `moving` solid against every `stationary` one and every other moving one, once each, and no stationary pairs.
+   * The two sets are disjoint and their IDs unique. Every reported pair has a moving solid first. Solids whose boxes are
+   * apart are clear without borrowing geometry.
+   */
+  public static function movingGroup(moving:Array<BoundedSolid>, stationary:Array<BoundedSolid>,
+      ?allowance:(String, String) -> Null<Float>):InterferenceReport {
     final report = new InterferenceReport();
-    final movingBox = bound(moving, report);
-    final near:Array<BoundedSolid> = [];
-    for (other in others) {
-      final box = bound(other, report);
-      if (movingBox == null || box == null)
-        report.unchecked.push({a: moving.id, b: other.id, reason: "missing geometry"});
-      else if (PosedParts.apart(movingBox, box)) report.checkedPairs++;
-      else near.push(other);
-    }
-    if (near.length == 0) return report;
-    final first = open(moving.id, () -> plain(moving.borrow()), report);
-    function release():Void if (first != null) first.part.close();
+    final solids = moving.concat(stationary);
+    final boxes = [for (solid in solids) bound(solid, report)];
+    // Moving solids stay open for later pairs; a stationary one is closed after its own.
+    final opened:Array<Null<OpenSolid>> = [for (_ in moving) null];
+    final tried = [for (_ in moving) false];
+    function release():Void for (solid in opened) if (solid != null) solid.part.close();
     defer release();
-    for (other in near) {
-      final second = first == null ? null : open(other.id, () -> plain(other.borrow()), report);
-      judge(moving.id, first, other.id, second, allowance, plainVolume, report);
-      if (second != null) second.part.close();
+    function openPlain(index:Int):Null<OpenSolid>
+      return open(solids[index].id, () -> plain(solids[index].borrow()), report);
+    function openMoving(index:Int):Null<OpenSolid> {
+      if (!tried[index]) {
+        tried[index] = true;
+        opened[index] = openPlain(index);
+      }
+      return opened[index];
+    }
+    // Visit each pair once. Only the earlier moving solids can be partners.
+    for (second in 0...solids.length) {
+      final isMoving = second < moving.length;
+      var other:Null<OpenSolid> = null;
+      var attempted = false;
+      for (first in 0...(isMoving ? second : moving.length)) {
+        final a = boxes[first], b = boxes[second];
+        if (a == null || b == null) {
+          report.unchecked.push({a: solids[first].id, b: solids[second].id, reason: "missing geometry"});
+          continue;
+        }
+        if (PosedParts.apart(a, b)) {
+          report.checkedPairs++;
+          continue;
+        }
+        final part = openMoving(first);
+        if (!attempted && part != null) {
+          attempted = true;
+          other = isMoving ? openMoving(second) : openPlain(second);
+        }
+        judge(solids[first].id, part, solids[second].id, other, allowance, plainVolume, report);
+      }
+      if (!isMoving && other != null) other.part.close();
     }
     return report;
   }

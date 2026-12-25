@@ -93,6 +93,45 @@ class InterferenceTests {
     check(!alone.clear(), "A lone missing part was reported clear");
   }
 
+  static function group():Void {
+    scoped var cube = Part.box(10, 10, 10);
+    scoped var shifted = cube.translated(new Vector(5, 0, 0));
+    scoped var touching = cube.translated(new Vector(10, 0, 0));
+    scoped var disjoint = cube.translated(new Vector(30, 0, 0));
+    var boxed = 0;
+    var borrowed = 0;
+    function bounded(id:String, part:Part):machinekit.assembly.InterferenceCheck.BoundedSolid {
+      function box() {
+        boxed++;
+        return PosedParts.boxOf(part);
+      }
+      function borrow() {
+        borrowed++;
+        return part.shape;
+      }
+      return {id: id, box: box, borrow: borrow};
+    }
+
+    final found = InterferenceCheck.movingGroup([bounded("a", cube), bounded("b", shifted)],
+      [bounded("s", touching), bounded("t", touching), bounded("far", disjoint)]);
+    check(found.complete() && found.checkedPairs == 7 && found.interfering.length == 3
+      && found.interfering.filter(pair -> pair.a == "b").length == 2
+      && found.interfering.exists(pair -> pair.a == "a" && pair.b == "b"), InterferenceResults.summary(found));
+    check(boxed == 5 && borrowed == 4, "Group bounded or borrowed more than needed");
+    check(!cube.shape.isClosed() && !touching.shape.isClosed(), "Group closed a borrowed shape");
+
+    var attempts = 0;
+    final lostBox = PosedParts.boxOf(cube);
+    final lost = InterferenceCheck.movingGroup([{id: "lost", box: () -> lostBox, borrow: () -> {
+      attempts++;
+      throw new Exception("No shape");
+    }
+    },
+      bounded("b", shifted)], [bounded("s", touching), bounded("t", touching)]);
+    check(!lost.clear() && attempts == 1 && lost.missing.length == 1 && lost.unchecked.length == 3
+      && lost.checkedPairs == 2, "Group missing geometry: " + InterferenceResults.summary(lost));
+  }
+
   static function open(directory:String, name:String, assembly:String, lug:String):ProjectDocumentSession {
     final manifest = directory + "/" + name + ".project.hxon";
     std.fs.Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
@@ -196,6 +235,7 @@ class InterferenceTests {
 
   public static function run():Void {
     geometry();
+    group();
     threaded();
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
