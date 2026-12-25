@@ -2364,6 +2364,38 @@
      ]
     },
     {
+     "name": "DesignClimate",
+     "kind": "class",
+     "file": "aec/archkit/src/HeatLoadReview.hx",
+     "doc": "The weather that heating and cooling must cope with.",
+     "fields": [
+      {
+       "name": "winter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yearMean",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "summer",
+       "kind": "var",
+       "signature": ":Array<SummerHour>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(winter:Float, yearMean:Float, summer:Array<SummerHour>)",
+       "doc": "The weather that heating and cooling must cope with."
+      }
+     ]
+    },
+    {
      "name": "DetailNote",
      "kind": "typedef",
      "file": "aec/archkit/src/SectionDetail.hx",
@@ -3948,6 +3980,97 @@
      ]
     },
     {
+     "name": "HeatLoadReview",
+     "kind": "class",
+     "file": "aec/archkit/src/HeatLoadReview.hx",
+     "doc": "Advisory room loads for choosing heaters and air conditioners, in the manner of EN 12831 with simplified\nfactors. Every room is heated and heat between rooms is left out. Cooling is sensible heat in single hours, with\nnothing stored in the building, so it errs high. It is not an energy certificate.",
+     "fields": [
+      {
+       "name": "WARM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COOL",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WARM_UP",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "W per m² of floor."
+      },
+      {
+       "name": "rooms",
+       "kind": "var",
+       "signature": ":Array<RoomLoad>",
+       "final": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, climate:DesignClimate):Result<HeatLoadReview, String>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "HeatResistance",
+     "kind": "class",
+     "file": "aec/archkit/src/HeatResistance.hx",
+     "doc": "Thermal resistances in m²K/W, from design conductivities of the materials in a house.",
+     "fields": [
+      {
+       "name": "INSIDE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Still air at an inside face."
+      },
+      {
+       "name": "WALL_INSIDE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The same at a wall, where the heat flows sideways."
+      },
+      {
+       "name": "OUTSIDE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "method",
+       "signature": "(parts:Array<Layer>):Result<Float, String>",
+       "static": true
+      },
+      {
+       "name": "wall",
+       "kind": "method",
+       "signature": "(assembly:Assembly):Result<Float, String>",
+       "static": true,
+       "doc": "A steel-framed wall between its two air films."
+      }
+     ]
+    },
+    {
      "name": "HorizontalLayout",
      "kind": "class",
      "file": "aec/archkit/src/HorizontalLayout.hx",
@@ -4772,6 +4895,57 @@
        "name": "new",
        "kind": "method",
        "signature": "(target:String, header:BlockHeader, room:Null<String>, length:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "LoftSection",
+     "kind": "class",
+     "file": "aec/archkit/src/RoofMoistureReview.hx",
+     "doc": "A ceiling, the loft over it and the roof panel, with resistances below and above the loft air.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "ceiling",
+       "kind": "var",
+       "signature": ":Assembly",
+       "final": true
+      },
+      {
+       "name": "below",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "above",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "An open rim lets outside air into the loft, so the panel no longer counts."
+      },
+      {
+       "name": "transmittance",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "W/m²K from room to outside."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roof:Roof, ceiling:Assembly, below:Float, above:Float, closed:Bool)",
+       "doc": "A ceiling, the loft over it and the roof panel, with resistances below and above the loft air."
       }
      ]
     },
@@ -7861,6 +8035,13 @@
        "doc": "Room vapour pressure for an ordinary dwelling. The excess over outside air falls to nil at 20 °C."
       },
       {
+       "name": "sections",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<LoftSection>, String>",
+       "static": true,
+       "doc": "One section for each roof and kind of ceiling."
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "(plan:Plan):Result<String, String>",
@@ -8114,6 +8295,72 @@
        "name": "new",
        "kind": "method",
        "signature": "(rooms:Array<RoomSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "RoomLoad",
+     "kind": "class",
+     "file": "aec/archkit/src/HeatLoadReview.hx",
+     "doc": "Heat lost by one room on the design night, and gained in each summer hour. All in watts.",
+     "fields": [
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":Space",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ground",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bridges",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "air",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gains",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(room:Space, hours:Int)"
+      },
+      {
+       "name": "loss",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "heating",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Warming up a house that stood empty takes more than keeping it warm."
       }
      ]
     },
@@ -10308,6 +10555,61 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, from:Quantity, to:Quantity, elevation:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "SummerHour",
+     "kind": "class",
+     "file": "aec/archkit/src/HeatLoadReview.hx",
+     "doc": "One hour of a hot sunny day. Sun is in W/m² on a vertical face.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "outside",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sun",
+       "kind": "method",
+       "signature": "(face:String):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, outside:Float, south:Float, east:Float, west:Float, north:Float)",
+       "doc": "One hour of a hot sunny day. Sun is in W/m² on a vertical face."
       }
      ]
     },

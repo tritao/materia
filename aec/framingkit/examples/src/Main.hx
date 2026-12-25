@@ -83,6 +83,11 @@ function main():Void {
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
     return;
   }
+  if (args.length > 0 && args[0] == "--heat-loads") {
+    if (args.length != 2) throw new Exception("Usage: --heat-loads building.hxon");
+    print(archkit.HeatLoadReview.read(loadHouse(args[1]), codes.pt.OesteClimate.design()).unwrap().csv());
+    return;
+  }
   if (args.length > 0 && args[0] == "--check") {
     if (args.length != 2 && args.length != 3) throw new Exception("Usage: --check building.hxon [before.hxon]");
     final check = HouseCheck.read(loadHouse(args[1]), args.length == 3 ? loadHouse(args[2]) : null).unwrap();

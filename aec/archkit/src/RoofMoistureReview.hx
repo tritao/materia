@@ -1,5 +1,7 @@
 package archkit;
 
+import bimkit.core.Assembly;
+import bimkit.core.Roof;
 import framingkit.RoofPanelLayout;
 import std.text.StringBuilder;
 
@@ -8,6 +10,19 @@ struct RoofClimate {
   public final outside:Float;
   /** Highest acceptable relative humidity at the panel underside. */
   public final limit:Float;
+}
+
+/** A ceiling, the loft over it and the roof panel, with resistances below and above the loft air. */
+struct LoftSection {
+  public final roof:Roof;
+  public final ceiling:Assembly;
+  public final below:Float;
+  public final above:Float;
+  /** An open rim lets outside air into the loft, so the panel no longer counts. */
+  public final closed:Bool;
+
+  /** W/m²K from room to outside. */
+  public function transmittance():Float return 1 / (closed ? below + above : below);
 }
 
 /** Steady one-dimensional screen of the loft under a metal-faced panel. The
@@ -20,8 +35,6 @@ class RoofMoistureReview {
     new RoofClimate("cold-spell", 5, 100),
     new RoofClimate("freezing-night", 0, 100)
   ];
-  static inline final FILM = 0.10;
-  static inline final OUTER_FILM = 0.04;
 
   /** Saturation pressure over water in Pa. */
   public static function saturation(t:Float):Float return 610.5 * Math.exp(17.269 * t / (237.3 + t));
@@ -30,23 +43,16 @@ class RoofMoistureReview {
   public static function room(outside:Float):Float
     return 0.85 * saturation(outside) + 810 * Math.max(0, Math.min(1, (20 - outside) / 20));
 
-  static function conductivity(material:String):Null<Float> return switch material {
-    case "Gypsum": 0.25;
-    case "Mineral wool": 0.04;
-    default: null;
-  }
-
   static function show(n:Float):String return '${Math.fround(n * 100) / 100}';
 
-  public static function csv(plan:Plan):Result<String, String> {
-    final out = new StringBuilder();
-    out.append("roof,ceiling,climate,outside_c,loft_c,panel_underside_c,room_pa,underside_rh_pct,limit_pct,"
-      + "u_w_m2k,rim,status\n");
+  /** One section for each roof and kind of ceiling. */
+  public static function sections(plan:Plan):Result<Array<LoftSection>, String> {
+    final film = HeatResistance.INSIDE, result:Array<LoftSection> = [];
     for (roof in plan.building.roofs) {
       final cover = roof.spec.cassetteCover;
       final product = cover == null || cover.layers.length != 1 ? null
         : RoofPanelLayout.catalog().find(p -> p.material == cover.layers[0].material);
-      if (product == null) return Err('Moisture review needs a catalogue panel on roof #${roof.spec.id}');
+      if (product == null) return Err('Roof #${roof.spec.id} needs a catalogue panel for its thermal resistance');
       final trim = roof.spec.trim;
       final closed = trim != null && trim.rim.length > 0 && roof.spec.ventGap == 0;
       final seen:Map<String, Bool> = [];
@@ -55,24 +61,24 @@ class RoofMoistureReview {
         if (ceiling == null || seen.exists(ceiling.id)) continue;
         seen.set(ceiling.id, true);
         // Two still-air films bound the loft on each side of the ceiling and panel.
-        var below = 2 * FILM;
-        for (layer in ceiling.layers) {
-          final k = conductivity(layer.material);
-          if (k == null) return Err('Missing conductivity for ${layer.material}');
-          below += layer.thickness / 1000 / k;
-        }
-        final above = FILM + product.resistance + OUTER_FILM;
-        // An open rim lets outside air into the loft, so the panel no longer counts.
-        final u = 1 / (closed ? below + above : below);
-        for (c in CLIMATES) {
-          final flux = (INSIDE - c.outside) / (below + above);
-          final loft = INSIDE - flux * below, face = loft - flux * FILM;
-          final vapour = room(c.outside), rh = 100 * vapour / saturation(face);
-          out.append('${roof.spec.id},${ceiling.id},${c.name},${show(c.outside)},${show(loft)},${show(face)},'
-            + '${show(vapour)},${show(rh)},${show(c.limit)},${show(u)},${closed ? "closed" : "open"},'
-            + '${closed && rh <= c.limit ? "OK" : "REVIEW"}\n');
-        }
+        final below = 2 * film + try HeatResistance.layers(ceiling.layers);
+        result.push(new LoftSection(roof, ceiling, below, film + product.resistance + HeatResistance.OUTSIDE, closed));
       }
+    }
+    return Ok(result);
+  }
+
+  public static function csv(plan:Plan):Result<String, String> {
+    final out = new StringBuilder();
+    out.append("roof,ceiling,climate,outside_c,loft_c,panel_underside_c,room_pa,underside_rh_pct,limit_pct,"
+      + "u_w_m2k,rim,status\n");
+    for (section in try sections(plan)) for (c in CLIMATES) {
+      final flux = (INSIDE - c.outside) / (section.below + section.above);
+      final loft = INSIDE - flux * section.below, face = loft - flux * HeatResistance.INSIDE;
+      final vapour = room(c.outside), rh = 100 * vapour / saturation(face);
+      out.append('${section.roof.spec.id},${section.ceiling.id},${c.name},${show(c.outside)},${show(loft)},'
+        + '${show(face)},${show(vapour)},${show(rh)},${show(c.limit)},${show(section.transmittance())},'
+        + '${section.closed ? "closed" : "open"},${section.closed && rh <= c.limit ? "OK" : "REVIEW"}\n');
     }
     return Ok(out.toString());
   }

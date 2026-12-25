@@ -18,6 +18,8 @@ This package compares an ArchKit house with Portuguese building rules and writes
 
 The RGEU limits come from a secondary source. Compare them with the official text before relying on them.
 
+`OesteClimate` is not a rule. It holds the design weather for the room heating and cooling loads.
+
 Structure, energy, acoustics and fire safety are not checked. Their engineers do that work.
 
 ## Permit folder
