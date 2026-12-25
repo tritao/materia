@@ -1565,5 +1565,6 @@ int main(int argc, char** argv) {
     if (part.next()) compound_shape_preserves_an_l_shaped_gap();
     if (part.next()) convex_mesh_margin_detects_before_gap_force();
     if (part.next()) bodies_that_meet_within_a_tick_collide();
+    if (part.next()) what_steps_reuse_changes_nothing();
     return 0;
 }

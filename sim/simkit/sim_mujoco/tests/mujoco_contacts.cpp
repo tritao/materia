@@ -3,12 +3,14 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -1162,6 +1164,263 @@ void mesh_splits_preserve_contact_support_and_static_friction() {
     }
     assert(std::abs(split.creep-whole.creep)<1e-5);
     assert(std::abs(split.height-whole.height)<1e-5);
+}
+
+namespace {
+
+/**
+ * A frame far from all else, with a wheel on it. The world places a kinematic frame before every step: where it already
+ * stands, or somewhere else, which leaves the step nothing to reuse.
+ */
+enum class Marker { Stands, Moves };
+struct FarFrame {
+    nksim_body frame = 0;
+    nksim_body_state state{};
+};
+
+FarFrame make_far_frame(nkscene_scene scene, nksim_world world) {
+    FarFrame far;
+    far.frame = make_box_body(world, make_node(scene, 50.0), NKSIM_MOTION_KINEMATIC, 1.0, 0.1, 0.1, 0.1);
+    nksim_joint_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.type = NKSIM_JOINT_REVOLUTE;
+    desc.body_a = far.frame;
+    desc.body_b = make_box_body(world, make_node_xyz(scene, 50.0, 0.0, 1.0), NKSIM_MOTION_DYNAMIC, 1.0, 0.1, 0.1, 0.1);
+    desc.anchor_a[2] = 1.0;
+    desc.axis_a[2] = 1.0;
+    nksim_joint wheel = 0;
+    assert(nksim_joint_create(world, &desc, &wheel) == NKSIM_OK);
+    far.state = body_state_of(world, far.frame);
+    return far;
+}
+
+void place_far_frame(nksim_world world, FarFrame &far, Marker marker, int tick) {
+    if (marker == Marker::Stands) return;
+    far.state.position[1] = tick % 2 + 1.0;
+    assert(nksim_body_drive(world, far.frame, &far.state) == NKSIM_OK);
+}
+
+/**
+ * What a cluttered machine does, in the bits of its poses and contacts: a carriage slides over a bed among loose blocks,
+ * carrying an off-centre rotor at spindle speed with a slow flap on it, and an arm.
+ */
+std::vector<std::uint64_t> cluttered_machine_trace(unsigned seed, Marker marker) {
+    std::mt19937 random(seed);
+    const auto between = [&](double low, double high) { return low + (high - low) * (random() / 4294967296.0); };
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = seed % 2 ? 0.0005 : 0.002;
+    world_desc.physics_substeps = std::array{1u, 2u, 24u}[seed % 3];
+    world_desc.integrator = std::array{NKSIM_INTEGRATOR_IMPLICIT_FAST, NKSIM_INTEGRATOR_DISCRETE,
+        NKSIM_INTEGRATOR_EULER, NKSIM_INTEGRATOR_IMPLICIT_FAST}[seed / 3 % 4];
+    world_desc.noslip_iterations = seed % 4 < 2 ? 20 : 0;
+    world_desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    // `count` boxes scattered in a box of the given half size.
+    const auto cluster = [&](std::uint32_t count, double x, double y, double z) {
+        std::vector<nksim_shape> pieces(count);
+        std::vector<nksim_shape_pose> poses(count);
+        for (std::uint32_t piece = 0; piece < count; ++piece) {
+            const double half[] = {between(0.01, 0.04), between(0.01, 0.04), between(0.01, 0.04)};
+            assert(nksim_shape_create_box(world, half, &pieces[piece]) == NKSIM_OK);
+            const double turn = between(-1.5, 1.5);
+            poses[piece] = {{between(-x, x), between(-y, y), between(-z, z)}, {0.0, 0.0, std::sin(turn), std::cos(turn)}};
+        }
+        nksim_shape shape = 0;
+        assert(nksim_shape_create_compound(world, pieces.data(), poses.data(), count, &shape) == NKSIM_OK);
+        return shape;
+    };
+    std::vector<nksim_body> watched;
+    const auto body = [&](double x, double y, double z, uint32_t motion, double mass, nksim_shape shape) {
+        const auto made = make_body(world, make_node_xyz(scene, x, y, z), motion, mass, shape);
+        watched.push_back(made);
+        return made;
+    };
+    const auto joint = [&](uint32_t type, nksim_body parent, nksim_body child, std::array<double, 3> anchor,
+                           std::array<double, 3> axis) {
+        nksim_joint_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.type = type;
+        desc.body_a = parent;
+        desc.body_b = child;
+        std::copy(anchor.begin(), anchor.end(), desc.anchor_a);
+        std::copy(axis.begin(), axis.end(), desc.axis_a);
+        desc.armature = 0.01;
+        desc.damping = 0.01;
+        nksim_joint made = 0;
+        assert(nksim_joint_create(world, &desc, &made) == NKSIM_OK);
+        return made;
+    };
+    const double slab[] = {1.0, 0.5, 0.05};
+    nksim_shape floor = 0;
+    assert(nksim_shape_create_box(world, slab, &floor) == NKSIM_OK);
+    body(0.0, 0.0, -0.05, NKSIM_MOTION_STATIC, 0.0, floor);
+    const auto bed = body(0.0, 0.0, 0.3, seed % 5 == 0 ? NKSIM_MOTION_KINEMATIC : NKSIM_MOTION_STATIC, 1.0,
+        cluster(12, 0.6, 0.3, 0.05));
+    const auto carriage = body(-0.3, 0.0, 0.55, NKSIM_MOTION_DYNAMIC, 5.0, cluster(6, 0.1, 0.1, 0.03));
+    const auto slide = joint(NKSIM_JOINT_PRISMATIC, bed, carriage, {-0.3, 0.0, 0.25}, {1.0, 0.0, 0.0});
+    const bool upright = random() % 2;
+    const auto rotor = body(-0.3, 0.0, 0.42, NKSIM_MOTION_DYNAMIC, 1.0, cluster(5, 0.08, 0.08, 0.03));
+    const auto spin = joint(NKSIM_JOINT_REVOLUTE, carriage, rotor, {0.0, 0.0, -0.13},
+        upright ? std::array{0.0, 0.0, 1.0} : std::array{0.6, 0.8, 0.0});
+    const auto flap = body(-0.2, 0.0, 0.42, NKSIM_MOTION_DYNAMIC, 0.2, cluster(2, 0.03, 0.03, 0.01));
+    const auto swing = joint(NKSIM_JOINT_REVOLUTE, rotor, flap, {0.1, 0.0, 0.0}, {0.0, 1.0, 0.0});
+    const auto arm = body(-0.3, 0.25, 0.55, NKSIM_MOTION_DYNAMIC, 1.0, cluster(4, 0.03, 0.12, 0.03));
+    const auto turn = joint(NKSIM_JOINT_REVOLUTE, carriage, arm, {0.0, 0.25, 0.0}, {1.0, 0.0, 0.0});
+    for (int block = 0; block < 6; ++block)
+        body(between(-0.5, 0.5), between(-0.3, 0.3), between(0.05, 0.6), NKSIM_MOTION_DYNAMIC, 0.3, cluster(3, 0.03, 0.03, 0.03));
+    auto far = make_far_frame(scene, world);
+    const double speed = seed % 4 == 0 ? 0.0 : between(20.0, 320.0), rate = between(1.0, 8.0);
+    std::vector<std::uint64_t> trace;
+    const auto keep = [&](const double *values, int count) {
+        for (int index = 0; index < count; ++index) trace.push_back(std::bit_cast<std::uint64_t>(values[index]));
+    };
+    for (int tick = 0; tick < 240; ++tick) {
+        const double time = tick * world_desc.fixed_timestep;
+        const auto target = [&](nksim_joint which, uint32_t mode, double value, double force) {
+            nksim_joint_target desc{};
+            desc.struct_size = sizeof(desc);
+            desc.joint = which;
+            desc.mode = mode;
+            desc.target = value;
+            desc.max_force = force;
+            assert(nksim_world_set_joint_targets(world, &desc, 1) == NKSIM_OK);
+        };
+        // The rotor stops and starts again; for a while everything only holds.
+        const bool moving = tick < 90 || tick > 150;
+        target(slide, NKSIM_JOINT_TARGET_POSITION, moving ? 0.3 * std::sin(rate * time) : 0.1, 2000.0);
+        target(spin, NKSIM_JOINT_TARGET_VELOCITY, moving ? speed : 0.0, 40.0);
+        target(swing, NKSIM_JOINT_TARGET_POSITION, 0.0, 20.0);
+        target(turn, NKSIM_JOINT_TARGET_POSITION, 0.5 * std::sin(2.0 * rate * time), 50.0);
+        place_far_frame(world, far, marker, tick);
+        nksim_step_result step{};
+        step.struct_size = sizeof(step);
+        const auto result = nksim_world_step(world, &step);
+        trace.push_back(result);
+        if (result != NKSIM_OK) break;
+        nkscene_change_set_destroy(step.scene_changes);
+        for (const auto each : watched) {
+            const auto state = body_state_of(world, each);
+            keep(state.position, 3);
+            keep(state.rotation, 4);
+            keep(state.linear_velocity, 3);
+            keep(state.angular_velocity, 3);
+        }
+        std::array<nksim_contact, 512> contacts{};
+        for (auto &contact : contacts) contact.struct_size = sizeof(contact);
+        std::uint32_t count = 0;
+        assert(nksim_world_get_contacts(world, contacts.data(), contacts.size(), &count) == NKSIM_OK);
+        for (std::uint32_t index = 0; index < count && index < contacts.size(); ++index) {
+            const auto &contact = contacts[index];
+            trace.insert(trace.end(), {contact.body_a, contact.body_b, static_cast<std::uint64_t>(contact.part_a),
+                static_cast<std::uint64_t>(contact.part_b), contact.active});
+            keep(contact.position, 3);
+            keep(contact.normal, 3);
+            keep(&contact.distance, 1);
+            keep(contact.force_on_body_a, 3);
+        }
+    }
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return trace;
+}
+
+/** The first tick a spinning blade meets a loose peg that stood on the far side of its axis, and where the peg then flies. */
+std::pair<int, std::array<double, 3>> blade_meets_peg(Marker marker) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.00025;
+    world_desc.physics_substeps = 1;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    const auto hub = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    const auto blade = make_box_body(world, make_node(scene, 0.2), NKSIM_MOTION_DYNAMIC, 1.0, 0.05, 0.01, 0.01);
+    const auto peg = make_box_body(world, make_node(scene, -0.2), NKSIM_MOTION_DYNAMIC, 0.1, 0.01, 0.01, 0.01);
+    auto far = make_far_frame(scene, world);
+    nksim_joint_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.type = NKSIM_JOINT_REVOLUTE;
+    desc.body_a = hub;
+    desc.body_b = blade;
+    desc.anchor_b[0] = -0.2;
+    desc.axis_a[2] = 1.0;
+    nksim_joint spin = 0;
+    assert(nksim_joint_create(world, &desc, &spin) == NKSIM_OK);
+    assert(nksim_joint_set_state(world, spin, 0.0, 100.0) == NKSIM_OK);
+    int met = -1;
+    for (int tick = 0; tick < 200; ++tick) {
+        place_far_frame(world, far, marker, tick);
+        step_world(world, 1);
+        nksim_contact contact{};
+        contact.struct_size = sizeof(contact);
+        std::uint32_t count = 0;
+        nksim_world_get_contacts(world, &contact, 1, &count);
+        if (met < 0 && count > 0) met = tick;
+    }
+    const auto state = body_state_of(world, peg);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return {met, {state.position[0], state.position[1], state.position[2]}};
+}
+
+} // namespace
+
+// A step starts from what the last one derived, and leaves out the pairs of bodies that stay out of reach over many
+// steps. Neither may change a pose, a contact or a force in its last bit.
+void what_steps_reuse_changes_nothing() {
+    for (unsigned seed = 0; seed < 12; ++seed)
+        assert(cluttered_machine_trace(seed, Marker::Stands) == cluttered_machine_trace(seed, Marker::Moves));
+    const auto reused = blade_meets_peg(Marker::Stands);
+    assert(reused == blade_meets_peg(Marker::Moves));
+    // Half a turn less the half widths of blade and peg, at 100 rad/s.
+    assert(reused.first > 100 && reused.first < 130);
+    assert(reused.second[1] < -0.01);
+
+    // Tipping the frame of a driven arm sets the arm upright between two steps. Gravity no longer speeds it up, as it did
+    // where the last step left it.
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.002;
+    world_desc.physics_substeps = 1;
+    world_desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    const auto frame = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_KINEMATIC, 1.0);
+    const auto arm = make_box_body(world, make_node(scene, 0.5), NKSIM_MOTION_DYNAMIC, 1.0, 0.1, 0.1, 0.1);
+    nksim_joint_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.type = NKSIM_JOINT_REVOLUTE;
+    desc.body_a = frame;
+    desc.body_b = arm;
+    desc.anchor_b[0] = -0.5;
+    desc.axis_a[1] = 1.0;
+    nksim_joint hinge = 0;
+    assert(nksim_joint_create(world, &desc, &hinge) == NKSIM_OK);
+    nksim_joint_target limp{};
+    limp.struct_size = sizeof(limp);
+    limp.joint = hinge;
+    limp.mode = NKSIM_JOINT_TARGET_EFFORT;
+    assert(nksim_world_set_joint_targets(world, &limp, 1) == NKSIM_OK);
+    step_world(world, 1);
+    const double falling = joint_state_of(world, hinge).velocity;
+    assert(falling > 0.005);
+    auto tipped = body_state_of(world, frame);
+    tipped.rotation[1] = tipped.rotation[3] = std::sqrt(0.5);
+    assert(nksim_body_drive(world, frame, &tipped) == NKSIM_OK);
+    step_world(world, 1);
+    assert(std::abs(joint_state_of(world, hinge).velocity - falling) < 1e-5);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
 }
 
 } // namespace mujoco_tests
