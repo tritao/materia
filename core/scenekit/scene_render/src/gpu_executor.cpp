@@ -1,7 +1,4 @@
 #include "gpu_executor_internal.hpp"
-#if NKSCENE_REPEAT_BENCHMARK
-#include "../bench/repeat_scene.hpp"
-#endif
 #include "scene_shader_sources.hpp"
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
@@ -235,13 +232,6 @@ bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapsh
     if (state_->renderer.id && !simplify_settled_geometry(*state_, snapshot, stats))
         return false;
 
-#if NKSCENE_REPEAT_BENCHMARK
-    if (auto *gather = bench::Gather::active) {
-        const auto status = gather->prepare(*state_, plan, work.transforms, work.layout_changed,
-                                            stats.full_rebuilds != 0);
-        if (status != NKGPU_OK) return set_failure(*state_, stats, status);
-    }
-#endif
     for (auto *pages : {&state_->vertices, &state_->stroke_vertices, &state_->indices, &state_->instances}) {
         const auto result = state_->flush_pages(*pages);
         if (result != NKGPU_OK) return set_failure(*state_, stats, result);
@@ -275,7 +265,7 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         }
         state_->surface_buffer_ready = true;
         // Pipelines cannot be made inside the pass. This one draws straight to the window: there is no layer to limit.
-        if (!ensure_stroke_pipeline(*state_, stats, 1, indexed_strokes()))
+        if (!ensure_stroke_pipeline(*state_, stats, 1, true))
             return stats;
     }
 
@@ -326,10 +316,6 @@ nkgpu_result NativeKitGpuExecutor::render_image(const RenderPlan &plan, const Sc
                                                std::array<float, 4> clear_color,
                                                nk_graphics_image &out_image, RgbaPostProcess post_process) {
     out_image = {};
-#if NKSCENE_REPEAT_BENCHMARK
-    if (state_->renderer.id)
-        bench::repeat_scene(state_->renderer, plan, snapshot);
-#endif
     return render_offscreen(plan, snapshot, width, height, clear_color, post_process, nullptr, &out_image);
 }
 
@@ -448,16 +434,6 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         return state_->last_result;
 
     prepare_display_detail(*state_, plan, snapshot, true);
-#if NKSCENE_REPEAT_BENCHMARK
-    if (auto *visibility = bench::Visibility::active) {
-        const auto status = visibility->reset(plan);
-        if (status != NKGPU_OK) return status;
-    }
-    if (auto *compact = bench::Indirect::active) {
-        const auto status = compact->prepare(*state_, snapshot);
-        if (status != NKGPU_OK) return status;
-    }
-#endif
     const auto &detail = plan.studio_lighting().surface_detail;
     const bool use_ao = plan.studio_lighting().enabled && detail[0] > 0.0f && detail[1] > 0.0f;
     // The visible-surface prepass holds each pixel's part and position: ambient occlusion samples it, and strokes
@@ -490,13 +466,6 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         return failure;
     };
 
-#if NKSCENE_REPEAT_BENCHMARK
-    // A view without a surface prepass first consumes the stream here.
-    if (auto *gather = bench::Gather::active; !surfaces && gather) {
-        result = gather->dispatch();
-        if (result != NKGPU_OK) return fail_frame(result);
-    }
-#endif
     nkgpu_render_pass_desc pass{};
     pass.struct_size = sizeof(pass);
     pass.color_count = 1;

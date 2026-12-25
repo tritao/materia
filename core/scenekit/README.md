@@ -63,8 +63,6 @@ NATIVEKIT_BUILD="$PWD/build" scene_render/tools/test-haxeon.sh
 
 ## GPU buffer budgets
 
-Use the [repeated scene benchmark](scene_render/bench/REPEAT.md) to compare one, ten and one hundred copies of a loaded model.
-
 SceneKit stores vertex, index, pick, section contour and instance data in separate
 sets of GPU pages. Each draw binds a byte range. Identical immutable payloads
 share ranges after a byte comparison. Picking and material overrides still use

@@ -1,12 +1,5 @@
 #include "gpu_executor_internal.hpp"
 #include "scene_shader_sources.hpp"
-#if NKSCENE_REPEAT_BENCHMARK
-#include "../bench/indirect.hpp"
-#include "../bench/visibility.hpp"
-#include "../bench/prepass.hpp"
-#include "../bench/resident.hpp"
-#include "../bench/gather.hpp"
-#endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
 #include "stroke_occlusion.hpp"
@@ -143,14 +136,6 @@ LightingUniformData lighting_uniform_data(const RenderPlan &plan,
                                      std::cos(light->outer_cone_angle), 0.0f, 0.0f};
         ++count;
     };
-#if NKSCENE_REPEAT_BENCHMARK
-    if (render_internal::reference_lighting) {
-        for (const auto &node : snapshot.nodes()) {
-            if (count == LightingUniformData::max_lights) break;
-            append(node);
-        }
-    } else
-#endif
     for (const auto *node : snapshot.light_nodes()) {
         if (count == LightingUniformData::max_lights) break;
         append(*node);
@@ -177,12 +162,6 @@ ClipUniformData clip_uniform_data(const RenderPlan &plan) {
 // resolvable. Exact picks, section cuts and inspection views use all geometry.
 void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
                             const SceneSnapshot &snapshot, bool enabled) {
-#if NKSCENE_REPEAT_BENCHMARK
-    if (render_internal::reference_display) enabled = false;
-    const bool occlusion = !render_internal::reference_occlusion;
-#else
-    constexpr bool occlusion = true;
-#endif
     const bool filter = enabled && plan.camera().enabled && !plan.full_detail() &&
                         plan.clip_planes().empty();
     const auto &projection = plan.view_projection();
@@ -236,7 +215,7 @@ void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
             batch.display_stroke_elements = end == gpu.edges.begin() ? 0 :
                 std::prev(end)->end_segment * stroke_corners.size();
         batch.skip_display = diameter * scale < threshold && !batch.display_stroke_elements;
-        if (occlusion && gpu.simple_occluder && diameter * scale > 100) {
+        if (gpu.simple_occluder && diameter * scale > 100) {
             const auto &lo = bounds.minimum, &hi = bounds.maximum;
             const double x = hi[0]-lo[0], y = hi[1]-lo[1], z = hi[2]-lo[2];
             const double score = (x*y + y*z + z*x) * scale * scale;
@@ -274,16 +253,6 @@ bool GpuExecutorState::in_surface_buffer(const SceneSnapshot &snapshot, const Ba
     return !batch.skip_display && (!material || material_in_surface_buffer(*material->state));
 }
 
-/* Whether passes may join their draws this frame. */
-static bool may_merge(GpuExecutorState &state) {
-#if NKSCENE_REPEAT_BENCHMARK
-    // These modes replace the draws with their own.
-    if (bench::Visibility::active || bench::Resident::active || bench::Indirect::active || bench::Prepass::active)
-        return false;
-#endif
-    return state.merges_draws();
-}
-
 /* The command for one draw from the start of its buffers, or nothing when an offset is not a whole element. */
 static std::optional<DrawCommand> draw_command(const BufferPages::Slice &indices, std::uint32_t index_count,
                                                const BufferPages::Slice &vertices, std::uint32_t stride,
@@ -314,7 +283,7 @@ static GpuExecutorState::StrokeDraw resolve_stroke_draw(const GpuExecutorState &
 bool prepare_stroke_runs(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot) {
     auto &merge = state.merging.strokes;
     merge.clear();
-    if (!may_merge(state) || !indexed_strokes())
+    if (!state.merges_draws())
         return false;
     for (const auto &batch : state.draw_order()) {
         auto draw = resolve_stroke_draw(state, plan, snapshot, batch);
@@ -347,10 +316,9 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
     // Strokes have no depth test; without this frame's visible-surface buffer they would show hidden edges.
     if (!state.surface_buffer_ready)
         return set_failure(state, stats, NKGPU_ERROR_WRONG_STATE);
-    if (!ensure_stroke_pipeline(state, stats, samples, indexed_strokes()))
+    if (!ensure_stroke_pipeline(state, stats, samples, true))
         return false;
-    const auto &pipelines = state.pipelines[pipeline_slot(samples)];
-    const auto &stroke_pipeline = indexed_strokes() ? pipelines.indexed_stroke : pipelines.stroke;
+    const auto &stroke_pipeline = state.pipelines[pipeline_slot(samples)].indexed_stroke;
     const auto width = std::max(state.viewport_width, 1u);
     const auto height = std::max(state.viewport_height, 1u);
     StrokeUniformData viewport{{static_cast<float>(width), static_cast<float>(height), 0.85f, 0.0f}};
@@ -361,36 +329,16 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         nkgpu_result result = NKGPU_OK;
         if (!globals_bound) {
             if ((result = nkgpu_apply_pipeline(state.renderer, stroke_pipeline)) != NKGPU_OK ||
-                (indexed_strokes() && (result = nkgpu_apply_index_buffer(state.renderer,
-                    state.stroke_indices.handle(),
-#if NKSCENE_REPEAT_BENCHMARK
-                    bench::Indirect::active ? 0 :
-#endif
-                    merged ? 0 : state.stroke_indices.offset())) != NKGPU_OK) ||
+                (result = nkgpu_apply_index_buffer(state.renderer, state.stroke_indices.handle(),
+                    merged ? 0 : state.stroke_indices.offset())) != NKGPU_OK ||
                 (result = nkgpu_apply_uniform_data(state.renderer, 1,
                     reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()),
                     sizeof(float) * 16)) != NKGPU_OK ||
                 (result = nkgpu_apply_uniform_data(state.renderer, 2,
                     reinterpret_cast<const std::uint8_t *>(&clip_data), sizeof(clip_data))) != NKGPU_OK)
                 return result;
-#if NKSCENE_REPEAT_BENCHMARK
-            if (auto *device = bench::Visibility::device())
-                if ((result = nkgpu_apply_storage_buffer(state.renderer, 3, device->mask.buffer)) != NKGPU_OK)
-                    return result;
-            if (const auto *mask = bench::Indirect::vertex_mask())
-                if ((result = nkgpu_apply_storage_buffer(state.renderer, 3, mask->buffer)) != NKGPU_OK)
-                    return result;
-#endif
             globals_bound = true;
         }
-#if NKSCENE_REPEAT_BENCHMARK
-        const auto *material = snapshot.find_material(stroke.batch->key.material);
-        if (auto *device = bench::Visibility::device())
-            viewport.viewport_width_height_half_width[3] = device->enabled && material &&
-                material_in_surface_buffer(*material->state) && stroke.geometry->face_stroke_bounds.valid;
-        if (bench::Indirect::vertex_mask())
-            viewport.viewport_width_height_half_width[3] = material && material_in_surface_buffer(*material->state);
-#endif
         if ((result = nkgpu_apply_uniform_data(state.renderer, 3,
                 reinterpret_cast<const std::uint8_t *>(&viewport), sizeof(viewport))) != NKGPU_OK ||
             (result = apply_stroke_surfaces(state, plan, stroke.by_depth)) != NKGPU_OK ||
@@ -430,49 +378,7 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         state.for_each_shown(snapshot, batch, stroke.first_instance, stroke.instance_count,
                              [&](auto first, auto count) { shown.push_back({first, count}); });
         if (shown.empty()) continue;
-#if NKSCENE_REPEAT_BENCHMARK
-        const auto *material = snapshot.find_material(batch.key.material);
-        auto *visibility = bench::Visibility::active;
-        const bool filtered = visibility && !visibility->gpu && visibility->enabled && stroke.geometry->face_stroke_bounds.valid &&
-                              material && material_in_surface_buffer(*material->state);
-        if (filtered) {
-            visibility->filter(plan, batch, &stroke.geometry->face_stroke_bounds);
-            if (visibility->runs.empty()) continue;
-        }
-#endif
         auto result = bind(stroke);
-#if NKSCENE_REPEAT_BENCHMARK
-        if (!batch.resident_slots.empty()) {
-            const auto draw = [&](uint32_t first, uint32_t count) {
-                if (result == NKGPU_OK)
-                    result = bench::Resident::draw(state, batch, first, count, batch.display_stroke_elements, &stats);
-            };
-            if (filtered) {
-                for (const auto &run : visibility->runs) draw(run.start,run.count);
-            } else draw(batch.stroke_first,batch.stroke_count);
-            if (result != NKGPU_OK) return set_failure(state, stats, result);
-            continue;
-        }
-        if (filtered) {
-            for (const auto &run : visibility->runs) {
-                if (result == NKGPU_OK)
-                    result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
-                        batch.instance_offset() + run.start * instance_stride);
-                if (result == NKGPU_OK)
-                    result = nkgpu_draw(state.renderer, 0, batch.display_stroke_elements, run.count);
-                if (result != NKGPU_OK) return set_failure(state, stats, result);
-                if (state.capture_profiler) state.capture_profiler->triangles(batch.display_stroke_elements, run.count);
-                ++stats.draw_calls;
-            }
-            continue;
-        }
-        if (auto *compact = bench::Indirect::active) {
-            if (result == NKGPU_OK) result = compact->draw(&batch - state.batches.data());
-            if (state.capture_profiler)
-                state.capture_profiler->triangles(batch.display_stroke_elements, batch.stroke_count);
-            ++stats.draw_calls;
-        } else
-#endif
         for (const auto &run : shown) {
             if (result == NKGPU_OK)
                 result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
@@ -571,7 +477,7 @@ bool prepare_surface_runs(GpuExecutorState &state, const RenderPlan &plan, const
                           std::uint32_t samples) {
     auto &merge = state.merging.surfaces;
     merge.clear();
-    if (!may_merge(state))
+    if (!state.merges_draws())
         return false;
     for (const auto &batch : state.draw_order()) {
         if (batch.skip_display || batch.instances.empty()) continue;
@@ -639,15 +545,6 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
                 return result;
             active_pipeline = surface.pipeline;
         }
-#if NKSCENE_REPEAT_BENCHMARK
-        if (auto *device = bench::Visibility::device()) {
-            const bool eligible = device->can_filter_surface(state, material, *surface.geometry, samples);
-            const float config[4] = {eligible ? float(device->tiles) : 0.f};
-            if ((result = nkgpu_apply_storage_buffer(state.renderer, 6, device->mask.buffer)) != NKGPU_OK ||
-                (result = nkgpu_apply_uniform_data(state.renderer, 4, reinterpret_cast<const uint8_t *>(config),
-                                                    sizeof(config))) != NKGPU_OK) return result;
-        }
-#endif
         if ((result = nkgpu_apply_vertex_buffer(state.renderer, 0, surface.geometry->buffer.handle(), at_page_start ? 0 : surface.geometry->buffer.offset())) !=
                 NKGPU_OK ||
             (surface.indexed &&
@@ -684,22 +581,10 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
         auto result = bind(surface, first_instance, false);
         if (result != NKGPU_OK)
             return result;
-#if NKSCENE_REPEAT_BENCHMARK
-        const auto &batch = *surface.batch;
-        if (!batch.resident_slots.empty()) {
-            if (lod && state.capture_profiler)
-                state.capture_profiler->surfaceLod(original_count, element_count, instance_count);
-            return bench::Resident::draw(state, batch, first_instance, instance_count, element_count, &stats);
-        }
-#endif
         if ((result = nkgpu_draw(state.renderer, 0, element_count,
                                  static_cast<std::uint32_t>(instance_count))) != NKGPU_OK)
             return result;
         if (state.capture_profiler) state.capture_profiler->triangles(element_count, instance_count);
-#if NKSCENE_REPEAT_BENCHMARK
-        if (lod && surface.geometry->stroke_element_count)
-            render_internal::cad_triangles_saved += std::uint64_t(original_count-element_count)/3 * instance_count;
-#endif
         if (lod && state.capture_profiler) state.capture_profiler->surfaceLod(original_count, element_count, instance_count);
         ++stats.draw_calls;
         return NKGPU_OK;
@@ -748,21 +633,6 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
         const auto *material = snapshot.find_material(batch.key.material);
         if (!material || !material_is_blended(*material->state)) {
             if (merged) continue;
-#if NKSCENE_REPEAT_BENCHMARK
-            auto *visibility = bench::Visibility::active;
-            if (visibility && !visibility->gpu && visibility->surfaces) {
-                const auto geometry = state.geometry_resources.find(batch.key.geometry);
-                if (geometry != state.geometry_resources.end() &&
-                    visibility->can_filter_surface(state, material, geometry->second, samples)) {
-                    visibility->filter(plan, batch, nullptr);
-                    for (const auto &run : visibility->runs) {
-                        const auto result = draw(batch, run.start, run.count, false);
-                        if (result != NKGPU_OK) return result;
-                    }
-                    continue;
-                }
-            }
-#endif
             nkgpu_result result = NKGPU_OK;
             state.for_each_shown(snapshot, batch, 0, static_cast<std::uint32_t>(batch.instances.size()),
                                  [&](auto first, auto count) {
@@ -852,7 +722,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
                               bool visible_surfaces) {
     if (!ensure_pick_targets(state, width, height, stats))
         return state.last_result;
-    const bool may_merge_picks = may_merge(state);
+    const bool may_merge_picks = state.merges_draws();
     std::size_t unindexed = 0;
     for (const auto &batch : state.draw_order()) {
         if (visible_surfaces && batch.skip_display) continue;
@@ -875,10 +745,6 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         ensure_sequence(state, unindexed);
     }
 
-#if NKSCENE_REPEAT_BENCHMARK
-    auto *prepass = visible_surfaces ? bench::Prepass::active : nullptr;
-    if (prepass) prepass->prepare(state, plan, snapshot);
-#endif
     const auto indices = state.flush_pages(state.indices);
     if (indices != NKGPU_OK) return state.last_result = indices;
     const auto uploaded = state.flush_pages(state.picks);
@@ -900,12 +766,6 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         return failure;
     };
 
-#if NKSCENE_REPEAT_BENCHMARK
-    if (auto *gather = bench::Gather::active) {
-        result = gather->dispatch();
-        if (result != NKGPU_OK) return fail_frame(result);
-    }
-#endif
     nkgpu_render_pass_desc pass{};
     pass.struct_size = sizeof(pass);
     pass.color_count = 3;
@@ -979,34 +839,14 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         if (!draw.batch)
             continue;
         const auto element_count = draw.geometry->pick_vertex_count;
-#if NKSCENE_REPEAT_BENCHMARK
-        const auto *runs = prepass && prepass->enabled && snapshot.find_material(batch.key.material) ?
-            &prepass->ranges[&batch-state.batches.data()] : nullptr;
-        if (runs && runs->empty()) continue;
-#endif
         if ((result = bind(draw)) != NKGPU_OK)
             return fail_frame(result);
-        const auto submit = [&](uint32_t first, uint32_t count) {
-#if NKSCENE_REPEAT_BENCHMARK
-            if (!batch.resident_slots.empty())
-                return result = bench::Resident::draw(state, batch, first, count, element_count, nullptr);
-#endif
-            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
-                                               batch.instance_offset()+first*instance_stride);
-            if (result == NKGPU_OK) result = nkgpu_draw(state.renderer, 0, element_count, count);
-            if (result == NKGPU_OK && state.capture_profiler)
-                state.capture_profiler->triangles(element_count, count);
-            return result;
-        };
-#if NKSCENE_REPEAT_BENCHMARK
-        if (runs) {
-            for (const auto &run : *runs)
-                if (submit(run.first, run.count) != NKGPU_OK) return fail_frame(result);
-            continue;
-        }
-#endif
-        if (submit(0, static_cast<uint32_t>(batch.instances.size())) != NKGPU_OK)
+        const auto count = static_cast<std::uint32_t>(batch.instances.size());
+        if ((result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
+                                                batch.instance_offset())) != NKGPU_OK ||
+            (result = nkgpu_draw(state.renderer, 0, element_count, count)) != NKGPU_OK)
             return fail_frame(result);
+        if (state.capture_profiler) state.capture_profiler->triangles(element_count, count);
     }
     if((result=draw_caps_pass(state,plan,snapshot,LightingUniformData{},1,true,visible_surfaces,stats))!=NKGPU_OK)return fail_frame(result);
     if(state.capture_profiler)state.capture_profiler->pass("aoResolve");
@@ -1018,32 +858,11 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         return result;
     }
     pass_active = false;
-#if NKSCENE_REPEAT_BENCHMARK
-    auto *visibility = bench::Visibility::active;
-    if (visible_surfaces && visibility && visibility->enabled) {
-        if (state.capture_profiler) state.capture_profiler->pass("visibility");
-        result = visibility->mask.dispatch(state.pick_color);
-        if (result != NKGPU_OK) return fail_frame(result);
-    }
-    if (visible_surfaces && bench::TileMask::active) {
-        if (state.capture_profiler) state.capture_profiler->pass("tileMask");
-        result = bench::TileMask::active->dispatch(state.pick_color);
-        if (result == NKGPU_OK && bench::Indirect::active) {
-            if (state.capture_profiler) state.capture_profiler->pass("compact");
-            result = bench::Indirect::active->dispatch(state, plan);
-        }
-        if (result != NKGPU_OK) return fail_frame(result);
-    }
-#endif
     if(state.capture_profiler)state.capture_profiler->pause();
     if ((result = nkgpu_end_frame(state.renderer)) != NKGPU_OK) {
         state.last_result = result;
         return result;
     }
-#if NKSCENE_REPEAT_BENCHMARK
-    if (visible_surfaces && visibility && visibility->enabled && !visibility->gpu)
-        return state.last_result = visibility->collect();
-#endif
     return NKGPU_OK;
 }
 
@@ -1055,12 +874,7 @@ nkgpu_result wait_for_readback(nkgpu_renderer renderer, nkgpu_readback readback,
     if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
         return result;
 
-    // A full-site benchmark can take longer than the interactive readback budget.
-    int timeout_seconds = 2;
-#if NKSCENE_REPEAT_BENCHMARK
-    if (std::getenv("NKSCENE_REPEAT_DIR")) timeout_seconds = 30;
-#endif
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout_seconds);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
     for (int attempt = 0; std::chrono::steady_clock::now() < deadline; ++attempt) {
         if (attempt < 32) {
             std::this_thread::yield();

@@ -1,7 +1,4 @@
 #include "render_internal.hpp"
-#if NKSCENE_REPEAT_BENCHMARK
-#include "display_detail.hpp"
-#endif
 
 #include <algorithm>
 #include <atomic>
@@ -809,9 +806,6 @@ RenderUpdate update(RenderPlan &plan, const SceneSnapshot &snapshot, const Chang
             // are always checked independently of the original spatial index.
             bool changes_only = previous_view.clip_planes.size() < RenderPlan::max_clip_planes &&
                                 (view.camera.enabled || !view.camera_node.valid());
-#if NKSCENE_REPEAT_BENCHMARK
-            changes_only = changes_only && !render_internal::reference_camera;
-#endif
             if (changes_only) {
                 for (const auto node : plan.culling_index_->query_frustum_changes(previous_planes, next_planes))
                     add_culling_target(node);

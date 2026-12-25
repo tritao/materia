@@ -1,9 +1,5 @@
 #include "gpu_executor_internal.hpp"
 #include "scene_shader_sources.hpp"
-#if NKSCENE_REPEAT_BENCHMARK
-#include "../bench/indirect.hpp"
-#include "../bench/visibility.hpp"
-#endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
 
@@ -77,11 +73,7 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
     nkgpu_result result = NKGPU_OK;
     if (!state.shader.id) {
         nkgpu_shader_builder shader_builder{};
-        auto vertex = sources.vertex;
-#if NKSCENE_REPEAT_BENCHMARK
-        if (bench::Visibility::device()) vertex = shader_source::surface_test_gl;
-#endif
-        result = nkgpu_shader_begin(state.renderer, sources.language, vertex,
+        result = nkgpu_shader_begin(state.renderer, sources.language, sources.vertex,
                                     sources.fragment, &shader_builder);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
@@ -97,13 +89,6 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
             (result = attribute(6, "texcoord0", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(7, "color0", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(8, "highlight_tint", "TEXCOORD")) != NKGPU_OK ||
-#if NKSCENE_REPEAT_BENCHMARK
-            (bench::Visibility::device() &&
-             ((result = attribute(9, "pick_color", "TEXCOORD")) != NKGPU_OK ||
-              (result = nkgpu_shader_uniform_block(shader_builder, 4, NKGPU_SHADERSTAGE_VERTEX, 16)) != NKGPU_OK ||
-              (result = nkgpu_shader_uniform(shader_builder, 4, 0, "visibility_params", NKGPU_UNIFORMTYPE_FLOAT4, 1)) != NKGPU_OK ||
-              (result = nkgpu_shader_storage_buffer(shader_builder, 6, NKGPU_SHADERSTAGE_VERTEX, 1)) != NKGPU_OK)) ||
-#endif
             (result = nkgpu_shader_uniform_block(shader_builder, 1, NKGPU_SHADERSTAGE_VERTEX,
                                                  sizeof(float) * 16)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 1, 0, "view_params",
@@ -160,10 +145,6 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
                                            NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 8, 1, sizeof(float) * 20,
                                            NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
-#if NKSCENE_REPEAT_BENCHMARK
-        (bench::Visibility::device() &&
-         (result = nkgpu_pipeline_attribute(pipeline_builder, 9, 1, sizeof(float)*16, NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK) ||
-#endif
         (result = nkgpu_pipeline_vertex_buffer(pipeline_builder, 0, vertex_stride,
                                                NKGPU_VERTEXSTEP_PER_VERTEX, 1)) != NKGPU_OK ||
         (result = nkgpu_pipeline_vertex_buffer(pipeline_builder, 1, instance_stride,
@@ -213,9 +194,6 @@ nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &pl
     data.viewport = {static_cast<float>(std::max(state.viewport_width, 1u)),
                      static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;
-#if NKSCENE_REPEAT_BENCHMARK
-    if (render_internal::reference_edges && !by_depth) data.viewport[2] = -1.f;
-#endif
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 1, state.surface_distances)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 2, state.pick_subelement)) != NKGPU_OK ||
@@ -239,13 +217,7 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
         if (!sources.vertex || !sources.fragment)
             return set_failure(state, stats, NKGPU_ERROR_UNSUPPORTED);
         nkgpu_shader_builder shader_builder{};
-#if NKSCENE_REPEAT_BENCHMARK
-        const auto vertex = bench::Visibility::device() ? shader_source::stroke_test_gl :
-                            bench::Indirect::vertex_mask() ? shader_source::tile_vertex_gl : sources.vertex;
-#else
-        const auto vertex = sources.vertex;
-#endif
-        result = nkgpu_shader_begin(state.renderer, sources.language, vertex, sources.fragment, &shader_builder);
+        result = nkgpu_shader_begin(state.renderer, sources.language, sources.vertex, sources.fragment, &shader_builder);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
         const auto attribute = [&](std::uint32_t location, const char *name) {
@@ -288,10 +260,6 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
             (result = nkgpu_shader_uniform(shader_builder, 2, 0, "clip_params",
                                            NKGPU_UNIFORMTYPE_FLOAT4,
                                            RenderPlan::max_clip_planes + 1)) != NKGPU_OK ||
-#if NKSCENE_REPEAT_BENCHMARK
-            ((bench::Indirect::vertex_mask() || bench::Visibility::device()) &&
-             (result = nkgpu_shader_storage_buffer(shader_builder, 3, NKGPU_SHADERSTAGE_VERTEX, 1)) != NKGPU_OK) ||
-#endif
             (result = nkgpu_shader_end(shader_builder, &state.stroke_shader)) != NKGPU_OK)
             return set_failure(state, stats, result);
     }
@@ -899,7 +867,7 @@ bool ensure_line_layer(GpuExecutorState &state, std::uint32_t width, std::uint32
             (result = nkgpu_pipeline_end(builder, &state.lines_pipeline)) != NKGPU_OK)
             return set_failure(state, stats, result);
     }
-    return ensure_stroke_pipeline(state, stats, line_layer_samples, indexed_strokes());
+    return ensure_stroke_pipeline(state, stats, line_layer_samples, true);
 }
 bool ensure_workplane_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples) {
     auto &pipeline = state.pipelines[pipeline_slot(samples)].workplane;

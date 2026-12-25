@@ -40,10 +40,6 @@ add_library(nativekit_scene_render ${NK_LIBRARY_TYPE}
     src/render_plan.cpp
     src/resource_cache.cpp
     src/spatial_index.cpp)
-option(NKSCENE_REPEAT_BENCHMARK "Benchmark repeated copies of the first loaded desktop scene" OFF)
-if(NKSCENE_REPEAT_BENCHMARK)
-    target_compile_definitions(nativekit_scene_render PRIVATE NKSCENE_REPEAT_BENCHMARK=1)
-endif()
 add_library(NativeKit::scene_render ALIAS nativekit_scene_render)
 target_compile_features(nativekit_scene_render PRIVATE cxx_std_20)
 if(NOT MSVC)
@@ -67,15 +63,6 @@ set_target_properties(nativekit_scene_render PROPERTIES
     SOVERSION 0)
 
 if(NK_BUILD_TESTS)
-    if(NKSCENE_REPEAT_BENCHMARK)
-        add_executable(nativekit_scene_render_prepass_tests tests/prepass.cpp)
-        target_compile_features(nativekit_scene_render_prepass_tests PRIVATE cxx_std_20)
-        target_compile_definitions(nativekit_scene_render_prepass_tests PRIVATE NKSCENE_REPEAT_BENCHMARK=1)
-        target_include_directories(nativekit_scene_render_prepass_tests PRIVATE
-            src "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
-        target_link_libraries(nativekit_scene_render_prepass_tests PRIVATE NativeKit::scene_render)
-        add_test(NAME scene_render_prepass COMMAND nativekit_scene_render_prepass_tests)
-    endif()
     add_executable(nativekit_scene_render_lod_tests tests/surface_lod.cpp ${NKSCENE_SURFACE_LOD_SOURCES})
     target_compile_features(nativekit_scene_render_lod_tests PRIVATE cxx_std_20)
     target_include_directories(nativekit_scene_render_lod_tests PRIVATE src)

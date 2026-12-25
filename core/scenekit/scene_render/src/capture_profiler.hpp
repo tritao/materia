@@ -53,17 +53,7 @@ public:
         bool gpu_failed = false;
     };
 
-#if NKSCENE_REPEAT_BENCHMARK
-    inline static thread_local std::string benchmark_path;
-#endif
     explicit CaptureProfiler(const char *path) : output_(path, std::ios::app), inventory_path_(std::string(path) + ".inventory.tsv") {
-#if NKSCENE_REPEAT_BENCHMARK
-        if (!benchmark_path.empty()) {
-            sample_interval_ = 1;
-            inventory_enabled_ = false;
-            return;
-        }
-#endif
         if (const auto *value = std::getenv("NK_SCENE_GPU_TIMING_INTERVAL"); value && *value) {
             char *end = nullptr;
             const auto parsed = std::strtoul(value, &end, 10);
@@ -77,7 +67,7 @@ public:
     // Camera motion leaves the inventory intact. Keep the latest resource-level
     // census beside the timeline, outside the measured submission interval.
     void inventory(const RenderPlan &plan, const SceneSnapshot &snapshot) {
-        if (!inventory_enabled_ || inventory_revision_ == snapshot.revision()) return;
+        if (inventory_revision_ == snapshot.revision()) return;
         inventory_revision_ = snapshot.revision();
         std::ofstream out(inventory_path_);
         out << "node\tgeometry\tmaterial\ttriangles\tstrokes\thidden\tculled\tname\n";
@@ -214,7 +204,6 @@ private:
     Sample *current_=nullptr;
     std::ofstream output_;
     std::string inventory_path_;
-    bool inventory_enabled_ = true;
     std::uint64_t inventory_revision_ = ~std::uint64_t{0};
     std::vector<Sample> pending_;
     std::uint64_t frame_count_ = 0;

@@ -142,14 +142,6 @@ static_assert([] {
     return true;
 }());
 
-inline bool indexed_strokes() {
-#if NKSCENE_REPEAT_BENCHMARK
-    return !render_internal::reference_edges;
-#else
-    return true;
-#endif
-}
-
 struct ClipUniformData {
     std::array<std::array<float, 4>, RenderPlan::max_clip_planes> planes{};
     std::array<float, 4> count{};
@@ -318,21 +310,10 @@ struct GpuExecutorState {
         BufferPages::Slice buffer{};
         std::vector<NodeId> instances;
         std::vector<InstanceData> records;
-#if NKSCENE_REPEAT_BENCHMARK
-        std::vector<uint32_t> resident_slots;
-        nkgpu_buffer gathered{};
-        uint32_t gathered_offset = 0;
-#endif
         nkgpu_buffer instance_buffer() const {
-#if NKSCENE_REPEAT_BENCHMARK
-            if (gathered.id) return gathered;
-#endif
             return buffer.handle();
         }
         uint32_t instance_offset() const {
-#if NKSCENE_REPEAT_BENCHMARK
-            if (gathered.id) return gathered_offset;
-#endif
             return buffer.offset();
         }
         bool skip_display = false;
@@ -553,10 +534,6 @@ struct GpuExecutorState {
 
     GpuExecutorState() {
         const char *path = std::getenv("NK_SCENE_GPU_TIMINGS");
-#if NKSCENE_REPEAT_BENCHMARK
-        if (!render_internal::CaptureProfiler::benchmark_path.empty())
-            path = render_internal::CaptureProfiler::benchmark_path.c_str();
-#endif
         if (path && *path) {
             capture_profiler = std::make_unique<render_internal::CaptureProfiler>(path);
             if (!capture_profiler->enabled()) capture_profiler.reset();

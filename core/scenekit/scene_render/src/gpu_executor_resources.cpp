@@ -1,9 +1,5 @@
 #include "gpu_executor_internal.hpp"
 #include "scene_shader_sources.hpp"
-#if NKSCENE_REPEAT_BENCHMARK
-#include "../bench/resident.hpp"
-#include "../bench/gather.hpp"
-#endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
@@ -336,9 +332,8 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     }
     std::vector<StrokeVertex> stroke_vertices;
     const auto segments = resource.payload->stroke_segments.size();
-    const auto corners = indexed_strokes() ? stroke_unique.size() : stroke_corners.size();
     // Every mesh, including a filtered prefix, uses the same index sequence.
-    if (indexed_strokes() && segments > state.stroke_capacity) {
+    if (segments > state.stroke_capacity) {
         const auto capacity = std::bit_ceil(segments);
         std::vector<std::uint32_t> indices;
         indices.reserve(capacity * stroke_pattern.size());
@@ -348,11 +343,11 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
         state.stroke_indices = state.indices.store(indices);
         state.stroke_capacity = capacity;
     }
-    stroke_vertices.reserve(segments * corners);
+    stroke_vertices.reserve(segments * stroke_unique.size());
     for (auto index : render_internal::order_edges(*resource.payload, cached.edges)) {
         const auto &segment = resource.payload->stroke_segments[index];
-        for (unsigned i = 0; i < corners; ++i) {
-            const auto &corner = stroke_corners[indexed_strokes() ? stroke_unique[i] : i];
+        for (const auto unique : stroke_unique) {
+            const auto &corner = stroke_corners[unique];
             stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
                                        {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
                                         segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
@@ -444,11 +439,7 @@ bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resou
     cached.visibility_indices = {};
     // Merged draws need indices whatever they save.
     const bool merges = state.merges_draws();
-    bool index_visibility = pick_vertex_count >= 96 || merges;
-#if NKSCENE_REPEAT_BENCHMARK
-    if (render_internal::reference_visibility) index_visibility = false;
-#endif
-    if (index_visibility) {
+    if (pick_vertex_count >= 96 || merges) {
         const meshopt_Stream streams[] = {
             {pick_vertices.front().position.data(), sizeof(PickVertex::position), sizeof(PickVertex)},
             {&pick_vertices.front().subelement, sizeof(float), sizeof(PickVertex)}
@@ -698,18 +689,12 @@ bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExec
     const auto byte_size = data.size() * sizeof(InstanceData);
     if (byte_size > std::numeric_limits<std::uint32_t>::max())
         return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-#if NKSCENE_REPEAT_BENCHMARK
-    // Gather owns the sole vertex stream. Keep CPU metadata for picking and LOD.
-    if (!bench::Gather::active)
-#endif
-    {
-        if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
-            target.buffer = std::move(previous);
-        } else {
-            previous = {};
-            target.buffer = state.instances.store(data);
-            ++stats.instance_buffers_created;
-        }
+    if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
+        target.buffer = std::move(previous);
+    } else {
+        previous = {};
+        target.buffer = state.instances.store(data);
+        ++stats.instance_buffers_created;
     }
     target.records = std::move(data);
     target.key = desired.key;
@@ -733,10 +718,6 @@ bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExec
 }
 static nkgpu_result patch_batch_range(GpuExecutorState &state, const GpuExecutorState::BatchGpu &batch,
                                        std::size_t first, std::size_t last) {
-#if NKSCENE_REPEAT_BENCHMARK
-    // The persistent gather source is patched once from the plan delta.
-    if (bench::Gather::active) return NKGPU_OK;
-#endif
     return state.instances.patch(batch.buffer, static_cast<std::uint32_t>(first * instance_stride),
         batch.records.data() + first, static_cast<std::uint32_t>((last - first + 1) * instance_stride));
 }
@@ -839,13 +820,6 @@ bool synchronize_batches(GpuExecutorState &state, const RenderPlan &plan, GpuExe
 
     for (const auto key : affected_batches) {
         ++stats.batches_inspected;
-#if NKSCENE_REPEAT_BENCHMARK
-        if (auto *resident = bench::Resident::active) {
-            if (!resident->update(state, plan, key))
-                return set_failure(state, stats, NKGPU_ERROR_WRONG_STATE);
-            continue;
-        }
-#endif
         const auto old = state.batch_by_key.find(key);
         const auto desired = desired_batch(plan, key, state.batch_materials);
         if (desired.instances.empty()) {

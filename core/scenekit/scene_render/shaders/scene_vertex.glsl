@@ -19,12 +19,6 @@ out vec4 vertex_color;
 out vec4 surface_highlight;
 
 void main() {
-#ifdef NKSCENE_SURFACE_TEST
-    if (surface_hidden()) {
-        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-        return;
-    }
-#endif
     mat4 transform = mat4(transform0, transform1, transform2, transform3);
     face_orientation = sign(dot(transform0.xyz, cross(transform1.xyz, transform2.xyz)));
     world_position = (transform * vec4(position, 1.0)).xyz;
