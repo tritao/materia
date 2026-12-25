@@ -106,7 +106,9 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 
 ## Consolidation implementation plan
 
-[ADR 003](ADR-003-component-providers.md) and [ADR 004](ADR-004-assembly-architecture.md) incorporate the [review](PROVIDER_REVIEW.md). Steps 7–12 remain open. Start with current exact version pins. Library conventions and migrations can wait.
+[ADR 003](ADR-003-component-providers.md) and [ADR 004](ADR-004-assembly-architecture.md) incorporate the [review](PROVIDER_REVIEW.md). Steps 7a and 7b are in progress. Use current exact version pins. Library conventions and migrations can wait.
+
+[ProviderIsolationTests](../../app/tests/src/tests/ProviderIsolationTests.hx) exercises the HXON → CAD → assembly path with two host selections for the same recipe ID. Document projection collects live types while traversing members. The standalone assembly codec still uses its implicit registry for callers without an explicit selection. Migrate those callers before deleting the fallback. Separately packaged family parity, recorded geometry caches and the second domain remain open.
 
 | Step | Evidence required before moving on | What to retire |
 | --- | --- | --- |

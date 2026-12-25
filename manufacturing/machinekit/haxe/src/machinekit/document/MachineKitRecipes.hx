@@ -7,7 +7,9 @@ import cadkit.parametric.DefinitionConnectorEvaluator;
 import cadkit.parametric.DefinitionEvaluator;
 import cadkit.parametric.DefinitionEvaluatorRegistry;
 import cadkit.parametric.DefinitionInput;
+import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import machinekit.component.ComponentRegistry;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
 import cadkit.parametric.UnitConversion;
@@ -23,8 +25,8 @@ import materia.project.JsonText;
 
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
-  /** Guards the four maps. Held only to look up or change them: components are built, and documents read, without it. */
-  @:processWide("guards the four maps")
+  /** Guards the shared caches. Held only to look up or change them: components are built, and documents read, without it. */
+  @:processWide("guards the shared caches")
   static final lock = new std.thread.Mutex();
   @:processWide("one evaluator per recipe type, under lock")
   static final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
@@ -35,9 +37,6 @@ class MachineKitRecipes {
   }> = [];
   @:processWide("the open documents components has entries for, under lock")
   static final watchedDocuments:Map<String, Bool> = [];
-  @:processWide("one stand-in per project recipe, without state, under lock")
-  static final projectRecipes:Map<String, ProjectHostedRecipe> = [];
-
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.
     machinekit.structural.CastingFeatureTypes.register();
@@ -63,37 +62,45 @@ class MachineKitRecipes {
    * Decode a recipe document a project generated. A recipe whose component type lives in that project, not in this
    * process, is hosted by the project: running the project gives its geometry and refuses its bad inputs.
    */
-  public static function decode(text:String):cadkit.parametric.Document {
+  public static function decode(text:String, ?registry:ComponentRegistry):Document {
     register();
-    for (recipe in DocumentCodec.definitionRecipes(text)) if (!DefinitionEvaluatorRegistry.isRegistered(recipe))
-      hostInProject(recipe);
-    return DocumentCodec.decode(text);
+    final recipes = DocumentCodec.definitionRecipes(text);
+    return DocumentCodec.decode(text, false, true, document -> {
+      for (id in recipes) {
+        if (registry != null) {
+          if (registry.has(id)) bind(document, registry.byId(id));
+          else if (typeOrNull(id) != null || !DefinitionEvaluatorRegistry.isRegistered(id))
+            throw 'Unavailable assembly recipe $id';
+        } else {
+          final type = typeOrNull(id);
+          if (type != null) bind(document, type);
+          else if (!DefinitionEvaluatorRegistry.isRegistered(id)) {
+            final hosted = new ProjectHostedRecipe();
+            document.bindEvaluator(id, hosted, hosted);
+          }
+        }
+      }
+    });
   }
 
-  static function hostInProject(recipe:String):Void {
-    var hosted = projectRecipeFor(recipe);
-    DefinitionEvaluatorRegistry.register(recipe, hosted, hosted);
+  /** Keep selection local even when the host supplies a different implementation of a built-in ID. */
+  public static function bind(document:Document, type:ComponentType):Void {
+    final existing = document.boundEvaluator(type.id) as? MachineKitRecipeEvaluator;
+    if (existing != null && existing.type == type) return;
+    // Legacy documents decoded through plain CadKit can already use the identical global evaluator.
+    if (existing == null && document.boundEvaluator(type.id) == null
+      && document.allDefinitions().exists(definition -> definition.recipe == type.id)
+      && typeOrNull(type.id) == type) return;
+    final evaluator = new MachineKitRecipeEvaluator(type);
+    document.bindEvaluator(type.id, evaluator, evaluator);
   }
 
-  static function projectRecipeFor(recipe:String):ProjectHostedRecipe {
-    lock.acquire();
-    defer lock.release();
-    var hosted = projectRecipes.get(recipe);
-    if (hosted == null) {
-      hosted = new ProjectHostedRecipe();
-      projectRecipes.set(recipe, hosted);
-    }
-    return hosted;
+  public static function instanceType(instance:InstanceElement):Null<ComponentType> {
+    final id = instance.document.definition(instance.definitionId).recipe;
+    final local = instance.document.boundEvaluator(id);
+    if (local == null) return typeOrNull(id);
+    return (local as? MachineKitRecipeEvaluator)?.type;
   }
-
-  static function isProjectHosted(id:String):Bool {
-    lock.acquire();
-    defer lock.release();
-    return projectRecipes.exists(id);
-  }
-
-  /** A MachineKit recipe: a component type of this process, or one hosted by the project that made the document. */
-  static function isRecipe(id:String):Bool return typeOrNull(id) != null || isProjectHosted(id);
 
   public static function typeOrNull(id:String):Null<ComponentType> {
     for (type in MachineKitComponents.defaultRegistry().all()) if (type.id == id) return type;
@@ -121,7 +128,7 @@ class MachineKitRecipes {
   }
 
   public static function component(instance:InstanceElement):MachineComponent {
-    var type = typeOrNull(instance.document.definition(instance.definitionId).recipe);
+    var type = instanceType(instance);
     if (type == null) throw 'Instance is not a MachineKit recipe: ${instance.id.value}';
     return componentFor(instance, type);
   }
@@ -374,7 +381,9 @@ class MachineKitRecipes {
   static function recipeInstances(document:cadkit.parametric.Document):Map<String, InstanceElement> {
     var result = new Map<String, InstanceElement>();
     for (instance in document.allElements()) if (instance is InstanceElement) {
-      if (!isRecipe(document.definition(instance.definitionId).recipe)) continue;
+      if (instanceType(instance) == null
+        && !(document.boundEvaluator(document.definition(instance.definitionId).recipe) is ProjectHostedRecipe))
+        continue;
       var property = instance.property("machinekit.occurrence");
       var id:String = property == null ? instance.name : cast(property.value, String);
       if (id == null || id.length == 0 || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
@@ -423,7 +432,7 @@ private typedef RecipeReconcileEntry = {
 
 @:access(machinekit.document.MachineKitRecipes)
 private class MachineKitRecipeEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
-  final type:ComponentType;
+  public final type:ComponentType;
 
   public function new(type:ComponentType) this.type = type;
 

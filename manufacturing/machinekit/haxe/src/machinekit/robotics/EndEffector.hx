@@ -34,8 +34,8 @@ class EndEffector extends MachineAssembly {
 
   public function new() super();
 
-  public function describeEndEffector():EndEffectorDescription return {
-    assembly: describe(),
+  public function describeEndEffector(?live:ComponentRegistry):EndEffectorDescription return {
+    assembly: MachineAssemblyCodec.describe(this, live),
     endEffector: {
       mount: mountRef == null ? null : {
         instanceId: mountRef.instanceId,

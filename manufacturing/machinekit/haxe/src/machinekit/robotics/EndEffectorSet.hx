@@ -25,13 +25,13 @@ class EndEffectorSet extends EndEffector {
 
   public function new() super();
 
-  public function describeSet():EndEffectorSetDescription {
+  public function describeSet(?live:ComponentRegistry):EndEffectorSetDescription {
     var changer = changerRef;
     if (changer == null) throw "End effector set needs a changer";
     var ids = toolIds();
     std.Comparison.sort(ids);
     return {
-      base: describeEndEffector(),
+      base: describeEndEffector(live),
       changer: {
         name: changer.name,
         instanceId: changer.instanceId,
@@ -41,7 +41,7 @@ class EndEffectorSet extends EndEffector {
         }]
       },
       tools: [for (id in ids) {
-        id: id, tool: requireTool(id).describeEndEffector()
+        id: id, tool: requireTool(id).describeEndEffector(live)
       }]
     };
   }

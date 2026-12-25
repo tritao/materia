@@ -22,6 +22,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MachineKitDocuments {
   public static function define(document:Document, type:ComponentType, ?values:ComponentValues):Definition {
     MachineKitRecipes.register();
+    MachineKitRecipes.bind(document, type);
     var resolved = type.resolve(values);
     var component = type.create(resolved);
     var inputs:Array<DefinitionInput> = [];
@@ -53,7 +54,7 @@ class MachineKitDocuments {
     .InstanceElement):String return MachineKitRecipes.component(instance).materialId;
 
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
-    var type = MachineKitRecipes.typeOrNull(instance.document.definition(instance.definitionId).recipe);
+    var type = MachineKitRecipes.instanceType(instance);
     if (type == null) return null;
     for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
       var designation = cast(instance.resolvedValue(parameter.name), String);
@@ -66,9 +67,7 @@ class MachineKitDocuments {
   public static function bom(document:Document):Bom {
     var result = new Bom();
     for (instance in document.allElements()) if (instance is cadkit.parametric.InstanceElement) {
-      var definition = document.definition(instance.definitionId);
-      if (MachineKitRecipes.typeOrNull(definition.recipe)
-        != null) result.addComponent(MachineKitRecipes.component(instance));
+      if (MachineKitRecipes.instanceType(instance) != null) result.addComponent(MachineKitRecipes.component(instance));
     }
     return result;
   }

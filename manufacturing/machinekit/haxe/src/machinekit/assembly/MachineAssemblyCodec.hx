@@ -44,11 +44,11 @@ private typedef LevelMechanical = {
  * reaches into a subassembly goes through a connector that subassembly exposes, named `~path/connector`.
  */
 class MachineAssemblyCodec {
-  public static function describe(assembly:MachineAssembly):MachineAssemblyDescription {
+  public static function describe(assembly:MachineAssembly, ?live:ComponentRegistry):MachineAssemblyDescription {
     assembly.validateStructure();
     var table:Array<AssemblySubdefinition> = [];
     var records:Array<SubassemblyRecord> = [];
-    var level = describeLevel(assembly, "", [], table, records);
+    var level = describeLevel(assembly, "", [], table, records, live);
     var mechanical:AssemblyDefinition = table.length > 0 ? {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "assembly",
@@ -116,7 +116,7 @@ class MachineAssemblyCodec {
       path:String,
       extraConnectors:Map<String, Array<MemberConnectorRecord>>,
       table:Array<AssemblySubdefinition>,
-      records:Array<SubassemblyRecord>):{
+      records:Array<SubassemblyRecord>, live:Null<ComponentRegistry>):{
         mechanical:LevelMechanical,
         machine:MachineLevelRecord
       } {
@@ -172,7 +172,7 @@ class MachineAssemblyCodec {
         var sub = mechanical.requireSubassembly(id);
         var childPath = path.length == 0 ? id : path + "/" + id;
         var extra = nestedConnectors.get(id);
-        var child = describeLevel(sub.assembly, childPath, extra == null ? [] : extra, table, records);
+        var child = describeLevel(sub.assembly, childPath, extra == null ? [] : extra, table, records, live);
         var tableId = 'machinekit-sub-${table.length}';
         var entry:AssemblySubdefinition = {
           id: tableId,
@@ -280,7 +280,7 @@ class MachineAssemblyCodec {
       var target = endpoint(exposure.instanceId, exposure.connectorName);
       level.exposedConnectors.push({name: exposure.name, occurrence: target.occurrence, connector: target.connector});
     }
-    return {mechanical: level, machine: levelRecord(assembly)};
+    return {mechanical: level, machine: levelRecord(assembly, live)};
   }
 
   /** The name subassembly `entry` exposes member connector `path/connector` under, adding it if needed. */
@@ -320,9 +320,13 @@ class MachineAssemblyCodec {
     return coupling;
   }
 
-  static function levelRecord(assembly:MachineAssembly):MachineLevelRecord {
+  static function levelRecord(assembly:MachineAssembly, live:Null<ComponentRegistry>):MachineLevelRecord {
     var members:Array<MemberRecord> = [for (member in assembly.mechanical.members) {
-      ComponentRegistry.recordBuiltin(member.component.type);
+      // Document projection collects the actual types for this write. Only legacy
+      // callers without a registry require the implicit round-trip fallback.
+      final type = member.component.type;
+      if (live == null) ComponentRegistry.recordBuiltin(type);
+      else if (type != null) live.include(type);
       var machining = member.component.machinedCuts();
       machining.length > 0
         ? {occurrence: member.id, source: memberSource(member.component), machining: machining.copy()}

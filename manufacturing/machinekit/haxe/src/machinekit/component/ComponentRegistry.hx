@@ -75,6 +75,11 @@ class ComponentRegistry {
     return true;
   }
 
+  /** Collect repeated occurrences of one resolved type without allowing conflicting bindings. */
+  public function include(type:ComponentType):Void {
+    if (!registerIfAbsent(type) && byId(type.id) != type) throw 'Conflicting component types with id "${type.id}"';
+  }
+
   public function registerFamily(family:ComponentFamily):Void register(family.recipe);
 
   public function familyForType(id:String):Null<ComponentFamily> return byId(id).manufacturingFamily;

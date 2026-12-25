@@ -12,7 +12,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyCodec;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.component.ComponentRegistry;
-import machinekit.component.MachineKitComponents;
+import machinekit.component.ComponentType;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorDescription;
 import machinekit.robotics.EndEffectorSet;
@@ -60,10 +60,10 @@ class MachineAssemblyDocuments {
     }
   }
 
-  public static function describeDocument(assembly:MachineAssembly):MachineDocumentRecord {
+  public static function describeDocument(assembly:MachineAssembly, ?live:ComponentRegistry):MachineDocumentRecord {
     final set = assembly as? EndEffectorSet;
     if (set != null) {
-      var description = set.describeSet();
+      var description = set.describeSet(live);
       return {
         assembly: description.base.assembly,
         kind: MachineDocumentKind.EffectorSet(description.base.endEffector, description.changer, description.tools)
@@ -71,16 +71,17 @@ class MachineAssemblyDocuments {
     }
     final effector = assembly as? EndEffector;
     if (effector != null) {
-      var description = effector.describeEndEffector();
+      var description = effector.describeEndEffector(live);
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
     }
-    return {assembly: assembly.describe(), kind: MachineDocumentKind.Assembly};
+    return {assembly: MachineAssemblyCodec.describe(assembly, live), kind: MachineDocumentKind.Assembly};
   }
 
   static function writeAssembly(document:Document, assembly:MachineAssembly):Element {
     // The generated codec checks all members, including tools, before creating document objects.
+    final registry = new ComponentRegistry();
     var record:MachineDocumentRecord =
-      switch JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))) {
+      switch JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly, registry))) {
         case Ok(copied): copied;
         case Err(error): throw new WireFailure(error);
       };
@@ -88,7 +89,7 @@ class MachineAssemblyDocuments {
     MachineAssemblyCodec.encode(description);
     var tools = toolsOf(record.kind);
     for (tool in tools) MachineAssemblyCodec.encode(tool.tool.assembly);
-    rebuild(record);
+    rebuild(record, registry);
     for (existing in document.allElements()) if (propertyText(existing,
       "cadkit.assembly.kind") == "root" && propertyText(existing,
       "cadkit.assembly.id") == description.mechanical.id) removeToolInstances(document,
@@ -100,7 +101,7 @@ class MachineAssemblyDocuments {
         if (component == null) return null;
         var member = members.get(scope + occurrence.id);
         if (member == null) return null;
-        return recipeDefinition(document, member, recipes);
+        return recipeDefinition(document, member, registry, recipes);
       });
     var stored:MachineDocumentRecord = {assembly: stripped(description), kind: switch record.kind {
       case EffectorSet(effector, changer, toolEntries):
@@ -136,7 +137,7 @@ class MachineAssemblyDocuments {
       var toolMembers = membersByPath(tool.tool.assembly);
       for (path in toolMembers.keys()) {
         var member = toolMembers.get(path);
-        var definition = recipeDefinition(document, member, recipes);
+        var definition = recipeDefinition(document, member, registry, recipes);
         if (definition == null) throw 'Tool member "${tool.id}/$path" has no recipe';
         var instance = document.createInstance(tool.id + "/" + path, definition);
         for (occurrence in flatTool.occurrences) if (occurrence.id
@@ -272,17 +273,18 @@ class MachineAssemblyDocuments {
   }
 
   static function recipeDefinition(document:Document,
-      member:MemberRecord, cache:Map<String, Definition>):Null<Definition> {
-    var typeId:String;
+      member:MemberRecord,
+      registry:ComponentRegistry,
+      cache:Map<String, Definition>):Null<Definition> {
+    var type:ComponentType;
     var values = new machinekit.component.ComponentValues();
     switch member.source {
       case Code(_):
         return null;
       case Typed(id, saved):
-        typeId = id;
+        type = registry.byId(id);
         for (entry in saved) values.set(entry.name, MachineAssemblyCodec.componentValue(entry.value));
     }
-    var type = MachineKitComponents.defaultRegistry().byId(typeId);
     var key = type.key(values);
     var definition = cache.get(key);
     if (definition == null) {
@@ -311,14 +313,16 @@ class MachineAssemblyDocuments {
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
-  static function memberRecord(element:InstanceElement, local:String):MemberRecord {
+  static function memberRecord(element:InstanceElement, local:String, live:Null<ComponentRegistry>):MemberRecord {
     var component = MachineKitRecipes.component(element);
-    if (component.componentType() == null) throw 'Saved member "$local" has no recipe';
+    final type = component.componentType();
+    if (type == null) throw 'Saved member "$local" has no recipe';
+    if (live != null) live.include(type);
     return {occurrence: local, source: MachineAssemblyCodec.memberSource(component)};
   }
 
   /** The document's assembly as data, with members and port connections read from the document. */
-  public static function describeAssembly(root:Element):MachineDocumentRecord {
+  public static function describeAssembly(root:Element, ?live:ComponentRegistry):MachineDocumentRecord {
     var version = propertyText(root, PREFIX + "schemaVersion");
     if (version != '${MachineAssembly.SCHEMA_VERSION}')
       throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
@@ -361,14 +365,16 @@ class MachineAssemblyDocuments {
         var owner = ownersOfTool == null ? null : ownersOfTool.get(path);
         if (owner == null || levelsOfTool == null) throw 'Tool instance "$toolId/$path" is not a tool member';
         toolEndpoints.set(element.id.value, {tool: toolId, occurrence: path});
-        requireLevel(levelsOfTool, owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local));
+        requireLevel(levelsOfTool,
+          owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local, live));
         continue;
       }
       if (!belongsToCadKit(element, root)) continue;
       var owner = owners.get(path);
       if (owner == null) throw 'Instance "$path" is not an assembly member';
       endpoints.set(element.id.value, path);
-      requireLevel(levelByPath, owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local));
+      requireLevel(levelByPath,
+        owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local, live));
     }
     for (relationship in root.document.allRelationships()) if (relationship.typeName == PORT_CONNECTION) {
       var level = propertyTextRelationship(relationship, "level");
@@ -420,8 +426,13 @@ class MachineAssemblyDocuments {
   }
 
   public static function rebuildAssembly(root:Element,
-      ?registry:ComponentRegistry):MachineAssembly return rebuild(describeAssembly(root),
-    registry);
+      ?registry:ComponentRegistry):MachineAssembly {
+    final live = new ComponentRegistry();
+    final record = describeAssembly(root, live);
+    if (registry != null) for (type in live.all()) if (registry.byId(type.id) != type)
+      throw 'Component registry differs from document binding for "${type.id}"';
+    return rebuild(record, live);
+  }
 
   static function rebuild(record:MachineDocumentRecord,
       ?registry:ComponentRegistry):MachineAssembly return switch record.kind {

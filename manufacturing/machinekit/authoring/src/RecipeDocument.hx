@@ -69,8 +69,7 @@ class RecipeDocument {
   /** IDs are scoped to this assembly's project, independent of occurrence IDs. */
   public function referencesPart(id:String):Bool return binding.partSources.exists(id);
 
-  /** Snapshot an explicit host allowlist for this revision and its edits. CAD dispatch
-      still requires registered types. Omitted registries retain built-in lookup. */
+  /** Snapshot an explicit host allowlist for this revision and its edits. Omitted registries retain built-in lookup. */
   public static function loadRegistered(doc:Document, ?parts:Map<String, String>,
       ?registry:ComponentRegistry):Result<RecipeDocument, String> {
     var resolve:String->Null<ComponentType> = MachineKitRecipes.typeOrNull;
@@ -864,9 +863,6 @@ class RecipeDocument {
     cad:cadkit.parametric.Document,
     assembly:Null<AssemblyView>
   }, String> {
-    if (!binding.mixed && MachineKitRecipes.typeOrNull(binding.recipe.id) != binding.recipe)
-      return Err(report(issues,
-        new ComponentDiagnostic("recipe.registration", "", "Projection requires a registered recipe")));
     final cad = new cadkit.parametric.Document();
     try {
       var view:Null<AssemblyView> = null;

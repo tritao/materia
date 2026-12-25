@@ -46,6 +46,7 @@ class AppTests {
       {name: "LinkedPartSuppressionTests", run: LinkedPartSuppressionTests.run},
       {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "FastenerPlacementTests", run: FastenerPlacementTests.run},
+      {name: "ProviderIsolationTests", run: ProviderIsolationTests.run},
       {name: "FastenerStackTests", run: FastenerStackTests.run},
       {name: "PrismaticJointTests", run: PrismaticJointTests.run},
       {name: "RevoluteJointTests", run: RevoluteJointTests.run},

@@ -242,6 +242,7 @@ class RecipeContract {
       rules.push('block "recipe" { labels = 2 field "version" { type = "Int" } }');
     }
     final specs = new Map<String, TypeFamily>();
+    final selected = new Map<String, ComponentType>();
     for (name in names) {
       if (!validAlias.matchesWhole(name)) return Err("Invalid recipe alias " + name);
       final family = new TypeFamily(name + "Type", name);
@@ -250,8 +251,9 @@ class RecipeContract {
         children.push(kind);
       }
       final recipe = recipes.get(name) ?? throw new Exception("Missing recipe");
-      if (mixed && machinekit.document.MachineKitRecipes.typeOrNull(recipe.id) != recipe)
-        return Err("Unregistered assembly recipe " + recipe.id);
+      if (selected.exists(recipe.id) && selected.get(recipe.id) != recipe)
+        return Err("Conflicting assembly recipe " + recipe.id);
+      selected.set(recipe.id, recipe);
       specs.set(name, family);
       rules.push(try declarations(recipe, family));
     }
