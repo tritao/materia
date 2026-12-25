@@ -170,7 +170,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "living"
-      width = 10800mm
+      width = space.id_a2.width + space.id_a3.width + space.id_a6.width
       depth = 4200mm
       furniture "Fridge" #f101 {
         x = 89mm
@@ -188,35 +188,35 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       }
       furniture "Sink" #f103 {
         x = 2489mm
-        y = 3541mm
+        y = space.id_a1.depth - 659mm
         width = 600mm
         depth = 600mm
         role = "sink"
       }
       furniture "DW" #f104 {
         x = 1889mm
-        y = 3541mm
+        y = space.id_a1.depth - 659mm
         width = 600mm
         depth = 600mm
         role = "dishwasher"
       }
       furniture "Corner" #f105 {
         x = 89mm
-        y = 3541mm
+        y = space.id_a1.depth - 659mm
         width = 600mm
         depth = 600mm
         role = "corner"
       }
       furniture "Prep" #f106 {
         x = 689mm
-        y = 3541mm
+        y = space.id_a1.depth - 659mm
         width = 600mm
         depth = 600mm
         role = "storage"
       }
       furniture "Hob" #f107 {
         x = 1289mm
-        y = 3541mm
+        y = space.id_a1.depth - 659mm
         width = 600mm
         depth = 600mm
         role = "hob"
@@ -273,20 +273,20 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
         depth = 470mm
       }
       furniture "Sofa" #f115 {
-        x = 7540mm
+        x = space.id_a6.x + 340mm
         y = 1420mm
         width = 2350mm
         depth = 900mm
       }
       furniture "Table" #f116 {
-        x = 8120mm
+        x = space.id_a6.x + 920mm
         y = 2720mm
         width = 1100mm
         depth = 500mm
       }
       furniture "Media" #f117 {
-        x = 7800mm
-        y = 3680mm
+        x = space.id_a6.x + 600mm
+        y = space.id_a1.depth - 520mm
         width = 1950mm
         depth = 400mm
       }
@@ -304,7 +304,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "bedroom"
-      y = 4200mm
+      y = space.id_a1.depth
       width = 3600mm
       depth = 4200mm
       furniture "Wardrobe" #f119 {
@@ -339,8 +339,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "hall"
-      x = 3600mm
-      y = 4200mm
+      x = space.id_a2.width
+      y = space.id_a1.depth
       width = 3600mm
       depth = 1500mm
     }
@@ -351,20 +351,20 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "bath"
-      x = 3600mm
-      y = 5700mm
+      x = space.id_a3.x
+      y = space.id_a3.y + space.id_a3.depth
       width = 2100mm
-      depth = 2700mm
+      depth = space.id_a2.depth - space.id_a3.depth
       furniture "Shower" #f123 {
         x = 159mm
-        y = 1561mm
+        y = space.id_a4.depth - 1139mm
         width = 1000mm
         depth = 900mm
         role = "shower"
       }
       furniture "WC" #f124 {
         x = 1190mm
-        y = 1770mm
+        y = space.id_a4.depth - 930mm
         width = 700mm
         depth = 680mm
         role = "wc"
@@ -384,20 +384,20 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "storage"
-      x = 5700mm
-      y = 5700mm
-      width = 1500mm
-      depth = 2700mm
+      x = space.id_a4.x + space.id_a4.width
+      y = space.id_a4.y
+      width = space.id_a3.width - space.id_a4.width
+      depth = space.id_a4.depth
       furniture "Washer" #f126 {
         x = 110mm
-        y = 1750mm
+        y = space.id_a5.depth - 950mm
         width = 620mm
         depth = 700mm
         role = "washer"
       }
       furniture "DHW" #f127 {
         x = 760mm
-        y = 1750mm
+        y = space.id_a5.depth - 950mm
         width = 560mm
         depth = 700mm
         role = "water-heater"
@@ -410,24 +410,24 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
       ceilingAssembly = "da5"
       ceilingHeight = 2650mm
       use = "bedroom"
-      x = 7200mm
-      y = 4200mm
+      x = space.id_a3.x + space.id_a3.width
+      y = space.id_a1.depth
       width = 3600mm
-      depth = 4200mm
+      depth = space.id_a2.depth
       furniture "Wardrobe" #f128 {
-        x = 1250mm
+        x = space.id_a6.width - 2350mm
         y = 110mm
         width = 2100mm
         depth = 600mm
       }
       furniture "Bed 1" #f129 {
-        x = 1375mm
+        x = space.id_a6.width - 2225mm
         y = 1250mm
         width = 2000mm
         depth = 900mm
       }
       furniture "Bed 2" #f130 {
-        x = 1375mm
+        x = space.id_a6.width - 2225mm
         y = 3010mm
         width = 2000mm
         depth = 900mm
@@ -1333,7 +1333,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Cooker extract 3" #ad155 {
     wall = "b3"
-    along = 3450mm
+    fromEnd = 750mm
     offset = -499mm
     drop = 120mm
   }
@@ -1777,13 +1777,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Junction" #ec155 {
     space = "a1"
-    x = 3440mm
+    x = space.id_a2.width - 160mm
     y = 3050mm
     drop = -230mm
   }
   servicePoint "Junction" #ec158 {
     space = "a1"
-    x = 3980mm
+    x = space.id_a2.width + 380mm
     y = 3050mm
     drop = -230mm
   }
@@ -1825,19 +1825,19 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Junction" #ec172 {
     space = "a1"
-    x = 6990mm
+    x = space.id_a6.x - 210mm
     y = 3050mm
     drop = -230mm
   }
   servicePoint "Junction" #ec174 {
     space = "a1"
-    x = 7360mm
+    x = space.id_a6.x + 160mm
     y = 3050mm
     drop = -230mm
   }
   servicePoint "Junction" #ec177 {
     space = "a1"
-    x = 7470mm
+    x = space.id_a6.x + 270mm
     y = 3050mm
     drop = -230mm
   }
@@ -2176,13 +2176,13 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   servicePoint "Telecom junction" #ec256 {
     space = "a1"
-    x = 3240mm
+    x = space.id_a2.width - 360mm
     y = 2930mm
     drop = -440mm
   }
   servicePoint "Telecom junction" #ec257 {
     space = "a1"
-    x = 7160mm
+    x = space.id_a6.x - 40mm
     y = 2890mm
     drop = -440mm
   }

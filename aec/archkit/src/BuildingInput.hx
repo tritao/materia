@@ -585,9 +585,11 @@ struct SkylightInput {
 struct GirderInput {
   public final header:BlockHeader;
   public final profile:String;
-  public final at:Quantity;
-  public final start:Quantity;
-  public final end:Quantity;
+  public final line:String;
+  public final start:String;
+  public final end:String;
+  public final startOverhang:Quantity;
+  public final endOverhang:Quantity;
 }
 
 struct PurlinsInput {

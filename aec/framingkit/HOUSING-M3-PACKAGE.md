@@ -25,7 +25,17 @@ The command fails when a run hits something, a connection is wrong or a rule is 
 
 ## Change a room
 
-Services are placed from walls, rooms and other points, so they follow when a wall, room or ceiling moves. To move a socket, change `along` on the socket and its conduit follows. The rooms themselves have fixed corners: when one grows, also move the rooms beside it. Run the check afterwards. The two beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) have fixed positions, so move them with the walls that carry them.
+One number is enough. Each room starts where its neighbour ends, and the living room is as wide as the three rooms behind it. Walls, services, the kitchen run, the bedroom furniture and the beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) follow.
+
+| To change | Edit |
+| --- | --- |
+| Living room depth | `depth` of `a1` |
+| Bedroom 1 or 2 width | `width` of `a2` or `a6` |
+| Depth of the back of the house | `depth` of `a2` |
+| Hall | `width` and `depth` of `a3` |
+| Bathroom width, taken from the laundry | `width` of `a4` |
+
+To move a socket, change `along` on the socket and its conduit follows. Run the check afterwards. An edit is refused when furniture no longer fits or a beam or purlin would span too far. A beam can also land on a cable, which the check reports.
 
 ## Make the package
 

@@ -3911,19 +3911,31 @@
        "final": true
       },
       {
-       "name": "at",
+       "name": "line",
        "kind": "var",
-       "signature": ":Quantity",
+       "signature": ":String",
        "final": true
       },
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Quantity",
+       "signature": ":String",
        "final": true
       },
       {
        "name": "end",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "startOverhang",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "endOverhang",
        "kind": "var",
        "signature": ":Quantity",
        "final": true
@@ -3931,7 +3943,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, profile:String, at:Quantity, start:Quantity, end:Quantity)"
+       "signature": "(header:BlockHeader, profile:String, line:String, start:String, end:String, startOverhang:Quantity, endOverhang:Quantity)"
       }
      ]
     },

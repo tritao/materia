@@ -1,14 +1,17 @@
 package bimkit.core;
 
-/** A level steel beam across the building. It carries purlins where no wall can. */
+/** A level steel beam across the building, in line with a wall across the ridge. It carries purlins where that wall stops. */
 struct RoofGirder {
   public final id:String;
   public final label:String;
   public final profile:String;
-  /** Position along the ridge, then the two ends across it, in storey coordinates. */
-  public final at:Int;
-  public final start:Int;
-  public final end:Int;
+  /** The wall whose line it continues, then the two walls it ends on. */
+  public final line:String;
+  public final start:String;
+  public final end:String;
+  /** How far each end runs past the centre of its wall. */
+  public final startOverhang:Int;
+  public final endOverhang:Int;
 }
 
 /** Purlins along the ridge in place of lattice cassettes. The framing kit resolves the sections. */

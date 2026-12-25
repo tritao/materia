@@ -379,9 +379,11 @@ schema "Building" {
   block "girder" {
     labels = 1
     field "profile" { type = "String" }
-    field "at" { type = "quantity:length" }
-    field "start" { type = "quantity:length" }
-    field "end" { type = "quantity:length" }
+    field "line" { type = "reference:wall" }
+    field "start" { type = "reference:wall" }
+    field "end" { type = "reference:wall" }
+    field "startOverhang" { type = "quantity:length" default = 50mm }
+    field "endOverhang" { type = "quantity:length" default = 50mm }
   }
   block "schedule" {
     labels = 1

@@ -583,11 +583,11 @@ A covered gable roof can use purlins along the ridge instead of cassettes. Leave
 purlins "Z purlins" #ff1 {
   profile = "Z150-2.0" lines = 3 walls = [#b14, #b16]
   carrierSpacing = 1200mm carrierRise = 115mm
-  girder "West beam" #ff2 { profile = "IPE160" at = 3600mm start = -50mm end = 4300mm }
+  girder "West beam" #ff2 { profile = "IPE160" line = #b13 start = #b1 end = #b10 endOverhang = 100mm }
 }
 ```
 
-`lines` counts the lines on each slope, including the eave and ridge. The gable walls, the listed cross walls and any `girder` carry them, with posts filling the height in between. `at` is the position along the ridge. `start` and `end` run across it. Each beam must end on two steel walls. A bay or beam longer than its section allows is rejected. Ceiling carriers hang `carrierRise` above the wall head so that services can pass below. The model does not design connections, bracing or member strength. See the [Z purlin roof](../framingkit/HOUSING-M3-Z-ROOF.md).
+`lines` counts the lines on each slope, including the eave and ridge. The gable walls, the listed cross walls and any `girder` carry them, with posts filling the height in between. A beam continues the `line` of a wall across the ridge, from the wall `start` to the wall `end`, so it moves with them. `startOverhang` and `endOverhang` are how far it runs past the centre of each, 50 mm by default. Each beam must end on two steel walls. A bay or beam longer than its section allows is rejected. Ceiling carriers hang `carrierRise` above the wall head so that services can pass below. The model does not design connections, bracing or member strength. See the [Z purlin roof](../framingkit/HOUSING-M3-Z-ROOF.md).
 
 On a rectangle, set `form = "hip"` with a positive pitch for four equally pitched faces. The ridge follows the longer dimension automatically. A square produces a pyramid with a single apex. The required `ridge` field is retained for switching back to a mono or gable roof and has no effect on a hip roof.
 

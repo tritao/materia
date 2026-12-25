@@ -63,8 +63,19 @@ function rejects(from:String, to:String, reason:String):Void {
   Expect.that(beam.origin.z + 160 < panel);
 }
 
+@:test function beamsAndHangersFollowTheWalls():Void {
+  final plan = house(change).unwrap().setLength("a2", "width", 3300).unwrap();
+  final steel = PurlinRoof.resolve(plan.building)[0];
+  Expect.equal([for (p in steel.parts) if (p.role == "girder") p.origin.x].join(" "), "3300 6900");
+  Expect.equal([for (p in steel.parts) if (p.role == "carrier" && p.id.endsWith("/1")) p.origin.x].join(" "),
+    "1100 2200 4500 5700 8100 9300");
+  Expect.equal(archkit.ServiceReview.clashes(plan).unwrap().length, 0);
+}
+
 @:test function purlinsRejectMissingSupport():Void {
-  rejects("end = 4300mm", "end = 3500mm", "must end on two steel walls");
+  rejects("endOverhang = 100mm", "endOverhang = -700mm", "must end on two steel walls");
+  rejects('line = "b13"', 'line = "b10"', "#b10 is not a steel wall across the ridge");
+  rejects('end = "b10"', 'end = "b14"', "#b14 is not a steel wall along the ridge");
   rejects('walls = ["b14", "b16"]', 'walls = ["b14"]', "mm bay exceeds Z150-2.0");
   rejects('walls = ["b14", "b16"]', 'walls = ["b14", "b10"]', "not a steel wall across the ridge");
   rejects("thickness = 150mm", "thickness = 300mm", "purlin depth");

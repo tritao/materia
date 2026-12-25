@@ -2,7 +2,9 @@ import archkit.BoardSchedule;
 import archkit.CableRun;
 import archkit.ElectricalLayout;
 import archkit.Plan;
+import archkit.RoomResize;
 import archkit.ServiceLayout;
+import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceReview;
 import std.test.Expect;
 
@@ -90,22 +92,35 @@ function clashes(text:String):Array<String>
   Expect.that(source.contains(wall) && source.contains(ceiling));
   final taller = source.replace(wall, "    height = 3200mm\n").replace(ceiling, "ceilingHeight = 2850mm");
   Expect.equal(clashes(taller).join(", "), "");
-  // The living room grows by 300 mm and pushes the five rooms behind it north.
+  // One number moves the five rooms behind the living room, with their services.
   final plan = Plan.load(source).unwrap();
-  var text = source;
-  function grow(room:String, field:String, from:Int, to:Int):Void {
-    final at = text.indexOf('$field = ${from}mm', text.indexOf('" #$room {'));
-    Expect.that(at > 0);
-    text = text.substr(0, at) + '$field = ${to}mm' + text.substr(at + '$field = ${from}mm'.length);
-  }
-  grow("a1", "depth", 4200, 4500);
-  for (room in ["a2", "a3", "a6"]) grow(room, "y", 4200, 4500);
-  for (room in ["a4", "a5"]) grow(room, "y", 5700, 6000);
-  final deeper = Plan.load(text).unwrap();
-  Expect.equal([for (c in ServiceReview.clashes(deeper).unwrap()) '${c.run} ${c.other}'].join(", "), "");
+  function clashes(house:Plan):String
+    return [for (c in ServiceReview.clashes(house).unwrap()) '${c.run} ${c.other}'].join(", ");
   function at(house:Plan,
-      id:String):Float return ServiceLayout.routes(house).unwrap().points.find(p -> p.id == id)?.y ?? 0;
-  Expect.equal(at(deeper, "ec124") - at(plan, "ec124"), 300.0);
+      id:String):ServicePoint return ServiceLayout.routes(house).unwrap().points.find(p -> p.id == id)
+    ?? throw new Exception('Missing $id');
+  final deeper = plan.setLength("a1", "depth", 4500).unwrap();
+  Expect.equal(clashes(deeper), "");
+  Expect.equal(at(deeper, "ec124").y - at(plan, "ec124").y, 300.0);
+  final wider = plan.setLength("a6", "width", 3900).unwrap();
+  Expect.equal(clashes(wider), "");
+  Expect.equal(at(wider, "ec124").x - at(plan, "ec124").x, 300.0);
+}
+
+@:test function roomsKeepTheirFormulasWhenDragged():Void {
+  final plan = Plan.load(source).unwrap();
+  function room(house:Plan, id:String):bimkit.core.Space
+    return house.levels[0].spaces.find(s -> s.id == id) ?? throw new Exception('Missing $id');
+  final deeper = RoomResize.move(plan, "a1", North, 4500).unwrap();
+  Expect.equal(room(deeper, "a5").y, 6000);
+  Expect.equal(room(deeper, "a6").north(), 8700);
+  final wider = RoomResize.move(plan, "a2", East, 3900).unwrap();
+  Expect.equal(room(wider, "a6").east(), 11100);
+  Expect.equal(room(wider, "a1").east(), 11100);
+  Expect.that(wider.binding.document.source.contains("x = space.id_a3.x + space.id_a3.width"));
+  // The width of the living room is the sum of the rooms behind it, so it has nothing of its own to drag.
+  Expect.that(RoomResize.move(plan, "a1", East, 11100).isErr());
+  Expect.equal(room(RoomResize.move(plan, "a6", East, 11100).unwrap(), "a1").east(), 11100);
 }
 
 @:test function hatchesAreChecked():Void {

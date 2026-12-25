@@ -4969,7 +4969,7 @@
      "name": "RoofGirder",
      "kind": "class",
      "file": "aec/bimkit/core/src/PurlinSpec.hx",
-     "doc": "A level steel beam across the building. It carries purlins where no wall can.",
+     "doc": "A level steel beam across the building, in line with a wall across the ridge. It carries purlins where that wall stops.",
      "fields": [
       {
        "name": "id",
@@ -4990,20 +4990,33 @@
        "final": true
       },
       {
-       "name": "at",
+       "name": "line",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":String",
        "final": true,
-       "doc": "Position along the ridge, then the two ends across it, in storey coordinates."
+       "doc": "The wall whose line it continues, then the two walls it ends on."
       },
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":String",
        "final": true
       },
       {
        "name": "end",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "startOverhang",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How far each end runs past the centre of its wall."
+      },
+      {
+       "name": "endOverhang",
        "kind": "var",
        "signature": ":Int",
        "final": true
@@ -5011,8 +5024,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, profile:String, at:Int, start:Int, end:Int)",
-       "doc": "A level steel beam across the building. It carries purlins where no wall can."
+       "signature": "(id:String, label:String, profile:String, line:String, start:String, end:String, startOverhang:Int, endOverhang:Int)",
+       "doc": "A level steel beam across the building, in line with a wall across the ridge. It carries purlins where that wall stops."
       }
      ]
     },
