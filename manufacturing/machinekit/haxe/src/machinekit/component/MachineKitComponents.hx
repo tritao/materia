@@ -64,10 +64,6 @@ class MachineKitComponents {
 	 * whatever an application registers into it before loading.
 	 */
   public static function defaultRegistry():ComponentRegistry {
-    return shared.get(() -> {
-      var registry = standard();
-      ComponentRegistry.setFallback(registry);
-      return registry;
-    });
+    return shared.get(standard);
   }
 }

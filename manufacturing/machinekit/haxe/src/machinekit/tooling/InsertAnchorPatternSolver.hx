@@ -51,7 +51,7 @@ class InsertAnchorPatternSolver {
       case Casting(_, pose, bodyKey): bodyKey == null
         ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose);
     };
-    return where == null ? null : source.geometryKey() + "|" + materia.project.CanonicalJson.write(rule)
+    return where == null ? null : source.geometryCacheKey() + "|" + materia.project.CanonicalJson.write(rule)
       + "|" + where + "|" + '$liftingShareN';
   }
 
@@ -220,7 +220,7 @@ class InsertAnchorPatternSolver {
       var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
         + materia.project.CanonicalJson.write(window.max);
       if (bodyKey != null) key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
-        + source.geometryKey() + "|" + cover
+        + source.geometryCacheKey() + "|" + cover
         + "|" + minimumEmbedment + "|" + region;
     }
     return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));

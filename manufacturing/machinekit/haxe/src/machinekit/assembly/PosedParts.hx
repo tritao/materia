@@ -33,7 +33,7 @@ struct PartBox implements Hashable {
  * Parts of an assembly placed at poses for clearance checks, which pose the same part again and again (against each of
  * several others, at each position of a sweep).
  *
- * A component's geometry is built once per `geometryKey` and kept, with its box; each pose is a new part made by moving it, so
+ * A component's geometry is built once per `geometryCacheKey` and kept, with its box; each pose is a new part made by moving it, so
  * the expensive solid construction is not repeated. Pair checks (`overlap`, `volume`, `checkClear`) first compare the posed
  * boxes (`box`, the kept box carried to the pose) and move geometry only for pairs that may touch: moving a solid copies it
  * and measuring its tight box afterwards is an optimisation over its surfaces, and most posed pairs are far apart. The kept
@@ -51,7 +51,7 @@ class PosedParts implements std.Disposable {
 
   /** `component`'s geometry in its own frame, built on first use and kept by this object (do not close it). */
   public function local(component:MachineComponent, detail:ComponentDetail = Preview):Part {
-    var key = component.geometryKey(detail), local = locals.get(key);
+    var key = component.geometryCacheKey(detail), local = locals.get(key);
     if (local == null) {
       local = component.geometry(detail);
       locals.set(key, local);
@@ -79,7 +79,7 @@ class PosedParts implements std.Disposable {
 	 * are `apart` here is apart in fact.
 	 */
   public function box(component:MachineComponent, pose:AssemblyFrame, detail:ComponentDetail = Preview):PartBox {
-    var key = component.geometryKey(detail), own = localBoxes.get(key);
+    var key = component.geometryCacheKey(detail), own = localBoxes.get(key);
     if (own == null) {
       own = boxOf(local(component, detail));
       localBoxes.set(key, own);

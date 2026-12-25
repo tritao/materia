@@ -10,7 +10,7 @@ private class RegistryTestPart extends MachineComponent {
   public function new() super("TEST-REGISTRY", "Test part", "steel");
 }
 
-/** One registry read and registered into by several threads at once, and the fallback registry decoding shares. */
+/** One registry read and registered into by several threads at once, including repeated use of the same type. */
 class ComponentRegistryTests {
   static inline var WRITERS = 4;
   static inline var READERS = 4;
@@ -72,25 +72,22 @@ class ComponentRegistryTests {
     check(snapshot.length == WRITERS * PER_WRITER, "a list already returned does not change");
   }
 
-  /** Every thread records every built-in, so each id is contended, while others read the fallback registry. */
-  static function fallback():Void {
-    var before = ComponentRegistry.fallback();
-    // The built-ins themselves, so the process keeps no test recipe afterwards.
-    var types = MachineKitComponents.standard().all();
-    var registry = new ComponentRegistry();
-    ComponentRegistry.setFallback(registry);
-    defer ComponentRegistry.setFallback(before);
-    contend(ComponentRegistry.fallback, writer -> {
-      for (index in 0...types.length) ComponentRegistry.recordBuiltin(types[(index + writer * 37) % types.length]);
+  /** Multiple members can refer to one recipe. Only the exact same type may repeat. */
+  static function sharedTypes():Void {
+    final types = MachineKitComponents.standard().all();
+    final registry = new ComponentRegistry();
+    contend(() -> registry, writer -> {
+      for (index in 0...types.length) registry.include(types[(index + writer * 37) % types.length]);
     });
-    check(ComponentRegistry.fallback() == registry, "the fallback registry is not replaced");
-    check(consistent(registry) == types.length, "every recorded built-in reaches the fallback registry once");
-    for (type in types) check(registry.has(type.id), 'recorded built-in lost: ${type.id}');
+    check(consistent(registry) == types.length, "each type is collected once");
+    var refused = false;
+    try registry.include(type(types[0].id)) catch (_:Exception) refused = true;
+    check(refused && registry.byId(types[0].id) == types[0], "a conflicting provider replaced the first type");
   }
 
   public static function run():Void {
     oneRegistry();
-    fallback();
+    sharedTypes();
     println("component registry tests passed");
   }
 }

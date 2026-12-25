@@ -8,6 +8,9 @@ import std.thread.ThreadLocal;
 
 /** Stable recipe for one kind of single part. */
 class ComponentType {
+  static final nextToken = new std.thread.AtomicInt(1);
+  /** Only for in-memory caches. Different providers can implement the same saved recipe ID. */
+  public final cacheIdentity:Int;
   public final id:String;
   public private(set) var manufacturingFamily:Null<ComponentFamily>;
 
@@ -60,6 +63,7 @@ class ComponentType {
       ?metadataInputs:ComponentValues) {
     if (id == null || id.length == 0 || inputs == null || build == null) throw "Incomplete component type";
     this.id = id;
+    cacheIdentity = nextToken.fetchAdd(1);
     this.materialEditable = materialEditable;
     this.keepDesignation = keepDesignation;
     this.materialInDesignation = materialInDesignation;

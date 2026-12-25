@@ -5,6 +5,7 @@ import cadkit.modeling.Vector;
 import machinekit.component.Same;
 import std.wire.JsonWire;
 import machinekit.component.ComponentRegistry;
+import machinekit.component.MachineKitComponents;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
@@ -322,11 +323,10 @@ class MachineAssemblyCodec {
 
   static function levelRecord(assembly:MachineAssembly, live:Null<ComponentRegistry>):MachineLevelRecord {
     var members:Array<MemberRecord> = [for (member in assembly.mechanical.members) {
-      // Document projection collects the actual types for this write. Only legacy
-      // callers without a registry require the implicit round-trip fallback.
-      final type = member.component.type;
-      if (live == null) ComponentRegistry.recordBuiltin(type);
-      else if (type != null) live.include(type);
+      if (live != null) {
+        final type = member.component.type;
+        if (type != null) live.include(type);
+      }
       var machining = member.component.machinedCuts();
       machining.length > 0
         ? {occurrence: member.id, source: memberSource(member.component), machining: machining.copy()}
@@ -458,7 +458,7 @@ class MachineAssemblyCodec {
       ?registry:ComponentRegistry):Void {
     if (description == null || description.machine == null) throw "Missing machine assembly description";
     requireVersion(description.schemaVersion);
-    if (registry == null) registry = ComponentRegistry.fallback();
+    if (registry == null) registry = MachineKitComponents.defaultRegistry();
     var mechanical = description.mechanical;
     AssemblyDefinitionCodec.validate(mechanical);
     var table = new Map<String, AssemblySubdefinition>();

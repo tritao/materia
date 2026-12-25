@@ -577,7 +577,7 @@ class AssemblyPreview {
   }
 
   /**
-   * The scene part of a component's preview. When the component is named by its recipe (`geometryKey`), the key is that name, so a
+   * The scene part of a component's preview. When the component is named by its recipe (`geometryCacheKey`), the key is that name, so a
    * component seen before costs nothing, not even building its solid; otherwise the solid is built and the part is keyed on its content (`part`).
    */
   static function componentPart(id:String,
@@ -588,7 +588,7 @@ class AssemblyPreview {
       detail:ComponentDetail = Preview,
       inspectionGeometry:Bool = true,
       ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
-    var geometry = component.geometryKey(detail);
+    var geometry = component.geometryCacheKey(detail);
     var proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
     var key:Null<String> = geometry.startsWith("instance|")
       ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces

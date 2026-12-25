@@ -467,6 +467,14 @@ class MachineComponent {
       + machinedSuffix(true);
   }
 
+  /** Runtime reuse must distinguish independently supplied implementations. Recorded solids
+      already have content keys. Keep geometryKey deterministic for persisted comparisons. */
+  public function geometryCacheKey(detail:ComponentDetail = Preview):String {
+    final key = geometryKey(detail);
+    final recipe = type;
+    return recipe == null || isRecorded() ? key : recipe.cacheIdentity + "|" + key;
+  }
+
   /**
 	 * How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six
 	 * faces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other
@@ -535,7 +543,10 @@ class MachineComponent {
     var effective = effectiveDensity();
     var basis:ComponentDetail = effective == null ? detail : Envelope;
     var modelled = effective == null ? massGeometry() : null;
-    var shareKey = type == null ? null : geometryKey(basis) + (modelled == null ? "" : "|mass-model");
+    final recipe = type;
+    // Identical solids may still have different mass models or effective densities.
+    final shareKey = recipe == null ? null : recipe.cacheIdentity + "|" + recipe.key(values())
+      + "|" + geometryKey(basis) + "|" + effective + (modelled == null ? "" : "|mass-model");
     var computed = false;
     var mass = ComponentType.masses.get(shareKey, () -> {
       computed = true;

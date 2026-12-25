@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "supplier"
+
+[package]
+name = "provider-fixture"
+
+[dependencies]
+machinekit = { workspace = true }
+cadkit = { workspace = true }
+projectkit = { workspace = true }

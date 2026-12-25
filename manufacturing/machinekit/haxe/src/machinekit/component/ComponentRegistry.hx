@@ -6,51 +6,6 @@ import std.collections.ReadonlyArray;
 class ComponentRegistry {
   // Any number of threads may register into a registry and read it: each call is atomic, and a list it returns is a snapshot.
 
-  @:processWide("guards the fallback registry and the recorded recipes")
-  static final fallbackLock =
-    new std.thread.Mutex();
-  @:processWide("the registry decoding falls back to, under fallbackLock")
-  static var fallbackRegistry:Null<ComponentRegistry>;
-  @:processWide("the recipes this process has built from, under fallbackLock")
-  static final builtinTypes:Array<ComponentType> = [];
-  @:processWide("the ids in builtinTypes, under fallbackLock")
-  static final builtinByKey:Map<String, Bool> = [];
-
-  /** Installs the shared registry used when an assembly is decoded without passing one. */
-  public static function setFallback(registry:ComponentRegistry):Void {
-    fallbackLock.acquire();
-    defer fallbackLock.release();
-    fallbackRegistry = registry;
-    for (type in builtinTypes) registry.registerIfAbsent(type);
-  }
-
-  /** Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog. */
-  public static function recordBuiltin(type:Null<ComponentType>):Void {
-    if (type == null) return;
-    fallbackLock.acquire();
-    defer fallbackLock.release();
-    if (!builtinByKey.exists(type.id)) {
-      builtinByKey.set(type.id, true);
-      builtinTypes.push(type);
-      var registry = fallbackRegistry;
-      if (registry != null) registry.registerIfAbsent(type);
-    }
-  }
-
-  /** The shared registry used when an assembly is decoded without passing one. */
-  public static function fallback():ComponentRegistry {
-    fallbackLock.acquire();
-    defer fallbackLock.release();
-    var registry = fallbackRegistry;
-    if (registry == null) {
-      registry = new ComponentRegistry();
-      for (type in builtinTypes) registry.registerIfAbsent(type);
-      fallbackRegistry = registry;
-    }
-    return registry;
-  }
-
-  /** Guards every field below. Taken after `fallbackLock` when both are held, never before it. */
   final lock = new std.thread.Mutex();
   final types:Array<ComponentType> = [];
   final byKey:Map<String, ComponentType> = [];

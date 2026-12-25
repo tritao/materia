@@ -1,6 +1,8 @@
 package tests;
 
-import cadkit.modeling.Part;
+import supplier.Shim;
+import machinekit.assembly.MachineAssembly;
+import std.expression.Units;
 import cadkit.parametric.Document as CadDocument;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
@@ -8,34 +10,13 @@ import machinekit.authoring.RecipeDocument;
 import machinekit.component.*;
 import machinekit.document.MachineKitRecipes;
 import machinekit.document.MachineAssemblyDocuments;
-import materia.assembly.AssemblyFrames;
 import std.document.Document;
-
-/** A box whose depth and connector name tell its provider apart. */
-private class ProviderPart extends MachineComponent {
-  final bound:ComponentType;
-  final size:Float;
-  final depth:Float;
-
-  public function new(type:ComponentType, size:Float, depth:Float, connectorName:String) {
-    super("TEST-UNUSED", "Provider part", "steel");
-    this.bound = type;
-    this.size = size;
-    this.depth = depth;
-    addConnector(connectorName, Face, AssemblyFrames.axial(0, 0, 0));
-  }
-
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(size, size * depth, size);
-  override public function componentType():Null<ComponentType> return bound;
-  override public function values():ComponentValues return new ComponentValues().setNumber("size", size)
-    .setToken("material", materialSpec());
-}
 
 private typedef Provider = {type:ComponentType, registry:ComponentRegistry, depth:Float, connector:String};
 
 /** Two hosts using one recipe id must each keep their own geometry and connectors. */
 class ProviderIsolationTests {
-  static inline final ID = "test.provider-isolation";
+  static inline final ID = Shim.ID;
   static inline final SOURCE =
     'assembly "Isolation" {
   version = 1
@@ -47,12 +28,8 @@ class ProviderIsolationTests {
 
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
-  static function provider(depth:Float, connector:String):Provider {
-    var type:Null<ComponentType> = null;
-    final made = new ComponentType(ID, [ComponentRecipeSupport.length("size", 10)],
-      v -> new ProviderPart(type ?? throw new Exception("Missing type"), v.number("size"), depth, connector))
-      .numbered(v -> 'PROVIDER-$connector-${Dimension.format(v.number("size"))}');
-    type = made;
+  static function provider(depth:Float, connector:String, recorded:Bool):Provider {
+    final made = Shim.recipe(depth * 10, connector, recorded);
     final registry = new ComponentRegistry();
     registry.register(made);
     return {type: made, registry: registry, depth: depth, connector: connector};
@@ -118,9 +95,32 @@ class ProviderIsolationTests {
   }
 
   public static function run():Void {
-    final single = provider(1, "alpha"), double = provider(2, "beta");
-    order(single, double);
-    order(double, single);
+    for (recorded in [false, true]) {
+      final single = provider(1, "alpha", recorded), double = provider(2, "beta", recorded);
+      final thin = single.type.create(), thick = double.type.create();
+      check(thin.isRecorded() == recorded && thick.isRecorded() == recorded, "Fixture geometry path");
+      check(thin.geometryCacheKey() != thick.geometryCacheKey(), "Providers shared a geometry cache entry");
+      check(Math.abs(thick.massProperties().mass / thin.massProperties().mass - 2) < 1e-6,
+        "Computed mass leaked across providers");
+      final assembly = new MachineAssembly();
+      assembly.addComponent("shim", thin);
+      final text = assembly.encode();
+      var missing = false;
+      try MachineAssembly.decode(text) catch (error:Exception) missing = error.message.contains(ID);
+      check(missing, "Standalone encode made a provider implicitly available");
+      check(MachineAssembly.decode(text, single.registry).components()[0].component.type == single.type,
+        "Explicit standalone provider lost");
+      final source = RecipeDocument.loadRegistered(Document.parse(SOURCE).unwrap(), null, single.registry).unwrap();
+      final edited = source.edit("c1", ["size" => Units.lengthMm(12)]).unwrap();
+      final changed = edited.projectAssembly().unwrap().cad;
+      defer changed.close();
+      final instance = changed.allElements().find(e -> e is InstanceElement) ?? throw new Exception("Missing shim");
+      check(Math.abs(instance.shape().volume() - 1440) < 1e-6, "Override did not change the supplied part");
+      check(edited.reset("c1", "size").unwrap().values("c1").unwrap().number("size") == 10,
+        "Reset lost the inherited size");
+      order(single, double);
+      order(double, single);
+    }
     check(!MachineKitComponents.defaultRegistry().has(ID), "Host recipe leaked into the default registry");
   }
 }
