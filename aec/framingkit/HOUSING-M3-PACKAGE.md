@@ -23,6 +23,17 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house" 
 
 The command fails when a run hits something, a connection is wrong or a rule is not met. Rules the model cannot settle are listed to decide and do not fail it. Steel strength is not checked. That needs the engineer. The clash check counts each part as a full box, so holes and notches do not count as free space. It skips rivets, door and window handles and outside shades.
 
+### Check every version
+
+The T1, the workshop panels and the Z roof share files with this house, so one edit can break a version you are not looking at. This checks them all and prints one line for each:
+
+```sh
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
+  "$PWD"/aec/framingkit/examples/housing-{t2-m3,t1}*.hxon
+```
+
+It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3` or `housing-t1`.
+
 ## Change a room
 
 One number is enough. Each room starts where its neighbour ends, and the living room is as wide as the three rooms behind it. Walls, services, the kitchen run, the bedroom furniture and the beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) follow.

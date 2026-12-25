@@ -4,6 +4,7 @@ import archkit.HousingMeasures;
 import archkit.HousingSupplies;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
+import std.fs.Path;
 import std.process.Environment;
 import std.time.DateTime;
 import supplykit.ShipmentPlan;
@@ -12,6 +13,30 @@ import supplykit.SupplyPlan;
 
 /** Every command accepts a complete house or a variant of one. */
 function loadHouse(path:String):archkit.Plan return archkit.Plan.load(DocumentVariant.open(path).unwrap()).unwrap();
+
+/** Houses built from shared files break together, so one that cannot be read must not hide the rest. */
+function checkAll(paths:Array<String>):Bool {
+  var failed = 0;
+  for (path in paths) {
+    final name = Path.of(path).name();
+    switch readCheck(path) {
+      case Ok(check):
+        println(check.brief(name));
+        if (check.problems.length > 0) failed++;
+      case Err(reason):
+        println('PROBLEM  $name: $reason');
+        failed++;
+    }
+  }
+  println(failed == 0 ? 'All ${paths.length} houses are clear.' : '$failed of ${paths.length} houses need attention.');
+  return failed == 0;
+}
+
+function readCheck(path:String):Result<HouseCheck, String> {
+  try {
+    return HouseCheck.read(try archkit.Plan.load(try DocumentVariant.open(path)));
+  } catch (error:Exception) return Err(error.message);
+}
 
 function productionLimits(options:Array<String>):framingkit.ProductionPlan.ProductionLimits {
   final values:Map<String, Float> = [];
@@ -93,6 +118,11 @@ function main():Void {
     final check = HouseCheck.read(loadHouse(args[1]), args.length == 3 ? loadHouse(args[2]) : null).unwrap();
     println(check.report());
     if (check.problems.length > 0) Environment.exit(1);
+    return;
+  }
+  if (args.length > 0 && args[0] == "--check-all") {
+    if (args.length < 2) throw new Exception("Usage: --check-all building.hxon ...");
+    if (!checkAll(args.slice(1))) Environment.exit(1);
     return;
   }
   if (args.length > 0 && args[0] == "--package") {
