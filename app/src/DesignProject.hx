@@ -136,6 +136,14 @@ class DesignProject implements Observable {
     };
   }
 
+  /** Extra files behind the current linked variants. History only needs their paths to detect a save. */
+  internal static function variantFiles(item:LinkedDocument):Array<String> {
+    final files:Array<String> = [];
+    for (variant in item.partLayers) for (layer in variant.layers)
+      if (!files.contains(layer.path)) files.push(layer.path);
+    return files;
+  }
+
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */
   public function read(id:String, ?revision:std.document.Document):DesignSelection {
     return {project: this, item: switch ProjectFiles.reopen(Path.of(path), source, id, revision) {

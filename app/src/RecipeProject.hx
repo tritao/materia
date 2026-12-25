@@ -27,14 +27,19 @@ class RecipeProject {
     current = RecipeProjection.prepare(initial, validate);
   }
 
-  public function apply(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Result<Bool, String> {
+  /** A link change brings its variant paths with it, including on undo and redo. */
+  internal var variantFiles:Array<String> = [];
+
+  public function apply(base:RecipeDocument, proposal:Result<RecipeDocument, String>,
+      ?nextFiles:Array<String>):Result<Bool, String> {
     if (installing || current.isClosed()) return Err("Recipe project unavailable");
     if (current.source != base) return Err("Stale recipe edit");
     final next = try proposal;
     if (!next.binding.derivesFrom(base.binding)) return Err("Recipe contract changed");
     if (next.document.source == base.document.source) return Ok(false);
     try {
-      if (!edits.apply("Edit component", () -> install(base, next), () -> install(next, base),
+      final previousFiles = nextFiles == null ? null : variantFiles;
+      if (!edits.apply("Edit component", () -> install(base, next, nextFiles), () -> install(next, base, previousFiles),
         base.document.source.length + next.document.source.length))
         return Err("Project history rejected the edit");
       return Ok(true);
@@ -44,13 +49,14 @@ class RecipeProject {
   }
 
   // Throw before the coordinator moves the history cursor if regeneration fails.
-  function install(expected:RecipeDocument, next:RecipeDocument):Void {
+  function install(expected:RecipeDocument, next:RecipeDocument, files:Null<Array<String>>):Void {
     if (installing || current.isClosed() || current.source != expected)
       throw new Exception("Invalid recipe history state");
     installing = true;
     defer installing = false;
     final previous = current;
     current = RecipeProjection.prepare(next, validate);
+    if (files != null) variantFiles = files;
     previous.dispose();
   }
 

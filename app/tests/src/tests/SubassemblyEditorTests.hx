@@ -297,6 +297,43 @@ class SubassemblyEditorTests {
     near(again.current.placementOrigin("c3")[2], 25, "Top after reopen");
   }
 
+  /** A replacement can introduce a base file that the saved assembly has never referenced. */
+  static function variantReplacement(lug:String):Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final manifest = write(directory, single("b1"), lug);
+    Files.writeText(directory + "/base.part.hxon", lug).unwrap();
+    Files.writeText(directory + "/other.part.hxon",
+      'variant "Wide" { base = "base.part.hxon" set "42" { length = 9mm } }').unwrap();
+    Files.writeText(manifest, Files.readText(manifest).unwrap().replace("\n}",
+      declaration("b3", "part", "base.part.hxon") + "\n}")).unwrap();
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    defer editor.dispose();
+    editor.documents.requestOpenPath(manifest);
+    final tab = editor.session;
+    final design = tab.designProject ?? throw new Exception("Missing variant project");
+    final project = tab.mechanical ?? throw new Exception("Missing variant assembly");
+    check(SubassemblyEdit.retarget(tab, project, project.current.source, "c1", "b2").unwrap(), "Variant replacement");
+    final volume = project.current.volume("c1");
+    check(tab.document.undo(), "Undo variant link");
+    editor.openProjectLink(design, design.links.find(link -> link.id == "b3") ?? throw new Exception("No base link"));
+    final base = editor.session.scene.part ?? throw new Exception("No base part");
+    function resize(amount:Float):Void {
+      check(base.edit("b1", "amount", std.expression.Units.lengthMm(amount), base.revision).unwrap(),
+        "Edit variant base");
+      editor.documents.save();
+      check(editor.documents.error == null, "Save variant base");
+    }
+    resize(18);
+    check(tab.mechanical == project && tab.document.redo(), "Unused base invalidated redo");
+    resize(24);
+    check(tab.assemblyRefreshError != null && tab.isDirty(), "Missed the new variant dependency");
+    tab.save();
+    final refreshed = tab.mechanical ?? throw new Exception("Refresh lost assembly");
+    check(refreshed != project && tab.assemblyRefreshError == null && !tab.isDirty()
+      && Math.abs(refreshed.current.volume("c1") - 2 * volume) < 0.01, "Saved replacement kept stale geometry");
+  }
+
   /** References that are refused before any document is read. */
   static function refusedReferences(lug:String):Void {
     final source =
@@ -375,6 +412,7 @@ class SubassemblyEditorTests {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
     replacePart(lug);
+    variantReplacement(lug);
     refusedReferences(lug);
     firstLink(lug);
     patternAndLink(lug);

@@ -241,9 +241,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     };
   }
 
-  /** The files behind each linked part that is a variant, by link ID. */
-  var linkedLayers:Map<String, DocumentVariant> = [];
-
   /** Opens a design file or, for a variant, the document that its files make together. */
   function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
       ?parts:Map<String, String>, ?isPart:Bool):Void {
@@ -534,7 +531,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final item = selection.item;
     final absolute = selection.project.location(item.link);
     openLayers(absolute, item.document.source, item.variant, item.parts, item.link.kind == Part);
-    linkedLayers = item.partLayers;
+    if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);
     designProject = selection.project;
   }
 
@@ -551,8 +548,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (project == null || assembly == null) return null;
     final source = assembly.current.source;
     if (saved == path) return null;
-    final uses = usesFile(variant, saved) || project.links.exists(link -> source.referencesPart(link.id)
-      && (project.location(link) == saved || usesFile(linkedLayers.get(link.id), saved)));
+    final uses = usesFile(variant, saved) || assembly.variantFiles.contains(saved)
+      || project.links.exists(link -> source.referencesPart(link.id) && project.location(link) == saved);
     if (!uses) return null;
     if (!pendingRefresh.contains(saved)) pendingRefresh.push(saved);
     return retryRefresh(true);
@@ -577,7 +574,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       openMechanical(path, item.document, item.parts, background);
       variant = item.variant;
       savedSource = item.variant == null ? item.document.source : null;
-      linkedLayers = item.partLayers;
+      if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);
       designProject = project;
       return null;
     } catch (failure:Exception) {
@@ -1035,7 +1032,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     variant = null;
     mechanical = null;
     savedSource = null;
-    linkedLayers = [];
     pendingRefresh = [];
     placementError = null;
     architecture = null;

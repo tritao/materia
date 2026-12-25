@@ -465,7 +465,7 @@ import toolpathkit.motion.CncJob;
       if (link == null) throw new Exception("Assembly is no longer linked to the project");
       final item = project.read(link.id, revision).item;
       writeDesign(session, absolute, revision.source);
-      session.linkedLayers = item.partLayers;
+      assembly.variantFiles = DesignProject.variantFiles(item);
       session.document.markSaved();
       session.scene.markSaved();
       // Assemblies that link this one rebuild from the saved file.

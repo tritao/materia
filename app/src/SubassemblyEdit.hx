@@ -66,8 +66,9 @@ class SubassemblyEdit {
     final own = session.mechanicalDocumentId();
     if (design == null || own == null) return Err("The assembly is not linked by the open project");
     try {
-      final parts = design.read(own, proposal.document).item.parts;
-      return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, parts));
+      final item = design.read(own, proposal.document).item;
+      return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, item.parts),
+        DesignProject.variantFiles(item));
     } catch (error:Exception) {
       return Err(error.message);
     }
