@@ -123,6 +123,11 @@ class MachineKitRecipes {
   public static function component(instance:InstanceElement):MachineComponent {
     var type = typeOrNull(instance.document.definition(instance.definitionId).recipe);
     if (type == null) throw 'Instance is not a MachineKit recipe: ${instance.id.value}';
+    return componentFor(instance, type);
+  }
+
+  /** Geometry and connectors share the evaluator's bound recipe. */
+  static function componentFor(instance:InstanceElement, type:ComponentType):MachineComponent {
     var documentIdentity = '${instance.document.runtimeIdentity()}';
     watchDocument(instance.document, documentIdentity);
     var identity = documentIdentity + ":" + instance.id.value;
@@ -416,13 +421,14 @@ private typedef RecipeReconcileEntry = {
   var freshDefinition:Definition;
 }
 
+@:access(machinekit.document.MachineKitRecipes)
 private class MachineKitRecipeEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
   final type:ComponentType;
 
   public function new(type:ComponentType) this.type = type;
 
   public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
-    var component = MachineKitRecipes.component(instance);
+    var component = MachineKitRecipes.componentFor(instance, type);
     var part:Part;
     if (output == "body") {
       var detail = instance.resolvedToken("detail") == "envelope" ? ComponentDetail.Envelope : ComponentDetail.Preview;
@@ -439,14 +445,14 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
   }
 
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
-    var component = MachineKitRecipes.component(instance);
+    var component = MachineKitRecipes.componentFor(instance, type);
     for (connector in component.connectors()) if (connector.name
       == output) return MachineKitDocuments.placement(connector.frame);
     throw 'Unknown connector "$output" for ${type.id}';
   }
 
   public function connectorNames(definition:Definition,
-      instance:InstanceElement):Array<String> return [for (connector in MachineKitRecipes.component(instance)
+      instance:InstanceElement):Array<String> return [for (connector in MachineKitRecipes.componentFor(instance, type)
     .connectors()) connector.name];
 
 }

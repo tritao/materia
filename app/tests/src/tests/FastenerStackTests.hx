@@ -35,6 +35,24 @@ class FastenerStackTests {
   static function load(source:String):RecipeDocument
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap()).unwrap();
 
+  static function hostSelection(fixture:String):Void {
+    final parsed = std.document.Document.parse(fixture).unwrap();
+    final selected = new machinekit.component.ComponentRegistry();
+    final defaults = machinekit.component.MachineKitComponents.defaultRegistry();
+    selected.register(defaults.byId("machinekit.motion.servo-motor"));
+    rejects(RecipeDocument.loadRegistered(parsed, null, selected), "machinekit.assembly.motor-plate");
+    selected.register(defaults.byId("machinekit.assembly.motor-plate"));
+    final limited = RecipeDocument.loadRegistered(parsed, null, selected).unwrap();
+    rejects(limited.placeBoltStack("c2", "bolt1"), "Unavailable assembly recipe");
+    check(selected.all().length == 2, "Hardware insertion changed the host registry");
+    selected.register(machinekit.standard.FlatWasher.recipeType());
+    selected.register(machinekit.standard.SocketHeadCapScrew.recipeType());
+    selected.register(machinekit.standard.HexNut.recipeType());
+    rejects(limited.placeBoltStack("c2", "bolt1"), "Unavailable assembly recipe");
+    final reopened = RecipeDocument.loadRegistered(parsed, null, selected).unwrap();
+    reopened.placeBoltStack("c2", "bolt1").unwrap();
+  }
+
   static function domainRules(fixture:String):Void {
     final initial = load(fixture);
     check(initial.throughBolted("c2") && initial.screwSeats("c2").match(Err(_)), "Drilled flange offered screws");
@@ -45,9 +63,9 @@ class FastenerStackTests {
       && !seats.exists(seat -> seat.occupant != null), "Derived " + hardware.size + " x " + hardware.length);
     rejects(initial.placeBoltStack("c1", "bolt1"), "motor plates only");
     rejects(initial.placeBoltStack("c2", "bolt9"), "No bolt seat");
-    final unmounted =
-      load(fixture.replace('fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }',
-      ""));
+    final mate = initial.document.byId("d1") ?? throw new Exception("Missing fixture mate");
+    final detached = initial.document.restructure([Delete(mate)], componentkit.ComponentContract.path).unwrap();
+    final unmounted = RecipeDocument.loadRegistered(detached).unwrap();
     rejects(unmounted.placeBoltStack("c2", "bolt1"), "Mate the plate to its motor");
     final tight = load(fixture.replace("thickness = 8mm", "thickness = 8mm margin = 0mm"));
     rejects(tight.placeBoltStack("c2", "bolt1"), "plate edge is too close");
@@ -88,6 +106,7 @@ class FastenerStackTests {
 
   public static function run():Void {
     final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/servo-mount.hxon");
+    hostSelection(fixture);
     domainRules(fixture);
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();

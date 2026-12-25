@@ -27,7 +27,7 @@ class RecipeContract {
   public final validation:AssemblyValidation;
   internal final partSources:Map<String, String>;
   /** Set for contracts built from the registry, which may gain registered recipes during an edit. */
-  internal var extensible = false;
+  internal var resolveRecipe:Null<String->Null<ComponentType>>;
   var extended:Null<RecipeContract>;
   final recipes:Map<String, ComponentType> = [];
   var linkable = false;
@@ -65,20 +65,22 @@ class RecipeContract {
 
   /** A registry contract with one more recipe; this contract is unchanged. */
   internal function withRecipe(alias:String, recipe:ComponentType):Result<RecipeContract, String> {
-    if (!mixed || !extensible || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
+    final resolve = resolveRecipe;
+    if (!mixed || resolve == null || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
+    if (resolve(recipe.id) != recipe) return Err("Unavailable assembly recipe " + recipe.id);
     final next = recipes.copy();
     next.set(alias, recipe);
     final result = try compileAssembly(next, validation, linkable ? partSources : null);
-    result.extensible = true;
+    result.resolveRecipe = resolveRecipe;
     result.extended = this;
     return Ok(result);
   }
 
   /** A registry contract over a new set of linked documents; this contract is unchanged. */
   internal function withParts(parts:Null<Map<String, String>>):Result<RecipeContract, String> {
-    if (!mixed || !extensible) return Err("This recipe contract cannot change its linked documents");
+    if (!mixed || resolveRecipe == null) return Err("This recipe contract cannot change its linked documents");
     final result = try compileAssembly(recipes, validation, parts);
-    result.extensible = true;
+    result.resolveRecipe = resolveRecipe;
     result.extended = this;
     return Ok(result);
   }

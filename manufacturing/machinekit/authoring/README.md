@@ -31,6 +31,8 @@ The [plate stack](../tests/authoring/plate-stack.hxon) uses the same component d
 
 ## Linked CAD parts
 
+A host can restrict recipe selection with `RecipeDocument.loadRegistered(document, parts, registry)`. The loader snapshots the registry entries for that revision. Adding hardware must use the same selection, even if the host later expands the registry. Reload to pick up new entries. Omitting the registry keeps the existing built-in lookup. This limits authoring choices only. CAD dispatch and assembly reconstruction still depend on process-wide registrations.
+
 For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.loadRegistered(item.document, item.parts)`. The host supplies the document IDs and text. MachineKit performs no path lookup. Each referenced millimetre part becomes one CadKit feature graph definition, shared by its occurrences. The existing `placement` block positions each occurrence. Linked parts have no recipe connectors or purchase data, so they cannot participate in fixed mates and do not contribute to the purchase BOM. See the [lug pair](../../../app/examples/lug-pair.assembly.hxon).
 
 ## Mixed recipes

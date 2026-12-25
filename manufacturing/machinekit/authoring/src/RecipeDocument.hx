@@ -12,6 +12,7 @@ import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.RecipeContract.RecipeFamily;
+import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
@@ -68,15 +69,21 @@ class RecipeDocument {
   /** IDs are scoped to this assembly's project, independent of occurrence IDs. */
   public function referencesPart(id:String):Bool return binding.partSources.exists(id);
 
-  /** Desktop hosts can opt into the built-in generator registry. Explicit contracts
-      remain available for hosts with a narrower allowlist or custom validation. */
-  public static function loadRegistered(doc:Document, ?parts:Map<String, String>):Result<RecipeDocument, String> {
+  /** Snapshot an explicit host allowlist for this revision and its edits. CAD dispatch
+      still requires registered types. Omitted registries retain built-in lookup. */
+  public static function loadRegistered(doc:Document, ?parts:Map<String, String>,
+      ?registry:ComponentRegistry):Result<RecipeDocument, String> {
+    var resolve:String->Null<ComponentType> = MachineKitRecipes.typeOrNull;
+    if (registry != null) {
+      final approved:Map<String, ComponentType> = [for (type in registry.all()) type.id => type];
+      resolve = id -> approved.get(id);
+    }
     if (doc.roots.length != 1) return Err("Expected one recipe project root");
     final root = doc.roots[0];
     var binding:RecipeContract;
     if (root.kind == "components") {
       if (root.labels.length != 1) return Err("Expected one component recipe ID");
-      final recipe = MachineKitRecipes.typeOrNull(root.labels[0]);
+      final recipe = resolve(root.labels[0]);
       if (recipe == null) return Err("Unknown component recipe " + root.labels[0]);
       binding = try RecipeContract.compile(recipe);
     } else if (root.kind == "assembly") {
@@ -85,14 +92,14 @@ class RecipeDocument {
         if (block.labels.length != 2) return Err("Expected a recipe alias and generator ID");
         final alias = block.labels[0];
         if (recipes.exists(alias)) return Err("Duplicate recipe " + alias);
-        final recipe = MachineKitRecipes.typeOrNull(block.labels[1]);
+        final recipe = resolve(block.labels[1]);
         if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
         recipes.set(alias, recipe);
       }
       final linked = root.children.exists(isLink);
       if (linked && parts == null) return Err("Open the project manifest to resolve linked parts");
       binding = try RecipeContract.compileAssembly(recipes, null, linked ? parts : null);
-      binding.extensible = true;
+      binding.resolveRecipe = resolve;
     } else return Err("Unknown recipe root " + root.kind);
     return validate(binding, doc, null);
   }
