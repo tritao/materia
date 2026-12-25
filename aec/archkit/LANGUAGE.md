@@ -105,7 +105,8 @@ A floor viewport accepts `services = "water"` for both supplies,
 `"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`, and
-lists runs that hit a beam, a column or another system with `--service-clashes`.
+lists runs that hit steel, a raft anchor, a beam, a column, a door or window, the
+roof covering or another run with `--service-clashes`. Runs may meet at a shared point.
 These runs never generate steel operations.
 
 The 3D view of the editor shows every run as a tube of its diameter in the colour of the sheets, with a node at each point
@@ -178,8 +179,8 @@ Use the frame ID as the `view` of a viewport to draw it with its pipes, fittings
 through the frame belong to it. A run that leaves it needs a site joint. Cleats, feet and fixings are not modelled.
 
 A `ceilingHatch` is a flush panel in a finished ceiling, 600 × 600 mm by default. `x` and `y` start at the south-west
-corner of the space. Power and telecom drawings show the hatches. `--service-clashes` also reports runs that hit frame
-steel or the 200 mm kept clear above a hatch, and boxes that hit wall steel.
+corner of the space. Power and telecom drawings show the hatches. `--service-clashes` also reports runs that hit
+the 200 mm kept clear above a hatch, and boxes that hit wall steel.
 
 ## Extending a room
 

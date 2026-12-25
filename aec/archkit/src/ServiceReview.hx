@@ -1,6 +1,7 @@
 package archkit;
 
 import archkit.ServiceLayout.ServiceSegment;
+import framingkit.OrientedBox;
 
 /** A segment of a run, or a service box as segment 0, that reaches into the element or run `other` by `overlap` mm. */
 struct ServiceClash {
@@ -61,45 +62,59 @@ class ServiceReview {
     return rows.join("\r\n") + "\r\n";
   }
 
-  /** Where a service runs into a beam, a column, frame steel, a board or cabinet, the space over a hatch or another system, and where a box meets wall steel. Runs of one system meet by design. */
+  /** Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point. */
   public static function clashes(plan:Plan):Result<Array<ServiceClash>, String> {
     final routes = try ServiceLayout.resolve(plan), result:Array<ServiceClash> = [];
-    final boxes:Array<{id:String, low:Array<Float>, size:Array<Float>}> = [];
+    if (routes.length == 0 && plan.building.serviceBoxes.length == 0) return Ok(result);
+    final frame = new framingkit.ResolvedFraming(plan.building);
+    final boxes = OrientedBox.steel(frame).concat(OrientedBox.openings(plan.building))
+      .concat(OrientedBox.roofing(plan.building)).concat(OrientedBox.anchors(frame));
     for (b in plan.building.beams)
-      boxes.push({id: b.spec.id, low: [b.left, b.south, b.bottom], size: [b.sizeX(), b.sizeY(), b.spec.depth]});
+      boxes.push(OrientedBox.aligned(b.spec.id, [b.left, b.south, b.bottom], [b.sizeX(), b.sizeY(), b.spec.depth]));
     for (c in plan.building.columns)
-      boxes.push({id: c.id, low: [c.left(), c.south(), c.bottom], size: [c.width, c.depth, c.height]});
-    for (frame in framingkit.ServiceFrameSteel.resolve(plan.building)) for (p in frame.parts) {
+      boxes.push(OrientedBox.aligned(c.id, [c.left(), c.south(), c.bottom], [c.width, c.depth, c.height]));
+    for (made in frame.serviceFrames) for (p in made.parts) {
       final box = framingkit.ServiceFrameSteel.box(p);
-      boxes.push({id: p.id, low: box.low, size: box.size});
+      boxes.push(OrientedBox.aligned(p.id, box.low, box.size));
     }
     for (h in try CeilingHatch.resolve(plan))
-      boxes.push({id: h.id, low: [h.x, h.y, h.z], size: [h.width, h.depth, CeilingHatch.headroom]});
+      boxes.push(OrientedBox.aligned(h.id, [h.x, h.y, h.z], [h.width, h.depth, CeilingHatch.headroom]));
     for (b in plan.building.serviceBoxes)
-      boxes.push({id: b.id, low: [b.x, b.y, b.z], size: [b.width, b.depth, b.height]});
-    if (plan.building.serviceBoxes.length > 0) steel(plan.building, result);
+      boxes.push(OrientedBox.aligned(b.id, [b.x, b.y, b.z], [b.width, b.depth, b.height]));
+    steel(frame, result);
     for (i in 0...routes.length) {
       final s = routes[i], radius = s.diameter / 2;
       function found(other:String, gap:Float):Void {
         final overlap = Math.round(-gap * 1000) / 1000;
         if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
       }
-      for (box in boxes) if (!own(plan.building, box.id, s)) found(box.id, distance(s, t -> {
-        final p = [s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t];
-        var sum = 0.0;
-        for (k in 0...3) {
-          final d = Math.max(0, Math.max(box.low[k] - p[k], p[k] - box.low[k] - box.size[k]));
-          sum += d * d;
-        }
-        return sum;
-      }) - radius);
+      for (box in boxes) if (near(s, box) && !own(plan.building, box.id, s))
+        found(box.id, distance(s, t -> box.square(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t,
+        s.a.z + (s.b.z - s.a.z) * t)) - radius);
       for (j in i + 1...routes.length) {
         final o = routes[j];
-        if (o.system != s.system) found(o.id, distance(s, t -> square(o, s.a.x + (s.b.x - s.a.x) * t,
+        if (!joined(s, o)) found(o.id, distance(s, t -> square(o, s.a.x + (s.b.x - s.a.x) * t,
           s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t)) - radius - o.diameter / 2);
       }
     }
     return Ok(result);
+  }
+
+  /** A tee or bend is intended. Two runs that leave their shared point in the same direction are not. */
+  static function joined(s:ServiceSegment, o:ServiceSegment):Bool {
+    final start = s.a.id == o.a.id || s.a.id == o.b.id;
+    if (!start && s.b.id != o.a.id && s.b.id != o.b.id) return false;
+    final p = start ? s.a : s.b, q = start ? s.b : s.a, r = o.a.id == p.id ? o.b : o.a;
+    final ux = q.x - p.x, uy = q.y - p.y, uz = q.z - p.z, vx = r.x - p.x, vy = r.y - p.y, vz = r.z - p.z;
+    return ux * vx + uy * vy + uz * vz < (1 - 1e-9) * s.length() * o.length();
+  }
+
+  /** A quick test that leaves out the boxes on the other side of the house. */
+  static function near(s:ServiceSegment, box:OrientedBox):Bool {
+    final r = box.reach(), c = box.centre, d = s.diameter / 2;
+    return Math.min(s.a.x, s.b.x) - d < c.x + r.x && Math.max(s.a.x, s.b.x) + d > c.x - r.x
+      && Math.min(s.a.y, s.b.y) - d < c.y + r.y && Math.max(s.a.y, s.b.y) + d > c.y - r.y
+      && Math.min(s.a.z, s.b.z) - d < c.z + r.z && Math.max(s.a.z, s.b.z) + d > c.z - r.z;
   }
 
   /** Power runs belong in the board and data runs in the cabinet, which also has a mains socket. */
@@ -110,8 +125,8 @@ class ServiceReview {
   }
 
   /** A box has to fit between the wall members. Braces are measured along their centre line. */
-  static function steel(building:bimkit.core.Building, result:Array<ServiceClash>):Void {
-    for (run in new framingkit.ResolvedFraming(building).walls) for (box in building.serviceBoxes) {
+  static function steel(frame:framingkit.ResolvedFraming, result:Array<ServiceClash>):Void {
+    for (run in frame.walls) for (box in frame.building.serviceBoxes) {
       if (run.storey.id != box.level) continue;
       final wall = run.wall, vertical = wall.vertical;
       // Offsets run along the left normal, which points west on a vertical wall.

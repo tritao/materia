@@ -1,0 +1,15 @@
+import archkit.Plan;
+import framingkit.OrientedBox;
+import framingkit.ResolvedFraming;
+import std.test.Expect;
+
+@:test function joistsFillTheFloorDepth():Void {
+  final building = Plan.load(Embed.text("../../examples/floor.hxon")).unwrap().building;
+  final slab = building.storeys[0].slabs[0], base = slab.base(building.storeys[0].elevation);
+  final joists = OrientedBox.steel(new ResolvedFraming(building)).filter(b -> b.id.contains("/joist/"));
+  Expect.that(joists.length > 0);
+  for (b in joists) {
+    Expect.equal(b.centre.z - b.reach().z, base * 1.0);
+    Expect.equal(b.centre.z + b.reach().z, base * 1.0 + slab.thickness);
+  }
+}

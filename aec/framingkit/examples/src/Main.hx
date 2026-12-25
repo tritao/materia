@@ -4,6 +4,7 @@ import archkit.HousingMeasures;
 import archkit.HousingSupplies;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
+import std.process.Environment;
 import std.time.DateTime;
 import supplykit.ShipmentPlan;
 import supplykit.SupplyCatalog;
@@ -63,7 +64,7 @@ function assembly(args:Array<String>):Void {
 }
 
 function main():Void {
-  final args = std.process.Environment.arguments();
+  final args = Environment.arguments();
   if (args.length > 0 && args[0] == "--installation") {
     if (args.length != 2) throw new Exception("Usage: --installation building.hxon");
     final plan = loadHouse(args[1]);
@@ -80,6 +81,13 @@ function main():Void {
     if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxon");
     final plan = loadHouse(args[1]);
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
+    return;
+  }
+  if (args.length > 0 && args[0] == "--check") {
+    if (args.length != 2 && args.length != 3) throw new Exception("Usage: --check building.hxon [before.hxon]");
+    final check = HouseCheck.read(loadHouse(args[1]), args.length == 3 ? loadHouse(args[2]) : null).unwrap();
+    println(check.report());
+    if (check.problems.length > 0) Environment.exit(1);
     return;
   }
   if (args.length > 0 && args[0] == "--package") {

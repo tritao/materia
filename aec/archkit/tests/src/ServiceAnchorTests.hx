@@ -123,6 +123,27 @@ final grid = 'servicePoint "Q" #q { level = "10" x = 1m y = 1m z = 500mm }';
   Expect.equal(ServiceReview.clashes(low).unwrap()[0].overlap, 60.0);
 }
 
+@:test function runsOfOneSystemMeetOnlyAtPoints():Void {
+  final points =
+    'servicePoint "A" #p1 { level = "10" x = 1m y = 1m z = 2m }
+    servicePoint "B" #p2 { level = "10" x = 2m y = 1m z = 2m }
+    servicePoint "C" #p3 { level = "10" x = 3m y = 1m z = 2m }
+    servicePoint "D" #p4 { level = "10" x = 1500mm y = 500mm z = 2m }
+    servicePoint "E" #p5 { level = "10" x = 1500mm y = 1500mm z = 2m }
+    servicePoint "F" #p6 { level = "10" x = 2m y = 2m z = 2m }';
+  function clashes(path:String):String {
+    final plan = load(points,
+      'serviceRun "Pipe" #r { system = "cold" diameter = 20mm path = [#p1, #p2] }
+      serviceRun "Other" #s { system = "cold" diameter = 20mm path = [$path] }');
+    return [for (c in ServiceReview.clashes(plan).unwrap()) c.run + "/" + c.other].join(",");
+  }
+  Expect.equal(clashes("#p2, #p3"), "");
+  Expect.equal(clashes("#p2, #p6"), "");
+  Expect.equal(clashes("#p4, #p5"), "r/s");
+  // Back along the same line.
+  Expect.equal(clashes("#p1, #p3"), "r/s");
+}
+
 @:test function anchorsAreChecked():Void {
   rejects('servicePoint "P" #p { wall = "b9" height = 1m }',
     "Wrong reference in servicePoint.id_p.wall: no block has the ID #b9");

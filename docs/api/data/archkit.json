@@ -9078,7 +9078,7 @@
        "kind": "method",
        "signature": "(plan:Plan):Result<Array<ServiceClash>, String>",
        "static": true,
-       "doc": "Where a service runs into a beam, a column, frame steel, a board or cabinet, the space over a hatch or another system, and where a box meets wall steel. Runs of one system meet by design."
+       "doc": "Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point."
       },
       {
        "name": "clashCsv",

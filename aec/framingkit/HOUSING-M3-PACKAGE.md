@@ -4,6 +4,25 @@
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 
+## Check a change
+
+Run this after every edit. It reads the house file directly, so it needs no 3D export and cannot use an old one.
+
+```sh
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house"
+```
+
+It reports service clashes, steel connections, the Portuguese rules and the cost. Add a second house file to list what changed in the cost. To compare with the last commit, save the old file first:
+
+```sh
+old=$(mktemp --suffix=.hxon)
+git show HEAD:aec/framingkit/examples/housing-t2-m3.hxon > "$old"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house" "$old"
+```
+
+The command fails when a run hits something, a connection is wrong or a rule is not met. Rules the model cannot settle are listed to decide and do not fail it. Steel strength is not checked. That needs the engineer. The clash check counts each part as a full box, so holes and notches do not count as free space. It skips rivets, door and window handles and outside shades.
+
 ## Make the package
 
 Run from the Materia root. PDF export needs `uv`.

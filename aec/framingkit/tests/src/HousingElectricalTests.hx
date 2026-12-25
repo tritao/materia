@@ -71,6 +71,19 @@ function clashes(text:String):Array<String>
   rejects("x = 2820mm", "x = 3820mm", "must hold the cabinet");
 }
 
+@:test function conduitsClearSteelOpeningsAndRoof():Void {
+  final socket = "x = 10760mm\n    y = 1000mm\n    z = 450mm";
+  Expect.that(source.contains(socket));
+  function moved(to:String):Array<String> return clashes(source.replace(socket, to));
+  Expect.equal(moved("x = 10760mm\n    y = 1300mm\n    z = 450mm").join(", "), "ed154 b2/end-start/stud/2");
+  // Across the window beside the socket.
+  Expect.that(moved("x = 10760mm\n    y = 2900mm\n    z = 1200mm").contains("ed154 d9"));
+  // A ceiling light pushed up through the loft.
+  final light = source.indexOf("z = 2800mm", source.indexOf('device = "light"'));
+  Expect.equal(clashes(source.substr(0, light) + "z = 3900mm" + source.substr(light + 10)).join(", "),
+    "ed110 f9:derived:cover-da4");
+}
+
 @:test function hatchesAreChecked():Void {
   rejects('space = "a5" x = 400mm', 'space = "a5" x = 1300mm', "does not fit");
   rejects('space = "a5" x = 400mm', 'space = "zz" x = 400mm', "zz");
