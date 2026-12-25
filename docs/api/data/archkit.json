@@ -9245,9 +9245,24 @@
      "doc": "Project jambs and wall axes separately. All offsets and pen widths are paper mm.",
      "fields": [
       {
+       "name": "near",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Rows start this far from the drawing unless something is in the way."
+      },
+      {
+       "name": "firstRow",
+       "kind": "method",
+       "signature": "(reaches:Array<Float>):Float",
+       "static": true,
+       "doc": "Dimensions go outside the opening tags. `reaches` are the far sides of the tags, measured from the edge."
+      },
+      {
        "name": "draw",
        "kind": "method",
-       "signature": "(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float, east:Float, south:Float):Void",
+       "signature": "(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float, east:Float, south:Float, eastRow:Float, southRow:Float):Void",
        "static": true
       }
      ]
