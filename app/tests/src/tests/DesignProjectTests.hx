@@ -376,11 +376,17 @@ class DesignProjectTests {
       && mount.setTwist(Math.NaN).isErr() && mount.pendingMate == stable && project.current.source == angled,
       "Rejected edits changed the preview or history");
     distance(22);
+    final displayed = mount.transform();
     final placed = mount.commit(session).unwrap();
     final mate = project.current.source.coaxialMates()[0];
     final finalPlane = project.current.placementPose(placed).location.plane;
     check(mate.offset == 2 && mate.twist == 45 && mate.insertion.entrySide == "negative"
       && mate.insertion.parentEnd == "exit" && mate.insertion.childEnd == "trailing", "Lost insertion settings");
+    for (column => vector in [finalPlane.xDirection, finalPlane.yDirection, finalPlane.normal, finalPlane.origin]) {
+      final unit = column == 3 ? 0.001 : 1.0;
+      for (row => value in [vector.x, vector.y, vector.z])
+        near(displayed.element(column * 4 + row), value * unit, "Tilted preview differs from accepted pose");
+    }
     near(finalPlane.normal.dot(parentPlane.normal), -1, "Entry side");
     near(finalPlane.xDirection.dot(parentPlane.xDirection), Math.sqrt(0.5), "Twist");
     near(finalPlane.origin.subtract(parentPlane.origin).length(), 22, "Committed offset");
@@ -413,7 +419,15 @@ class DesignProjectTests {
         draft.releaseCylinder();
         near(Math.abs(draft.pitch), 90, "Release lost the horizontal orientation");
       }
+      final sample = new app.PlacementInterference(project.current).insertion(draft);
       final id = draft.commit(session).unwrap();
+      final accepted = session.checkInterference();
+      check(sample.complete() && accepted.complete() && sample.interfering.length == accepted.interfering.length,
+        "Tilted insertion disagrees with final interference");
+      if (angle == 30) {
+        check(sample.interfering.length == 1, "Expected partial overlap on inclined bore");
+        near(sample.interfering[0].volume, accepted.interfering[0].volume, "Tilted insertion volume");
+      }
       final solved = project.current.placementPose(id).location.plane;
       near(Math.abs(solved.normal.x), angle == 30 ? 0.5 : 1.0, "Committed normal");
       near(solved.origin.x, draft.pose[0], "Committed X");
@@ -424,6 +438,8 @@ class DesignProjectTests {
         drag(10, 5);
         final pose = preview ?? throw new Exception("Missing placed travel preview");
         near(pose.position[0] - item.x, 0.005 / Math.sqrt(3), "Placed transverse preview");
+        handles.preparePreview();
+        check(session.placementReport?.clear() == true, "Inclined slide did not clear the bore");
         handles.finish(true);
         near(project.current.placementOrigin(id)[0], 50 + 15 / Math.sqrt(3), "Placed transverse motion");
         check(session.document.undo(), "Could not undo travel");
@@ -771,6 +787,19 @@ class DesignProjectTests {
       && Math.abs(rotated.position[1] - left.x - 0.05) < 0.00001
       && Math.abs(rotated.rotation[2] - Math.sqrt(0.5)) < 0.00001, "Wrong yaw pivot");
     handles.finish(false);
+    // A half turn around the authored origin brings the asymmetric lug into its neighbour.
+    check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring after cancel");
+    for (key in [UiKey.Value1, UiKey.Value8, UiKey.Value0]) check(handles.typeValue(key), "Yaw entry");
+    handles.preparePreview();
+    final yawReport = session.placementReport ?? throw new Exception("Missing yaw interference");
+    check(yawReport.complete() && yawReport.interfering.length == 1, "Missed off-centre rotation");
+    handles.finish(true);
+    final committed = session.checkInterference();
+    check(committed.complete() && committed.interfering.length == 1
+      && Math.abs(yawReport.interfering[0].volume - committed.interfering[0].volume) < 0.001,
+      "Yaw preview and accepted geometry disagree");
+    check(session.document.undo() && !session.isDirty(), "Yaw preview left extra history");
+    session.scene.select("recipe:c1");
     check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow after cancel");
     handles.move(-10, 0);
     handles.move(to.x - at.x, to.y - at.y);

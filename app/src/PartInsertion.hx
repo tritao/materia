@@ -297,9 +297,16 @@ class PartInsertion implements std.Observable {
 
   public function place(axis:Int, value:Float):Void {
     if (axis < 0 || axis >= pose.length || !free(axis) || !Math.isFinite(value)) return;
-    final next = pose.copy();
     final line = travel;
-    if (line != null && axis < 3) for (i in 0...3) next[i] += line[i] * (value - pose[axis]);
+    final next = pose.copy();
+    if (line != null && axis < 3) {
+      final slide = PlacementMotion.slide(line, value - pose[axis]);
+      final point = slide.transformPoint(pose[0], pose[1], pose[2]);
+      next[0] = point.x;
+      next[1] = point.y;
+      next[2] = point.z;
+    }
+    // The placed coordinate is authored, so it takes the exact value.
     next[axis] = value;
     pose = next;
   }

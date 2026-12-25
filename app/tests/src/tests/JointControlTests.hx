@@ -219,10 +219,21 @@ import tests.PrismaticJointTests.rejects;
       check(viewport.editPose == null && !viewport.dragging() && project.current.source == initial
         && session.document.history.undoCount == history, "Cancel left an edit");
 
+      // Compare the displayed motion of an off-axis point to the accepted CAD placement.
+      final beforePlane = project.current.placementPose("c1").location.plane;
+      final marker = beforePlane.origin.add(beforePlane.xDirection.scale(10));
+      final body = session.scene.object("recipe:c1") ?? throw new Exception("Missing joint child");
+      final offset = new spatialkit.Vec3(marker.x / 1000 - body.x, marker.y / 1000 - body.y, marker.z / 1000 - body.z);
       // Release: one edit.
       ui.pointerDown(grab.x, grab.y, 0);
       ui.pointerMove(target.x, target.y);
+      final visual = viewport.editPose ?? throw new Exception("Missing joint preview");
+      final shown = spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offset);
       ui.pointerUp(target.x, target.y, 0);
+      final afterPlane = project.current.placementPose("c1").location.plane;
+      final committed = afterPlane.origin.add(afterPlane.xDirection.scale(10));
+      check(shown.scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
+        "Joint preview and commit disagree");
       check(Math.abs(value() - 10) < 0.2 && session.document.history.undoCount == history + 1
         && viewport.editPose == null && session.placementError == null, "Release: " + value() + " "
         + session.placementError);

@@ -2,11 +2,8 @@ package app;
 
 import app.RecipeProject.RecipeProjection;
 import cadkit.Shape;
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Placement;
+import materia.assembly.AssemblyFrames;
+import spatialkit.Transform3;
 import cadkit.parametric.PlacementFrames;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.BoundedSolid;
@@ -47,28 +44,24 @@ class PlacementInterference {
   }
 
   /**
-   * Occurrence `id` turned by `yaw` radians about the vertical through `origin`, then moved by `delta`. Both are world
-   * XYZ in millimetres. Every other occurrence stays at its accepted pose, including parts mated to this one.
+   * Occurrence `id` carried by `motion` from its accepted pose. Every other occurrence stays at its accepted pose,
+   * including parts mated to this one.
    */
-  public function move(id:String, delta:Array<Float>, yaw:Float,
-      origin:Array<Float>):InterferenceReport {
+  public function move(id:String, motion:Transform3):InterferenceReport {
     final assembly = current.assembly;
     if (current.isClosed() || assembly == null) throw new Exception("No assembly to check");
-    if (delta.length != 3 || origin.length != 3 || !Math.isFinite(yaw)
-      || delta.concat(origin).exists(value -> !Math.isFinite(value))) throw new Exception("Invalid placement");
+    final frame = AssemblyFrames.fromTransform(Transform3.checked(motion));
     final member = assembly.occurrence(id);
-    final turn = Location.rotation(new Axis(new Vector(origin[0], origin[1], origin[2]), Vector.Z()), yaw).plane;
-    final motion = new Plane(turn.origin.add(new Vector(delta[0], delta[1], delta[2])), turn.xDirection, turn.normal);
     var placed:Null<Shape> = null;
     function release():Void placed?.close();
     defer release();
     final ids = [for (entry in assembly.occurrences()) entry.path => entry.occurrenceId];
     return InterferenceCheck.against({id: id,
-      box: () -> PosedParts.carried(box(id), PlacementFrames.toAssemblyFrame(new Placement(motion))),
+      box: () -> PosedParts.carried(box(id), frame),
       borrow: () -> {
         final plain = InterferenceCheck.plain(current.occurrenceInstance(id).shape());
         defer plain.close();
-        final shape = new Location(motion).apply(plain);
+        final shape = PlacementFrames.fromAssemblyFrame(frame).location.apply(plain);
         placed = shape;
         return shape;
       }

@@ -10,6 +10,8 @@ import haxeon.ui.core.UiKey;
 import machinekit.authoring.RecipeDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import haxeon.platform.app.PlatformClock;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 private class PlacementDrag {
   public var insertion:Null<PartInsertion>;
@@ -46,6 +48,13 @@ private class PlacementDrag {
     this.initial = initial;
     this.center = center;
     value = initial;
+  }
+
+  /** From the accepted pose to the displayed one. */
+  public function motion():Transform3 {
+    final change = value - initial;
+    return axis == 3 ? PlacementMotion.turn([for (v in gizmo.origin) v * 1000], change)
+      : PlacementMotion.slide(gizmo.direction(axis), change);
   }
 }
 
@@ -87,13 +96,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final draft = session.activeInsertion();
     if (draft != null) return new PlacementGizmo(camera, width, height,
       [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)], draft.travelVector());
-    final origin = [for (v in project.current.placementOrigin(id)) v / 1000];
+    var origin = project.current.placementOrigin(id);
     final active = drag;
-    if (active != null && active.axis < 3) {
-      final v = active.gizmo.direction(active.axis);
-      for (i in 0...3) origin[i] += v[i] * (active.value - active.initial) / 1000;
-    }
-    return new PlacementGizmo(camera, width, height, origin,
+    if (active != null && active.axis < 3) origin = active.motion().transformPointVec(Vec3.fromArray(origin)).toArray();
+    return new PlacementGizmo(camera, width, height, [for (v in origin) v / 1000],
       [for (axis in PlacementGizmo.axes) base.placementValue(id, axis) != null], project.current.travelVector(id));
   }
 
@@ -222,24 +228,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       active.insertion.place(axis, target);
       return;
     }
-    final delta = target - active.initial;
-    final p = active.center.copy();
-    final radians = axis == 3 ? delta * Math.PI / 180 : 0.0;
-    if (axis < 3) {
-      final v = active.gizmo.direction(axis);
-      for (i in 0...3) p[i] += v[i] * delta / 1000;
-    } else {
-      final origin = active.gizmo.origin;
-      final x = p[0] - origin[0], y = p[1] - origin[1];
-      p[0] = origin[0] + x * Math.cos(radians) - y * Math.sin(radians);
-      p[1] = origin[1] + x * Math.sin(radians) + y * Math.cos(radians);
-    }
     session.invalidateInterference();
-    preview({
-      id: RecipeScene.objectId(active.id),
-      position: p,
-      rotation: [0, 0, Math.sin(radians / 2), Math.cos(radians / 2)]
-    });
+    preview(PlacementMotion.preview(active.id, active.center, active.motion()));
   }
 
   public function finish(commit:Bool):Void {
@@ -300,7 +290,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (draft != null) return sample(draft, null, draft.id, draft.key(), check -> check.insertion(draft));
     final moving = drag;
     if (moving != null && moving.insertion == null && moving.base == project.current.source && selected() == moving.id)
-      return sample(null, moving, moving.id, "" + moving.value, check -> checkMove(check, moving));
+      return sample(null, moving, moving.id, "" + moving.value, check -> check.move(moving.id, moving.motion()));
     clearCheck();
     return false;
   }
@@ -333,14 +323,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkRevision++;
     nextCheck = now + 0.075;
     return false;
-  }
-
-  function checkMove(check:PlacementInterference, active:PlacementDrag):InterferenceReport {
-    final change = active.value - active.initial;
-    final turn = active.axis == 3;
-    final delta = turn ? [0.0, 0.0, 0.0] : [for (v in active.gizmo.direction(active.axis)) v * change];
-    return check.move(active.id, delta, turn ? change * Math.PI / 180 : 0.0,
-      [for (v in active.gizmo.origin) v * 1000]);
   }
 
   public function previewKey():String {

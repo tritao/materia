@@ -275,22 +275,11 @@ class JointHandles {
     if (target == active.value) return;
     active.value = target;
     final direction = active.axis.direction;
-    var position = active.center.copy();
-    var rotation = [0.0, 0.0, 0.0, 1.0];
-    if (active.joint.prismatic) for (i in 0...3) position[i] += direction[i] * (target - initial) / 1000;
-    else {
-      final half = (target - initial) * Math.PI / 360;
-      rotation = [for (value in direction) value * Math.sin(half)];
-      rotation.push(Math.cos(half));
-      // Rodrigues' formula about the joint line.
-      final pivot = onLine(active.axis, active.center);
-      final arm = [for (i in 0...3) active.center[i] - pivot[i]];
-      final side = cross(direction, arm);
-      final c = Math.cos(half * 2), s = Math.sin(half * 2), along = dot(direction, arm);
-      position = [for (i in 0...3) pivot[i] + arm[i] * c + side[i] * s + direction[i] * along * (1 - c)];
-    }
+    final change = target - initial;
+    final motion = active.joint.prismatic ? PlacementMotion.slide(direction, change)
+      : PlacementMotion.turn([for (v in active.axis.point) v * 1000], change, direction);
     session.invalidateInterference();
-    preview({id: RecipeScene.objectId(active.joint.mate.child), position: position, rotation: rotation});
+    preview(PlacementMotion.preview(active.joint.mate.child, active.center, motion));
   }
 
   public function finish(commit:Bool):Void {
