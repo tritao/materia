@@ -97,6 +97,8 @@ class MachineKitRecipes {
 
   public static function instanceType(instance:InstanceElement):Null<ComponentType> {
     final id = instance.document.definition(instance.definitionId).recipe;
+    // Linked CAD subgraphs have their own evaluator and no mechanical recipe.
+    if (id == Definition.SubgraphRecipe) return null;
     final local = instance.document.boundEvaluator(id);
     if (local == null) return typeOrNull(id);
     return (local as? MachineKitRecipeEvaluator)?.type;
