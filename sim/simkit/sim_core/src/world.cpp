@@ -6,6 +6,7 @@
 #include <cstring>
 #include <limits>
 #include <new>
+#include <unordered_map>
 
 namespace nksim {
 
@@ -315,28 +316,27 @@ nksim_result World::read_backend_state() {
         static_cast<std::uint32_t>(body_states.size()));
     if (body_result != NKSIM_OK)
         return body_result;
-    for (const auto &state : body_states) {
-        bodies.for_each([&](nksim_body, Body &body) {
-            if (body.backend_body != state.backend_body)
-                return;
-            body.state.struct_size = sizeof(body.state);
-            body.state.body = body.handle;
-            body.state.node = body.desc.node;
-            std::copy(std::begin(state.position), std::end(state.position),
-                      std::begin(body.state.position));
-            std::copy(std::begin(state.rotation), std::end(state.rotation),
-                      std::begin(body.state.rotation));
-            body.state.sleeping = state.sleeping;
-            // A scene-driven kinematic twist is prescribed. Carrier-owned
-            // bodies report the current measured carrier twist instead.
-            if (body.desc.motion_type == NKSIM_MOTION_KINEMATIC && body.kinematic_carrier == 0)
-                return;
-            std::copy(std::begin(state.linear_velocity), std::end(state.linear_velocity),
-                      std::begin(body.state.linear_velocity));
-            std::copy(std::begin(state.angular_velocity), std::end(state.angular_velocity),
-                      std::begin(body.state.angular_velocity));
-        });
-    }
+    // A backend answers in place, so the states are in the order the bodies were asked for.
+    std::size_t next = 0;
+    bodies.for_each([&](nksim_body, Body &body) {
+        const auto &state = body_states[next++];
+        body.state.struct_size = sizeof(body.state);
+        body.state.body = body.handle;
+        body.state.node = body.desc.node;
+        std::copy(std::begin(state.position), std::end(state.position),
+                  std::begin(body.state.position));
+        std::copy(std::begin(state.rotation), std::end(state.rotation),
+                  std::begin(body.state.rotation));
+        body.state.sleeping = state.sleeping;
+        // A scene-driven kinematic twist is prescribed. Carrier-owned
+        // bodies report the current measured carrier twist instead.
+        if (body.desc.motion_type == NKSIM_MOTION_KINEMATIC && body.kinematic_carrier == 0)
+            return;
+        std::copy(std::begin(state.linear_velocity), std::end(state.linear_velocity),
+                  std::begin(body.state.linear_velocity));
+        std::copy(std::begin(state.angular_velocity), std::end(state.angular_velocity),
+                  std::begin(body.state.angular_velocity));
+    });
 
     if (joints.empty())
         return NKSIM_OK;
@@ -351,19 +351,17 @@ nksim_result World::read_backend_state() {
         joint_states.data(), static_cast<std::uint32_t>(joint_states.size()));
     if (joint_result != NKSIM_OK)
         return joint_result;
-    for (const auto &state : joint_states) {
-        joints.for_each([&](nksim_joint, Joint &joint) {
-            if (joint.backend_joint != state.backend_joint)
-                return;
-            joint.state.struct_size = sizeof(joint.state);
-            joint.state.joint = joint.handle;
-            joint.state.position = state.position;
-            joint.state.velocity = state.velocity;
-            joint.state.effort = state.effort;
-            joint.state.flags = (joint.brake_configured ? NKSIM_JOINT_BRAKE_CONFIGURED : 0) |
-                (state.brake_released ? NKSIM_JOINT_BRAKE_RELEASED : 0);
-        });
-    }
+    next = 0;
+    joints.for_each([&](nksim_joint, Joint &joint) {
+        const auto &state = joint_states[next++];
+        joint.state.struct_size = sizeof(joint.state);
+        joint.state.joint = joint.handle;
+        joint.state.position = state.position;
+        joint.state.velocity = state.velocity;
+        joint.state.effort = state.effort;
+        joint.state.flags = (joint.brake_configured ? NKSIM_JOINT_BRAKE_CONFIGURED : 0) |
+            (state.brake_released ? NKSIM_JOINT_BRAKE_RELEASED : 0);
+    });
     return NKSIM_OK;
 }
 
@@ -378,16 +376,14 @@ nksim_result World::pull_backend_state() {
 // freedom, so the bodies articulated beneath it report only their motion
 // relative to it. Their world twist adds the root's: v = v_root + w_root x
 // (p - p_root) + v_rel and w = w_root + w_rel.
-void World::carry_kinematic_root_twists() noexcept {
+void World::carry_kinematic_root_twists() {
     if (joints.empty())
         return;
+    std::unordered_map<nksim_body, nksim_body> parents;
+    joints.for_each([&](nksim_joint, const Joint &joint) { parents[joint.desc.body_b] = joint.desc.body_a; });
     const auto parent_of = [&](nksim_body child) {
-        nksim_body parent = 0;
-        joints.for_each([&](nksim_joint, const Joint &joint) {
-            if (joint.desc.body_b == child)
-                parent = joint.desc.body_a;
-        });
-        return parent;
+        const auto found = parents.find(child);
+        return found == parents.end() ? nksim_body{0} : found->second;
     };
     bodies.for_each([&](nksim_body handle, Body &body) {
         if (body.desc.motion_type == NKSIM_MOTION_KINEMATIC)
