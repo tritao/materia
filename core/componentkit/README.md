@@ -26,7 +26,7 @@ ID allocation, deletion policies and domain validation.
 The package uses the workspace's HXON snapshot under
 `hxon`. It imports no ArchKit, BIM or UI classes.
 See [the switch preset test](tests/src/TypeFamilyTests.hx) for a
-non-architectural example and [the opening adapter](../archkit/src/OpeningTypes.hx)
+non-architectural example and [the opening adapter](../../aec/archkit/src/OpeningTypes.hx)
 for a complete integration.
 
 Run `haxeon/scripts/haxeon test --project componentkit/tests` from the
@@ -49,5 +49,9 @@ message, persistent subject ID and optional source byte offset. An empty ID
 indicates a document-wide finding. Domains define their own rules and codes.
 Hosts can use the ID to select the affected member or relationship.
 
-See [ADR 001](ADR-001-component-authoring.md), the [roadmap](ROADMAP.md)
-and the [mechanical example](../machinekit/authoring/README.md).
+See [ADR 001](ADR-001-component-authoring.md), [ADR 002](ADR-002-project-and-feature-authoring.md),
+the [roadmap](ROADMAP.md) and the [mechanical example](../../manufacturing/machinekit/authoring/README.md).
+
+The [component extension path](ADR-003-component-providers.md) and
+[assembly boundaries](ADR-004-assembly-architecture.md) incorporate the
+[independent review](PROVIDER_REVIEW.md). The roadmap tracks implementation separately.

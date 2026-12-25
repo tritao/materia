@@ -1,6 +1,6 @@
 # Shared component authoring
 
-For linked CAD parts, generated machines and the two HXON assembly contracts, see the [assembly audit and migration plan](../../app/plans/ASSEMBLY_CONSOLIDATION.md).
+For linked parts and generated machines, see the [current placement decisions](../../app/plans/assembly-audit/PLACEMENT.md).
 
 **Status** — Phase 3 baseline complete. Phase 4 is in progress. Verified single and mixed mechanical recipes and a window type across three wall depths. [ADR 001](ADR-001-component-authoring.md) supersedes the earlier plan for two permanent authoring engines behind a common inspector.
 
@@ -103,3 +103,19 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 
 - [ ] Specify library identity, recipe versions, material references, conflict handling and migrations.
 - [ ] Exercise import, upgrade and rollback across two projects before choosing a public file convention.
+
+## Consolidation implementation plan
+
+[ADR 003](ADR-003-component-providers.md) and [ADR 004](ADR-004-assembly-architecture.md) incorporate the [review](PROVIDER_REVIEW.md). Steps 7–12 remain open. Start with current exact version pins. Library conventions and migrations can wait.
+
+| Step | Evidence required before moving on | What to retire |
+| --- | --- | --- |
+| 7a. Bind recipes once | Compare the servo mount and a separate test family through validation, CAD definition and evaluation. Reject alias and version conflicts. | Default lookups in `recipeDefinition` and evaluator-driven `component`. |
+| 7b. Isolate project selection | Open two projects with the same recipe ID and different implementations in both orders. Compare geometry, connectors and codec round trips after reopen. | Global identity checks after scoped dispatch passes, permanent stand-ins and implicit codec fallback after callers migrate. |
+| 8. Separate linked assembly editing | Isolate mechanical helpers, allowances and assembly construction. Open, place, constrain, save and reopen the lug pair without importing mechanical catalogs. Compare IDs, poses and undo. | Mechanical dependencies and copied edit rules in the linked-only path. |
+| 9. Adopt the shared path in MachineKit | Exercise the servo mount, mixed hardware, rigid follower and pattern fixtures. Compare connector identity, BOM, motion limits and preview against commit. | Duplicate placement or validation logic displaced by shared operations. |
+| 10. Author a reusable CAD family | Bind a project part with parameters and connectors. Verify a plain document reference still works without publishing a family. | Any prototype inspector or override store that duplicates ComponentKit. |
+| 11. Verify external provider parity | Install a test family through host configuration without editing Materia. Exercise missing-provider recovery, upgrade and rollback. | Any test-only registration shortcut or hardcoded family name. |
+| 12. Validate a second domain | Try a cabinetry fitting or architectural opening. Record the operations truly shared and the domain rules retained. | Temporary adapters whose consumers now use the shared contract. |
+
+For every change, name the implementation or dependency removed, the consumer that benefits, and the test that protects the behavior. Record a removal condition for any temporary bridge. Defer work that cannot answer those questions.
