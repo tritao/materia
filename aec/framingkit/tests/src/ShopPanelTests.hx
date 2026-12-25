@@ -11,9 +11,25 @@ import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 final base = Embed.text("../../examples/housing-t2-m3.hxon");
-final change = Embed.text("../../examples/housing-t2-m3-panels.hxon");
+/** What the houses share. Each adds its own windows and front joint. */
+final change = Embed.text("../../examples/housing-panels.hxon");
 
-function house(variant:String):Result<Plan, String> return Plan.load(DocumentVariant.compose(variant, base).unwrap());
+function open(file:String, settings:String):Result<Plan, String> {
+  final files = [
+    "housing-t2-m3.hxon" => base,
+    "housing-panels.hxon" => settings,
+    "housing-t2-m3-panels.hxon" => Embed.text("../../examples/housing-t2-m3-panels.hxon"),
+    "housing-t1.hxon" => Embed.text("../../examples/housing-t1.hxon"),
+    "housing-t1-panels.hxon" => Embed.text("../../examples/housing-t1-panels.hxon")
+  ];
+  final variant = try DocumentVariant.load(file, path -> {
+    final text = files.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  });
+  return variant == null ? Err("Expected a variant") : Plan.load(variant.source);
+}
+
+function house(settings:String):Result<Plan, String> return open("housing-t2-m3-panels.hxon", settings);
 
 function panels(plan:Plan):Array<ShopPanel> return ShopPanel.all(new ResolvedFraming(plan.building)).unwrap();
 
@@ -135,6 +151,19 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function panelHouseHasNoServiceClashes():Void
   Expect.equal([for (c in ServiceReview.clashes(house(change).unwrap()).unwrap()) '${c.run} ${c.other}'].join(", "),
     "");
+
+@:test function oneBedroomHouseUsesTheSamePanelSettings():Void {
+  final plan = open("housing-t1-panels.hxon", change).unwrap();
+  Expect.equal(plan.label, "Casa Pátio T1 · Workshop wall panels");
+  final split = panels(plan);
+  Expect.equal(split.length, 19);
+  for (p in split) {
+    Expect.that(carried(p) != "OVERSIZE");
+    Expect.equal(p.layers > 0, p.run.wall.assembly.id == "c2");
+  }
+  Expect.equal(new ConnectionAudit(new ResolvedFraming(plan.building)).errors, 0);
+  Expect.equal(ServiceReview.clashes(plan).unwrap().length, 0);
+}
 
 @:test function waterFramesHoldThePipes():Void {
   final plan = house(change).unwrap();

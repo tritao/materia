@@ -1,6 +1,6 @@
 # Casa Pátio · Walls made in the workshop
 
-[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
+[Panel house](examples/housing-t2-m3-panels.hxon) · [Settings for both houses](examples/housing-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
 
 **The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 800 kg.** The rooms do not change. The extra steel costs about €370 if the team assembles the frame, or €490 with a hired crew. Workshop space, racks and lifting are not priced. An engineer has not checked it.
 
@@ -103,6 +103,18 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 | Hired crew | €135,995 | €136,484 | **€130,590** |
 
 [All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
+
+## The one-bedroom house
+
+The [T1](examples/housing-t1-panels.hxon) uses the [same settings](examples/housing-panels.hxon): what the workshop fits, the open strips, the side wall joints and both water frames. Each house file adds only its own windows and the joint in its front wall.
+
+| | T2 | T1 |
+| --- | ---: | ---: |
+| Panels | 23 | 19 |
+| Heaviest | 797 kg | 474 kg |
+| Extra cost, team assembles the frame | €370 | €290 |
+
+The T1 front splits between the telecom cabinet and the living room window. In one piece it would weigh 847 kg and save about €37. The trial panel below is the same in both houses.
 
 ## Trial panel
 

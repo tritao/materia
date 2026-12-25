@@ -1,0 +1,93 @@
+// What every Casa Pátio has in common when its walls are made in the workshop. Each house adds
+// its own windows and the joint in its front wall.
+variant "Shared panel settings" {
+  base = "housing-t2-m3.hxon"
+  // The outside of each panel is finished before delivery. The mesh and finish
+  // stop short of the insulation, so the strip on site laps both.
+  set "cb2" { fitted = "workshop" }
+  set "cb3" { fitted = "workshop" jointSetback = 100mm }
+  set "cb4" { fitted = "workshop" jointSetback = 200mm }
+  set "cb6" { fitted = "workshop" }
+  // Inside, the bottom half board stays off so a drill can stand over the raft
+  // anchors. The space above the ceiling stays open for roof fixings and plugs.
+  set "cb1" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2800mm
+  }
+  set "cb5" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2800mm
+  }
+  // The sliding garden door is heavy and easily twisted, so it is fitted on site.
+  set "d1" { fitted = "workshop" }
+  set "d3" { fitted = "workshop" }
+  set "d4" { fitted = "workshop" }
+  set "e5" { fitted = "workshop" }
+  set "e7" { fitted = "workshop" }
+  // Whole gable walls are too tall and too wide for a lorry in any position.
+  add "b2" {
+    panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
+  }
+  add "b3" {
+    panelBreak "West 1 ridge side" #fd3 { along = 1500mm }
+  }
+  add "b4" {
+    panelBreak "West 2 back" #fd4 { along = 2100mm }
+  }
+  // Two low frames hold the bathroom and laundry pipes. Their steel stands on the
+  // room side, and both pipes pass between it and the end stud of the wall they cross.
+  add "1" {
+    serviceFrame "Bathroom water frame" #fd10 {
+      wall = "b7"
+      along = 159mm
+      width = 1882mm
+      depth = 150mm
+      height = 1450mm
+      rails = [1100mm]
+    }
+    serviceFrame "Laundry water frame" #fd11 {
+      wall = "b8"
+      along = 59mm
+      width = 1382mm
+      depth = 150mm
+      height = 1450mm
+      spacing = 700mm
+      rails = [1000mm]
+    }
+    sheet "Water frames made in the workshop" #fd30 {
+      number = "M103"
+      discipline = "workshop"
+      viewport "Bathroom frame, seen from the room" #fd31 {
+        view = "fd10"
+        scale = 20
+        x = 30mm
+        y = 14mm
+      }
+      viewport "Laundry frame, seen from the room" #fd32 {
+        view = "fd11"
+        scale = 20
+        x = 30mm
+        y = 126mm
+      }
+    }
+  }
+  set "ad101" { y = 424mm }
+  set "ad102" { y = 424mm }
+  set "ad103" { y = 457mm }
+  set "ad104" { y = 457mm }
+  set "ad111" { y = 424mm }
+  set "af110" { y = 513mm }
+  set "ad105" { offset = 87mm }
+  set "ad106" { offset = 87mm }
+  set "ad107" { offset = 87mm }
+  set "ad108" { offset = 87mm }
+  set "ad122" { offset = 54mm }
+  set "ad123" { offset = 54mm }
+  set "ad124" { offset = 54mm }
+  set "ad125" { offset = 54mm }
+  set "af127" { y = 546mm }
+}
