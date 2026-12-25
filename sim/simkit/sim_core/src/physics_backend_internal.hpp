@@ -105,6 +105,20 @@ inline Vec3 angular_velocity_from_delta(const Quat &previous, const Quat &curren
     return {delta[0]*scale_factor, delta[1]*scale_factor, delta[2]*scale_factor};
 }
 
+/** A shape's own box, before its body's pose: measured once, since a hull may have thousands of vertices. */
+struct ShapeBounds {
+    Vec3 center{}, half{};
+    bool offset = false; // the box is not centred on the shape's origin
+};
+
+/** A shape piece's box in the world. */
+struct PlacedBox {
+    Vec3 center{};
+    std::array<Vec3, 3> axes{};
+    Vec3 half{};
+    double reach = 0.0; // from the centre to a corner
+};
+
 struct TestBody {
     std::uint64_t id = 0;
     BackendBodyDesc desc{};
@@ -112,6 +126,12 @@ struct TestBody {
     std::array<double, 3> force{};
     std::array<double, 3> torque{};
     KinematicCarrier carrier;
+    /** One box for each shape part, or a single box for a shape without parts. */
+    std::vector<ShapeBounds> bounds;
+
+    /** Replaces the description and measures its shape. */
+    void describe(BackendBodyDesc next);
+    PlacedBox placed_box(std::size_t piece) const;
 };
 
 struct TestJoint {
@@ -154,6 +174,10 @@ public:
     nksim_result joint_set_state(std::uint64_t id, double position, double velocity) override;
 
 private:
+    static double box_extent(const PlacedBox &box, const Vec3 &axis);
+    static bool separate_boxes(const PlacedBox &a, const PlacedBox &b, double &least, Vec3 &normal);
+    static Vec3 contact_point(const PlacedBox &a, const PlacedBox &b, const Vec3 &normal);
+    void place_boxes(std::size_t body);
     nksim_result place_carriers(double phase, double dt);
     bool order_followers();
     void enforce_couplings();
@@ -290,6 +314,7 @@ private:
     std::map<std::array<std::uint64_t, 4>, CachedManifold> contact_geometry;
     std::array<double, 3> gravity{};
     std::vector<TestBody> bodies;
+    std::vector<std::vector<PlacedBox>> placed_boxes; // by body then piece, at the current substep's poses
     std::vector<BackendContact> contacts;
     std::set<std::pair<std::uint64_t, std::uint64_t>> excluded_pairs;
     std::vector<TestJoint> joints;
