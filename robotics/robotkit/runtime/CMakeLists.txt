@@ -38,6 +38,7 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/validation.cpp
     src/runtime.cpp
     src/runtime_control.cpp
+    src/runtime_control_motion.cpp
     src/runtime_plan.cpp
     src/runtime_c_api.cpp
     src/recording.cpp
