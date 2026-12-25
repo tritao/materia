@@ -47,7 +47,7 @@ To move a socket, change `along` on the socket and its conduit follows. Run the 
 | Living room window and garden door moved | The south wall is 3.6 m shorter |
 | Water heater on an outside wall | The laundry is now at the end of the house |
 
-Fixed allowances in the price list, such as plumbing setup, are still the T2's. The T1 cost is therefore probably a little high. It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-one-bedroom-house). The Z purlin roof exists only for the T2.
+Fixed allowances in the price list, such as plumbing setup, are still the T2's. The T1 cost is therefore probably a little high. It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-one-bedroom-house) and the [Z purlin roof](HOUSING-M3-Z-ROOF.md#the-one-bedroom-house), alone or together.
 
 ## Make the package
 

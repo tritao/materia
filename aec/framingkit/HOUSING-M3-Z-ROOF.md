@@ -1,6 +1,6 @@
 # Casa Pátio · M3 with a Z purlin roof
 
-[Variant file](examples/housing-t2-m3-z-roof.hxon) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxon) · [Savings review](HOUSING-M3-SAVINGS.md)
+[Z roof house](examples/housing-t2-m3-z-roof.hxon) · [Settings for both houses](examples/housing-z-roof.hxon) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxon) · [Savings review](HOUSING-M3-SAVINGS.md)
 
 **This roof saves about €5,900 with a hired crew, or €2,100 if the team assembles the frame.** It replaces 604 light roof members with 8 purlin pieces, 2 beams, 6 posts and 12 ceiling carriers. The rooms, walls, panels and roof slope stay the same. An engineer has not checked it.
 
@@ -40,6 +40,22 @@ Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finis
 **Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 42 hours for the 217 wall members. If the crew saved no hours at all, the 6% price would be about €115,790. Ask for one price to supply and erect the walls and this roof together.
 
 Purlin and beam rates come from CYPE's Portuguese price generator for [cold-formed roof steel](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Estruturas_para_coberturas/EAT010_Aco_enformado_em_frio__em_estrutura.html) at €4.07/kg and [hot-rolled beams](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Vigas/Aco_em_vigas.html) at €2.45/kg, before VAT. Both add 25% for a small job. The carrier rate is an allowance. Engineering, lifting and fixing lots are unchanged.
+
+## The one-bedroom house
+
+The [T1](examples/housing-t1-z-roof.hxon) uses the [same settings](examples/housing-z-roof.hxon). It needs one beam, because its east wall is where the T2 has the second.
+
+| Part | T2 | T1 |
+| --- | ---: | ---: |
+| Purlin pieces | 8 | 7 |
+| Beams | 2 | 1 |
+| Posts | 6 | 3 |
+| Ceiling carriers | 12 | 8 |
+
+| T1, budget figures | Lattice roof | Z purlins | Z purlins and [workshop panels](examples/housing-t1-workshop.hxon) |
+| --- | ---: | ---: | ---: |
+| Self-assembled frame | €112,716 | €111,019 | €111,308 |
+| Hired crew | €114,487 | €110,086 | €110,469 |
 
 ## Before choosing it
 
