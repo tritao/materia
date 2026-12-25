@@ -77,6 +77,18 @@ final contract = RecipeContract.compileAssembly(recipes,validation);
 
 The example rule applies to the motor mount fixture. A host can also run `validation.check(assembly)` on a directly constructed MachineKit assembly. Single-recipe documents without placements or mates use the standalone part path.
 
+## Motor mount editing
+
+Construct [MotorMountEdit](src/MotorMountEdit.hx) once for each active RecipeDocument revision. Calls to `screwSeats`, `boltSeats`, `throughBolted`, `placeScrew` and `placeBoltStack` have moved from the document to this helper. The HXON format is unchanged.
+
+```haxe
+final mounts = new machinekit.authoring.MotorMountEdit(source);
+final seats = mounts.screwSeats("c2").unwrap();
+final candidate = mounts.placeScrew("c2", "bolt1", "M3", 10).unwrap();
+```
+
+The helper keeps querying the original revision after an edit. Create a fresh helper when accepting a candidate, undoing or redoing.
+
 ## Motor mount validation
 
 [MotorMountChecks](../haxe/src/machinekit/assembly/MotorMountChecks.hx) runs on the solved assembly before an HXON candidate can be published. Direct MachineKit callers can use `MotorMountChecks.check(assembly)` to obtain the same diagnostics. The checks apply to a motor mounted directly on a MotorPlate and screws seated on that plate's motor bolt holes. They accept either mate direction and allow empty holes during construction.

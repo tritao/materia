@@ -10,6 +10,7 @@ import componentkit.ComponentContract;
 import componentkit.ComponentDiagnostic;
 import machinekit.assembly.AssemblyValidation;
 import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PairAllowances;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.document.MachineAssemblyDocuments;
 import materia.assembly.AssemblyFrames;
@@ -29,7 +30,7 @@ class RecipeAssembly {
   internal final patterns:Array<OccurrencePattern> = [];
   internal final revolute:Array<RevoluteJoint> = [];
   var drivers:Array<AxisDriver> = [];
-  internal final machine = new MachineAssembly();
+  var machine:Null<MachineAssembly>;
   internal final linked:Array<NestedAssembly.LinkedLeaf> = [];
 
   function new() {}
@@ -39,7 +40,6 @@ class RecipeAssembly {
     final poses = new Map<String, AssemblyFrame>();
     final links:Array<RigidPlacement> = [];
     final result = new RecipeAssembly();
-    final assembly = result.machine;
     function resolve(block:Block, key:String):Value
       return switch model.resolve(ComponentContract.path(block) + "." + key) {
         case Ok(value): value;
@@ -87,6 +87,8 @@ class RecipeAssembly {
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing member ID");
+      final assembly = result.machine ?? new MachineAssembly();
+      result.machine = assembly;
       assembly.addComponent(id, source.createComponent(id), poses.get(id));
     }
     final nested = new NestedAssembly(source);
@@ -110,7 +112,7 @@ class RecipeAssembly {
       });
     }
     // Links always yield occurrences unless suppressed, and an assembly without any cannot be published.
-    if (source.hasLinkedParts() && result.linked.length == 0 && assembly.components().length == 0)
+    if (source.hasLinkedParts() && result.linked.length == 0 && result.machine == null)
       throw new RecipeFailure("assembly.empty", "",
         "Every part of the assembly is suppressed. Keep at least one part active.");
     for (block in blocks) if (block.kind == "faceMate") {
@@ -227,7 +229,8 @@ class RecipeAssembly {
       driven.set(child, true);
       final parent = member(block, "parent");
       try {
-        assembly.addMate(id, "fixed", parent, text(block, "parentConnector"), child, text(block, "childConnector"));
+        result.requireMachine().addMate(id, "fixed", parent, text(block, "parentConnector"), child,
+          text(block, "childConnector"));
         result.fixed.push({id: id, parent: parent, child: child});
       } catch (error:Exception) {
         throw new RecipeFailure("assembly.mate", id, error.message);
@@ -236,11 +239,20 @@ class RecipeAssembly {
     return result;
   }
 
+  internal function requireMachine():MachineAssembly
+    return machine ?? throw new Exception("Expected a generated assembly member");
+
+  internal function publish(source:RecipeDocument, cad:Document):AssemblyView {
+    final generated = machine;
+    return AssemblyView.publish(source, this, cad, generated?.definition(),
+      generated == null ? null : PairAllowances.ofAssembly(generated).volume);
+  }
+
   internal function validate(validation:AssemblyValidation,
       issues:Null<Array<ComponentDiagnostic>>):Result<Void, String> {
-    if (linked.length > 0 && machine.components().length == 0) return Ok();
+    if (linked.length > 0 && machine == null) return Ok();
     final errors:Array<String> = [];
-    for (item in validation.check(machine).items) {
+    for (item in validation.check(machine ?? new MachineAssembly()).items) {
       final diagnostic = new ComponentDiagnostic(item.code, item.subject, item.message,
         item.severity == Warning ? Warning : Error);
       if (issues != null) issues.push(diagnostic);
@@ -264,7 +276,8 @@ class RecipeAssembly {
   }
 
   internal static function write(cad:Document, projection:RecipeAssembly):Void {
-    if (projection.machine.components().length != 0) writeMachine(cad, projection.machine);
+    final generated = projection.machine;
+    if (generated != null) writeMachine(cad, generated);
     final definitions = new Map<String, Definition>();
     for (part in projection.linked) {
       var definition = definitions.get(part.key);

@@ -9,6 +9,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.text.Text;
+import machinekit.authoring.MotorMountEdit;
 
 /** Screw or through bolt placement on the selected motor plate, according to its motor's flange. */
 class FastenerInspector {
@@ -16,14 +17,12 @@ class FastenerInspector {
       blocked:Void->Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
-    final source = view.source;
     final scene = session.scene;
     final selected = scene.selectedId;
     final plate = view.memberOf(selected);
     if (plate == null) return;
-    final block = source.document.byId(plate);
-    if (block == null || source.binding.family(block.kind)?.recipe != machinekit.assembly.MotorPlate.recipeType())
-      return;
+    final mounts = view.motorMounts();
+    if (!mounts.isPlate(plate)) return;
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
       && scene.selectedId == selected;
     function field():LayoutStyle {
@@ -31,12 +30,12 @@ class FastenerInspector {
       style.width = LayoutAxis.grow();
       return style;
     }
-    if (source.throughBolted(plate)) {
-      appendBolts(rows, session, source, plate, available, field);
+    if (mounts.throughBolted(plate)) {
+      appendBolts(rows, session, mounts, plate, available, field);
       return;
     }
     rows.push(new Keyed("screw-heading", new Text("Socket head cap screw")));
-    final seats = switch source.screwSeats(plate) {
+    final seats = switch mounts.screwSeats(plate) {
       case Ok(value): value;
       case Err(reason):
         rows.push(new Keyed("screw-unsupported", new Text(reason, null, null,
@@ -68,7 +67,7 @@ class FastenerInspector {
       }, field(), available(), "Screw length")));
     rows.push(new Keyed(key + "place", new Button("Place screw", null, () -> {
       if (!available()) return;
-      switch session.placeScrew(source, plate, seat.connector, seat.size, length) {
+      switch session.placeScrew(mounts.source, plate, seat.connector, seat.size, length) {
         case Ok(_): session.placementError = null;
         case Err(reason): session.placementError = reason;
       }
@@ -76,11 +75,11 @@ class FastenerInspector {
   }
 
   static function appendBolts(rows:Array<Keyed>, session:ProjectDocumentSession,
-      source:machinekit.authoring.RecipeDocument, plate:String, available:Void->Bool, field:Void->LayoutStyle):Void {
+      mounts:MotorMountEdit, plate:String, available:Void->Bool, field:Void->LayoutStyle):Void {
     rows.push(new Keyed("bolt-heading", new Text("Through bolt and nut")));
     function note(key:String, text:String):Void
       rows.push(new Keyed(key, new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    final seats = switch source.boltSeats(plate) {
+    final seats = switch mounts.boltSeats(plate) {
       case Ok(value): value;
       case Err(reason):
         note("bolt-unsupported", reason);
@@ -103,7 +102,7 @@ class FastenerInspector {
     note(key + "hardware", '${hardware.size} x ${hardware.length} mm socket head screw, two washers and a nut');
     rows.push(new Keyed(key + "place", new Button("Place bolt stack", null, () -> {
       if (!available()) return;
-      switch session.placeBoltStack(source, plate, seat.connector) {
+      switch session.placeBoltStack(mounts.source, plate, seat.connector) {
         case Ok(_): session.placementError = null;
         case Err(reason): session.placementError = reason;
       }

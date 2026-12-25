@@ -6,7 +6,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.PlacementFrames;
-import machinekit.assembly.PairAllowances;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -56,10 +55,10 @@ class AssemblyView {
   final quantities:Map<String, Int> = [];
   final byPath:Map<String, AssemblyViewOccurrence>;
   /** Engagement rules between generated components. Null without any. */
-  final allowances:Null<PairAllowances>;
+  final allowances:Null<(String, String) -> Null<Float>>;
 
   function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>,
-      allowances:Null<PairAllowances>, relations:AssemblyRelations) {
+      allowances:Null<(String, String) -> Null<Float>>, relations:AssemblyRelations) {
     this.relations = relations;
     this.allowances = allowances;
     this.structure = structure;
@@ -90,7 +89,8 @@ class AssemblyView {
    * The volume (mm³) two generated components may share because the recipe's machine says they engage, or null.
    * Linked parts declare no engagement, so a pair with one always answers null.
    */
-  public function engagementAllowance(a:String, b:String):Null<Float> return allowances?.volume(a, b);
+  public function engagementAllowance(a:String, b:String):Null<Float> return allowances == null ? null : allowances(a,
+    b);
 
   public function occurrence(path:String):AssemblyViewOccurrence {
     return copy(byPath.get(path) ?? throw new Exception("Unknown occurrence path " + path));
@@ -153,9 +153,8 @@ class AssemblyView {
   }
 
   /** Read the accepted CAD placements. Nothing here writes to the CAD document or the source. */
-  internal static function publish(source:RecipeDocument, assembly:RecipeAssembly, cad:Document):AssemblyView {
-    final machine = assembly.machine;
-    final generated = machine.components().length == 0 ? null : machine.definition();
+  internal static function publish(source:RecipeDocument, assembly:RecipeAssembly, cad:Document,
+      generated:Null<AssemblyDefinition>, allowances:Null<(String, String) -> Null<Float>>):AssemblyView {
     var definition:AssemblyDefinition = generated ?? {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "recipe-assembly",
@@ -282,6 +281,6 @@ class AssemblyView {
       orientation: true
     });
     return new AssemblyView(definition, state.record(), entries,
-      generated == null ? null : PairAllowances.ofAssembly(machine), new AssemblyRelations(assembly, entries));
+      allowances, new AssemblyRelations(assembly, entries));
   }
 }

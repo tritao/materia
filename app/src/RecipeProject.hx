@@ -7,6 +7,7 @@ import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.authoring.AssemblyView;
 import machinekit.authoring.RecipeDocument;
+import machinekit.authoring.MotorMountEdit;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
@@ -89,6 +90,13 @@ class RecipeProjection {
   final cad:Document;
   final instances:Map<String, InstanceElement> = [];
   final bom:Bom;
+
+  // Only the active projection owns the seat queries. Undo retains source documents.
+  var mounts:Null<MotorMountEdit>;
+  internal function motorMounts():MotorMountEdit {
+    if (mounts == null) mounts = new MotorMountEdit(source);
+    return mounts;
+  }
 
   function new(source:RecipeDocument, cad:Document, assembly:Null<AssemblyView>) {
     this.source = source;
@@ -179,5 +187,8 @@ class RecipeProjection {
   public function connector(id:String, name:String):Placement return instance(id).connector(name);
   public function lines():Array<BomItem> return bom.lines();
   public function isClosed():Bool return cad.isClosed();
-  function dispose():Void cad.close();
+  function dispose():Void {
+    mounts = null;
+    cad.close();
+  }
 }

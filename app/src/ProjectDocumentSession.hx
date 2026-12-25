@@ -456,7 +456,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (project == null || !canSaveRecipeAssembly())
       return Err("Screws can be placed only in a project-linked recipe assembly");
     if (project.current.source != base) return Err("Stale screw placement");
-    return project.apply(base, base.placeScrew(plate, connector, size, length));
+    return project.apply(base, project.current.motorMounts().placeScrew(plate, connector, size, length));
   }
 
   /**
@@ -469,7 +469,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (project == null || !canSaveRecipeAssembly())
       return Err("Bolts can be placed only in a project-linked recipe assembly");
     if (project.current.source != base) return Err("Stale bolt placement");
-    return project.apply(base, base.placeBoltStack(plate, connector));
+    return project.apply(base, project.current.motorMounts().placeBoltStack(plate, connector));
   }
 
   function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {

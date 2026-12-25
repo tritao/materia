@@ -5,6 +5,7 @@ import app.ProjectDocumentSession;
 import app.RecipeProject.RecipeProjection;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import machinekit.authoring.MotorMountEdit;
 import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
@@ -42,33 +43,34 @@ class FastenerPlacementTests {
   static function domainRules():Void {
     final template = Embed.text("../../../templates/motor.assembly.hxon");
     final initial = load(template);
-    final seats = initial.screwSeats("c2").unwrap();
+    final edit = new MotorMountEdit(initial);
+    final seats = edit.screwSeats("c2").unwrap();
     check(seats.length == 4 && seats[0].connector == "bolt1" && seats[0].size == "M3"
       && seats[0].lengths.contains(10) && !seats.exists(seat -> seat.occupant != null), "Template seats");
-    check(initial.screwSeats("c1").match(Err(_)), "A motor is not a screw seat");
-    rejects(initial.placeScrew("c1", "bolt1", "M3", 10), "motor plates only");
-    rejects(initial.placeScrew("c2", "motor", "M3", 10), "No screw seat");
-    rejects(initial.placeScrew("c2", "bolt9", "M3", 10), "No screw seat");
-    rejects(initial.placeScrew("c2", "bolt1", "M4", 10), "takes M3");
-    rejects(initial.placeScrew("c2", "bolt1", "M3", 9), "Choose a M3 length");
-    rejects(initial.placeScrew("c2", "bolt1", "M3", 20), "Choose a M3 length");
-    rejects(initial.placeScrew("c2", "bolt1", "M3", Math.NaN), "Choose a M3 length");
+    check(edit.screwSeats("c1").match(Err(_)), "A motor is not a screw seat");
+    rejects(edit.placeScrew("c1", "bolt1", "M3", 10), "motor plates only");
+    rejects(edit.placeScrew("c2", "motor", "M3", 10), "No screw seat");
+    rejects(edit.placeScrew("c2", "bolt9", "M3", 10), "No screw seat");
+    rejects(edit.placeScrew("c2", "bolt1", "M4", 10), "takes M3");
+    rejects(edit.placeScrew("c2", "bolt1", "M3", 9), "Choose a M3 length");
+    rejects(edit.placeScrew("c2", "bolt1", "M3", 20), "Choose a M3 length");
+    rejects(edit.placeScrew("c2", "bolt1", "M3", Math.NaN), "Choose a M3 length");
     final unmounted = without(initial, ["d1"]);
-    rejects(unmounted.placeScrew("c2", "bolt1", "M3", 10), "Mate the plate to its motor");
+    rejects(new MotorMountEdit(unmounted).placeScrew("c2", "bolt1", "M3", 10), "Mate the plate to its motor");
 
     // IDs already in use are skipped, and an alias taken by another generator is left alone.
     final busy = load(template.replace("version = 1\n", 'version = 1\n  // keep this comment\n'
       + '  recipe "screw" "machinekit.assembly.motor-plate" #b3 { version = 1 }\n'));
-    final placed = busy.placeScrew("c2", "bolt2", "M3", 10).unwrap().document.source;
+    final placed = new MotorMountEdit(busy).placeScrew("c2", "bolt2", "M3", 10).unwrap().document.source;
     check(placed.contains('recipe "screw2" "machinekit.standard.socket-head-cap-screw" #b4')
       && placed.contains("// keep this comment") && placed.contains("thickness = 6mm"), "Alias or comments");
 
     // The fixture's formula type is shared by screws on its own plate, and occupied seats stay occupied.
     final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     final full = load(fixture);
-    rejects(full.placeScrew("c2", "bolt1", "M3", 10), "already holds");
+    rejects(new MotorMountEdit(full).placeScrew("c2", "bolt1", "M3", 10), "already holds");
     final open = without(full, ["d5", "c6"]);
-    final refilled = open.placeScrew("c2", "bolt4", "M3", 10).unwrap().document.source;
+    final refilled = new MotorMountEdit(open).placeScrew("c2", "bolt4", "M3", 10).unwrap().document.source;
     check(count(refilled, "screwType ") == 1 && refilled.contains("length = plate.id_c2.thickness + 4mm")
       && count(refilled, "socket-head-cap-screw") == 1, "Compatible type and alias were not reused");
 
@@ -77,9 +79,10 @@ class FastenerPlacementTests {
       + '  recipe "screw" "machinekit.standard.socket-head-cap-screw" #b3 { version = 1 }\n'
       + '  screwType "Loose" #a3 { size = "M3" length = 10mm }\n  screw "Loose" #c3 { type = "a3" }\n'
       + '  placement #e1 { member = "c3" x = 15.5mm y = 15.5mm z = 6mm }\n'));
-    final taken = loose.screwSeats("c2").unwrap().filter(seat -> seat.occupant != null);
+    final looseEdit = new MotorMountEdit(loose);
+    final taken = looseEdit.screwSeats("c2").unwrap().filter(seat -> seat.occupant != null);
     check(taken.length == 1 && taken[0].occupant == "c3", "A positioned screw did not occupy its hole");
-    rejects(loose.placeScrew("c2", taken[0].connector, "M3", 10), "already holds");
+    rejects(looseEdit.placeScrew("c2", taken[0].connector, "M3", 10), "already holds");
   }
 
   public static function run():Void {
@@ -111,6 +114,11 @@ class FastenerPlacementTests {
     final first = project.current.source;
     check(first != initial && screws(project.current) == 1 && session.isDirty()
       && session.placementError == null && session.scene.records().length == 3, "Inspector did not place a screw");
+    // A helper stays bound to the revision it was made for.
+    final previous = new MotorMountEdit(first);
+    function previousOccupancy():String return [for (seat in previous.screwSeats("c2").unwrap())
+      if (seat.occupant != null) seat.connector].join(",");
+    check(previousOccupancy() == "bolt1", "Previous helper occupancy");
 
     check(session.placeScrew(initial, "c2", "bolt2", "M3", 10).match(Err(_)), "Stale edit accepted");
     check(session.placeScrew(first, "c2", "bolt1", "M3", 10).match(Err(_)), "Duplicate seat accepted");
@@ -119,10 +127,12 @@ class FastenerPlacementTests {
     final second = project.current.source;
     check(screws(project.current) == 2 && count(second.document.source, "screwType ") == 1
       && project.current.lines().length == 3, "BOM or type reuse");
+    check(previousOccupancy() == "bolt1", "Candidate edit changed a previous helper");
 
     check(session.document.undo() && project.current.source == first && screws(project.current) == 1
       && session.document.undo() && project.current.source == initial && screws(project.current) == 0
       && !session.document.canUndo && !session.isDirty(), "Each placement must undo as one edit");
+    check(previousOccupancy() == "bolt1", "Undo changed a previous helper");
     check(session.document.redo() && session.document.redo() && project.current.source == second
       && screws(project.current) == 2, "Redo");
 
@@ -134,7 +144,8 @@ class FastenerPlacementTests {
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
-    check(screws(again.current) == 2 && again.current.source.screwSeats("c2").unwrap()[1].occupant != null,
+    check(screws(again.current) == 2
+      && new MotorMountEdit(again.current.source).screwSeats("c2").unwrap()[1].occupant != null,
       "Reopened BOM or seats");
 
     Files.writeText(path, saved + "\n// changed elsewhere\n").unwrap();

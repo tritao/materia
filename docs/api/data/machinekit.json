@@ -10678,6 +10678,60 @@
      ]
     },
     {
+     "name": "MotorMountEdit",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/MotorMountEdit.hx",
+     "doc": "Motor seat queries and fastener edits for one recipe revision. Caches live here, never on the revision.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":RecipeDocument",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:RecipeDocument)"
+      },
+      {
+       "name": "screwSeats",
+       "kind": "method",
+       "signature": "(plate:String):Result<Array<MotorScrewSeat>, String>",
+       "doc": "The motor screw seats of occurrence `plate`, or why it has none."
+      },
+      {
+       "name": "placeScrew",
+       "kind": "method",
+       "signature": "(plate:String, connector:String, size:String, length:Float):Result<RecipeDocument, String>",
+       "doc": "Seat one catalogue socket head cap screw head-first in a motor bolt hole. The result adds the screw, its fixed mate\nand, where no compatible one exists, its recipe declaration and type. Existing source text is kept."
+      },
+      {
+       "name": "throughBolted",
+       "kind": "method",
+       "signature": "(plate:String):Bool",
+       "doc": "Whether `plate` sits on a drilled motor flange, so `boltSeats` applies rather than `screwSeats`."
+      },
+      {
+       "name": "boltSeats",
+       "kind": "method",
+       "signature": "(plate:String):Result<Array<MotorBoltSeat>, String>",
+       "doc": "The through bolt seats of occurrence `plate`, or why it has none."
+      },
+      {
+       "name": "placeBoltStack",
+       "kind": "method",
+       "signature": "(plate:String, connector:String):Result<RecipeDocument, String>",
+       "doc": "Put one through bolt, its two washers and its nut in a drilled motor flange hole, with the derived size and length.\nThe result adds the four occurrences and fixed mates and any missing declarations. Existing source text is kept."
+      },
+      {
+       "name": "isPlate",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      }
+     ]
+    },
+    {
      "name": "NestedAssembly",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/NestedAssembly.hx",
@@ -11140,36 +11194,6 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Whether the assembly places project documents, directly as parts or through linked assemblies."
-      },
-      {
-       "name": "screwSeats",
-       "kind": "method",
-       "signature": "(plate:String):Result<Array<MotorScrewSeat>, String>",
-       "doc": "The motor screw seats of occurrence `plate`, or why it has none."
-      },
-      {
-       "name": "placeScrew",
-       "kind": "method",
-       "signature": "(plate:String, connector:String, size:String, length:Float):Result<RecipeDocument, String>",
-       "doc": "Seat one catalogue socket head cap screw head-first in a motor bolt hole. The result adds the screw, its fixed mate\nand, where no compatible one exists, its recipe declaration and type. Existing source text is kept."
-      },
-      {
-       "name": "throughBolted",
-       "kind": "method",
-       "signature": "(plate:String):Bool",
-       "doc": "Whether `plate` sits on a drilled motor flange, so `boltSeats` applies rather than `screwSeats`."
-      },
-      {
-       "name": "boltSeats",
-       "kind": "method",
-       "signature": "(plate:String):Result<Array<MotorBoltSeat>, String>",
-       "doc": "The through bolt seats of occurrence `plate`, or why it has none."
-      },
-      {
-       "name": "placeBoltStack",
-       "kind": "method",
-       "signature": "(plate:String, connector:String):Result<RecipeDocument, String>",
-       "doc": "Put one through bolt, its two washers and its nut in a drilled motor flange hole, with the derived size and length.\nThe result adds the four occurrences and fixed mates and any missing declarations. Existing source text is kept."
       },
       {
        "name": "coaxialMates",

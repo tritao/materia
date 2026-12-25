@@ -35,4 +35,6 @@ The target is a linked-only assembly that can be authored without MachineKit and
 
 For each extraction, record the old and new owner, the caller that benefits, the path removed and the regression fixture. Any temporary adapter needs a named removal condition. If no duplication or dependency disappears, defer the extraction.
 
-Move `screwSeats` and `placeBoltStack` into MachineKit helpers first. Isolate mechanical allowances and construction of `MachineAssembly` before claiming the linked-only path is independent. Consider a separate package only when a second consumer needs these assembly operations and cannot take the MachineKit dependency.
+[MotorMountEdit](../../manufacturing/machinekit/authoring/src/MotorMountEdit.hx) now owns motor seat queries and fastener placement. The active editor projection holds the helper so that undo history only retains the source revisions. RecipeAssembly constructs a MachineAssembly for generated members and supplies the published definition and optional engagement lookup to AssemblyView. Linked-only documents skip the mechanical graph.
+
+The authoring package still imports MachineKit. Prove the linked-only path can run without mechanical catalog selection before moving package boundaries. Consider a separate package only when a second consumer needs these assembly operations and cannot take the MachineKit dependency.

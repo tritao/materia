@@ -112,6 +112,8 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 
 [ProviderEditorTests](../../app/tests/src/tests/ProviderEditorTests.hx) exercises the supplier through the host inspector, including staged edits, cancellation, Apply, undo, redo, save and reopen. A missing provider at launch or in a new tab can be supplied by the host and retried. Live reload uses the new host’s selection and rereads linked dependencies from the manifest. Version upgrade and rollback, and the second domain remain open.
 
+Step 8 is in progress. FastenerInspector and ProjectDocumentSession share one MotorMountEdit per active projection. RecipeDocument no longer owns seat caches or fastener edits. [FastenerPlacementTests](../../app/tests/src/tests/FastenerPlacementTests.hx) checks occupancy across revisions and undo, and [FastenerStackTests](../../app/tests/src/tests/FastenerStackTests.hx) covers through bolts. RecipeAssembly skips machine construction for linked-only assemblies and owns the allowance lookup previously built in AssemblyView. [AssemblyViewTests](../../app/tests/src/tests/AssemblyViewTests.hx) covers linked, generated and mixed assemblies. [InterferenceTests](../../app/tests/src/tests/InterferenceTests.hx) checks hardware allowances. The catalog-free host test remains open.
+
 | Step | Evidence required before moving on | What to retire |
 | --- | --- | --- |
 | 7a. Bind recipes once | Compare the servo mount and a separate test family through validation, CAD definition and evaluation. Reject alias and version conflicts. | Default lookups in `recipeDefinition` and evaluator-driven `component`. |
