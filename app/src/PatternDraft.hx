@@ -44,17 +44,21 @@ class PatternDraft {
 
   public static function create(session:ProjectDocumentSession, kind:String, seed:String, treeKey:String):PatternDraft {
     final project = session.mechanical ?? throw new Exception("No assembly");
-    final origin = project.current.placementOrigin(seed);
-    function rounded(value:Float):String return "" + Math.round(value * 1000) / 1000;
+    final space = PatternEdit.jointed(project.current.source, seed) ? "seed" : "world";
     final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
-      ? ["count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
-      : [
-        "count" => "4", "angle" => "90", "axis" => "z",
-        // A centre beside the seed, so that the first ring is visibly a ring.
-        "centerX" => rounded(origin[0]), "centerY" => rounded(origin[1] + 60), "centerZ" => rounded(origin[2])
-      ];
+      ? ["space" => space, "count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
+      : ["space" => space, "count" => "4", "angle" => "90", "axis" => "z"];
+    if (kind == OccurrencePattern.CIRCULAR)
+      for (key => value in defaultCentre(project, seed, space)) fields.set(key, value);
     return new PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
       session.scene.selectedId, treeKey);
+  }
+
+  /** A centre beside the seed, so that the first ring is visibly a ring. */
+  static function defaultCentre(project:RecipeProject, seed:String, space:String):Map<String, String> {
+    final origin = space == "seed" ? [0.0, 0.0, 0.0] : project.current.placementOrigin(seed);
+    function rounded(value:Float):String return "" + Math.round(value * 1000) / 1000;
+    return ["centerX" => rounded(origin[0]), "centerY" => rounded(origin[1] + 60), "centerZ" => rounded(origin[2])];
   }
 
   /** A cancelled draft stays dead, even if undo later restores its revision. */
@@ -68,6 +72,13 @@ class PatternDraft {
 
   public function set(key:String, text:String):Void {
     if (!spec.fields.exists(key) || spec.fields.get(key) == text) return;
+    // A new ring's untouched centre follows the space its coordinates are read in.
+    if (key == "space" && spec.id == null && spec.kind == OccurrencePattern.CIRCULAR) {
+      final previous = defaultCentre(project, spec.seed, spec.fields.get(key) ?? "world");
+      var untouched = true;
+      for (name => value in previous) if (spec.fields.get(name) != value) untouched = false;
+      if (untouched) for (name => value in defaultCentre(project, spec.seed, text)) spec.fields.set(name, value);
+    }
     spec.fields.set(key, text);
     refresh();
   }

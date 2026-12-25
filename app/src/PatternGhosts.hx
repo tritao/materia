@@ -1,6 +1,7 @@
 package app;
 
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import cadkit.parametric.PlacementFrames;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
@@ -14,10 +15,12 @@ class PatternGhosts {
       case Ok(value): value;
       case Err(_): return [];
     };
+    final seed = PlacementFrames.toAssemblyFrame(draft.project.current.placementPose(pattern.seed));
+    final inverse = AssemblyFrames.inverse(seed);
     final bounds = draft.project.current.occurrenceInstance(draft.spec.seed).shape().bounds();
     final low = bounds.get_min(), high = bounds.get_max();
     return [for (slot in pattern.slots) {
-      final step = pattern.pose(slot, AssemblyFrames.identity());
+      final step = AssemblyFrames.compose(pattern.pose(slot, seed), inverse);
       [for (corner in 0...8) {
         final p = AssemblyFrames.transformPoint(step, (corner & 1) == 0 ? low.get_x() : high.get_x(),
           (corner & 2) == 0 ? low.get_y() : high.get_y(), (corner & 4) == 0 ? low.get_z() : high.get_z());

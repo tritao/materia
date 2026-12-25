@@ -22,8 +22,8 @@ typedef PatternSpec = {
 /** Source edits of `linearPattern` and `circularPattern` blocks, evaluated by `OccurrencePattern`. */
 @:access(machinekit.authoring.RecipeDocument)
 class PatternEdit {
-  static final LINEAR_FIELDS = ["count", "dx", "dy", "dz"];
-  static final CIRCULAR_FIELDS = ["count", "angle", "axis", "centerX", "centerY", "centerZ"];
+  static final LINEAR_FIELDS = ["space", "count", "dx", "dy", "dz"];
+  static final CIRCULAR_FIELDS = ["space", "count", "angle", "axis", "centerX", "centerY", "centerZ"];
 
   /** The fields an editor shows, in order. `seed` and `suppress` are handled separately. */
   public static function keys(kind:String):Array<String>
@@ -33,11 +33,15 @@ class PatternEdit {
   public static function refusal(source:RecipeDocument, seed:String):Null<String> {
     if (source.document.byId(seed)?.kind != "linkedPart") return "Only a directly linked part can be patterned";
     if (LinkedPartSuppression.suppressed(source, seed)) return '#$seed is suppressed. Restore it first';
-    if (source.prismaticJoints().exists(joint -> joint.mate.child == seed)
-      || source.revoluteJoints().exists(joint -> joint.mate.child == seed))
-      return '#$seed has a joint, which copies cannot follow';
     return null;
   }
+
+  /** A jointed seed can only be patterned in seed space, where the copies move with it. */
+  public static function jointed(source:RecipeDocument, seed:String):Bool
+    return source.prismaticJoints().exists(joint -> joint.mate.child == seed)
+      || source.revoluteJoints().exists(joint -> joint.mate.child == seed);
+
+  static function isText(key:String):Bool return key == "axis" || key == "space";
 
   /** The pattern blocks of `seed`, in source order. */
   public static function patternsOf(source:RecipeDocument, seed:String):Array<Block> {
@@ -57,8 +61,8 @@ class PatternEdit {
       final text = display(resolve(source, block, key));
       final expression = block.field(key)?.expression;
       final literal = expression == null || switch expression {
-        case Decimal(_, _) | Negative(Decimal(_, _)): key != "axis";
-        case Text(_): key == "axis";
+        case Decimal(_, _) | Negative(Decimal(_, _)): !isText(key);
+        case Text(_): isText(key);
         default: false;
       };
       if (literal) fields.set(key, text) else locked.set(key, text);
@@ -99,7 +103,7 @@ class PatternEdit {
   }
 
   static function literal(key:String, text:String):String {
-    if (key == "axis") return Json.print(Text(text));
+    if (isText(key)) return Json.print(Text(text));
     final value = number(key, text);
     return "" + value + (key == "count" ? "" : key == "angle" ? "deg" : "mm");
   }
@@ -115,6 +119,7 @@ class PatternEdit {
   static function rewrite(source:RecipeDocument, spec:PatternSpec):{document:Document, id:String} {
     final refused = refusal(source, spec.seed);
     if (refused != null) throw new Exception(refused);
+    final existing = spec.id;
     final countText = spec.fields.get("count");
     final count = countText == null ? null : number("count", countText);
     function accept(result:Result<Document, std.document.Problem>, on:Document):Document return switch result {
@@ -122,7 +127,6 @@ class PatternEdit {
       case Err(problem): throw new Exception(problem.describe(on.source));
     };
     var next = source.document;
-    final existing = spec.id;
     if (existing == null) {
       var index = 1;
       while (next.byId("f" + index) != null) index++;
@@ -130,7 +134,8 @@ class PatternEdit {
       final word = spec.kind == OccurrencePattern.LINEAR ? "Linear pattern" : "Circular pattern";
       var suffix = 1;
       while (root.children.exists(block -> block.labels.length > 0 && block.labels[0] == '$word $suffix')) suffix++;
-      final assigned = [for (key in keys(spec.kind)) if (spec.fields.exists(key))
+      final assigned = [for (key in keys(spec.kind))
+        if (spec.fields.exists(key) && !(key == "space" && spec.fields.get(key) == "world"))
         key + " = " + literal(key, spec.fields.get(key) ?? "")];
       final suppressed = slots(spec, count);
       if (suppressed.length > 0) assigned.push("suppress = [" + suppressed.join(", ") + "]");
@@ -146,7 +151,7 @@ class PatternEdit {
     for (key in keys(spec.kind)) {
       final text = spec.fields.get(key);
       if (text == null || !current.spec.fields.exists(key)) continue;
-      final changed = key == "axis"
+      final changed = isText(key)
         ? text != current.spec.fields.get(key) : number(key, text) != number(key, current.spec.fields.get(key) ?? "");
       if (changed) next = accept(next.setField(block(), key, literal(key, text)), next);
     }
@@ -174,8 +179,11 @@ class PatternEdit {
           case Err(reason): return Err('$reason');
         };
       final block = candidate.document.byId(candidate.id) ?? throw new Exception("Missing pattern");
-      return Ok(OccurrencePattern.read(block,
-        key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap()));
+      final pattern = OccurrencePattern.read(block,
+        key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
+      if (pattern.space != "seed" && jointed(source, pattern.seed))
+        return Err("Use seed space to follow jointed part #" + pattern.seed);
+      return Ok(pattern);
     } catch (failure:RecipeFailure) {
       return Err(failure.issue.message);
     } catch (error:Exception) {

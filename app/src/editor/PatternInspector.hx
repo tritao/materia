@@ -98,6 +98,7 @@ class PatternInspector {
     }
     for (key in PatternEdit.keys(spec.kind)) {
       final title = switch key {
+        case "space": "Pattern space";
         case "count": "Count, including the seed";
         case "dx": "Step X (mm)";
         case "dy": "Step Y (mm)";
@@ -114,10 +115,16 @@ class PatternInspector {
         continue;
       }
       message(prefix + key + "-title", title);
-      if (key == "axis") {
-        rows.push(new Keyed(prefix + key, new Select<String>([for (axis in ["x", "y", "z"])
-          new SelectOption(axis, "Axis · " + axis.toUpperCase(), axis)],
-          spec.fields.get(key) ?? "z", value -> change(() -> draft.set(key, value)), fill(), current(), title)));
+      if (key == "axis" || key == "space") {
+        final options:Array<SelectOption<String>> = [];
+        if (key == "axis") {
+          for (axis in ["x", "y", "z"]) options.push(new SelectOption(axis, "Axis · " + axis.toUpperCase(), axis));
+        } else {
+          options.push(new SelectOption("world", "World axes", "world"));
+          options.push(new SelectOption("seed", "Seed axes · moves with seed", "seed"));
+        }
+        rows.push(new Keyed(prefix + key, new Select<String>(options, spec.fields.get(key) ?? options[0].value,
+          value -> change(() -> draft.set(key, value)), fill(), current(), title)));
       } else {
         final input = fill();
         input.height = LayoutAxis.fixed(32);

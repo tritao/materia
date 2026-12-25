@@ -21,14 +21,17 @@ class OccurrencePattern {
 
   public final id:String;
   public final seed:String;
+  /** World steps pre-multiply the seed pose. Seed steps are constant local offsets. */
+  public final space:String;
   /** Active copy slots in ascending order. */
   public final slots:Array<Int>;
-  // The world transform of slot 1. Slot n applies it n times over.
+  // The pattern transform for slot n in its declared space.
   final step:(Int) -> AssemblyFrame;
 
-  function new(id:String, seed:String, slots:Array<Int>, step:(Int) -> AssemblyFrame) {
+  function new(id:String, seed:String, space:String, slots:Array<Int>, step:(Int) -> AssemblyFrame) {
     this.id = id;
     this.seed = seed;
+    this.space = space;
     this.slots = slots;
     this.step = step;
   }
@@ -39,12 +42,14 @@ class OccurrencePattern {
   public function path(slot:Int):String return id + "/" + slot;
 
   /** Where slot `slot` stands for a seed standing at `from`. */
-  public function pose(slot:Int, from:AssemblyFrame):AssemblyFrame return AssemblyFrames.compose(step(slot), from);
+  public function pose(slot:Int, from:AssemblyFrame):AssemblyFrame return space == "seed"
+    ? AssemblyFrames.compose(from, step(slot)) : AssemblyFrames.compose(step(slot), from);
 
   internal static function schemaRules():Array<String> return [
     'block "linearPattern" {
       labels = 1
       field "seed" { type = "String" }
+      field "space" { type = "String" default = "world" }
       field "count" { type = "Int" }
       field "dx" { type = "quantity:length" default = 0mm }
       field "dy" { type = "quantity:length" default = 0mm }
@@ -54,6 +59,7 @@ class OccurrencePattern {
     'block "circularPattern" {
       labels = 1
       field "seed" { type = "String" }
+      field "space" { type = "String" default = "world" }
       field "count" { type = "Int" }
       field "angle" { type = "quantity:angle" }
       field "axis" { type = "String" default = "z" }
@@ -77,6 +83,8 @@ class OccurrencePattern {
       case Text(found): found;
       default: throw reject("expected text for " + key);
     };
+    final space = text("space");
+    if (space != "world" && space != "seed") throw reject('space must be "world" or "seed"');
     final count = number("count");
     if (count < 1 || count > MAX_COUNT) throw reject('count must be from 1 to $MAX_COUNT, including the seed');
     final suppressed = new Map<Int, Bool>();
@@ -113,7 +121,7 @@ class OccurrencePattern {
         AssemblyFrames.compose(AssemblyFrames.axisMotion("revolute", axis, angle * slot * Math.PI / 180),
         AssemblyFrames.translation(-x, -y, -z)));
     };
-    return new OccurrencePattern(id, text("seed"), slots, step);
+    return new OccurrencePattern(id, text("seed"), space, slots, step);
   }
 
   /** Move each copy from the seed's solved placement, so a mated seed carries its pattern. */

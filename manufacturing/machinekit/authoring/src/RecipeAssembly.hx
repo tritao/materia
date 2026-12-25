@@ -185,10 +185,10 @@ class RecipeAssembly {
       final seed = result.linked.find(part -> part.id == pattern.seed);
       if (seed == null || pattern.seed.contains("/")) throw new RecipeFailure("assembly.pattern", pattern.id,
         'Pattern #${pattern.id}: seed #${pattern.seed} is not a linked part');
-      if (result.prismatic.exists(joint -> joint.mate.child == pattern.seed)
-        || result.revolute.exists(joint -> joint.mate.child == pattern.seed))
+      if (pattern.space != "seed" && (result.prismatic.exists(joint -> joint.mate.child == pattern.seed)
+        || result.revolute.exists(joint -> joint.mate.child == pattern.seed)))
         throw new RecipeFailure("assembly.pattern", pattern.id,
-          'Pattern #${pattern.id}: seed #${pattern.seed} has a joint, which copies cannot follow');
+          'Pattern #${pattern.id}: use seed space to follow jointed part #${pattern.seed}');
       result.patterns.push(pattern);
       for (slot in pattern.slots) result.linked.push({
         id: pattern.path(slot),

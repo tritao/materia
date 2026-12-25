@@ -210,16 +210,18 @@ circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm
 
 - `count` includes the seed and runs from 1 to 100. The seed is unchanged.
 - Copies are numbered from slot 1 and identified as `f1/1`, `f1/3` and so on. `suppress` omits slots without renumbering the others. Changing `count` or the step keeps the IDs of the slots that remain.
-- A linear pattern steps each slot by `dx`, `dy` and `dz` in world millimetres.
-- A circular pattern turns each slot by `angle` from the one before, about a world `axis` (`"x"`, `"y"` or `"z"`, default `"z"`) through `centerX`, `centerY` and `centerZ`. Positive angles turn anticlockwise seen from the positive axis. Copies turn with the ring. An angle that would put a copy back on the seed is refused.
-- Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed. Its copies move on release.
+- **World axes** is the default when `space` is omitted. A step along X stays parallel to world X when the seed turns.
+- **Seed axes** (`space = "seed"`) measures steps, axes and centres in the seed’s local frame. Copies move rigidly with the seed. For example, a 50 mm step along local X turns with the part when you rotate it.
+- A linear pattern steps each slot by `dx`, `dy` and `dz` in millimetres.
+- A circular pattern turns each slot by `angle` from the one before, about the selected `axis` (`"x"`, `"y"` or `"z"`, default `"z"`) through `centerX`, `centerY` and `centerZ`. Positive angles turn anticlockwise seen from the positive axis. Copies turn with the ring. An angle that would put a copy back on the seed is refused.
+- Copies follow the seed's solved position, including its face and concentric mates. Pause briefly during a drag to preview the copies and check for interference.
 - Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
 
-Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Remove a seed's patterns in HXON before removing the seed.
+Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated independently. New patterns on a sliding or rotating joint default to **Seed axes**. Before adding a joint to an existing seed, switch all its patterns to **Seed axes** and check the preview. Changing the coordinate frame can move the copies. Remove a seed's patterns in HXON before removing the seed.
 
 #### Editing patterns in the inspector
 
-Select a linked part and choose **Add linear pattern** or **Add circular pattern**. To edit a pattern, select its seed, one of its copies or its group in the hierarchy, then choose **Edit pattern**. Set the count, step or axis, centre and angle, and suppress or restore individual slots. A group stays in the hierarchy when all of its copies are suppressed.
+Select a linked part and choose **Add linear pattern** or **Add circular pattern**. To edit a pattern, select its seed, one of its copies or its group in the hierarchy, then choose **Edit pattern**. Choose **Pattern space**, set the count, step or axis, centre and angle, and suppress or restore individual slots. A group stays in the hierarchy when all of its copies are suppressed.
 
 Orange outlines show where the copies will go while you type. **Apply pattern** writes the changed fields as one undo step. **Cancel pattern** discards them. Selecting something else or changing the assembly, including undo and redo, also discards them.
 
@@ -332,7 +334,7 @@ Limits:
 
 - A concentric mate that can only turn converts to a [revolute joint](#making-a-concentric-mate-a-revolute-joint) instead. Face mates and fully constrained parts are not offered.
 - The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
-- Nothing else may be measured from the jointed part, and a face mate must not drive its travel coordinate.
+- Face and concentric mates cannot use the jointed part as their parent, and a face mate must not drive its travel coordinate.
 - See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
 
 ### Making a concentric mate a revolute joint
@@ -346,7 +348,7 @@ revoluteJoint #e2 { mate = "e1" }
 The inspector's **Angle** field sets the turn about the hole line from the orientation the source gives the part, counterclockwise when looking back along the positive travel coordinate. The line may be tilted and need not pass through the part's origin. The published assembly has a revolute joint from the mate's parent to the part. Undo, redo and **Save** work as for other source edits.
 
 - The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
-- Nothing else may be measured from the jointed part.
+- Face and concentric mates cannot use the jointed part as their parent.
 - See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
 
 ### Joint limits, removal and dragging
@@ -363,7 +365,7 @@ Select the jointed part and drag the orange arrow along its line, or the orange 
 **Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
 
 - A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXON.
-- During a slide or turn, the viewport marks interference in red and the inspector reports overlapping parts or incomplete checks. Only the jointed part moves. These warnings sample individual poses and allow you to continue through an overlap. The authored joint limits still stop the handle.
+- During a slide or turn, the viewport marks interference in red and the inspector reports overlapping parts or incomplete checks. Seed-space pattern copies follow the jointed part. These warnings sample individual poses and allow you to continue through an overlap. The authored joint limits still stop the handle.
 - There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
 
 ### Persistent face mates

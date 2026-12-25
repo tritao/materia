@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.PatternDraft;
 import app.PatternGhosts;
 import app.ProjectDocumentSession;
 import app.RecipeProject;
@@ -11,6 +12,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import machinekit.authoring.PatternEdit;
+import machinekit.authoring.PatternEdit.PatternSpec;
 import machinekit.authoring.RecipeDocument;
 
 /** The pattern inspector and the source edits behind it. */
@@ -32,6 +34,7 @@ class PatternEditorTests {
     final state = PatternEdit.read(source, "f1");
     check(!state.spec.fields.exists("dx") && state.locked.get("dx") == "45" && state.spec.fields.get("count") == "5",
       "Formula not locked");
+    check(state.spec.fields.get("space") == "world", "A legacy pattern is not in world space");
     check(PatternEdit.propose(source, state.spec).unwrap() == source, "An unchanged edit rewrote the source");
 
     state.spec.fields.set("count", "4");
@@ -40,7 +43,26 @@ class PatternEditorTests {
     final edited = PatternEdit.propose(source, state.spec).unwrap().document.source;
     check(edited.contains("/* keep me */ dx = 20mm + 25mm") && edited.contains("count = 4")
       && edited.contains("dy = 7mm") && edited.contains("suppress = [2]")
-      && edited.contains("// Three copies, 90 degrees apart"), "Edit lost source: " + edited);
+      && edited.contains("// Three copies, 90 degrees apart") && !edited.contains("space ="),
+      "Edit lost source: " + edited);
+
+    final legacy = PatternEdit.read(source, "f1");
+    legacy.spec.fields.remove("space");
+    check(PatternEdit.propose(source, legacy.spec).unwrap() == source, "A spec without space rewrote the source");
+    legacy.spec.fields.set("space", "seed");
+    final local = PatternEdit.propose(source, legacy.spec).unwrap().document.source;
+    check(local.contains('space = "seed"') && local.contains("/* keep me */ dx = 20mm + 25mm"),
+      "Seed space lost source: " + local);
+    for (space in ["world", "seed"]) {
+      final added = PatternEdit.propose(source, {
+        id: null,
+        kind: "linearPattern",
+        seed: "c1",
+        fields: ["space" => space, "count" => "2", "dy" => "-80"],
+        suppressed: []
+      }).unwrap().document.source;
+      check(added.contains("space =") == (space == "seed"), "New pattern space: " + added);
+    }
 
     state.spec.fields.set("count", "2");
     final shrunk = PatternEdit.propose(source, state.spec).unwrap();
@@ -67,16 +89,25 @@ class PatternEditorTests {
     defer project.close();
     final seated = RevoluteJointTests.seated(project.current.source);
     final made = seated.makeRevolute(seated.coaxialMates()[0]).unwrap();
-    final refusal = PatternEdit.refusal(made, "c1");
-    check(refusal != null && refusal.contains("joint"), "Offered a jointed seed");
-    check(PatternEdit.propose(made, {
+    check(PatternEdit.refusal(made, "c1") == null && PatternEdit.jointed(made, "c1"), "Refused a jointed seed");
+    check(PatternEdit.refusal(made, "c2") == null && !PatternEdit.jointed(made, "c2"), "Refused the parent");
+    final spec:PatternSpec = {
       id: null,
       kind: "linearPattern",
       seed: "c1",
       fields: ["count" => "2", "dx" => "50"],
       suppressed: []
-    }).match(Err(_)), "Patterned a jointed seed");
-    check(PatternEdit.refusal(made, "c2") == null, "Refused the parent");
+    };
+    // Omitted and explicit world space are both refused.
+    for (space in [null, "world"]) {
+      if (space != null) spec.fields.set("space", space);
+      check(PatternEdit.preview(made, spec).match(Err(_)) && PatternEdit.propose(made, spec).match(Err(_)),
+        "Patterned a jointed seed in world space");
+    }
+    spec.fields.set("space", "seed");
+    check(PatternEdit.preview(made, spec).match(Ok(_))
+      && PatternEdit.propose(made, spec).unwrap().document.source.contains('space = "seed"'),
+      "Refused a jointed seed in seed space");
   }
 
   static function editorInteraction(example:String, lug:String):Void {
@@ -205,6 +236,24 @@ class PatternEditorTests {
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
     check(slots(again.current, "f1") == "f1/4" && slots(again.current, "f3") == "f3/1,f3/2"
       && again.current.source.document.source == current.document.source, "Reopen lost the edits");
+
+    // In seed space the step turns with the seed, in the preview as in the result.
+    final unturned = again.current.source;
+    check(again.apply(unturned, unturned.setPlacement("c1", "yaw", 90)).unwrap(), "Turn the seed");
+    reopened.scene.select("recipe:c1");
+    final local = PatternDraft.create(reopened, "linearPattern", "c1", "");
+    reopened.patternDraft = local;
+    local.set("space", "seed");
+    final ghost = PatternGhosts.corners(local)[1];
+    check(local.apply(reopened), "Apply in seed space");
+    final corner = again.current.occurrenceInstance("f4/2").shape().bounds().get_min();
+    var x = ghost[0][0], y = ghost[0][1];
+    for (point in ghost) {
+      x = Math.min(x, point[0]);
+      y = Math.min(y, point[1]);
+    }
+    check(Math.abs(corner.get_x() - x) < 1e-5 && Math.abs(corner.get_y() - y) < 1e-5,
+      "Seed space preview does not match the result");
   }
 
   public static function run():Void {

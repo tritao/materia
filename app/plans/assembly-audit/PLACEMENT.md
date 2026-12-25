@@ -62,7 +62,15 @@ Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared 
 - During a linked placement drag, `AssemblyRelations.usedBy` selects the group preview when a part has dependents. After 100 ms of stillness, the editor evaluates the same recipe proposal used for commit. It compares world placements, checks every pair involving a moving occurrence once, and sends detached transforms to the viewport. The temporary projection is disposed before the editor returns. An invalid proposal gives an incomplete check. Standalone placement and insertion retain their direct previews.
 - Group evaluation runs on the editor thread. Measure pauses on large linked assemblies before increasing the sampling rate.
 - Joint controls and placement handles use the same sampling, reporting and cleanup in `RecipeHandles`. [JointControlTests](../../tests/src/tests/JointControlTests.hx) exercises both slides and turns against a stationary obstacle, then compares preview volumes with the accepted assembly.
-- **Joint followers remain unsupported.** MachineKit rejects face and concentric mates measured from a jointed part and patterns seeded by one. A published joint can move independently of recipe evaluation. Before accepting followers, prove that moving the published joint and rebuilding the recipe agree on every follower pose, including at intermediate coordinates and limits.
+
+### Rigid pattern followers
+
+In a pattern with `space = "seed"`, each active slot has a constant transform relative to the seed. The CAD placement uses `seed × step`. The published assembly represents that same transform as a fixed joint from the seed to the copy. A suppressed slot creates neither an occurrence nor a joint. The source pattern remains the only editable definition.
+
+Legacy patterns use `step × seed` in world coordinates. This generally gives a different result when the seed rotates. Keep the restriction on world patterns and on face or concentric mates measured from a jointed parent. Each new follower type must agree across the published assembly and a recipe rebuild.
+
+[JointControlTests](../../tests/src/tests/JointControlTests.hx) compares runtime poses with rebuilt linear and circular patterns at intermediate joint values and both limits. The viewport cases compare interference volumes and a point away from each moving part’s axis before and after commit.
+
 
 ### Recovering saved joints after generator changes
 

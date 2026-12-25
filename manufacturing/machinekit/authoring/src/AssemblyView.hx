@@ -9,6 +9,7 @@ import cadkit.parametric.PlacementFrames;
 import machinekit.assembly.PairAllowances;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
@@ -126,6 +127,38 @@ class AssemblyView {
     };
   }
 
+  /**
+   * A seed-space copy shares the seed's component and has no independent coordinate.
+   * Attach its origin to the slot in the seed frame. World-space steps operate on the
+   * other side of the seed transform and generally cannot be represented this way.
+   */
+  static function attachCopies(definition:AssemblyDefinition, patterns:Array<OccurrencePattern>,
+      parts:Map<String, String>):Map<String, Bool> {
+    final attached = new Map<String, Bool>();
+    for (pattern in patterns) {
+      if (pattern.space != "seed" || pattern.slots.length == 0) continue;
+      final key = "linked:" + parts.get(pattern.seed);
+      final component = definition.definitions.find(item -> item.id == key)
+        ?? throw new Exception("Missing pattern seed " + pattern.seed);
+      final origin = "pattern-origin";
+      if (!component.connectors.exists(item -> item.name == origin))
+        component.connectors.push({name: origin, frame: AssemblyFrames.identity()});
+      for (slot in pattern.slots) {
+        final child = pattern.path(slot);
+        final anchor = "pattern/" + child;
+        component.connectors.push({name: anchor, frame: pattern.pose(slot, AssemblyFrames.identity())});
+        definition.joints.push({
+          id: anchor, type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
+          parent: pattern.seed, parentConnector: anchor, child: child, childConnector: origin,
+          axis: new AssemblyVector(0, 0, 1),
+          limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0
+        });
+        attached.set(child, true);
+      }
+    }
+    return attached;
+  }
+
   /** Read the accepted CAD placements. Nothing here writes to the CAD document or the source. */
   internal static function publish(source:RecipeDocument, assembly:RecipeAssembly, cad:Document):AssemblyView {
     final machine = assembly.machine;
@@ -158,8 +191,9 @@ class AssemblyView {
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing instance for #" + id);
+    final attached = attachCopies(definition, assembly.patterns, parts);
     var state = new AssemblyState(definition);
-    for (part in assembly.linked) state.setRootPose(part.id,
+    for (part in assembly.linked) if (!attached.exists(part.id)) state.setRootPose(part.id,
       PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
     // Coordinates are in the units of the assembly state: millimetres and radians.
     final motions = [for (joint in assembly.prismatic)
@@ -217,7 +251,8 @@ class AssemblyView {
           turn.angle * Math.PI / 180, turn.lower, turn.upper, Math.PI / 180);
       }
       state = new AssemblyState(definition);
-      for (part in assembly.linked) if (!motions.exists(motion -> motion.mate.child == part.id))
+      for (part in assembly.linked) if (!attached.exists(part.id)
+        && !motions.exists(motion -> motion.mate.child == part.id))
         state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
       for (motion in motions) state.setJoint(motion.id, motion.value);
     }

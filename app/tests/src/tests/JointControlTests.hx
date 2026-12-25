@@ -145,8 +145,34 @@ import tests.PrismaticJointTests.rejects;
       "Reset lost the formula");
   }
 
+  /** A published consumer carries seed-local copies exactly as reevaluating the recipe does. */
+  static function followers(source:RecipeDocument, lug:String, scale:Float):Void {
+    final patterned = load(source.document.source.replace("version = 1\n",
+      'version = 1
+      linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }
+      circularPattern "Ring" #f8 { seed = "c1" space = "seed" count = 4 angle = 90deg centerX = 20mm suppress = [2] }
+'),
+      lug);
+    final bounded = limited(patterned, -20, 500);
+    final control = joint(bounded);
+    final project = new RecipeProject("followers", bounded);
+    defer project.close();
+    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final ids = [for (entry in view.occurrences()) entry.occurrenceId];
+    check(ids.contains("f9/1") && ids.contains("f8/1") && ids.contains("f8/3") && !ids.contains("f8/2"),
+      "Follower identity: " + ids.join(","));
+    final driven = new AssemblyState(view.definition(), view.state());
+    for (value in [125.0, -20.0, 500.0]) {
+      driven.setJoint(control.id, value * scale);
+      final posed = new RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
+      defer posed.close();
+      for (id in ["c1", "f9/1", "f8/1", "f8/3"]) same(driven.worldPose(id),
+        PlacementFrames.toAssemblyFrame(posed.current.placementPose(id)), 'Published #$id at $value');
+    }
+  }
+
   /** Real pointer and key events through the editor's viewport. */
-  static function drag(directory:String, manifest:String, fonts:FontCollection, prismatic:Bool):Void {
+  static function drag(directory:String, manifest:String, fonts:FontCollection, prismatic:Bool, patterned:Bool):Void {
     TestEventRuntime.withEvents(events -> {
       final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
       defer editor.dispose();
@@ -205,13 +231,24 @@ import tests.PrismaticJointTests.rejects;
         return {x: bounds.x + screen.x, y: bounds.y + screen.y};
       }
       function value():Float return joint(project.current.source).value;
+      final moving = patterned ? ["c1", "f9/1"] : ["c1"];
+      function relevant(a:String, b:String):Bool return moving.contains(a) || moving.contains(b);
+      function preview(id:String) {
+        final poses = viewport.editPoses;
+        if (poses == null) throw new Exception("Missing joint preview");
+        for (pose in poses) if (pose.id == "recipe:" + id) return pose;
+        throw new Exception("Missing preview of #" + id);
+      }
       function previewReport() {
+        // Dependents are solved only once the drag pauses.
+        if (patterned) std.time.Clock.sleep(0.12);
         viewport.preparePresentationFrame();
         final report = session.placementReport ?? throw new Exception("No live joint interference report");
-        check(report.complete() && report.checkedPairs == 2
+        check(report.complete() && report.checkedPairs == (patterned ? 5 : 2)
           && report.interfering.exists(pair -> pair.a == "c1" && pair.b == "c3"), "Missing joint overlap");
         viewport.preparePresentationFrame();
         check(session.placementReport == report, "Repeated an unchanged joint check");
+        for (id in moving) preview(id);
         return report;
       }
       final history = session.document.history.undoCount;
@@ -231,28 +268,37 @@ import tests.PrismaticJointTests.rejects;
         && session.document.history.undoCount == history, "Cancel left an edit");
 
       // Compare the displayed motion of an off-axis point to the accepted CAD placement.
-      final beforePlane = project.current.placementPose("c1").location.plane;
-      final marker = beforePlane.origin.add(beforePlane.xDirection.scale(10));
-      final body = session.scene.object("recipe:c1") ?? throw new Exception("Missing joint child");
-      final offset = new spatialkit.Vec3(marker.x / 1000 - body.x, marker.y / 1000 - body.y, marker.z / 1000 - body.z);
+      function marker(id:String) {
+        final plane = project.current.placementPose(id).location.plane;
+        return plane.origin.add(plane.xDirection.scale(10));
+      }
+      final offsets = [for (id in moving) {
+        final point = marker(id);
+        final body = session.scene.object("recipe:" + id) ?? throw new Exception("Missing joint child #" + id);
+        new spatialkit.Vec3(point.x / 1000 - body.x, point.y / 1000 - body.y, point.z / 1000 - body.z);
+      }];
       // Release: one edit.
       ui.pointerDown(grab.x, grab.y, 0);
       ui.pointerMove(target.x, target.y);
       final live = previewReport();
-      final visual = (viewport.editPoses ?? throw new Exception("Missing joint preview"))[0];
-      final shown = spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offset);
+      final shown = [for (i in 0...moving.length) {
+        final visual = preview(moving[i]);
+        spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offsets[i]);
+      }];
       ui.pointerUp(target.x, target.y, 0);
       check(session.placementReport == null, "Commit left preview interference");
       final accepted = session.checkInterference();
-      check(accepted.complete() && accepted.interfering.length == live.interfering.length,
+      final expected = accepted.interfering.filter(pair -> relevant(pair.a, pair.b));
+      check(accepted.complete() && expected.length == live.interfering.length,
         "Joint preview and commit interfere differently");
-      for (pair in live.interfering) check(accepted.interfering
-        .exists(other -> ((other.a == pair.a && other.b == pair.b) || (other.a == pair.b && other.b == pair.a))
+      for (pair in live.interfering) check(expected.exists(other -> ((other.a == pair.a && other.b == pair.b)
+        || (other.a == pair.b && other.b == pair.a))
         && Math.abs(other.volume - pair.volume) < 0.01), "Joint preview volume: " + pair.a + " " + pair.b);
-      final afterPlane = project.current.placementPose("c1").location.plane;
-      final committed = afterPlane.origin.add(afterPlane.xDirection.scale(10));
-      check(shown.scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
-        "Joint preview and commit disagree");
+      for (i in 0...moving.length) {
+        final committed = marker(moving[i]);
+        check(shown[i].scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
+          "Joint preview and commit disagree on #" + moving[i]);
+      }
       check(Math.abs(value() - 10) < 0.2 && session.document.history.undoCount == history + 1
         && viewport.editPoses == null && session.placementError == null, "Release: " + value() + " "
         + session.placementError);
@@ -319,6 +365,8 @@ import tests.PrismaticJointTests.rejects;
     removal(slide, lug);
     removal(turn, lug);
     drivenPlacement(slide, lug);
+    followers(slide, lug, 1);
+    followers(turn, lug, Math.PI / 180);
 
     // Bounded rotary joints keep accumulated turns.
     final wound = JointControls.setValue(turn, joint(turn), 400).unwrap();
@@ -331,7 +379,7 @@ import tests.PrismaticJointTests.rejects;
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    for (source in [slide, turn]) {
+    for (source in [slide, turn]) for (patterned in [false, true]) {
       scoped var temp = TempDir.create().unwrap();
       final directory = Files.canonical(temp.path).unwrap().toString();
       final manifest = directory + "/pair.project.hxon";
@@ -340,12 +388,14 @@ import tests.PrismaticJointTests.rejects;
         .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
       Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
       // The stationary obstacle overlaps the moving lug at both test coordinates and clears its parent.
+      final row = patterned ? 'linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }' : "";
       final fixture = source.document.source.replace("version = 1",
         'version = 1
         linkedPart "Obstacle" #c3 { document = "b1" }
-        placement #d3 { member = "c3" x = 50mm z = 13mm }');
+        placement #d3 { member = "c3" x = 50mm z = 13mm }
+        $row');
       Files.writeText(directory + "/pair.hxon", fixture).unwrap();
-      drag(directory, manifest, fonts, joint(source).prismatic);
+      drag(directory, manifest, fonts, joint(source).prismatic, patterned);
     }
   }
 }

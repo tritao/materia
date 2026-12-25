@@ -341,14 +341,15 @@ class RecipeDocument {
     return Ok(free);
   }
 
-  var patternSeeds:Array<String> = [];
+  var worldPatternSeeds:Array<String> = [];
   var joints:Array<PrismaticJoint> = [];
   public function prismaticJoints():Array<PrismaticJoint> return joints.copy();
 
   /** Why `mate` cannot become a prismatic joint, or null when `makePrismatic` supports it. */
   public function prismaticRefusal(mate:CoaxialMate):Null<String> {
     if (!coaxial.contains(mate)) return "Stale concentric mate";
-    if (patternSeeds.contains(mate.child)) return "A pattern seed cannot be jointed";
+    if (worldPatternSeeds.contains(mate.child))
+      return "Use seed space for all patterns on this part before adding a joint";
     if (joints.exists(joint -> joint.mate.child == mate.child)) return '#${mate.child} already has a prismatic joint';
     return PrismaticJoint.refusal(mate, mates, coaxial);
   }
@@ -401,7 +402,8 @@ class RecipeDocument {
   /** Why `mate` cannot become a revolute joint, or null when `makeRevolute` supports it. */
   public function revoluteRefusal(mate:CoaxialMate):Null<String> {
     if (!coaxial.contains(mate)) return "Stale concentric mate";
-    if (patternSeeds.contains(mate.child)) return "A pattern seed cannot be jointed";
+    if (worldPatternSeeds.contains(mate.child))
+      return "Use seed space for all patterns on this part before adding a joint";
     if (turns.exists(joint -> joint.mate.child == mate.child)) return '#${mate.child} already has a revolute joint';
     return RevoluteJoint.refusal(mate, mates, coaxial);
   }
@@ -611,7 +613,7 @@ class RecipeDocument {
         _ = try assembly.validate(binding.validation, issues);
         snapshot.mates = assembly.mates;
         snapshot.coaxial = assembly.coaxial;
-        snapshot.patternSeeds = [for (pattern in assembly.patterns) pattern.seed];
+        snapshot.worldPatternSeeds = [for (pattern in assembly.patterns) if (pattern.space == "world") pattern.seed];
         snapshot.joints = assembly.prismatic;
         snapshot.turns = assembly.revolute;
         snapshot.pendingAssembly = assembly;
