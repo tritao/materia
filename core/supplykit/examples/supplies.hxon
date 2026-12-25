@@ -24,6 +24,7 @@ SupplyCatalog "Example supplies" {
       alternatives = [#fibre-board]
       per = "lining_m2"
       amount = 1.1
+      cover = "wall_height_mm"
     }
     item "Paint" {
       product = #paint

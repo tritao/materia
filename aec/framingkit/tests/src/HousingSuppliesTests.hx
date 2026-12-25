@@ -32,6 +32,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   final source = Embed.text("../../examples/housing-t2-m3.hxon"), m3 = house(source);
   final expected = [
     "window_tilt_and_turn_1200x1200" => 5,
+    "wall_height_mm" => 3000,
     "window_tilt_and_turn_600x600" => 1,
     "door_single_1000x2100" => 1,
     "door_sliding_1800x2100" => 1,
@@ -46,9 +47,13 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
     "light_inside" => 8,
     "light_outside" => 2,
     "wall_boxes" => 42,
-    "circuit_light" => 2,
-    "circuit_socket" => 4,
-    "circuit_appliance" => 10,
+    "breaker_10a" => 2,
+    "breaker_16a" => 5,
+    "breaker_25a" => 0,
+    "rcbo_16a" => 4,
+    "rcbo_25a" => 1,
+    "rcbo_32a" => 1,
+    "residual_switches" => 2,
     "water_outlets" => 9,
     "water_tees" => 6,
     "extract_runs" => 3,
@@ -57,8 +62,19 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   ];
   for (key => count in expected) Expect.that(m3.find(key) == count, '$key is ${m3.find(key)}, not $count');
 
+  // Pipes and conduit by diameter add up to the lengths in the budget.
+  function sum(prefix:String, sizes:Array<String>):Float {
+    var total = 0.0;
+    for (size in sizes) total += m3.find('${prefix}_${size}_m') ?? Math.NaN;
+    return total;
+  }
+  near(sum("run_water", ["16", "20", "25"]), m3.find("water_m") ?? 0);
+  near(sum("run_waste", ["40", "50", "110"]), m3.find("waste_m") ?? 0);
+  near(sum("run_electrical", ["20", "25", "32"]), m3.find("electrical_m") ?? 0);
+  Expect.that(m3.counted().contains("run_waste_110_m") && m3.counted().contains("cable_6_m"));
+
   // A size the house does not have is none. A name no house has is a mistake.
-  Expect.that(m3.find("window_fixed_900x600") == 0);
+  Expect.that(m3.find("window_fixed_900x600") == 0 && m3.find("run_waste_75_m") == 0);
   Expect.that(m3.find("window_1200") == null && m3.find("fixture_shwr") == null);
 
   // Fixtures count by role, so another one needs no special ID.

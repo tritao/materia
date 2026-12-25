@@ -11,6 +11,7 @@ import supplykit.SupplyPlan.SupplyMeasures;
 class ExampleDesign implements SupplyMeasures {
   final values = [
     "lining_m2" => 200.0,
+    "wall_height_mm" => 2700.0,
     "internal_doors" => 4.0,
     "window_tilt_and_turn_1200x1200" => 4.0,
     "window_fixed_600x600" => 1.0,
@@ -85,6 +86,10 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   rejects('"USD" {', '"CNY" {');
   rejects("pack = 15", "pack = 0");
   rejects("price = 36.3", "price = -36.3");
+  rejects("length = 2500mm", "");
+  rejects("length = 2500mm", "length = -2500mm");
+  rejects("length = 1500mm", "length = 1600mm");
+  rejects("pack = 15", "width = 100mm\nlength = 100mm");
   rejects("volume = 0.04", "");
   rejects("volume = 0.04", "volume = 0.04\nfreight = 100");
   rejects("shipment = #container", "shipment = #lorry");
@@ -111,7 +116,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   // The cheaper 2021 price loses to a current one but is used when nothing else is left.
   final boards = plan.parts[0].items[0];
   near(boards.need, 220);
-  Expect.equal(chosen(boards.supply, true), "Standard board, 3 m²");
+  Expect.equal(chosen(boards.supply, true), "Standard board");
   final stale = read('date = "2026-12-10"', 'date = "2020-12-10"').unwrap();
   Expect.equal(chosen(stale.parts[0].items[0].supply, true), "Standard board, old list");
 
@@ -141,6 +146,27 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 
   Expect.that(read("2026-12-12", "2027-12-12").isErr());
   Expect.that(read('per = "lining_m2"', 'per = "lining"').isErr());
+}
+
+@:test function sheetsAreCountedWithTheirSize():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  function list(from:String, to:String):String
+    return SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(), today).unwrap().shoppingList();
+
+  // 220 m² takes 74 boards of 3 m². They are shorter than the wall.
+  final short = list("", "");
+  Expect.that(short.contains("| Plasterboard 12.5 mm | 1200 × 2500 mm | 74 | Boards: needs a joint to cover 2700 mm |"),
+    short);
+  final tall = list("length = 2500mm", "length = 3000mm");
+  Expect.that(tall.contains("| Plasterboard 12.5 mm | 1200 × 3000 mm | 62 |  |"), tall);
+
+  // A pack of two sheets is ordered whole.
+  final packs = list("product = #board\n      alternatives = [#fibre-board]", "product = #fibre-board");
+  Expect.that(packs.contains("| Fibre gypsum board 12.5 mm | 1000 × 1500 mm | 148 |"), packs);
+  Expect.that(!list("width = 1200mm\n      length = 2500mm", "pack = 3").contains("## Sheets to order"));
+
+  Expect.that(SupplyPlan.read(example('cover = "wall_height_mm"', 'cover = "wall_height"').unwrap(),
+    new ExampleDesign(), today).isErr());
 }
 
 @:test function supplyPlanReportsWhatItDoesNotBuy():Void {

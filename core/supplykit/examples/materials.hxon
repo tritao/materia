@@ -1,9 +1,10 @@
 category "Boards" {
   product "Plasterboard 12.5 mm" #board {
     unit = "m²"
-    offer "Standard board, 3 m²" {
+    offer "Standard board" {
       supplier = #boards
-      pack = 3
+      width = 1200mm
+      length = 2500mm
       price = 7.38
       vat = 23
       date = "2026-12-10"
@@ -41,8 +42,10 @@ category "Boards" {
   }
   product "Fibre gypsum board 12.5 mm" #fibre-board {
     unit = "m²"
-    offer "Fibre board, 3 m²" {
+    offer "Fibre board, pack of 2" {
       supplier = #boards
+      width = 1000mm
+      length = 1500mm
       pack = 3
       price = 24.6
       vat = 23

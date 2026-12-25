@@ -194,9 +194,16 @@
        "final": true
       },
       {
+       "name": "cover",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres that a sheet spans without a joint, or 0."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(item:SupplyItemInput, need:Float, supply:ProductSupply, alternatives:Array<ProductSupply>)",
+       "signature": "(item:SupplyItemInput, need:Float, supply:ProductSupply, alternatives:Array<ProductSupply>, cover:Float)",
        "doc": "One item of the general bill of materials with the quantity this design needs."
       }
      ]
@@ -220,9 +227,21 @@
        "final": true
       },
       {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
        "name": "pack",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Null<Float>",
        "final": true
       },
       {
@@ -321,9 +340,27 @@
        "signature": "():String"
       },
       {
+       "name": "sheet",
+       "kind": "method",
+       "signature": "():Null<Float>",
+       "doc": "Square metres of one sheet. Null for an offer without a size."
+      },
+      {
+       "name": "packed",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Product units that one price buys."
+      },
+      {
+       "name": "sheets",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Sheets that one price buys, or 0 for an offer without a size."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, supplier:String, pack:Float, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, shipment:Null<String>, volume:Null<Float>, mass:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
+       "signature": "(header:BlockHeader, supplier:String, width:Null<Quantity>, length:Null<Quantity>, pack:Null<Float>, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, shipment:Null<String>, volume:Null<Float>, mass:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
        "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet."
       }
      ]
@@ -854,6 +891,12 @@
        "final": true
       },
       {
+       "name": "cover",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "basis",
        "kind": "var",
        "signature": ":String",
@@ -867,7 +910,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, product:String, alternatives:Array<String>, per:String, amount:Float, basis:String)",
+       "signature": "(header:BlockHeader, product:String, alternatives:Array<String>, per:String, amount:Float, cover:String, basis:String)",
        "doc": "A general need: `amount` product units, waste included, for each unit of the measure `per`."
       }
      ]

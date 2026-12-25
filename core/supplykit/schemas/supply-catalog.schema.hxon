@@ -44,7 +44,21 @@ schema "SupplyCatalog" {
   block "offer" {
     labels = 1
     field "supplier" { type = "reference:supplier" }
-    field "pack" { type = "Float" default = 1 }
+    field "width" {
+      type = "quantity:length"
+      required = false
+      description = "One sheet, for a product sold per m²."
+    }
+    field "length" {
+      type = "quantity:length"
+      required = false
+      description = "One sheet, for a product sold per m²."
+    }
+    field "pack" {
+      type = "Float"
+      required = false
+      description = "Product units for the price. Without it, one sheet or one unit."
+    }
     field "price" { type = "Float" required = false }
     field "currency" { type = "String" default = "EUR" }
     field "vat" { type = "Float" required = false }
@@ -84,6 +98,11 @@ schema "SupplyCatalog" {
     field "alternatives" { type = "List<reference:product>" default = [] }
     field "per" { type = "String" default = "fixed" }
     field "amount" { type = "Float" }
+    field "cover" {
+      type = "String"
+      default = ""
+      description = "The measure, in millimetres, that a sheet spans when it needs no joint."
+    }
     field "basis" { type = "String" default = "" }
   }
 }

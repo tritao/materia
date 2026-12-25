@@ -47,10 +47,14 @@ An item's `per` is any measure in the cost catalogue, such as `lining_m2`, or on
 | `device_socket`, `device_switch`, `device_appliance`, `device_outlet`, `device_board`, `device_cabinet`, `device_street_entry`, `device_roof_entry` | Service points with that `device`. Main outlets count as outlets |
 | `light_inside`, `light_outside` | Lights in a room, and all others |
 | `wall_boxes` | Sockets, switches, appliances and outlets |
-| `circuit_socket`, `circuit_light`, `circuit_appliance` | Different circuits |
+| `breaker_16a`, `rcbo_25a` and other ratings | Circuits in a group that shares a residual current switch, and circuits with a combined breaker of their own |
+| `residual_switches` | Groups that share a residual current switch |
+| `cable_2_5_m` and other sections | Cable along the routes by mm² of copper, without spare |
+| `run_water_16_m`, `run_waste_50_m`, `run_electrical_20_m` and other diameters | Pipe, duct and conduit by system and diameter. Conduit inside a hollow skirting is left out |
 | `water_outlets`, `water_tees`, `extract_runs` | Hot and cold connections at fixtures, branches in the pipes, and extract ducts |
 | `room_living`, `room_bedroom`, `room_bath` and other uses | Rooms with that `use` |
 | `wall_base_m` | Length of all walls |
+| `wall_height_mm` | Height of the tallest storey, for the `cover` of a board |
 
 The contracted column is the same materials supplied by a contractor at 6% VAT, so buying yourself saves money only below it. Set `contract = false` where that rate cannot apply. Neither report changes the rate catalogue or the house totals.
 

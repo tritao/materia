@@ -26,7 +26,7 @@ struct DeliveredOffer {
    */
   public static function price(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float,
       vat:Float, old:Bool, shipping:Float = 0, charges:Float = 0):DeliveredOffer {
-    final packs = Math.ceil(need / offer.pack - 1e-9).max(offer.minimum);
+    final packs = Math.ceil(need / offer.packed() - 1e-9).max(offer.minimum);
     final goods = packs * quote / (1 + (offer.vat ?? 0) / 100) / perEuro;
     final freight = (offer.freight ?? 0) / perEuro + shipping + charges;
     // Customs charges duty on the goods and their freight, then VAT on all three.
@@ -100,6 +100,8 @@ struct ItemSupply {
   public final need:Float;
   public final supply:ProductSupply;
   public final alternatives:Array<ProductSupply>;
+  /** Millimetres that a sheet spans without a joint, or 0. */
+  public final cover:Float;
 }
 
 struct PartSupply {
@@ -155,8 +157,10 @@ class SupplyPlan {
           continue;
         }
         final others = [for (id in item.alternatives) try plan.supply(id, need)];
+        final cover:Null<Float> = item.cover == "" ? 0.0 : measures?.find(item.cover);
+        if (cover == null) return Err('"${item.name()}" covers the unknown measure ${item.cover}');
         items.push(new ItemSupply(item, need, try plan.supply(item.product, plan.needs.get(item.product) ?? need),
-          others));
+          others, cover));
       }
       if (items.length > 0) plan.parts.push(new PartSupply(part, items));
     }
@@ -210,6 +214,25 @@ class SupplyPlan {
     return cell(entry.product.name()) + (best == null ? "" : ' (${euros(best.total())})');
   }
 
+  /** One line for each product bought in sheets. A product in several parts is ordered once. */
+  function sheetRows():Array<String> {
+    final result:Array<String> = [], seen:Array<String> = [];
+    for (row in parts) for (entry in row.items) {
+      final best = entry.supply.chosen(), id = entry.item.product;
+      if (best == null || seen.contains(id)) continue;
+      final offer = best.offer, width = offer.width, length = offer.length;
+      if (width == null || length == null) continue;
+      seen.push(id);
+      final tall = [for (other in parts) for (item in other.items) if (item.item.product == id
+        && item.cover > length.amount) item];
+      final check =
+        tall.map(item -> '${cell(item.item.name())}: needs a joint to cover ${Numbers.fixed(item.cover, 0)} mm');
+      result.push('| ${cell(entry.supply.product.name())} | ${Numbers.fixed(width.amount, 0)} × '
+        + '${Numbers.fixed(length.amount, 0)} mm | ${best.packs * offer.sheets()} | ${check.join("; ")} |');
+    }
+    return result;
+  }
+
   /** What to buy for this design, part by part, with the best offer for each item. */
   public function shoppingList():String {
     final out = [
@@ -245,6 +268,17 @@ class SupplyPlan {
     }
     out.push("");
     out.push('**${euros(sum)}** for the $priced of $count items with a price.');
+    final sheets = sheetRows();
+    if (sheets.length > 0) {
+      out.push("");
+      out.push("## Sheets to order");
+      out.push("");
+      out.push("Counted from the area with its waste, not from a cutting layout.");
+      out.push("");
+      out.push("| Product | Size | Sheets | Check |");
+      out.push("| --- | --- | ---: | --- |");
+      for (line in sheets) out.push(line);
+    }
     if (uncovered.length > 0) {
       out.push("");
       out.push("## Missing from the bill of materials");
