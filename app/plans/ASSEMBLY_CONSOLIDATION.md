@@ -1,4 +1,6 @@
-# One assembly model for linked parts and machines
+# Assembly consolidation study for linked parts and machines
+
+**Decision · 2026-12-25.** [The placement review](assembly-audit/PLACEMENT.md) supersedes the migration proposals below. Keep separate source editing and generated-project configuration. Share evaluated records and verified operations. This study preserves the original proposals and comparison results.
 
 **Follow-up · 2026-12-24.** The [cross-domain decision record](assembly-audit/README.md) covers the newer HXON upstream, AEC evidence and recommended implementation order. The original baseline below is historical.
 
@@ -76,12 +78,12 @@ Each milestone should be independently reviewable. Keep source conversion separa
 
 - [ ] Add one resolver at the project load boundary for the two existing contracts. Use explicit contract metadata for new ambiguous cases. For legacy inputs, classify recognized structural and recipe blocks with their supported versions. Reject conflicting or ambiguous inputs with a source diagnostic before running generators. Never select by suffix alone or treat a failed validation as permission to try another compiler.
 - [ ] Route open, refresh and reopen through the same decision. Use the bracket, motor, lug pair and deliberately ambiguous documents as routing tests. Structural documents without geometry should expose a clear capability diagnostic. Test lossless no-op save, comments, unknown-version rejection, formulas and document IDs.
-- [ ] Target one public assembly authoring contract based on ProjectKit structure with optional domain bindings. Keep the recipe registry and catalogs outside ProjectKit. Prototype a lossless mapping of aliases, type inheritance, explicit overrides, link IDs and mate references before choosing its version. Keep legacy readers and save back through the original owner. Offer conversion only as an explicit copy with a reference map and equivalence report. Do not write a second editable copy of generated data into the scene overlay.
+- **Superseded.** Target one public assembly authoring contract based on ProjectKit structure with optional domain bindings. Keep the recipe registry and catalogs outside ProjectKit. Prototype a lossless mapping of aliases, type inheritance, explicit overrides, link IDs and mate references before choosing its version. Keep legacy readers and save back through the original owner. Offer conversion only as an explicit copy with a reference map and equivalence report. Do not write a second editable copy of generated data into the scene overlay.
 
 ### 4. Share solving, diagnosis and dragging
 
-- [ ] Compare CadKit and directed placements on supported fixtures. Start with fixed joints and simple aligned cylinders. Add crossed dependency chains, tilted and reversed axes, both end choices, zero and omitted values, driven fields, rejected cycles and missing supports. Check edit effects and diagnostics as well as final poses.
-- [ ] Route equivalent constraints through CadKit. Report unresolved directed dependencies separately from numerical solver diagnosis. Put any necessary generic solver extension in CadKit only after demonstrating a failing equivalence case. Remove superseded code and its dispatch together once all its consumers pass.
+- [x] Compare CadKit and directed placements on supported fixtures. Start with fixed joints and simple aligned cylinders. Add crossed dependency chains, tilted and reversed axes, both end choices, zero and omitted values, driven fields, rejected cycles and missing supports. Check edit effects and diagnostics as well as final poses.
+- **Rejected after comparison.** Route equivalent constraints through CadKit. Report unresolved directed dependencies separately from numerical solver diagnosis. Put any necessary generic solver extension in CadKit only after demonstrating a failing equivalence case. Remove superseded code and its dispatch together once all its consumers pass.
 - [ ] Share selection and preview with the existing drag tools. Commit a single source edit for an authored parameter or a single state edit for a configuration. Cancel, rejected drags and stale previews must leave no history entries. Verify editor overlays still survive generator refresh.
 
 #### What converged and what stays distinct
