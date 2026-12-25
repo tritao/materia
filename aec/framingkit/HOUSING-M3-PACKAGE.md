@@ -37,6 +37,18 @@ One number is enough. Each room starts where its neighbour ends, and the living 
 
 To move a socket, change `along` on the socket and its conduit follows. Run the check afterwards. An edit is refused when furniture no longer fits or a beam or purlin would span too far. A beam can also land on a cable, which the check reports.
 
+## The one-bedroom house
+
+[Casa Pátio T1](examples/housing-t1.hxon) is the T2 without bedroom 2: 7.2 by 8.4 m between wall centres, with 56 m² usable. The file builds on the T2 and holds only the differences, so the walls, roof, doors, kitchen, bathroom and laundry are described once. A change to them in the T2 file changes both houses. Check both after an edit.
+
+| Different in the T1 | Why |
+| --- | --- |
+| No east windows | The television, data outlets and air conditioning use that wall |
+| Living room window and garden door moved | The south wall is 3.6 m shorter |
+| Water heater on an outside wall | The laundry is now at the end of the house |
+
+Fixed allowances in the price list, such as plumbing setup, are still the T2's. The T1 cost is therefore probably a little high. The Z purlin roof and workshop panels exist only for the T2.
+
 ## Make the package
 
 Run from the Materia root. PDF export needs `uv`.

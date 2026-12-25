@@ -25,6 +25,12 @@ class VariantLayer {
   /** The title in the file. */
   public function label():String return document.roots[0].labels[0] ?? "";
 
+  /** The title of a variant that is a design of its own, not an option of the document below. */
+  internal function title():Null<String> return switch document.roots[0].field("title")?.expression {
+    case Text(title) if (below.length > 0): title;
+    default: null;
+  }
+
   public function fileName():String return path == "" ? '"${label()}"' : Path.of(path).name();
 
   /** Whether the file was written knowing `other`, so that its changes take precedence over the ones there. */
@@ -475,7 +481,9 @@ class DocumentVariant {
     final conflict = composition.conflict();
     if (conflict != null) return Err(active.blame(conflict));
     // The document says which option it shows on every sheet and report made from it.
-    composition.root.labels[0] = (composition.root.labels[0] ?? "") + " · " + active.label();
+    final own = active.title(), named = [for (layer in active.below) if (layer.title() != null) layer.title()];
+    composition.root.labels[0] = own
+      ?? (named.length == 0 ? composition.root.labels[0] : named[named.length - 1]) + " · " + active.label();
     final text = composition.text(), result = new DocumentVariant(layers, composition, text);
     _ = try Document.parse(result.source).mapErr(e -> result.explain(e.describe(result.source)));
     return Ok(result);
@@ -573,8 +581,13 @@ class DocumentVariant {
       case Text(name): [name];
       default: return Err("Expected base as a file name");
     };
-    if (root.fields.exists(f -> f.name != "base"
-      && f.name != "overlays")) return Err("A variant sets only base and overlays");
+    if (root.fields.exists(f -> !["base", "overlays", "title"].contains(f.name)))
+      return Err("A variant sets only base, overlays and title");
+    switch root.field("title")?.expression {
+      case null:
+      case Text(title) if (title.trim() != ""):
+      default: return Err("Expected title as text");
+    }
     switch root.field("overlays")?.expression {
       case null:
       case Items(items): for (item in items) switch item {
