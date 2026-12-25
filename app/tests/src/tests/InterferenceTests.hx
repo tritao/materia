@@ -28,6 +28,10 @@ class InterferenceTests {
     scoped var shifted = cube.translated(new Vector(5, 0, 0));
     final volume = cube.volume();
 
+    scoped var chip = Part.box(0.02, 0.02, 0.02);
+    final tiny = InterferenceCheck.run([solid("a", cube.shape), solid("chip", chip.shape)]);
+    check(tiny.clear() && tiny.checkedPairs == 1 && cube.intersectionVolume(chip) > 0,
+      "Mechanical tolerance must remain independent of raw positive volume");
     final apart = InterferenceCheck.run([solid("a", cube.shape), solid("b", disjoint.shape)]);
     check(apart.clear() && apart.checkedPairs == 1 && apart.allowed.length == 0, "Disjoint parts");
     final faces = InterferenceCheck.run([solid("a", cube.shape), solid("b", touching.shape)]);

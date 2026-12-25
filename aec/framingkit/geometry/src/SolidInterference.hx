@@ -20,10 +20,7 @@ class SolidInterference {
 
   /** Shared by fabrication and the editor. Inputs must be in world coordinates. */
   public static function overlap(a:Part, b:Part):Float {
-    final common = a.intersect(b);
-    defer common.close();
-    if (common.solidCount() == 0) return 0;
-    final volume = Math.abs(common.volume());
+    final volume = Math.abs(a.intersectionVolume(b));
     if (!Math.isFinite(volume)) throw new Exception("Invalid intersection volume");
     return volume > 0.000001 ? volume : 0;
   }

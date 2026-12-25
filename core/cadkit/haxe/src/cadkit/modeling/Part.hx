@@ -287,6 +287,16 @@ class Part extends Model {
     return combine(other, Intersect);
   }
 
+  /**
+   * The signed volume (mm³) of `intersect(other)`, closing the temporary result. Zero for an empty intersection. It applies
+   * no tolerance or validity check, and throws as `intersect` does.
+   */
+  public function intersectionVolume(other:Part):Float {
+    final common = intersect(other);
+    defer common.close();
+    return common.isEmpty() ? 0 : common.volume();
+  }
+
   public function fillet(selection:Selection, radius:Float):Part {
     var edges = selection.edgeValues();
     defer {
