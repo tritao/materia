@@ -122,18 +122,14 @@ class ContactRegistrationSequence {
       stageTransitionPending = true;
       return null;
     }
-    var rotation = envelope.rotationBound;
-    var rotationLimit = Math.max(1e-12,
-      Math.min(Math.PI, Math.abs(rotation.x) + Math.abs(rotation.y) + Math.abs(rotation.z)));
-    // Fit translation is expressed at the work origin, while saved bounds are
-    // chassis-origin motion. Include the rotation lever arm about that origin.
-    var translationLimit = Math.max(1e-12,
-      envelope.translationBound.norm() + 2 * envelope.nominalWork.translation().norm() * Math.sin(rotationLimit * 0.5));
+    // The free six-axis fit is provisional. Contact error inside its budget can carry it past the authored chassis bounds
+    // though the chassis is within them, so the envelope alone decides: it admits only a pose inside those bounds that
+    // satisfies every observation.
     var fitted = ContactRegistration.fit(contacts,
       envelope.nominalWork,
       envelope.measurementError,
-      translationLimit,
-      rotationLimit);
+      Math.POSITIVE_INFINITY,
+      Math.POSITIVE_INFINITY);
     fitted.require();
     var bounded = envelope.constrainWorkFrame(fitted.estimate);
     if (bounded == null) {

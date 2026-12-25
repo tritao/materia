@@ -1,0 +1,47 @@
+general	Certidão permanente do registo predial, ou código de acesso, e caderneta predial	Requerente	Anexo V, 5	missing	
+general	Prova de legitimidade do requerente	Requerente	Anexo V, 25 a)	missing	Só quando a certidão não a mostra
+general	Planta de localização e enquadramento	Requerente	Anexo V, 6	missing	Depende do terreno
+general	Levantamento topográfico georreferenciado e termo	Topógrafo	Anexo V, 7	missing	Depende do terreno
+general	Planta de implantação em PDF/A e DWG georreferenciado	Arquiteto	Anexos V, 8 e VI, 1	missing	Depende do terreno e do levantamento
+general	Quadro sinóptico de índices em ODS ou XLSX	Arquiteto	Anexos V e VI, 1	missing	Depende do plano diretor municipal
+general	Termo de responsabilidade do coordenador	Coordenador de projetos	Anexo VII, III	draft:termo-coordenador	
+general	Calendarização da obra	Coordenador de projetos	Anexo V, 25 e)	missing	
+general	Estimativa do custo total da obra	Coordenador de projetos	Anexo V, 25 f)	missing	O modelo dá quantidades; o valor é de quem assina
+general	Estimativa dos encargos urbanísticos	Requerente	Anexo V, 25 g)	missing	Simulação do município
+general	Ficha de elementos estatísticos	Requerente	Anexo V, 25 j)	missing	
+general	Declarações para produtos sem marcação CE	Autor de cada projeto	Anexo V, 25 k)	missing	Só quando os houver
+general	Seguros e provas de habilitação dos técnicos	Cada técnico	Anexo VII	missing	
+architecture	Memória descritiva	Arquiteto	Anexo V, 9	draft:memoria-descritiva	
+architecture	Termo de responsabilidade	Arquiteto	Anexo VII, I	draft:termo-de-responsabilidade	
+architecture	Plantas a 1:50 ou 1:100	Arquiteto	Anexo V, 25 b) i)	plan	
+architecture	Alçados a 1:50 ou 1:100	Arquiteto	Anexo V, 25 b) ii)	elevation	Indicar cores e materiais, e construções adjacentes
+architecture	Cortes a 1:50 ou 1:100	Arquiteto	Anexo V, 25 b) iii)	section	Juntar terreno existente e proposto e cotas de soleira
+architecture	Pormenores de construção	Arquiteto	Anexo V, 25 b) iv)	detail	
+architecture	Plano de acessibilidades	Arquiteto	Anexo V, 25 b) vi)	missing	A lista de verificação dá as larguras e círculos medidos
+structure	Projeto de estabilidade, com escavação e contenção	Engenheiro de estruturas	Anexo V, 26 a) i)	missing	Inclui a verificação do aço, painéis, ensoleiramento e sismo
+structure	Termo de responsabilidade	Engenheiro de estruturas	Anexo VII, II	draft:termo-de-responsabilidade	
+electrical	Memória descritiva e cálculos	Projetista de eletricidade	Anexo V, 26 a) iii)	draft:memoria-descritiva	
+electrical	Peças desenhadas	Projetista de eletricidade	Anexo V, 26 a) iii)	drawings	Juntar esquema unifilar, terras e ramal
+electrical	Ficha eletrotécnica	Projetista de eletricidade	Anexo V, 26 a) iii)	missing	
+electrical	Termo de responsabilidade	Projetista de eletricidade	Anexo VII, II	draft:termo-de-responsabilidade	
+water	Memória descritiva e cálculos	Projetista de águas	Anexo V, 26 a) v)	draft:memoria-descritiva	
+water	Peças desenhadas	Projetista de águas	Anexo V, 26 a) v)	drawings	Juntar ramais e ligação às redes públicas
+water	Termo de responsabilidade	Projetista de águas	Anexo VII, II	draft:termo-de-responsabilidade	
+rainwater	Memória descritiva e cálculos	Projetista de águas	Anexo V, 26 a) vi)	draft:memoria-descritiva	
+rainwater	Peças desenhadas	Projetista de águas	Anexo V, 26 a) vi)	drawings	Juntar o destino final das águas
+rainwater	Termo de responsabilidade	Projetista de águas	Anexo VII, II	draft:termo-de-responsabilidade	
+landscape	Projeto de arranjos exteriores	Autor do projeto	Anexo V, 26 a) vii)	missing	Depende do terreno
+landscape	Termo de responsabilidade	Autor do projeto	Anexo VII, II	draft:termo-de-responsabilidade	
+telecom	Memória descritiva e cálculos	Projetista ITED	Anexo V, 26 a) viii)	draft:memoria-descritiva	
+telecom	Peças desenhadas	Projetista ITED	Anexo V, 26 a) viii)	drawings	Juntar esquemas de tubagem e cablagem, numeração das tomadas e terras
+telecom	Termo de responsabilidade	Projetista ITED	Anexo VII, II	draft:termo-de-responsabilidade	
+thermal	Projeto de comportamento térmico e pré-certificado energético	Perito qualificado	Anexo V, 26 a) ix)	missing	
+thermal	Termo de responsabilidade	Perito qualificado	Anexo VII, II	draft:termo-de-responsabilidade	
+fire	Ficha de segurança contra incêndios	Projetista de segurança	Anexo V, 26 a) xi)	missing	
+fire	Termo de responsabilidade	Projetista de segurança	Anexo VII, II	draft:termo-de-responsabilidade	
+acoustic	Projeto de condicionamento acústico e estudo de ruído	Projetista de acústica	Anexo V, 25 i) e 26 a) xii)	missing	
+acoustic	Termo de responsabilidade	Projetista de acústica	Anexo VII, II	draft:termo-de-responsabilidade	
+hvac	Projeto de climatização e ventilação	Projetista de AVAC	Anexo V, 26 a) xiii)	missing	
+hvac	Termo de responsabilidade	Projetista de AVAC	Anexo VII, II	draft:termo-de-responsabilidade	
+general	Projeto de gás	Coordenador de projetos	Anexo V, 26 a) iv)	absent	A casa não usa gás. O coordenador justifica a dispensa
+general	Projeto de instalações eletromecânicas	Coordenador de projetos	Anexo V, 26 a) x)	absent	Sem elevadores. O coordenador justifica a dispensa

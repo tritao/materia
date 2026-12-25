@@ -58,14 +58,16 @@ class SourceSteel implements std.Disposable {
       defer {
         for (part in owned) part.close();
       }
-      var blanks = [own(machinekit.structural.InsertBodies.part(row.part.bodySpec()))];
+      var blanks = [
+        own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural.InsertBodies.record(b,
+          row.part.bodySpec()), row.pose)))
+      ];
       for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
-        var screw = own(screws.posed(hardware.part, hardware.pose));
+        var screw = own(screws.posed(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose)));
         screw.shape.setThreadedFaces([]);
         blanks.push(screw);
       }
-      var blank = own(Part.fuseAll(blanks));
-      placed = PosedParts.moved(blank, row.pose);
+      placed = Part.fuseAll(blanks);
     }
     return placed;
   }

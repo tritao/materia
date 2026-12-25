@@ -3,6 +3,7 @@ import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
 import archkit.SheetExport;
+import codes.pt.Rule.RuleResult;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
@@ -57,8 +58,10 @@ class HousingPackage {
       new PackageFile("raft-edge.csv", "Base support over the raft", framingkit.DeckRaftReview.csv(building)),
       new PackageFile("wall-panels.csv", "Weight, balance point, contents and transport position of each wall panel",
         ShopPanel.csv(wallPanels, new framingkit.ShopPanels.LorryLimits())),
-      new PackageFile("panel-plugs.csv", "Cable drops in each wall panel and where they plug in",
-        archkit.PanelPlug.csv(archkit.PanelPlug.all(plan, wallPanels))),
+      new PackageFile("cables.csv", "Every power and data cable, its wall panel, joint and length",
+        archkit.CableRun.csv(archkit.CableRun.all(plan, wallPanels))),
+      new PackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
+        archkit.WorkshopFrame.csv(plan)),
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),
@@ -66,7 +69,8 @@ class HousingPackage {
       new PackageFile("floor-insulation.csv", "Floor insulation cuts", try archkit.HousingFloor.cuts(plan)),
       new PackageFile("services.csv", "Water, waste, extract and rainwater routes", archkit.ServiceLayout.csv(plan)),
       new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan)),
-      new PackageFile("rainwater.csv", "Gutter, downpipe and drain check", try archkit.RainwaterReview.csv(plan)),
+      new PackageFile("rainwater.csv", "Gutter, downpipe and drain check",
+        try archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA())),
       new PackageFile("roof-moisture.csv", "Condensation check under the roof panel",
         try archkit.RoofMoistureReview.csv(plan)),
       new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
@@ -74,6 +78,13 @@ class HousingPackage {
     if (framing.purlins.length > 0)
       result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
         framingkit.PurlinRoof.schedule(framing.purlins)));
+    result.push(new PackageFile("rules-pt.csv",
+      "Portuguese rules for rooms, power and telecom, checked against the model",
+      RuleResult.csv(try RuleResult.all(plan))));
+    final board = try archkit.BoardSchedule.resolve(plan);
+    if (board != null)
+      result.push(new PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",
+        board.csv()));
     final panels = measures.panels;
     if (panels != null) result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
     return Ok(result);

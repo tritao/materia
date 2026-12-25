@@ -194,8 +194,10 @@ class ServiceChecks {
       var drainPart = posed.posed(flat.member(path.drain), state.worldPose(path.drain));
       var box = PosedParts.boxOf(drainPart);
       var radius = path.diameter / 2;
-      var bore = Part.cylinderSpan(radius - 0.1, path.outletZ, path.low[2] - 0.2, path.low[0], path.low[1]);
-      var wall = Part.cylinderSpan(radius + 4, path.outletZ + 1, path.low[2] - 3, path.low[0], path.low[1]);
+      var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius - 0.1, path.outletZ,
+        path.low[2] - 0.2, path.low[0], path.low[1]));
+      var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 4, path.outletZ + 1,
+        path.low[2] - 3, path.low[0], path.low[1]));
       var clear = PosedParts.commonVolume(bore, PosedParts.boxOf(bore), drainPart, box);
       var around = PosedParts.commonVolume(wall, PosedParts.boxOf(wall), drainPart, box);
       bore.close();

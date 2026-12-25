@@ -7,7 +7,6 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -32,10 +31,8 @@ class TendingElectricAccess {
   public static final EXACT_QUERY_RESERVE = 0.35;
 
   public static function topBlank():Part {
-    var raw = Part.box(60, 20, 60);
-    var out = raw.translated(new Vector(DhCustomFingers.CENTRE_X, 40, DhCustomFingers.CENTRE_Z - 30));
-    raw.close();
-    return out;
+    return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(DhCustomFingers.CENTRE_X - 30,
+      DhCustomFingers.CENTRE_X + 30, 30, 50, DhCustomFingers.CENTRE_Z - 30, DhCustomFingers.CENTRE_Z + 30));
   }
 
   public static function main():Void {

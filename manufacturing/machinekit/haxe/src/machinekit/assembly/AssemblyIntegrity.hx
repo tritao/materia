@@ -706,9 +706,11 @@ class AssemblyIntegrity {
       owned.push(localTool);
       var tool = PosedParts.moved(localTool, pose);
       owned.push(tool);
-      var slab = Part.box(face.width, face.height, FLANGE_PROBE);
+      final faceWidth = face.width, faceHeight = face.height;
+      var slab = machinekit.component.PartRecordings.evaluate(b -> b.block(faceWidth, faceHeight, FLANGE_PROBE));
       owned.push(slab);
-      var seat = PosedParts.moved(slab, pose);
+      var seat = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.block(faceWidth, faceHeight,
+        FLANGE_PROBE), pose));
       owned.push(seat);
       var hostPart = need(parts, host), hostBox = need(boxes, host);
       var cut = PosedParts.commonVolume(hostPart, hostBox, tool, PosedParts.boxOf(tool));
@@ -772,9 +774,8 @@ class AssemblyIntegrity {
         flat.member(joint.receivingMember), parts, diagnostics);
       var reported = new Map<String, Bool>();
       for (volume in joint.volumes) for (point in joint.hostHoles) {
-        var local = Part.cylinderSpan(volume.diameter / 2, volume.from, volume.to, point.x, point.y);
-        var tool = PosedParts.moved(local, frame);
-        local.close();
+        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
+          volume.from, volume.to, point.x, point.y), frame));
         var box = PosedParts.boxOf(tool);
         defer tool.close();
         for (id => part in parts) {
@@ -819,9 +820,8 @@ class AssemblyIntegrity {
         throw 'Assembly integrity lost the pinned face "${joint.memberB}#${joint.faceB}" of joint ${joint.id}';
       var frame = AssemblyFrames.compose(need(poses, joint.memberB), face.frame);
       for (volume in joint.volumes) for (point in joint.hostHoles) {
-        var local = Part.cylinderSpan(volume.diameter / 2, volume.from, volume.to, point.x, point.y);
-        var tool = PosedParts.moved(local, frame);
-        local.close();
+        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
+          volume.from, volume.to, point.x, point.y), frame));
         var box = PosedParts.boxOf(tool);
         defer tool.close();
         for (id => part in parts) {

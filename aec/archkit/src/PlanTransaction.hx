@@ -15,6 +15,8 @@ internal class PlanTransaction {
     _ = try WallDistance.resolve(plan);
     final aligned = try DimensionLock.validate(try Alignment.validate(plan));
     _ = try ServiceLayout.resolve(aligned);
+    _ = try CeilingHatch.resolve(aligned);
+    _ = try BoardSchedule.resolve(aligned);
     final views = try Sheets.validate(try NamedElevation.validate(try NamedSection.validate(aligned)));
     return OpeningArray.validate(try Schedules.validate(views));
   }

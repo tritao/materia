@@ -1,12 +1,10 @@
 import DrillTapTooling.DrillTapTool;
 import DrillTapTooling.DrillTapToolPart;
 import ReferenceHousing.HousingFeature;
-import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.milling.*;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -234,7 +232,12 @@ class DrillTapLayout {
     return computeSwing(part, partFrame(setup, 0), indexer.number("centreHeight"));
 
   static function buildInProcessPart(housing:ReferenceHousing):Part {
-    return Solids.union([housing.geometry(), ReferenceHousing.tabs()]);
+    var body = housing.geometry(), tabs = ReferenceHousing.tabs();
+    defer {
+      body.close();
+      tabs.close();
+    }
+    return Part.fuseAll([body, tabs]);
   }
 
   /** The part between operations: finished housing with the bar-end tabs (part frame). */
@@ -243,15 +246,12 @@ class DrillTapLayout {
   static function buildBracketGeometry(legEnd:Float):Part {
     var r = ReferenceHousing.RADIUS, front = ReferenceHousing.FRONT, base = r + BRACKET_GAP;
     var half = ReferenceHousing.BAR / 2, flange = BRACKET_FLANGE;
-    return Solids.union([
-      Part.box(ReferenceHousing.BAR, ReferenceHousing.GRIP + 1, ReferenceHousing.BAR, Center, Min, Center)
-        .translated(new Vector(0, base + BRACKET_BASE - 1, 0)),
-      Part.box(2 * flange, BRACKET_BASE, front + BRACKET_LEG + half, Center, Min, Min)
-        .translated(new Vector(0, base, -half)),
-      Part.box(BRACKET_WIDTH, base - legEnd, BRACKET_LEG, Center, Min, Min)
-        .translated(new Vector(0, legEnd, front)),
-      Part.cylinderSpan(ReferenceHousing.PILOT_RADIUS, front - 3.4, front + 0.1)
-    ]);
+    return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
+      b.boxBetween(-half, half, base + BRACKET_BASE - 1, base + BRACKET_BASE + ReferenceHousing.GRIP, -half, half),
+      b.boxBetween(-flange, flange, base, base + BRACKET_BASE, -half, front + BRACKET_LEG),
+      b.boxBetween(-BRACKET_WIDTH / 2, BRACKET_WIDTH / 2, legEnd, base, front, front + BRACKET_LEG),
+      b.cylinderZ(ReferenceHousing.PILOT_RADIUS, front - 3.4, front + 0.1)
+    ]));
   }
 
   /** Op 2 bracket, part frame: square shank in the chuck jaws, base flange, leg with a spigot in the front register. */
@@ -259,13 +259,13 @@ class DrillTapLayout {
 
   /** Workholding solids around `setup` at `degrees`, posed in the part frame. Rotating members follow the part. */
   public function workholding(setup:String, degrees:Float):Array<{id:String, part:Part}> {
-    var h = indexer.number("centreHeight"), out:Array<{id:String, part:Part}> = [];
+    var h = indexer.number("centreHeight"), out:Array<{id:String, part:Part}> = [], cache = new PosedParts();
+    defer cache.close();
     var toPart = F.inverse(partFrame(setup, degrees)), rotating = F.inverse(partFrame(setup, 0));
     function add(id:String, role:String, pose:AssemblyFrame):Void {
-      var local = new MillIndexerPart(indexer.values().setToken("role", role).setNumber("grip",
-        ReferenceHousing.BAR / 2)).geometry();
-      out.push({id: id, part: PosedParts.moved(local, pose)});
-      local.close();
+      var part = new MillIndexerPart(indexer.values().setToken("role", role).setNumber("grip",
+        ReferenceHousing.BAR / 2));
+      out.push({id: id, part: cache.posed(part, pose)});
     }
     add("body", "body", toPart);
     add("tailstock", "tailstock", F.compose(toPart, F.translation(tailstockSpan, 0, 0)));

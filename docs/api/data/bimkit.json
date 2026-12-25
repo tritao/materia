@@ -1566,6 +1566,18 @@
        "final": true
       },
       {
+       "name": "serviceFrames",
+       "kind": "var",
+       "signature": ":Array<ServiceFrame>",
+       "final": true
+      },
+      {
+       "name": "serviceBoxes",
+       "kind": "var",
+       "signature": ":Array<ServiceBox>",
+       "final": true
+      },
+      {
        "name": "polygonParts",
        "kind": "method",
        "signature": "(level:Storey):Array<PolygonPart>"
@@ -5926,6 +5938,203 @@
        "name": "Window",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "ServiceBox",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/ServiceBox.hx",
+     "doc": "The space kept in a wall for an electrical board or a telecom cabinet. The supplier's box must fit inside it.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Underside in world height, like the service points."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spaces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Module spaces for breakers. Zero for a telecom cabinet."
+      },
+      {
+       "name": "holds",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, level:String, x:Int, y:Int, z:Int, width:Int, depth:Int, height:Int, spaces:Int)",
+       "doc": "The space kept in a wall for an electrical board or a telecom cabinet. The supplier's box must fit inside it."
+      }
+     ]
+    },
+    {
+     "name": "ServiceFrame",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/ServiceFrame.hx",
+     "doc": "A low steel frame made in the workshop with its pipes behind it. It stands in front of a wall.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Height of the storey, so the frame stands on its floor structure."
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Face",
+       "final": true,
+       "doc": "Side facing the room, where the steel stands. The pipes run in the rest of the depth."
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Largest distance between post centres."
+      },
+      {
+       "name": "rails",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Undersides of the rails between the bottom and the top one."
+      },
+      {
+       "name": "alongX",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "reach",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "holds",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, level:String, x:Int, y:Int, width:Int, depth:Int, height:Int, elevation:Int, face:Face, profile:String, spacing:Int, rails:Array<Int>)",
+       "doc": "A low steel frame made in the workshop with its pipes behind it. It stands in front of a wall."
       }
      ]
     },

@@ -1,7 +1,6 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
 import spatialkit.Vec3;
 import stockkit.CutFrame;
@@ -65,15 +64,13 @@ class DrillTapHousingCut {
 
   /** The bar ends past the parting planes, held by the chuck and the tailstock (part frame). */
   static function barEnds():Array<Part> {
-    var reach = ReferenceHousing.partingReach();
-    return [for (side in [1, -1]) {
-      var piece = Part.box(ReferenceHousing.GRIP + ReferenceHousing.PARTING, ReferenceHousing.BAR, ReferenceHousing.BAR,
-        side > 0 ? Min : Max, Center, Center);
-      var placed = piece.translated(new Vector(side * reach, ReferenceHousing.BAR_CENTRE.y,
-        ReferenceHousing.BAR_CENTRE.z));
-      piece.close();
-      placed;
-    }];
+    var reach = ReferenceHousing.partingReach(),
+      half = ReferenceHousing.BAR / 2,
+      len = ReferenceHousing.GRIP + ReferenceHousing.PARTING,
+      c = ReferenceHousing.BAR_CENTRE;
+    return [for (side in [1, -1])
+      machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(side > 0 ? reach : -reach - len,
+      side > 0 ? reach + len : -reach, c.y - half, c.y + half, c.z - half, c.z + half))];
   }
 
   /**
@@ -207,7 +204,12 @@ class DrillTapHousingCut {
       check(rapid.length == 0, '${p.setup}: no rapid cuts stock');
       check(holder.length == 0, '${p.setup}: no shank or holder meets the stock');
       // Op 1 against the in-process part and the bar ends; Op 2 against the finished housing.
-      var goalPart = p.setup == "op1" ? Solids.union([l.inProcessPart()].concat(barEnds())) : l.housing.geometry();
+      var goalPart:Part;
+      if (p.setup == "op1") {
+        var pieces = [l.inProcessPart()].concat(barEnds());
+        goalPart = Part.fuseAll(pieces);
+        for (piece in pieces) piece.close();
+      } else goalPart = l.housing.geometry();
       var goal = meshStock(lattice, goalPart);
       goalPart.close();
       var worst = {gouge: 0.0, leftoverVolume: 0.0, gougeVolume: 0.0};

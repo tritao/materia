@@ -99,7 +99,7 @@ The whole machine is defined in two files in
 `GantryPicker.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPicker.hx#L25-L61 -->
+<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPicker.hx#L24-L60 -->
 ```haxe
   public function new(?headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);

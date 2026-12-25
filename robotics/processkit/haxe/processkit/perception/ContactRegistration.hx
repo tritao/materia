@@ -99,6 +99,10 @@ class ContactRegistration {
     return {step: step, rank: rank};
   }
 
+  /**
+   * Least-squares pose for `contacts`, accepted only within `maxResidual` and the correction limits. An infinite correction
+   * limit leaves the pose bounds to the caller, for a fit that is provisional until the caller checks it against them.
+   */
   public static function fit(contacts:Array<PlaneContact>,
       nominal:Transform3,
       maxResidual:Float = 0.0005,
@@ -106,8 +110,8 @@ class ContactRegistration {
       maxRotation:Float = 0.1,
       iterations:Int = 32):ContactRegistrationResult {
     if (contacts == null || contacts.length == 0 || nominal == null || !Math.isFinite(maxResidual) || !(maxResidual > 0)
-      || !Math.isFinite(maxTranslation) || !(maxTranslation > 0) || !Math.isFinite(maxRotation) || !(maxRotation > 0)
-      || iterations < 1) throw "Contact registration needs observations, a nominal frame and positive finite limits";
+      || !(maxTranslation > 0) || !(maxRotation > 0) || iterations < 1)
+      throw "Contact registration needs observations, a nominal frame, a finite residual limit and positive limits";
     for (contact in contacts) if (contact == null) throw "Contact registration cannot contain a missing observation";
     var inverse = nominal.inverse();
     var points = [for (contact in contacts) inverse.transformPointVec(contact.measured)];
@@ -154,7 +158,9 @@ class ContactRegistration {
     else if (rank < 6) reason = 'only $rank of six pose components are observable';
     else if (!(worst <= maxResidual)) reason = 'contact residual $worst m exceeds $maxResidual m';
     else if (!(position.norm() <= maxTranslation)
-      || !(angle <= maxRotation)) reason = "correction exceeds the configured uncertainty bounds";
+      || !(angle <= maxRotation)) reason =
+      'correction ${position.norm()} m and $angle rad exceeds the configured limits '
+      + '$maxTranslation m and $maxRotation rad';
     return new ContactRegistrationResult(nominal.compose(correction), correction, rank, worst, reason == null, reason);
   }
 }

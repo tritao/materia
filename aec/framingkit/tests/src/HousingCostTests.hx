@@ -6,7 +6,7 @@ import std.test.Expect;
 
 @:test function pataiasCatalogueRejectsBrokenOffers():Void {
   final template = HousingPrices.defaults();
-  Expect.equal(HousingPrices.parse(template).unwrap().rows.length, 77);
+  Expect.equal(HousingPrices.parse(template).unwrap().rows.length, 78);
   for (invalid in [
     template.replace("3.96", ""),
     template.replace("3.96", "3.96 EUR"),

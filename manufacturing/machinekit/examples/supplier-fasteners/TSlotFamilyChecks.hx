@@ -1,5 +1,3 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.structural.TSlotExtrusion;
 
 /** Shared layout checks run independently of downloaded supplier geometry. */
@@ -24,19 +22,15 @@ class TSlotFamilyChecks {
         && Math.abs(bounds.get_max().get_y() - c.height / 2) < 0.001,
         "Generic profile dimensions");
       if (c.height == 80 && c.width == 40) {
-        var probe = Part.box(0.2,
-          0.2, 1),
-          slotProbe = probe.translated(new Vector(19.9, 20, 25)),
-          webProbe = probe.translated(new Vector(19.9,
-            0,
-            25));
+        var slotProbe = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(19.8, 20.0, 19.9, 20.1, 25,
+          26)),
+          webProbe = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(19.8, 20.0, -0.1, 0.1, 25, 26));
         var gap = shape.intersect(slotProbe), web = shape.intersect(webProbe);
         check(gap.volume() < 0.000001 && web.volume() > 0.001, "Long face has two slots and an intervening web");
         gap.close();
         web.close();
         slotProbe.close();
         webProbe.close();
-        probe.close();
       }
       shape.close();
       var offsets = profile.slotPositions(0);

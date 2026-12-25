@@ -1,17 +1,30 @@
 schema "Building" {
   block "Building" {
     labels = 1
-    children = ["servicePoint", "serviceRun", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    children = ["servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
     field "exterior" { type = "Null<reference:assembly>" required = false }
     field "partition" { type = "Null<reference:assembly>" required = false }
   }
   block "servicePoint" {
     field "device" {
       type = "String"
-      values = ["", "board", "socket", "light", "switch", "appliance", "cabinet", "outlet"]
+      values = [
+        "",
+        "board",
+        "socket",
+        "light",
+        "switch",
+        "appliance",
+        "cabinet",
+        "outlet",
+        "main-outlet",
+        "street-entry",
+        "roof-entry"
+      ]
       default = ""
     }
     field "circuit" { type = "String" default = "" }
+    field "joint" { type = "Null<reference:servicePoint>" required = false }
     labels = 1
     field "level" { type = "Null<reference:level>" required = false }
     field "fixture" { type = "Null<reference:furniture>" required = false }
@@ -45,6 +58,48 @@ schema "Building" {
     }
     field "diameter" { type = "quantity:length" }
     field "path" { type = "List<reference:servicePoint>" }
+  }
+  block "serviceFrame" {
+    labels = 1
+    field "level" { type = "reference:level" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "face" { type = "String" values = ["east", "west", "north", "south"] }
+    field "profile" { type = "String" default = "C90S41" }
+    field "spacing" { type = "quantity:length" default = 600mm }
+    field "rails" { type = "List<quantity:length>" default = [] }
+  }
+  block "serviceBox" {
+    labels = 1
+    field "level" { type = "reference:level" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "z" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "spaces" { type = "Int" default = 0 }
+  }
+  block "circuit" {
+    labels = 1
+    field "code" { type = "String" }
+    field "type" {
+      type = "String"
+      values = ["lighting", "sockets", "appliance", "air-conditioning", "oven", "hob"]
+    }
+    field "group" { type = "String" default = "" }
+    field "load" { type = "Int" default = 0 }
+  }
+  block "ceilingHatch" {
+    labels = 1
+    field "space" { type = "reference:space" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" default = 600mm }
+    field "depth" { type = "quantity:length" default = 600mm }
   }
   block "terrain" {
     labels = 1
@@ -357,6 +412,7 @@ schema "Building" {
     field "number" { type = "String" }
     field "paper" { type = "String" default = "A3" }
     field "portrait" { type = "Bool" default = false }
+    field "discipline" { type = "String" default = "" }
   }
   block "viewport" {
     labels = 1

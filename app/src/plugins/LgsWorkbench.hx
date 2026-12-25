@@ -339,6 +339,8 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
         hosts.set("hxon:" + roof.roof.spec.id, true);
         for (p in roof.parts) steel.set(ArchitectureGeometry.roofSteelId(roof, p), true);
       }
+      for (unit in frame.serviceFrames) for (p in unit.parts)
+        steel.set(ArchitectureGeometry.serviceSteelId(unit, p), true);
       for (a in frame.anchors) steel.set(part(a.id), true);
       for (a in frame.bearings) steel.set(part(a.id), true);
       for (p in frame.dowels) steel.set(part(p.id), true);

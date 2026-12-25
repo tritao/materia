@@ -3,7 +3,7 @@ import cadbridge.AssemblySimulationBridge;
 import machinekit.control.erob.ERobDriveStub.ERobHardwareProfile;
 import machinekit.control.erob.ERobDriveStub;
 import materia.project.SceneArtifact;
-import motionkit.robot.JointMotionPolicy;
+import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.JointPathTiming;
 import robotkit.model.JointType;
 import std.json.JsonObject;
@@ -96,7 +96,7 @@ class FrozenReferenceControl {
       requestedAcceleration = StudyInput.number(profile, "requestedAccelerationDegS2"),
       requestedJerk = StudyInput.number(profile, "requestedJerkDegS3"),
       period = StudyInput.number(profile, "commandPeriodSeconds");
-    var rates:Array<motionkit.robot.JointMotionPolicy.JointMotionRates> = [];
+    var rates:Array<JointMotionRates> = [];
     for (i in 0...6) {
       joints[i].limits.lower = window[0];
       joints[i].limits.upper = window[1];
@@ -107,11 +107,9 @@ class FrozenReferenceControl {
         label: "Diagnostic simulation window; vendor assembled/harness limits pending"
       });
       joints[i].limits.assumptions.push({quantity: "velocity", label: StudyInput.text(profile, "velocityBasis")});
-      rates.push({
-        velocity: joints[i].limits.requireVelocity(),
+      rates.push(new JointMotionRates(velocity: joints[i].limits.requireVelocity(),
         acceleration: joints[i].limits.requireAcceleration(),
-        jerk: requestedJerk * Math.PI / 180
-      });
+        jerk: requestedJerk * Math.PI / 180));
     }
     var source = StudyInput.read(ReferenceAssetLocation.DIRECTORY + "/arm-design/zeroerr-original-native.json");
     var tasks = StudyInput.rows(source, "paths"), output:Array<JsonObject> = [];

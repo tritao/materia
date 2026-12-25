@@ -128,21 +128,24 @@ class MillYServoChecks {
     var access:Array<{id:String, part:Part}> = [];
     for (station in [24.0, 40]) access.push({
       id: "coupling key " + station,
-      part: Part.cylinderAlong(2.5, new Vector(0, l.yMotorFace - station, l.yScrewZ + 12.6), Vector.Z(), 30)
+      part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.yScrewZ + 12.6, l.yScrewZ + 42.6, 0,
+        l.yMotorFace - station))
     });
     for (m in stage.components()) if (m.id.startsWith("mountYBolt") || m.id.startsWith("bearingBoltYfloating")
       || m.id.startsWith("seatYAnchor")) {
       var p = requirePose(poses, m.id);
-      access.push({id: m.id, part: Part.cylinderSpan(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y)});
+      access.push({
+        id: m.id,
+        part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y))
+      });
     }
     var mounting = l.yMotor.mounting();
     if (mounting == null) throw "Missing Y motor mounting flange";
+    final flangeThickness = mounting.flangeThickness;
     for (hole in mounting.holes) access.push({
       id: "motor key " + hole.x + "/" + hole.y,
-      part: Part.cylinderAlong(2.5,
-        new Vector(hole.x, l.yMotorFace + mounting.flangeThickness + 5.1, l.yScrewZ + hole.y),
-        Vector.Y(),
-        30)
+      part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(hole.x,
+        l.yMotorFace + flangeThickness + 5.1, l.yScrewZ + hole.y), Vector.Y(), 2.5, 0, 30))
     });
     for (tool in access) {
       var toolBox = PosedParts.boxOf(tool.part);

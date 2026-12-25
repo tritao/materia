@@ -5,6 +5,7 @@ import cadkit.modeling.FootprintGeometry;
 import cadkit.modeling.Part;
 import cadkit.modeling.RoundedRectangle;
 import machinekit.component.PanelBoss;
+import machinekit.component.PartRecordings;
 
 /**
  * The panel plate as a solid: a rounded plate with the cutouts of every control and the extra holes of
@@ -35,11 +36,11 @@ class PanelFacePlate {
     }
     if (fasteners != null) for (screw in fasteners) {
       tools.push(FootprintGeometry.solid(Circle(SCREW_HOLE), screw.x, screw.y, -1.0, face.thickness + 1.0));
-      tools.push(Part.cylinderSpan(COUNTERBORE / 2,
+      tools.push(PartRecordings.evaluate(b -> b.cylinderZ(COUNTERBORE / 2,
         face.thickness - COUNTERBORE_DEPTH,
         face.thickness + 1.0,
         screw.x,
-        screw.y));
+        screw.y)));
     }
     // Bosses stand on the plate's back (z below 0) and are fused to it before the holes are cut.
     var raised = plate;
@@ -53,12 +54,13 @@ class PanelFacePlate {
       pilotDepth: b.pilotDepth
     });
     for (b in bosses) {
-      var boss = Part.cylinderSpan(b.diameter / 2, -b.height, 0.5, b.x, b.y);
+      var boss = PartRecordings.evaluate(doc -> doc.cylinderZ(b.diameter / 2, -b.height, 0.5, b.x, b.y));
       var fused = raised.combine(boss);
       if (raised != plate) raised.close();
       boss.close();
       raised = fused;
-      tools.push(Part.cylinderSpan(b.pilotDiameter / 2, -b.height - 1.0, -b.height + b.pilotDepth, b.x, b.y));
+      tools.push(PartRecordings.evaluate(doc -> doc.cylinderZ(b.pilotDiameter / 2, -b.height - 1.0,
+        -b.height + b.pilotDepth, b.x, b.y)));
     }
     var result = raised.subtractAll(tools);
     if (raised != plate) raised.close();

@@ -16,7 +16,6 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
 import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Vec3;
@@ -202,7 +201,15 @@ class DrillTapHousingProgram {
     var cutters = [for (f in housing.featuresIn("op1")) if (f.section.length > 0
       && l.tooling.toolsFor(f).indexOf(l.tooling.get("T02")) >= 0)
       f.cutter(finishing && f.kind == "precision-bore" ? BORING_STOCK : 0)];
-    return Solids.union([Solids.cut(ReferenceHousing.envelope(), cutters), ReferenceHousing.tabs()]);
+    var env = ReferenceHousing.envelope();
+    var cut = cutters.length == 0 ? new Part(env.shape.cloneShape()) : env.subtractAll(cutters);
+    env.close();
+    for (c in cutters) c.close();
+    var tabs = ReferenceHousing.tabs();
+    var out = Part.fuseAll([cut, tabs]);
+    cut.close();
+    tabs.close();
+    return out;
   }
 
   /** What holds the part in `setup` at `degrees` (part frame): the 4th axis's workholding (DT2/DT7) and, in Op 1, the bar
@@ -210,12 +217,17 @@ class DrillTapHousingProgram {
   static function fixture(l:DrillTapLayout, setup:String, degrees:Float):Part {
     var parts = [for (member in l.workholding(setup, degrees)) member.part];
     if (setup == "op1") {
-      var reach = ReferenceHousing.partingReach(), c = ReferenceHousing.BAR_CENTRE, bar = ReferenceHousing.BAR;
-      for (side in [1, -1]) parts.push(Part.box(ReferenceHousing.BAR_LENGTH / 2 - reach, bar, bar, side > 0 ? Min : Max,
-        Center, Center)
-        .translated(new Vector(side * reach, c.y, c.z)));
+      var reach = ReferenceHousing.partingReach(),
+        c = ReferenceHousing.BAR_CENTRE,
+        half = ReferenceHousing.BAR / 2,
+        len = ReferenceHousing.BAR_LENGTH / 2 - reach;
+      for (side in [1, -1])
+        parts.push(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(side > 0 ? reach : -reach - len,
+          side > 0 ? reach + len : -reach, c.y - half, c.y + half, c.z - half, c.z + half)));
     }
-    return Solids.union(parts);
+    var fused = Part.fuseAll(parts);
+    for (part in parts) part.close();
+    return fused;
   }
 
   /** Every operation of `setup` in the plan, as a program. Hole tips are collected for the machine check. */
@@ -268,7 +280,7 @@ class DrillTapHousingProgram {
           }
           if (tabs) {
             // The tab facing the spindle: the stock outside the part above the A axis.
-            var above = Part.box(1000, 1000, 1000, Center, Center, Min),
+            var above = machinekit.component.PartRecordings.evaluate(b -> b.block(1000, 1000, 1000)),
               outside = stock.subtract(part),
               up = outside.intersect(above);
             bottom = PosedParts.boxOf(up).minZ;
@@ -298,7 +310,7 @@ class DrillTapHousingProgram {
           // beside the allowance a pushed-off lap left, up to a whole step tall.
           var walls = finishing && !tabs ? features.filter(f -> f.kind == "contour") : [];
           if (walls.length > 0) {
-            var solid = Solids.union([part, holding]), surface = new CamSurface(solid.shape, Flat(spec.diameter / 2));
+            var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Flat(spec.diameter / 2));
             solid.close();
             for (f in walls) {
               var guide = DrillTapGuides.restLap(f, l.tooling), points = [for (p in guide.points) {
@@ -315,7 +327,7 @@ class DrillTapHousingProgram {
         case "T05":
           // The ball over the part and what holds it, down each blend's guides (DT9c).
           var part = moved(target(l, setup, true), frame), holding = moved(fixture(l, setup, op.index), frame);
-          var solid = Solids.union([part, holding]), surface = new CamSurface(solid.shape, Ball(spec.diameter / 2));
+          var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Ball(spec.diameter / 2));
           PosedParts.closeAll([part, holding, solid]);
           for (f in features) {
             // The most stock over the surface: the Ø16 finisher's corner, which stands its radius up a wall, and 1 mm.

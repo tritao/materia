@@ -12,13 +12,13 @@ variant "Workshop wall panels" {
     fitted = "workshop"
     jointSetback = 300mm
     workshopBase = 600mm
-    workshopTop = 2650mm
+    workshopTop = 2800mm
   }
   set "cb5" {
     fitted = "workshop"
     jointSetback = 300mm
     workshopBase = 600mm
-    workshopTop = 2650mm
+    workshopTop = 2800mm
   }
   // The sliding garden door is heavy and easily twisted, so it is fitted on site.
   set "d1" { fitted = "workshop" }
@@ -44,4 +44,60 @@ variant "Workshop wall panels" {
   add "b5" {
     panelBreak "East 6 back" #fd5 { along = 2100mm }
   }
+  // Two low frames hold the bathroom and laundry pipes. Their steel stands on the
+  // room side, and both pipes pass between it and the end stud of the wall they cross.
+  add "1" {
+    serviceFrame "Bathroom water frame" #fd10 {
+      level = "10"
+      face = "south"
+      x = 3759mm
+      y = 8161mm
+      width = 1882mm
+      depth = 150mm
+      height = 1450mm
+      rails = [1100mm]
+    }
+    serviceFrame "Laundry water frame" #fd11 {
+      level = "10"
+      face = "south"
+      x = 5759mm
+      y = 8161mm
+      width = 1382mm
+      depth = 150mm
+      height = 1450mm
+      spacing = 700mm
+      rails = [1000mm]
+    }
+    sheet "Water frames made in the workshop" #fd30 {
+      number = "M103"
+      discipline = "workshop"
+      viewport "Bathroom frame, seen from the room" #fd31 {
+        view = "fd10"
+        scale = 20
+        x = 30mm
+        y = 14mm
+      }
+      viewport "Laundry frame, seen from the room" #fd32 {
+        view = "fd11"
+        scale = 20
+        x = 30mm
+        y = 126mm
+      }
+    }
+  }
+  set "ad101" { y = 424mm }
+  set "ad102" { y = 424mm }
+  set "ad103" { y = 457mm }
+  set "ad104" { y = 457mm }
+  set "ad111" { y = 424mm }
+  set "af110" { y = 513mm }
+  set "ad105" { y = 8224mm }
+  set "ad106" { y = 8224mm }
+  set "ad107" { y = 8224mm }
+  set "ad108" { y = 8224mm }
+  set "ad122" { y = 8257mm }
+  set "ad123" { y = 8257mm }
+  set "ad124" { y = 8257mm }
+  set "ad125" { y = 8257mm }
+  set "af127" { y = 546mm }
 }

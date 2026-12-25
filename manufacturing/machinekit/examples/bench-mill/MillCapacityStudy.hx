@@ -77,10 +77,9 @@ class MillCapacityStudy {
       b.maxX + dx, b.maxY + dy, b.maxZ + dz);
   }
   static function extent(b:PartBox):String return '[${b.minX},${b.maxX}]x[${b.minY},${b.maxY}]x[${b.minZ},${b.maxZ}]';
-  static function boxPart(b:PartBox):Part return Part.box(b.maxX - b.minX,
-    b.maxY - b.minY, b.maxZ - b.minZ).translated(new Vector((b.minX + b.maxX) / 2,
-    (b.minY + b.maxY) / 2,
-    b.minZ));
+  static function boxPart(b:PartBox):Part
+    return machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY, b.minZ,
+      b.maxZ));
 
   // The undrilled measured profile: a superset of the running rail at every
   // carriage station, including every drilled section.
@@ -309,11 +308,10 @@ class MillCapacityStudy {
     for (row in zAxis.components()) if (row.id.startsWith("headBolt")) {
       var p = axisPoses.get(row.id);
       if (p == null) throw 'Missing pose for ${row.id}';
-      var tool = Part.cylinderAlongY(5.5,
-        zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
-        zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH,
-        p.x,
-        p.z);
+      final px = p.x, pz = p.z;
+      var tool = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(px, 0, pz),
+        Vector.Y(), 5.5, zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
+        zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH));
       var hit = tool.intersect(headPart);
       check(hit.volume() < 1e-5, "Larger head bolt retains straight tool access");
       hit.close();

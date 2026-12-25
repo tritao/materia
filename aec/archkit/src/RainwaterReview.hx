@@ -5,10 +5,10 @@ import std.text.StringBuilder;
 
 /** The storm a gutter and its drains are checked against. */
 struct RainwaterBasis {
-  /** Rainfall region A of Decreto Regulamentar 23/95, five year return, five minutes. */
-  public final intensity:Float = 104.93;
-  /** Art. 227 limits the water in a gutter to this part of its depth. */
-  public final fill:Float = 0.7;
+  /** Millimetres per hour, from the rainfall rules of the country. */
+  public final intensity:Float;
+  /** The part of its depth that a gutter may fill to. */
+  public final fill:Float;
   /** Manning–Strickler coefficient for the buried drains. */
   public final strickler:Float = 80;
   public final pipeWall:Float = 3.2;
@@ -107,8 +107,7 @@ class RainwaterReview {
 
   static function show(n:Null<Float>):String return n == null ? "" : '${Math.fround(n * 1000) / 1000}';
 
-  public static function csv(plan:Plan, ?basis:RainwaterBasis):Result<String, String> {
-    final rain = basis ?? new RainwaterBasis();
+  public static function csv(plan:Plan, rain:RainwaterBasis):Result<String, String> {
     final out = new StringBuilder();
     out.append(HEADER);
     function row(type:String, id:String, area:Null<Float>, flow:Float, capacity:Float, length:Float,

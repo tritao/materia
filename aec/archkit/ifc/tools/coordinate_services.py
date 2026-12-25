@@ -200,10 +200,14 @@ def add_services(model, runs, devices=()):
                      "appliance": ("IfcJunctionBox", "POWER"),
                      "socket": ("IfcOutlet", "POWEROUTLET"),
                      "cabinet": ("IfcJunctionBox", "DATA"),
-                     "outlet": ("IfcOutlet", "DATAOUTLET")}
+                     "outlet": ("IfcOutlet", "DATAOUTLET"),
+                     "main-outlet": ("IfcOutlet", "DATAOUTLET"),
+                     "street-entry": ("IfcJunctionBox", "DATA"),
+                     "roof-entry": ("IfcJunctionBox", "DATA")}
+            telecom = {"cabinet", "outlet", "main-outlet", "street-entry", "roof-entry"}
             circuits = {}
             for device in devices:
-                if (device["device"] in ("cabinet", "outlet")) != (system == "telecom"):
+                if (device["device"] in telecom) != (system == "telecom"):
                     continue
                 key = device["point"]
                 entity, subtype = types[device["device"]]

@@ -2,7 +2,7 @@ id,decision_before,owner,scope,reference,required_evidence,status,reviewer,decis
 M3-01,Site commitment,Architect and surveyor,Site and services,PT45 PT48 PT50,Survey and ground report with access and confirmed utility levels,OPEN,,,
 M3-02,Design freeze,Plumbing designer,Shower mixer location,ae05/1 ae11/1 f123,Tray section and revised water supply points with waterproofing detail,OPEN,,,
 M3-03,Design freeze,Services designer,Extract ducts,ae19/1 ae20/1 ae21/2,Room sections and access details with airflow and terminal selection,OPEN,,,
-M3-04,Design freeze,Electrical designer,Closely spaced junctions,ec194 ec156 ed126/1,Dimensioned fittings and accessible route with capacity check,OPEN,,,
+M3-04,Design freeze,Electrical designer,Conduit layers above the ceiling,ec31a ed175 ed161,Supports and bends confirmed for two layers 40 mm apart,OPEN,,,
 M3-05,Design freeze,Services designer,Heating cooling and hot water,PT27 PT28 PT30,Equipment layout and load calculations with access and condensate routes,OPEN,,,
 M3-06,Foundation release,Drainage designer,Waste drops and sewer outlet,ae13 ae15 ae16 ae17 ae18,Invert schedule and sleeve layout with bedding and inspection access,OPEN,,,
 M3-07,Foundation release,Structural engineer,Raft and anchors,PT14 PT15 PT69,Reinforcement and anchor plan coordinated with sleeve and isolation details,OPEN,,,

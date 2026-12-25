@@ -29,8 +29,9 @@ class MillMoldChecks {
   }
 
   static function equivalent(frame:BenchMillFrame, p:CastingMoldPlan):Void {
-    var local = frame.base.body.geometry(), original = PosedParts.moved(local, p.document.setup.sourceToMold);
-    local.close();
+    var cache = new PosedParts();
+    defer cache.close();
+    var original = cache.posed(frame.base.body, p.document.setup.sourceToMold);
     var rebuilt = CastingMoldCad.reconstructed(p),
       a = original.subtractAll([rebuilt]),
       b = rebuilt.subtractAll([original]);
@@ -67,9 +68,9 @@ class MillMoldChecks {
     defer {
       for (part in owned) if (!part.shape.isClosed()) part.close();
     }
-    var local = frame.base.body.geometry();
-    owned.push(local);
-    var source = PosedParts.moved(local, p.document.setup.sourceToMold);
+    var cache = new PosedParts();
+    defer cache.close();
+    var source = cache.posed(frame.base.body, p.document.setup.sourceToMold);
     owned.push(source);
     var area = 0.0;
     for (face in report.faces) {
@@ -367,14 +368,14 @@ class MillMoldChecks {
     var partial = CastingMoldPlanner.plan(unsupported, p.options), assessment = CastingMoldCad.assess(partial);
     check(assessment.geometry == null && assessment.diagnostics.hasErrors() && !partial.fabrication.ready,
       "unsupported feature reports through shared Diagnostics without CAD fabrication claims");
+    var maskCache = new PosedParts();
+    defer maskCache.close();
     for (i in p.document.input.inserts) {
       var steel = CastingMoldCad.steel(p, i.id);
       for (protection in p.fixtures.filter(f -> f.insertId == i.id)[0].boreMasks) {
         var hole = i.holes.filter(h -> h.id == protection.sourceHoleId)[0];
         var hardware = p.hardware.filter(h -> h.id == protection.hardwareId)[0];
-        var local = machinekit.tooling.ToolingPin.boreMask(hole).geometry();
-        var world = PosedParts.moved(local, hardware.pose);
-        local.close();
+        var world = maskCache.posed(machinekit.tooling.ToolingPin.boreMask(hole), hardware.pose);
         var overlap = steel.intersect(world);
         check(overlap.volume() < 1e-5, "each bore mask follows its actual source hole and frame");
         overlap.close();

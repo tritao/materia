@@ -1,7 +1,6 @@
 import machinekit.milling.*;
 import machinekit.assembly.*;
 import machinekit.component.*;
-import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 
@@ -47,11 +46,8 @@ class MillMotorStudyChecks {
       near(drive.motorPulley().boreDiameter, drive.motor().rating.shaftDiameter, "selected shaft defines pulley bore");
       if (Math.abs(drive.centres() - drive.parameterNumber("centres")) > 5) throw "Whole-tooth fit exceeds slots";
       for (hole in drive.mountingHoles()) {
-        var probe = Part.cylinderSpan(drive.holeDiameter() * 0.4,
-          drive.face() - 11,
-          drive.face() - 1,
-          -hole.x,
-          drive.centres() + hole.y);
+        var probe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(drive.holeDiameter() * 0.4,
+          drive.face() - 11, drive.face() - 1, -hole.x, drive.centres() + hole.y));
         var intersection = plate.intersect(probe);
         near(intersection.volume(), 0, "plate bores match actual bolt centres");
         intersection.close();

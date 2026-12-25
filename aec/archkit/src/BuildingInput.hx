@@ -394,6 +394,7 @@ struct TerrainInput {
 struct ServicePointInput {
   public final device:String;
   public final circuit:String;
+  public final joint:Null<String>;
   public final header:BlockHeader;
   public final level:Null<String>;
   public final fixture:Null<String>;
@@ -419,9 +420,57 @@ struct ServiceRunInput {
   public final path:Array<String>;
 }
 
+struct ServiceFrameInput {
+  public final header:BlockHeader;
+  public final level:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final height:Quantity;
+  public final face:String;
+  public final profile:String;
+  public final spacing:Quantity;
+  public final rails:Array<Quantity>;
+}
+
+struct ServiceBoxInput {
+  public final header:BlockHeader;
+  public final level:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final height:Quantity;
+  public final spaces:Int;
+}
+
+struct CircuitInput {
+  public final header:BlockHeader;
+  public final code:String;
+  public final type:String;
+  public final group:String;
+  /** Current the devices draw together, in amperes. 0 takes the breaker's rating. */
+  public final load:Int;
+}
+
+struct CeilingHatchInput {
+  public final header:BlockHeader;
+  public final space:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+}
+
 struct BuildingInput {
   public final servicePoint:Array<ServicePointInput>;
   public final serviceRun:Array<ServiceRunInput>;
+  public final serviceFrame:Array<ServiceFrameInput>;
+  public final serviceBox:Array<ServiceBoxInput>;
+  public final circuit:Array<CircuitInput>;
+  public final ceilingHatch:Array<CeilingHatchInput>;
   public final terrain:Array<TerrainInput>;
   public final doorType:Array<DoorTypeInput>;
   public final windowType:Array<WindowTypeInput>;
@@ -614,6 +663,8 @@ struct SheetInput {
   public final paper:String;
   public final portrait:Bool;
   public final number:String;
+  /** The project the sheet belongs to, such as `electrical`. Blank is architecture. */
+  public final discipline:String;
   public final viewport:Array<ViewportInput>;
 }
 

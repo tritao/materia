@@ -16,7 +16,7 @@ function labels(view:Viewport):Array<String> {
 
 @:test function everyM3SheetCanBeIssued():Void {
   final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
-  Expect.equal(plan.binding.value.sheet.length, 11);
+  Expect.equal(plan.binding.value.sheet.length, 12);
   for (s in plan.binding.value.sheet) {
     final page = Sheets.compose(plan, s.header.id ?? "").unwrap();
     Expect.equal(page.problem(), "");

@@ -53,7 +53,8 @@ def verify(filename, schedule, electrical=None, zones=None):
         assert len(assigned) == sum(bool(d["circuit"]) for d in schedule_rows)
         kinds = {"board":"IfcElectricDistributionBoard", "light":"IfcLightFixture",
                  "socket":"IfcOutlet", "switch":"IfcSwitchingDevice", "appliance":"IfcJunctionBox",
-                 "cabinet":"IfcJunctionBox", "outlet":"IfcOutlet"}
+                 "cabinet":"IfcJunctionBox", "outlet":"IfcOutlet", "main-outlet":"IfcOutlet",
+                 "street-entry":"IfcJunctionBox", "roof-entry":"IfcJunctionBox"}
         for d in schedule_rows:
             part = devices.pop(d["point"])
             assert part.is_a(kinds[d["device"]])

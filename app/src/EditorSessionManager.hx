@@ -64,7 +64,7 @@ import std.json.Json;
       app.simulation, tabDocuments.requestRun, app.invalidateView, () -> {
         app.documentChanged();
         app.commands.execute("scene.fit-all");
-      }, () -> tabDocuments.blocked() || app.kinematicPreview != null);
+      }, () -> tabDocuments.blocked() || app.kinematicPreview != null, () -> app.hostContext?.events);
     var tabMission = new MissionController(tabSession, app.simulation, app.invalidateView, id -> {
       app.scene.selectTreeKey("project:" + id);
       app.invalidateView();

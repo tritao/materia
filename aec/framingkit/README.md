@@ -996,9 +996,9 @@ and adds 40 kg/m², a planning weight that the supplier must replace.
 
 `ShopPanel.all` lists each panel with its size, weight, balance point, openings,
 anchors, open areas and position on a lorry. `OVERSIZE` means that no upright,
-leaning or turned position meets `LorryLimits`. `PanelPlug.all` in ArchKit
-follows each cable from its device to the top of the wall and names the panel
-that carries it. See the [panel house](HOUSING-M3-PANELS.md).
+leaning or turned position meets `LorryLimits`. `CableRun.all` in ArchKit
+follows each cable from its device to its joint or the board, and names the
+panel that holds the device. See the [panel house](HOUSING-M3-PANELS.md).
 
 Retained members use the same component IDs. The new end studs and right-hand
 track segments use IDs derived from the break ID, so moving a break preserves

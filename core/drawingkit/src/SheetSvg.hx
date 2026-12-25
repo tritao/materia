@@ -12,7 +12,7 @@ class SheetSvg {
     if (issue != "") return Err(issue);
     final out = new StringBuilder();
     final w = sheet.width, h = sheet.height;
-    out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h" font-family="Helvetica" text-anchor="middle">\n');
+    out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h" font-family="Liberation Sans, Helvetica, Arial" text-anchor="middle">\n');
     function draw(marks:Array<Mark>):Void {
       for (mark in marks) switch mark {
         case Polygon(points, ink, stroke):

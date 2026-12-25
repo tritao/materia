@@ -46,8 +46,8 @@ class HgFamilyChecks {
       translated.close();
       generated.close();
       for (z in rail.holePositions) {
-        var tool = Part.cylinderAlongY(rail.spec.railBore.through / 2 - 0.02,
-          -rail.spec.railHeight - 1, 1, 0, z),
+        var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
+          rail.spec.railBore.through / 2 - 0.02, -rail.spec.railHeight - 1, 1)),
           common = part.intersect(tool);
         check(common.volume() < 0.001, "Rail drill axes " + model);
         common.close();
@@ -71,12 +71,14 @@ class HgFamilyChecks {
         for (c in block.connectors()) if (c.name.startsWith("mount")) {
           var top = block.spec.blockHeight - block.spec.railHeight;
           // Probe the centre of each tapped hole, with positive material control alongside it.
-          var bore = Part.cylinderAlongY(0.8, top - 2, top + 1, c.frame.x, c.frame.z), hit = body.intersect(bore);
+          var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
+            c.frame.z), Vector.Y(), 0.8, top - 2, top + 1)),
+            hit = body.intersect(bore);
           check(hit.volume() < 0.001, "Mount axis " + name + " " + c.name);
           hit.close();
           bore.close();
-          var wall = Part.cylinderAlongY(1,
-            top - 2, top - 0.5, c.frame.x + (c.frame.x > 0 ? -8 : 8), c.frame.z),
+          var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x
+            + (c.frame.x > 0 ? -8 : 8), 0, c.frame.z), Vector.Y(), 1, top - 2, top - 0.5)),
             solid = body.intersect(wall);
           check(solid.volume() > 0.1, "Mount material control " + name);
           solid.close();

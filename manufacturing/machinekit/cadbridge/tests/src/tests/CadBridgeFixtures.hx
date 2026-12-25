@@ -1,8 +1,9 @@
 package tests;
 
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
@@ -36,7 +37,8 @@ class BridgeCollisionBlock extends MachineComponent {
     declareMass(1, new Vector(), InertiaTensor.zero());
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(width, depth,
+    height);
 }
 
 class BridgeEndEffectorPart extends MachineComponent {
@@ -47,7 +49,7 @@ class BridgeEndEffectorPart extends MachineComponent {
     declareMass(2, new Vector(0, 0, 0), new InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(20, 10, 30);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 10, 30);
 }
 
 class BridgeServiceSourcePart extends MachineComponent {
@@ -67,7 +69,7 @@ class BridgeServiceSourcePart extends MachineComponent {
     declareMass(1, new Vector(0, 0, 5), InertiaTensor.zero());
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 10, 10);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
 }
 
 class BridgeWelderSourcePart extends MachineComponent {
@@ -83,7 +85,7 @@ class BridgeWelderSourcePart extends MachineComponent {
     declareMass(1, new Vector(0, 0, 5), InertiaTensor.zero());
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 10, 10);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
 }
 
 class BridgePayloadPart extends MachineComponent {
@@ -93,7 +95,7 @@ class BridgePayloadPart extends MachineComponent {
     declareMass(2, new Vector(0, 100, 0), new InertiaTensor(1000000, 0, 0, 2000000, 0, 3000000));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(20, 20, 20);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 20, 20);
 }
 
 class BridgeRuntimePart extends MachineComponent {
@@ -158,5 +160,6 @@ class BridgeRuntimePart extends MachineComponent {
       new InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(20, 10, length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 10,
+    length);
 }

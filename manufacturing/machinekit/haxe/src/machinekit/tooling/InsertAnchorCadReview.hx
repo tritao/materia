@@ -62,8 +62,9 @@ class InsertAnchorCadReview {
     defer {
       for (part in owned) part.close();
     }
-    var local = own(machinekit.structural.InsertBodies.part(candidate.part.bodySpec()));
-    var steel = own(machinekit.assembly.PosedParts.moved(local, candidate.pose));
+    var steel =
+      own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural.InsertBodies.record(b,
+      candidate.part.bodySpec()), candidate.pose)));
     var envelope = materia.casting.CastingEnvelope.build(dimensions[0], dimensions[1], dimensions[2]);
     var feature:materia.casting.CastingFeature = {
       id: "lifting-candidate",
@@ -157,9 +158,12 @@ class InsertAnchorCadReview {
       for (member in assembly.components()) {
         var memberPose = poses.get(member.id);
         if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
-        var local = member.component.geometry();
-        parts.push(local);
-        var shape = PosedParts.moved(local, memberPose);
+        var posed = new PosedParts();
+        var shape:Part;
+        {
+          defer posed.close();
+          shape = posed.posed(member.component, memberPose);
+        }
         parts.push(shape);
         shape.shape.setThreadedFaces([]);
         placed.set(member.id, shape);
@@ -255,14 +259,18 @@ class InsertAnchorCadReview {
           anchorage: insert.anchorage,
           interfaces: insert.interfaces
         };
-        var exterior = own(PosedParts.moved(own(machinekit.structural.InsertBodies.part(insert.body)), insert.pose));
+        var exterior = own(machinekit.component.PartRecordings
+          .evaluate(b -> b.placeFrame(machinekit.structural.InsertBodies.record(b,
+          insert.body), insert.pose)));
         var hardware = InsertAnchorHardware.components(spec);
+        var hardwareCache = new PosedParts();
+        defer hardwareCache.close();
         for (anchor in anchors) {
           var metal:Array<Part> = [], bolt:Null<Part> = null;
           var bearingPose = F.identity();
           for (component in hardware) if (component.anchorId == anchor.id) {
             var pose = F.compose(insert.pose, component.pose);
-            var placed = own(PosedParts.moved(own(component.part.geometry()), pose));
+            var placed = own(hardwareCache.posed(component.part, pose));
             metal.push(placed);
             if (component.kind == InsertAnchorComponentKind.Bolt) {
               bolt = placed;

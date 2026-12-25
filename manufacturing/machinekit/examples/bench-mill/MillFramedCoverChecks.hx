@@ -26,15 +26,9 @@ class MillFramedCoverChecks {
         var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
         var inner = thread ? joint.tapDrill / 2 + 0.1 : screw.clearanceMedium / 2 + 0.05,
           outer = thread ? joint.tapDrill / 2 + 3 : screw.headDiameter / 2;
-        var cylinder = cadkit.modeling.Part.cylinderSpan(outer, from, to, hole.x, hole.y);
-        var bore = cadkit.modeling.Part.cylinderSpan(inner,
-          from - 1, to + 1, hole.x, hole.y),
-          ring = cylinder.subtract(bore);
-        cylinder.close();
-        bore.close();
-        var expected = ring.shape.volume();
-        var tool = machinekit.assembly.PosedParts.moved(ring, world);
-        ring.close();
+        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,
+          to, hole.x, hole.y), [b.cylinderZ(inner, from - 1, to + 1, hole.x, hole.y)]), world));
+        var expected = tool.shape.volume();
         var id = thread ? joint.receivingMember : joint.clampedMember;
         var member = parts.get(id), pose = poses.get(id);
         if (member == null || pose == null) throw 'Missing posed member $id';

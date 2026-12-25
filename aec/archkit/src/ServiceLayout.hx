@@ -16,6 +16,8 @@ struct ServicePoint {
   public final x:Float;
   public final y:Float;
   public final z:Float;
+  /** The device in whose box this one is wired. Without it, the cable runs unbroken to the board or cabinet. */
+  public final joint:String;
 }
 
 /** Coordination envelopes. A segment never authorizes a machining operation. */
@@ -128,7 +130,8 @@ private class ServicePoints {
     return value == null ? Ok(0) : Plan.mm(value, id);
 
   function placed(p:ServicePointInput, id:String, level:String, x:Float, y:Float, z:Float):ServicePoint
-    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z);
+    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z,
+      p.joint ?? "");
 
   /** The height of a point: up from its storey, or down from what is above `x` and `y`. */
   function elevation(p:ServicePointInput, id:String, level:Storey, x:Float, y:Float):Result<Float, String> {
@@ -289,12 +292,37 @@ class ServiceLayout {
       }
     }
     _ = try ElectricalLayout.validate(points, systems, result);
+    try boxes(plan, points);
     final placed:Array<ServicePoint> = [];
     for (p in input.servicePoint) {
       final point = points.get(p.header.id ?? "");
       if (point != null) placed.push(point);
     }
     return Ok(new ServiceRoutes(placed, result));
+  }
+
+  /** A box belongs to the board or cabinet inside it. */
+  static function boxes(plan:Plan, points:Map<String, ServicePoint>):Result<Void, String> {
+    for (box in plan.building.serviceBoxes) {
+      final wanted = box.spaces > 0 ? "board" : "cabinet";
+      final held = [for (p in points) if (p.level == box.level && box.holds(p.x, p.y, p.z)
+        && p.device == wanted) p];
+      if (held.length != 1) return Err('Service box #${box.id} must hold the $wanted');
+    }
+    return Ok();
+  }
+
+  /** Whether a run lies inside a hollow skirting, which then replaces its conduit. */
+  public static function inSkirting(building:bimkit.core.Building, s:ServiceSegment):Bool {
+    if (s.a.z != s.b.z) return false;
+    final hollow = [for (parts in building.skirtings) for (p in parts) if (p.depth >= s.diameter && s.a.z > p.bottom
+      && s.a.z < p.bottom + p.height) p];
+    final steps = Math.ceil(s.length() / 50);
+    for (i in 0...steps + 1) {
+      final x = s.a.x + (s.b.x - s.a.x) * i / steps, y = s.a.y + (s.b.y - s.a.y) * i / steps;
+      if (!hollow.exists(p -> PolygonRoom.contains(p.path, x, y))) return false;
+    }
+    return true;
   }
 
   /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */

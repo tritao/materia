@@ -4,6 +4,7 @@ import archkit.BuildingInput.ViewportInput;
 import bimkit.core.Orthographic;
 import bimkit.core.Storey;
 import drawingkit.Sheet;
+import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
 import std.text.Numbers;
 
@@ -32,6 +33,8 @@ class Sheets {
         }
         if (v.scale <= 0) return Err('Viewport #$id needs a positive scale denominator');
         if (!plan.levels.exists(l -> l.id == v.view) && NamedSection.find(plan, v.view) == null
+          && !plan.building.serviceFrames.exists(f -> f.id == v.view)
+          && !plan.building.serviceBoxes.exists(b -> b.id == v.view && b.spaces > 0)
           && NamedElevation.find(plan, v.view) == null) return Err('Viewport #$id references missing view #${v.view}');
       }
     }
@@ -54,10 +57,10 @@ class Sheets {
     return Plan.resolve(try plan.binding.edit(edits));
   }
 
-  public static function compose(plan:Plan, id:String):Result<Sheet, String> {
+  public static function compose(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String> {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
-    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait);
+    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block);
     var quantities:Null<bimkit.core.QuantitySchedule> = null;
     for (v in def.viewport) {
       final schedule = Schedules.find(plan, v.view);
@@ -84,6 +87,16 @@ class Sheets {
       final level = plan.levels.find(l -> l.id == v.view);
       if (level != null) page.views.push(floor(plan, level, v));
       else {
+        final steel = framingkit.ServiceFrameSteel.resolve(plan.building).find(f -> f.spec.id == v.view);
+        if (steel != null) {
+          page.views.push(new WorkshopFrame(plan, steel).drawing(v));
+          continue;
+        }
+        final board = plan.building.serviceBoxes.exists(b -> b.id == v.view) ? try BoardSchedule.resolve(plan) : null;
+        if (board != null) {
+          page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, try board.layout()));
+          continue;
+        }
         final cut = NamedSection.find(plan, v.view);
         final front = NamedElevation.find(plan, v.view);
         var drawing:Orthographic;
@@ -397,6 +410,13 @@ class Sheets {
       view.marks.push(Box(x - tag.width / 2, y - tag.height / 2, tag.width, tag.height, "#ffffff", 0.12));
       view.label(x, y, tag.text, 2.0, tag.width, Sheet.accent);
     }
+    if (v.services != "") for (f in plan.building.serviceFrames) if (f.level == level.id)
+      view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);
+    for (b in plan.building.serviceBoxes) if (b.level == level.id
+      && (v.services == "all" || v.services == (b.spaces > 0 ? "electrical" : "telecom")))
+      view.rect(b.x, b.y, b.x + b.width, b.y + b.depth, "#ffffff", 0.3);
+    if (["electrical", "telecom", "all"].contains(v.services)) for (h in CeilingHatch.of(plan))
+      if (h.level == level.id) view.rect(h.x, h.y, h.x + h.width, h.y + h.depth, "#fff3c4", 0.35);
     for (r in routes) {
       final x = view.px(r.a.x), y = view.py(r.a.y), u = view.px(r.b.x), t = view.py(r.b.y);
       if (x != u || y != t) view.marks.push(Line(x, y, u, t, r.ink(), 0.55));
@@ -408,7 +428,7 @@ class Sheets {
       drawn.set(p.id, true);
       final color = switch p.device {
         case "light", "switch": "#965100";
-        case "cabinet", "outlet": r.ink();
+        case "cabinet", "outlet", "main-outlet", "street-entry", "roof-entry": r.ink();
         default: "#46207a";
       };
       tags.push(DeviceTag.place(tags, view.px(p.x), view.py(p.y), ElectricalLayout.tag(p), color));
@@ -416,6 +436,12 @@ class Sheets {
     // Leaders go under every box so none crosses a tag that is already placed.
     for (tag in tags) if (tag.y != tag.anchorY)
       view.marks.push(Line(tag.x, tag.anchorY, tag.x, tag.y, tag.color, 0.2));
+    if (["electrical", "telecom", "all"].contains(v.services)) for (h in CeilingHatch.of(plan)) if (h.level == level.id)
+      {
+      final x = view.px(h.x + h.width / 2), y = view.py(h.y + h.depth / 2);
+      view.marks.push(Box(x - 3, y - 1.8, 6, 3.6, "#fff3c4", 0));
+      view.label(x, y, h.label, 2.6, 6, "#7a4b00");
+    }
     for (tag in tags) {
       view.marks.push(Box(tag.x - DeviceTag.width / 2, tag.y - DeviceTag.height / 2, DeviceTag.width,
         DeviceTag.height, "#ffffff", 0.15));

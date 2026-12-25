@@ -211,10 +211,12 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
           interfaces: insert.interfaces,
           anchorage: insert.anchorage
         };
+        var hardwareCache = new machinekit.assembly.PosedParts();
+        defer hardwareCache.close();
         for (hardware in machinekit.tooling.InsertAnchorGeometry.components(spec)) {
-          var raw = scope.own(hardware.part.geometry());
-          raw.shape.setThreadedFaces([]);
-          parts.push(scope.own(machinekit.assembly.PosedParts.moved(raw, hardware.pose)));
+          var placed = scope.own(hardwareCache.posed(hardware.part, hardware.pose));
+          placed.shape.setThreadedFaces([]);
+          parts.push(placed);
         }
         var steel = scope.own(Part.fuseAll(parts));
         total = contribution(total, measure(steel), F.compose(d.setup.sourceToMold, insert.pose),
@@ -240,18 +242,17 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     if (regions.length == 0) return [];
     var d = ToolingCodec.copy(document), scope = new Scope();
     defer scope.close();
-    var local = scope.own(ToolingSourceCasting.fromInput(d.input).geometry());
-    var resin = scope.own(machinekit.assembly.PosedParts.moved(local, d.setup.sourceToMold));
+    var posed = new machinekit.assembly.PosedParts();
+    defer posed.close();
+    var resin = scope.own(posed.posed(ToolingSourceCasting.fromInput(d.input), d.setup.sourceToMold));
     var bounds = resin.shape.bounds();
     var low = cadkit.modeling.Vector.fromNative(bounds.get_min()),
       high = cadkit.modeling.Vector.fromNative(bounds.get_max());
     var height = Math.min(high.z, d.setup.fillHeightMm) - low.z;
     var volumes:Array<Float> = [];
     if (height > 0) {
-      var blank = scope.own(Part.box(high.x - low.x, high.y - low.y, height));
-      var clip = scope.own(blank.translated(new cadkit.modeling.Vector((low.x + high.x) / 2,
-        (low.y + high.y) / 2,
-        low.z)));
+      var clip = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.x, high.x, low.y, high.y,
+        low.z, low.z + height)));
       var filled = scope.own(resin.intersect(clip));
       for (region in regions) {
         var query = new Scope();

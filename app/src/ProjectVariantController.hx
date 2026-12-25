@@ -1,8 +1,9 @@
 package app;
 
-import std.Observable;
-
+import app.ProjectLoadJob.WakingLoadControl;
 import app.ProjectVariants.ProjectVariant;
+import haxeon.platform.event.EventPump;
+import std.Observable;
 
 typedef ProjectVariantState = {
   var variants:Array<ProjectVariant>;
@@ -27,6 +28,7 @@ class ProjectVariantController implements Observable {
   final changed:Void->Void;
   final installed:Void->Void;
   final blocked:Void->Bool;
+  final events:Null<Void->Null<EventPump>>;
   var generation = -1;
   var variants:Array<ProjectVariant> = [];
   @:allow(tests.HeadlessEditorProfile) var failure:Null<String> = null;
@@ -50,13 +52,15 @@ class ProjectVariantController implements Observable {
       requestChange:(Void -> Void) -> Void,
       changed:Void->Void,
       installed:Void->Void,
-      blocked:Void->Bool) {
+      blocked:Void->Bool,
+      ?events:Void->Null<EventPump>) {
     this.session = session;
     this.simulation = simulation;
     this.requestChange = requestChange;
     this.changed = changed;
     this.installed = installed;
     this.blocked = blocked;
+    this.events = events;
   }
   public function update():Void sync();
 
@@ -155,7 +159,8 @@ class ProjectVariantController implements Observable {
       requested = id;
       targetSelection = target;
       for (variant in variants) if (variant.id == id) loadingLabel = variant.label;
-      loading = new ProjectLoadJob(selectedPath, id);
+      final pump = events == null ? null : events();
+      loading = new ProjectLoadJob(selectedPath, id, pump == null ? null : new WakingLoadControl(pump));
       syncLoadingStatus();
       changed();
     });
@@ -192,7 +197,12 @@ class ProjectVariantController implements Observable {
     changed();
   }
   public function cancel():Void {
-    if (loading != null) loading.control.cancel();
+    final task = loading;
+    if (task != null) {
+      task.control.cancel();
+      final waking = task.control as? WakingLoadControl;
+      if (waking != null) waking.wakeOn(null);
+    }
     loading = null;
     loadingPhase = "";
     loadingElapsedSeconds = 0;

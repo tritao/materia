@@ -110,8 +110,8 @@ class StepperOnlineMotorChecks {
         }
       }
       check(bore && relief, "CAD independently confirms bore and corner relief at each mount");
-      var head = Part.cylinderSpan(3.5, -9, -5, p.x, p.y);
-      var hole = Part.cylinderSpan(2.55, -5, 0, p.x, p.y);
+      var head = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(3.5, -9, -5, p.x, p.y));
+      var hole = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(2.55, -5, 0, p.x, p.y));
       headClashes += overlap(reference, head);
       generatedHeadClashes += overlap(generated, head);
       check(overlap(reference, hole) < 0.001 && overlap(generated, hole) < 0.001,

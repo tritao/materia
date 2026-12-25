@@ -12,6 +12,8 @@ class ElectricalLayout {
     case "socket": "P" + p.circuit;
     case "cabinet": "TC";
     case "outlet": "D";
+    case "main-outlet": "MD";
+    case "street-entry", "roof-entry": "TE";
     default: "A" + p.circuit;
   }
 
@@ -21,7 +23,26 @@ class ElectricalLayout {
       && !["electrical", "telecom"].contains(systems.get(p.id) ?? ""))
       return Err('Device #${p.id} needs an electrical or telecom route');
     _ = try tree("electrical", "board", ["socket", "light", "switch", "appliance"], true, points, systems, segments);
-    return tree("telecom", "cabinet", ["outlet"], false, points, systems, segments);
+    try joints(points);
+    return tree("telecom", "cabinet", ["outlet", "main-outlet", "street-entry", "roof-entry"], false, points, systems,
+      segments);
+  }
+
+  static function joints(points:Map<String, ServicePoint>):Result<Void, String> {
+    for (p in points) if (p.joint != "") {
+      if (p.circuit == "") return Err('Only a device on a circuit can be joined at another, not #${p.id}');
+      final seen = [p.id];
+      var at = p;
+      while (at.joint != "") {
+        final next = points.get(at.joint);
+        if (next == null || next.device == "" || next.circuit != p.circuit)
+          return Err('#${at.id} must be joined at a device of circuit ${p.circuit}');
+        if (seen.contains(next.id)) return Err('#${p.id} is joined in a loop');
+        seen.push(next.id);
+        at = next;
+      }
+    }
+    return Ok();
   }
 
   static function tree(system:String, root:String, terminals:Array<String>, circuits:Bool,

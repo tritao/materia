@@ -13,10 +13,9 @@ class WristRightAngleCandidate {
       || shape.subshapeCount(CadKit.ShapeKind.Face) != 488) throw "Changed right-angle topology";
     // Keep the complete connector and 5.08 mm of the original cable; remove the
     // supplier illustration's long cable, label sleeve and stripped wire ends.
-    var box = cadkit.modeling.Part.box(100, 50, 80);
-    var clipping = box.shape.translate(new cadkit.modeling.Vector(25, 5.226, -40).native());
-    var cropped = shape.common(clipping);
-    clipping.close();
+    var box = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-25, 75, 5.226 - 25, 5.226 + 25, -40,
+      40));
+    var cropped = shape.common(box.shape);
     box.close();
     var normalized = WristPlugCandidate.pose(cropped,
       new AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));

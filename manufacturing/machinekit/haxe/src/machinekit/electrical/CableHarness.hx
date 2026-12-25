@@ -1,10 +1,11 @@
 package machinekit.electrical;
 
 import cadkit.Shape;
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.features.BlockFeature;
+import machinekit.component.PartRecordings;
 import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
@@ -103,7 +104,7 @@ class CableHarness {
       var diameter = wire.number("diameter_mm");
       if (diameter == null) throw "Expected finite positive cable dimension";
       var start = point(route[0]), delta = point(route[route.length - 1]).subtract(start);
-      parts.push(Part.cylinderAlong(diameter / 2, start, delta, delta.length()));
+      parts.push(PartRecordings.evaluate(b -> b.cylinderAlong(start, delta, diameter / 2, 0, delta.length())));
     }
     for (rawEnd in ends) {
       var end = requireObject(rawEnd, "Expected cable end object");
@@ -116,9 +117,8 @@ class CableHarness {
       var exit = point(end.field("exit_direction")), up = point(end.field("up")), right = exit.cross(up);
       // Local +Y is exit direction; housing extends behind the rear-face datum.
       var centre = point(end.field("origin")).subtract(exit.scale(dimensions[1] / 2));
-      var blank = Part.box(dimensions[0], dimensions[1], dimensions[2], Center, Center, Center);
-      defer blank.close();
-      parts.push(blank.placed(new Location(new Plane(centre, right, up))));
+      parts.push(PartRecordings.evaluate(b -> b.placeIn(b.block(dimensions[0], dimensions[1], dimensions[2],
+        [BlockFeature.CENTRE, BlockFeature.CENTRE, BlockFeature.CENTRE]), new Plane(centre, right, up))));
     }
     var result = new Part(Shape.compound([for (part in parts) part.shape]));
     return result;

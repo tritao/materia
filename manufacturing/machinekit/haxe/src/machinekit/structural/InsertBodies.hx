@@ -1,9 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.PartRecordings;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertSpec.InsertBodyCodec;
 
@@ -17,49 +18,39 @@ class InsertBodies {
 
   public static function part(body:InsertBody):Part {
     InsertBodyCodec.validate(body);
-    return realized.get(InsertBodyCodec.encode(body), () -> build(body));
+    return realized.get(InsertBodyCodec.encode(body), () -> PartRecordings.evaluate(b -> record(b, body)));
   }
 
-  static function build(body:InsertBody):Part {
+  @:allow(machinekit.structural) @:allow(machinekit.tooling)
+  static function record(b:DocumentBuilder, body:InsertBody):Feature {
+    InsertBodyCodec.validate(body);
     return switch body {
       case Primitive(solid):
-        CastingSolids.part(solid);
+        CastingSolids.record(b, solid);
       case CrimpedSocket(mouth, tail):
         switch mouth {
           case Cylinder(diameter, height):
-            crimped(diameter, height + tail.length, tail);
+            recordCrimped(b, diameter, height + tail.length, tail);
           default:
             throw "Crimped socket mouth must be cylindrical";
         }
     };
   }
 
-  static function crimped(diameter:Float, height:Float, tail:materia.casting.InsertSpec.InsertCrimpedTail):Part {
+  static function recordCrimped(b:DocumentBuilder, diameter:Float, height:Float,
+      tail:materia.casting.InsertSpec.InsertCrimpedTail):Feature {
     var radius = diameter / 2, wide = tail.width / 2, thin = tail.thickness / 2;
     var span = tail.length;
-    var sections:Array<Curve> = [];
-    var formed:Part;
-    {
-      defer {
-        for (section in sections) section.close();
-      }
-      for (s in [
-        [0.0, wide, thin, 0.0],
-        [span * 0.25, wide, thin, tail.wave],
-        [span * 0.60, wide * 0.92, thin, -tail.wave],
-        [span - tail.blend, radius, radius, 0.0],
-        [span + tail.blend, radius, radius, 0.0]
-      ]) {
-        sections.push(Curve.polyline([for (i in 0...24) {
-          var angle = 2 * Math.PI * i / 24;
-          new Vector(s[1] * Math.cos(angle), s[2] * Math.sin(angle) + s[3], s[0]);
-        }], true));
-      }
-      formed = Part.loft(sections, true);
-    }
-    return Solids.building([formed], owned -> {
-      owned.push(Part.cylinderSpan(radius, span, height));
-      return Solids.union(owned);
-    });
+    var sections:Array<Feature> = [for (s in [
+      [0.0, wide, thin, 0.0],
+      [span * 0.25, wide, thin, tail.wave],
+      [span * 0.60, wide * 0.92, thin, -tail.wave],
+      [span - tail.blend, radius, radius, 0.0],
+      [span + tail.blend, radius, radius, 0.0]
+    ]) b.polyline([for (i in 0...24) {
+      var angle = 2 * Math.PI * i / 24;
+      new Vector(s[1] * Math.cos(angle), s[2] * Math.sin(angle) + s[3], s[0]);
+    }], true)];
+    return b.unionAll([b.loft(sections, true), b.cylinderZ(radius, span, height)]);
   }
 }

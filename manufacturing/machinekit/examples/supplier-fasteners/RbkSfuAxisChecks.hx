@@ -71,7 +71,7 @@ class RbkSfuAxisChecks {
     trace("All component solids generated");
     var motor = NemaStepper.model("OPENBUILDS-NEMA23-56"), motorPart = motor.geometry();
     for (point in motor.boltPattern()) {
-      var driver = Part.cylinderSpan(2.5, -motor.bodyLength - 10, -5.6, point.x, point.y);
+      var driver = PartRecordings.evaluate(b -> b.cylinderZ(2.5, -motor.bodyLength - 10, -5.6, point.x, point.y));
       check(overlap(motorPart, driver) < 0.001, "Rear axial driver clears motor housing");
       driver.close();
     }

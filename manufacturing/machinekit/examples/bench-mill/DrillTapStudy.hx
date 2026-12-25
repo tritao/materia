@@ -1,6 +1,5 @@
 import DrillTapTooling.DrillTapToolPart;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
@@ -222,8 +221,8 @@ class DrillTapStudy {
     var posed = new PosedParts(), solved:Map<String, AssemblyFrame> = a.solvedPoses(), rows = a.components();
     for (id in ["spindle/cylinder", "spindle/union"]) {
       var member = rows.filter(row -> row.id == id)[0], b = posed.box(member.component, requirePose(solved, id));
-      var lift = Part.box(b.maxX - b.minX, b.maxY - b.minY,
-        b.maxZ - b.minZ + 100).translated(new Vector((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, b.minZ));
+      var lift = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY,
+        b.minZ, b.maxZ + 100));
       for (other in rows) if (!other.id.startsWith("spindle/")) {
         var otherPose = requirePose(solved, other.id);
         if (PosedParts.apart(PosedParts.boxOf(lift), posed.box(other.component, otherPose))) continue;
@@ -371,12 +370,14 @@ class DrillTapStudy {
         '$label: needs gauge ${fmt(r.gauge)} below the lowest ${c.noseMin}; use a longer holder');
       check(r.gauge <= c.noseMax + 1e-6, '$label: needs gauge ${fmt(r.gauge)} above the highest ${c.noseMax}');
       check(Math.abs(r.tableX) <= c.xTravel / 2, '$label: table X ${fmt(r.tableX)} outside the travel');
-      var holder = Part.cylinderAlong(r.tool.holderDiameter / 2, r.tip.add(n.scale(r.tool.stickout)), n,
-        r.tool.length - r.tool.stickout);
+      var holder =
+        machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(r.tip.add(n.scale(r.tool.stickout)),
+        n, r.tool.holderDiameter / 2, 0, r.tool.length - r.tool.stickout));
       var hit = holder.intersect(inProcess), v = hit.volume();
       hit.close();
       check(v < 1e-3, '$label: holder touches the part, stickout ${r.tool.stickout} too short ($v mm³)');
-      var cutter = Part.cylinderAlong(r.tool.diameter / 2, r.tip, n, r.tool.stickout);
+      var cutter = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(r.tip, n,
+        r.tool.diameter / 2, 0, r.tool.stickout));
       var key = r.feature.setup + "@" + r.index;
       if (!cache.exists(key)) cache.set(key, l.workholding(r.feature.setup, r.index));
       for (member in cache.get(key)) for (piece in [holder, cutter]) {

@@ -1,0 +1,210 @@
+type,id,package,scope,unit,measure,baseline_qty,current_qty,delta_qty,gross_unit_eur,baseline_eur,current_eur,delta_eur,basis
+measure,grid_m2,,,,grid_m2,90.72,90.72,0,,,,,
+measure,usable_m2,,,,usable_m2,84.82328,84.82328,0,,,,,
+measure,raft_m3,,,,raft_m3,22.420032,22.420032,0,,,,,
+measure,raft_m2,,,,raft_m2,94.2084,94.2084,0,,,,,
+measure,raft_mat_m3,,,,raft_mat_m3,16.957512,16.957512,0,,,,,
+measure,raft_edge_m2,,,,raft_edge_m2,18.2084,18.2084,0,,,,,
+measure,raft_edge_m3,,,,raft_edge_m3,5.46252,5.46252,0,,,,,
+measure,channel_m,,,,channel_m,1037.718851,577.280428,-460.438424,,,,,
+measure,wall_kg,,,,wall_kg,1527.173736,1621.703471,94.529735,,,,,
+measure,steel_kg,,,,steel_kg,2674.032129,1621.703471,-1052.328657,,,,,
+measure,members,,,,members,817,232,-585,,,,,
+measure,operations,,,,operations,5780,1337,-4443,,,,,
+measure,distinct_patterns,,,,distinct_patterns,114,102,-12,,,,,
+measure,distinct_blanks,,,,distinct_blanks,53,52,-1,,,,,
+measure,over_6m,,,,over_6m,30,2,-28,,,,,
+measure,exterior_kg,,,,exterior_kg,1062.632701,1157.162436,94.529735,,,,,
+measure,exterior_members,,,,exterior_members,131,150,19,,,,,
+measure,wall_profiles,,,,wall_profiles,4,4,0,,,,,
+measure,rivets,,,,rivets,1766,590,-1176,,,,,
+measure,lining_m2,,,,lining_m2,221.022015,221.022015,0,,,,,
+measure,board_m2,,,,board_m2,118.099767,118.099767,0,,,,,
+measure,eps_m2,,,,eps_m2,113.610087,113.610087,0,,,,,
+measure,eps_80_m2,,,,eps_80_m2,113.610087,113.610087,0,,,,,
+measure,render_m2,,,,render_m2,114.642087,114.642087,0,,,,,
+measure,cavity_m2,,,,cavity_m2,143.55296,142.289083,-1.263877,,,,,
+measure,standard_fill_m2,,,,standard_fill_m2,143.55296,142.289083,-1.263877,,,,,
+measure,partition_kg,,,,partition_kg,464.541036,464.541036,0,,,,,
+measure,partition_members,,,,partition_members,82,82,0,,,,,
+measure,wall_members,,,,wall_members,213,232,19,,,,,
+measure,wall_operations,,,,wall_operations,1308,1337,29,,,,,
+measure,wall_rivets,,,,wall_rivets,538,590,52,,,,,
+measure,wall_distinct_patterns,,,,wall_distinct_patterns,87,102,15,,,,,
+measure,wall_distinct_blanks,,,,wall_distinct_blanks,43,52,9,,,,,
+measure,wall_over_6m,,,,wall_over_6m,2,2,0,,,,,
+measure,anchors,,,,anchors,108,113,5,,,,,
+measure,roof_kg,,,,roof_kg,1146.858392,0,-1146.858392,,,,,
+measure,roof_operations,,,,roof_operations,4472,0,-4472,,,,,
+measure,roof_members,,,,roof_members,604,0,-604,,,,,
+measure,roof_rivets,,,,roof_rivets,1228,0,-1228,,,,,
+measure,roof_rows,,,,roof_rows,12,6,-6,,,,,
+measure,rake_m,,,,rake_m,18.660372,18.660372,0,,,,,
+measure,ridge_m,,,,ridge_m,11.549,11.549,0,,,,,
+measure,roof_m2,,,,roof_m2,107.754317,107.754317,0,,,,,
+measure,roof_rim_m2,,,,roof_rim_m2,13.067869,6.031324,-7.036545,,,,,
+measure,fascia_m2,,,,fascia_m2,18.789482,11.387439,-7.402043,,,,,
+measure,soffit_m2,,,,soffit_m2,8.1352,8.1352,0,,,,,
+measure,gutter_m,,,,gutter_m,23.178,23.178,0,,,,,
+measure,downpipes,,,,downpipes,2,2,0,,,,,
+measure,panel_count,,,,panel_count,24,24,0,,,,,
+measure,panel_m2,,,,panel_m2,107.754317,107.754317,0,,,,,
+measure,panel_order_m2,,,,panel_order_m2,111.984,111.984,0,,,,,
+measure,panel_80_m2,,,,panel_80_m2,111.984,111.984,0,,,,,
+measure,panel_order_kg,,,,panel_order_kg,1343.808,1343.808,0,,,,,
+measure,panel_lap_m2,,,,panel_lap_m2,0,0,0,,,,,
+measure,panel_trim_m2,,,,panel_trim_m2,4.229683,4.229683,0,,,,,
+measure,panel_seam_m,,,,panel_seam_m,102.632045,102.632045,0,,,,,
+measure,raft_edge_insulation_m2,,,,raft_edge_insulation_m2,18.90048,18.90048,0,,,,,
+measure,raft_edge_insulation_m,,,,raft_edge_insulation_m,39.136,39.136,0,,,,,
+measure,floor_m2,,,,floor_m2,84.82328,84.82328,0,,,,,
+measure,floor_insulation_m3,,,,floor_insulation_m3,6.785862,6.785862,0,,,,,
+measure,screed_m3,,,,screed_m3,4.66528,4.66528,0,,,,,
+measure,tile_adhesive_m3,,,,tile_adhesive_m3,0.339293,0.339293,0,,,,,
+measure,tile_m2,,,,tile_m2,84.82328,84.82328,0,,,,,
+measure,cable_skirting_m,,,,cable_skirting_m,54.264,54.264,0,,,,,
+measure,ceiling_m2,,,,ceiling_m2,84.82328,84.82328,0,,,,,
+measure,skirting_m,,,,skirting_m,15.136,15.136,0,,,,,
+measure,skirting_m2,,,,skirting_m2,1.20448,1.20448,0,,,,,
+measure,terrace_m2,,,,terrace_m2,11.34,11.34,0,,,,,
+measure,external_doors,,,,external_doors,2,2,0,,,,,
+measure,shades,,,,shades,3,3,0,,,,,
+measure,shade_m2,,,,shade_m2,2.34,2.34,0,,,,,
+measure,shade_m,,,,shade_m,3.9,3.9,0,,,,,
+measure,window_m2,,,,window_m2,6.12,6.12,0,,,,,
+measure,window_glass_m2,,,,window_glass_m2,4.437605,4.437605,0,,,,,
+measure,window_panes,,,,window_panes,5,5,0,,,,,
+measure,windows_tilt_and_turn,,,,windows_tilt_and_turn,5,5,0,,,,,
+measure,window_sills_m,,,,window_sills_m,5.4,5.4,0,,,,,
+measure,internal_doors,,,,internal_doors,4,4,0,,,,,
+measure,storage_bases_600,,,,storage_bases_600,4,4,0,,,,,
+measure,sink_bay_mm,,,,sink_bay_mm,600,600,0,,,,,
+measure,shower_footprint_m2,,,,shower_footprint_m2,0.9,0.9,0,,,,,
+measure,basin_footprint_m2,,,,basin_footprint_m2,0.27,0.27,0,,,,,
+measure,worktop_m,,,,worktop_m,4.8,4.8,0,,,,,
+measure,worktop_m2,,,,worktop_m2,2.88,2.88,0,,,,,
+measure,cold_m,,,,cold_m,15.895364,15.939499,0.044135,,,,,
+measure,hot_m,,,,hot_m,13.778349,13.793578,0.015229,,,,,
+measure,waste_m,,,,waste_m,12.73067,12.73067,0,,,,,
+measure,extract_m,,,,extract_m,4.819,4.819,0,,,,,
+measure,electrical_m,,,,electrical_m,238.870777,239.950777,1.08,,,,,
+measure,electrical_terminals,,,,electrical_terminals,45,45,0,,,,,
+measure,skirting_routes_m,,,,skirting_routes_m,21.645,21.645,0,,,,,
+measure,telecom_m,,,,telecom_m,91.803689,91.803689,0,,,,,
+measure,telecom_outlets,,,,telecom_outlets,7,7,0,,,,,
+measure,rain_m,,,,rain_m,13.897575,13.897575,0,,,,,
+measure,rain_gullies,,,,rain_gullies,2,2,0,,,,,
+measure,telecom_cabinets,,,,telecom_cabinets,1,1,0,,,,,
+measure,rain_chambers,,,,rain_chambers,2,2,0,,,,,
+measure,shared_containment_m,,,,shared_containment_m,22.595419,23.475419,0.88,,,,,
+measure,peak_circuit_groups,,,,peak_circuit_groups,3,3,0,,,,,
+measure,longest_board_path_m,,,,longest_board_path_m,24.479908,24.479908,0,,,,,
+measure,circuit_routes_m,,,,circuit_routes_m,294.977197,297.617197,2.64,,,,,
+measure,water_m,,,,water_m,29.673713,29.733077,0.059364,,,,,
+measure,member_ratio,,,,member_ratio,0.795521,0.225901,-0.56962,,,,,
+measure,devices,,,,devices,56,56,0,,,,,
+measure,purlin_bay_mm,,,,purlin_bay_mm,0,3600,3600,,,,,
+measure,roof_beam_kg,,,,roof_beam_kg,0,181.56357,181.56357,,,,,
+measure,purlin_kg,,,,purlin_kg,0,336.35837,336.35837,,,,,
+measure,purlin_m,,,,purlin_m,0,69.11,69.11,,,,,
+measure,ceiling_carrier_m,,,,ceiling_carrier_m,0,49.012235,49.012235,,,,,
+estimate,unpaid_hours,,,h,member_ratio,254.566699,72.288218,-182.278481,,,,,
+cost,PT01,01,"Kit engineering and shop drawings",lot,fixed,1,1,0,1250,1250,1250,0,"Allowance"
+cost,PT02,01,"Wall channels",kg,wall_kg,1527.173736,1621.703471,94.529735,3.96,6047.61,6421.95,374.34,"steel"
+cost,PT03,01,"Roof channels and formed specials",kg,roof_kg,1146.858392,0,-1146.858392,4.25,4874.15,0,-4874.15,"Allowance"
+cost,PT75,01,"Z purlins supplied and fitted",kg,purlin_kg,0,336.35837,336.35837,6.26,0,2105.6,2105.6,"CYPE EAT010 plus 25%"
+cost,PT76,01,"Roof beams and posts supplied and fitted",kg,roof_beam_kg,0,181.56357,181.56357,3.77,0,684.49,684.49,"CYPE EAV010 plus 25%"
+cost,PT77,01,"Ceiling carriers and hangers fitted",m,ceiling_carrier_m,0,49.012235,49.012235,12,0,588.15,588.15,"Allowance"
+cost,PT04,01,"Extra steel for stock loss",kg,steel_kg,133.701606,81.085174,-52.616433,4.1,548.18,332.45,-215.73,"Allowance"
+cost,PT05,01,"Fixings, spares and anchors",lot,fixed,1,1,0,1150,1150,1150,0,"Allowance"
+cost,PT06,01,"Packing, transport and unloading",lot,fixed,1,1,0,1200,1200,1200,0,"Allowance"
+cost,PT07,02,"Trial panel and setup",lot,fixed,1,1,0,350,350,350,0,"Allowance"
+cost,PT08,02,"Paid supervision and assistance",h,fixed,40,40,0,32,1280,1280,0,"Allowance"
+cost,PT09,02,"Lifting, tools and temporary works",lot,fixed,1,1,0,1650,1650,1650,0,"Allowance"
+cost,PT10,02,"Rework and replacement parts",lot,fixed,1,1,0,550,550,550,0,"Allowance"
+cost,PT11,03,"Assembly and supervision",h,member_ratio,159.104187,45.180136,-113.924051,32,5091.33,1445.76,-3645.57,"Allowance"
+cost,PT12,03,"Equipment, temporary works and call-backs",lot,fixed,1,1,0,1850,1850,1850,0,"Allowance"
+cost,PT13,04,"Site setup, welfare, excavation and disposal",lot,fixed,1,1,0,4300,4300,4300,0,"Allowance"
+cost,PT14,04,"Sub-base, drainage, blinding, formwork and sleeves",lot,fixed,1,1,0,4200,4200,4200,0,"Allowance"
+cost,PT15,04,"Reinforced raft",m³,raft_m3,22.420032,22.420032,0,322.19,7223.51,7223.51,0,"raft"
+cost,PT16,05,"Sheathing, weather barrier and tapes",m²,board_m2,118.099767,118.099767,0,38,4487.79,4487.79,0,"Allowance"
+cost,PT17,05,"80 mm EPS system with finish",m²,eps_80_m2,113.610087,113.610087,0,71.43,8115.17,8115.17,0,"etics"
+cost,PT64,05,"140 mm EPS system with finish",m²,eps_140_m2,0,0,0,86.43,0,0,0,"Study assumption +15 vs PT17"
+cost,PT18,05,"Access, reveals, base seals and trims",lot,fixed,1,1,0,2300,2300,2300,0,"Allowance"
+cost,PT69,05,"Raft edge waterproofing, insulation and plinth coat",m²,raft_edge_insulation_m2,18.90048,18.90048,0,50,945.02,945.02,0,"Allowance"
+cost,PT70,05,"Roof rim board, insulation and airtight seals",m²,roof_rim_m2,13.067869,6.031324,-7.036545,60,784.07,361.88,-422.19,"Allowance"
+cost,PT19,05,"Roof deck and underlay",m²,built_up_m2,0,0,0,32,0,0,0,"Allowance"
+cost,PT20,05,"Metal covering",m²,built_up_m2,0,0,0,30.86,0,0,0,"roof"
+cost,PT21,05,"Fascia, soffit and miscellaneous closures",lot,fixed,1,1,0,1662.73,1662.73,1662.73,0,"Provisional split"
+cost,PT55,05,"Alaço C5 PIR 60 supply",m²,panel_60_m2,0,0,0,38,0,0,0,"Allowance"
+cost,PT56,05,"Alaço C5 PIR 80 supply",m²,panel_80_m2,111.984,111.984,0,42,4703.33,4703.33,0,"Allowance"
+cost,PT57,05,"Alaço C5 PIR 100 supply",m²,panel_100_m2,0,0,0,46,0,0,0,"Allowance"
+cost,PT58,05,"Panel installation incl. fixings",h,panel_m2,32.326295,32.326295,0,32,1034.44,1034.44,0,"Allowance"
+cost,PT59,05,"Ridge flashing",m,ridge_m,11.549,11.549,0,25,288.72,288.72,0,"Provisional split"
+cost,PT60,05,"High edge closure",m,high_edge_m,0,0,0,25,0,0,0,"Provisional split"
+cost,PT61,05,"Rake trim",m,rake_m,18.660372,18.660372,0,20,373.21,373.21,0,"Provisional split"
+cost,PT62,05,"Gutter",m,gutter_m,23.178,23.178,0,30,695.34,695.34,0,"Provisional split"
+cost,PT63,05,"Downpipes",units,downpipes,2,2,0,90,180,180,0,"Provisional split"
+cost,PT22,05,"Fitted windows and sills",m²,window_m2,6.12,6.12,0,525,3213,3213,0,"Allowance"
+cost,PT23,05,"Entry and terrace doors",units,external_doors,2,2,0,1650,3300,3300,0,"Allowance"
+cost,PT24,05,"Shade hoods",units,shades,3,3,0,320,960,960,0,"Allowance"
+cost,PT25,06,"Plumbing connections, sleeves and setup",lot,fixed,1,1,0,2450.12,2450.12,2450.12,0,"Allowance"
+cost,PT26,06,"Electrical board and testing",lot,fixed,1,1,0,1303.6,1303.6,1303.6,0,"Allowance"
+cost,PT71,06,"Electrical terminals",unit,electrical_terminals,45,45,0,50,2250,2250,0,"Provisional split"
+cost,PT72,06,"Telecom containment",m,telecom_m,91.803689,91.803689,0,20,1836.07,1836.07,0,"Allowance"
+cost,PT73,06,"Telecom entry, cabinet and certification",unit,telecom_cabinets,1,1,0,600,600,600,0,"Allowance"
+cost,PT74,06,"Data and TV outlets with cabling",unit,telecom_outlets,7,7,0,90,630,630,0,"Allowance"
+cost,PT51,06,"Water supply runs",m,water_m,29.673713,29.733077,0.059364,35,1038.58,1040.66,2.08,"Provisional split"
+cost,PT52,06,"Waste runs",m,waste_m,12.73067,12.73067,0,80,1018.45,1018.45,0,"Provisional split"
+cost,PT53,06,"Electrical containment",m,electrical_m,238.870777,239.950777,1.08,20,4777.42,4799.02,21.6,"Provisional split"
+cost,PT54,06,"Extract ducts",m,extract_m,4.819,4.819,0,50,240.95,240.95,0,"Provisional split"
+cost,PT27,06,"Hot water equipment",unit,fixed,1,1,0,1314,1314,1314,0,"tank"
+cost,PT28,06,"Hot water installation",lot,fixed,1,1,0,950,950,950,0,"Allowance"
+cost,PT29,06,"Ventilation fans, supply and terminals",lot,fixed,1,1,0,2006.5,2006.5,2006.5,0,"Allowance"
+cost,PT30,06,"Heating and cooling",lot,fixed,1,1,0,3800,3800,3800,0,"Allowance"
+cost,PT31,07,"Partition and 140 mm exterior fill",m²,standard_fill_m2,143.55296,142.289083,-1.263877,15,2153.29,2134.34,-18.95,"Allowance"
+cost,PT65,07,"80 mm exterior fill",m²,exterior_fill_80_m2,0,0,0,11,0,0,0,"Study assumption -4 vs PT31"
+cost,PT32,07,"Wall linings, joints and paint",m²,lining_m2,221.022015,221.022015,0,34,7514.75,7514.75,0,"Allowance"
+cost,PT33,07,"Ceiling, paint and 160 mm wool",m²,ceiling_m2,84.82328,84.82328,0,49,4156.34,4156.34,0,"Allowance"
+cost,PT34,07,"Membrane, floor insulation and screed",m²,floor_m2,84.82328,84.82328,0,39,3308.11,3308.11,0,"Allowance"
+cost,PT35,07,"Porcelain tile, adhesive and laying",m²,tile_m2,84.82328,84.82328,0,46,3901.87,3901.87,0,"Allowance"
+cost,PT36,07,"Skirting",m,skirting_m,15.136,15.136,0,12,181.63,181.63,0,"Allowance"
+cost,PT78,07,"Hollow skirting for cables",m,cable_skirting_m,54.264,54.264,0,22,1193.81,1193.81,0,"Hager SL 20x80 list 10.78 plus corners and fitting"
+cost,PT37,07,"Wet area waterproofing and wall tiles",m²,fixed,20,20,0,72,1440,1440,0,"Allowance"
+cost,PT38,07,"Interior doors and hardware",units,internal_doors,4,4,0,465,1860,1860,0,"Allowance"
+cost,PT39,08,"Kitchen cabinets, worktops, sink and taps",lot,fixed,1,1,0,5500,5500,5500,0,"Allowance"
+cost,PT40,08,"Kitchen appliances and washer",lot,fixed,1,1,0,3000,3000,3000,0,"Allowance"
+cost,PT41,08,"Fitted wardrobes",units,fixed,2,2,0,1100,2200,2200,0,"Allowance"
+cost,PT42,08,"Bathroom fixtures and laundry fittings",lot,fixed,1,1,0,3100,3100,3100,0,"Allowance"
+cost,PT43,08,"Final checks, clean and handover",lot,fixed,1,1,0,950,950,950,0,"Allowance"
+cost,PT44,09,"Terrace, base and drainage",m²,terrace_m2,11.34,11.34,0,215,2438.1,2438.1,0,"Allowance"
+cost,PT66,09,"Buried rainwater drains",m,rain_m,13.897575,13.897575,0,32,444.72,444.72,0,"Allowance"
+cost,PT67,09,"Rainwater gullies",units,rain_gullies,2,2,0,95,190,190,0,"Allowance"
+cost,PT68,09,"Rainwater access chambers",units,rain_chambers,2,2,0,180,360,360,0,"Allowance"
+cost,PT45,10,"Survey and ground investigation",lot,fixed,1,1,0,1800,1800,1800,0,"Allowance"
+cost,PT46,10,"Architecture, engineering and site oversight",lot,fixed,1,1,0,7200,7200,7200,0,"Allowance"
+cost,PT47,10,"Municipal fees, inspections and certificates",lot,fixed,1,1,0,2200,2200,2200,0,"Allowance"
+cost,PT48,10,"Service connections at plot boundary",lot,fixed,1,1,0,5500,5500,5500,0,"Allowance"
+cost,PT49,10,"Paths, external works and reinstatement",lot,fixed,1,1,0,3500,3500,3500,0,"Allowance"
+cost,PT50,10,"Plot-specific extra works",lot,fixed,1,1,0,0,0,0,0,"Allowance"
+total,roof_package,,,EUR,,,,,,13811.92,12316.01,-1495.91,
+total,wall_package,,,EUR,,,,,,30618.61,30974,355.39,
+total,foundation_package,,,EUR,,,,,,15723.51,15723.51,0,
+total,floor_package,,,EUR,,,,,,8585.42,8585.42,0,
+total,ground_package,,,EUR,,,,,,24308.93,24308.93,0,
+total,opening_package,,,EUR,,,,,,9333,9333,0,
+total,kitchen_bath_package,,,EUR,,,,,,13040,13040,0,
+total,services_package,,,EUR,,,,,,24215.69,24239.37,23.68,
+total,kit,,,EUR,,,,,,15069.94,13732.64,-1337.3,
+total,self_frame,,,EUR,,,,,,18899.94,17562.64,-1337.3,
+total,hired_frame,,,EUR,,,,,,22011.27,17028.4,-4982.87,
+total,self_shell,,,EUR,,,,,,67666.27,65906.78,-1759.49,
+total,hired_shell,,,EUR,,,,,,70777.6,65372.54,-5405.06,
+total,self_house,,,EUR,,,,,,132341.76,130587,-1754.76,
+total,hired_house,,,EUR,,,,,,135453.09,130052.76,-5400.33,
+total,self_per_grid_m2,,,EUR,,,,,,1458.79,1439.45,-19.34,
+total,hired_per_grid_m2,,,EUR,,,,,,1493.09,1433.56,-59.53,
+total,self_funding,,,EUR,,,,,,179370.77,177352.79,-2017.98,
+total,hired_funding,,,EUR,,,,,,182948.8,176738.42,-6210.38,
+total,unpaid_time,,,EUR,,,,,,3818.5,1084.32,-2734.18,
+total,net_self_saving,,,EUR,,,,,,-707.17,-1618.56,-911.39,

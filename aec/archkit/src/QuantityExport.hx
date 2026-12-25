@@ -4,7 +4,7 @@ import bimkit.core.QuantitySchedule.QuantitySummary;
 import std.fs.Files;
 
 class QuantityExport {
-  internal static function field(value:String):String {
+  public static function field(value:String):String {
     // Treat names and IDs as text even in spreadsheet applications.
     final clean = value.trim();
     final prefix = ["=", "+", "-", "@"].exists(c -> clean.startsWith(c)) ? "'" : "";

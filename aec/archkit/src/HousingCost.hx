@@ -119,7 +119,7 @@ class HousingCost {
     ]));
     totals.set("wall_package", packageCost(["PT02", "PT16", "PT17", "PT18", "PT31", "PT32", "PT64", "PT65"]));
     totals.set("foundation_package", packageCost(["PT13", "PT14", "PT15"]));
-    totals.set("floor_package", packageCost(["PT34", "PT35", "PT36"]));
+    totals.set("floor_package", packageCost(["PT34", "PT35", "PT36", "PT78"]));
     totals.set("ground_package", money(get("foundation_package") + get("floor_package")));
     totals.set("opening_package", packageCost(["PT22", "PT23", "PT24", "PT38"]));
     totals.set("kitchen_bath_package", packageCost(["PT37", "PT39", "PT40", "PT42"]));

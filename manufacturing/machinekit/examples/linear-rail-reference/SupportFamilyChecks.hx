@@ -25,27 +25,17 @@ class SupportFamilyChecks {
         for (x in [-offset, offset]) for (y in [-offset, offset]) positions.push(new Vector(x, y, 0));
       }
       for (p in positions) {
-        var tool = s.base ? Part.cylinderAlongY(s.clearance / 2 - 0.03,
-          -s.shaftHeight - 1,
-          s.height - s.shaftHeight + 1,
-          p.x,
-          p.z) : Part.cylinderSpan(s.clearance / 2 - 0.03,
-          1,
-          s.height - 1,
-          p.x,
-          p.y);
+        var tool = PartRecordings.evaluate(b -> s.base
+          ? b.cylinderAlong(new Vector(p.x, 0, p.z), Vector.Y(), s.clearance / 2 - 0.03, -s.shaftHeight - 1,
+          s.height - s.shaftHeight + 1)
+          : b.cylinderZ(s.clearance / 2 - 0.03, 1, s.height - 1, p.x, p.y));
         var hit = part.intersect(tool), volume = hit.volume();
         hit.close();
         tool.close();
-        var wall = s.base ? Part.cylinderAlongY(0.6,
-          -s.shaftHeight + 0.5,
-          -s.shaftHeight + 2,
-          p.x + s.counterbore / 2 + 1,
-          p.z) : Part.cylinderSpan(0.6,
-          1,
-          s.height - 1,
-          p.x + 4,
-          p.y);
+        var wall = PartRecordings.evaluate(b -> s.base
+          ? b.cylinderAlong(new Vector(p.x + s.counterbore / 2 + 1, 0, p.z), Vector.Y(), 0.6, -s.shaftHeight + 0.5,
+          -s.shaftHeight + 2)
+          : b.cylinderZ(0.6, 1, s.height - 1, p.x + 4, p.y));
         var control = part.intersect(wall), material = control.volume();
         control.close();
         wall.close();
@@ -56,8 +46,7 @@ class SupportFamilyChecks {
           pass: volume < 0.001 && material > 0.01
         });
       }
-      var probe = Part.cylinderSpan(s.bore / 2 - 0.03,
-        -0.5, 0.5),
+      var probe = PartRecordings.evaluate(b -> b.cylinderZ(s.bore / 2 - 0.03, -0.5, 0.5)),
         common = part.intersect(probe),
         shaft = common.volume();
       common.close();

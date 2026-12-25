@@ -11,6 +11,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
+import robotkit.manipulation.Grasp.GraspPlane;
 import spatialkit.Vec3;
 import std.json.JsonObject;
 import std.text.StringBuilder;
@@ -119,11 +120,10 @@ class FixtureExport {
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var hull = [for (part in physical.parts) if (part.id == "mill/stock") part.collisionHull][0];
     if (hull == null) throw "Missing collision hull for mill/stock";
-    var grasp = Grasp.find([for (face in faces) {
-      origin: new Vec3(face.origin.x, face.origin.y, face.origin.z), normal: new Vec3(face.normal.x,
-        face.normal.y,
-        face.normal.z)
-    }], [for (i in 0...(hull.length / 3).toInt()) new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2])], new Vec3(0,
+    var grasp = Grasp.find([
+      for (face in faces) new GraspPlane(origin: new Vec3(face.origin.x, face.origin.y, face.origin.z),
+        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z))
+    ], [for (i in 0...(hull.length / 3).toInt()) new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2])], new Vec3(0,
       0,
       1), tool.spec.minimumPartWidth(),
       tool.spec.expectedPartWidth, tool.spec.maximumPartWidth(), tool.spec.fingerLength, new Vec3(1,

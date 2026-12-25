@@ -42,8 +42,7 @@ class MillSpindleChecks {
       }
       part.close();
     }
-    var capProbe = cadkit.modeling.Part.cylinderSpan(5,
-      cb.maxZ - 6, cb.maxZ - 2),
+    var capProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(5, cb.maxZ - 6, cb.maxZ - 2)),
       capCommon = compact.intersect(capProbe);
     check(capCommon.volume() > 1, "upper pressure cap is closed above piston");
     capCommon.close();
@@ -139,11 +138,8 @@ class MillSpindleChecks {
       MillSpindleMotorLayout.FOOT_BOLT_FRONT,
       MillSpindleMotorLayout.FOOT_BOLT_REAR
     ]) {
-      var tool = cadkit.modeling.Part.cylinderSpan(3,
-        l.headBottom + l.headHeight + 13,
-        l.headBottom + l.headHeight + 110,
-        x,
-        l.spindleY + y);
+      var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3,
+        l.headBottom + l.headHeight + 13, l.headBottom + l.headHeight + 110, x, l.spindleY + y));
       var common = carrier.intersect(tool);
       near(common.volume(), 0, "carrier anchor has vertical Allen-key access");
       common.close();

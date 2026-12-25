@@ -130,9 +130,56 @@ Export device positions with `--electrical`. Supply this file alongside the
 matching `--services` export to coordinate_services.py. The IFC groups devices
 by circuit and represents the shared routes as conduit envelopes.
 
+A cable runs unbroken from its device to the board. Set `joint` to the ID of another device on the same circuit when the
+cable is wired in that device's box instead, as with a chain of sockets or a switch at its light. Low runs inside a
+skirting at least as deep as their diameter count as skirting, not conduit.
+
+```hxon
+servicePoint "Shelf" #ec3 { level = "10" device = "socket" circuit = "03" joint = "ec2" x = 4500mm y = 40mm z = 450mm }
+```
+
+A `serviceBox` keeps the space for the board or cabinet in a wall. `x`, `y` and `z` give its lowest south-west corner,
+and the device point must lie inside. A board also counts its module `spaces`. Use the board's box ID as the `view` of a
+viewport at scale 1 to draw its schedule.
+
+Each `circuit` names a code used by the devices and a `type`: lighting, sockets, appliance, air-conditioning, oven or
+hob. The type sets a starting breaker and cable size. Circuits with the same `group` share a residual current switch
+and take one space each. Without a group, a circuit takes two for its own combined breaker. The board must keep a tenth
+of its used spaces free. A building with circuit blocks needs one for every code.
+
+`load` is the current the devices draw together, in whole amperes. It sets the voltage drop, and defaults to the
+breaker. The [Portuguese rules package](../codes-pt/README.md) compares circuits, outlets and rooms with the law.
+
+```hxon
+serviceBox "Board" #ef1 { level = "10" x = 2320mm y = -11mm z = 1230mm width = 360mm depth = 100mm height = 640mm spaces = 36 }
+circuit "Living sockets" #ef2 { code = "03" type = "sockets" group = "A" }
+circuit "Hob" #ef3 { code = "08" type = "hob" }
+```
+
 Telecom uses a separate tree with `system = "telecom"`. Start it at one
-`device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
-takes a circuit. `--electrical` lists both trees.
+`device = "cabinet"` and end every branch at an `outlet`, a `main-outlet`, a
+`street-entry` or a `roof-entry`. Main outlets stand together at the main TV
+position. None takes a circuit. A cabinet box can also hold one mains socket. `--electrical` lists both trees.
+
+### Water frames and ceiling hatches
+
+A `serviceFrame` is a low steel frame made in the workshop, with its pipes behind it. `x` and `y` give its south-west
+corner on the plan grid. The posts and rails stand in one layer on the side named by `face`. `spacing` limits the
+distance between post centres and `rails` lists the undersides of any rails between the bottom and the top one.
+
+```hxon
+serviceFrame "Bathroom" #fd1 {
+  level = "10" face = "south" x = 3759mm y = 8161mm width = 1882mm depth = 150mm height = 1450mm rails = [1100mm]
+}
+ceilingHatch "H1" #fd2 { space = "a1" x = 1350mm y = 2700mm }
+```
+
+Use the frame ID as the `view` of a viewport to draw it with its pipes, fittings and joints. Hot and cold runs that pass
+through the frame belong to it. A run that leaves it needs a site joint. Cleats, feet and fixings are not modelled.
+
+A `ceilingHatch` is a flush panel in a finished ceiling, 600 × 600 mm by default. `x` and `y` start at the south-west
+corner of the space. Power and telecom drawings show the hatches. `--service-clashes` also reports runs that hit frame
+steel or the 200 mm kept clear above a hatch, and boxes that hit wall steel.
 
 ## Extending a room
 
@@ -447,6 +494,8 @@ sheet "Floor plans" #f10 {
 ```
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
+
+`discipline` names the project a sheet belongs to, such as `"electrical"`, `"water"`, `"rainwater"`, `"telecom"` or `"workshop"`. Leave it out for architecture. A permit export uses it to sort the sheets by author.
 
 For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
 

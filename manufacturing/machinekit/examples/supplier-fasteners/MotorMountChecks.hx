@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
@@ -53,7 +52,8 @@ class MotorMountChecks {
       var holePositions = plate.profileHolePositions();
       holePositions[0] = {x: 999, y: holePositions[0].y};
       check(plate.profileHolePositions()[0].x != 999, "Profile hole positions are defensive copies");
-      var probe = Part.cylinderSpan(3.2, -0.1, 8.1, -spacing / 2, -20), intersection = part.intersect(probe);
+      var probe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.2, -0.1, 8.1, -spacing / 2, -20)),
+        intersection = part.intersect(probe);
       check(intersection.volume() < 0.000001, "Profile bolt axis actually passes through a hole");
       intersection.close();
       probe.close();

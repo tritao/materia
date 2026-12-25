@@ -2,7 +2,7 @@ package archkit;
 
 import archkit.ServiceLayout.ServiceSegment;
 
-/** A segment of a run whose envelope reaches into the element or run `other`, by `overlap` mm. */
+/** A segment of a run, or a service box as segment 0, that reaches into the element or run `other` by `overlap` mm. */
 struct ServiceClash {
   public final run:String;
   public final segment:Int;
@@ -47,6 +47,9 @@ class ServiceReview {
     }
   }
 
+  /** The circuits in one conduit segment. */
+  public function circuits(s:ServiceSegment):Array<String> return groups.get(s.b.id) ?? [];
+
   public function csv():String {
     final rows = ["run,segment,start,end,diameter_mm,length_mm,circuit_count,circuits"];
     final text = QuantityExport.field;
@@ -58,7 +61,7 @@ class ServiceReview {
     return rows.join("\r\n") + "\r\n";
   }
 
-  /** Where a service runs into a beam, a column or another system. Runs of one system meet by design. */
+  /** Where a service runs into a beam, a column, frame steel, a board or cabinet, the space over a hatch or another system, and where a box meets wall steel. Runs of one system meet by design. */
   public static function clashes(plan:Plan):Result<Array<ServiceClash>, String> {
     final routes = try ServiceLayout.resolve(plan), result:Array<ServiceClash> = [];
     final boxes:Array<{id:String, low:Array<Float>, size:Array<Float>}> = [];
@@ -66,13 +69,22 @@ class ServiceReview {
       boxes.push({id: b.spec.id, low: [b.left, b.south, b.bottom], size: [b.sizeX(), b.sizeY(), b.spec.depth]});
     for (c in plan.building.columns)
       boxes.push({id: c.id, low: [c.left(), c.south(), c.bottom], size: [c.width, c.depth, c.height]});
+    for (frame in framingkit.ServiceFrameSteel.resolve(plan.building)) for (p in frame.parts) {
+      final box = framingkit.ServiceFrameSteel.box(p);
+      boxes.push({id: p.id, low: box.low, size: box.size});
+    }
+    for (h in try CeilingHatch.resolve(plan))
+      boxes.push({id: h.id, low: [h.x, h.y, h.z], size: [h.width, h.depth, CeilingHatch.headroom]});
+    for (b in plan.building.serviceBoxes)
+      boxes.push({id: b.id, low: [b.x, b.y, b.z], size: [b.width, b.depth, b.height]});
+    if (plan.building.serviceBoxes.length > 0) steel(plan.building, result);
     for (i in 0...routes.length) {
       final s = routes[i], radius = s.diameter / 2;
       function found(other:String, gap:Float):Void {
         final overlap = Math.round(-gap * 1000) / 1000;
         if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
       }
-      for (box in boxes) found(box.id, distance(s, t -> {
+      for (box in boxes) if (!own(plan.building, box.id, s)) found(box.id, distance(s, t -> {
         final p = [s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t];
         var sum = 0.0;
         for (k in 0...3) {
@@ -88,6 +100,41 @@ class ServiceReview {
       }
     }
     return Ok(result);
+  }
+
+  /** Power runs belong in the board and data runs in the cabinet, which also has a mains socket. */
+  static function own(building:bimkit.core.Building, id:String, s:ServiceSegment):Bool {
+    final box = building.serviceBoxes.find(b -> b.id == id);
+    return box != null && (s.system == (box.spaces > 0 ? "electrical" : "telecom")
+      || s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
+  }
+
+  /** A box has to fit between the wall members. Braces are measured along their centre line. */
+  static function steel(building:bimkit.core.Building, result:Array<ServiceClash>):Void {
+    for (run in new framingkit.ResolvedFraming(building).walls) for (box in building.serviceBoxes) {
+      if (run.storey.id != box.level) continue;
+      final wall = run.wall, vertical = wall.vertical;
+      // Offsets run along the left normal, which points west on a vertical wall.
+      final near = (vertical ? wall.x - box.x - box.width : box.y - wall.y) * 1.0;
+      final reach = near + (vertical ? box.width : box.depth);
+      final start = (vertical ? box.y - wall.y : box.x - wall.x) * 1.0 - wall.startTrim;
+      final end = start + (vertical ? box.depth : box.width);
+      final low = box.z - run.storey.elevation * 1.0, high = low + box.height;
+      for (entry in run.schedule) {
+        final m = entry.member, c = m.component;
+        if (c.offset - c.depth / 2 >= reach || c.offset + c.depth / 2 <= near) continue;
+        var overlap = 0.0;
+        if (m.braceRise == 0) overlap = Math.min(Math.min(end, c.along + c.width) - Math.max(start, c.along),
+          Math.min(high, c.base + c.height) - Math.max(low, c.base));
+        else for (i in 0...101) {
+          final x = m.centerX() + m.braceRun() * (i / 100 - 0.5), z = m.centerZ() + m.braceRise * (i / 100 - 0.5);
+          overlap = Math.max(overlap,
+            c.width / 2 - Math.max(Math.max(start - x, x - end), Math.max(low - z, z - high)));
+        }
+        if (overlap > 0.001) result.push(new ServiceClash(box.id, 0, wall.id + "/" + c.id,
+          Math.round(overlap * 1000) / 1000));
+      }
+    }
   }
 
   /** The squared distance from a point to a segment. */

@@ -74,8 +74,8 @@ class ReplicationContactCad {
                     checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
                   case RealizedContact(contact):
                     var masterPose = F.compose(jig.pose, master.pose);
-                    var body = own(PosedParts.moved(own(machinekit.structural.CastingSolids.part(master.body)),
-                      masterPose));
+                    var body = own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural
+                      .CastingSolids.record(b, master.body), masterPose)));
                     var report = PlanarContactCad.coverage(body,
                       F.compose(masterPose, master.reference),
                       contact,
@@ -115,16 +115,21 @@ class ReplicationContactCad {
       case Resolved(result):
         result;
     };
-    if (requirement.route != InterfaceRoute.Replicated)
-      return RealizedContact(own(PosedParts.moved(own(ToolingInsertCad.serviceComponent(insert).geometry()),
-        insert.pose)));
+    if (requirement.route != InterfaceRoute.Replicated) {
+      var posed = new PosedParts();
+      defer posed.close();
+      return RealizedContact(own(posed.posed(ToolingInsertCad.serviceComponent(insert), insert.pose)));
+    }
     var layers = steel.replicatedLayers.filter(layer -> layer.interfaceId == requirement.id);
     if (layers.length != 1) return ContactUnsupported("Source interface has no unique realized replication layer.");
-    var b = layers[0].region, local = own(Part.box(b.width, b.depth, b.height));
-    var layer = own(PosedParts.moved(local, F.translation(b.x + b.width / 2, b.y + b.depth / 2, b.z)));
+    var b = layers[0].region;
+    var layer = own(machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.x, b.x + b.width, b.y,
+      b.y + b.depth, b.z, b.z + b.height)));
     var protection = layerProtection(insert, b, layer, parts);
-    return protection == null ? RealizedContact(own(PosedParts.moved(layer,
-      insert.pose))) : ContactUnsupported(protection);
+    return protection == null
+      ? RealizedContact(own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(b.x,
+      b.x + b.width, b.y, b.y + b.depth, b.z, b.z + b.height), insert.pose))))
+      : ContactUnsupported(protection);
   }
 
   /** Detect only holes present before finishing whose opening can enter this
@@ -158,10 +163,8 @@ class ReplicationContactCad {
         farthest = Math.max(farthest, Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
       var travel = farthest + Math.sqrt(box.width * box.width + box.depth * box.depth + box.height * box.height);
-      var ray = own(Part.cylinderSpan(radius,
-        -travel,
-        hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
-      var placed = own(PosedParts.moved(ray, hole.frame));
+      var placed = own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.cylinderZ(radius,
+        -travel, hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0), hole.frame)));
       var common = placed.shape.common(layer.shape);
       var intersects:Bool;
       {

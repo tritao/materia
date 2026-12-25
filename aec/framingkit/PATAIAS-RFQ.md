@@ -13,11 +13,11 @@ A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas a 20°, 
 | **1A · Perfis soltos** | Perfis C e U cortados, furados e marcados | 213 peças · 547 m · 1 527 kg |
 | **1B · Painéis abertos** | Estrutura montada em oficina, com placa exterior de 12 mm | 23 painéis |
 | **1C · Painéis com exterior acabado** | Como 1B, com EPS de 80 mm, rede, acabamento exterior, porta de entrada e cinco janelas | 23 painéis · 4 570 kg, dos quais 1 622 kg de aço |
-| **1D · Painéis com interior parcial** | Como 1C, com lã mineral e gesso cartonado nas zonas sem fixações | 23 painéis · 5 320 kg |
+| **1D · Painéis com interior parcial** | Como 1C, com lã mineral e gesso cartonado nas zonas sem fixações | 23 painéis · 5 390 kg |
 
-Os perfis de estudo são C90/U93 nas paredes interiores e C150/U153 nas exteriores, com 1,5 mm. Em todas as opções de painel, os nove painéis interiores levam apenas aço. O maior painel mede 6,08 × 3,00 m e o mais pesado tem cerca de 675 kg em 1C e 795 kg em 1D, com porta e janela. A porta de correr do jardim é montada em obra. Estes pesos usam 40 kg/m² para portas e janelas. A lista `wall-panels.csv` indica dimensões, peso, centro de gravidade e posição de transporte de cada painel. Podem propor outra divisão.
+Os perfis de estudo são C90/U93 nas paredes interiores e C150/U153 nas exteriores, com 1,5 mm. Em todas as opções de painel, os nove painéis interiores levam apenas aço. O maior painel mede 6,08 × 3,00 m e o mais pesado tem cerca de 675 kg em 1C e 805 kg em 1D, com porta e janela. A porta de correr do jardim é montada em obra. Estes pesos usam 40 kg/m² para portas e janelas. A lista `wall-panels.csv` indica dimensões, peso, centro de gravidade e posição de transporte de cada painel. Podem propor outra divisão.
 
-Em 1D ficam por fechar, para acesso às fixações, os 600 mm inferiores, 300 mm junto a cada união e a zona acima do teto. Os tubos elétricos e as caixas são montados nos painéis em 1B, 1C e 1D, conforme `panel-plugs.csv`. Indiquem este trabalho numa linha própria.
+Em 1D ficam por fechar, para acesso às fixações, os 600 mm inferiores, 300 mm junto a cada união e a zona acima do teto. Os tubos elétricos e as caixas são montados nos painéis em 1B, 1C e 1D, conforme `cables.csv`. Indiquem este trabalho numa linha própria.
 
 ## Lote 2 · Estrutura da cobertura
 
@@ -31,7 +31,7 @@ O painel de cobertura fica fora deste lote. As ligações da opção 2B ainda n�
 ## Opcionais, com preço separado
 
 - **O1 · Painel de ensaio.** Um painel exterior de 3,68 × 3,00 m com janela, conforme 1C, e uma amostra de 600 mm do painel seguinte para testar a junta.
-- **O2 · Quadros técnicos.** Dois quadros com tubagem de água e esgoto e suportes de louças, montados e ensaiados à pressão em oficina. Ficam à frente da parede exterior, com 1,88 m na casa de banho e 1,38 m na lavandaria, 1,22 m de altura e 150 a 160 mm de profundidade.
+- **O2 · Quadros técnicos.** Dois quadros com tubagem de água e esgoto e suportes de louças, montados e ensaiados à pressão em oficina. Ficam à frente da parede exterior, com 1,88 m na casa de banho e 1,38 m na lavandaria, 1,45 m de altura e 150 mm de profundidade. O estudo usa perfis C90 × 1,5 mm, com 23 + 17 kg de aço. Ver a folha M103 e o mapa `service-frames.csv`.
 - **O3 · Casa de banho modular.** Módulo com cerca de 2,1 × 2,7 m em planta, a colocar com grua antes da cobertura. Pedimos apenas um valor indicativo e as condições de pavimento e ligações.
 
 ## Como apresentar o preço

@@ -203,14 +203,12 @@ class MoldPlayback {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale playback review";
     var assembly = CastingMoldCad.assembly(p), members = assembly.components(), poses = assembly.solvedPoses();
     var sequence = frames(p, review, [for (m in members) m.id]), cache = new Map<String, SceneArtifactPart>();
+    var posed = new PosedParts();
+    defer posed.close();
     for (m in members) {
       var pose = poses.get(m.id);
       if (pose == null) throw 'Missing solved pose for "${m.id}"';
-      var local = m.component.geometry(), world:Part;
-      {
-        defer local.close();
-        world = PosedParts.moved(local, pose);
-      }
+      var world = posed.posed(m.component, pose);
       cache.set(m.id, AssemblyPreview.part(m.id, m.component.designation, world, m.component.materialId));
     }
     var liftedEPS = [for (core in p.cores) if (core.support.breakoutAfterLift)

@@ -1,7 +1,6 @@
 package machinekit.milling;
 
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.*;
 import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -110,11 +109,8 @@ class MillSpindleIntegrity {
         var b = cache.box(member.component, pose);
         var dx = xyEnvelope.table(id) ? 2 * xyEnvelope.xHalfTravel : 0.0;
         var dy = xyEnvelope.fixed(id) ? 0.0 : 2 * xyEnvelope.yHalfTravel;
-        xy.push(keep(id,
-          Part.box(b.maxX - b.minX + dx, b.maxY - b.minY + dy,
-          b.maxZ - b.minZ).translated(new Vector((b.minX + b.maxX) / 2,
-          (b.minY + b.maxY) / 2,
-          b.minZ))));
+        xy.push(keep(id, machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX - dx / 2,
+          b.maxX + dx / 2, b.minY - dy / 2, b.maxY + dy / 2, b.minZ, b.maxZ))));
       }
     }
     for (i in 0...payload.length) for (j in i + 1...payload.length) {
@@ -139,10 +135,8 @@ class MillSpindleIntegrity {
         var local = motor.axialEnvelope(0, -l.lower);
         swept = PosedParts.moved(local, motorPose);
         local.close();
-      } else swept = Part.box(b.maxX - b.minX, b.maxY - b.minY,
-        b.maxZ - b.minZ - l.lower).translated(new Vector((b.minX + b.maxX) / 2,
-        (b.minY + b.maxY) / 2,
-        b.minZ + l.lower));
+      } else swept = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY,
+        b.maxY, b.minZ + l.lower, b.maxZ));
       var sweep = keep(member.id, swept);
       for (other in fixed) noOverlap(out, sweep, other, 'spindle sweep ${member.id}/${other.id}');
       for (other in xy) if (xyEnvelope.tooling.indexOf(member.id) < 0 || !xyEnvelope.work(other.id)) noOverlap(out,

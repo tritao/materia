@@ -5,8 +5,8 @@ import std.bytes.Bytes;
 import haxeon.platform.resource.Resource;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
-import runtime.MemoryFileSystem;
-import runtime.MemoryFileSystem.MemoryFileSystemObserver;
+import std.fs.MemoryFileSystem;
+import std.fs.MemoryFileSystem.MemoryFileSystemObserver;
 
 /** A file that the user gave to the page. */
 internal struct OpenedFile {

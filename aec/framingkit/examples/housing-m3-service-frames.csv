@@ -1,0 +1,40 @@
+frame,name,item,part,detail,length_mm,kg,x_mm,y_mm,z_mm
+"fd10","Bathroom water frame",steel,"Post 1","C90S41",1450,3.21,3759,8161,0
+"fd10","Bathroom water frame",steel,"Post 2","C90S41",1450,3.21,4356.33,8161,0
+"fd10","Bathroom water frame",steel,"Post 3","C90S41",1450,3.21,4953.67,8161,0
+"fd10","Bathroom water frame",steel,"Post 4","C90S41",1450,3.21,5551,8161,0
+"fd10","Bathroom water frame",steel,"Rail 1.1","C90S41",507.33,1.12,3849,8161,0
+"fd10","Bathroom water frame",steel,"Rail 1.2","C90S41",507.33,1.12,4446.33,8161,0
+"fd10","Bathroom water frame",steel,"Rail 1.3","C90S41",507.33,1.12,5043.67,8161,0
+"fd10","Bathroom water frame",steel,"Rail 2.1","C90S41",507.33,1.12,3849,8161,1100
+"fd10","Bathroom water frame",steel,"Rail 2.2","C90S41",507.33,1.12,4446.33,8161,1100
+"fd10","Bathroom water frame",steel,"Rail 2.3","C90S41",507.33,1.12,5043.67,8161,1100
+"fd10","Bathroom water frame",steel,"Rail 3.1","C90S41",507.33,1.12,3849,8161,1360
+"fd10","Bathroom water frame",steel,"Rail 3.2","C90S41",507.33,1.12,4446.33,8161,1360
+"fd10","Bathroom water frame",steel,"Rail 3.3","C90S41",507.33,1.12,5043.67,8161,1360
+"fd10","Bathroom water frame",pipe,"cold","",2708,,,,
+"fd10","Bathroom water frame",pipe,"hot","",2508,,,,
+"fd10","Bathroom water frame",joint,"J1","Bathroom cold, cold 20, to fd11",,,5641,8224,550
+"fd10","Bathroom water frame",joint,"J2","Bathroom cold, cold 20",,,3759,8224,550
+"fd10","Bathroom water frame",tap,"T1","Shower cold, cold 16",,,4334,8161,1250
+"fd10","Bathroom water frame",joint,"J3","WC cistern, cold 16",,,5240,8161,550
+"fd10","Bathroom water frame",joint,"J4","Bathroom hot, hot 20, to fd11",,,5641,8257,720
+"fd10","Bathroom water frame",joint,"J5","Bathroom hot, hot 20",,,3759,8257,720
+"fd10","Bathroom water frame",tap,"T2","Shower hot, hot 16",,,4184,8161,1250
+"fd11","Laundry water frame",steel,"Post 1","C90S41",1450,3.21,5759,8161,0
+"fd11","Laundry water frame",steel,"Post 2","C90S41",1450,3.21,6405,8161,0
+"fd11","Laundry water frame",steel,"Post 3","C90S41",1450,3.21,7051,8161,0
+"fd11","Laundry water frame",steel,"Rail 1.1","C90S41",556,1.23,5849,8161,0
+"fd11","Laundry water frame",steel,"Rail 1.2","C90S41",556,1.23,6495,8161,0
+"fd11","Laundry water frame",steel,"Rail 2.1","C90S41",556,1.23,5849,8161,1000
+"fd11","Laundry water frame",steel,"Rail 2.2","C90S41",556,1.23,6495,8161,1000
+"fd11","Laundry water frame",steel,"Rail 3.1","C90S41",556,1.23,5849,8161,1360
+"fd11","Laundry water frame",steel,"Rail 3.2","C90S41",556,1.23,6495,8161,1360
+"fd11","Laundry water frame",pipe,"cold","",1918,,,,
+"fd11","Laundry water frame",pipe,"hot","",1441,,,,
+"fd11","Laundry water frame",joint,"J1","Cold inlet, cold 25",,,6660,8311,550
+"fd11","Laundry water frame",tap,"T1","Heater feed, cold 20",,,6660,8224,1100
+"fd11","Laundry water frame",tap,"T2","Heater outlet, hot 20",,,6820,8257,1100
+"fd11","Laundry water frame",joint,"J2","Bathroom cold, cold 20, to fd10",,,5759,8224,550
+"fd11","Laundry water frame",tap,"T3","Washer, cold 16",,,6120,8224,930
+"fd11","Laundry water frame",joint,"J3","Bathroom hot, hot 20, to fd10",,,5759,8257,720

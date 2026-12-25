@@ -42,14 +42,14 @@ Gross, with 23% VAT.
 | Beams and posts, fitted, at €3.77/kg | — | €684 | +€684 |
 | Ceiling carriers, fitted, at €12/m | — | €588 | +€588 |
 | Roof rim | €784 | €362 | −€422 |
-| Pipes and conduit | | | +€24 |
-| **House, team assembles** | **€128,723** | **€126,594** | **−€2,129** |
+| Pipes and conduit | | | +€23 |
+| **House, team assembles** | **€132,342** | **€130,211** | **−€2,130** |
 | Hired assembly | €5,091 | €1,327 | −€3,764 |
-| **House, hired crew** | **€131,834** | **€125,941** | **−€5,893** |
+| **House, hired crew** | **€135,453** | **€129,559** | **−€5,894** |
 
-Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€108,950**, or €107,050 without wardrobes. That is under the €110,000 target with the appliances included.
+Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€112,070**, or €110,170 without wardrobes. Leaving out the appliances as well brings it to €107,170, under the €110,000 target.
 
-**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €112,200. Ask for one price to supply and erect the walls and this roof together.
+**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €115,320. Ask for one price to supply and erect the walls and this roof together.
 
 Purlin and beam rates come from CYPE's Portuguese price generator for [cold-formed roof steel](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Estruturas_para_coberturas/EAT010_Aco_enformado_em_frio__em_estrutura.html) at €4.07/kg and [hot-rolled beams](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Vigas/Aco_em_vigas.html) at €2.45/kg, before VAT. Both add 25% for a small job. The carrier rate is an allowance. Engineering, lifting and fixing lots are unchanged.
 
@@ -59,8 +59,9 @@ Purlin and beam rates come from CYPE's Portuguese price generator for [cold-form
 2. The beams and posts put point loads on the wall frames. Those walls may need extra studs.
 3. Connections, packers, hangers and the cuts through the roof rim are not modelled. The assembly manual and fixing lists cover the walls only.
 4. The [steel quote request](PATAIAS-RFQ.md) asks for both roofs. Choose after the prices arrive.
+5. The roof also works with [workshop wall panels](HOUSING-M3-PANELS.md#with-the-z-purlin-roof).
 
-The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
+The service screen finds no clashes in 441 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
 
 ## Reproduce
 

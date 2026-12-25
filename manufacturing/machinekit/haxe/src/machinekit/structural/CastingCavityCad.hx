@@ -7,7 +7,9 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import machinekit.assembly.PosedParts;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.PartRecordings;
 import materia.casting.CastingCavities;
 import materia.casting.CastingCavities.FinishedCastingCavity;
 import materia.casting.CastingFeature;
@@ -23,21 +25,26 @@ class CastingCavityCad {
 
   /** Exact physical drilling tool, shared by source and installed views. */
   public static function receiver(hole:materia.casting.InsertHole):Part {
-    return Scope.run(scope -> {
-      var local = scope.own(Part.cylinder(hole.diameter / 2, hole.depth));
-      return scope.own(PosedParts.moved(local, hole.frame));
-    });
+    return PartRecordings.evaluate(b -> recordReceiver(b, hole));
+  }
+
+  @:allow(machinekit.structural) @:allow(machinekit.tooling)
+  static function recordReceiver(b:DocumentBuilder, hole:materia.casting.InsertHole):Feature {
+    return b.placeFrame(b.cylinder(hole.diameter / 2, hole.depth), hole.frame);
   }
 
   /** One prism, its faces named by the prism's id (an envelope's prisms share profiles, so their walls would otherwise repeat). */
   public static function prism(prism:CastingPrism):Part {
-    return Scope.run(scope -> {
-      var raw = scope.own(Part.prism([for (point in prism.profile) new Vector(point.x, point.y)],
-        0,
-        prism.height));
-      var local = scope.own(raw.named(prism.id));
-      return scope.own(PosedParts.moved(local, prism.pose));
-    });
+    var placed = PartRecordings.evaluate(b -> recordPrism(b, prism));
+    defer placed.close();
+    var named = placed.named(prism.id);
+    return named;
+  }
+
+  @:allow(machinekit.structural) @:allow(machinekit.tooling)
+  static function recordPrism(b:DocumentBuilder, prism:CastingPrism):Feature {
+    var profile = b.polygon([for (point in prism.profile) new Vector(point.x, point.y)]);
+    return b.placeFrame(b.extrude(profile, prism.height), prism.pose);
   }
 
   static function cut(feature:CastingFeature,

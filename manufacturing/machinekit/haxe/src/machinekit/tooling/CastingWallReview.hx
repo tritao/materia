@@ -67,10 +67,9 @@ class CastingWallReview {
     defer scope.close();
     var source = scope.own(CastingMoldCad.source(plan));
     var obstacles = sourceObstacles(plan, scope);
-    var bodyParts =
-      [for (prism in plan.document.input.envelope) scope.own(machinekit.structural.CastingCavityCad.prism(prism))];
-    var bodyLocal = scope.own(Part.fuseAll(bodyParts));
-    var body = scope.own(machinekit.assembly.PosedParts.moved(bodyLocal, plan.document.setup.sourceToMold));
+    var body = scope.own(machinekit.component.PartRecordings
+      .evaluate(b -> b.placeFrame(b.unionAll([for (prism in plan.document.input.envelope)
+      machinekit.structural.CastingCavityCad.recordPrism(b, prism)]), plan.document.setup.sourceToMold)));
     var coverage:Array<materia.tooling.ToolingValidation> = [];
     var gaps = measure(plan.document.input.id, source, obstacles, limits, scope, body, coverage);
     var report = AggregateGate.evaluate(plan.document.input.id,
@@ -100,9 +99,10 @@ class CastingWallReview {
         box: bounds(world)
       });
     }
+    var anchorCache = new machinekit.assembly.PosedParts();
+    defer anchorCache.close();
     for (anchor in CastingMoldCad.anchorComponents(plan)) {
-      var local = scope.own(anchor.part.geometry());
-      var world = scope.own(machinekit.assembly.PosedParts.moved(local, anchor.pose));
+      var world = scope.own(anchorCache.posed(anchor.part, anchor.pose));
       // Occupancy copy, exactly as ToolingSourceCasting/embeddedParts: the real
       // hardware keeps its machining metadata; resin exclusion has no threads.
       world.shape.setThreadedFaces([]);

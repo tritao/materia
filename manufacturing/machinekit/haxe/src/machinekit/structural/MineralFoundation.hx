@@ -295,29 +295,24 @@ class MineralFoundation extends MachineAssembly {
 	 */
   public function asCastCompositeGeometry():cadkit.modeling.Part {
     var poses = solvedPoses(), members = components(), ids = pouredMembers.copy();
-    return machinekit.component.Solids.building([], owned -> {
-      for (member in members) if (ids.indexOf(member.id) >= 0) {
-        var part = member.component;
-        if ((part is MineralCasting)) part = new MineralCasting(part.values().copy().setToken("buildStage",
-          materia.casting.InsertStages.InsertStage.BeforeCasting));
-        else if ((part is CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
-          materia.casting.InsertStages.InsertStage.BeforeCasting));
-        var local = part.geometry();
-        var memberPose = poses.get(member.id);
-        if (memberPose == null) {
-          local.close();
-          throw 'Missing solved pose for "${member.id}"';
-        }
-        var placed:cadkit.modeling.Part;
-        {
-          defer local.close();
-          placed = machinekit.assembly.PosedParts.moved(local, memberPose);
-        }
-        owned.push(placed);
-        placed.shape.setThreadedFaces([]);
-      }
-      return machinekit.component.Solids.union(owned);
-    });
+    var cache = new machinekit.assembly.PosedParts(), owned:Array<cadkit.modeling.Part> = [];
+    defer {
+      for (part in owned) part.close();
+      cache.close();
+    }
+    for (member in members) if (ids.indexOf(member.id) >= 0) {
+      var part = member.component;
+      if ((part is MineralCasting)) part = new MineralCasting(part.values().copy().setToken("buildStage",
+        materia.casting.InsertStages.InsertStage.BeforeCasting));
+      else if ((part is CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
+        materia.casting.InsertStages.InsertStage.BeforeCasting));
+      var memberPose = poses.get(member.id);
+      if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
+      var placed = cache.posed(part, memberPose);
+      owned.push(placed);
+      placed.shape.setThreadedFaces([]);
+    }
+    return cadkit.modeling.Part.fuseAll(owned);
   }
 
   public function castingMemberIds():ReadonlyArray<String> return pouredMembers;

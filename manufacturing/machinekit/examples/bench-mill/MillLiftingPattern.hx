@@ -108,22 +108,22 @@ class MillLiftingPattern {
               // well as volume outside the resin. Only the top is open.
               new MineralFoundation(body.copy().setToken("postCureBonds",
                 "[]"), existing.concat([candidate])).body.finishedCavities();
-              var blank = machinekit.structural.InsertBodies.part(candidate.part.insertSpec().body);
-              var placed:Null<cadkit.modeling.Part> = null, outside:Null<cadkit.modeling.Part> = null;
+              var placed = machinekit.structural.CastingRegionCad.part(Placed({
+                solid: Insert(candidate.part.insertSpec().body),
+                pose: candidate.pose
+              }));
+              var outside:Null<cadkit.modeling.Part> = null;
               var missing = 0.0;
               try {
-                placed = machinekit.assembly.PosedParts.moved(blank, candidate.pose);
                 outside = placed.subtract(resin);
                 missing = outside.volume();
               } catch (error:Exception) {
                 if (outside != null) outside.close();
-                if (placed != null) placed.close();
-                blank.close();
+                placed.close();
                 throw error;
               }
               outside.close();
               placed.close();
-              blank.close();
               if (missing
                 > 1e-6) throw "blank intersects an existing cavity or leaves the casting: " + missing + " mm3";
               var steel = new machinekit.assembly.MachineAssembly();

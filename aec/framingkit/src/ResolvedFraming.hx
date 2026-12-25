@@ -51,6 +51,7 @@ class ResolvedFraming {
   public final floors:Array<ResolvedFloorFraming>;
   public final cassettes:Array<RoofCassette>;
   public final purlins:Array<PurlinRoof>;
+  public final serviceFrames:Array<ServiceFrameSteel>;
 
   public static function resolveCassettes(building:Building):Array<RoofCassette>
     return [for (roof in building.roofs) for (unit in RoofCassette.resolve(roof, building)) unit];
@@ -73,6 +74,7 @@ class ResolvedFraming {
     floors = resolveFloors(building);
     cassettes = resolveCassettes(building);
     purlins = PurlinRoof.resolve(building);
+    serviceFrames = ServiceFrameSteel.resolve(building);
     for (storey in building.storeys) {
       final walls = storey.walls.filter(wall -> wall.assembly.wallContribution == SteelFraming.ID);
       if (walls.length == 0) continue;

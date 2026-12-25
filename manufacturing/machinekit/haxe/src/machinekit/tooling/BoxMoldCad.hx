@@ -6,10 +6,12 @@ import materia.tooling.casting.MoldCores;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import machinekit.structural.CastInsert;
 import machinekit.tooling.SweptRemoval.RemovalMember;
 import machinekit.tooling.SweptRemoval.RemovalReport;
@@ -49,35 +51,33 @@ class BoxMoldCad {
     return ToolingBlock.placedBox(b);
   }
 
+  static function recordBox(b:DocumentBuilder, box:MoldBox):Feature {
+    return b.boxBetween(box.x, box.x + box.width, box.y, box.y + box.depth, box.z, box.z + box.height);
+  }
+
   public static function reconstructed(p:CastingMoldPlan):Part {
-    var parts:Array<Part> = [placedBox(p.cavity)];
-    return Solids.building(parts,
-      items -> {
-        for (c in p.cores) items.push(placedBox(MoldCores.singleBox(c.cavity, c.id)));
-        for (f in p.fixtures) items.push(placedBox(CastingMoldPlanner.insertBox(p.document, f.insertId)));
-        return Solids.cut(items[0], items.slice(1));
-      });
+    return PartRecordings.evaluate(b -> {
+      var tools:Array<Feature> = [];
+      for (c in p.cores) tools.push(recordBox(b, MoldCores.singleBox(c.cavity, c.id)));
+      for (f in p.fixtures) tools.push(recordBox(b, CastingMoldPlanner.insertBox(p.document, f.insertId)));
+      var body = recordBox(b, p.cavity);
+      return tools.length == 0 ? body : b.cutAll(body, tools);
+    });
   }
 
   public static function source(p:CastingMoldPlan):Part {
-    var envelope:Array<Part> = [];
-    return Solids.building(envelope, items -> {
-      for (e in p.document.input.envelope) {
-        var local = Part.prism([for (v in e.profile) new Vector(v.x, v.y)], 0, e.height);
-        var world = PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, e.pose));
-        local.close();
-        items.push(world);
-      }
-      var body = Solids.union(items);
-      items.truncate(0);
-      items.push(body);
+    return PartRecordings.evaluate(b -> {
+      var envelope:Array<Feature> = [for (e in p.document.input.envelope)
+        b.placeFrame(b.extrude(b.polygon([for (v in e.profile) new Vector(v.x, v.y)]), e.height),
+        F.compose(p.document.setup.sourceToMold, e.pose))];
+      var body = b.unionAll(envelope);
+      var cuts:Array<Feature> = [];
       for (c in materia.casting.CastingCavities.derive(p.document.input.envelope,
         p.document.input.features)) for (piece in materia.casting.CastingCavities.prisms(c)) {
-        var local = Part.prism([for (v in piece.profile) new Vector(v.x, v.y)], 0, piece.height);
-        defer local.close();
-        items.push(PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, piece.pose)));
+        cuts.push(b.placeFrame(b.extrude(b.polygon([for (v in piece.profile) new Vector(v.x, v.y)]), piece.height),
+          F.compose(p.document.setup.sourceToMold, piece.pose)));
       }
-      return Solids.cut(items[0], items.slice(1));
+      return cuts.length == 0 ? body : b.cutAll(body, cuts);
     });
   }
 
@@ -200,9 +200,7 @@ class BoxMoldCad {
       t = m.panel.stock.measuredThickness;
     var z0 = op.side == MachiningSide.PositiveZ ? t - op.depth : 0.0,
       z1 = op.side == MachiningSide.PositiveZ ? t : op.depth;
-    var local = PanelCad.prism(op, z0, z1), world = PosedParts.moved(local, m.pose);
-    local.close();
-    return world;
+    return PartRecordings.evaluate(b -> b.placeFrame(PanelCad.recordPrism(b, op, z0, z1), m.pose));
   }
 
   public static function penetrations(p:CastingMoldPlan):Void {
@@ -299,11 +297,11 @@ class BoxMoldCad {
       excess.close();
       if (difference > 1e-5) throw "Reconstructed casting differs from source";
     }
-    var parts:Array<Part> = [], members:Array<RemovalMember> = [];
+    var parts:Array<Part> = [], members:Array<RemovalMember> = [], posed = new PosedParts();
+    defer posed.close();
     try {
       for (m in p.panels.members) {
-        var local = ToolingPanel.fromPlan(m.panel).geometry(), world = PosedParts.moved(local, m.pose);
-        local.close();
+        var world = posed.posed(ToolingPanel.fromPlan(m.panel), m.pose);
         parts.push(world);
         members.push({
           id: m.panel.id,
@@ -316,34 +314,41 @@ class BoxMoldCad {
       for (core in p.cores) {
         var bonded:Array<Part> = [];
         for (m in p.supportPanels) if (core.support.panelIds.indexOf(m.panel.id) >= 0) {
-          var local = ToolingPanel.fromPlan(m.panel).geometry(), world = PosedParts.moved(local, m.pose);
-          local.close();
+          var world = posed.posed(ToolingPanel.fromPlan(m.panel), m.pose);
           parts.push(world);
-          if (core.support.bondedPanelIds.indexOf(m.panel.id) >= 0) bonded.push(new Part(world.shape.cloneShape()));
+          if (core.support.bondedPanelIds.indexOf(m.panel.id) >= 0) bonded.push(world);
           else members.push({id: m.panel.id, part: world, direction: new Vector(0, 0, 1)});
         }
         if (bonded.length > 0) {
-          var group = Solids.union(bonded), id = materia.tooling.ToolingIds.derive("", core.id, "-bridge-carrier");
+          var group = Part.fuseAll(bonded), id = materia.tooling.ToolingIds.derive("", core.id, "-bridge-carrier");
           parts.push(group);
           members.push({id: id, part: group, direction: new Vector(0, 0, 1)});
           rigidGroups.push({id: id, members: core.support.bondedPanelIds.copy()});
         }
       }
-      var casting = reconstructed(p),
-        steel = insert(p).geometry(),
-        worldSteel = PosedParts.moved(steel,
-          F.compose(p.document.setup.sourceToMold, p.document.input.inserts[0].pose));
-      steel.close();
-      var cured = Solids.union([casting, worldSteel]);
+      var casting = reconstructed(p);
+      var worldSteel = posed.posed(insert(p),
+        F.compose(p.document.setup.sourceToMold, p.document.input.inserts[0].pose));
+      var cured:Part;
+      {
+        defer {
+          casting.close();
+          worldSteel.close();
+        }
+        cured = Part.fuseAll([casting, worldSteel]);
+      }
       parts.push(cured);
-      var core = p.cores[0], covered = placedBox(MoldCores.singleBox(core.cavity, core.id)), foot = core.support.foot;
-      if (foot != null) {
-        var fb = foot.foam;
+      var core = p.cores[0], foot = core.support.foot;
+      var covered = PartRecordings.evaluate(b -> {
+        var base = recordBox(b, MoldCores.singleBox(core.cavity, core.id));
+        final chosenFoot = foot;
+        if (chosenFoot == null) return base;
+        var fb = chosenFoot.foam;
         // Occupancy includes the two declared adhesive lines, with the finished
         // EPS foot between them. Both bonds must be released before withdrawal.
-        covered = Solids.union([
-          covered,
-          placedBox({
+        return b.unionAll([
+          base,
+          recordBox(b, {
             x: fb.x,
             y: fb.y,
             z: p.cavity.z - core.support.embedDepth,
@@ -352,7 +357,7 @@ class BoxMoldCad {
             height: core.support.embedDepth
           })
         ]);
-      }
+      });
       parts.push(covered);
       var direction = core.support.kind == CoreSupportKind.RoutedSocket ? -1.0 : 1.0;
       members.push({id: core.id, part: covered, direction: new Vector(0, 0, direction)});
@@ -371,7 +376,7 @@ class BoxMoldCad {
         if (index < 0) throw "Missing hanging fixture group";
         var fixture = members[index];
         members.splice(index, 1);
-        var unit = Solids.union([new Part(fixture.part.shape.cloneShape()), new Part(covered.shape.cloneShape())]);
+        var unit = Part.fuseAll([fixture.part, covered]);
         parts.push(unit);
         members.push({
           id: materia.tooling.ToolingIds.derive("", core.id, "-suspended-unit"),
