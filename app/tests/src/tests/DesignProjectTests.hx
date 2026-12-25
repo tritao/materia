@@ -336,6 +336,56 @@ class DesignProjectTests {
       check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing inclined travel handle");
       handles.move(end.x - grip.x, end.y - grip.y);
     }
+    // End choices, signed offsets and twist must be solved before any history entry is installed.
+    final angled = original.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c2", "roll", 20).unwrap();
+    check(project.apply(original, Ok(angled)).unwrap(), "Cannot incline parent for offsets");
+    final mount = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
+    session.insertion = mount;
+    final fixed = project.current.cylinder("recipe:c2", bore);
+    final moving = mount.cylinders.find(item -> item.pick.name == fixed.name)
+      ?? throw new Exception("Missing cylinder for offset");
+    check(mount.alignCylinder(fixed, moving.pick).unwrap(), "Missing inclined mate");
+    final parentPlane = project.current.placementPose("c2").location.plane;
+    function distance(mm:Float):Void {
+      final point = parentPlane.origin.add(parentPlane.normal.scale(mm));
+      near(mount.pose[0], point.x, "Offset X");
+      near(mount.pose[1], point.y, "Offset Y");
+      near(mount.pose[2], point.z, "Offset Z");
+    }
+    mount.setTwist(45).unwrap();
+    mount.setOffset(0).unwrap();
+    distance(12);
+    check(!mount.free(2), "Zero offset did not lock travel");
+    mount.setOffset(-4).unwrap();
+    distance(8);
+    mount.setOffset(null).unwrap();
+    distance(8);
+    check(mount.free(2), "Free travel not restored");
+    mount.place(2, 27);
+    mount.setTwist(-15).unwrap();
+    near(mount.pose[2], 27, "Twist lost dragged travel");
+    mount.setTwist(45).unwrap();
+    mount.setOffset(2).unwrap();
+    mount.setInsertion("entrySide", "negative").unwrap();
+    distance(-2);
+    mount.setInsertion("parentEnd", "exit").unwrap();
+    mount.setInsertion("childEnd", "trailing").unwrap();
+    distance(22);
+    final stable = mount.pendingMate;
+    check(mount.setInsertion("parentEnd", "leading").isErr() && mount.setOffset(Math.NaN).isErr()
+      && mount.setTwist(Math.NaN).isErr() && mount.pendingMate == stable && project.current.source == angled,
+      "Rejected edits changed the preview or history");
+    distance(22);
+    final placed = mount.commit(session).unwrap();
+    final mate = project.current.source.coaxialMates()[0];
+    final finalPlane = project.current.placementPose(placed).location.plane;
+    check(mate.offset == 2 && mate.twist == 45 && mate.insertion.entrySide == "negative"
+      && mate.insertion.parentEnd == "exit" && mate.insertion.childEnd == "trailing", "Lost insertion settings");
+    near(finalPlane.normal.dot(parentPlane.normal), -1, "Entry side");
+    near(finalPlane.xDirection.dot(parentPlane.xDirection), Math.sqrt(0.5), "Twist");
+    near(finalPlane.origin.subtract(parentPlane.origin).length(), 22, "Committed offset");
+    check(session.document.undo() && project.current.source == angled && session.document.undo()
+      && project.current.source == original, "Mount settings added extra undo entries");
     for (angle in [30, 90]) {
       check(project.apply(original, original.setPlacement("c2", "pitch", angle)).unwrap(), "Cannot incline parent");
       final draft = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
@@ -505,6 +555,8 @@ class DesignProjectTests {
       && !insertion.free(1) && !insertion.free(2) && !insertion.free(3)
       && Math.abs(insertion.pose[0] - 50) < 1e-5 && Math.abs(insertion.pose[2] - 14) < 1e-5
       && !session.document.canUndo && !session.isDirty(), "Draft concentric mate failed: " + concentric.message);
+    check(insertion.setOffset(1).isErr() && !insertion.free(2) && insertion.pendingMate?.offset == null,
+      "Offset replaced a pending face mate");
     insertion.releaseCylinder();
     check(insertion.free(0) && insertion.free(1) && !insertion.free(2) && insertion.free(3)
       && Math.abs(insertion.pose[0] - 50) < 1e-5, "Releasing the cylinder changed pose or lost a face mate");

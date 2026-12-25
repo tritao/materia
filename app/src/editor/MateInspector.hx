@@ -16,6 +16,17 @@ import machinekit.authoring.JointControls;
 import machinekit.authoring.PrismaticJoint;
 import machinekit.authoring.RevoluteJoint;
 
+private typedef ConcentricEdits = {
+  final available:Void->Bool;
+  final editableInsertion:String->Bool;
+  final editableTwist:Bool;
+  final editableOffset:Bool;
+  final setInsertion:(String, String) -> Void;
+  final setTwist:Null<Float>->Void;
+  final setOffset:Null<Float>->Void;
+  final release:Void->Void;
+}
+
 /** Bind each control to the exact projection used to display its starting value. */
 class MateInspector {
   public static function appendConcentric(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
@@ -23,8 +34,6 @@ class MateInspector {
     final view = project.current;
     final source = view.source;
     final scene = session.scene;
-    final prefix = "coaxial-" + mate.id + "-";
-    final parent = scene.object(RecipeScene.objectId(mate.parent));
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && scene.selectedId == RecipeScene.objectId(mate.child);
     function commit(edit:Void->Result<machinekit.authoring.RecipeDocument, String>):Void {
@@ -34,10 +43,53 @@ class MateInspector {
         case Err(reason): session.rejectMateEdit(mate.id, reason);
       }
     }
+    concentricControls(rows, session, mate, "coaxial-" + mate.id + "-", {
+      available: available,
+      editableInsertion: key -> source.editableInsertion(mate, key),
+      editableTwist: source.editableTwist(mate),
+      editableOffset: source.editableOffset(mate),
+      setInsertion: (key, value) -> commit(() -> source.setInsertion(mate, key, value)),
+      setTwist: value -> commit(() -> source.setTwist(mate, value)),
+      setOffset: value -> commit(() -> source.setOffset(mate, value, view.placementPose(mate.child))),
+      release: () -> commit(() -> source.releaseCoaxial(mate, view.placementPose(mate.child)))
+    });
+  }
+
+  /** The draft solves locally. Only Place part publishes the resulting mate. */
+  public static function appendPending(rows:Array<Keyed>, session:ProjectDocumentSession, draft:PartInsertion,
+      mate:CoaxialMate, enabled:Void->Bool):Void {
+    function available():Bool return enabled() && draft.live(session) && draft.pendingMate == mate;
+    function preview(edit:Void->Result<Bool, String>):Void {
+      if (!available()) return;
+      switch edit() {
+        case Ok(_): session.placementError = null;
+        case Err(reason): session.rejectEdit("Concentric mate · " + reason);
+      }
+    }
+    concentricControls(rows, session, mate, "placing-concentric-", {available: available,
+      editableInsertion: _ -> true,
+      editableTwist: true,
+      editableOffset: mate.offset != null || draft.free(PlacementGizmo.axes.indexOf(mate.axis)),
+      setInsertion: (key, value) -> preview(() -> draft.setInsertion(key, value)),
+      setTwist: value -> preview(() -> draft.setTwist(value)),
+      setOffset: value -> preview(() -> draft.setOffset(value)),
+      release: () -> {
+        if (!available()) return;
+        draft.releaseCylinder();
+        session.placementError = null;
+      }
+    });
+  }
+
+  static function concentricControls(rows:Array<Keyed>, session:ProjectDocumentSession, mate:CoaxialMate,
+      prefix:String, edits:ConcentricEdits):Void {
+    final scene = session.scene;
+    final parent = scene.object(RecipeScene.objectId(mate.parent));
+    final available = edits.available;
     rows.push(new Keyed(prefix + "heading",
       new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
     function quantity(key:String, title:String, value:Null<Float>, editable:Bool, unlock:String,
-        edit:Null<Float>->Result<machinekit.authoring.RecipeDocument, String>):Void {
+        edit:Null<Float>->Void):Void {
       final id = prefix + key + "-";
       if (!editable && value == null) {
         rows.push(new Keyed(id + "driven", new Text(title + " · Travel already driven")));
@@ -47,14 +99,14 @@ class MateInspector {
       final input = new LayoutStyle();
       input.width = LayoutAxis.grow();
       input.height = LayoutAxis.fixed(32);
-      rows.push(new Keyed(id + scene.contentRevision,
-        new TextField(value == null ? "" : "" + value, null, input, "Free",
+      rows.push(new Keyed(id + scene.contentRevision + "-" + session.mateRejectionRevision + "-" + value,
+        new TextField(value == null ? "" : "" + value, null, input, title, placeholder: "Free",
         enabled: available(), readOnly: !editable, onSubmit: text -> {
-          if (editable) commit(() -> edit(text.trim() == ""
-            ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN)));
+          if (editable) edit(text.trim() == ""
+            ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN));
         })));
       if (value != null && editable) rows.push(new Keyed(id + "unlock",
-        new Button(unlock, null, () -> commit(() -> edit(null)), available())));
+        new Button(unlock, null, () -> edit(null), available())));
     }
     function choice(key:String, title:String, first:String, second:String):Void {
       final values = Insertion.options(key);
@@ -64,26 +116,24 @@ class MateInspector {
       ];
       final style = new LayoutStyle();
       style.width = LayoutAxis.grow();
-      final editable = source.editableInsertion(mate, key);
+      final editable = edits.editableInsertion(key);
       rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
         new Select<String>(options, mate.insertion.value(key),
-        value -> commit(() -> source.setInsertion(mate, key, value)),
+        value -> edits.setInsertion(key, value),
         style, available() && editable, title)));
       if (!editable) rows.push(new Keyed(prefix + key + "-fx", new Text(title + " is driven by HXON")));
     }
     final axis = mate.axis.toUpperCase();
     choice("entrySide", "Enter from", "+" + axis, "−" + axis);
-    quantity("twist", "Twist (°)", mate.twist, source.editableTwist(mate), "Free twist",
-      value -> source.setTwist(mate, value));
-    quantity("offset", "Axial offset (mm)", mate.offset, source.editableOffset(mate), "Free travel",
-      value -> source.setOffset(mate, value, view.placementPose(mate.child)));
+    quantity("twist", "Twist (°)", mate.twist, edits.editableTwist, "Free twist", edits.setTwist);
+    quantity("offset", "Axial offset (mm)", mate.offset, edits.editableOffset, "Free travel", edits.setOffset);
     if (mate.offset != null) {
       choice("parentEnd", "Parent end", "Entry", "Exit");
       choice("childEnd", "Child end", "Leading", "Trailing");
     }
     rows.push(new Keyed(prefix + "release",
       new Button("Release concentric mate", null,
-      () -> commit(() -> source.releaseCoaxial(mate, view.placementPose(mate.child))), available())));
+      edits.release, available())));
   }
 
   public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,

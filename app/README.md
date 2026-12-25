@@ -162,7 +162,11 @@ During an axis drag, press **G** for a one-time alignment or **P** to keep a fac
 
 To line up a bore or shaft, choose **Mate cylinder…** and select a cylinder on the new part by diameter and local centre (in millimetres). Click a cylindrical wall on an existing part. The preview rotates and moves onto the cylinder axis, including tilted bores. Press Escape to cancel just the pick. **Release concentric mate** preserves the solved position and orientation and frees the transverse axes and yaw.
 
-Drag the remaining arrow to slide along the bore. Its label tells you which world coordinate controls travel. On a tilted bore marked Z, entering 10 sets the part origin to Z = 10 mm and adjusts X and Y to keep the cylinders aligned. A face mate can fix the travel coordinate if the rotated part has a compatible flat outer face. Release any face mate driving a transverse coordinate before aligning the cylinders. **Place part** commits all pending mates with the occurrence in one undo step.
+Drag the remaining arrow to slide along the bore. Its label tells you which world coordinate controls travel. On a tilted bore marked Z, entering 10 sets the part origin to Z = 10 mm and adjusts X and Y to keep the cylinders aligned. A face mate can fix the travel coordinate if the rotated part has a compatible flat outer face. Release any face mate driving a transverse coordinate before aligning the cylinders.
+
+Before choosing **Place part**, use **Enter from** to reverse the insertion direction and **Twist (°)** to rotate around the bore. Enter a signed **Axial offset (mm)** to lock travel, then choose the **Parent end** and **Child end** to measure between. Zero locks the selected ends together. If a face mate already controls travel, release it before setting an offset. **Free travel** keeps the current position. **Free twist** returns to the twist determined by the original placement.
+
+These controls update the preview. **Cancel placement** discards all the changes. **Place part** commits the occurrence and all pending mates in one undo step.
 
 To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
 

@@ -42,16 +42,12 @@ class AssemblyLinkInspector {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
     rows.push(new Keyed("placing-help", new Text(draft.concentric == null ? "Drag the arrows or yaw ring"
-      : "Release concentric mate to rotate")));
+      : "Set twist to rotate about the axis")));
     rows.push(new Keyed("placing-align", new Text("During an axis drag · G align · P mate")));
-    final fixed = draft.concentric;
+    final fixed = draft.pendingMate;
     final pick = viewport?.activeMatePick();
     if (fixed != null) {
-      rows.push(new Keyed("placing-concentric",
-        new Text('Concentric · #${fixed.member} · ${fixed.axis.toUpperCase()} travel')));
-      rows.push(new Keyed("placing-release", new Button("Release concentric mate", null, () -> {
-        if (available() && draft.concentric == fixed) draft.releaseCylinder();
-      }, available())));
+      MateInspector.appendPending(rows, session, draft, fixed, () -> available() && viewport?.dragging() != true);
     } else if (viewport != null && pick != null) {
       rows.push(new Keyed("placing-pick", new Button("Cancel cylinder pick", null, () -> {
         if (available() && viewport.activeMatePick() == pick) viewport.cancelDrag();

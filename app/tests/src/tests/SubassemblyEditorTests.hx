@@ -371,6 +371,37 @@ class SubassemblyEditorTests {
     click("Cancel placement");
     check(abandoned.commit(session).isErr() && session.activeInsertion() == null && !session.document.canUndo
       && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
+    // The pending and committed concentric mate share the same controls. Only placement enters history.
+    insert("b1");
+    final mounting = session.activeInsertion() ?? throw new Exception("No mounting preview");
+    final cylinder = mounting.cylinders[0].pick;
+    check(mounting.alignCylinder({member: "c1", name: cylinder.name, axis: cylinder.axis}, cylinder).unwrap(),
+      "Could not mate two lugs");
+    function enter(label:String, value:String):Void {
+      click(label);
+      editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
+      editor.ui.text(UiEventKind.TextInput, value);
+      editor.submit(frame);
+      editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
+      editor.submit(frame);
+    }
+    enter("Twist (°)", "0");
+    enter("Axial offset (mm)", "2");
+    check(mounting.pendingMate?.twist == 0 && mounting.pendingMate?.offset == 2 && !mounting.free(2),
+      "Inspector did not lock twist and offset: " + session.placementError);
+    click("Enter from");
+    click("Enter from · −Z");
+    click("Parent end");
+    click("Parent end · Exit");
+    click("Child end");
+    click("Child end · Trailing");
+    near(mounting.pose[2], 22, "Reversed insertion with offset");
+    click("Free travel");
+    near(mounting.pose[2], 22, "Free travel moved the part");
+    click("Free twist");
+    check(mounting.free(2) && mounting.pendingMate?.twist == null && !session.isDirty() && !session.document.canUndo,
+      "Pending controls leaked into the assembly");
+    click("Cancel placement");
     insert("b2");
     final draft = session.activeInsertion() ?? throw new Exception("No draft");
     final camera = new app.PerspectiveCamera();
