@@ -183,8 +183,7 @@ class RecipeAssembly {
     }
     // Copies join the linked parts after every authored one. Nothing can name their generated IDs.
     for (block in blocks) if (OccurrencePattern.isPattern(block.kind)) {
-      final pattern = OccurrencePattern.read(block,
-        key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
+      final pattern = OccurrencePattern.read(block, model);
       if (LinkedPartSuppression.suppressed(source, pattern.seed))
         throw new RecipeFailure("assembly.suppressed", pattern.id,
           'Pattern #${pattern.id} needs suppressed seed #${pattern.seed}. Restore the part or remove the pattern.');
@@ -192,8 +191,8 @@ class RecipeAssembly {
       if (seed == null || pattern.seed.contains("/")) throw new RecipeFailure("assembly.pattern", pattern.id,
         'Pattern #${pattern.id}: seed #${pattern.seed} is not a linked part');
       if (pattern.space != "seed"
-        && (attached.exists(pattern.seed) || result.prismatic.exists(joint -> joint.mate.child == pattern.seed)
-        || result.revolute.exists(joint -> joint.mate.child == pattern.seed)))
+        && OccurrencePattern.requiresSeedSpace(pattern.seed, attached.exists(pattern.seed), result.prismatic,
+        result.revolute))
         throw new RecipeFailure("assembly.pattern", pattern.id,
           'Pattern #${pattern.id}: use seed space to follow moving part #${pattern.seed}');
       result.patterns.push(pattern);

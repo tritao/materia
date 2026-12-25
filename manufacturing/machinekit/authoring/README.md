@@ -31,6 +31,8 @@ The [plate stack](../tests/authoring/plate-stack.hxon) uses the same component d
 
 [RigidPlacement](src/RigidPlacement.hx) reads placement blocks for both top-level and nested assemblies. It rejects duplicate placements and orders parent links before children. Nested assemblies compose local frames during expansion. In the active assembly, followers wait until their parents have solved poses.
 
+For a linear or circular pattern, call `PatternEdit.requiresSeedSpace(source, seed)` to choose the initial coordinate space. A joint or a parent placement makes the copies follow the seed. In that case the pattern must use `space = "seed"`. For other seeds the author can choose either world or seed coordinates. Both preview and commit evaluate the step in the chosen space.
+
 Use `cadkit.parametric.PlacementFrames.fromAssemblyFrame(frame)` in place of the removed `MachineKitDocuments.placement(frame)`. Connector frames and linked parts now use the same conversion. Supply a finite frame with a unit quaternion. The conversion validates it through ProjectKit.
 
 ## Linked CAD parts

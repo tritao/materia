@@ -38,8 +38,11 @@ class PatternEdit {
 
   /** A jointed seed can only be patterned in seed space, where the copies move with it. */
   public static function jointed(source:RecipeDocument, seed:String):Bool
-    return source.prismaticJoints().exists(joint -> joint.mate.child == seed)
-      || source.revoluteJoints().exists(joint -> joint.mate.child == seed);
+    return OccurrencePattern.jointed(seed, source.joints, source.turns);
+
+  /** Whether a pattern must follow its seed through joint motion or a parent placement. */
+  public static function requiresSeedSpace(source:RecipeDocument, seed:String):Bool
+    return OccurrencePattern.requiresSeedSpace(seed, source.placementParent(seed) != null, source.joints, source.turns);
 
   static function isText(key:String):Bool return key == "axis" || key == "space";
 
@@ -179,9 +182,8 @@ class PatternEdit {
           case Err(reason): return Err('$reason');
         };
       final block = candidate.document.byId(candidate.id) ?? throw new Exception("Missing pattern");
-      final pattern = OccurrencePattern.read(block,
-        key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
-      if (pattern.space != "seed" && (jointed(source, pattern.seed) || source.placementParent(pattern.seed) != null))
+      final pattern = OccurrencePattern.read(block, model);
+      if (pattern.space != "seed" && requiresSeedSpace(source, pattern.seed))
         return Err("Use seed space to follow moving part #" + pattern.seed);
       return Ok(pattern);
     } catch (failure:RecipeFailure) {

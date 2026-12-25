@@ -254,6 +254,65 @@ class PatternEditorTests {
     }
     check(Math.abs(corner.get_x() - x) < 1e-5 && Math.abs(corner.get_y() - y) < 1e-5,
       "Seed space preview does not match the result");
+    tiltedRings(reopened, again);
+  }
+
+  static function vertices(project:RecipeProject, id:String):Array<Array<Float>> {
+    final found = project.current.occurrenceInstance(id).shape().vertices();
+    final result:Array<Array<Float>> = [];
+    for (index in 0...found.count()) {
+      final vertex = found.at(index);
+      defer vertex.close();
+      final p = vertex.position();
+      result.push([p.get_x(), p.get_y(), p.get_z()]);
+    }
+    return result;
+  }
+
+  /** Every ghost box of a tilted circular pattern must carry the seed's CAD vertices onto the committed copy. */
+  static function tiltedRings(session:ProjectDocumentSession, project:RecipeProject):Void {
+    final source = project.current.source;
+    check(project.apply(source, source.setPlacement("c1", "pitch", 30)).unwrap(), "Tilt the seed");
+    for (entry in [{space: "world", axis: "x"}, {space: "seed", axis: "y"}]) {
+      session.scene.select("recipe:c1");
+      final draft = PatternDraft.create(session, "circularPattern", "c1", "");
+      session.patternDraft = draft;
+      for (key => value in [
+        "space" => entry.space,
+        "axis" => entry.axis,
+        "angle" => "70",
+        "centerX" => "25",
+        "centerY" => "-40",
+        "centerZ" => "15"
+      ]) draft.set(key, value);
+      draft.toggle(2);
+      final pattern = switch draft.preview {
+        case Ok(value): value;
+        case Err(reason): throw new Exception(reason);
+      };
+      final boxes = PatternGhosts.corners(draft);
+      check(pattern.slots.join(",") == "1,3" && boxes.length == 2, "Wrong previewed slots");
+
+      // The seed's vertices as fractions of its box; each ghost box is that box after the slot's rigid motion.
+      final bounds = project.current.occurrenceInstance("c1").shape().bounds();
+      final min = bounds.get_min(), max = bounds.get_max();
+      final low = [min.get_x(), min.get_y(), min.get_z()], high = [max.get_x(), max.get_y(), max.get_z()];
+      final fractions = [for (p in vertices(project, "c1"))
+        [for (axis in 0...3)(p[axis] - low[axis]) / (high[axis] - low[axis])]];
+      check(fractions.length > 0 && draft.apply(session), "Apply a tilted ring in " + entry.space + " space");
+
+      for (index => slot in pattern.slots) {
+        final box = boxes[index], made = vertices(project, pattern.path(slot));
+        check(made.length == fractions.length, "Copy has different CAD topology");
+        for (u in fractions) {
+          final expected = [for (axis in 0...3) box[0][axis] + u[0] * (box[1][axis] - box[0][axis])
+            + u[1] * (box[2][axis] - box[0][axis]) + u[2] * (box[4][axis] - box[0][axis])];
+          check(made.exists(p -> Math.abs(p[0] - expected[0]) < 1e-5 && Math.abs(p[1] - expected[1]) < 1e-5
+            && Math.abs(p[2] - expected[2]) < 1e-5),
+            'Preview of ${entry.space} slot $slot does not match the result');
+        }
+      }
+    }
   }
 
   public static function run():Void {

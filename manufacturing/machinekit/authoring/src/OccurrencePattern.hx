@@ -1,5 +1,6 @@
 package machinekit.authoring;
 
+import componentkit.ComponentContract;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -67,8 +68,16 @@ class OccurrencePattern {
     }'
   ];
 
-  /** `value` resolves a field of `block` after schema validation. */
-  internal static function read(block:Block, value:(String) -> Value):OccurrencePattern {
+  internal static function jointed(seed:String, slides:Array<PrismaticJoint>, turns:Array<RevoluteJoint>):Bool
+    return slides.exists(joint -> joint.mate.child == seed) || turns.exists(joint -> joint.mate.child == seed);
+
+  internal static function requiresSeedSpace(seed:String, attached:Bool, slides:Array<PrismaticJoint>,
+      turns:Array<RevoluteJoint>):Bool return attached || jointed(seed, slides, turns);
+
+  /** The draft and the accepted assembly resolve the same fields against their own candidate model. */
+  internal static function read(block:Block, model:Evaluator):OccurrencePattern {
+    final path = ComponentContract.path(block) + ".";
+    function value(key:String):Value return model.resolve(path + key).unwrap();
     final id = block.id ?? throw new Exception("Missing pattern ID");
     function reject(message:String):RecipeFailure return new RecipeFailure("assembly.pattern", id,
       'Pattern #$id: $message');

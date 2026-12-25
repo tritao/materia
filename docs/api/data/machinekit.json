@@ -10911,6 +10911,13 @@
        "doc": "A jointed seed can only be patterned in seed space, where the copies move with it."
       },
       {
+       "name": "requiresSeedSpace",
+       "kind": "method",
+       "signature": "(source:RecipeDocument, seed:String):Bool",
+       "static": true,
+       "doc": "Whether a pattern must follow its seed through joint motion or a parent placement."
+      },
+      {
        "name": "patternsOf",
        "kind": "method",
        "signature": "(source:RecipeDocument, seed:String):Array<Block>",

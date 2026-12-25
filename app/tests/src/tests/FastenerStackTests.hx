@@ -141,6 +141,7 @@ class FastenerStackTests {
 
     // Bearing faces: washer on the plate, screw on the washer, washer and nut behind the flange.
     final view = project.current;
+    AssemblyViewTests.verify(view);
     final seat = new MotorMountEdit(first).boltSeats("c2").unwrap()[0];
     check(seat.occupant != null, "Seat left free");
     final heights = [for (id in ["c3", "c4", "c5", "c6"]) view.placementOrigin(id)[2]
@@ -171,6 +172,7 @@ class FastenerStackTests {
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    AssemblyViewTests.verify(again.current);
     check(stacks(again.current, 2)
       && new MotorMountEdit(again.current.source).boltSeats("c2").unwrap().filter(s -> s.occupant != null).length == 2,
       "Reopened BOM or seats");

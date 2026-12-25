@@ -179,7 +179,8 @@ import tests.PrismaticJointTests.rejects;
       linkedPart "Tail" #c4 { document = "b1" }
       placement #d10 { member = "c4" parent = "c3" x = 20mm yaw = 30deg }
       linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }
-      circularPattern "Ring" #f8 { seed = "c1" space = "seed" count = 4 angle = 90deg centerX = 20mm suppress = [2] }');
+      circularPattern "Ring" #f8 { seed = "c1" space = "seed" count = 4 angle = 90deg centerX = 20mm suppress = [2] }
+      linearPattern "Branch" #f7 { seed = "c3" space = "seed" count = 2 dy = 15mm }');
     check(patterned.placementParent("c3") == "c1" && patterned.placementParent("c4") == "c3"
       && patterned.placementParent("c1") == null, "Placement parents");
     for (id in ["c3", "c4"]) for (axis in ["x", "y", "z", "roll", "pitch", "yaw"])
@@ -190,17 +191,21 @@ import tests.PrismaticJointTests.rejects;
     defer project.close();
     final view = project.current.assembly ?? throw new Exception("Missing view");
     final ids = [for (entry in view.occurrences()) entry.occurrenceId];
-    check(ids.contains("f9/1") && ids.contains("f8/1") && ids.contains("f8/3") && !ids.contains("f8/2"),
+    check(ids.contains("f9/1") && ids.contains("f8/1") && ids.contains("f8/3") && !ids.contains("f8/2")
+      && ids.contains("f7/1"),
       "Follower identity: " + ids.join(","));
     final driven = new AssemblyState(view.definition(), view.state());
     for (value in [125.0, -20.0, 500.0]) {
       driven.setJoint(control.id, value * scale);
       final posed = new RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
       defer posed.close();
-      for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3"]) same(driven.worldPose(id), world(posed, id),
+      for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3", "f7/1"]) same(driven.worldPose(id), world(posed, id),
         'Published #$id at $value');
       offset(world(posed, "c1"), world(posed, "c3"), 'Follower left its parent at $value');
       offset(world(posed, "c3"), world(posed, "c4"), 'Tail left its parent at $value');
+      // A copy seeded on an attached follower steps in that follower's frame.
+      same(world(posed, "f7/1"), materia.assembly.AssemblyFrames.compose(world(posed, "c3"),
+        new AssemblyFrame(0, 15, 0, 0, 0, 0, 1)), 'Branch left its seed at $value');
     }
   }
 

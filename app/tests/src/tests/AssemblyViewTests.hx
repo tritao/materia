@@ -13,6 +13,7 @@ import machinekit.authoring.PatternEdit;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.expression.Units;
 
 /** The read-only ProjectKit view of a recipe assembly: linked-only, recipe-only and mixed. */
@@ -33,14 +34,22 @@ class AssemblyViewTests {
     final state = new AssemblyState(published.definition(), published.state());
     for (entry in published.occurrences()) {
       final id = entry.occurrenceId;
-      final expected = PlacementFrames.toAssemblyFrame(view.placementPose(id));
-      final actual = state.worldPose(id);
-      check(Math.abs(expected.x - actual.x) < 1e-5 && Math.abs(expected.y - actual.y) < 1e-5
-        && Math.abs(expected.z - actual.z) < 1e-5, "Published translation of #" + id);
-      final a = AssemblyFrames.toRotationMatrix(expected), b = AssemblyFrames.toRotationMatrix(actual);
-      for (i in 0...9) check(Math.abs(a[i] - b[i]) < 1e-6, "Published orientation of #" + id);
+      sameFrame(PlacementFrames.toAssemblyFrame(view.placementPose(id)), state.worldPose(id), id);
+      if (entry.part == null) {
+        final instance = view.occurrenceInstance(entry.path);
+        for (name in instance.connectorNames())
+          sameFrame(PlacementFrames.toAssemblyFrame(instance.connector(name)), state.worldConnector(id, name),
+            id + "/" + name);
+      }
       check(view.occurrenceInstance(entry.path).shape().volume() == view.volume(id), "Instance lookup of #" + id);
     }
+  }
+
+  static function sameFrame(expected:AssemblyFrame, actual:AssemblyFrame, id:String):Void {
+    check(Math.abs(expected.x - actual.x) < 1e-5 && Math.abs(expected.y - actual.y) < 1e-5
+      && Math.abs(expected.z - actual.z) < 1e-5, "Published translation of #" + id);
+    final a = AssemblyFrames.toRotationMatrix(expected), b = AssemblyFrames.toRotationMatrix(actual);
+    for (i in 0...9) check(Math.abs(a[i] - b[i]) < 1e-6, "Published orientation of #" + id);
   }
 
   static function ids(view:RecipeProjection):Array<String> return [for (entry in (view.assembly
