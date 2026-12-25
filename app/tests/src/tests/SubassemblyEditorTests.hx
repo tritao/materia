@@ -300,6 +300,7 @@ class SubassemblyEditorTests {
   }
 
   /** Insert and remove top-level linked parts beside a pattern, a nested assembly and a suppressed part. */
+  @:access(app.EditorPerspectiveViewport)
   @:access(app.Main.ReferenceEditorApp) static function insertAndRemove(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -334,6 +335,7 @@ class SubassemblyEditorTests {
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
     final viewport = new app.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    new app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
     editor.invalidateView();
@@ -364,11 +366,16 @@ class SubassemblyEditorTests {
 
     insert("b2");
     final abandoned = session.activeInsertion() ?? throw new Exception("Missing insertion: " + session.placementError);
+    viewport.preparePresentationFrame();
+    check(session.scene.insertionPreview.node != null && abandoned.geometry.triangleCount() > 12,
+      "Missing solid insertion preview");
     Files.writeText(directory + "/thick.part.hxon", lug).unwrap();
     click("Place part");
     rejected(initial, "Changed part file");
     Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
     click("Cancel placement");
+    viewport.preparePresentationFrame();
+    check(session.scene.insertionPreview.node == null, "Cancelled preview retained its node");
     check(abandoned.commit(session).isErr() && session.activeInsertion() == null && !session.document.canUndo
       && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
     // The pending and committed concentric mate share the same controls. Only placement enters history.
@@ -412,10 +419,18 @@ class SubassemblyEditorTests {
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
       ?? throw new Exception("No grip");
+    viewport.preparePresentationFrame();
+    final previewNode = session.scene.insertionPreview.node ?? throw new Exception("Missing preview node");
+    function previewCount():Int {
+      final render = viewport.prepareRenderView(camera.viewProjection(1.0));
+      return render.visibilityOverrideCount() - viewport.pickView(null).visibilityOverrideCount();
+    }
+    check(previewCount() == 1, "Preview should be visible only in the render view");
     check(draft.cylinders.length > 0, "No cylindrical faces on the lug");
     click("Mate cylinder");
     click(draft.cylinders[0].label);
     check(viewport.activeMatePick() != null, "Inspector did not start a cylinder pick");
+    check(previewCount() == 0, "Preview obscures the parent during picking");
     click("Cancel cylinder pick");
     check(viewport.activeMatePick() == null && session.activeInsertion() == draft && draft.concentric == null,
       "Cancelling a cylinder pick dropped the insertion");
@@ -430,9 +445,17 @@ class SubassemblyEditorTests {
     handles.finish(true);
     draft.place(2, 12);
     draft.place(3, 30);
+    viewport.preparePresentationFrame();
+    check(session.scene.insertionPreview.node?.equals(previewNode) == true && previewCount() == 1
+      && previewCount() == 1, "Moving or showing the preview duplicated it");
+    near(draft.transform().element(12), 0.005, "Preview x in metres");
+    near(draft.transform().element(14), 0.012, "Preview z in metres");
+    near(draft.transform().element(1), 0.5, "Preview yaw");
     check(project.current.source == initial && !session.isDirty() && !session.document.canUndo
       && session.scene.items().length == 4, "Insertion preview changed the assembly");
     click("Place part");
+    viewport.preparePresentationFrame();
+    check(session.scene.insertionPreview.node == null, "Placed part retained its preview");
     final inserted = project.current.source;
     final object = session.scene.selectedId;
     final id = project.current.memberOf(object) ?? throw new Exception("Insert did not select: "

@@ -99,7 +99,6 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       height:Float):Void {
     final draft = session.activeInsertion();
     if (draft == null) joints.paint(canvas, fonts, camera, width, height);
-    else PatternGhosts.paintBoxes(canvas, camera, width, height, [draft.corners()]);
     surface.beginPaint();
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
@@ -270,6 +269,28 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
     }
+  }
+
+  public function preparePreview():Void scene.insertionPreview.prepare(scene, session.activeInsertion());
+
+  public function previewKey():String return session.activeInsertion()?.key() ?? "";
+
+  public function applyPreview(view:nativekit.scene.SceneView):Void {
+    final draft = session.activeInsertion();
+    if (draft != null) scene.insertionPreview.apply(view, draft);
+  }
+
+  public function previewBounds():Null<Array<Float>> {
+    final draft = session.activeInsertion();
+    if (draft == null) return null;
+    final corners = draft.corners();
+    final bounds = [for (i in 0...6) corners[0][i % 3] * CadSceneGeometry.METRES_PER_MILLIMETRE];
+    for (point in corners) for (axis in 0...3) {
+      final value = point[axis] * CadSceneGeometry.METRES_PER_MILLIMETRE;
+      bounds[axis] = Math.min(bounds[axis], value);
+      bounds[axis + 3] = Math.max(bounds[axis + 3], value);
+    }
+    return bounds;
   }
 
   public function cancelDraft():Bool {

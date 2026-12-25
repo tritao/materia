@@ -2,6 +2,7 @@ package app;
 
 import CadKit;
 import app.RecipeProject.RecipeProjection;
+import app.editor.ViewportFraming;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Placement;
@@ -12,6 +13,8 @@ import machinekit.authoring.LinkedAssemblyEdit;
 import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
 import machinekit.authoring.OuterFaces;
 import machinekit.authoring.RecipeDocument;
+import nativekit.scene.GeometryData;
+import nativekit.scene.Transform;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import spatialkit.Quat;
 import spatialkit.Vec3;
@@ -31,6 +34,8 @@ class PartInsertion implements std.Observable {
   var supportAngles:Array<Float> = [0.0, 0.0, 0.0];
   public private(set) var mates:Array<Null<PendingFace>> = [null, null, null];
   final box:Array<Array<Float>>;
+  /** Detached display mesh of the new part, in scene metres about its authored origin. */
+  public final geometry:GeometryData;
   public final label:String;
   public final id:String;
   /** World x, y, z in millimetres and yaw in degrees. */
@@ -49,7 +54,8 @@ class PartInsertion implements std.Observable {
   public private(set) var pendingMate:Null<CoaxialMate> = null;
 
   function new(view:RecipeProjection, proposal:LinkedAssemblyProposal, label:String, parts:Map<String, String>,
-      box:Array<Array<Float>>, source:RecipeDocument, found:Array<FoundCylinder>) {
+      box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>) {
+    this.geometry = geometry;
     previewSource = source;
     this.view = view;
     this.proposal = proposal;
@@ -70,14 +76,16 @@ class PartInsertion implements std.Observable {
     try {
       final preview = RecipeProjection.prepare(source, null);
       defer preview.dispose();
-      final bounds = preview.occurrenceInstance(proposal.id).shape().bounds();
+      final shape = preview.occurrenceInstance(proposal.id).shape();
+      final bounds = shape.bounds();
       final low = bounds.get_min(), high = bounds.get_max();
       final box = [for (i in 0...8)[
         (i & 1) == 0 ? low.get_x() : high.get_x(),
         (i & 2) == 0 ? low.get_y() : high.get_y(),
         (i & 4) == 0 ? low.get_z() : high.get_z()
       ]];
-      return Ok(new PartInsertion(view, proposal, link.label, item.parts, box, source,
+      final geometry = CadSceneGeometry.fromMesh(shape.tessellate(0.08, 0.4), shape, [0.0, 0.0, 0.0]);
+      return Ok(new PartInsertion(view, proposal, link.label, item.parts, box, geometry, source,
         findCylinders(preview, proposal.id)));
     } catch (error:Exception) return Err(error.message);
   }
@@ -278,9 +286,19 @@ class PartInsertion implements std.Observable {
     pose = next;
   }
 
-  public function corners():Array<Array<Float>> {
+  function rotation():Quat {
     final radians = Math.PI / 180;
-    final rotation = Quat.fromRollPitchYaw(roll * radians, pitch * radians, pose[3] * radians);
+    return Quat.fromRollPitchYaw(roll * radians, pitch * radians, pose[3] * radians);
+  }
+
+  /** Scene pose of `geometry` at the draft's current position and orientation. */
+  public function transform():Transform {
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    return ViewportFraming.poseTransform([pose[0] * scale, pose[1] * scale, pose[2] * scale], rotation().toArray());
+  }
+
+  public function corners():Array<Array<Float>> {
+    final rotation = rotation();
     return [for (p in box) {
       final point = rotation.rotate(new Vec3(p[0], p[1], p[2]));
       [pose[0] + point.x, pose[1] + point.y, pose[2] + point.z];

@@ -97,6 +97,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
   var pendingChoice:Null<PendingReferenceChoice> = null;
+  public final insertionPreview = new app.editor.InsertionPresentation();
   final presentation:ScenePresentation;
   @:allow(tests.SceneAtomicityTests) var bridge:SceneBridge {
     get return presentation.bridge;
@@ -1725,6 +1726,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     disposed = true;
     cadDisplayGeometry.clear();
     histories.clear();
+    insertionPreview.dispose(this);
     presentation.sourceFaces.dispose(this);
     presentation.threads.dispose(this);
     for (visual in workerVisuals) visual.dispose(scene, false);

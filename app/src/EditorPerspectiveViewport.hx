@@ -1,5 +1,7 @@
 package app;
 
+import app.ViewportParameters.ViewportDraft;
+
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.style.StyleType;
@@ -373,6 +375,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
   /** Owner-thread update phase, before any reactive UI build or retained patch. */
   public function preparePresentationFrame():Void {
+    draftTool()?.preparePreview();
     scene.prepareFrame(cosmeticThreadsVisible);
     updatePresentation();
     updatePresentationCamera();
@@ -713,7 +716,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
     var height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
     var displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
-      + presentationRevision;
+      + presentationRevision + ":" + previewKey();
     var activeRenderer = renderer;
     if (activeRenderer != null && (surface == null || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
@@ -963,12 +966,22 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
   }
 
+  function draftTool():Null<ViewportDraft> {
+    final tool = parameters;
+    return tool is ViewportDraft ? cast(tool, ViewportDraft) : null;
+  }
+
+  function visiblePreview():Null<ViewportDraft>
+    return activeMatePick() == null && editingEnabled() && offsetOriginal == null ? draftTool() : null;
+
+  function previewKey():String return visiblePreview()?.previewKey() ?? "";
+
   function renderViewKey():String {
     return editPoseRevision + ":" + scene.visualRevision + ":" + scene.selectionRevision + ":" + runtimeRevision + ":"
       + simulationActive
       + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + camera.orthographic + ":"
       + scene.hasActiveSketchEdit() + ":" + hoverRevision + ":" + collisionRevision
-      + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep;
+      + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep + ":" + (previewKey() != "");
   }
 
   /** Camera motion changes projection and lighting, not the scene's presentation overrides. */
@@ -985,6 +998,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();
     } else view.setViewProjection(projection);
+    visiblePreview()?.applyPreview(view);
     configureView(view);
     return view;
   }
@@ -1251,6 +1265,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
   function fitCameraClipRange():Void {
     updateClipBounds();
+    final extra = visiblePreview()?.previewBounds();
+    if (extra != null) clipBounds.push(extra);
+    defer if (extra != null) clipBounds.pop();
     camera.fitClipRange(clipBounds,
       new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, centreFocusDepth()),
       aspect(),
@@ -1327,6 +1344,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture depth with";
+    draftTool()?.preparePreview();
     scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
@@ -1364,6 +1382,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture a frame with";
+    draftTool()?.preparePreview();
     scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
