@@ -701,8 +701,10 @@ class NKSRENDER_API NativeKitGpuExecutor {
      */
     void set_surface_multi_draw(bool enabled);
     /**
-     * Leaves parts hidden behind others out of images whose view says the camera is moving. Off unless
-     * NK_SCENE_SKIP_HIDDEN is set to 1 in the environment. Picks and views at rest always use every part.
+     * Leaves parts hidden behind others out of images whose view says the camera is moving; a part that comes into view
+     * can show a few images late. On by default on desktop, off in browsers and on phones and tablets;
+     * NK_SCENE_SKIP_HIDDEN set to 0 or 1 in the environment decides instead. Picks and views at rest always use every
+     * part.
      */
     void set_skip_hidden(bool enabled);
     nkgpu_result last_result() const noexcept;

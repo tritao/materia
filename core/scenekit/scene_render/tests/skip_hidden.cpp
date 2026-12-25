@@ -8,6 +8,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -109,12 +110,12 @@ struct Rig {
     }
 };
 
-void check(nkgpu_renderer renderer, bool merge) {
+void check(nkgpu_renderer renderer, bool merge, bool by_default) {
     Rig rig;
     NativeKitGpuExecutor full(renderer), few(renderer);
     for (auto *executor : {&full, &few}) executor->set_surface_multi_draw(merge);
     full.set_skip_hidden(false);
-    few.set_skip_hidden(true);
+    if (!by_default) few.set_skip_hidden(true);
     auto plan = compile(rig.scene->snapshot(), rig.view);
     // The images until `few` shows what `full` does: 1 when the first one is right.
     const auto images_until_right = [&] {
@@ -197,6 +198,35 @@ void check(nkgpu_renderer renderer, bool merge) {
     }
 }
 
+/* Moving the camera costs camera work alone: nothing uploads, and draws change only for parts that cross the view's
+   edge. A picture that is right but rebuilt each frame looks the same, so only these counts show it. */
+void check_camera_cost(nkgpu_renderer renderer) {
+    Rig rig;
+    NativeKitGpuExecutor executor(renderer);
+    rig.view.camera_moving = true;
+    const auto snapshot = rig.scene->snapshot();
+    auto plan = compile(snapshot, rig.view);
+    assert(executor.execute(plan, snapshot).result == NKGPU_OK);
+    unsigned still = 0, crossings = 0;
+    for (unsigned image = 0; image < 60; ++image) {
+        // Over to the part that starts outside the view, and back.
+        rig.view.camera.view_projection[12] = -0.02f * (image < 30 ? image : 60 - image);
+        const auto update = refresh(plan, snapshot, rig.view);
+        const auto stats = executor.execute(plan, snapshot);
+        assert(stats.result == NKGPU_OK);
+        assert(!update.plan_rebuilt && !update.geometry_rebuilt && !update.rebuilt_batches);
+        assert(!stats.full_rebuilds && !stats.geometry_resources_created && !stats.geometry_resources_updated &&
+               !stats.material_resources_created && !stats.material_resources_updated);
+        assert(stats.batches_inspected <= update.patched_culling && stats.commands_patched <= update.patched_culling);
+        if (!update.patched_culling)
+            assert(!stats.instance_buffers_created && !stats.instance_records_updated &&
+                   !stats.instance_buffer_updates && !stats.batch_instances_inspected);
+        ++(update.patched_culling ? crossings : still);
+    }
+    std::printf("camera moved: %u images changed no draw, %u had parts cross the edge\n", still, crossings);
+    assert(still && crossings);
+}
+
 } // namespace
 
 int main() {
@@ -223,8 +253,12 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     assert(ready && nkgpu_renderer_create(surface, &renderer) == NKGPU_OK);
-    check(renderer, false);
-    check(renderer, true);
+    check_camera_cost(renderer);
+    check(renderer, false, true);
+    check(renderer, true, true);
+    // What the application asks for goes before the environment.
+    assert(setenv("NK_SCENE_SKIP_HIDDEN", "0", 1) == 0);
+    check(renderer, false, false);
     assert(nkgpu_renderer_destroy(renderer) == NKGPU_OK);
     assert(nkgpu_surface_destroy(surface) == NKGPU_OK);
     assert(nk_window_destroy(window) == NK_OK);

@@ -22,6 +22,10 @@
 #include <utility>
 #include <vector>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 namespace nkscene {
 
 struct SceneVertex {
@@ -386,7 +390,13 @@ struct GpuExecutorState {
 
     /* Parts the last images did not show, left out while the view moves. */
     struct Hiding {
+        /* The browser reads the picture back by waiting for the GPU, which costs more than the parts left out; phones
+           and tablets are untested. */
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__) || (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
         bool enabled = false;
+#else
+        bool enabled = true;
+#endif
         /** Whether this image leaves parts out. */
         bool active = false;
         std::uint64_t plan_identity = 0, source_revision = 0;
@@ -553,8 +563,8 @@ struct GpuExecutorState {
         }
         if (const char *merge = std::getenv("NK_SCENE_SURFACE_MULTI_DRAW"); merge && *merge && *merge != '0')
             merging.enabled = true;
-        if (const char *hide = std::getenv("NK_SCENE_SKIP_HIDDEN"); hide && *hide && *hide != '0')
-            hiding.enabled = true;
+        if (const char *hide = std::getenv("NK_SCENE_SKIP_HIDDEN"); hide && *hide)
+            hiding.enabled = *hide != '0';
     }
     ~GpuExecutorState() { release_gpu(); }
 

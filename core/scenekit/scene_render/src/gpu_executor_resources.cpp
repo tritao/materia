@@ -787,6 +787,9 @@ bool synchronize_batches(GpuExecutorState &state, const RenderPlan &plan, GpuExe
                          std::span<const NodeId> affected_nodes) {
     if (affected_nodes.empty()) {
         const auto desired = desired_batches(plan, state.batch_materials);
+        stats.batches_inspected += desired.size();
+        for (const auto &batch : desired)
+            stats.batch_instances_inspected += batch.instances.size();
         bool same_layout = desired.size() == state.batch_by_key.size();
         if (same_layout) {
             for (const auto &batch : desired) {
