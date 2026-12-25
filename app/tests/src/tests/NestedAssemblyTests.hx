@@ -66,6 +66,19 @@ class NestedAssemblyTests {
     check(view.memberOf(RecipeScene.objectId("e2/ab1/c2")) == "e2/ab1/c2", "Selection lost its path");
     check(RecipeScene.prepare(view, 1).records.length == 5, "Missing scene occurrences");
     check(view.source.placementValue("e2", "x") == null, "Container became draggable");
+
+    // The local child comes first in the source. Its parent's turn and the enclosing turn both apply.
+    final mounted =
+      assembly('linkedPart "Tool" #c1 { document = "b1" }
+      linkedPart "Base" #c2 { document = "b1" }
+      placement #d1 { member = "c1" parent = "c2" x = 10mm }
+      placement #d2 { member = "c2" x = 30mm yaw = 90deg }');
+    final fixture = new RecipeProject("mounted", load(top, ["b1" => lug, "c1" => mounted, "f1" => middle]).unwrap());
+    defer fixture.close();
+    final tool = fixture.current.placementOrigin("e1/ab1/c1");
+    near(tool[0], -10, "nested attachment x");
+    near(tool[1], 30, "nested attachment y");
+    near(tool[2], 30, "nested attachment z");
   }
 
   /** Nesting adds no purchases to the hardware around it. */

@@ -103,7 +103,7 @@ class LinkedAssemblyEdit {
   static function memberFields(kind:String):Array<String> {
     if (OccurrencePattern.isPattern(kind)) return ["seed"];
     return switch kind {
-      case "placement": ["member"];
+      case "placement": ["member", "parent"];
       case "faceMate" | "coaxialMate" | "fixedMate": ["parent", "child"];
       default: [];
     };
@@ -111,6 +111,7 @@ class LinkedAssemblyEdit {
 
   /** Whether a field names `id` now, or would in another branch of its expression. */
   static function names(source:RecipeDocument, block:Block, key:String, id:String):Bool {
+    if (block.field(key) == null) return false;
     if (source.model.resolve(ComponentContract.path(block) + "." + key).unwrap().match(Text(_ == id => true)))
       return true;
     final field = block.field(key);

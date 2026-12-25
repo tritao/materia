@@ -21,6 +21,7 @@ import std.expression.Value;
 /** Translate authored constraints into MachineKit's native assembly graph.
     Linked parts can combine independent constraints on different world axes. */
 class RecipeAssembly {
+  internal final attachments:Array<RigidPlacement> = [];
   internal final fixed:Array<{id:String, parent:String, child:String}> = [];
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
@@ -36,6 +37,7 @@ class RecipeAssembly {
   internal static function build(source:RecipeDocument, model:Evaluator):RecipeAssembly {
     final blocks = source.document.roots[0].children;
     final poses = new Map<String, AssemblyFrame>();
+    final links:Array<RigidPlacement> = [];
     final result = new RecipeAssembly();
     final assembly = result.machine;
     function resolve(block:Block, key:String):Value
@@ -71,7 +73,17 @@ class RecipeAssembly {
       final id = member(block, "member");
       if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
         "Duplicate placement for #" + id);
-      poses.set(id, NestedAssembly.placement(model, block));
+      final pose = NestedAssembly.placement(model, block);
+      poses.set(id, pose);
+      if (block.field("parent") != null)
+        links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
+          id, pose));
+    }
+    final attached = new Map<String, Bool>();
+    for (link in RigidPlacement.ordered(source.document, model, links)) {
+      result.attachments.push(link);
+      result.fixed.push({id: link.id, parent: link.parent, child: link.child});
+      attached.set(link.child, true);
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing member ID");
@@ -144,6 +156,8 @@ class RecipeAssembly {
         result.drivers.push(driver);
       }
     }
+    for (driver in result.drivers) if (attached.exists(driver.child) || attached.exists(driver.parent))
+      throw new RecipeFailure("directed.driver", driver.id, "Detach the linked part before using it in a mate");
     result.drivers = AxisDriver.ordered(result.drivers);
     for (block in blocks) if (block.kind == "prismaticJoint") {
       final id = block.id ?? throw new Exception("Missing joint ID");
@@ -185,11 +199,17 @@ class RecipeAssembly {
       final seed = result.linked.find(part -> part.id == pattern.seed);
       if (seed == null || pattern.seed.contains("/")) throw new RecipeFailure("assembly.pattern", pattern.id,
         'Pattern #${pattern.id}: seed #${pattern.seed} is not a linked part');
-      if (pattern.space != "seed" && (result.prismatic.exists(joint -> joint.mate.child == pattern.seed)
+      if (pattern.space != "seed"
+        && (attached.exists(pattern.seed) || result.prismatic.exists(joint -> joint.mate.child == pattern.seed)
         || result.revolute.exists(joint -> joint.mate.child == pattern.seed)))
         throw new RecipeFailure("assembly.pattern", pattern.id,
-          'Pattern #${pattern.id}: use seed space to follow jointed part #${pattern.seed}');
+          'Pattern #${pattern.id}: use seed space to follow moving part #${pattern.seed}');
       result.patterns.push(pattern);
+      if (pattern.space == "seed") for (slot in pattern.slots) {
+        final path = pattern.path(slot);
+        result.attachments.push(new RigidPlacement("pattern/" + path, pattern.seed, path,
+          pattern.pose(slot, AssemblyFrames.identity())));
+      }
       for (slot in pattern.slots) result.linked.push({
         id: pattern.path(slot),
         label: block.labels[0] + " " + slot,
@@ -257,7 +277,27 @@ class RecipeAssembly {
     }
     AxisDriver.solve(cad, projection.drivers, projection.coaxial, projection.prismatic,
       projection.revolute);
-    OccurrencePattern.place(cad, projection.patterns);
+    placeFollowers(cad, projection);
+  }
+
+  /** Mates and joints have solved their parents. Apply rigid chains before world patterns. */
+  static function placeFollowers(cad:Document, projection:RecipeAssembly):Void {
+    if (projection.attachments.length == 0 && projection.patterns.length == 0) return;
+    final instances = new Map<String, cadkit.parametric.InstanceElement>();
+    for (element in cad.allElements()) if (element.kind == "instance") {
+      final key = element.property(RecipeDocument.occurrenceProperty);
+      if (key != null) instances.set(cast(key.value, String), cast(element, cadkit.parametric.InstanceElement));
+    }
+    function instance(id:String):cadkit.parametric.InstanceElement return instances.get(id)
+      ?? throw new Exception("Missing linked occurrence #" + id);
+    for (link in projection.attachments)
+      instance(link.child)
+        .setPlacement(instance(link.parent).localPlacement.compose(PlacementFrames.fromAssemblyFrame(link.local)));
+    for (pattern in projection.patterns) if (pattern.space == "world") {
+      final from = PlacementFrames.toAssemblyFrame(instance(pattern.seed).localPlacement);
+      for (slot in pattern.slots) instance(pattern.path(slot))
+        .setPlacement(PlacementFrames.fromAssemblyFrame(pattern.pose(slot, from)));
+    }
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

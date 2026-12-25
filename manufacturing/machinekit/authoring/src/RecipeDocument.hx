@@ -341,6 +341,59 @@ class RecipeDocument {
     return Ok(free);
   }
 
+  final parents:Map<String, String> = [];
+
+  public function placementParent(id:String):Null<String> return parents.get(id);
+
+  /** A change of reference frame rewrites the entire pose. Protect expressions and independent drivers. */
+  public function canReparentPlacement(id:String):Bool {
+    if (document.byId(id)?.kind != "linkedPart" || LinkedPartSuppression.suppressed(this, id)
+      || worldPatternSeeds.contains(id) || mates.exists(m -> m.child == id || m.parent == id)
+      || coaxial.exists(m -> m.child == id || m.parent == id)) return false;
+    final block = placement(id);
+    if (block == null) return true;
+    for (key in ["member", "parent"]) {
+      final field = block.field(key);
+      if (field != null && !field.expression.match(Text(_) | Reference(_))) return false;
+    }
+    return !LinkedAssemblyEdit.AXES.exists(key -> literalPlacement(id, key) == null);
+  }
+
+  /** Write a pose already expressed in the new frame. Only validate the complete edit. */
+  public function reparentPlacement(id:String, parent:Null<String>, pose:Placement):Result<RecipeDocument, String> {
+    if (!canReparentPlacement(id)) return Err("Placement is constrained or expression-driven");
+    if (placementParent(id) == parent) return Ok(this);
+    final original = placement(id);
+    var next = document;
+    var key = original?.id ?? "";
+    function accept(change:Result<Document, std.document.Problem>):Result<Document, String> return switch change {
+      case Ok(value): Ok(value);
+      case Err(problem): Err(problem.describe(next.source));
+    };
+    if (original == null) {
+      var index = 1;
+      while (document.byId("d" + index) != null) index++;
+      key = "d" + index;
+      final line = 'placement #$key { member = ${Json.print(Text(id))} }';
+      next = try accept(document.restructure([Insert(document.roots[0], line)], ComponentContract.path));
+    }
+    function block():Block return next.byId(key) ?? throw new Exception("Missing placement #" + key);
+    if (parent == null) {
+      final field = block().field("parent");
+      if (field == null) return Err("Missing placement parent");
+      next = try accept(next.removeField(field));
+    } else next = try accept(next.setField(block(), "parent", Json.print(Text(parent))));
+    final plane = pose.location.plane;
+    final values = [plane.origin.x, plane.origin.y, plane.origin.z].concat(orientationAngles(plane));
+    for (i => axis in LinkedAssemblyEdit.AXES) {
+      final previous = literalPlacement(id, axis);
+      if (previous != null && Math.abs(values[i] - previous) < 1e-10) continue;
+      final value = Math.abs(values[i]) < 1e-10 ? 0.0 : values[i];
+      next = try accept(next.setField(block(), axis, value + (i < 3 ? "mm" : "deg")));
+    }
+    return validate(binding, next);
+  }
+
   var worldPatternSeeds:Array<String> = [];
   var joints:Array<PrismaticJoint> = [];
   public function prismaticJoints():Array<PrismaticJoint> return joints.copy();
@@ -530,6 +583,7 @@ class RecipeDocument {
 
   /** The directed mate supplying this coordinate, independent of joint and expression ownership. */
   internal function placementDriver(id:String, axis:String):Null<String> {
+    if (parents.exists(id)) return placement(id)?.id;
     final rotation = ["yaw", "pitch", "roll"].contains(axis);
     if (!rotation) for (mate in mates) if (mate.child == id && mate.axis == axis) return mate.id;
     for (line in coaxial) if (line.child == id && (rotation ? line.twist != null : line.drives(axis))) return line.id;
@@ -611,6 +665,7 @@ class RecipeDocument {
       if (assembled) {
         final assembly = RecipeAssembly.build(snapshot, model);
         _ = try assembly.validate(binding.validation, issues);
+        for (link in assembly.attachments) snapshot.parents.set(link.child, link.parent);
         snapshot.mates = assembly.mates;
         snapshot.coaxial = assembly.coaxial;
         snapshot.worldPatternSeeds = [for (pattern in assembly.patterns) if (pattern.space == "world") pattern.seed];

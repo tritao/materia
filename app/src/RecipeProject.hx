@@ -27,6 +27,18 @@ class RecipeProject {
     current = RecipeProjection.prepare(initial, validate);
   }
 
+  /** Change a linked part's parent without moving it in world space. */
+  public function reparentPlacement(base:RecipeDocument, id:String, parent:Null<String>):Result<Bool, String> {
+    if (current.isClosed() || current.source != base) return Err("Stale placement");
+    if (!base.canReparentPlacement(id)) return Err("Placement is constrained or expression-driven");
+    if (base.placementParent(id) == parent) return Ok(false);
+    if (parent != null && (base.document.byId(parent)?.kind != "linkedPart"
+      || machinekit.authoring.LinkedPartSuppression.suppressed(base, parent))) return Err("Invalid placement parent");
+    final world = current.placementPose(id);
+    final local = parent == null ? world : current.placementPose(parent).inverse().compose(world);
+    return apply(base, base.reparentPlacement(id, parent, local));
+  }
+
   /** A link change brings its variant paths with it, including on undo and redo. */
   internal var variantFiles:Array<String> = [];
 

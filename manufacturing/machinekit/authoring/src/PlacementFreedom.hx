@@ -80,7 +80,7 @@ class PlacementFreedom {
 
     final freedoms:Array<MateFreedom> = [];
     // A joint is accepted only on a mate that leaves exactly the motion it controls.
-    if (control == null) {
+    if (control == null && source.placementParent(id) == null) {
       if (line != null) {
         if (driver(line.axis) == null) freedoms.push(Slide(line.id, line.axis));
         if (line.twist == null) freedoms.push(Turn(line.id, line.axis));

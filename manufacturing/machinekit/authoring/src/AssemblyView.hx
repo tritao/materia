@@ -127,34 +127,27 @@ class AssemblyView {
     };
   }
 
-  /**
-   * A seed-space copy shares the seed's component and has no independent coordinate.
-   * Attach its origin to the slot in the seed frame. World-space steps operate on the
-   * other side of the seed transform and generally cannot be represented this way.
-   */
-  static function attachCopies(definition:AssemblyDefinition, patterns:Array<OccurrencePattern>,
+  /** Direct attachments and seed-space copies use the same fixed tree joint. */
+  static function attach(definition:AssemblyDefinition, links:Array<RigidPlacement>,
       parts:Map<String, String>):Map<String, Bool> {
     final attached = new Map<String, Bool>();
-    for (pattern in patterns) {
-      if (pattern.space != "seed" || pattern.slots.length == 0) continue;
-      final key = "linked:" + parts.get(pattern.seed);
-      final component = definition.definitions.find(item -> item.id == key)
-        ?? throw new Exception("Missing pattern seed " + pattern.seed);
+    final components = [for (item in definition.definitions) item.id => item];
+    for (link in links) {
+      final parent = components.get("linked:" + parts.get(link.parent));
+      final child = components.get("linked:" + parts.get(link.child));
+      if (parent == null || child == null) throw new Exception("Missing component for " + link.id);
       final origin = "pattern-origin";
-      if (!component.connectors.exists(item -> item.name == origin))
-        component.connectors.push({name: origin, frame: AssemblyFrames.identity()});
-      for (slot in pattern.slots) {
-        final child = pattern.path(slot);
-        final anchor = "pattern/" + child;
-        component.connectors.push({name: anchor, frame: pattern.pose(slot, AssemblyFrames.identity())});
-        definition.joints.push({
-          id: anchor, type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
-          parent: pattern.seed, parentConnector: anchor, child: child, childConnector: origin,
-          axis: new AssemblyVector(0, 0, 1),
-          limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0
-        });
-        attached.set(child, true);
-      }
+      if (!child.connectors.exists(item -> item.name == origin))
+        child.connectors.push({name: origin, frame: AssemblyFrames.identity()});
+      final anchor = link.id.contains("/") ? link.id : "placement/" + link.id;
+      parent.connectors.push({name: anchor, frame: link.local});
+      definition.joints.push({
+        id: anchor, type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
+        parent: link.parent, parentConnector: anchor, child: link.child, childConnector: origin,
+        axis: new AssemblyVector(0, 0, 1),
+        limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0
+      });
+      attached.set(link.child, true);
     }
     return attached;
   }
@@ -191,7 +184,7 @@ class AssemblyView {
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing instance for #" + id);
-    final attached = attachCopies(definition, assembly.patterns, parts);
+    final attached = attach(definition, assembly.attachments, parts);
     var state = new AssemblyState(definition);
     for (part in assembly.linked) if (!attached.exists(part.id)) state.setRootPose(part.id,
       PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));

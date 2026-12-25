@@ -63,7 +63,12 @@ Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared 
 - Group evaluation runs on the editor thread. Measure pauses on large linked assemblies before increasing the sampling rate.
 - Joint controls and placement handles use the same sampling, reporting and cleanup in `RecipeHandles`. [JointControlTests](../../tests/src/tests/JointControlTests.hx) exercises both slides and turns against a stationary obstacle, then compares preview volumes with the accepted assembly.
 
-### Rigid pattern followers
+### Rigid followers
+
+A linked part can declare its reference frame with `parent` on its existing placement. The editor converts the child’s current world pose into the chosen parent frame on attach, or into world coordinates on detach. The recipe remains the source of truth. World placement handles are disabled on attached parts.
+
+MachineKit resolves parent chains in dependency order after solving mates and joints. Each rigid link contributes the same local transform to CAD and the fixed joint in the published assembly. Separate part definitions can therefore move together. Cycles, missing or suppressed endpoints and competing mate drivers fail before publication. Nested placement-only assemblies resolve their local chains before composing the enclosing transform.
+
 
 In a pattern with `space = "seed"`, each active slot has a constant transform relative to the seed. The CAD placement uses `seed × step`. The published assembly represents that same transform as a fixed joint from the seed to the copy. A suppressed slot creates neither an occurrence nor a joint. The source pattern remains the only editable definition.
 

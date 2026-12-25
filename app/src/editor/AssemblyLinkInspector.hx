@@ -142,6 +142,37 @@ class AssemblyLinkInspector {
         rows.push(new Keyed(prefix + "heading", new Text('Linked part #$part · ${placed.labels[0]}')));
         reference(prefix, part, "Linked part", parts, () -> {});
       }
+      if (!restore) {
+        final parent = source.placementParent(part);
+        function title(id:String):String {
+          final block = source.document.byId(id);
+          return block == null ? '#$id' : '${block.labels[0]} #$id';
+        }
+        if (source.canReparentPlacement(part)) {
+          final style = new LayoutStyle();
+          style.width = LayoutAxis.grow();
+          final assembly = view.assembly;
+          final downstream = assembly == null ? [] : assembly.relations.downstream(part);
+          final options:Array<SelectOption<String>> = [new SelectOption("", "Parent · World", "")];
+          for (block in source.document.roots[0].children) {
+            final id = block.id;
+            if (block.kind != "linkedPart" || id == null || id == part || downstream.contains(id)
+              || LinkedPartSuppression.suppressed(source, id)) continue;
+            options.push(new SelectOption(id, "Parent · " + title(id), id));
+          }
+          rows.push(new Keyed(prefix + "parent-" + session.mateRejectionRevision,
+            new Select<String>(options, parent ?? "", value -> {
+              final next = value == "" ? null : value;
+              if (!available() || next == parent) return;
+              switch project.reparentPlacement(source, part, next) {
+                case Ok(changed): if (changed) session.placementError = null;
+                case Err(reason): reject(reason, "Linked part");
+              }
+            }, style, available(), "Linked part parent")));
+        } else if (parent != null)
+          rows.push(new Keyed(prefix + "parent-locked",
+            new Text("Attached to " + title(parent) + " · parent is locked")));
+      }
       final field = placed.field("suppressed");
       if (field != null && !field.expression.match(Boolean(_)))
         rows.push(new Keyed(prefix + "driven", new Text("Suppression is driven by HXON")));

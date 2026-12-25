@@ -265,6 +265,7 @@ class RecipeContract {
       block "placement" {
         labels = 0
         field "member" { type = "String" }
+        field "parent" { type = "String" required = false }
         field "x" { type = "quantity:length" default = 0mm }
         field "y" { type = "quantity:length" default = 0mm }
         field "z" { type = "quantity:length" default = 0mm }

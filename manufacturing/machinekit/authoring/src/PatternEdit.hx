@@ -181,8 +181,8 @@ class PatternEdit {
       final block = candidate.document.byId(candidate.id) ?? throw new Exception("Missing pattern");
       final pattern = OccurrencePattern.read(block,
         key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
-      if (pattern.space != "seed" && jointed(source, pattern.seed))
-        return Err("Use seed space to follow jointed part #" + pattern.seed);
+      if (pattern.space != "seed" && (jointed(source, pattern.seed) || source.placementParent(pattern.seed) != null))
+        return Err("Use seed space to follow moving part #" + pattern.seed);
       return Ok(pattern);
     } catch (failure:RecipeFailure) {
       return Err(failure.issue.message);

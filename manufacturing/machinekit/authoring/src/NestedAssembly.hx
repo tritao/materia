@@ -113,12 +113,19 @@ class NestedAssembly {
     final ids = [for (block in occurrences) block.id
       ?? throw fail(path, 'document #$id: missing persistent ID for ${block.kind}')];
     final poses = new Map<String, AssemblyFrame>();
+    final links:Array<RigidPlacement> = [];
     for (block in blocks) if (block.kind == "placement") {
       final member = text(block, "member");
       if (!ids.contains(member)) throw fail(path, 'document #$id: placement of unknown member #$member');
       if (poses.exists(member)) throw fail(path, 'document #$id: duplicate placement for #$member');
-      poses.set(member, placement(model, block));
+      final pose = placement(model, block);
+      poses.set(member, pose);
+      if (block.field("parent") != null)
+        links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
+          member, pose));
     }
+    for (link in RigidPlacement.ordered(doc, model, links))
+      poses.set(link.child, AssemblyFrames.compose(poses.get(link.parent) ?? AssemblyFrames.identity(), link.local));
     final result:Array<NestedMember> = [for (i => block in occurrences) {
       id: ids[i],
       label: block.labels[0],

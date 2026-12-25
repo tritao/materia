@@ -44,7 +44,8 @@ class PatternDraft {
 
   public static function create(session:ProjectDocumentSession, kind:String, seed:String, treeKey:String):PatternDraft {
     final project = session.mechanical ?? throw new Exception("No assembly");
-    final space = PatternEdit.jointed(project.current.source, seed) ? "seed" : "world";
+    final space = PatternEdit.jointed(project.current.source, seed)
+      || project.current.source.placementParent(seed) != null ? "seed" : "world";
     final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
       ? ["space" => space, "count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
       : ["space" => space, "count" => "4", "angle" => "90", "axis" => "z"];

@@ -1,8 +1,5 @@
 package machinekit.authoring;
 
-import cadkit.parametric.Document;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.PlacementFrames;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -122,22 +119,5 @@ class OccurrencePattern {
         AssemblyFrames.translation(-x, -y, -z)));
     };
     return new OccurrencePattern(id, text("seed"), space, slots, step);
-  }
-
-  /** Move each copy from the seed's solved placement, so a mated seed carries its pattern. */
-  internal static function place(cad:Document, patterns:Array<OccurrencePattern>):Void {
-    if (patterns.length == 0) return;
-    final instances = new Map<String, InstanceElement>();
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final key = element.property(RecipeDocument.occurrenceProperty);
-      if (key != null) instances.set(cast(key.value, String), cast(element, InstanceElement));
-    }
-    function instance(id:String):InstanceElement return instances.get(id)
-      ?? throw new Exception("Missing pattern occurrence #" + id);
-    for (pattern in patterns) {
-      final from = PlacementFrames.toAssemblyFrame(instance(pattern.seed).localPlacement);
-      for (slot in pattern.slots) instance(pattern.path(slot))
-        .setPlacement(PlacementFrames.fromAssemblyFrame(pattern.pose(slot, from)));
-    }
   }
 }

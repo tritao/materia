@@ -145,14 +145,45 @@ import tests.PrismaticJointTests.rejects;
       "Reset lost the formula");
   }
 
-  /** A published consumer carries seed-local copies exactly as reevaluating the recipe does. */
+  /** `source` with `rows` added, linking a second part document #b2: the lug with a shorter reach. */
+  static function linked(source:RecipeDocument, lug:String, rows:String):RecipeDocument {
+    final resized = lug.replace("length = 60mm", "length = 40mm");
+    check(resized != lug, "The lug was not resized");
+    return RecipeDocument.loadRegistered(std.document.Document.parse(source.document.source.replace("version = 1\n",
+      'version = 1\n$rows\n')).unwrap(), [
+        "b1" => lug,
+        "b2" => resized
+      ]).unwrap();
+  }
+
+  static function world(project:RecipeProject, id:String):AssemblyFrame
+    return PlacementFrames.toAssemblyFrame(project.current.placementPose(id));
+
+  /** `child` sits at x = 20mm, yaw = 30deg in the frame of `parent`. */
+  static function offset(parent:AssemblyFrame, child:AssemblyFrame, message:String):Void {
+    final cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6);
+    for (point in [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [0.0, 100.0, 0.0]]) {
+      final p = materia.assembly.AssemblyFrames.transformPoint(child, point[0], point[1], point[2]);
+      final q = materia.assembly.AssemblyFrames.transformPoint(parent,
+        20 + point[0] * cos - point[1] * sin, point[0] * sin + point[1] * cos, point[2]);
+      check(Math.abs(p.x - q.x) < 1e-4 && Math.abs(p.y - q.y) < 1e-4 && Math.abs(p.z - q.z) < 1e-4, message);
+    }
+  }
+
+  /** A published consumer carries seed-local copies and attached parts exactly as reevaluating the recipe does. */
   static function followers(source:RecipeDocument, lug:String, scale:Float):Void {
-    final patterned = load(source.document.source.replace("version = 1\n",
-      'version = 1
+    final patterned = linked(source, lug,
+      '
+      linkedPart "Follower" #c3 { document = "b2" }
+      placement #d9 { member = "c3" parent = "c1" x = 20mm yaw = 30deg }
+      linkedPart "Tail" #c4 { document = "b1" }
+      placement #d10 { member = "c4" parent = "c3" x = 20mm yaw = 30deg }
       linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }
-      circularPattern "Ring" #f8 { seed = "c1" space = "seed" count = 4 angle = 90deg centerX = 20mm suppress = [2] }
-'),
-      lug);
+      circularPattern "Ring" #f8 { seed = "c1" space = "seed" count = 4 angle = 90deg centerX = 20mm suppress = [2] }');
+    check(patterned.placementParent("c3") == "c1" && patterned.placementParent("c4") == "c3"
+      && patterned.placementParent("c1") == null, "Placement parents");
+    for (id in ["c3", "c4"]) for (axis in ["x", "y", "z", "roll", "pitch", "yaw"])
+      check(patterned.placementValue(id, axis) == null, 'Attached #$id has a world $axis');
     final bounded = limited(patterned, -20, 500);
     final control = joint(bounded);
     final project = new RecipeProject("followers", bounded);
@@ -166,9 +197,71 @@ import tests.PrismaticJointTests.rejects;
       driven.setJoint(control.id, value * scale);
       final posed = new RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
       defer posed.close();
-      for (id in ["c1", "f9/1", "f8/1", "f8/3"]) same(driven.worldPose(id),
-        PlacementFrames.toAssemblyFrame(posed.current.placementPose(id)), 'Published #$id at $value');
+      for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3"]) same(driven.worldPose(id), world(posed, id),
+        'Published #$id at $value');
+      offset(world(posed, "c1"), world(posed, "c3"), 'Follower left its parent at $value');
+      offset(world(posed, "c3"), world(posed, "c4"), 'Tail left its parent at $value');
     }
+  }
+
+  static function refused(project:RecipeProject, id:String, parent:String):Void {
+    final source = project.current.source, count = project.document.history.undoCount;
+    switch project.reparentPlacement(source, id, parent) {
+      case Ok(_): throw new Exception('Attached #$id to #$parent');
+      case Err(_):
+    }
+    check(project.current.source == source && project.document.history.undoCount == count,
+      "A refused attachment edited the source");
+  }
+
+  /** Attaching and detaching keep the current world pose, each as one edit. */
+  static function reparenting(source:RecipeDocument, lug:String):Void {
+    final free = linked(source, lug,
+      '
+      linkedPart "Follower" #c3 { document = "b2" }
+      placement #d9 { member = "c3" x = 50mm z = 13mm yaw = 30deg }
+      linkedPart "Tail" #c4 { document = "b1" }');
+    final project = new RecipeProject("reparent", free);
+    defer project.close();
+    final before = world(project, "c3");
+    check(project.reparentPlacement(free, "c3", "c1").unwrap(), "Attachment rejected");
+    final attached = project.current.source;
+    same(world(project, "c3"), before, "Attaching moved the part");
+    check(attached.placementParent("c3") == "c1" && attached.placementValue("c3", "x") == null
+      && attached.document.source.contains("// authored note"), "Attachment");
+    check(project.document.undo() && project.current.source == free && project.document.redo(),
+      "Attaching is one edit");
+
+    // Detach away from the pose at which the part was attached.
+    final current = project.current.source;
+    check(project.apply(current, JointControls.setValue(current, joint(current), 40)).unwrap(), "Move rejected");
+    final moved = project.current.source;
+    final carried = world(project, "c3");
+    check(project.reparentPlacement(moved, "c3", null).unwrap(), "Detachment rejected");
+    final detached = project.current.source;
+    same(world(project, "c3"), carried, "Detaching moved the part");
+    check(detached.placementParent("c3") == null && detached.placementValue("c3", "x") != null, "Detachment");
+    check(project.document.undo() && project.current.source == moved, "Detaching is one edit");
+
+    check(project.reparentPlacement(moved, "c4", "c3").unwrap(), "Chain rejected");
+    refused(project, "c3", "c3");
+    refused(project, "c3", "c4");
+    final chain = project.current.source;
+    check(machinekit.authoring.LinkedAssemblyEdit.removePart(chain, "c3").isErr()
+      && machinekit.authoring.LinkedPartSuppression.set(chain, "c3", true).isErr(),
+      "An attachment lost its parent");
+    check(chain.constrainFace("c4", "c2", "z", 1, 0).isErr(), "Face mate replaced an attachment");
+
+    final constrained = new RecipeProject("face", free.constrainFace("c4", "c2", "z", 1, 0).unwrap());
+    defer constrained.close();
+    refused(constrained, "c4", "c1");
+
+    final formula = new RecipeProject("formula", linked(source, lug,
+      '
+      linkedPart "Follower" #c3 { document = "b2" }
+      placement #d9 { member = "c3" x = 25mm * 2 }'));
+    defer formula.close();
+    refused(formula, "c3", "c1");
   }
 
   /** Real pointer and key events through the editor's viewport. */
@@ -231,7 +324,7 @@ import tests.PrismaticJointTests.rejects;
         return {x: bounds.x + screen.x, y: bounds.y + screen.y};
       }
       function value():Float return joint(project.current.source).value;
-      final moving = patterned ? ["c1", "f9/1"] : ["c1"];
+      final moving = patterned ? ["c1", "f9/1", "c4"] : ["c1"];
       function relevant(a:String, b:String):Bool return moving.contains(a) || moving.contains(b);
       function preview(id:String) {
         final poses = viewport.editPoses;
@@ -244,7 +337,7 @@ import tests.PrismaticJointTests.rejects;
         if (patterned) std.time.Clock.sleep(0.12);
         viewport.preparePresentationFrame();
         final report = session.placementReport ?? throw new Exception("No live joint interference report");
-        check(report.complete() && report.checkedPairs == (patterned ? 5 : 2)
+        check(report.complete() && report.checkedPairs == (patterned ? 9 : 2)
           && report.interfering.exists(pair -> pair.a == "c1" && pair.b == "c3"), "Missing joint overlap");
         viewport.preparePresentationFrame();
         check(session.placementReport == report, "Repeated an unchanged joint check");
@@ -367,6 +460,8 @@ import tests.PrismaticJointTests.rejects;
     drivenPlacement(slide, lug);
     followers(slide, lug, 1);
     followers(turn, lug, Math.PI / 180);
+    reparenting(slide, lug);
+    reparenting(turn, lug);
 
     // Bounded rotary joints keep accumulated turns.
     final wound = JointControls.setValue(turn, joint(turn), 400).unwrap();
@@ -388,7 +483,12 @@ import tests.PrismaticJointTests.rejects;
         .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
       Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
       // The stationary obstacle overlaps the moving lug at both test coordinates and clears its parent.
-      final row = patterned ? 'linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }' : "";
+      final row = patterned
+        ? '
+        linkedPart "Tool" #c4 { document = "b1" }
+        placement #d4 { member = "c4" parent = "c1" x = 70mm yaw = 45deg }
+        linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }'
+        : "";
       final fixture = source.document.source.replace("version = 1",
         'version = 1
         linkedPart "Obstacle" #c3 { document = "b1" }
