@@ -51,19 +51,20 @@ class DocumentCodec {
 
   /** Decode a binary `@:wire` MessagePack document payload without throwing. */
   public static function tryDecodeBytes(bytes:Bytes, clone:Bool = false,
-      evaluate:Bool = true):Result<Document, DocumentCodecError> {
+      evaluate:Bool = true, ?configure:Document->Void):Result<Document, DocumentCodecError> {
     var envelope:DocumentWireEnvelope = switch MessagePack.decode<DocumentWireEnvelope>(bytes) {
       case Ok(value): value;
       case Err(error): return Err(InvalidStructure('invalid document MessagePack payload: $error'));
     };
     if (envelope.format != FORMAT) return Err(UnsupportedFormat(envelope.format));
     if (envelope.version != VERSION) return Err(UnsupportedVersion(envelope.version, VERSION));
-    return tryDecode(envelope.json, clone, evaluate);
+    return tryDecode(envelope.json, clone, evaluate, configure);
   }
 
   /** Decode a binary `@:wire` MessagePack document payload, throwing `ParametricError` on failure. */
-  public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Document
-    return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate));
+  public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true,
+      ?configure:Document->Void):Document
+    return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate, configure));
 
   /** JSON `text` as plain values, for a caller that reads a record of its own shape; prefer `parseJsonValue`. */
   public static function parseJson(text:String):Null<Any> return fromJson(parseJsonValue(text));
@@ -327,8 +328,10 @@ class DocumentCodec {
     return recipes;
   }
 
-  public static function decode(text:String, clone:Bool = false, evaluate:Bool = true):Document
-    return unwrapDecode(tryDecode(text, clone, evaluate));
+  /** `configure` runs on the new, still empty document, so a host can bind its evaluators before evaluation. */
+  public static function decode(text:String, clone:Bool = false, evaluate:Bool = true,
+      ?configure:Document->Void):Document
+    return unwrapDecode(tryDecode(text, clone, evaluate, configure));
 
   private static function unwrapDecode(result:Result<Document, DocumentCodecError>):Document
     return switch result {
@@ -339,7 +342,7 @@ class DocumentCodec {
 
   /** Non-throwing variant of `decode`, returning a typed `DocumentCodecError` on failure. */
   public static function tryDecode(text:String, clone:Bool = false,
-      evaluate:Bool = true):Result<Document, DocumentCodecError> {
+      evaluate:Bool = true, ?configure:Document->Void):Result<Document, DocumentCodecError> {
     AssemblyMemberEvaluator.register();
     var root = switch Json.parse(text) {
       case Ok(value): value.asObject();
@@ -362,6 +365,7 @@ class DocumentCodec {
         implicitOutput,
         lengthUnit);
       document = targetDocument;
+      if (configure != null) configure(targetDocument);
       var decodeElementReferenceInDocument = (value:JsonValue) -> {
         var reference = decodeElementReference(value);
         if (clone

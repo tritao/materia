@@ -53,6 +53,11 @@ import std.json.JsonValue;
   private final definitions:DocumentIndex<Definition>;
   private final definitionCache:Map<String, Shape>;
   private final issuedDefinitionIds:Map<String, Bool>;
+  /** Session-only evaluators scoped to this document; never saved (see `bindEvaluator`). */
+  private final localEvaluators:Map<String, {
+    evaluator:DefinitionEvaluator,
+    connectors:Null<DefinitionConnectorEvaluator>
+  }> = new Map();
   private final relationships:DocumentIndex<Relationship>;
   private var issuedRelationshipIds:Map<String, Bool>;
 
@@ -148,6 +153,31 @@ import std.json.JsonValue;
       outputs:Array<DefinitionOutput>):Definition return DocumentDefinitions.createDefinition(this, name, recipe,
     inputs,
     outputs);
+
+  /**
+   * Evaluate `recipe` in this document with `evaluator` and `connectors` instead of the registered pair; without
+   * `connectors` the recipe has none here. Bind before installing definitions so cached geometry and connector dispatch always agree.
+   */
+  public function bindEvaluator(recipe:String,
+      evaluator:DefinitionEvaluator,
+      ?connectors:DefinitionConnectorEvaluator):Void {
+    if (recipe == null
+      || recipe.trim() == "") throw new ParametricError("definition recipe name must not be empty");
+    if (evaluator == null) throw new ParametricError("definition evaluator must not be null");
+    var existing = localEvaluators.get(recipe);
+    if (existing == null) {
+      for (definition in allDefinitions()) if (definition.recipe == recipe)
+        throw new ParametricError("bind evaluator before defining recipe: " + recipe);
+      localEvaluators.set(recipe, {evaluator: evaluator, connectors: connectors});
+    } else if (existing.evaluator != evaluator || existing.connectors != connectors)
+      throw new ParametricError("definition evaluator is already bound in this document: " + recipe);
+  }
+
+  /** The evaluator bound to `recipe` in this document, or null; registered evaluators are not returned. */
+  public function boundEvaluator(recipe:String):Null<DefinitionEvaluator> {
+    var bound = localEvaluators.get(recipe);
+    return bound == null ? null : bound.evaluator;
+  }
 
   /** Snapshot a feature document as a reusable, input-bound, named-output definition. */
   public function createSubgraphDefinition(name:String,

@@ -50,8 +50,14 @@ class DefinitionEvaluatorRegistry {
     return connectorEvaluators.get(recipe);
   }
 
+  /** A document's own binding replaces the whole registered pair, including an absent connector evaluator. */
+  static function connectorsFor(definition:Definition):Null<DefinitionConnectorEvaluator> {
+    var bound = definition.document.localEvaluators.get(definition.recipe);
+    return bound == null ? connectorEvaluatorOf(definition.recipe) : bound.connectors;
+  }
+
   public static function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
-    var evaluator = connectorEvaluatorOf(definition.recipe);
+    var evaluator = connectorsFor(definition);
     if (evaluator
       == null) throw new ParametricError("definition recipe has no connector evaluator: " + definition.recipe);
     if (evaluator.connectorNames(definition,
@@ -60,13 +66,14 @@ class DefinitionEvaluatorRegistry {
   }
 
   public static function connectorNames(definition:Definition, instance:InstanceElement):Array<String> {
-    var evaluator = connectorEvaluatorOf(definition.recipe);
+    var evaluator = connectorsFor(definition);
     return evaluator == null ? [] : evaluator.connectorNames(definition, instance);
   }
 
   public static function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
     if (definition.subgraph != null) return new FeatureSubgraphEvaluator().evaluate(definition, instance, output);
-    var evaluator = evaluatorOf(definition.recipe);
+    var evaluator = definition.document.boundEvaluator(definition.recipe);
+    if (evaluator == null) evaluator = evaluatorOf(definition.recipe);
     if (evaluator == null) throw new ParametricError("unsupported definition recipe: " + definition.recipe);
     return evaluator.evaluate(definition, instance, output);
   }
