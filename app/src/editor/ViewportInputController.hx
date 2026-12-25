@@ -6,6 +6,7 @@ import app.FrameAssemblyDrag;
 import app.MatePickTool;
 import app.PerspectiveSceneDrag;
 import app.ViewportParameters.PrecisionDrag;
+import app.ViewportParameters.ViewportDraft;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -498,6 +499,11 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
         && (vp.offsetOriginal != null || vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG)) {
         cancelDrag(vp);
         event.releasePointer();
+        event.preventDefault();
+        event.stopPropagation();
+      } else if (event.key == UiKey.Escape && vp.navigationPointer == null && vp.parameters is ViewportDraft
+        && cast(vp.parameters, ViewportDraft).cancelDraft()) {
+        vp.host.requestFrame();
         event.preventDefault();
         event.stopPropagation();
       } else parameterKeyDown(vp, event);

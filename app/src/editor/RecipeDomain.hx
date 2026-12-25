@@ -51,7 +51,8 @@ class RecipeDomain implements EditorDomain {
   public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
       scene:EditorScene):Void {
     final project = session.mechanical;
-    if (viewport.parameters == null && project != null && project.current.source.hasLinkedParts())
+    if (viewport.parameters == null && project != null
+      && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly()))
       viewport.parameters = new RecipeHandles(session, project, viewport.previewPlacement);
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;

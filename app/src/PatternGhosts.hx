@@ -30,11 +30,16 @@ class PatternGhosts {
       height:Float):Void {
     final draft = session.patternDraft;
     if (draft == null || !draft.live(session)) return;
+    paintBoxes(canvas, camera, width, height, corners(draft));
+  }
+
+  public static function paintBoxes(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float,
+      boxes:Array<Array<Array<Float>>>):Void {
     final matrix = camera.viewProjection(width / Math.max(1, height));
     function point(mm:Array<Float>):Null<PerspectiveScreenPoint>
       return camera.projectWithMatrix(matrix, mm[0] / 1000, mm[1] / 1000, mm[2] / 1000, width, height);
     final color = Color.rgba(0.93, 0.52, 0.05, 1);
-    for (box in corners(draft)) {
+    for (box in boxes) {
       final path = new PathBuilder();
       var empty = true;
       for (from in 0...8) for (bit in [1, 2, 4]) if ((from & bit) == 0) {

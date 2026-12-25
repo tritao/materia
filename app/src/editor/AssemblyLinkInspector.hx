@@ -37,6 +37,30 @@ class AssemblyLinkInspector {
     return block.kind == "linkedAssembly" ? block.id : null;
   }
 
+  public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.PartInsertion,
+      select:String->Void, blocked:Void->Bool):Void {
+    function available():Bool return !blocked() && draft.live(session);
+    rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
+    rows.push(new Keyed("placing-help", new Text("Drag the arrows or yaw ring")));
+    for (i in 0...4) {
+      final unit = i == 3 ? "°" : " mm";
+      rows.push(new Keyed("placing-" + i,
+        new Text(app.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
+    }
+    rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
+      if (!available()) return;
+      switch draft.commit(session) {
+        case Ok(id): select(RecipeScene.objectId(id));
+        case Err(reason): session.rejectEdit("Linked part · " + reason);
+      }
+    }, available())));
+    rows.push(new Keyed("cancel-part", new Button("Cancel placement", null, () -> {
+      if (!available()) return;
+      session.insertion = null;
+      session.placementError = null;
+    }, available())));
+  }
+
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       groupKey:String, select:String->Void, blocked:Void->Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
@@ -45,7 +69,8 @@ class AssemblyLinkInspector {
     final owner = selectedOwner(session, project, groupKey);
     final candidates = SubassemblyEdit.candidates(session);
     final parts = SubassemblyEdit.parts(session);
-    function available():Bool return !blocked() && session.patternDraft == null && session.canSaveRecipeAssembly()
+    function available():Bool return !blocked() && session.activeInsertion() == null
+      && session.patternDraft?.live(session) != true && session.canSaveRecipeAssembly()
       && session.mechanical == project && project.current == view;
     function reject(reason:String, noun:String):Void session.rejectEdit(noun + " · " + reason);
     function selectFirst(id:String):Void {
@@ -146,8 +171,10 @@ class AssemblyLinkInspector {
       rows.push(new Keyed("linked-part-insert", new Select<String>(options, "", value -> {
         final link = parts.find(link -> link.id == value);
         if (link == null || !available()) return;
-        switch SubassemblyEdit.insertPart(session, project, source, link) {
-          case Ok(id): select(RecipeScene.objectId(id));
+        switch app.PartInsertion.begin(session, project, link) {
+          case Ok(draft):
+            session.placementError = null;
+            session.insertion = draft;
           case Err(reason): reject(reason, "Linked part");
         }
       }, style, available(), "Insert linked part")));

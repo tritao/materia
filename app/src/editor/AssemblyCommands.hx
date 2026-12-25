@@ -110,7 +110,7 @@ class AssemblyCommands {
       viewport.beginMatePick(new MatePickTool(host.session, kind));
 
     }, null, () -> host.perspectiveViewport != null && !host.documents.blocked()
-      && ((host.canEditObjects() && host.session.canMateFaces())
+      && host.session.activeInsertion() == null && ((host.canEditObjects() && host.session.canMateFaces())
       || (kind == AssemblyMateKind.Coaxial && host.session.canSaveAssembly()))));
   }
 }

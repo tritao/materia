@@ -2,6 +2,7 @@ package app;
 
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.ViewportParameters.PrecisionDrag;
+import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
@@ -9,6 +10,7 @@ import haxeon.ui.core.UiKey;
 import machinekit.authoring.RecipeDocument;
 
 private class PlacementDrag {
+  public var insertion:Null<PartInsertion>;
   public final base:RecipeDocument;
   public final id:String;
   public final axis:Int;
@@ -46,7 +48,7 @@ private class PlacementDrag {
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
-class RecipeHandles implements ViewportParameters implements PrecisionDrag {
+class RecipeHandles implements ViewportParameters implements PrecisionDrag implements ViewportDraft {
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;
@@ -67,9 +69,12 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
     + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y + ":" + drag?.aligned + ":"
     + (drag?.alignment != null) + ":" + session.patternDraft?.revision + ":"
-    + (session.patternDraft?.live(session) == true) + ":" + joints.key();
+    + (session.patternDraft?.live(session) == true) + ":" + joints.key() + ":"
+    + session.activeInsertion()?.key();
 
   function selected():Null<String> {
+    final draft = session.activeInsertion();
+    if (draft != null) return draft.id;
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
     final id = project.current.memberOf(scene.selectedId);
     return id != null && project.current.source.document.byId(id)?.kind == "linkedPart" ? id : null;
@@ -77,6 +82,9 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   function gizmo(id:String, camera:PerspectiveCamera, width:Float, height:Float):PlacementGizmo {
     final base = project.current.source;
+    final draft = session.activeInsertion();
+    if (draft != null) return new PlacementGizmo(camera, width, height,
+      [for (i in 0...3) draft.pose[i] / 1000], [true, true, true, true]);
     final origin = [for (v in project.current.placementOrigin(id)) v / 1000];
     final active = drag;
     if (active != null && active.axis < 3) origin[active.axis] = active.value / 1000;
@@ -86,7 +94,9 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
-    joints.paint(canvas, fonts, camera, width, height);
+    final draft = session.activeInsertion();
+    if (draft == null) joints.paint(canvas, fonts, camera, width, height);
+    else PatternGhosts.paintBoxes(canvas, camera, width, height, [draft.corners()]);
     surface.beginPaint();
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
@@ -95,18 +105,20 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
-    if (drag == null && joints.begin(camera, width, height, x, y)) return true;
+    final draft = session.activeInsertion();
+    if (draft == null && drag == null && joints.begin(camera, width, height, x, y)) return true;
     final id = selected();
     final item = scene.object(scene.selectedId);
-    if (id == null || item == null || drag != null) return false;
+    if (id == null || (draft == null && item == null) || drag != null) return false;
     final tool = gizmo(id, camera, width, height);
     final axis = tool.hit(x, y);
     if (axis < 0) return false;
     final base = project.current.source;
     final start = tool.coordinate(axis, x, y);
-    final initial = base.placementValue(id, PlacementGizmo.axes[axis]);
+    final initial = draft == null ? base.placementValue(id, PlacementGizmo.axes[axis]) : draft.pose[axis];
     if (start == null || initial == null) return false;
-    drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, [item.x, item.y, item.z]);
+    drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
+    drag.insertion = draft;
     return true;
   }
 
@@ -117,7 +129,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     }
     final active = drag;
     if (active == null) return;
-    if (selected() != active.id || active.base != project.current.source) {
+    if (active.insertion != session.activeInsertion() || selected() != active.id
+      || active.base != project.current.source) {
       finish(false);
       return;
     }
@@ -150,7 +163,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     if (joints.dragging()) return joints.typeValue(key);
     final active = drag;
     if (active == null) return false;
-    if ((key == UiKey.G || key == UiKey.P) && active.axis < 3) {
+    if (active.insertion == null && (key == UiKey.G || key == UiKey.P) && active.axis < 3) {
       final persistent = key == UiKey.P;
       active.alignment = active.alignment != null
         && active.persistent == persistent ? null : new FaceAlignment(project.current, active.id, active.axis);
@@ -194,6 +207,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       else active.initial + Math.round(active.pointerDelta * 10) / 10;
     if (!Math.isFinite(target) || active.value == target) return;
     active.value = target;
+    if (active.insertion != null) {
+      active.insertion.place(axis, target);
+      return;
+    }
     final delta = target - active.initial;
     final p = active.center.copy();
     final radians = axis == 3 ? delta * Math.PI / 180 : 0.0;
@@ -221,6 +238,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     final valid = canAccept();
     drag = null;
     if (active == null) return;
+    final draft = active.insertion;
+    if (draft != null) {
+      if (!commit || !valid) draft.place(active.axis, active.initial);
+      return;
+    }
     preview(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
       || (!active.persistent && active.value == active.initial)) return;
@@ -233,6 +255,13 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
     }
+  }
+
+  public function cancelDraft():Bool {
+    if (session.activeInsertion() == null) return false;
+    session.insertion = null;
+    session.placementError = null;
+    return true;
   }
 
   public function dispose():Void {

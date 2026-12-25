@@ -25,7 +25,7 @@ class SubassemblyEdit {
     return design == null ? [] : design.links.filter(link -> link.kind == Part);
   }
 
-  static function editable(session:ProjectDocumentSession, project:RecipeProject,
+  internal static function editable(session:ProjectDocumentSession, project:RecipeProject,
       base:RecipeDocument):Result<Void, String> {
     if (session.mechanical != project || project.current.isClosed() || project.current.source != base)
       return Err("Stale link edit");
@@ -78,15 +78,21 @@ class SubassemblyEdit {
   }
 
   /** Read the documents the proposal needs as they are saved now, including ones not loaded before. */
-  static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
-      proposal:LinkedAssemblyProposal):Result<Bool, String> {
+  internal static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      proposal:LinkedAssemblyProposal, ?draft:PartInsertion):Result<Bool, String> {
+    final item = try read(session, proposal);
+    final source = try LinkedAssemblyEdit.publish(base, proposal, item.parts);
+    return project.apply(base, draft == null ? Ok(source) : draft.positioned(source, item.parts),
+      DesignProject.variantFiles(item));
+  }
+
+  internal static function read(session:ProjectDocumentSession,
+      proposal:LinkedAssemblyProposal):Result<projectkit.authoring.ProjectFiles.LinkedDocument, String> {
     final design = session.designProject;
     final own = session.mechanicalDocumentId();
     if (design == null || own == null) return Err("The assembly is not linked by the open project");
     try {
-      final item = design.read(own, proposal.document).item;
-      return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, item.parts),
-        DesignProject.variantFiles(item));
+      return Ok(design.read(own, proposal.document).item);
     } catch (error:Exception) {
       return Err(error.message);
     }

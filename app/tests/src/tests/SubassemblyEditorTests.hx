@@ -358,10 +358,44 @@ class SubassemblyEditorTests {
     }
 
     insert("b2");
+    final abandoned = session.activeInsertion() ?? throw new Exception("Missing insertion: " + session.placementError);
+    Files.writeText(directory + "/thick.part.hxon", lug).unwrap();
+    click("Place part");
+    rejected(initial, "Changed part file");
+    Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
+    click("Cancel placement");
+    check(abandoned.commit(session).isErr() && session.activeInsertion() == null && !session.document.canUndo
+      && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
+    insert("b2");
+    final draft = session.activeInsertion() ?? throw new Exception("No draft");
+    final camera = new app.PerspectiveCamera();
+    camera.setAngle(-Math.PI / 2, 0.65);
+    camera.setOrthographic(true);
+    camera.setTarget(0, 0, 0, 0.3);
+    final handles = new app.RecipeHandles(session, project, _ -> {});
+    defer handles.dispose();
+    final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
+      ?? throw new Exception("No grip");
+    final before = draft.corners()[0][0];
+    check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.Value7),
+      "Missing insertion arrow");
+    near(draft.corners()[0][0], before + 7, "Moving insertion preview");
+    handles.finish(false);
+    near(draft.corners()[0][0], before, "Cancelled axis");
+    check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.Value5),
+      "Missing second insertion arrow");
+    handles.finish(true);
+    draft.place(2, 12);
+    draft.place(3, 30);
+    check(project.current.source == initial && !session.isDirty() && !session.document.canUndo
+      && session.scene.items().length == 4, "Insertion preview changed the assembly");
+    click("Place part");
     final inserted = project.current.source;
     final object = session.scene.selectedId;
     final id = project.current.memberOf(object) ?? throw new Exception("Insert did not select: "
       + session.placementError);
+    check(inserted.placementValue(id, "x") == 5 && inserted.placementValue(id, "z") == 12
+      && inserted.placementValue(id, "yaw") == 30 && session.activeInsertion() == null, "Lost insertion pose");
     check(initial.document.byId(id) == null && inserted.document.byId(id)?.kind == "linkedPart"
       && LinkedAssemblyEdit.target(inserted, id) == "b2" && session.scene.items().length == 5 && session.isDirty(),
       "Insert part");
@@ -371,8 +405,14 @@ class SubassemblyEditorTests {
       && session.scene.object(object) == null && session.scene.selectedId == "scene"
       && session.document.redo() && project.current.source == inserted, "Insert must be one edit");
 
+    insert("b2");
+    final staleDraft = session.activeInsertion() ?? throw new Exception("Missing preview before undo");
+    check(session.document.undo() && session.document.redo() && session.activeInsertion() == null
+      && staleDraft.commit(session).isErr() && project.current.source == inserted, "Redo revived a stale insertion");
+
     // The same part again is another occurrence with its own ID.
     insert("b2");
+    click("Place part");
     check(session.scene.selectedId != object && session.scene.items().length == 6
       && project.current.assembly?.partQuantity("b2") == 2, "Second insert: " + session.placementError);
     check(session.document.undo() && project.current.source == inserted, "Second insert undo");

@@ -21,3 +21,8 @@ interface PrecisionDrag {
   public function snapTo(stepMetres:Float, geometry:Bool = false):Void;
   public function canAccept():Bool;
 }
+
+/** A pending edit can span several independent pointer gestures. */
+interface ViewportDraft {
+  public function cancelDraft():Bool;
+}

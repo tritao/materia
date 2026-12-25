@@ -156,7 +156,7 @@ The project opens with that design as its startup document. The original file st
 
 ## Using a project part in an assembly
 
-Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Select **Insert part…** in the Inspector and choose **Pivot lug** to add a third occurrence. It starts at the assembly origin and is selected so you can drag it into position. To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
+Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Select **Insert part…** in the Inspector and choose **Pivot lug** to add a third occurrence. An orange bounding box appears at the assembly origin. Drag the arrows and yaw ring to position it. Snapping and typed coordinates work during a drag. Release to keep that adjustment in the preview, or press Escape to discard the current drag. Choose **Place part** to insert and select the occurrence at that pose in one undoable edit. Choose **Cancel placement** or press Escape with the viewport focused between drags to discard the preview. Face alignment and mates become available after placement. To add a part from another file, first use **Documents → Link existing…** to make it available in the project.
 
 In HXON, each occurrence points at a project document. Its optional placement points at the occurrence.
 

@@ -106,6 +106,12 @@ import spatialkit.Radians;
       }
       warning("refresh-warning", session.assemblyRefreshError);
       warning("placement-warning", session.placementError);
+      final insertion = session.activeInsertion();
+      if (insertion != null) {
+        AssemblyLinkInspector.placement(rows, session, insertion, key -> app.treeModel.selectKey(key),
+          () -> app.session != session || app.documents.blocked());
+        return scrollingRows(rows, style);
+      }
       AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
         () -> app.session != session || app.documents.blocked() || app.treeModel.selectionKey() != groupKey);
       if (session.canSaveAssembly()) rows.push(new Keyed("concentric",

@@ -294,6 +294,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public var mechanical(default, null):Null<RecipeProject>;
+  public var insertion:Null<PartInsertion>;
+  public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
+
   /** The unapplied pattern edit of this document, previewed in the viewport. */
   public var patternDraft:Null<PatternDraft>;
   public var placementError:Null<String>;
@@ -487,6 +490,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
+        insertion = null;
         invalidateInterference();
         placementError = null;
       }
@@ -1095,6 +1099,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     assemblyDependentJoints.clear();
     bim = nextBim;
     path = file;
+    insertion = null;
     generation++;
     previous.part?.close();
     previousMechanical?.close();
