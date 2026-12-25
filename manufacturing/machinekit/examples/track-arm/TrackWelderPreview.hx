@@ -21,7 +21,7 @@ class TrackWelderPreview {
     state.forwardKinematics();
     var weldment = cell.weldment();
     var found = weldment.findIn(cell, cell.solvedPoses(state)).require();
-    var seams = [for (seam in found) if (seam.name() == "work/basePlate:box.+z|work/upright:box.+y") seam];
+    var seams = [for (seam in found) if (seam.name() == "work/basePlate:block:box.+z|work/upright:block:box.+y") seam];
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
     var feeder = cell.feeder;
     scene = {
