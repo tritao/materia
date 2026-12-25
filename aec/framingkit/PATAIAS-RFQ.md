@@ -4,7 +4,7 @@ Bom dia,
 
 Estamos a estudar uma moradia térrea para arrendamento em Pataias, concelho de Alcobaça. Queremos comparar perfis soltos com painéis de parede feitos em oficina, e duas soluções de cobertura. Conseguem orçamentar os lotes abaixo, mesmo que apenas alguns?
 
-A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas a 20°, seis portas e seis janelas. O terraço e o futuro estacionamento coberto ficam excluídos. A arquitetura e a estrutura estão em estudo, por isso este pedido serve apenas para estimar custos. Agradecemos que recalculem as quantidades no vosso sistema e indiquem as alterações necessárias.
+A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas com 20% de inclinação, seis portas e seis janelas. O terraço e o futuro estacionamento coberto ficam excluídos. A arquitetura e a estrutura estão em estudo, por isso este pedido serve apenas para estimar custos. Agradecemos que recalculem as quantidades no vosso sistema e indiquem as alterações necessárias.
 
 ## Lote 1 · Paredes
 
