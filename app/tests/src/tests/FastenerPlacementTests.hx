@@ -32,6 +32,13 @@ class FastenerPlacementTests {
   static function load(source:String):RecipeDocument
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap()).unwrap();
 
+  static function without(source:RecipeDocument, ids:Array<String>):RecipeDocument {
+    final changes:Array<std.document.StructureEdit> = [for (id in ids)
+      Delete(source.document.byId(id) ?? throw new Exception("Missing fixture block #" + id))];
+    final next = source.document.restructure(changes, componentkit.ComponentContract.path).unwrap();
+    return RecipeDocument.loadRegistered(next).unwrap();
+  }
+
   static function domainRules():Void {
     final template = Embed.text("../../../templates/motor.assembly.hxon");
     final initial = load(template);
@@ -46,9 +53,7 @@ class FastenerPlacementTests {
     rejects(initial.placeScrew("c2", "bolt1", "M3", 9), "Choose a M3 length");
     rejects(initial.placeScrew("c2", "bolt1", "M3", 20), "Choose a M3 length");
     rejects(initial.placeScrew("c2", "bolt1", "M3", Math.NaN), "Choose a M3 length");
-    final unmounted =
-      load(template.replace('fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }',
-      ""));
+    final unmounted = without(initial, ["d1"]);
     rejects(unmounted.placeScrew("c2", "bolt1", "M3", 10), "Mate the plate to its motor");
 
     // IDs already in use are skipped, and an alias taken by another generator is left alone.
@@ -62,10 +67,7 @@ class FastenerPlacementTests {
     final fixture = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     final full = load(fixture);
     rejects(full.placeScrew("c2", "bolt1", "M3", 10), "already holds");
-    final open =
-      load(fixture.replace('fixedMate #d5 { parent = "c2" parentConnector = "bolt4" child = "c6" childConnector = "head" }',
-      "")
-      .replace('screw "Fourth" #c6 { type = "a3" }', ""));
+    final open = without(full, ["d5", "c6"]);
     final refilled = open.placeScrew("c2", "bolt4", "M3", 10).unwrap().document.source;
     check(count(refilled, "screwType ") == 1 && refilled.contains("length = plate.id_c2.thickness + 4mm")
       && count(refilled, "socket-head-cap-screw") == 1, "Compatible type and alias were not reused");
