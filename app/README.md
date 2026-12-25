@@ -303,6 +303,14 @@ In an open assembly, choose **Check interference** in the inspector or the comma
 
 The result is advisory. It is not saved or added to undo history, and any edit, undo, redo, reload or placement drag discards it. Run the check again afterwards. It does not check motion between positions or clearances. The editor waits while it runs, which can take a while for large assemblies.
 
+### Editing a component in an assembly
+
+Open the design project, select a directly authored recipe occurrence and choose **Edit component** in the inspector. Edit a value and press Enter to stage it. The scene keeps its accepted geometry until **Apply** rebuilds the assembly. One undo restores the entire edit. **Cancel** discards the draft. Changing the selection ends the draft, so apply any changes you want to keep first.
+
+An override belongs to the selected occurrence. Clear **Override** for a field and apply to restore its inherited value. Formula-controlled fields are read-only. Save writes the accepted HXON revision to the assembly file.
+
+Hosts can pass a `recipeRegistry` to `ReferenceEditorApp` or `ProjectDocumentSession`. The selection applies to HXON recipes across that host’s tabs. If a family is missing, add it to the host registry and reopen the project. The editor never installs providers from a document. See the [supplier example](tests/provider-fixture/src/Shim.hx).
+
 ### Placing motor mounting screws
 
 In a recipe assembly opened from a design project, select a motor plate that is mated to its motor. The inspector shows **Socket head cap screw**. Choose a free seat and a length, then choose **Place screw**. The size is the motor flange's thread. Lengths are the ISO 4762 preferred lengths that pass the [motor mount checks](../manufacturing/machinekit/authoring/README.md#motor-mount-validation): minimum engagement, remaining tip clearance and threaded length.

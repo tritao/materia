@@ -157,7 +157,7 @@ import std.json.Json;
 
   /** Adds a tab for a document only once it has loaded, so a declined or failed Open leaves the tabs as they were. */
   public static function installInNewTab(app:ReferenceEditorApp, load:ProjectDocumentSession->Void):Void {
-    final target = new ProjectDocumentSession(null, false);
+    final target = app.createSession();
     try load(target) catch (failure:Exception) {
       target.dispose();
       throw failure;
@@ -276,7 +276,7 @@ import std.json.Json;
       return;
     }
     final reuse = isEmptyUntitledTab(app);
-    final target = reuse ? app.session : new ProjectDocumentSession(null, false);
+    final target = reuse ? app.session : app.createSession();
     try {
       target.openLinked(root ?? project.read(link.id));
     } catch (failure:Exception) {
@@ -361,7 +361,7 @@ import std.json.Json;
 
   /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
   public static function addTab(app:ReferenceEditorApp):Void {
-    var nextSession = new ProjectDocumentSession(null, false);
+    var nextSession = app.createSession();
     nextSession.beforeReplace = app.clearSimulation;
     var tab = makeTab(app, nextSession);
     app.openTabs.push(tab);

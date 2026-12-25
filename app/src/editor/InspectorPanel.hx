@@ -117,6 +117,7 @@ import spatialkit.Radians;
         return scrollingRows(rows, style);
       }
       final member = mechanical.current.memberOf(scene.selectedId);
+      if (componentRows(rows, app, mechanical, member)) return scrollingRows(rows, style);
       if (member != null && session.canSaveAssembly()) MateInspector.appendFreedom(rows, mechanical.current.source,
         member);
       AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
@@ -481,6 +482,47 @@ import spatialkit.Radians;
       new Keyed("line",
         new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
     ], style);
+  }
+
+  /** Only a directly authored recipe occurrence owns editable parameters. */
+  static function componentRows(rows:Array<Keyed>, app:ReferenceEditorApp, project:RecipeProject,
+      member:Null<String>):Bool {
+    final session = app.session;
+    final draft = session.recipeDraft;
+    if (draft != null && !draft.live(session)) draft.cancel();
+    if (member == null || !session.canSaveRecipeAssembly()) return false;
+    final source = project.current.source;
+    final block = source.document.byId(member);
+    if (block == null || !source.binding.isMember(block.kind)) return false;
+    function available():Bool return app.session == session && session.mechanical == project
+      && project.current.source == source && project.current.memberOf(session.scene.selectedId) == member
+      && !app.documents.blocked() && !app.simulation.isActive() && session.canSaveRecipeAssembly();
+    if (draft == null || !draft.live(session)) {
+      rows.push(new Keyed("edit-component", new Button("Edit component", null, () -> {
+        if (available()) session.recipeDraft = new RecipeInspector(project, member);
+      }, available())));
+      return false;
+    }
+    final fields = draft.rows();
+    if (fields.length > 0) rows.push(new Keyed("component-fields",
+      new PropertyInspector(fields, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+      label: "Component parameters", enabled: available(), labelWidth: 112, scrollable: false)));
+    function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
+    rows.push(new Keyed("component-apply", new Button("Apply", null, () -> {
+      if (!current()) return;
+      switch draft.apply() {
+        case Rejected(reason): session.rejectEdit(reason);
+        case Applied | Unchanged: session.recipeDraft = null;
+        case Pending(_):
+      }
+    }, available() && draft.hasChanges())));
+    rows.push(new Keyed("component-cancel", new Button("Cancel", null, () -> {
+      if (!current()) return;
+      draft.cancel();
+      session.recipeDraft = null;
+      session.placementError = null;
+    }, available())));
+    return true;
   }
 
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */

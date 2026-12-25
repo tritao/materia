@@ -395,14 +395,17 @@ import std.json.JsonValue;
     var layout = state.string("workspace");
     // Stage inactive documents before replacing the initial session.
     final others:Array<ProjectDocumentSession> = [];
+    final projects = new Map<String, DesignProject>();
     try {
       for (i in 1...tabs.length) {
-        final next = new ProjectDocumentSession(null, false);
+        final next = app.createSession();
         others.push(next);
         next.beforeReplace = app.clearSimulation;
-        next.restoreLiveState(tabs[i].asText() ?? throw new Exception("Invalid live tab"));
+        ProjectPersistence.restoreLiveState(next, tabs[i].asText() ?? throw new Exception("Invalid live tab"),
+          projects);
       }
-      app.session.restoreLiveState(tabs[0].asText() ?? throw new Exception("Invalid live tab"));
+      ProjectPersistence.restoreLiveState(app.session, tabs[0].asText() ?? throw new Exception("Invalid live tab"),
+        projects);
     } catch (failure:Exception) {
       for (other in others) other.dispose();
       throw failure;

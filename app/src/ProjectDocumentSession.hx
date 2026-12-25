@@ -179,7 +179,12 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
-  public function new(?initialBim:BimDocument, demoContent:Bool = true) {
+  /** Each HXON open snapshots this host selection in the recipe contract. */
+  final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+
+  public function new(?initialBim:BimDocument, demoContent:Bool = true,
+      ?recipeRegistry:machinekit.component.ComponentRegistry) {
+    this.recipeRegistry = recipeRegistry;
     this.demoContent = demoContent;
     document = createDocument();
     edits = new ProjectEditCoordinator(document);
@@ -310,6 +315,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** The unapplied pattern edit of this document, previewed in the viewport. */
   public var patternDraft:Null<PatternDraft>;
+  public var recipeDraft:Null<RecipeInspector>;
   public var placementError:Null<String>;
   /** Reset optimistic inspector controls even when the same error repeats. */
   public var mateRejectionRevision(default, null):Int = 0;
@@ -490,7 +496,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(Structural): throw new Exception(structuralCapability(parsed));
       case Err(reason): throw new Exception(reason);
     }
-    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts) {
+    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts, recipeRegistry) {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
     };
@@ -602,6 +608,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (link == null) return null;
     try {
       if (isDirty()) throw new Exception("The assembly has unsaved changes. Save or undo them to refresh.");
+      if (recipeDraft?.live(this) == true && recipeDraft?.hasChanges() == true)
+        throw new Exception("Apply or cancel the component edit before refreshing.");
       if (patternDraft?.live(this) == true)
         throw new Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
       final item = project.read(link.id).item;
@@ -1069,6 +1077,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     mechanical = null;
     savedSource = null;
     pendingRefresh = [];
+    recipeDraft = null;
     placementError = null;
     architecture = null;
     var previous = scene;

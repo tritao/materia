@@ -1231,6 +1231,13 @@ class DesignProjectTests {
     editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
     editor.submit(frame);
     placed(-40, 15);
+    final restored = new app.ProjectDocumentSession(null, false);
+    defer restored.dispose();
+    restored.restoreLiveState(session.liveState());
+    final local = restored.mechanical ?? throw new Exception("Missing restored linked assembly");
+    check(restored.canSaveAssembly() && restored.isDirty()
+      && local.current.source.editablePlacementValue("c1", "x") == -40
+      && local.current.volume("c1") == project.current.volume("c1"), "Lost unsaved linked assembly on live restore");
     session.save();
     check(Files.readText(directory + "/pair.hxon").unwrap() == pair.replace("-80mm", "-40mm"),
       "Saving an offset rewrote unrelated source");

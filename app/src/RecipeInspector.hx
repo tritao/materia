@@ -8,14 +8,23 @@ import machinekit.authoring.RecipeDocument;
 import std.expression.Value;
 
 /** One component draft. Rebuild rows after staging, regenerate the assembly only on Apply. */
-class RecipeInspector {
+class RecipeInspector implements std.Observable {
   final project:RecipeProject;
   final base:RecipeDocument;
   final revision:Int;
   final id:String;
   final contract:ComponentContract;
   final pending = new Map<String, Null<Value>>();
-  var closed = false;
+  @:unobservable var closed = false;
+  var changes = 0;
+
+  public function live(session:ProjectDocumentSession):Bool return !stale() && session.mechanical == project
+    && session.canSaveRecipeAssembly() && project.current.memberOf(session.scene.selectedId) == id;
+
+  public function hasChanges():Bool {
+    _ = changes;
+    return pending.keys().hasNext();
+  }
 
   public function new(project:RecipeProject, id:String) {
     this.project = project;
@@ -34,6 +43,7 @@ class RecipeInspector {
   function stage(key:String, value:Null<Value>):PropertyEditResult {
     if (stale()) return Rejected("Reopen the component inspector");
     pending.set(key, value);
+    changes++;
     return Applied;
   }
 
@@ -64,6 +74,7 @@ class RecipeInspector {
             if (stale()) return Rejected("Reopen the component inspector");
             if (reset || (v == null && !original.canReset)) {
               pending.remove(key);
+              changes++;
               return Applied;
             }
             return stage(key, v);

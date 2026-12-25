@@ -272,6 +272,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   final domains = app.editor.EditorDomainRegistry.create();
   public private(set) var session:ProjectDocumentSession;
+  final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+
+  /** Every tab, including a staged or restored one, uses this editor host's recipes. */
+  function createSession():ProjectDocumentSession return new ProjectDocumentSession(null, false, recipeRegistry);
+
   final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
   var tabRevision:Int = 0;
@@ -568,7 +573,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ?recordPath:String,
       demo:Bool = false,
       ?files:SceneFileDialogs,
-      ?projectVariant:String) {
+      ?projectVariant:String,
+      ?recipeRegistry:machinekit.component.ComponentRegistry) {
+    this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
     var renderRoot:Void->View = () -> new Text("");
     root = new TrackedScope("editor", () -> renderRoot());
@@ -591,7 +598,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     this.world = world == null ? new RobotWorld() : world;
     simulation = new ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
-    session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo);
+    session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo, recipeRegistry);
     storage = new FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = new WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferences.antialiasing;
@@ -604,7 +611,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // A window must paint its first frame before a project builds, so a hosted editor opens the launch
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
     var deferredProject:Null<String> = null;
-    if (projectPath != null && !session.tryOpenDesign(projectPath)) {
+    var designFailure:Null<Exception> = null;
+    var opened = false;
+    if (projectPath != null) {
+      try opened = session.tryOpenDesign(projectPath) catch (failure:Exception) designFailure = failure;
+    }
+    if (projectPath != null && !opened && designFailure == null) {
       if (hostContext != null) deferredProject = projectPath;
       else {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
@@ -761,7 +773,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     for (id in TRANSIENT_PANELS) if (workspace.isOpen(id)) workspace.close(id);
     syncDomainLayout();
     var initialViewport = perspectiveViewport;
-    if (deferredProject != null) openProjectInBackground(deferredProject, projectVariant);
+    if (designFailure != null) documents.fail(designFailure);
+    else if (deferredProject != null) openProjectInBackground(deferredProject, projectVariant);
     else if (projectPath != null && initialViewport != null) {
       workspace.activate("perspective");
       scene.select("scene");

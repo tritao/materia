@@ -65,6 +65,8 @@ import toolpathkit.motion.CncJob;
     if (source != null) return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
+      new JsonField("manifest",
+        session.designProject == null ? JsonValue.Null : JsonValue.Text(session.designProject.path)),
       new JsonField("content", JsonValue.Text(source)),
       new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
       new JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
@@ -92,17 +94,37 @@ import toolpathkit.motion.CncJob;
     ])));
   }
 
-  public static function restoreLiveState(session:ProjectDocumentSession, value:String):Void {
+  public static function restoreLiveState(session:ProjectDocumentSession, value:String,
+      ?projects:Map<String, DesignProject>):Void {
     var state = JsonText.parse(value, "the live document state").asObject();
     if (state == null) throw "Live document state must be a JSON object";
     var destination = state.string("destination");
     var content = state.string("content");
     if (content == null) throw "Live document state is incomplete";
     final oldPath = state.string("path");
-    switch state.string("design") {
+    final manifest = state.string("manifest");
+    final design = state.string("design");
+    var project:Null<DesignProject> = null;
+    if (design != null && manifest != null) {
+      project = projects?.get(manifest);
+      if (project == null) {
+        final selection = DesignProject.inspect(manifest) ?? throw new Exception("Expected a design project");
+        project = selection.project;
+        if (projects != null) projects.set(manifest, project);
+      }
+    }
+    switch design {
       case "part": session.openPart(oldPath, content);
       case "design":
-        session.openDesign(oldPath, content);
+        final owner = project;
+        final link = owner == null ? null : owner.links.find(item -> owner.location(item) == oldPath);
+        if (owner != null && link != null && link.kind == Assembly) {
+          // Resolve the links required by the unsaved revision, even if the file on disk differs.
+          final revision = std.document.Document.parse(content).unwrap();
+          final item = owner.read(link.id, revision).item;
+          session.openMechanical(oldPath, revision, item.parts);
+          if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
+        } else session.openDesign(oldPath, content);
         final draft = state.string("draft");
         if (draft != null && draft != content) session.architecture?.input(draft);
       case null:
@@ -111,6 +133,7 @@ import toolpathkit.motion.CncJob;
         session.path = oldPath;
       default: throw "Unknown live document type";
     }
+    if (project != null) session.attachProject(project);
     session.variant = liveLayers(state);
     session.savedSource = state.string("saved");
     if (state.bool("dirty") == true) session.document.markExternallyDirty();
