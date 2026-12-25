@@ -79,10 +79,11 @@ class SubassemblyEdit {
 
   /** Read the documents the proposal needs as they are saved now, including ones not loaded before. */
   internal static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
-      proposal:LinkedAssemblyProposal, ?draft:PartInsertion):Result<Bool, String> {
+      proposal:LinkedAssemblyProposal, ?expectedParts:Map<String, String>):Result<Bool, String> {
     final item = try read(session, proposal);
-    final source = try LinkedAssemblyEdit.publish(base, proposal, item.parts);
-    return project.apply(base, draft == null ? Ok(source) : draft.positioned(source, item.parts),
+    if (expectedParts != null) for (key => value in expectedParts) if (item.parts.get(key) != value)
+      return Err("Linked geometry changed. Cancel and insert again.");
+    return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, item.parts),
       DesignProject.variantFiles(item));
   }
 

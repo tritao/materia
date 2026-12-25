@@ -28,7 +28,7 @@ Parent-face picking reuses the viewport pick lifecycle and `RecipeDocument.editF
 ## Recommended sequence
 
 1. **Verify preview and commit parity.** Compare the pending and accepted pose, twist, offset, end choices and enabled controls on a tilted bore and a face-plus-cylinder fixture. Include cancel, undo and stale revisions. Document intentional differences such as suppressing rotation while a pending face alignment must remain valid. Share the motion calculation used by `RecipeHandles.updatePreview` and `PlacementInterference.move` before extending it to dependent parts.
-2. **Reduce draft state where those tests show duplication.** `PartInsertion.authored` reconstructs source from pending fields, while `solve` reads a temporary projection back into those fields. Prefer a single candidate recipe for discrete mate edits. Keep pointer motion lightweight. Measure preparation cost and native object lifetime before retaining a projection across gestures. A full rebuild for every pointer event would be a regression.
+2. **Keep one solved recipe for pending cylinder edits.** See the insertion changes below. Measure preparation cost and native object lifetime before considering any change that keeps a projection across gestures.
 3. **Compare solid overlap implementations independently.** Exercise `PosedParts.commonVolume`, `InterferenceCheck.plainVolume` and FramingKit's `SolidInterference.overlap` on touching, tiny, empty, threaded and invalid solids. Extract raw volume to CadKit only if the implementations agree on geometry and resource ownership. Preserve each domain's box margins, tolerances, engagement rules and treatment of invalid results. Keep distance queries in CollisionKit separate.
 4. **Consider session extraction last.** If changes repeatedly miss cleanup on undo, refresh, tab switch or disposal, group recipe drafts and reports behind one lifecycle in `ProjectDocumentSession`. Avoid mirroring the complete generated-project controller merely for symmetry.
 
@@ -57,7 +57,8 @@ Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared 
 
 - A placement gesture now produces a SpatialKit rigid transform in world millimetres. Recipe previews, joint previews and moving-part interference checks convert that value at their respective boundaries. A pending insertion uses the same slide calculation for tilted travel. The committed recipe is evaluated independently.
 - CadKit's `Part.intersectionVolume` owns the temporary solid intersection. FramingKit retains its absolute volume cutoff. MachineKit retains engagement allowances and its own tolerance. Live preview still uses an unkeyed shape boolean so a drag does not record an operation per pose.
-- Pending insertion still suppresses some rotations and replays its mate choices when preparing the edit. Keep a test for that distinction. Concurrent movement of dependants remains outside the single-part advisory.
+- [PartInsertion](../../src/PartInsertion.hx) keeps the last successfully solved cylinder recipe. It disposes the temporary projection after each solve. A drag updates the displayed pose. The next mate edit or commit reconciles the travel axis with that pose and any added or released face constraint. Releasing the cylinder keeps the displayed pose, including tilt. Commit checks the linked parts on disk and publishes the candidate in one undo step.
+- [DesignProjectTests](../../tests/src/tests/DesignProjectTests.hx) covers travel through a twist edit and commit, releasing a face constraint before changing twist, rejected edits, tilted insertion and undo. Concurrent movement of dependants remains outside the single-part interference advisory.
 
 ### Recovering saved joints after generator changes
 

@@ -13,7 +13,6 @@ import machinekit.assembly.PosedParts.PartBox;
 import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.LinkedAssemblyEdit;
-import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
 import machinekit.authoring.OuterFaces;
 import machinekit.authoring.RecipeDocument;
 import nativekit.scene.GeometryData;
@@ -27,10 +26,17 @@ private typedef PendingFace = {parent:String, sign:Int, gap:Float}
 
 private typedef FoundCylinder = {pick:CylinderPick, label:String}
 
+/** A validated recipe and the detached measurements from its last successful solve. */
+private typedef SolvedInsertion = {
+  final source:RecipeDocument;
+  final mate:CoaxialMate;
+  final travel:Array<Float>;
+  final authoredAngles:Array<Float>;
+}
+
 /** Unpublished occurrence. Only detached geometry measurements survive preview generation. */
 class PartInsertion implements std.Observable {
   final view:RecipeProjection;
-  final proposal:LinkedAssemblyProposal;
   final parts:Map<String, String>;
   final previewSource:RecipeDocument;
   final supports:Map<Int, Null<Float>> = [];
@@ -48,29 +54,33 @@ class PartInsertion implements std.Observable {
   public private(set) var pose:Array<Float> = [0.0, 0.0, 0.0, 0.0];
   public private(set) var roll:Float = 0.0;
   public private(set) var pitch:Float = 0.0;
-  /** Roll, pitch and yaw to author under a pending concentric mate. The solver turns the part from these. */
-  var authoredAngles:Array<Float> = [0.0, 0.0, 0.0];
-  /** World displacement per millimetre of the concentric mate's independent coordinate. */
-  var travel:Null<Array<Float>> = null;
   public final cylinders:Array<FoundCylinder>;
-  /** Parent cylinder of the pending concentric mate. */
-  public private(set) var concentric:Null<CylinderPick> = null;
-  var concentricChild:Null<CylinderPick> = null;
-  /** The solved concentric mate. It holds the authoritative twist, offset and insertion choices until commit. */
-  public private(set) var pendingMate:Null<CoaxialMate> = null;
+  var solved:Null<SolvedInsertion> = null;
 
-  function new(view:RecipeProjection, proposal:LinkedAssemblyProposal, label:String, parts:Map<String, String>,
+  public var pendingMate:Null<CoaxialMate> {
+    get {
+      return solved?.mate;
+    }
+  }
+
+  public var concentric:Null<CylinderPick> {
+    get {
+      final mate = pendingMate;
+      return mate == null ? null : {member: mate.parent, name: mate.parentFace, axis: mate.axis};
+    }
+  }
+
+  function new(view:RecipeProjection, id:String, label:String, parts:Map<String, String>,
       box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>,
       solid:std.Result<Bytes, String>) {
     this.solid = solid;
     this.geometry = geometry;
     previewSource = source;
     this.view = view;
-    this.proposal = proposal;
+    this.id = id;
     this.label = label;
     this.parts = parts;
     this.box = box;
-    id = proposal.id;
     cylinders = found;
   }
 
@@ -93,7 +103,7 @@ class PartInsertion implements std.Observable {
         (i & 4) == 0 ? low.get_z() : high.get_z()
       ]];
       final geometry = CadSceneGeometry.fromMesh(shape.tessellate(0.08, 0.4), shape, [0.0, 0.0, 0.0]);
-      return Ok(new PartInsertion(view, proposal, link.label, item.parts, box, geometry, source,
+      return Ok(new PartInsertion(view, proposal.id, link.label, item.parts, box, geometry, source,
         findCylinders(preview, proposal.id), detach(shape)));
     } catch (error:Exception) return Err(error.message);
   }
@@ -139,8 +149,8 @@ class PartInsertion implements std.Observable {
       && session.canSaveRecipeAssembly();
 
   public function key():String return label + ":" + pose.join(",") + ":" + roll + "," + pitch + ":"
-    + [for (mate in mates) mate != null].join(",") + ":" + concentric?.member + ":" + concentric?.name + ":"
-    + concentricChild?.name + ":" + pendingMate?.twist + "," + pendingMate?.offset + ","
+    + [for (mate in mates) mate != null].join(",") + ":" + pendingMate?.parent + ":" + pendingMate?.parentFace + ":"
+    + pendingMate?.childFace + ":" + pendingMate?.twist + "," + pendingMate?.offset + ","
     + pendingMate?.insertion?.entrySide + "," + pendingMate?.insertion?.parentEnd + ","
     + pendingMate?.insertion?.childEnd;
 
@@ -171,8 +181,8 @@ class PartInsertion implements std.Observable {
    * leaves one independent coordinate, which carries the other two along the cylinder. An axial offset drives that too.
    */
   public function free(axis:Int):Bool {
-    final parent = concentric;
-    if (parent != null && (axis == 3 || PlacementGizmo.axes[axis] != parent.axis || pendingMate?.offset != null))
+    final parent = pendingMate;
+    if (parent != null && (axis == 3 || PlacementGizmo.axes[axis] != parent.axis || parent.offset != null))
       return false;
     return axis == 3 ? mates[0] == null && mates[1] == null : mates[axis] == null;
   }
@@ -201,8 +211,9 @@ class PartInsertion implements std.Observable {
     final moving = cylinders.find(c -> c.pick.name == child.name)?.pick;
     if (moving == null) return Err("Pick a cylinder offered by this insertion");
     final fixed = try parentCylinder(parent);
-    final mated = try authored(previewSource, fixed, moving, null);
-    return solve(mated, fixed, moving);
+    final draft = try placed(fixed);
+    final mated = try draft.constrainCylinders(fixed, moving);
+    return solve(mated);
   }
 
   /** Degrees about the travel axis, or null to keep the authored orientation's twist. */
@@ -220,22 +231,18 @@ class PartInsertion implements std.Observable {
   public function setInsertion(key:String, value:String):std.Result<Bool, String>
     return editMate((draft, mate) -> draft.setInsertion(mate, key, value));
 
-  /**
-   * Rebuild the draft document at the current pose, apply one validated change and solve it. Ok(false) means nothing
-   * changed. A failure leaves the draft unchanged.
-   */
+  /** Apply one edit to the last solved recipe. A failed edit or solve leaves the preview intact. */
   function editMate(change:(RecipeDocument,
     CoaxialMate) -> std.Result<RecipeDocument, String>):std.Result<Bool, String> {
-    final fixed = concentric, moving = concentricChild, options = pendingMate;
-    if (view.isClosed() || fixed == null || moving == null || options == null)
-      return Err("No pending concentric mate");
-    final draft = try authored(previewSource, fixed, moving, options);
+    final current = solved;
+    if (view.isClosed() || current == null) return Err("No pending concentric mate");
+    final draft = try positioned(current);
     final next = try change(draft, mateOf(draft));
-    return next == draft ? Ok(false) : solve(next, fixed, moving);
+    return next == draft ? Ok(false) : solve(next);
   }
 
   /** Take the position, orientation and travel of `mated`, or change nothing. */
-  function solve(mated:RecipeDocument, fixed:CylinderPick, moving:CylinderPick):std.Result<Bool, String> {
+  function solve(mated:RecipeDocument):std.Result<Bool, String> {
     final original = orientation();
     try {
       final mate = mateOf(mated);
@@ -247,14 +254,10 @@ class PartInsertion implements std.Observable {
       next.push(settleAngle(angles[2], pose[3]));
       final nextRoll = settleAngle(angles[0], roll), nextPitch = settleAngle(angles[1], pitch);
       final line = after.travelVector(id) ?? throw new Exception("Missing cylinder travel");
-      authoredAngles = original;
-      travel = line;
+      solved = {source: mated, mate: mate, travel: line, authoredAngles: original};
       pose = next;
       roll = nextRoll;
       pitch = nextPitch;
-      concentric = fixed;
-      concentricChild = moving;
-      pendingMate = mate;
       return Ok(true);
     } catch (error:Exception) return Err(error.message);
   }
@@ -268,14 +271,11 @@ class PartInsertion implements std.Observable {
 
   /** The part stays where the mate put it, tilt included, as a free placement. */
   public function releaseCylinder():Void {
-    concentric = null;
-    concentricChild = null;
-    travel = null;
-    pendingMate = null;
+    solved = null;
   }
 
   /** World XYZ displacement per millimetre of the independent coordinate, or null without a concentric mate. */
-  public function travelVector():Null<Array<Float>> return travel?.copy();
+  public function travelVector():Null<Array<Float>> return solved?.travel?.copy();
 
   /** Keep the current value through solver noise, and author no noise around zero. */
   static function settle(solved:Float, current:Float):Float
@@ -285,7 +285,7 @@ class PartInsertion implements std.Observable {
     return settle(solved - 360 * Math.round((solved - current) / 360), current);
 
   /** Roll, pitch and yaw as authored: the solved ones, except while a concentric mate is pending. */
-  function orientation():Array<Float> return concentric == null ? [roll, pitch, pose[3]] : authoredAngles.copy();
+  function orientation():Array<Float> return solved?.authoredAngles ?? [roll, pitch, pose[3]];
 
   function parentCylinder(parent:CylinderPick):std.Result<CylinderPick, String> {
     try {
@@ -297,7 +297,7 @@ class PartInsertion implements std.Observable {
 
   public function place(axis:Int, value:Float):Void {
     if (axis < 0 || axis >= pose.length || !free(axis) || !Math.isFinite(value)) return;
-    final line = travel;
+    final line = solved?.travel;
     final next = pose.copy();
     if (line != null && axis < 3) {
       final slide = PlacementMotion.slide(line, value - pose[axis]);
@@ -361,13 +361,9 @@ class PartInsertion implements std.Observable {
       new Vector(z.x, z.y, z.z))).apply(local);
   }
 
-  /**
-   * Face mates go first, so the concentric mate refuses any transverse axis they already drive, and an offset refuses
-   * a driven travel axis. `options` carries the pending mate choices onto the new mate.
-   */
-  function authored(source:RecipeDocument, parent:Null<CylinderPick>, child:Null<CylinderPick>,
-      options:Null<CoaxialMate>):std.Result<RecipeDocument, String> {
-    var next = source;
+  /** Build a free placement or start a new cylinder pair. Face mates claim their axes first. */
+  function placed(parent:Null<CylinderPick>):std.Result<RecipeDocument, String> {
+    var next = previewSource;
     for (i in 0...3) if (pose[i] != 0 && mates[i] == null
       && (parent == null || PlacementGizmo.axes[i] == parent.axis))
       next = try next.setPlacement(id, PlacementGizmo.axes[i], pose[i]);
@@ -378,28 +374,35 @@ class PartInsertion implements std.Observable {
       final mate = mates[i];
       if (mate != null) next = try next.constrainFace(id, mate.parent, PlacementGizmo.axes[i], mate.sign, mate.gap);
     }
-    if (parent != null && child != null) next = try next.constrainCylinders(parent, child);
-    if (options != null) {
-      // Every edit parses a new document, so the mate is looked up again each time.
-      for (key in ["entrySide", "parentEnd", "childEnd"])
-        next = try next.setInsertion(mateOf(next), key, options.insertion.value(key));
-      next = try next.setTwist(mateOf(next), options.twist);
-      next = try next.setOffset(mateOf(next), options.offset, posePlacement());
-    }
     return Ok(next);
   }
 
-  internal function positioned(source:RecipeDocument,
-      current:Map<String, String>):std.Result<RecipeDocument, String> {
-    for (key => value in parts) if (current.get(key) != value)
-      return Err("Linked geometry changed. Cancel and insert again.");
-    return authored(source, concentric, concentricChild, pendingMate);
+  /**
+   * Only the travel axis can change between cylinder solves. Fold a drag or a changed face constraint
+   * into the recipe at the next discrete edit or commit. Pointer motion never prepares a projection.
+   */
+  function positioned(current:SolvedInsertion):std.Result<RecipeDocument, String> {
+    var next = current.source;
+    if (current.mate.offset != null) return Ok(next);
+    final axis = current.mate.axis;
+    final index = PlacementGizmo.axes.indexOf(axis);
+    final face = mates[index];
+    final previous = next.faceMates().find(item -> item.child == id && item.axis == axis);
+    if (previous != null) {
+      if (face != null && previous.parent == face.parent && previous.sign == face.sign && previous.gap == face.gap)
+        return Ok(next);
+      next = try next.releaseFace(previous, pose[index]);
+    }
+    if (face != null) return next.constrainFace(id, face.parent, axis, face.sign, face.gap);
+    return next.setPlacement(id, axis, pose[index]);
   }
 
   public function commit(session:ProjectDocumentSession):std.Result<String, String> {
     final project = session.mechanical;
     if (project == null || !live(session)) return Err("Stale part insertion");
-    _ = try SubassemblyEdit.apply(session, project, view.source, proposal, this);
+    final current = solved;
+    final source = try (current == null ? placed(null) : positioned(current));
+    _ = try SubassemblyEdit.apply(session, project, view.source, {id: id, document: source.document}, parts);
     return Ok(id);
   }
 }

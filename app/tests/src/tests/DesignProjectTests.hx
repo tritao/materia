@@ -392,6 +392,22 @@ class DesignProjectTests {
     near(finalPlane.origin.subtract(parentPlane.origin).length(), 22, "Committed offset");
     check(session.document.undo() && project.current.source == angled && session.document.undo()
       && project.current.source == original, "Mount settings added extra undo entries");
+    // Travel dragged after the solve must survive a later discrete edit and reach the committed assembly.
+    final moved = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
+    session.insertion = moved;
+    final upright = project.current.cylinder("recipe:c2", bore);
+    final slider = moved.cylinders.find(item -> item.pick.name == upright.name)
+      ?? throw new Exception("Missing cylinder for travel");
+    check(moved.alignCylinder(upright, slider.pick).unwrap(), "Missing upright mate");
+    moved.setInsertion("entrySide", "negative").unwrap();
+    moved.place(2, 27);
+    moved.setTwist(45).unwrap();
+    final kept = moved.commit(session).unwrap();
+    final slid = project.current.source.coaxialMates()[0];
+    near(project.current.placementOrigin(kept)[2], 27, "Committed free travel");
+    check(slid.offset == null && slid.twist == 45 && slid.insertion.entrySide == "negative",
+      "Lost mate options after travel");
+    check(session.document.undo() && project.current.source == original, "Slid insertion was not one undo");
     for (angle in [30, 90]) {
       check(project.apply(original, original.setPlacement("c2", "pitch", angle)).unwrap(), "Cannot incline parent");
       final draft = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
@@ -580,6 +596,18 @@ class DesignProjectTests {
     final again = pickCylinder();
     again.pick("recipe:c2", bore.face);
     check(again.finished, "Could not reattach the cylinder: " + again.message);
+    insertion.release(2);
+    insertion.place(2, 19);
+    insertion.setTwist(15).unwrap();
+    check(insertion.free(2) && Math.abs(insertion.pose[2] - 19) < 1e-5,
+      "A released face drove travel again after a mate edit");
+    insertion.releaseCylinder();
+    insertion.place(0, 0);
+    insertion.place(3, 30);
+    alignDraft(UiKey.P);
+    handles.typeValue(UiKey.Value2);
+    handles.finish(true);
+    check(insertion.alignCylinder(fixedBore, movingBore.pick).unwrap(), "Cannot restore the cylinder after release");
     final placed = insertion.commit(session).unwrap();
     final authored = first.current.source;
     check(authored.coaxialMates().length == 1 && authored.coaxialMates()[0].child == placed
