@@ -324,7 +324,7 @@ class DesignProjectTests {
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = new app.RecipeHandles(session, project, value -> preview = value);
+    final handles = new app.RecipeHandles(session, project, value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
     function near(value:Float, expected:Float, what:String):Void
       check(Math.abs(value - expected) < 1e-5, '$what: $value vs $expected');
@@ -490,7 +490,7 @@ class DesignProjectTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = new app.RecipeHandles(session, first, pose -> preview = pose);
+    final handles = new app.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
     session.scene.select("recipe:c1");
     camera.setTarget(0, 0, 0, 0.3);
     final right = records[1];
@@ -639,6 +639,31 @@ class DesignProjectTests {
     tool.pick("recipe:c1", bore.face);
     check(tool.finished, "Coaxial picks: " + tool.message);
     final coax = first.current.source;
+    // Both bores coincide. Moving the parent alone would falsely report clearance.
+    session.scene.select("recipe:c2");
+    var shown:Array<app.ApplicationSimulation.SimulationPoseVisual> = [];
+    final groupHandles = new app.RecipeHandles(session, first, poses -> shown = poses ?? []);
+    final parentGrip = screen(0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
+    check(groupHandles.begin(camera, 800, 600, parentGrip.x, parentGrip.y), "Missing parent handle");
+    for (key in [UiKey.Minus, UiKey.Value5, UiKey.Value0]) groupHandles.typeValue(key);
+    std.time.Clock.sleep(0.12);
+    groupHandles.preparePreview();
+    final group = session.placementReport ?? throw new Exception("No settled placement report");
+    check(group.complete() && group.checkedPairs == 1 && group.interfering.length == 1
+      && Math.abs(group.interfering[0].volume - volume) < 0.01, "Missing moving pair overlap");
+    for (id in ["c1", "c2"]) {
+      final visual = shown.find(item -> item.id == "recipe:" + id) ?? throw new Exception("Missing preview for " + id);
+      final item = session.scene.object(visual.id) ?? throw new Exception("Missing preview geometry");
+      check(Math.abs(visual.position[0] - item.x + 0.1) < 1e-7
+        && first.current.placementOrigin(id)[0] > 49.99, "Group preview moved the accepted assembly");
+    }
+    groupHandles.preparePreview();
+    check(session.placementReport == group, "Repeated a settled group solve");
+    groupHandles.finish(false);
+    groupHandles.dispose();
+    check(shown.length == 0 && session.placementReport == null && first.current.source == coax,
+      "Cancelling left a group preview or changed the recipe");
+    session.scene.select("recipe:c1");
     twistMates(coax, lug);
     axialOffsets(coax, lug);
     final origin = first.current.placementOrigin("c1");

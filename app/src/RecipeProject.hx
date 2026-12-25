@@ -69,7 +69,7 @@ class RecipeProject {
 }
 
 /** Borrowed read-only view, valid until the next successful edit or close. */
-@:allow(app.RecipeProject, app.PartInsertion)
+@:allow(app.RecipeProject, app.PartInsertion, app.PlacementInterference)
 class RecipeProjection {
   public final source:RecipeDocument;
   /** ProjectKit view of this revision. Null for a components-only document. */

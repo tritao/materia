@@ -2,6 +2,7 @@ package app;
 
 import app.RecipeProject.RecipeProjection;
 import cadkit.Shape;
+import machinekit.authoring.RecipeDocument;
 import materia.assembly.AssemblyFrames;
 import spatialkit.Transform3;
 import cadkit.parametric.PlacementFrames;
@@ -12,8 +13,7 @@ import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 
 /**
- * Exact interference of one part at an uncommitted pose with the accepted assembly. Reports hold only pairs with that
- * part, named by occurrence path. Geometry failures make a report incomplete. A stale or invalid request throws.
+ * Exact interference for a draft insertion or placement. Reports name pairs by occurrence path. Geometry failures make a report incomplete. A stale or invalid request throws.
  *
  * Runs synchronously on the editor's thread. No native object outlives a call.
  */
@@ -44,9 +44,39 @@ class PlacementInterference {
   }
 
   /**
-   * Occurrence `id` carried by `motion` from its accepted pose. Every other occurrence stays at its accepted pose,
-   * including parts mated to this one.
+   * Solve a settled drag with the same recipe edit used on release. The temporary projection owns
+   * all measured solids. Only detached relative transforms and the report reach the viewport.
    */
+  public function group(id:String, source:RecipeDocument):{motions:Map<String, Transform3>, report:InterferenceReport} {
+    if (current.isClosed() || current.assembly == null) throw new Exception("No assembly to check");
+    final candidate = RecipeProjection.prepare(source, null);
+    defer candidate.dispose();
+    final assembly = candidate.assembly ?? throw new Exception("No preview assembly");
+    final motions = new Map<String, Transform3>();
+    final moving:Array<BoundedSolid> = [], stationary:Array<BoundedSolid> = [];
+    final ids = new Map<String, String>();
+    for (entry in assembly.occurrences()) {
+      final path = entry.path;
+      ids.set(path, entry.occurrenceId);
+      final before = PlacementFrames.toAssemblyFrame(current.placementPose(entry.occurrenceId));
+      final after = PlacementFrames.toAssemblyFrame(candidate.placementPose(entry.occurrenceId));
+      final delta = AssemblyFrames.compose(after, AssemblyFrames.inverse(before));
+      final moved = path == id || Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) > 1e-8
+        || Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz) > 1e-12;
+      if (moved) motions.set(entry.occurrenceId, AssemblyFrames.toTransform(delta));
+      final borrow = () -> candidate.occurrenceInstance(path).shape();
+      final solid:BoundedSolid = {id: path, box: () -> InterferenceCheck.boxOf(borrow()), borrow: borrow};
+      if (moved) moving.push(solid);
+      else stationary.push(solid);
+    }
+    if (!ids.exists(id) || current.assembly.occurrences().exists(item -> !ids.exists(item.path)))
+      throw new Exception("Placement changed assembly membership");
+    final report = InterferenceCheck.movingGroup(moving, stationary,
+      (a, b) -> assembly.engagementAllowance(ids.get(a) ?? a, ids.get(b) ?? b));
+    return {motions: motions, report: report};
+  }
+
+  /** Fast path for a placement with no downstream occurrences. */
   public function move(id:String, motion:Transform3):InterferenceReport {
     final assembly = current.assembly;
     if (current.isClosed() || assembly == null) throw new Exception("No assembly to check");

@@ -212,11 +212,11 @@ import tests.PrismaticJointTests.rejects;
       ui.pointerDown(grab.x, grab.y, 0);
       check(viewport.dragging(), "The handle did not capture the pointer");
       ui.pointerMove(target.x, target.y);
-      check(viewport.editPose != null && project.current.source == initial
+      check(viewport.editPoses != null && project.current.source == initial
         && session.document.history.undoCount == history, "Preview wrote the source");
       ui.key(UiEventKind.KeyDown, UiKey.Escape);
       ui.pointerUp(target.x, target.y, 0);
-      check(viewport.editPose == null && !viewport.dragging() && project.current.source == initial
+      check(viewport.editPoses == null && !viewport.dragging() && project.current.source == initial
         && session.document.history.undoCount == history, "Cancel left an edit");
 
       // Compare the displayed motion of an off-axis point to the accepted CAD placement.
@@ -227,7 +227,7 @@ import tests.PrismaticJointTests.rejects;
       // Release: one edit.
       ui.pointerDown(grab.x, grab.y, 0);
       ui.pointerMove(target.x, target.y);
-      final visual = viewport.editPose ?? throw new Exception("Missing joint preview");
+      final visual = (viewport.editPoses ?? throw new Exception("Missing joint preview"))[0];
       final shown = spatialkit.Transform3.fromArrays(visual.position, visual.rotation).transformPointVec(offset);
       ui.pointerUp(target.x, target.y, 0);
       final afterPlane = project.current.placementPose("c1").location.plane;
@@ -235,7 +235,7 @@ import tests.PrismaticJointTests.rejects;
       check(shown.scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
         "Joint preview and commit disagree");
       check(Math.abs(value() - 10) < 0.2 && session.document.history.undoCount == history + 1
-        && viewport.editPose == null && session.placementError == null, "Release: " + value() + " "
+        && viewport.editPoses == null && session.placementError == null, "Release: " + value() + " "
         + session.placementError);
       check(session.document.undo() && project.current.source == initial && session.document.redo(), "Undo");
 
@@ -262,7 +262,7 @@ import tests.PrismaticJointTests.rejects;
       ui.pointerMove(to.x, to.y);
       ui.pointerUp(to.x, to.y, 0);
       check(project.current.source == reverted && session.document.history.undoCount == count
-        && viewport.editPose == null, "A stale drag edited the source");
+        && viewport.editPoses == null, "A stale drag edited the source");
 
       // Expression-driven coordinates have no handle.
       ui.submit(viewport, viewportFrame);

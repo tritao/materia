@@ -421,19 +421,19 @@ class EditorPerspectiveViewport implements View implements Observable implements
     presentationInputAnimating = animating;
     presentationRevision = key + ":" + ++presentationFrameSerial;
   }
-  @:unobservable var editPose:Null<SimulationPoseVisual>;
+  @:unobservable var editPoses:Null<Array<SimulationPoseVisual>>;
   var editPoseRevision = 0;
 
   /** A gesture owns this display override until release. The document and scene stay unchanged. */
-  public function previewPlacement(pose:Null<SimulationPoseVisual>):Void {
-    editPose = pose;
+  public function previewPlacement(poses:Null<Array<SimulationPoseVisual>>):Void {
+    editPoses = poses;
     editPoseRevision++;
     host.requestFrame();
   }
 
   function displayPoses():Null<Array<SimulationPoseVisual>> {
-    final preview = editPose;
-    if (preview != null && !simulationActive && presentation == null) return [preview];
+    final preview = editPoses;
+    if (preview != null && !simulationActive && presentation == null) return preview;
     return presentation == null ? (simulationActive ? simulationPoses : null) : presentationPoses;
   }
   function presentationHidden(id:String):Bool {
@@ -1434,9 +1434,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
 
   function displayTransform(item:EditorSceneObject):Transform {
-    final preview = editPose;
-    if (preview != null && !simulationActive && presentation == null && preview.id == item.id)
-      return ViewportFraming.poseTransform(preview.position, preview.rotation);
+    final preview = editPoses;
+    if (preview != null && !simulationActive && presentation == null) {
+      final pose = preview.find(value -> value.id == item.id);
+      if (pose != null) return ViewportFraming.poseTransform(pose.position, pose.rotation);
+    }
     if (simulationActive || presentation != null) {
       var cached = simulationTransforms.get(item.id);
       if (cached != null) return cached;

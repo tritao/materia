@@ -15,6 +15,8 @@ import spatialkit.Vec3;
 
 private class PlacementDrag {
   public var insertion:Null<PartInsertion>;
+  public var hasDependents = false;
+  public var settleAt:Float = 0;
   public final base:RecipeDocument;
   public final id:String;
   public final axis:Int;
@@ -63,18 +65,19 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;
-  final preview:Null<SimulationPoseVisual>->Void;
+  final preview:Null<Array<SimulationPoseVisual>>->Void;
   final surface = new DrawingSurface();
   var drag:Null<PlacementDrag>;
   /** Jointed parts have one authored coordinate instead of a free placement. */
   final joints:JointHandles;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<SimulationPoseVisual>->Void) {
+  public function new(session:ProjectDocumentSession, project:RecipeProject,
+      preview:Null<Array<SimulationPoseVisual>>->Void) {
     this.session = session;
     this.project = project;
     this.preview = preview;
     scene = session.scene;
-    joints = new JointHandles(session, project, preview);
+    joints = new JointHandles(session, project, pose -> preview(pose == null ? null : [pose]));
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
@@ -129,6 +132,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (start == null || initial == null) return false;
     drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
     drag.insertion = draft;
+    final assembly = project.current.assembly;
+    drag.hasDependents = draft == null && assembly != null && assembly.relations.usedBy(id).length > 0;
     return true;
   }
 
@@ -229,7 +234,19 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       return;
     }
     session.invalidateInterference();
-    preview(PlacementMotion.preview(active.id, active.center, active.motion()));
+    if (active.hasDependents) {
+      clearCheck();
+      active.settleAt = PlatformClock.now() + 0.1;
+    }
+    preview([PlacementMotion.preview(active.id, active.center, active.motion())]);
+  }
+
+  static function proposal(active:PlacementDrag):std.Result<RecipeDocument, String> {
+    final axis = PlacementGizmo.axes[active.axis];
+    final alignment = active.alignment;
+    if (active.persistent && alignment != null) return active.base.constrainFace(active.id,
+      alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input));
+    return active.base.setPlacement(active.id, axis, active.value);
   }
 
   public function finish(commit:Bool):Void {
@@ -253,12 +270,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     preview(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
       || (!active.persistent && active.value == active.initial)) return;
-    final axis = PlacementGizmo.axes[active.axis];
-    final alignment = active.alignment;
-    final proposal = if (active.persistent && alignment != null) active.base.constrainFace(active.id,
-      alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input))
-      else active.base.setPlacement(active.id, axis, active.value);
-    switch project.apply(active.base, proposal) {
+    switch project.apply(active.base, proposal(active)) {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
     }
@@ -289,8 +301,25 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     scene.insertionPreview.prepare(scene, draft);
     if (draft != null) return sample(draft, null, draft.id, draft.key(), check -> check.insertion(draft));
     final moving = drag;
-    if (moving != null && moving.insertion == null && moving.base == project.current.source && selected() == moving.id)
-      return sample(null, moving, moving.id, "" + moving.value, check -> check.move(moving.id, moving.motion()));
+    if (moving != null && moving.insertion == null && moving.base == project.current.source
+      && selected() == moving.id) {
+      if (moving.hasDependents && PlatformClock.now() < moving.settleAt) return true;
+      return sample(null, moving, moving.id, "" + moving.value, check -> {
+        if (!moving.hasDependents) return check.move(moving.id, moving.motion());
+        final source = switch proposal(moving) {
+          case Ok(value): value;
+          case Err(reason): throw new Exception(reason);
+        };
+        final group = check.group(moving.id, source);
+        final poses:Array<SimulationPoseVisual> = [];
+        for (id => motion in group.motions) {
+          final item = scene.object(RecipeScene.objectId(id));
+          if (item != null) poses.push(PlacementMotion.preview(id, [item.x, item.y, item.z], motion));
+        }
+        preview(poses);
+        return group.report;
+      });
+    }
     clearCheck();
     return false;
   }
