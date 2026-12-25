@@ -695,7 +695,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> {
       paint(canvas, bounds);
-      if (matePick == null && editingEnabled() && offsetOriginal == null && parameters != null)
+      if (activeMatePick() == null && editingEnabled() && offsetOriginal == null && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
     ViewportInputController.installNavigation(this, node);
@@ -1165,7 +1165,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 
   public function dragging():Bool return navigationMode == PARAMETER_DRAG || objectDrag != null || assemblyDrag != null
-    || matePick != null
+    || activeMatePick() != null
     || sketchGesture || offsetOriginal != null;
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
@@ -1177,11 +1177,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
   public function cancelExtrusionPick():Void ViewportInputController.cancelExtrusionPick(this);
 
   /** The face mate being picked, or null. */
-  public function activeMatePick():Null<MatePickTool> return matePick;
+  public function activeMatePick():Null<MatePickTool> return matePick?.current() == true ? matePick : null;
 
   /** What the mate tool asks for, or what it did; null when no mate is being picked. */
   public function matePickMessage():Null<String> return extrusionPick != null
-    ? "Pick a profile mounting surface (Esc cancels)" : matePick == null ? null : matePick.message;
+    ? "Pick a profile mounting surface (Esc cancels)" : activeMatePick()?.message;
 
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag == null ? null : assemblyDrag.message();

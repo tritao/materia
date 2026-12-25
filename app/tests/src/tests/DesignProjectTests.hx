@@ -358,10 +358,25 @@ class DesignProjectTests {
       "Missing edge snap: " + edge?.kind);
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
+    final atBore = screen(0.05, 0.008, 0.008);
+    final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
+      ?? throw new Exception("Missing cylinder");
     // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.
     final insertion = app.PartInsertion.begin(session, first, app.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;
+    final fixedBore = first.current.cylinder("recipe:c2", bore.face);
+    final movingBore = insertion.cylinders.find(entry -> entry.pick.name == fixedBore.name)
+      ?? throw new Exception("Draft did not expose the named bore");
+    function pickCylinder():app.MatePickTool return app.MatePickTool.forInsertion(session, insertion, movingBore.pick);
+    final sliding = pickCylinder();
+    sliding.pick("recipe:c2", bore.face);
+    check(sliding.finished && insertion.free(2) && !insertion.free(0) && !insertion.free(1),
+      "Missing free travel: " + sliding.message);
     insertion.place(2, 5);
+    insertion.place(0, -9);
+    check(insertion.pose[2] == 5 && Math.abs(insertion.pose[0] - 50) < 1e-5, "Draft slid across the cylinder");
+    insertion.releaseCylinder();
+    insertion.place(0, 0);
     insertion.place(3, 30);
     camera.setAngle(-1.05, 0.65);
     function sideMate():Bool {
@@ -380,6 +395,10 @@ class DesignProjectTests {
       "Horizontal mate lost its signed support or allowed rotation");
     insertion.place(3, 30);
     check(insertion.pose[3] == 0, "Rotated through a pending mate");
+    final conflict = pickCylinder();
+    conflict.pick("recipe:c2", bore.face);
+    check(!conflict.finished && insertion.concentric == null && !insertion.free(1)
+      && Math.abs(insertion.pose[1] + 40) < 1e-5, "Concentric mate replaced a transverse face driver");
     insertion.release(1);
     insertion.place(1, 0);
     insertion.place(3, 30);
@@ -408,8 +427,26 @@ class DesignProjectTests {
     alignDraft(UiKey.P);
     handles.typeValue(UiKey.Value2);
     handles.finish(true);
+    final concentric = pickCylinder();
+    concentric.pick("recipe:c2", face?.face ?? -1);
+    check(!concentric.finished && insertion.concentric == null, "Accepted a plane as a parent cylinder");
+    concentric.pick("recipe:c2", bore.face);
+    check(concentric.finished && insertion.concentric?.member == "c2" && !insertion.free(0)
+      && !insertion.free(1) && !insertion.free(2) && !insertion.free(3)
+      && Math.abs(insertion.pose[0] - 50) < 1e-5 && Math.abs(insertion.pose[2] - 14) < 1e-5
+      && !session.document.canUndo && !session.isDirty(), "Draft concentric mate failed: " + concentric.message);
+    insertion.releaseCylinder();
+    check(insertion.free(0) && insertion.free(1) && !insertion.free(2) && insertion.free(3)
+      && Math.abs(insertion.pose[0] - 50) < 1e-5, "Releasing the cylinder changed pose or lost a face mate");
+    insertion.place(0, -25);
+    final again = pickCylinder();
+    again.pick("recipe:c2", bore.face);
+    check(again.finished, "Could not reattach the cylinder: " + again.message);
     final placed = insertion.commit(session).unwrap();
     final authored = first.current.source;
+    check(authored.coaxialMates().length == 1 && authored.coaxialMates()[0].child == placed
+      && authored.coaxialMates()[0].parentFace == fixedBore.name && authored.placementValue(placed, "x") == null
+      && Math.abs(first.current.placementOrigin(placed)[0] - 50) < 1e-5, "Concentric mate lost on insertion");
     check(authored.faceMates().length == 1 && authored.faceMates()[0].parent == "c2"
       && authored.faceMates()[0].child == placed && authored.placementValue(placed, "z") == null
       && authored.placementValue(placed, "yaw") == 30 && Math.abs(first.current.placementOrigin(placed)[2] - 14) < 1e-5,
@@ -418,9 +455,6 @@ class DesignProjectTests {
       && session.document.redo() && first.current.source == authored && session.document.undo(),
       "Mated insertion history");
     session.scene.select("recipe:c1");
-    final atBore = screen(0.05, 0.008, 0.008);
-    final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
-      ?? throw new Exception("Missing cylinder");
     final kind = materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial;
     final pending = new app.MatePickTool(session, kind);
     pending.pick("recipe:c2", bore.face);

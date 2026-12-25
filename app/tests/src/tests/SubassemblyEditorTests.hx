@@ -7,6 +7,7 @@ import app.SubassemblyEdit;
 import app.editor.AssemblyLinkInspector;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.host.UiHostContext;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
@@ -299,7 +300,7 @@ class SubassemblyEditorTests {
   }
 
   /** Insert and remove top-level linked parts beside a pattern, a nested assembly and a suppressed part. */
-  static function insertAndRemove(lug:String):Void {
+  @:access(app.Main.ReferenceEditorApp) static function insertAndRemove(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/kit.project.hxon";
@@ -332,6 +333,10 @@ class SubassemblyEditorTests {
     final frame = new LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
+    final viewport = new app.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    editor.perspectiveViewport = viewport;
+    editor.workspace.activate("perspective");
+    editor.invalidateView();
     final project = session.mechanical ?? throw new Exception("Kit did not open: " + editor.documents.error);
     final initial = project.current.source;
     function shown(label:String):haxeon.ui.core.RenderNode {
@@ -376,6 +381,13 @@ class SubassemblyEditorTests {
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
       ?? throw new Exception("No grip");
+    check(draft.cylinders.length > 0, "No cylindrical faces on the lug");
+    click("Mate cylinder");
+    click(draft.cylinders[0].label);
+    check(viewport.activeMatePick() != null, "Inspector did not start a cylinder pick");
+    click("Cancel cylinder pick");
+    check(viewport.activeMatePick() == null && session.activeInsertion() == draft && draft.concentric == null,
+      "Cancelling a cylinder pick dropped the insertion");
     final before = draft.corners()[0][0];
     check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.Value7),
       "Missing insertion arrow");
@@ -407,9 +419,13 @@ class SubassemblyEditorTests {
 
     insert("b2");
     final staleDraft = session.activeInsertion() ?? throw new Exception("Missing preview before undo");
+    click("Mate cylinder");
+    click(staleDraft.cylinders[0].label);
+    final stalePick = viewport.activeMatePick() ?? throw new Exception("No pending pick");
     check(session.document.undo() && session.document.redo() && session.activeInsertion() == null
       && staleDraft.commit(session).isErr() && project.current.source == inserted, "Redo revived a stale insertion");
 
+    check(viewport.activeMatePick() == null && !stalePick.current(), "Stale picker captured the viewport");
     // The same part again is another occurrence with its own ID.
     insert("b2");
     click("Place part");
@@ -613,7 +629,8 @@ class SubassemblyEditorTests {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     inspector(lug);
     replacePart(lug);
-    insertAndRemove(lug);
+    TestEventRuntime.withEvents(events -> insertAndRemove(lug,
+      UiHostContext.detached(TestPaths.hostFonts(), events, () -> {})));
     variantLink(lug, false);
     variantLink(lug, true);
     refusedReferences(lug);

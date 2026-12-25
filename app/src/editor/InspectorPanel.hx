@@ -108,12 +108,14 @@ import spatialkit.Radians;
       warning("placement-warning", session.placementError);
       final insertion = session.activeInsertion();
       if (insertion != null) {
-        AssemblyLinkInspector.placement(rows, session, insertion, key -> app.treeModel.selectKey(key),
+        AssemblyLinkInspector.placement(rows, session, insertion, app.perspectiveViewport,
+          key -> app.treeModel.selectKey(key),
           () -> app.session != session || app.documents.blocked());
         return scrollingRows(rows, style);
       }
       AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
-        () -> app.session != session || app.documents.blocked() || app.treeModel.selectionKey() != groupKey);
+        () -> app.session != session || app.documents.blocked() || app.perspectiveViewport?.activeMatePick() != null
+        || app.treeModel.selectionKey() != groupKey);
       if (session.canSaveAssembly()) rows.push(new Keyed("concentric",
         sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
       for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))

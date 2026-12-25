@@ -140,7 +140,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
 
   /** Hands a clicked face to the mate tool; it ends once the mate is added. */
   static function pickMateFace(vp:EditorPerspectiveViewport, sceneId:Null<String>, faceIndex:Int):Void {
-    var tool = vp.matePick;
+    var tool = vp.activeMatePick();
     if (tool == null) return;
     tool.pick(sceneId, faceIndex);
     if (tool.finished) vp.matePick = null;
@@ -191,7 +191,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
       endSketchGesture(vp, false);
       return releaseNavigation(vp);
     }
-    if (vp.matePick != null && vp.navigationPointer == null) {
+    if (vp.activeMatePick() != null && vp.navigationPointer == null) {
       vp.matePick = null;
       vp.matePickRevision++;
       return null;
@@ -341,7 +341,8 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
   }
 
   /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
-  static function contextMenuAvailable(vp:EditorPerspectiveViewport):Bool return !vp.readOnly && vp.matePick == null
+  static function contextMenuAvailable(vp:EditorPerspectiveViewport):Bool return !vp.readOnly
+    && vp.activeMatePick() == null
     && vp.extrusionPick == null && vp.offsetOriginal == null && vp.scene.part?.overlaySketch == null
     && !vp.scene.hasActiveSketchEdit();
 
@@ -501,7 +502,8 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
         event.releasePointer();
         event.preventDefault();
         event.stopPropagation();
-      } else if (event.key == UiKey.Escape && vp.navigationPointer == null && vp.parameters is ViewportDraft
+      } else if (event.key == UiKey.Escape && vp.navigationPointer == null && vp.activeMatePick() == null
+        && vp.parameters is ViewportDraft
         && cast(vp.parameters, ViewportDraft).cancelDraft()) {
         vp.host.requestFrame();
         event.preventDefault();
@@ -552,7 +554,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
         event.stopPropagation();
         return;
       }
-      if (event.button == 0 && vp.matePick == null && vp.editingEnabled() && vp.offsetOriginal == null
+      if (event.button == 0 && vp.activeMatePick() == null && vp.editingEnabled() && vp.offsetOriginal == null
         && vp.parameters != null
         && vp.parameters.begin(vp.camera, vp.viewportWidth, vp.viewportHeight, event.localX, event.localY)) {
         vp.navigationPointer = event.pointerId;
@@ -617,7 +619,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
         event.stopPropagation();
         return;
       }
-      if (event.button == 0 && vp.matePick != null) {
+      if (event.button == 0 && vp.activeMatePick() != null) {
         pickMateFace(vp, vp.hoveredObjectId, vp.hoveredFaceIndex);
         event.preventDefault();
         event.stopPropagation();
@@ -948,7 +950,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
           return;
         }
       }
-      if (event.key == UiKey.Escape && vp.matePick != null && vp.navigationPointer == null) {
+      if (event.key == UiKey.Escape && vp.activeMatePick() != null && vp.navigationPointer == null) {
         vp.matePick = null;
         vp.matePickRevision++;
         event.preventDefault();
@@ -984,7 +986,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
       return false;
     event.preventDefault();
     event.stopPropagation();
-    if (event.kind == UiEventKind.KeyDown && vp.navigationPointer == null && vp.matePick == null
+    if (event.kind == UiEventKind.KeyDown && vp.navigationPointer == null && vp.activeMatePick() == null
       && vp.editingEnabled()) {
       var tree = vp.selectionTree;
       if (tree != null) {

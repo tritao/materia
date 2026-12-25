@@ -9,7 +9,7 @@ private enum MateTarget {
   Cylinder(pick:CylinderPick);
 }
 
-/** Two compatible picks on distinct occurrences. A rejected second pick keeps the first. */
+/** Two compatible picks on distinct occurrences. Insertion supplies its child from the Inspector. */
 class MatePickTool {
   public final kind:AssemblyMateKind;
   public private(set) var message:String;
@@ -19,6 +19,22 @@ class MatePickTool {
   final unchanged:Void->Bool;
   final linked:Bool;
   var first:Null<MateTarget>;
+  var pending:Null<{draft:PartInsertion, child:CylinderPick}>;
+
+  public static function forInsertion(session:ProjectDocumentSession, draft:PartInsertion,
+      child:CylinderPick):MatePickTool {
+    final tool = new MatePickTool(session, AssemblyMateKind.Coaxial);
+    tool.pending = {draft: draft, child: child};
+    tool.message = "Pick a cylinder on an existing part (Esc cancels pick)";
+    return tool;
+  }
+
+  /** A cancelled or replaced insertion must stop intercepting viewport input. */
+  public function current():Bool {
+    final insertion = pending;
+    return !finished && (insertion == null ? session.activeInsertion() == null
+      : insertion.draft.live(session) && insertion.draft.concentric == null);
+  }
 
   public function new(session:ProjectDocumentSession, kind:AssemblyMateKind) {
     this.session = session;
@@ -30,17 +46,32 @@ class MatePickTool {
 
   public function pick(sceneId:Null<String>, faceIndex:Int):Void {
     if (finished) return;
-    if (!unchanged()) {
+    if (!current() || !unchanged()) {
       first = null;
       message = "Assembly changed. Restart the mate tool.";
       return;
     }
-    if (linked && !session.canSaveAssembly()) {
+    if (linked && pending == null && !session.canSaveAssembly()) {
       message = "This assembly cannot be edited.";
       return;
     }
     try {
       final target = resolve(sceneId, faceIndex);
+      final insertion = pending;
+      if (insertion != null) {
+        switch target {
+          case Cylinder(fixed):
+            switch insertion.draft.alignCylinder(fixed, insertion.child) {
+              case Err(reason): message = reason;
+              case Ok(_):
+                session.placementError = null;
+                finished = true;
+                message = "Concentric mate ready";
+            }
+          case Face(_, _): message = "Pick a cylinder";
+        }
+        return;
+      }
       final parent = first;
       if (parent == null) {
         first = target;

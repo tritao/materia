@@ -38,16 +38,40 @@ class AssemblyLinkInspector {
   }
 
   public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.PartInsertion,
-      select:String->Void, blocked:Void->Bool):Void {
+      viewport:Null<app.EditorPerspectiveViewport>, select:String->Void, blocked:Void->Bool):Void {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
     rows.push(new Keyed("placing-help", new Text("Drag the arrows or yaw ring")));
     rows.push(new Keyed("placing-align", new Text("During an axis drag · G align · P mate")));
+    final fixed = draft.concentric;
+    final pick = viewport?.activeMatePick();
+    if (fixed != null) {
+      rows.push(new Keyed("placing-concentric",
+        new Text('Concentric · #${fixed.member} · ${fixed.axis.toUpperCase()} travel')));
+      rows.push(new Keyed("placing-release", new Button("Release concentric mate", null, () -> {
+        if (available() && draft.concentric == fixed) draft.releaseCylinder();
+      }, available())));
+    } else if (viewport != null && pick != null) {
+      rows.push(new Keyed("placing-pick", new Button("Cancel cylinder pick", null, () -> {
+        if (available() && viewport.activeMatePick() == pick) viewport.cancelDrag();
+      }, available())));
+    } else if (viewport != null && draft.cylinders.length > 0) {
+      final options = [new SelectOption("", "Mate cylinder…", "")].concat([for (entry in draft.cylinders)
+        new SelectOption(entry.pick.name, entry.label, entry.pick.name)]);
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.grow();
+      rows.push(new Keyed("placing-cylinders", new Select<String>(options, "", value -> {
+        final entry = draft.cylinders.find(item -> item.pick.name == value);
+        if (available() && entry != null && draft.concentric == null && !viewport.dragging())
+          viewport.beginMatePick(app.MatePickTool.forInsertion(session, draft, entry.pick));
+      }, style, available(), "Mate cylinder")));
+    }
     for (i in 0...4) {
       final unit = i == 3 ? "°" : " mm";
       rows.push(new Keyed("placing-" + i,
         new Text(app.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
-      if (i == 3 && !draft.free(i)) rows.push(new Keyed("placing-yaw-lock", new Text("Release X/Y mates to rotate")));
+      if (i == 3 && fixed == null
+        && !draft.free(i)) rows.push(new Keyed("placing-yaw-lock", new Text("Release X/Y mates to rotate")));
       if (i == 3) continue;
       final mate = draft.mates[i];
       if (mate != null) rows.push(new Keyed("release-insert-" + i,
@@ -57,14 +81,15 @@ class AssemblyLinkInspector {
         }, available())));
     }
     rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
-      if (!available()) return;
+      if (!available() || viewport?.activeMatePick() != null) return;
       switch draft.commit(session) {
         case Ok(id): select(RecipeScene.objectId(id));
         case Err(reason): session.rejectEdit("Linked part · " + reason);
       }
-    }, available())));
+    }, available() && pick == null)));
     rows.push(new Keyed("cancel-part", new Button("Cancel placement", null, () -> {
       if (!available()) return;
+      if (viewport != null && viewport.activeMatePick() != null) viewport.cancelDrag();
       session.insertion = null;
       session.placementError = null;
     }, available())));
