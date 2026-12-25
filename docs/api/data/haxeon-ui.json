@@ -7180,7 +7180,7 @@
        "name": "submit",
        "kind": "method",
        "signature": "(view:View, frame:LayoutFrame):RenderNode",
-       "doc": "Builds `view` as the frame's root, resolves native layout, and reconnects geometry by stable ID. A root that is a\ncomponent equal to the last one submitted is submitted as unchanged, and kept like any equal component's body\n(`BuildContext.keepsRoot`): the last description stays, calling `view`'s callbacks. When nothing it read has changed\nsince, the submitted frame is reused, and only components that did are built again. An application's root is such a\ncomponent over observed state (`UiApplication`); a plain view is built whole every time."
+       "doc": "Builds `view` as the frame's root, resolves native layout, and reconnects geometry by stable ID. A root equal to the\nlast one submitted, a component or any other `Equatable` view such as a `TrackedScope`, is submitted as unchanged, and\nkept like any equal component's body (`BuildContext.keepsRoot`): the last description stays, calling `view`'s\ncallbacks. When nothing it read has changed since, the submitted frame is reused, and only components that did are\nbuilt again. An application's root is such a view over observed state (`UiApplication`); a view that is not\n`Equatable` is built whole every time."
       },
       {
        "name": "diagnose",
@@ -11049,6 +11049,12 @@
        "kind": "var",
        "signature": "(default, set):Float",
        "doc": "The longest the host waits between `onPoll` calls when no event arrives, in seconds; `0.0` (the default) uses\none frame of `UiHostOptions.targetFps`, and `Math.POSITIVE_INFINITY` waits for events alone. Events (input,\ntransport data, a wake) run `onPoll` at once whatever this is, so an application whose background work is\nevented can raise it while idle instead of waking at `targetFps` for nothing. Throws for negative or `NaN`\nvalues."
+      },
+      {
+       "name": "overlapFrames",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the host may draw a frame while it shows the one before. A heavy animation, such as turning a large scene,\nthen shows more frames per second, each up to a display refresh later: set it for that animation only. It applies\nfrom the next frame. A host that does not schedule its own frames ignores it, as do platforms that cannot."
       },
       {
        "name": "repaintOnly",

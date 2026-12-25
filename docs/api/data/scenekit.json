@@ -164,14 +164,14 @@
       {
        "name": "focusDepth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Null<() -> Float>",
        "final": true,
-       "doc": "View depth of the looked-at surface; zero or less falls back to the orbit distance."
+       "doc": "View depth of the looked-at surface, which is searched for only when it can move the near plane; absent, zero or\nless falls back to the orbit distance."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(depthBits:Int, viewportHeight:Float, focusDepth:Float = 0.0)"
+       "signature": "(depthBits:Int, viewportHeight:Float, ?focusDepth:() -> Float)"
       },
       {
        "name": "depthStep",
@@ -1117,9 +1117,16 @@
        "doc": "Whether steps are still queued: their image will replace this one."
       },
       {
+       "name": "exhausted",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The latest frame exceeded the GPU budget. Any retained image is stale."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool)"
+       "signature": "(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool, exhausted:Bool = false)"
       }
      ]
     },
@@ -1489,7 +1496,7 @@
        "name": "renderedImage",
        "kind": "method",
        "signature": "():RenderedSceneImage",
-       "doc": "What the image steps last rendered: the image, an owned reference to dispose of, or null before the first; the\nsample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. Throws when the\nlatest step's render failed."
+       "doc": "What the image steps last rendered: the image, an owned reference to dispose of, or null before the first; the\nsample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. A resource shortage is recoverable. Other GPU failures throw."
       },
       {
        "name": "renderFrame",
@@ -1718,6 +1725,12 @@
        "kind": "method",
        "signature": "(enabled:Bool):SceneView",
        "doc": "Keep original triangles for inspection/face overlays; picking is always full detail."
+      },
+      {
+       "name": "setCameraMoving",
+       "kind": "method",
+       "signature": "(moving:Bool):SceneView",
+       "doc": "Says the camera is being moved, so the renderer may leave out parts the last images did not show. One that comes\ninto view can then be a frame or two late: pass false for the image the view comes to rest on."
       },
       {
        "name": "clearRoot",

@@ -573,8 +573,8 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(afterPoll:(Bool) -> Float):Bool",
-       "doc": "Drains a batch, then waits for events as long as `afterPoll` says, given whether there were any: the seconds to wait,\nor 0 or less not to. Whether it waited."
+       "signature": "(afterPoll:(Bool) -> Float, ?keepPolling:() -> Bool):Bool",
+       "doc": "Drains a batch, then waits for events as long as `afterPoll` says, given whether there were any: the seconds to wait,\nor 0 or less not to. Whether it waited. `keepPolling` ends the batch early, as for `drain`."
       },
       {
        "name": "run",
@@ -2519,6 +2519,12 @@
        "kind": "method",
        "signature": "(mode:SurfaceFrameMode):Void",
        "doc": "Selects continuous or on-demand callbacks for this surface."
+      },
+      {
+       "name": "setFrameOverlap",
+       "kind": "method",
+       "signature": "(enabled:Bool):Void",
+       "doc": "Lets a frame be drawn while the one before it is being shown, where the platform can (GTK only). A heavy animation\nthen shows more frames per second, each up to a display refresh later: turn it on for that animation only."
       },
       {
        "name": "requestFrame",
