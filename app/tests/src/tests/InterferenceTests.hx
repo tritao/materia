@@ -40,6 +40,20 @@ class InterferenceTests {
     final corners = InterferenceCheck.run([solid("a", round.shape), solid("b", corner.shape)]);
     check(corners.clear() && corners.checkedPairs == 1, "Overlapping boxes with disjoint solids");
 
+    final aBox = PosedParts.boxOf(cube), bBox = PosedParts.boxOf(shifted), farBox = PosedParts.boxOf(disjoint);
+    final moving = {id: "a", box: () -> aBox, borrow: solid("a", cube.shape).borrow};
+    final preview = InterferenceCheck.against(moving, [
+      {id: "near", box: () -> bBox, borrow: solid("b", shifted.shape).borrow},
+      {id: "far", box: () -> farBox, borrow: () -> throw new Exception("Borrowed distant solid")}
+    ], (_, _) -> Math.POSITIVE_INFINITY);
+    check(preview.clear() && preview.checkedPairs == 2 && preview.allowed.length == 1,
+      "Preview ignored an allowance or borrowed distant geometry");
+    final missing = InterferenceCheck.against(moving, [
+      {id: "lost", box: () -> throw new Exception("No bounds"), borrow: solid("b", shifted.shape).borrow}
+    ]);
+    check(!missing.clear() && missing.unchecked.length == 1 && missing.missing.length == 1,
+      "Preview with missing geometry looked clear");
+
     final solids = [solid("a", cube.shape), solid("b", shifted.shape), solid("c", disjoint.shape)];
     final found = InterferenceCheck.run(solids);
     check(found.complete() && !found.clear() && found.checkedPairs == 3 && found.interfering.length == 1

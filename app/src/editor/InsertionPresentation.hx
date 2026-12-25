@@ -2,6 +2,8 @@ package app.editor;
 
 import app.EditorScene;
 import app.PartInsertion;
+import app.RecipeScene;
+import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
@@ -16,7 +18,6 @@ import nativekit.scene.SceneView;
   var shown:Null<PartInsertion> = null;
   var geometry:Null<Geometry> = null;
   var material:Null<Material> = null;
-
   public function new() {}
 
   /** Match the scene resources to `draft`. Pose changes of the same draft need no scene edit. */
@@ -40,6 +41,33 @@ import nativekit.scene.SceneView;
     if (current == null || draft != shown) return;
     view.setPose(current, draft.transform());
     view.setVisibility(current, true);
+  }
+
+  /**
+   * Tint both sides of every interfering pair red in this view only. Call on a view fresh from `configureRenderView`,
+   * which clears earlier tints. A colliding ghost stays translucent.
+   */
+  public function highlight(owner:EditorScene, view:SceneView, report:InterferenceReport,
+      draft:Null<PartInsertion>):Void {
+    final paths = new Map<String, Bool>();
+    for (pair in report.interfering) {
+      paths.set(pair.a, true);
+      paths.set(pair.b, true);
+    }
+    // Selection tints would mask the diagnostic on the part being dragged.
+    for (path in paths.keys()) {
+      if (draft != null && path == draft.id) {
+        final ghost = node;
+        if (draft == shown && ghost != null) view.setDiagnosticTint(ghost, owner.presentation.collidingMaterial);
+        continue;
+      }
+      final id = RecipeScene.objectId(path);
+      if (id == owner.selectedId) view.clearSelectionOverrides();
+      final runtime = owner.bridge.runtime(id);
+      if (runtime == null) continue;
+      view.setDiagnosticTint(runtime.node, owner.presentation.collidingMaterial);
+      for (part in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(part, owner.presentation.collidingMaterial);
+    }
   }
 
   /** For scene disposal: release without publishing. */

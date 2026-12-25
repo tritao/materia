@@ -8,6 +8,8 @@ import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiKey;
 import machinekit.authoring.RecipeDocument;
+import machinekit.assembly.InterferenceCheck.InterferenceReport;
+import haxeon.platform.app.PlatformClock;
 
 private class PlacementDrag {
   public var insertion:Null<PartInsertion>;
@@ -70,7 +72,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y + ":" + drag?.aligned + ":"
     + (drag?.alignment != null) + ":" + session.patternDraft?.revision + ":"
     + (session.patternDraft?.live(session) == true) + ":" + joints.key() + ":"
-    + session.activeInsertion()?.key();
+    + previewKey();
 
   function selected():Null<String> {
     final draft = session.activeInsertion();
@@ -257,6 +259,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
         draft.constrain(active.axis, pending, active.input == "" ? 0.0 : typed(active.input));
       return;
     }
+    clearCheck();
     preview(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
       || (!active.persistent && active.value == active.initial)) return;
@@ -271,13 +274,85 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     }
   }
 
-  public function preparePreview():Void scene.insertionPreview.prepare(scene, session.activeInsertion());
+  var checker:Null<PlacementInterference>;
+  var checkedDraft:Null<PartInsertion>;
+  var checkedDrag:Null<PlacementDrag>;
+  var checkedPose:String = "";
+  var checkRevision:Int = 0;
+  var nextCheck:Float = 0;
 
-  public function previewKey():String return session.activeInsertion()?.key() ?? "";
+  function clearCheck():Void {
+    checker = null;
+    checkedDraft = null;
+    checkedDrag = null;
+    checkedPose = "";
+    nextCheck = 0;
+    if (session.placementReport != null) {
+      session.placementReport = null;
+      checkRevision++;
+    }
+  }
+
+  /** At most one exact check per displayed pose. Coalesce expensive pointer motion on the owner thread. */
+  public function preparePreview():Bool {
+    final draft = session.activeInsertion();
+    scene.insertionPreview.prepare(scene, draft);
+    if (draft != null) return sample(draft, null, draft.id, draft.key(), check -> check.insertion(draft));
+    final moving = drag;
+    if (moving != null && moving.insertion == null && moving.base == project.current.source && selected() == moving.id)
+      return sample(null, moving, moving.id, "" + moving.value, check -> checkMove(check, moving));
+    clearCheck();
+    return false;
+  }
+
+  function sample(draft:Null<PartInsertion>, moving:Null<PlacementDrag>, id:String, pose:String,
+      evaluate:PlacementInterference->InterferenceReport):Bool {
+    final same = checker?.current == project.current && checkedDraft == draft && checkedDrag == moving;
+    if (same && checkedPose == pose && session.placementReport != null) return false;
+    final now = PlatformClock.now();
+    if (same && drag != null && now < nextCheck) {
+      // Never show a result for the previous position while waiting for the next sample.
+      if (session.placementReport != null) {
+        session.placementReport = null;
+        checkRevision++;
+      }
+      return true;
+    }
+    final check = same && checker != null ? checker : new PlacementInterference(project.current);
+    checker = check;
+    checkedDraft = draft;
+    checkedDrag = moving;
+    checkedPose = pose;
+    try {
+      session.placementReport = evaluate(check);
+    } catch (error:Exception) {
+      final failed = new InterferenceReport();
+      failed.missing.push({id: id, reason: error.message});
+      session.placementReport = failed;
+    }
+    checkRevision++;
+    nextCheck = now + 0.075;
+    return false;
+  }
+
+  function checkMove(check:PlacementInterference, active:PlacementDrag):InterferenceReport {
+    final change = active.value - active.initial;
+    final turn = active.axis == 3;
+    final delta = turn ? [0.0, 0.0, 0.0] : [for (v in active.gizmo.direction(active.axis)) v * change];
+    return check.move(active.id, delta, turn ? change * Math.PI / 180 : 0.0,
+      [for (v in active.gizmo.origin) v * 1000]);
+  }
+
+  public function previewKey():String {
+    final draft = session.activeInsertion();
+    return draft == null && session.placementReport == null ? "" : (draft?.key() ?? "") + ":" + checkRevision;
+  }
 
   public function applyPreview(view:nativekit.scene.SceneView):Void {
     final draft = session.activeInsertion();
     if (draft != null) scene.insertionPreview.apply(view, draft);
+    final report = session.placementReport;
+    if (report != null && report.interfering.length > 0) scene.insertionPreview.highlight(scene, view, report, draft);
   }
 
   public function previewBounds():Null<Array<Float>> {
@@ -295,6 +370,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
 
   public function cancelDraft():Bool {
     if (session.activeInsertion() == null) return false;
+    clearCheck();
     session.insertion = null;
     session.placementError = null;
     return true;
@@ -302,6 +378,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
 
   public function dispose():Void {
     finish(false);
+    clearCheck();
     joints.dispose();
     surface.dispose();
   }

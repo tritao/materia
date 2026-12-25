@@ -369,13 +369,32 @@ class SubassemblyEditorTests {
     viewport.preparePresentationFrame();
     check(session.scene.insertionPreview.node != null && abandoned.geometry.triangleCount() > 12,
       "Missing solid insertion preview");
+    final overlap = session.placementReport ?? throw new Exception("Missing insertion advisory");
+    check(overlap.complete() && overlap.interfering.length > 0 && overlap.checkedPairs == 4,
+      "Expected only new part against four existing occurrences");
+    for (pair in overlap.interfering) check(pair.a == abandoned.id || pair.b == abandoned.id,
+      "Unrelated assembly clash leaked into insertion");
+    function tintCount():Int return viewport.prepareRenderView(viewport.camera.viewProjection(1.0))
+      .diagnosticTintValues().length;
+    check(tintCount() >= 2 && viewport.pickView(null).diagnosticTintValues().length == 0,
+      "Expected red part and preview in the render view only");
+    viewport.preparePresentationFrame();
+    check(session.placementReport == overlap, "Rechecked an unchanged pose");
+    abandoned.place(2, 12);
+    viewport.preparePresentationFrame();
+    check(session.placementReport?.clear() == true && tintCount() == 0, "Surface contact counted as penetration");
+    abandoned.place(2, 11);
+    viewport.preparePresentationFrame();
+    final penetrating = session.placementReport ?? throw new Exception("No report at 1 mm");
+    check(penetrating.interfering.length > 0 && tintCount() >= 2, "Missed 1 mm of penetration");
     Files.writeText(directory + "/thick.part.hxon", lug).unwrap();
     click("Place part");
     rejected(initial, "Changed part file");
     Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
     click("Cancel placement");
     viewport.preparePresentationFrame();
-    check(session.scene.insertionPreview.node == null, "Cancelled preview retained its node");
+    check(session.scene.insertionPreview.node == null && session.placementReport == null,
+      "Cancelled preview retained its node");
     check(abandoned.commit(session).isErr() && session.activeInsertion() == null && !session.document.canUndo
       && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
     // The pending and committed concentric mate share the same controls. Only placement enters history.
@@ -455,7 +474,8 @@ class SubassemblyEditorTests {
       && session.scene.items().length == 4, "Insertion preview changed the assembly");
     click("Place part");
     viewport.preparePresentationFrame();
-    check(session.scene.insertionPreview.node == null, "Placed part retained its preview");
+    check(session.scene.insertionPreview.node == null && session.placementReport == null,
+      "Placed part retained its preview");
     final inserted = project.current.source;
     final object = session.scene.selectedId;
     final id = project.current.memberOf(object) ?? throw new Exception("Insert did not select: "

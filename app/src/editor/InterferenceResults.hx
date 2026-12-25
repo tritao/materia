@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.PartInsertion;
 import app.ProjectDocumentSession;
 import app.RecipeScene;
 import haxeon.ui.Color;
@@ -15,6 +16,8 @@ import machinekit.assembly.InterferenceCheck.InterferenceReport;
 class InterferenceResults {
   /** Longest list of each kind shown in the inspector. The summary counts all of them. */
   static inline final SHOWN = 50;
+  /** Longest list of part names in the insertion advisory. */
+  static inline final PREVIEW_SHOWN = 6;
 
   public static function summary(report:InterferenceReport):String {
     final found = report.interfering.length;
@@ -58,5 +61,30 @@ class InterferenceResults {
       "No geometry · " + name(part.id) + ": " + part.reason, warning);
     for (index => pair in report.unchecked) if (index < SHOWN) line('interference-unchecked-$index',
       "Unchecked · " + name(pair.a) + " / " + name(pair.b) + ": " + pair.reason, warning);
+  }
+
+  /** Advisory rows for a pending insertion: colliding part names and whether the check is incomplete. No actions. */
+  public static function appendPreview(rows:Array<Keyed>, session:ProjectDocumentSession, report:InterferenceReport,
+      draft:Null<PartInsertion>, warning:Color):Void {
+    function line(key:String, message:String, ?color:Color):Void rows.push(new Keyed(key,
+      new Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    final names:Array<String> = [];
+    final seen = new Map<String, Bool>();
+    for (pair in report.interfering) for (path in [pair.a, pair.b]) {
+      if (seen.exists(path)) continue;
+      seen.set(path, true);
+      if (draft != null && path == draft.id) names.unshift(draft.label + " (preview)");
+      else {
+        final item = session.scene.object(RecipeScene.objectId(path));
+        names.push((item == null ? "" : item.label + " ") + "#" + path);
+      }
+    }
+    if (names.length > 0) {
+      var message = "Interference: " + names.slice(0, PREVIEW_SHOWN).join(", ");
+      if (names.length > PREVIEW_SHOWN) message += " +" + (names.length - PREVIEW_SHOWN) + " more";
+      line("insertion-interference", message, warning);
+    } else if (report.complete()) line("insertion-interference", "No interference");
+    if (!report.complete()) line("insertion-interference-incomplete", "Incomplete interference check · "
+      + report.unchecked.length + " pairs unchecked, " + report.missing.length + " parts without geometry", warning);
   }
 }

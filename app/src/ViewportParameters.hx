@@ -24,7 +24,8 @@ interface PrecisionDrag {
 
 /** A pending edit can span several independent pointer gestures. */
 interface ViewportDraft {
-  public function preparePreview():Void;
+  /** True while a deferred preview needs another owner frame. */
+  public function preparePreview():Bool;
   public function previewKey():String;
   public function applyPreview(view:nativekit.scene.SceneView):Void;
   /** World bounds in scene metres for camera clipping. */

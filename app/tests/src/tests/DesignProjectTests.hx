@@ -703,6 +703,15 @@ class DesignProjectTests {
       600) ?? throw new Exception("Missing handle anchor");
     final at = point(90 * scale, 0);
     final to = point(90 * scale - 0.025, 0);
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing interference test arrow");
+    handles.typeValue(UiKey.Value5);
+    handles.typeValue(UiKey.Value0);
+    handles.preparePreview();
+    final live = session.placementReport ?? throw new Exception("Missing motion interference");
+    check(live.complete() && live.interfering.length == 1 && Math.abs(live.interfering[0].volume - volume) < 0.01,
+      "Moving a part onto its twin did not show the full common volume");
+    handles.finish(false);
+    check(session.placementReport == null && !session.document.canUndo, "Cancelled move left interference or history");
     check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow");
     handles.move(to.x - at.x, to.y - at.y);
     final moved = preview ?? throw new Exception("Missing translation preview");

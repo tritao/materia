@@ -310,6 +310,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     mateRejectionRevision++;
   }
 
+  /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
+  @:allow(app.RecipeHandles) public private(set) var placementReport:Null<InterferenceReport>;
+
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
   var interference:Null<{revision:app.RecipeProject.RecipeProjection, report:InterferenceReport}>;
   /** Changes whenever the result or its highlighted pair does. */
@@ -490,6 +493,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
+        placementReport = null;
         insertion = null;
         invalidateInterference();
         placementError = null;
@@ -1099,6 +1103,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     assemblyDependentJoints.clear();
     bim = nextBim;
     path = file;
+    placementReport = null;
     insertion = null;
     generation++;
     previous.part?.close();

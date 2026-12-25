@@ -11,6 +11,18 @@ typedef InterferenceSolid = {
   var borrow:Void->Shape;
 }
 
+/** A solid whose bounds are known without its geometry, which is borrowed only when another solid is near. */
+typedef BoundedSolid = {
+  /** Occurrence ID, unique in the check. */
+  var id:String;
+  /** A box containing the solid in world millimetres. */
+  var box:Void->PartBox;
+  /** As in `InterferenceSolid`. */
+  var borrow:Void->Shape;
+}
+
+private typedef OpenSolid = {part:Part, box:PartBox}
+
 typedef InterferencePair = {
   var a:String;
   var b:String;
@@ -67,53 +79,119 @@ class InterferenceCheck {
       ?commonVolume:(Part, PartBox, Part, PartBox) -> Float):InterferenceReport {
     final report = new InterferenceReport();
     final measure = commonVolume ?? PosedParts.commonVolume;
-    final parts:Array<Null<Part>> = [];
-    final boxes:Array<Null<PartBox>> = [];
-    function release():Void for (part in parts) if (part != null) part.close();
+    final opened:Array<Null<OpenSolid>> = [];
+    function release():Void for (solid in opened) if (solid != null) solid.part.close();
     defer release();
-    for (solid in solids) {
-      var part:Null<Part> = null;
-      var box:Null<PartBox> = null;
-      try {
-        // A Part owns and closes its shape, so it wraps a clone. Its constructor closes a shape it rejects.
-        final made = new Part(solid.borrow().cloneShape());
-        part = made;
-        if (made.isEmpty()) throw new Exception("empty geometry");
-        box = PosedParts.boxOf(made);
-      } catch (error:Exception) {
-        if (part != null) part.close();
-        part = null;
-        report.missing.push({id: solid.id, reason: error.message});
-      }
-      parts.push(part);
-      boxes.push(box);
+    // A Part owns and closes its shape, so it wraps a clone.
+    for (solid in solids) opened.push(open(solid.id, () -> solid.borrow().cloneShape(), report));
+    for (i in 0...solids.length) for (j in i + 1...solids.length)
+      judge(solids[i].id, opened[i], solids[j].id, opened[j], allowance, measure, report);
+    return report;
+  }
+
+  /**
+   * `moving` against each of `others`, and no other pairs. Every reported pair has `moving` first. Solids whose boxes are
+   * apart are clear without borrowing geometry.
+   */
+  public static function against(moving:BoundedSolid, others:Array<BoundedSolid>,
+      ?allowance:(String, String) -> Null<Float>):InterferenceReport {
+    final report = new InterferenceReport();
+    final movingBox = bound(moving, report);
+    final near:Array<BoundedSolid> = [];
+    for (other in others) {
+      final box = bound(other, report);
+      if (movingBox == null || box == null)
+        report.unchecked.push({a: moving.id, b: other.id, reason: "missing geometry"});
+      else if (PosedParts.apart(movingBox, box)) report.checkedPairs++;
+      else near.push(other);
     }
-    for (i in 0...solids.length) for (j in i + 1...solids.length) {
-      final a = solids[i].id, b = solids[j].id;
-      final first = parts[i], second = parts[j], firstBox = boxes[i], secondBox = boxes[j];
-      if (first == null || second == null || firstBox == null || secondBox == null) {
-        report.unchecked.push({a: a, b: b, reason: "missing geometry"});
-        continue;
-      }
-      try {
-        final volume = measure(first, firstBox, second, secondBox);
-        if (!Math.isFinite(volume) || volume < -VOLUME_TOLERANCE) throw new Exception("invalid volume " + volume);
-        if (volume <= VOLUME_TOLERANCE) {
-          report.checkedPairs++;
-          continue;
-        }
-        final declared = allowance == null ? null : allowance(a, b);
-        if (declared != null && (Math.isNaN(declared) || declared < 0))
-          throw new Exception("Invalid engagement allowance");
-        final limit = declared == null ? VOLUME_TOLERANCE : Math.max(declared, VOLUME_TOLERANCE);
-        final pair = {a: a, b: b, volume: volume, allowance: limit};
-        if (volume > limit) report.interfering.push(pair);
-        else report.allowed.push(pair);
-        report.checkedPairs++;
-      } catch (error:Exception) {
-        report.unchecked.push({a: a, b: b, reason: error.message});
-      }
+    if (near.length == 0) return report;
+    final first = open(moving.id, () -> plain(moving.borrow()), report);
+    function release():Void if (first != null) first.part.close();
+    defer release();
+    for (other in near) {
+      final second = first == null ? null : open(other.id, () -> plain(other.borrow()), report);
+      judge(moving.id, first, other.id, second, allowance, plainVolume, report);
+      if (second != null) second.part.close();
     }
     return report;
+  }
+
+  /**
+   * A new owned copy for measuring only. It has no names, face attributes or construction key, so booleans skip naming
+   * and leave no entry in the persistent operation cache for each pose of a drag.
+   */
+  public static function plain(shape:Shape):Shape {
+    final copy = shape.cloneShape();
+    defer copy.close();
+    copy.setThreadedFaces([]);
+    return copy.withoutNames().unkeyed("interference-preview");
+  }
+
+  /** The box of a borrowed solid. Throws when it holds no solid. */
+  public static function boxOf(shape:Shape):PartBox {
+    final part = new Part(shape.cloneShape());
+    defer part.close();
+    if (part.isEmpty()) throw new Exception("empty geometry");
+    return PosedParts.boxOf(part);
+  }
+
+  static function plainVolume(first:Part, firstBox:PartBox, second:Part, secondBox:PartBox):Float {
+    if (PosedParts.apart(firstBox, secondBox)) return 0;
+    final common = first.shape.common(second.shape);
+    defer common.close();
+    return common.volume();
+  }
+
+  static function bound(solid:BoundedSolid, report:InterferenceReport):Null<PartBox> {
+    try {
+      return solid.box();
+    } catch (error:Exception) {
+      report.missing.push({id: solid.id, reason: error.message});
+      return null;
+    }
+  }
+
+  /** Take ownership of the shape `make` returns, or report `id` missing. */
+  static function open(id:String, make:Void->Shape, report:InterferenceReport):Null<OpenSolid> {
+    var part:Null<Part> = null;
+    try {
+      // The constructor closes a shape it rejects.
+      final made = new Part(make());
+      part = made;
+      if (made.isEmpty()) throw new Exception("empty geometry");
+      return {part: made, box: PosedParts.boxOf(made)};
+    } catch (error:Exception) {
+      if (part != null) part.close();
+      report.missing.push({id: id, reason: error.message});
+      return null;
+    }
+  }
+
+  static function judge(a:String, first:Null<OpenSolid>, b:String, second:Null<OpenSolid>,
+      allowance:Null<(String, String) -> Null<Float>>, measure:(Part, PartBox, Part, PartBox) -> Float,
+      report:InterferenceReport):Void {
+    if (first == null || second == null) {
+      report.unchecked.push({a: a, b: b, reason: "missing geometry"});
+      return;
+    }
+    try {
+      final volume = measure(first.part, first.box, second.part, second.box);
+      if (!Math.isFinite(volume) || volume < -VOLUME_TOLERANCE) throw new Exception("invalid volume " + volume);
+      if (volume <= VOLUME_TOLERANCE) {
+        report.checkedPairs++;
+        return;
+      }
+      final declared = allowance == null ? null : allowance(a, b);
+      if (declared != null && (Math.isNaN(declared) || declared < 0))
+        throw new Exception("Invalid engagement allowance");
+      final limit = declared == null ? VOLUME_TOLERANCE : Math.max(declared, VOLUME_TOLERANCE);
+      final pair = {a: a, b: b, volume: volume, allowance: limit};
+      if (volume > limit) report.interfering.push(pair);
+      else report.allowed.push(pair);
+      report.checkedPairs++;
+    } catch (error:Exception) {
+      report.unchecked.push({a: a, b: b, reason: error.message});
+    }
   }
 }

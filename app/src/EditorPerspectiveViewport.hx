@@ -375,7 +375,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
   /** Owner-thread update phase, before any reactive UI build or retained patch. */
   public function preparePresentationFrame():Void {
-    draftTool()?.preparePreview();
+    if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
     updatePresentation();
     updatePresentationCamera();
@@ -981,7 +981,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       + simulationActive
       + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + camera.orthographic + ":"
       + scene.hasActiveSketchEdit() + ":" + hoverRevision + ":" + collisionRevision
-      + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep + ":" + (previewKey() != "");
+      + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep + ":" + previewKey();
   }
 
   /** Camera motion changes projection and lighting, not the scene's presentation overrides. */
@@ -994,11 +994,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
       var sourceFeatures = sourceSelection == null ? null : sourceSelection();
       view.setFullDetail(readOnly || scene.part?.focusedStep != null
         || (sourceFeatures != null && sourceFeatures.length > 0));
+      visiblePreview()?.applyPreview(view);
       retainedRenderView = view;
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();
     } else view.setViewProjection(projection);
-    visiblePreview()?.applyPreview(view);
     configureView(view);
     return view;
   }
@@ -1344,7 +1344,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture depth with";
-    draftTool()?.preparePreview();
+    if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
@@ -1382,7 +1382,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture a frame with";
-    draftTool()?.preparePreview();
+    if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);

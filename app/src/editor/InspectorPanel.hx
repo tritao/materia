@@ -107,6 +107,9 @@ import spatialkit.Radians;
       warning("refresh-warning", session.assemblyRefreshError);
       warning("placement-warning", session.placementError);
       final insertion = session.activeInsertion();
+      final advisory = session.placementReport;
+      if (advisory != null) InterferenceResults.appendPreview(rows, session, advisory, insertion,
+        app.appearance.theme.tokens.danger);
       if (insertion != null) {
         AssemblyLinkInspector.placement(rows, session, insertion, app.perspectiveViewport,
           key -> app.treeModel.selectKey(key),

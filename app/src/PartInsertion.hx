@@ -3,10 +3,13 @@ package app;
 import CadKit;
 import app.RecipeProject.RecipeProjection;
 import app.editor.ViewportFraming;
+import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Placement;
 import cadkit.parametric.TopologyResolver;
+import machinekit.assembly.InterferenceCheck;
+import machinekit.assembly.PosedParts.PartBox;
 import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.LinkedAssemblyEdit;
@@ -18,6 +21,7 @@ import nativekit.scene.Transform;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import spatialkit.Quat;
 import spatialkit.Vec3;
+import std.bytes.Bytes;
 
 private typedef PendingFace = {parent:String, sign:Int, gap:Float}
 
@@ -36,6 +40,8 @@ class PartInsertion implements std.Observable {
   final box:Array<Array<Float>>;
   /** Detached display mesh of the new part, in scene metres about its authored origin. */
   public final geometry:GeometryData;
+  /** Detached exact solid in millimetres about its authored origin, or why there is none. */
+  final solid:std.Result<Bytes, String>;
   public final label:String;
   public final id:String;
   /** World x, y, z in millimetres and yaw in degrees. */
@@ -54,7 +60,9 @@ class PartInsertion implements std.Observable {
   public private(set) var pendingMate:Null<CoaxialMate> = null;
 
   function new(view:RecipeProjection, proposal:LinkedAssemblyProposal, label:String, parts:Map<String, String>,
-      box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>) {
+      box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>,
+      solid:std.Result<Bytes, String>) {
+    this.solid = solid;
     this.geometry = geometry;
     previewSource = source;
     this.view = view;
@@ -86,7 +94,17 @@ class PartInsertion implements std.Observable {
       ]];
       final geometry = CadSceneGeometry.fromMesh(shape.tessellate(0.08, 0.4), shape, [0.0, 0.0, 0.0]);
       return Ok(new PartInsertion(view, proposal, link.label, item.parts, box, geometry, source,
-        findCylinders(preview, proposal.id)));
+        findCylinders(preview, proposal.id), detach(shape)));
+    } catch (error:Exception) return Err(error.message);
+  }
+
+  /** A failure does not stop the insertion. Interference checks then report the part as missing. */
+  static function detach(shape:cadkit.Shape):std.Result<Bytes, String> {
+    try {
+      final plain = InterferenceCheck.plain(shape);
+      defer plain.close();
+      if (plain.subshapeCount(CadKit.ShapeKind.Solid) == 0) return Err("No solid geometry");
+      return Ok(plain.toBytes());
     } catch (error:Exception) return Err(error.message);
   }
 
@@ -303,6 +321,37 @@ class PartInsertion implements std.Observable {
       final point = rotation.rotate(new Vec3(p[0], p[1], p[2]));
       [pose[0] + point.x, pose[1] + point.y, pose[2] + point.z];
     }];
+  }
+
+  internal function isOn(current:RecipeProjection):Bool return view == current && !view.isClosed();
+
+  /** World millimetre box around the solid at the current pose. Throws without a solid, so a check cannot be clear. */
+  internal function solidBox():PartBox {
+    switch solid {
+      case Err(reason): throw new Exception(reason);
+      case Ok(_):
+    }
+    final points = corners();
+    final low = points[0].copy(), high = points[0].copy();
+    for (point in points) for (axis in 0...3) {
+      low[axis] = Math.min(low[axis], point[axis]);
+      high[axis] = Math.max(high[axis], point[axis]);
+    }
+    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
+  }
+
+  /** The exact solid at the current pose, in world millimetres. The caller closes it. */
+  internal function placedSolid():cadkit.Shape {
+    final bytes = switch solid {
+      case Ok(value): value;
+      case Err(reason): throw new Exception(reason);
+    };
+    final local = cadkit.Shape.fromBytes(bytes);
+    defer local.close();
+    final turn = rotation();
+    final x = turn.rotate(new Vec3(1, 0, 0)), z = turn.rotate(new Vec3(0, 0, 1));
+    return new Location(new Plane(new Vector(pose[0], pose[1], pose[2]), new Vector(x.x, x.y, x.z),
+      new Vector(z.x, z.y, z.z))).apply(local);
   }
 
   /**
