@@ -2,18 +2,21 @@ package app;
 
 import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.drawing.DrawingSurface;
+import cadkit.modeling.Plane;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 
-/** World axes and a horizontal rotation ring. Geometry and picking share the same projection. */
+/** World or parent-frame axes and a rotation ring about their Z. Geometry and picking share the same projection. */
 class PlacementGizmo {
   public static final axes = ["x", "y", "z", "yaw"];
   public final origin:Array<Float>;
   final camera:PerspectiveCamera;
   final travel:Null<Array<Float>>;
+  /** The parent frame's X, Y and Z in world space, or null for world axes. */
+  final basis:Null<Array<Array<Float>>>;
   final width:Float;
   final height:Float;
   final center:Null<PerspectiveScreenPoint>;
@@ -21,8 +24,9 @@ class PlacementGizmo {
   final ring:Array<PerspectiveScreenPoint> = [];
 
   public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>,
-      ?travel:Array<Float>) {
+      ?travel:Array<Float>, ?frame:Plane) {
     this.travel = travel;
+    basis = frame == null ? null : [for (v in [frame.xDirection, frame.yDirection, frame.normal])[v.x, v.y, v.z]];
     this.camera = camera;
     this.width = width;
     this.height = height;
@@ -44,10 +48,13 @@ class PlacementGizmo {
       final tip = point(v[0] * length, v[1] * length, v[2] * length);
       if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
     }
-    if (enabled[3] && Math.abs(camera.orthographic ? back[2] : (eye[2] - origin[2]) / depth) > 0.08) {
+    final u = unit(0), v = unit(1), n = unit(2);
+    final facing = camera.orthographic ? dot(back, n) : dot([for (i in 0...3) eye[i] - origin[i]], n) / depth;
+    if (enabled[3] && Math.abs(facing) > 0.08) {
       for (i in 0...65) {
         final angle = i * Math.PI / 32;
-        final p = point(68 * scale * Math.cos(angle), 68 * scale * Math.sin(angle), 0);
+        final a = 68 * scale * Math.cos(angle), b = 68 * scale * Math.sin(angle);
+        final p = point(a * u[0] + b * v[0], a * u[1] + b * v[1], a * u[2] + b * v[2]);
         if (p == null) {
           ring.truncate(0);
           break;
@@ -82,19 +89,31 @@ class PlacementGizmo {
 
   static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-  /** One world-coordinate unit of translation. A mate leaves only its travel arrow enabled. */
-  public function direction(axis:Int):Array<Float> return travel ?? [for (i in 0...3) i == axis ? 1.0 : 0.0];
+  function unit(axis:Int):Array<Float> {
+    final frame = basis;
+    return frame == null ? [for (i in 0...3) i == axis ? 1.0 : 0.0] : frame[axis];
+  }
+
+  /** World displacement per unit of translation. A mate leaves only its travel arrow enabled. */
+  public function direction(axis:Int):Array<Float> return travel ?? unit(axis);
+
+  /** The axis that yaw turns about. */
+  public function yawAxis():Array<Float> return unit(2);
 
   /** Closest point of the pointer ray on an axis, or polar angle on the yaw plane. */
   public function coordinate(axis:Int, x:Float, y:Float):Null<Float> {
-    if (axis == 3) {
-      final p = camera.intersectPlaneZ(x, y, width, height, origin[2]);
-      if (p == null) return null;
-      return Math.atan2(p.y - origin[1], p.x - origin[0]) * 180 / Math.PI;
-    }
     final ray = camera.screenRay(x, y, width, height);
     final o = [ray.originX - origin[0], ray.originY - origin[1], ray.originZ - origin[2]];
     final d = [ray.directionX, ray.directionY, ray.directionZ];
+    if (axis == 3) {
+      final n = unit(2);
+      final slope = dot(d, n);
+      if (Math.abs(slope) < 0.000001) return null;
+      final along = -dot(o, n) / slope;
+      if (along < 0) return null;
+      final p = [for (i in 0...3) o[i] + d[i] * along];
+      return Math.atan2(dot(p, unit(1)), dot(p, unit(0))) * 180 / Math.PI;
+    }
     final v = direction(axis);
     final projection = dot(d, v), squared = dot(v, v);
     final denom = squared - projection * projection;

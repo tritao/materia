@@ -184,7 +184,7 @@ Look up `b1` in the project manifest. Give each occurrence and placement its own
 
 Saving a part in Materia refreshes its occurrences in open assemblies with no pending edits. If an assembly has pending edits, Materia retries the refresh when a save, undo or redo returns the assembly to its saved state. A successful refresh starts a new history for that tab. If a pattern draft is open, apply or cancel it first and save. Unsaved edits stay in the part tab. If a rebuild fails or the assembly or its manifest changed on disk, the assembly keeps its previous geometry and displays a warning in the inspector. A save checks the last known text of the design and each variant layer. Use **Save As** to recover a local edit if only the active file changed. If a base changed, reopen the variant before editing. Linked assemblies save to their original paths only. Reopen the project to load external changes. Closed assemblies read the latest saved parts when opened.
 
-Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
+Select an unmounted linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
 
 - Press **G** during an axis drag to align opposing outer faces. Point at a flat outer face perpendicular to the drag axis. Materia finds the moving part’s opposite outer face and aligns the two planes. Leave the gap empty for flush alignment or type a nonnegative clearance in millimetres. Press **G** again to return to ordinary placement. Releasing without a compatible face cancels the edit. The other axes stay fixed, so the faces may be offset sideways. Saving records the resulting placement without a persistent constraint.
 - Press **P** during an axis drag to keep the alignment as a face mate. Pick the same kind of face and optionally type a gap. The mate owns that axis, so its arrow disappears. Select the driven part and use **Release** in the inspector to restore a free coordinate at the current position.
@@ -211,7 +211,9 @@ linkedPart "Tool" #c3 { document = "b2" }
 placement #d9 { member = "c3" parent = "c1" x = 20mm yaw = 30deg }
 ```
 
-Both parts must be active direct links in the same assembly. You can chain mounts, including on a sliding or rotating parent. The inspector protects formula-driven placements. Edit a mounted part’s local offset in HXON or detach it to use world placement handles. Release conflicting face and concentric mates before mounting a part, and use **Seed axes** for its patterns. Detach followers before removing or suppressing their parent.
+Both parts must be active direct links in the same assembly. You can chain mounts, including on a sliding or rotating parent. The arrows follow the parent’s solved X, Y and Z axes. The ring turns the mounted part about an axis parallel to the parent’s Z axis through the mounted part’s placement origin. Hold **Ctrl** to project a snap target onto the dragged axis. Type an absolute local value during a drag, or use the inspector to edit X, Y and Z in millimetres and roll, pitch and yaw in degrees. Each formula-driven field stays protected. Each committed edit takes one undo step.
+
+Detach the part before using world placement or **G** and **P** face alignment. Release conflicting face and concentric mates before mounting a part, and use **Seed axes** for its patterns. Detach followers before removing or suppressing their parent.
 
 ### Patterning a linked part
 

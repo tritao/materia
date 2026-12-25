@@ -131,6 +131,32 @@ class AssemblyLinkInspector {
           }
         }, style, available(), noun + " reference")));
     }
+    function coordinates(prefix:String, label:String, read:String->Null<Float>,
+        write:(String, Float) -> Result<Bool, String>):Void {
+      for (axis in LinkedAssemblyEdit.AXES) {
+        final angle = ["roll", "pitch", "yaw"].contains(axis);
+        final title = (angle ? axis.charAt(0).toUpperCase() + axis.substr(1) : axis.toUpperCase())
+          + (angle ? " (°)" : " (mm)");
+        final value = read(axis);
+        rows.push(new Keyed(prefix + axis + "-title",
+          new Text(title + (value == null ? " · Driven by HXON" : " · Enter to apply"))));
+        if (value == null) continue;
+        final input = new LayoutStyle();
+        input.width = LayoutAxis.grow();
+        input.height = LayoutAxis.fixed(32);
+        rows.push(new Keyed(prefix + axis + "-" + session.scene.contentRevision + "-"
+          + session.mateRejectionRevision,
+          new TextField("" + value, null, input, label + " " + title, enabled: available(),
+          onSubmit: text -> {
+            if (!available()) return;
+            final entered = Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
+            switch write(axis, entered) {
+              case Ok(_): session.placementError = null;
+              case Err(reason): reject(reason, label);
+            }
+          })));
+      }
+    }
     // Pattern copies and nested parts have a path, but no block of their own.
     final restore = groupKey.startsWith(SUPPRESSED);
     final part = restore ? groupKey.substr(SUPPRESSED.length) : view.memberOf(session.scene.selectedId);
@@ -172,6 +198,11 @@ class AssemblyLinkInspector {
         } else if (parent != null)
           rows.push(new Keyed(prefix + "parent-locked",
             new Text("Attached to " + title(parent) + " · parent is locked")));
+        if (parent != null) {
+          rows.push(new Keyed(prefix + "offset", new Text('Offset in #$parent coordinates')));
+          coordinates(prefix + "local-", "Local", axis -> source.editablePlacementValue(part, axis),
+            (axis, entered) -> project.apply(source, source.setEditablePlacement(part, axis, entered)));
+        }
       }
       final field = placed.field("suppressed");
       if (field != null && !field.expression.match(Boolean(_)))
@@ -202,29 +233,8 @@ class AssemblyLinkInspector {
         if (path != null && path.startsWith(owner + "/"))
           rows.push(new Keyed(prefix + "path", new Text('Selected part $path · read-only, edits move #$owner')));
         reference(prefix, owner, "Linked assembly", candidates, () -> selectFirst(owner));
-        for (axis in LinkedAssemblyEdit.AXES) {
-          final angle = ["roll", "pitch", "yaw"].contains(axis);
-          final title = (angle ? axis.charAt(0).toUpperCase() + axis.substr(1) : axis.toUpperCase())
-            + (angle ? " (°)" : " (mm)");
-          final value = LinkedAssemblyEdit.placementValue(source, owner, axis);
-          rows.push(new Keyed(prefix + axis + "-title",
-            new Text(title + (value == null ? " · Driven by HXON" : " · Enter to apply"))));
-          if (value == null) continue;
-          final input = new LayoutStyle();
-          input.width = LayoutAxis.grow();
-          input.height = LayoutAxis.fixed(32);
-          rows.push(new Keyed(prefix + axis + "-" + session.scene.contentRevision + "-"
-            + session.mateRejectionRevision,
-            new TextField("" + value, null, input, "Linked assembly " + title, enabled: available(),
-            onSubmit: text -> {
-              if (!available()) return;
-              final entered = Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
-              switch SubassemblyEdit.place(session, project, source, owner, axis, entered) {
-                case Ok(_): session.placementError = null;
-                case Err(reason): reject(reason, "Linked assembly");
-              }
-            })));
-        }
+        coordinates(prefix, "Linked assembly", axis -> LinkedAssemblyEdit.placementValue(source, owner, axis),
+          (axis, entered) -> SubassemblyEdit.place(session, project, source, owner, axis, entered));
       }
     }
     if (parts.length > 0) {

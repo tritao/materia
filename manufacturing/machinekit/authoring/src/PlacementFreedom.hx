@@ -15,7 +15,7 @@ enum MateFreedom {
 
 /** What supplies one placement coordinate. */
 enum HandleState {
-  /** `setPlacement` accepts it. The value is the authored one: millimetres, or degrees for yaw. */
+  /** `setEditablePlacement` accepts it. The value is the authored one: millimetres, or degrees for yaw. */
   Editable(value:Float);
   /** Face or concentric mate `mate` supplies it, from a literal or an expression. */
   MateDriven(mate:String);
@@ -69,18 +69,19 @@ class PlacementFreedom {
     final line = source.coaxialMates().find(mate -> mate.child == id);
     final control = JointControls.forChild(source, id);
 
+    final mounted = source.placementParent(id) != null;
     function driver(axis:String):Null<String> return source.placementDriver(id, axis);
     function state(axis:String):HandleState {
-      final mate = driver(axis);
+      final mate = mounted ? null : driver(axis);
       if (mate != null) return MateDriven(mate);
       if (control != null) return JointZero(control.id);
-      final value = source.literalPlacement(id, axis);
+      final value = source.editablePlacementValue(id, axis);
       return value == null ? Formula : Editable(value);
     }
 
     final freedoms:Array<MateFreedom> = [];
     // A joint is accepted only on a mate that leaves exactly the motion it controls.
-    if (control == null && source.placementParent(id) == null) {
+    if (control == null && !mounted) {
       if (line != null) {
         if (driver(line.axis) == null) freedoms.push(Slide(line.id, line.axis));
         if (line.twist == null) freedoms.push(Turn(line.id, line.axis));

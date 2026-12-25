@@ -65,7 +65,9 @@ Reuse ProjectKit records for evaluation, CadKit joint conversion and the shared 
 
 ### Rigid followers
 
-A linked part can declare its reference frame with `parent` on its existing placement. The editor converts the child’s current world pose into the chosen parent frame on attach, or into world coordinates on detach. The recipe remains the source of truth. World placement handles are disabled on attached parts.
+A linked part can declare its reference frame with `parent` on its existing placement. The editor converts the child’s current world pose into the chosen parent frame on attach, or into world coordinates on detach. The recipe remains the source of truth. The inspector and handles edit literal placement fields in the authored frame through `editablePlacementValue` and `setEditablePlacement`. The world placement API rejects attached parts to keep world-space mate operations separate. A rigid follower has zero free motion even when its authored offsets are editable.
+
+The handles use the solved parent plane for translation, snap projection and yaw. The yaw axis passes through the child origin. `DesignProjectTests.mountedHandles` exercises a tilted parent, preview and commit, undo, cancellation and a saved inspector edit beside a formula.
 
 MachineKit resolves parent chains in dependency order after solving mates and joints. Each rigid link contributes the same local transform to CAD and the fixed joint in the published assembly. Separate part definitions can therefore move together. Cycles, missing or suppressed endpoints and competing mate drivers fail before publication. Nested placement-only assemblies resolve their local chains before composing the enclosing transform.
 

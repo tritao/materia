@@ -4,6 +4,8 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
@@ -1105,6 +1107,135 @@ class DesignProjectTests {
     externalEdit(open, wide, directory + "/other.part.hxon");
   }
 
+  /** Handles of an attached part edit its local placement along the tilted parent's axes. */
+  static function mountedHandles():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final path = directory + "/pair.project.hxon";
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxon")
+      .replace('member = "c1" x = -50mm', 'member = "c1" parent = "c2" x = -80mm y = 2mm * 3 yaw = 15deg')
+      .replace('member = "c2" x = 50mm', 'member = "c2" x = 50mm pitch = 30deg roll = 20deg yaw = 35deg');
+    Files.writeText(path, Embed.text("../../../../linked-parts.project.hxon")
+      .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+    Files.writeText(directory + "/lug.part.hxon",
+      Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
+    Files.writeText(directory + "/pair.hxon", pair).unwrap();
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    defer editor.dispose();
+    editor.documents.requestOpenPath(path);
+    final session = editor.session;
+    final project = session.mechanical ?? throw new Exception("Missing mounted projection");
+    final original = project.current.source;
+    check(original.placementValue("c1", "x") == null && original.editablePlacementValue("c1", "x") == -80
+      && original.editablePlacementValue("c1", "yaw") == 15, "Wrong local placement values");
+
+    check(original.editablePlacementValue("c1", "y") == null && original.setEditablePlacement("c1", "y", 1).isErr()
+      && original.setPlacement("c1", "x", 1).isErr(), "Local expression or world placement unlocked");
+    final camera = new app.PerspectiveCamera();
+    camera.setAngle(-Math.PI / 2, 0.65);
+    camera.setOrthographic(true);
+    camera.setTarget(0, 0, 0, 0.3);
+    var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
+    final handles = new app.RecipeHandles(session, project, value -> preview = value == null ? null : value[0]);
+    defer handles.dispose();
+    session.scene.select("recipe:c1");
+    function near(value:Float, expected:Float, what:String):Void
+      check(Math.abs(value - expected) < 1e-5, '$what: $value vs $expected');
+    final parent = project.current.placementPose("c2").location.plane;
+    final start = project.current.placementPose("c1").location.plane;
+    final axisX = parent.xDirection, axisY = parent.yDirection, axisZ = parent.normal;
+    check(Math.abs(axisX.z) > 0.1 && Math.abs(axisZ.x) + Math.abs(axisZ.y) > 0.1, "Parent is not tilted");
+    final item = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing mounted geometry");
+    final centre = [item.x, item.y, item.z];
+    final scale = camera.pixelSizeAt(camera.distance, 600);
+    function screen(x:Float, y:Float) {
+      final offset = axisX.scale(x).add(axisY.scale(y));
+      return camera.project(start.origin.x / 1000 + offset.x, start.origin.y / 1000 + offset.y,
+        start.origin.z / 1000 + offset.z, 800, 600) ?? throw new Exception("Missing mounted handle projection");
+    }
+    final grip = screen(90 * scale, 0), pulled = screen(90 * scale + 0.01, 0);
+    function shown():app.ApplicationSimulation.SimulationPoseVisual return preview
+      ?? throw new Exception("Missing mounted preview");
+    function slid(change:Float):Void {
+      final pose = shown();
+      for (i => direction in [axisX.x, axisX.y, axisX.z])
+        near(pose.position[i], centre[i] + direction * change / 1000, "Preview left the parent X axis");
+    }
+    function placed(x:Float, yaw:Float):Void {
+      final current = project.current.source;
+      near(current.editablePlacementValue("c1", "x") ?? Math.NaN, x, "Local X");
+      near(current.editablePlacementValue("c1", "yaw") ?? Math.NaN, yaw, "Local yaw");
+      check(current.placementValue("c1", "x") == null && current.placementParent("c1") == "c2", "Lost attachment");
+      final plane = project.current.placementPose("c1").location.plane;
+      near(plane.origin.subtract(start.origin.add(axisX.scale(x + 80))).length(), 0, "World position");
+      final angle = yaw * Math.PI / 180;
+      near(plane.xDirection.dot(axisX), Math.cos(angle), "World yaw cosine");
+      near(plane.xDirection.dot(axisY), Math.sin(angle), "World yaw sine");
+      near(plane.normal.dot(axisZ), 1, "Yaw left parent Z");
+    }
+    function undo():Void {
+      check(session.document.undo() && project.current.source == original && !session.document.canUndo
+        && !session.isDirty(), "Mounted edit was not one undo");
+      placed(-80, 15);
+    }
+
+    placed(-80, 15);
+    check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing local X arrow");
+    handles.move(pulled.x - grip.x, pulled.y - grip.y);
+    slid(10);
+    handles.finish(false);
+    check(preview == null && project.current.source == original && !session.document.canUndo,
+      "Cancelled mounted drag entered history");
+    check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing local X arrow after cancel");
+    handles.move(pulled.x - grip.x, pulled.y - grip.y);
+    slid(10);
+    final dragged = shown().position.copy();
+    handles.finish(true);
+    placed(-70, 15);
+    final moved = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing moved part");
+    for (i => value in [moved.x, moved.y, moved.z]) near(value, dragged[i], "Committed mesh differs from preview");
+    undo();
+
+    check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing arrow for numeric entry");
+    for (key in [UiKey.Minus, UiKey.Value6, UiKey.Value0]) check(handles.typeValue(key), "Numeric key rejected");
+    slid(20);
+    handles.finish(true);
+    placed(-60, 15);
+    undo();
+
+    final radius = 68 * scale / Math.sqrt(2);
+    final from = screen(radius, radius), to = screen(-radius, radius);
+    check(handles.begin(camera, 800, 600, from.x, from.y), "Missing tilted yaw ring");
+    handles.move(to.x - from.x, to.y - from.y);
+    final turned = shown();
+    for (i => value in [axisZ.x, axisZ.y, axisZ.z])
+      near(turned.rotation[i], value * Math.sqrt(0.5), "Preview yaw is not about parent Z");
+    final motion = app.PlacementMotion.turn([start.origin.x, start.origin.y, start.origin.z], 90,
+      [axisZ.x, axisZ.y, axisZ.z]);
+    final expected = app.PlacementMotion.preview("c1", centre, motion);
+    for (i in 0...3) near(turned.position[i], expected.position[i], "Preview yaw pivot");
+    handles.finish(true);
+    placed(-80, 105);
+    undo();
+
+    final frame = new LayoutFrame(1320, 1800);
+    session.scene.select("recipe:c1");
+    editor.submit(frame);
+    final inspector = editor.submit(frame);
+    check(UiQuery.find(inspector, "Local Y (mm)") == null, "Inspector offered a driven offset");
+    UiQuery.click(editor.ui, UiQuery.require(inspector, "Local X (mm)"));
+    editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
+    editor.ui.text(UiEventKind.TextInput, "-40");
+    editor.submit(frame);
+    editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
+    editor.submit(frame);
+    placed(-40, 15);
+    session.save();
+    check(Files.readText(directory + "/pair.hxon").unwrap() == pair.replace("-80mm", "-40mm"),
+      "Saving an offset rewrote unrelated source");
+  }
+
   public static function run():Void {
     AssemblyViewTests.run();
     InterferenceTests.run();
@@ -1112,6 +1243,7 @@ class DesignProjectTests {
     PatternEditorTests.run();
     externalEdits();
     linkedParts();
+    mountedHandles();
     linkedVariants();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();

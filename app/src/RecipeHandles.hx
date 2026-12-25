@@ -54,7 +54,7 @@ private class PlacementDrag {
   /** From the accepted pose to the displayed one. */
   public function motion():Transform3 {
     final change = value - initial;
-    return axis == 3 ? PlacementMotion.turn([for (v in gizmo.origin) v * 1000], change)
+    return axis == 3 ? PlacementMotion.turn([for (v in gizmo.origin) v * 1000], change, gizmo.yawAxis())
       : PlacementMotion.slide(gizmo.direction(axis), change);
   }
 }
@@ -101,8 +101,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     var origin = project.current.placementOrigin(id);
     final active = drag;
     if (active != null && active.axis < 3) origin = active.motion().transformPointVec(Vec3.fromArray(origin)).toArray();
+    final parent = base.placementParent(id);
     return new PlacementGizmo(camera, width, height, [for (v in origin) v / 1000],
-      [for (axis in PlacementGizmo.axes) base.placementValue(id, axis) != null], project.current.travelVector(id));
+      [for (axis in PlacementGizmo.axes) base.editablePlacementValue(id, axis) != null],
+      project.current.travelVector(id),
+      parent == null ? null : project.current.placementPose(parent).location.plane);
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
@@ -127,7 +130,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (axis < 0) return false;
     final base = project.current.source;
     final start = tool.coordinate(axis, x, y);
-    final initial = draft == null ? base.placementValue(id, PlacementGizmo.axes[axis]) : draft.pose[axis];
+    final initial = draft == null ? base.editablePlacementValue(id, PlacementGizmo.axes[axis]) : draft.pose[axis];
     if (start == null || initial == null) return false;
     drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
     drag.insertion = draft;
@@ -176,6 +179,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final active = drag;
     if (active == null) return false;
     if ((key == UiKey.G || key == UiKey.P) && active.axis < 3) {
+      if (active.insertion == null && active.base.placementParent(active.id) != null) {
+        finish(false);
+        session.placementError = "Face alignment is not available for attached parts";
+        return true;
+      }
       final persistent = key == UiKey.P;
       try {
         active.alignment = active.alignment != null && active.persistent == persistent ? null
@@ -195,6 +203,17 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     active.input = next;
     updatePreview(active);
     return true;
+  }
+
+  /** An attached part's coordinate is local, so project the target onto its parent's axis. */
+  static function snapped(active:PlacementDrag, snap:PlacementSnap):Float {
+    final axis = active.axis;
+    if (active.insertion != null || active.base.placementParent(active.id) == null)
+      return Math.round(snap.point[axis] * 1000000) / 1000;
+    final direction = active.gizmo.direction(axis);
+    var along = 0.0;
+    for (i in 0...3) along += (snap.point[i] - active.gizmo.origin[i]) * direction[i];
+    return Math.round((active.initial + along * 1000) * 1000) / 1000;
   }
 
   static function typed(text:String):Float return text.endsWith(".") ? Math.NaN : Float.parse(text).unwrapOr(Math.NaN);
@@ -220,7 +239,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     active.aligned = offset != null;
     final target = if (alignment != null) active.initial + (offset ?? 0.0)
       else if (active.input != "") typed(active.input)
-      else if (snap != null) Math.round(snap.point[axis] * 1000000) / 1000
+      else if (snap != null) snapped(active, snap)
       else if (active.pointerDelta == 0) active.initial
       else if (active.step > 0) Math.round((active.initial + active.pointerDelta) / active.step) * active.step
       else active.initial + Math.round(active.pointerDelta * 10) / 10;
@@ -265,7 +284,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final alignment = active.alignment;
     if (active.persistent && alignment != null) return active.base.constrainFace(active.id,
       alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input));
-    return active.base.setPlacement(active.id, axis, active.value);
+    return active.base.setEditablePlacement(active.id, axis, active.value);
   }
 
   public function finish(commit:Bool):Void {

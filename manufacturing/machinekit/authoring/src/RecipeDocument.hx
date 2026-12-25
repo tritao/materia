@@ -573,8 +573,12 @@ class RecipeDocument {
     return free.setPlacement(mate.child, mate.axis, coordinate);
   }
 
-  /** Only literal placement fields on project occurrences are directly manipulable. */
-  public function placementValue(id:String, axis:String):Null<Float> {
+  /** A free world coordinate. World-space mates must never overwrite a local offset. */
+  public function placementValue(id:String, axis:String):Null<Float>
+    return parents.exists(id) ? null : editablePlacementValue(id, axis);
+
+  /** Literal coordinate in the authored frame, relative to the parent for a mounted part. */
+  public function editablePlacementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !LinkedAssemblyEdit.AXES.contains(axis)) return null;
     // The placement of a jointed part is its joint zero; its position is what moves it.
     if (joints.exists(joint -> joint.mate.child == id) || turns.exists(joint -> joint.mate.child == id)) return null;
@@ -583,7 +587,6 @@ class RecipeDocument {
 
   /** The directed mate supplying this coordinate, independent of joint and expression ownership. */
   internal function placementDriver(id:String, axis:String):Null<String> {
-    if (parents.exists(id)) return placement(id)?.id;
     final rotation = ["yaw", "pitch", "roll"].contains(axis);
     if (!rotation) for (mate in mates) if (mate.child == id && mate.axis == axis) return mate.id;
     for (line in coaxial) if (line.child == id && (rotation ? line.twist != null : line.drives(axis))) return line.id;
@@ -607,7 +610,12 @@ class RecipeDocument {
   }
 
   public function setPlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
-    final initial = placementValue(id, axis);
+    if (parents.exists(id)) return Err("A mounted part has no independent world placement");
+    return setEditablePlacement(id, axis, value);
+  }
+
+  public function setEditablePlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
+    final initial = editablePlacementValue(id, axis);
     if (initial == null || !Math.isFinite(value)) return Err("Invalid or driven placement");
     return initial == value ? Ok(this) : writePlacement(id, axis, value);
   }

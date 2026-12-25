@@ -47,7 +47,8 @@ class MateInspector {
       case Slide(_, _): "Slide";
       case Turn(_, _): "Turn";
     }];
-    final summary = motions.length == 0 ? "Fully constrained by mates"
+    final parent = source.placementParent(id);
+    final summary = parent != null ? 'Rigidly attached to #$parent' : motions.length == 0 ? "Fully constrained by mates"
       : "Free under mates (" + motions.length + ") · " + motions.join(", ");
     rows.push(new Keyed("mate-freedom", new Text(summary)));
     final handles:Array<String> = [];
@@ -58,7 +59,7 @@ class MateInspector {
       default:
     }
     final direct = handles.length == 0 ? "None" : handles.join(", ");
-    rows.push(new Keyed("placement-handles", new Text("Direct edits · " + direct
+    rows.push(new Keyed("placement-handles", new Text((parent == null ? "Direct edits · " : "Parent axes · ") + direct
       + (formulas.length == 0 ? "" : " · HXON · " + formulas.join(", ")))));
   }
 
