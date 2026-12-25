@@ -4,6 +4,7 @@ import std.document.ImportResolver;
 import std.expression.Context;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
+import std.schema.Quantity;
 import std.schema.Schema;
 import std.time.DateTime;
 
@@ -13,6 +14,20 @@ struct CurrencyInput {
   public final perEuro:Float;
   public final date:String;
   public final source:String;
+}
+
+/** A full load that several offers share, such as a container. */
+struct ShipmentInput {
+  public final header:BlockHeader;
+  public final freight:Float;
+  public final currency:String;
+  public final charges:Float;
+  public final volume:Float;
+  public final mass:Float;
+  public final date:String;
+  public final basis:String;
+
+  public function name():String return header.labels[0];
 }
 
 struct SupplierInput {
@@ -36,7 +51,9 @@ struct SupplierInput {
 struct OfferInput {
   public final header:BlockHeader;
   public final supplier:String;
-  public final pack:Float;
+  public final width:Null<Quantity>;
+  public final length:Null<Quantity>;
+  public final pack:Null<Float>;
   public final price:Null<Float>;
   public final currency:String;
   public final vat:Null<Float>;
@@ -45,12 +62,30 @@ struct OfferInput {
   public final delivery:String;
   public final freight:Null<Float>;
   public final duty:Null<Float>;
+  public final shipment:Null<String>;
+  public final volume:Null<Float>;
+  public final mass:Null<Float>;
   public final minimum:Int;
   public final suitable:Bool;
   public final origin:String;
   public final note:String;
 
   public function name():String return header.labels[0];
+
+  /** Square metres of one sheet. Null for an offer without a size. */
+  public function sheet():Null<Float> {
+    final across = width, along = length;
+    return across == null || along == null ? null : across.amount * along.amount / 1e6;
+  }
+
+  /** Product units that one price buys. */
+  public function packed():Float return pack ?? sheet() ?? 1;
+
+  /** Sheets that one price buys, or 0 for an offer without a size. */
+  public function sheets():Int {
+    final area = sheet();
+    return area == null ? 0 : (packed() / area).round().toInt();
+  }
 }
 
 struct ProductInput {
@@ -75,6 +110,7 @@ struct SupplyItemInput {
   public final alternatives:Array<String>;
   public final per:String;
   public final amount:Float;
+  public final cover:String;
   public final basis:String;
 
   public function name():String return header.labels[0];
@@ -102,6 +138,7 @@ struct SupplyCatalogInput {
   public final contractVat:Float;
   public final maxAgeDays:Int;
   public final currency:Array<CurrencyInput>;
+  public final shipment:Array<ShipmentInput>;
   public final supplier:Array<SupplierInput>;
   public final category:Array<CategoryInput>;
   public final part:Array<SupplyPartInput>;
@@ -123,6 +160,8 @@ class SupplyCatalog {
   }
 
   public function supplier(id:String):Null<SupplierInput> return suppliers.get(id);
+  public function shipment(id:String):Null<ShipmentInput>
+    return input.shipment.find(entry -> entry.header.id == id);
   public function product(id:String):Null<ProductInput> return products.get(id);
   public function perEuro(currency:String):Float
     return input.currency.find(entry -> entry.header.labels[0] == currency)?.perEuro ?? 1;
@@ -130,11 +169,18 @@ class SupplyCatalog {
   /** `resolve` reads the files that `source` imports. */
   public static function load(source:String, escaping resolve:ImportResolver,
       path:String = ""):Result<SupplyCatalog, String> {
-    final bound = try Hxon.bindWithImports<SupplyCatalogInput>(source, try contract, new Context(),
+    final bound = try Hxon.bindWithImports<SupplyCatalogInput>(source, try contract, units(),
       block -> block.kind + "_" + block.file + "_" + block.start, resolve, path);
     final catalog = new SupplyCatalog(bound.value);
     _ = try catalog.check();
     return Ok(catalog);
+  }
+
+  static function units():Context {
+    final context = new Context();
+    context.units.set("mm", {factor: 1, dimension: "length"});
+    context.units.set("m", {factor: 1000, dimension: "length"});
+    return context;
   }
 
   function check():Result<Void, String> {
@@ -150,6 +196,15 @@ class SupplyCatalog {
       if (money.source.trim() == "") return Err('$code needs the source of its rate');
       currencies.push(code);
     }
+    for (shipment in input.shipment) {
+      final name = '"${shipment.name()}"';
+      if (!currencies.contains(shipment.currency))
+        return Err('$name uses ${shipment.currency} without an exchange rate');
+      for (n in [shipment.freight, shipment.volume, shipment.mass]) _ = try positive(n, name);
+      if (!shipment.charges.isFinite() || shipment.charges < 0) return Err('$name has invalid charges');
+      _ = try day(shipment.date, name);
+      if (shipment.basis.trim() == "") return Err('$name needs a basis');
+    }
     for (supplier in input.supplier) {
       final id = supplier.header.id, name = supplier.name();
       if (id == null) return Err('Supplier "$name" needs an ID');
@@ -162,7 +217,7 @@ class SupplyCatalog {
       if (id == null) return Err('Product "$name" needs an ID');
       if (product.unit.trim() == "") return Err('Product "$name" needs a unit');
       products.set(id, product);
-      for (offer in product.offer) _ = try checkOffer(offer, currencies);
+      for (offer in product.offer) _ = try checkOffer(offer, product.unit, currencies);
     }
     final costs:Array<String> = [];
     for (part in input.part) _ = try checkPart(part, costs);
@@ -189,15 +244,29 @@ class SupplyCatalog {
     return Ok();
   }
 
-  static function checkOffer(offer:OfferInput, currencies:Array<String>):Result<Void, String> {
+  static function checkOffer(offer:OfferInput, unit:String, currencies:Array<String>):Result<Void, String> {
     final name = '"${offer.name()}"';
     if (!currencies.contains(offer.currency)) return Err('$name uses ${offer.currency} without an exchange rate');
-    _ = try positive(offer.pack, name);
+    _ = try positive(offer.packed(), name);
+    if ((offer.width == null) != (offer.length == null)) return Err('$name needs both its width and its length');
+    final sheet = offer.sheet();
+    if (sheet != null) {
+      if (unit != "m²") return Err('$name has a size, but is sold per $unit');
+      for (side in [offer.width, offer.length]) _ = try positive(side?.amount ?? 1, name);
+      // Shops round the area of a pack, so allow for the last digit.
+      if (offer.sheets() < 1 || (offer.packed() / sheet / offer.sheets() - 1).abs() > 0.01)
+        return Err('$name has a pack that is not whole sheets of its size');
+    }
     _ = try positive(offer.price ?? 1, name);
     _ = try percent(offer.vat ?? 0, name);
     _ = try percent(offer.duty ?? 0, name);
     final freight = offer.freight ?? 0;
     if (!freight.isFinite() || freight < 0) return Err('$name has invalid freight');
+    if (offer.shipment != null) {
+      if (offer.freight != null) return Err('$name has both a shipment and its own freight');
+      if (offer.volume == null || offer.mass == null) return Err('$name needs its volume and mass to share a shipment');
+    }
+    for (n in [offer.volume, offer.mass]) _ = try positive(n ?? 1, name);
     if (offer.minimum < 1) return Err('$name needs a minimum of at least one pack');
     if (offer.date != "") _ = try day(offer.date, name);
     return Ok();

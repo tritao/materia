@@ -1,6 +1,5 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.GeometricConnectors;
 import eoat.SchmalzEndEffectorExample;
@@ -267,7 +266,7 @@ class EndEffectorComponentTests {
     var preferred = Grasp.find(squareFaces, squareHull, new Vec3(0, 0, 1), 44, 60, 76, 60, new Vec3(1, 0, 0));
     if (Math.abs(preferred.widthAxis.x - 1.0)
       > 1e-9) throw "An equal-width grasp must use the cell's preferred jaw axis";
-    var measuredBox = Part.box(60, 50, 30);
+    var measuredBox = machinekit.component.PartRecordings.evaluate(b -> b.block(60, 50, 30));
     var measuredFaces = GeometricConnectors.planarFaces(GeometricConnectors.describeFaces(measuredBox.shape));
     measuredBox.close();
     if (measuredFaces.length != 6) throw "Saved CAD face descriptors must decode as typed planar faces";

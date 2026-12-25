@@ -4,18 +4,18 @@ Bom dia,
 
 Estamos a estudar uma moradia térrea para arrendamento em Pataias, concelho de Alcobaça. Queremos comparar perfis soltos com painéis de parede feitos em oficina, e duas soluções de cobertura. Conseguem orçamentar os lotes abaixo, mesmo que apenas alguns?
 
-A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas a 20°, seis portas e cinco janelas. O terraço e o futuro estacionamento coberto ficam excluídos. A arquitetura e a estrutura estão em estudo, por isso este pedido serve apenas para estimar custos. Agradecemos que recalculem as quantidades no vosso sistema e indiquem as alterações necessárias.
+A planta mede 10,80 × 8,40 m entre eixos, com cobertura de duas águas com 20% de inclinação, seis portas e seis janelas. O terraço e o futuro estacionamento coberto ficam excluídos. A arquitetura e a estrutura estão em estudo, por isso este pedido serve apenas para estimar custos. Agradecemos que recalculem as quantidades no vosso sistema e indiquem as alterações necessárias.
 
 ## Lote 1 · Paredes
 
 | Opção | Entrega | Quantidade do estudo |
 | --- | --- | --- |
-| **1A · Perfis soltos** | Perfis C e U cortados, furados e marcados | 213 peças · 547 m · 1 527 kg |
+| **1A · Perfis soltos** | Perfis C e U cortados, furados e marcados | 217 peças · 548 m · 1 529 kg |
 | **1B · Painéis abertos** | Estrutura montada em oficina, com placa exterior de 12 mm | 23 painéis |
-| **1C · Painéis com exterior acabado** | Como 1B, com EPS de 80 mm, rede, acabamento exterior, porta de entrada e cinco janelas | 23 painéis · 4 570 kg, dos quais 1 622 kg de aço |
+| **1C · Painéis com exterior acabado** | Como 1B, com EPS de 80 mm, rede, acabamento exterior, porta de entrada e seis janelas | 23 painéis · 4 610 kg, dos quais 1 622 kg de aço |
 | **1D · Painéis com interior parcial** | Como 1C, com lã mineral e gesso cartonado nas zonas sem fixações | 23 painéis · 5 390 kg |
 
-Os perfis de estudo são C90/U93 nas paredes interiores e C150/U153 nas exteriores, com 1,5 mm. Em todas as opções de painel, os nove painéis interiores levam apenas aço. O maior painel mede 6,08 × 3,00 m e o mais pesado tem cerca de 675 kg em 1C e 805 kg em 1D, com porta e janela. A porta de correr do jardim é montada em obra. Estes pesos usam 40 kg/m² para portas e janelas. A lista `wall-panels.csv` indica dimensões, peso, centro de gravidade e posição de transporte de cada painel. Podem propor outra divisão.
+Os perfis de estudo são C90/U93 nas paredes interiores e C150/U153 nas exteriores, com 1,5 mm. Em todas as opções de painel, os nove painéis interiores levam apenas aço. O maior painel mede 6,08 × 3,00 m e o mais pesado tem cerca de 670 kg em 1C e 800 kg em 1D, com porta e janela. A porta de correr do jardim é montada em obra. Estes pesos usam 40 kg/m² para portas e janelas. A lista `wall-panels.csv` indica dimensões, peso, centro de gravidade e posição de transporte de cada painel. Podem propor outra divisão.
 
 Em 1D ficam por fechar, para acesso às fixações, os 600 mm inferiores, 300 mm junto a cada união e a zona acima do teto. Os tubos elétricos e as caixas são montados nos painéis em 1B, 1C e 1D, conforme `cables.csv`. Indiquem este trabalho numa linha própria.
 
@@ -56,7 +56,7 @@ Agradecemos linhas separadas para:
 
 1. Que comprimento, altura e peso máximos conseguem fabricar, transportar e elevar?
 2. Montam as janelas em oficina? Quem garante a estanquidade depois do transporte?
-3. Se fornecerem perfis soltos, trabalham a partir de bobina ou de barra? Barras de 12 010 mm permitem cortar quatro montantes de 2 997 mm e, na nossa simulação da casa com cobertura 2A, reduzem o aço comprado em cerca de 213 kg.
+3. Se fornecerem perfis soltos, trabalham a partir de bobina ou de barra? Barras de 12 010 mm permitem cortar quatro montantes de 2 997 mm e, na nossa simulação da casa com cobertura 2A, reduzem o aço comprado em cerca de 195 kg.
 4. Que formatos aceitam? Podem enviar um exemplo de desenho, etiqueta e lista de peças?
 5. Qual é o prazo de entrega, a validade do preço e o prazo de substituição de peças?
 

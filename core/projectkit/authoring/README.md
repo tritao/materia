@@ -106,7 +106,7 @@ The files apply in order: the complete document, the overlays as listed, then th
 - One overlay cannot remove or replace a block that another one edits. Make one the base of the other to give them an order.
 
 
-`DocumentVariant.open(path)` returns the text of either kind of file. The result is an ordinary document whose title carries the names of the complete document and of the variant. Pass it to the kit's own parser, which checks it like any other design. `DocumentVariant.load(path)` also gives the `layers`. Pass a parser's error to `explain`, which adds the file that the mistake is from. See the [Z purlin roof](../../../aec/framingkit/examples/housing-t2-m3-z-roof.hxon) for a house.
+`DocumentVariant.open(path)` returns the text of either kind of file. The result is an ordinary document whose title carries the names of the complete document and of the variant. A variant that is a design of its own, not an option, sets `title = "…"` beside `base` to replace that title. Variants built on it add their names to the new one. Pass it to the kit's own parser, which checks it like any other design. `DocumentVariant.load(path)` also gives the `layers`. Pass a parser's error to `explain`, which adds the file that the mistake is from. See the [Z purlin roof](../../../aec/framingkit/examples/housing-t2-m3-z-roof.hxon) for a house.
 
 ### Editing a variant
 

@@ -137,12 +137,12 @@ class RackMountInterfaces {
     // left over is a head, plain-shank, blind-tip or unrelated-stock clash.
     var thread = h.thread;
     if (thread == null) throw "Thread exception lost its thread";
-    var raw = cadkit.modeling.Part.cylinder(thread.majorDiameter / 2 + 0.0001, h.depth + 0.0002);
-    var tool = machinekit.assembly.PosedParts.moved(raw, F.compose(h.frame, F.translation(0, 0, -0.0001)));
-    raw.close();
+    final resolvedThread = thread;
+    var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinder(resolvedThread.majorDiameter
+      / 2 + 0.0001, h.depth + 0.0002), F.compose(h.frame, F.translation(0, 0, -0.0001))));
     var relieved = cache.local(host).subtract(tool);
     tool.close();
-    var bolt = machinekit.assembly.PosedParts.moved(cache.local(screw), relative), common = relieved.intersect(bolt);
+    var bolt = cache.posed(screw, relative), common = relieved.intersect(bolt);
     var volume = common.volume();
     common.close();
     bolt.close();

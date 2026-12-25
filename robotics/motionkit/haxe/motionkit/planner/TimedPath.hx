@@ -96,6 +96,7 @@ class TimedPath {
   public function takeSelectedJoints(indices:Array<Int>):TimedPath {
     if (mapReleased) throw "Timed path distance map has been released";
     var selected = trajectory.selectJoints(indices);
+    var currentJoints = selectedJoints;
     try {
       var result = new TimedPath(selected,
         distanceToTimeMap,
@@ -105,7 +106,7 @@ class TimedPath {
         bindings == null ? bindingSupplier : null,
         timingSupplier) {
           nativeLaw,
-          selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]]
+          selectedJoints = currentJoints == null ? indices.copy() : [for (index in indices) currentJoints[index]]
         };
       mapReleased = true;
       trajectory.dispose();

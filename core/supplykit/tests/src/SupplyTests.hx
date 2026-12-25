@@ -1,5 +1,6 @@
 import std.test.Expect;
 import std.time.DateTime;
+import supplykit.ShipmentPlan;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 import supplykit.SupplyPlan.DeliveredOffer;
@@ -10,6 +11,7 @@ import supplykit.SupplyPlan.SupplyMeasures;
 class ExampleDesign implements SupplyMeasures {
   final values = [
     "lining_m2" => 200.0,
+    "wall_height_mm" => 2700.0,
     "internal_doors" => 4.0,
     "window_tilt_and_turn_1200x1200" => 4.0,
     "window_fixed_600x600" => 1.0,
@@ -84,6 +86,14 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   rejects('"USD" {', '"CNY" {');
   rejects("pack = 15", "pack = 0");
   rejects("price = 36.3", "price = -36.3");
+  rejects("length = 2500mm", "");
+  rejects("length = 2500mm", "length = -2500mm");
+  rejects("length = 1500mm", "length = 1600mm");
+  rejects("pack = 15", "width = 100mm\nlength = 100mm");
+  rejects("volume = 0.04", "");
+  rejects("volume = 0.04", "volume = 0.04\nfreight = 100");
+  rejects("shipment = #container", "shipment = #lorry");
+  rejects("charges = 500", "charges = -500");
   rejects('country = "ES"', 'country = "Spain"');
   rejects("2026-12-12", "12/12/2026");
   rejects("supplier = #paints", "supplier = #painter");
@@ -106,7 +116,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   // The cheaper 2021 price loses to a current one but is used when nothing else is left.
   final boards = plan.parts[0].items[0];
   near(boards.need, 220);
-  Expect.equal(chosen(boards.supply, true), "Standard board, 3 m²");
+  Expect.equal(chosen(boards.supply, true), "Standard board");
   final stale = read('date = "2026-12-10"', 'date = "2020-12-10"').unwrap();
   Expect.equal(chosen(stale.parts[0].items[0].supply, true), "Standard board, old list");
 
@@ -138,6 +148,27 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.that(read('per = "lining_m2"', 'per = "lining"').isErr());
 }
 
+@:test function sheetsAreCountedWithTheirSize():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  function list(from:String, to:String):String
+    return SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(), today).unwrap().shoppingList();
+
+  // 220 m² takes 74 boards of 3 m². They are shorter than the wall.
+  final short = list("", "");
+  Expect.that(short.contains("| Plasterboard 12.5 mm | 1200 × 2500 mm | 74 | Boards: needs a joint to cover 2700 mm |"),
+    short);
+  final tall = list("length = 2500mm", "length = 3000mm");
+  Expect.that(tall.contains("| Plasterboard 12.5 mm | 1200 × 3000 mm | 62 |  |"), tall);
+
+  // A pack of two sheets is ordered whole.
+  final packs = list("product = #board\n      alternatives = [#fibre-board]", "product = #fibre-board");
+  Expect.that(packs.contains("| Fibre gypsum board 12.5 mm | 1000 × 1500 mm | 148 |"), packs);
+  Expect.that(!list("width = 1200mm\n      length = 2500mm", "pack = 3").contains("## Sheets to order"));
+
+  Expect.that(SupplyPlan.read(example('cover = "wall_height_mm"', 'cover = "wall_height"').unwrap(),
+    new ExampleDesign(), today).isErr());
+}
+
 @:test function supplyPlanReportsWhatItDoesNotBuy():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final plan = SupplyPlan.read(example('per = "window_tilt_and_turn_1200x1200"',
@@ -148,4 +179,48 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   final list = plan.shoppingList();
   Expect.that(list.contains("- 1 × window_fixed_600x600"), list);
   Expect.that(list.contains("Not needed for this design: Room windows."), list);
+}
+
+@:test function shipmentsPayForWholeLoads():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  function read(from:String, to:String):ShipmentPlan
+    return ShipmentPlan.read(SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(),
+      today).unwrap()).unwrap()[0];
+  final orders = read("", "").orders;
+
+  // 74 packs weigh 1,924 of 20,000 kg, but pay for the whole container. The charges pay no duty.
+  final one = orders[0];
+  Expect.equal(one.loads, 1);
+  near(one.fill, 0.0962);
+  near(one.lines[0].offer.duty, (148 + 2000) * 0.05);
+  near(one.imported(), ((148 + 2000) * 1.05 + 500) * 1.23);
+  near(one.local(), (444 + 60) * 1.23);
+
+  // Ten designs nearly fill it, and then it saves money.
+  final ten = orders[3];
+  Expect.equal(ten.designs, 10);
+  near(ten.fill, 0.9542);
+  near(ten.imported(), ((1468 + 2000) * 1.05 + 500) * 1.23);
+  Expect.that(ten.imported() < ten.local());
+
+  // Goods that cost more before freight, or lack a duty, cannot help to pay for it.
+  final dear = read("price = 2.5\n      currency = \"USD\"\n      vat = 0\n      date = \"2026-12-05\"\n      duty = 5",
+    "price = 25\nduty = 5");
+  Expect.that(dear.orders[3].lines.length == 0 && dear.orders[3].loads == 0);
+  Expect.that(dear.skipped[0].contains("before freight"), dear.skipped[0]);
+  Expect.equal(read("duty = 5", "").skipped.join(""), "**Plasterboard 12.5 mm.** Its duty is not known");
+}
+
+@:test function equipmentNeedsNoDesign():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  Expect.that(SupplyPlan.read(example().unwrap(), null, today).isErr());
+  final main =
+    'import "materials.hxon" import "suppliers.hxon" SupplyCatalog "Tools" {
+    currency "USD" { perEuro = 1.25 date = "2026-12-01" source = "Invented rate" }
+    shipment "Example container" #container { freight = 1 volume = 1 mass = 1 date = "2026-12-01" basis = "Invented" }
+    part "Tools" { item "Window" { product = #window amount = 2 } }
+  }';
+  final catalog = SupplyCatalog.load(main, path -> Ok(path == "materials.hxon"
+    ? Embed.text("../../examples/materials.hxon") : Embed.text("../../examples/suppliers.hxon"))).unwrap();
+  near(SupplyPlan.read(catalog, null, today).unwrap().parts[0].items[0].need, 2);
 }

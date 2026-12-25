@@ -10,9 +10,9 @@ Anexamos a planta A101, os alçados A201, a folha de vãos A501, o mapa `opening
 
 | Referências | Qtd. | L × A | Solução base |
 |---|---:|---|---|
-| D01 | 1 | 900 × 2100 | Porta de entrada com painel opaco ocre |
+| D01 | 1 | 1000 × 2100 | Porta de entrada com painel opaco ocre. Passagem útil mínima de 770 mm com a folha aberta |
 | D02 | 1 | 1800 × 2100 | Porta de correr para o terraço, duas folhas com vidro duplo |
-| W01, W02, W03 e W05 | 4 | 1200 × 1200 | Janelas oscilo-batentes com vidro duplo transparente |
+| W01, W02, W03, W05 e W06 | 5 | 1200 × 1200 | Janelas oscilo-batentes com vidro duplo transparente |
 | W04 | 1 | 600 × 600 | Janela oscilo-batente com vidro duplo translúcido, casa de banho |
 | D03 a D06 | 4 | 900 × 2100 | Portas interiores brancas, de uma folha. Lote separado |
 
@@ -23,7 +23,7 @@ Pedimos o preço da solução base com aros exteriores grafite e a diferença de
 | Opção | Alteração |
 |---|---|
 | O1 | Aros brancos |
-| O2 | Aros brancos e as cinco janelas só de abrir |
+| O2 | Aros brancos e as seis janelas só de abrir |
 | O3 | Aros brancos e a W02 da cozinha de correr, com duas folhas |
 | O4 | Outra série ou material mais económico com desempenho equivalente |
 
@@ -44,7 +44,7 @@ Agradecemos preços unitários por referência, sem IVA, com a taxa de IVA indic
 - **Fixação e selagem.** O estudo usa grampos em aço a cada 600 mm no máximo, fita interior e exterior e uma bandeja de drenagem sob cada vão exterior. Indiquem o vosso sistema e um corte com a posição do aro.
 - **Peitoris.** Prevemos 20 mm de espessura e 40 mm de projeção além da fachada. Mostrem pendente, pingadeira e remates laterais.
 - **Soleiras D01 e D02.** Queremos entrada sem degrau. O pavimento exterior junto à porta fica cerca de 6 mm abaixo do piso interior e desce 2% para fora. Não há caleira junto à fachada. Existe uma separação de 76 mm entre a fachada e a laje exterior. Confirmem apoio, estanquidade à chuva com vento, drenagem da calha, remate dessa separação e o desnível mínimo que recomendam.
-- **Palas opcionais.** Cotem à parte três palas fixas sobre D01, W01 e D02, com 900, 1200 e 1800 mm de largura e 600 mm de projeção. Indiquem fixações e estanquidade.
+- **Palas opcionais.** Cotem à parte três palas fixas sobre D01, W01 e D02, com 1000, 1200 e 1800 mm de largura e 600 mm de projeção. Indiquem fixações e estanquidade.
 
 Agradecemos que assinalem o que devemos alterar. As medidas finais serão tiradas em obra.
 

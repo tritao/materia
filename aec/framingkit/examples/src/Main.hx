@@ -4,7 +4,9 @@ import archkit.HousingMeasures;
 import archkit.HousingSupplies;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
+import std.process.Environment;
 import std.time.DateTime;
+import supplykit.ShipmentPlan;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
@@ -62,7 +64,7 @@ function assembly(args:Array<String>):Void {
 }
 
 function main():Void {
-  final args = std.process.Environment.arguments();
+  final args = Environment.arguments();
   if (args.length > 0 && args[0] == "--installation") {
     if (args.length != 2) throw new Exception("Usage: --installation building.hxon");
     final plan = loadHouse(args[1]);
@@ -79,6 +81,18 @@ function main():Void {
     if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxon");
     final plan = loadHouse(args[1]);
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
+    return;
+  }
+  if (args.length > 0 && args[0] == "--heat-loads") {
+    if (args.length != 2) throw new Exception("Usage: --heat-loads building.hxon");
+    print(archkit.HeatLoadReview.read(loadHouse(args[1]), codes.pt.OesteClimate.design()).unwrap().csv());
+    return;
+  }
+  if (args.length > 0 && args[0] == "--check") {
+    if (args.length != 2 && args.length != 3) throw new Exception("Usage: --check building.hxon [before.hxon]");
+    final check = HouseCheck.read(loadHouse(args[1]), args.length == 3 ? loadHouse(args[2]) : null).unwrap();
+    println(check.report());
+    if (check.problems.length > 0) Environment.exit(1);
     return;
   }
   if (args.length > 0 && args[0] == "--package") {
@@ -162,18 +176,28 @@ function main():Void {
     print(new HousingCost(current, prices).csv(base));
     return;
   }
-  if (args.length > 0 && (args[0] == "--shopping" || args[0] == "--offers")) {
-    if (args.length != 3 && args.length != 4)
-      throw new Exception("Usage: --shopping|--offers supplies.hxon building.hxon [date]");
+  if (args.length > 0 && ["--shopping", "--offers", "--shipments"].contains(args[0])) {
+    final command = args[0], dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
+    final date = dated ? DateTime.parseIso(args.pop() ?? "").unwrap() : DateTime.now();
+    if (args.length != 3 && !(command == "--shopping" && args.length == 2))
+      throw new Exception("Usage: --shopping|--offers|--shipments supplies.hxon building.hxon [date]\n"
+        + "       --shopping equipment.hxon [date]");
     final catalog = SupplyCatalog.load(std.fs.Files.readText(args[1]).unwrap(),
       path -> std.fs.Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}'), args[1]).unwrap();
+    if (args.length == 2) {
+      print(SupplyPlan.read(catalog, null, date).unwrap().shoppingList());
+      return;
+    }
     final building = loadHouse(args[2]);
     final cost = new HousingCost(HousingMeasures.read(building).unwrap(),
       HousingPrices.parse(HousingPrices.defaults()).unwrap());
-    final date = args.length == 4 ? DateTime.parseIso(args[3]).unwrap() : DateTime.now();
     final house = HousingSupplies.read(building, cost).unwrap();
     final plan = SupplyPlan.read(catalog, house, date).unwrap();
-    print(args[0] == "--shopping" ? plan.shoppingList() : house.comparison(plan).unwrap());
+    print(switch command {
+      case "--shopping": plan.shoppingList();
+      case "--offers": house.comparison(plan).unwrap();
+      default: ShipmentPlan.report(ShipmentPlan.read(plan).unwrap());
+    });
     return;
   }
   final fitout = args.remove("--fitout");

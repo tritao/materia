@@ -1,5 +1,6 @@
 import CadKit;
-import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.SupplierHardware;
@@ -19,7 +20,7 @@ class SupplierHardwareVerification {
         ? 822.873446777195 : 1637.715780835747;
       if (Math.abs(raw.volume() - sourceVolume) > 1e-6) throw "Source hardware volume changed";
       if (hardware.kind == "nut") {
-        var drill = Part.cylinderSpan(1.64, -5, 1), common = raw.intersect(drill);
+        var drill = PartRecordings.evaluate(b -> b.cylinderZ(1.64, -5, 1)), common = raw.intersect(drill);
         if (common.volume() > 1e-6) throw "Nut pilot bore is not on the declared screw axis";
         common.close();
         drill.close();
@@ -93,16 +94,14 @@ class SupplierHardwareVerification {
     var report:Array<std.json.JsonValue> = [];
     additional(report);
     // M4 shank envelopes through both 3 mm walls must pass through the source screw windows.
-    var first = Part.cylinderAlongY(2, -1, 4);
-    var window = first.placed(ExtrusionMount.location(hardware.connector("mount").frame));
-    first.close();
+    var window = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderAlong(new Vector(), Vector.Y(), 2, -1, 4),
+      hardware.connector("mount").frame));
     var collision = raw.intersect(window);
     if (collision.volume() > 1e-6) throw "M4 screw does not clear the source mounting window";
     collision.close();
     window.close();
-    first = Part.cylinderAlongY(2, -1, 4);
-    window = first.placed(ExtrusionMount.location(hardware.connector("cross-mount").frame));
-    first.close();
+    window = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderAlong(new Vector(), Vector.Y(), 2, -1, 4),
+      hardware.connector("cross-mount").frame));
     collision = raw.intersect(window);
     if (collision.volume() > 1e-6) throw "M4 screw does not clear the perpendicular mounting window";
     collision.close();

@@ -46,9 +46,9 @@ class FormerManufacturingTests {
     var programs = camkit.CamToolingFormers.build(record, settings);
     check(programs.length == (former.draftDegrees == 0 ? 1 : 2),
       "separate tool touch-offs share the existing contour CAM");
-    var shape = machinekit.tooling.ToolingVolume.geometryOf(former.volume);
-    var local = machinekit.assembly.PosedParts.moved(shape, F.inverse(record.stockToMold));
-    shape.close();
+    var cache = new machinekit.assembly.PosedParts();
+    var local = cache.posed(machinekit.tooling.ToolingVolume.fromVolume(former.volume), F.inverse(record.stockToMold));
+    cache.close();
     var meshTolerance = recipe.former.toleranceMm / 20;
     if (former.draftDegrees > 0) meshTolerance *= Math.tan(former.draftDegrees * Math.PI / 180);
     var mesh = local.shape.tessellate(meshTolerance, 0.1);
@@ -338,9 +338,10 @@ class FormerManufacturingTests {
       var plan = materia.tooling.casting.CastingMoldPlanner.plan(MillMoldSetup.document(frame),
         MillMoldSetup.options(frame));
       println("FORMER production plan seconds " + (std.time.Clock.unixTime() - started));
-      var source = machinekit.tooling.ToolingSourceCasting.fromInput(plan.document.input).geometry();
-      var resin = machinekit.assembly.PosedParts.moved(source, plan.document.setup.sourceToMold);
-      source.close();
+      var sourceCache = new machinekit.assembly.PosedParts();
+      var resin = sourceCache.posed(machinekit.tooling.ToolingSourceCasting.fromInput(plan.document.input),
+        plan.document.setup.sourceToMold);
+      sourceCache.close();
       for (former in plan.formers) {
         var build = FormerManufacturing.plan(former,
           plan.document.recipe,

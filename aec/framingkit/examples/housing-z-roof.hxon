@@ -1,0 +1,84 @@
+// What every Casa Pátio has in common with purlins in place of lattice cassettes. Each house adds
+// the beams and cross walls that only its plan has, and routes its own trunks over the beams.
+variant "Shared Z roof settings" {
+  base = "housing-t2-m3.hxon"
+  set "f9" { thickness = 150mm cassettePattern = "" }
+  add "f9" {
+    purlins "Z purlins" #ff1 {
+      profile = "Z150-2.0"
+      lines = 3
+      walls = ["b14"]
+      carrierSpacing = 1200mm
+      carrierRise = 115mm
+      girder "West beam" #ff2 {
+        profile = "IPE160"
+        line = "b13"
+        start = "b1"
+        end = "b10"
+        endOverhang = 100mm
+      }
+    }
+  }
+  // The kitchen pipes pass south of the post on the bedroom 1 wall.
+  add "1" {
+    servicePoint "Kitchen cold bend" #ff10 {
+      space = "a4"
+      x = 140mm
+      y = 400mm
+      drop = -360mm
+    }
+    servicePoint "Kitchen hot bend" #ff11 {
+      space = "a4"
+      x = 85mm
+      y = 400mm
+      drop = -360mm
+    }
+  }
+  set "ae08" { path = ["ad109", "ad115", "ff10", "ad117", "af118", "ad118", "ad120"] }
+  set "ae12" { path = ["ad126", "ad130", "ff11", "ad132", "af133", "ad133", "ad135"] }
+  // Where the living room trunks bridge the west beam.
+  add "1" {
+    servicePoint "Junction" #ff12 {
+      space = "a1"
+      x = space.id_a2.width - 160mm
+      y = 3050mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff13 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3050mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff14 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3050mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ff20 {
+      space = "a1"
+      x = space.id_a2.width - 160mm
+      y = 3250mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff21 {
+      space = "a1"
+      x = space.id_a2.width - 160mm
+      y = 3250mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff22 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3250mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff23 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3250mm
+      drop = -300mm
+    }
+  }
+}

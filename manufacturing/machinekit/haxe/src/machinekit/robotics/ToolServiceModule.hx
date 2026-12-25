@@ -127,10 +127,10 @@ class ToolServiceModule extends MachineComponent {
     var current = checkLoads(rating.voltage.volts(), rating.current.amps(), loads);
     var path = assembly.upstreamChain(instance, "powerIn");
     for (entry in assembly.components()) if ((entry.component is ToolServiceModule)) {
+      final module:ToolServiceModule = entry.component;
       var used = false;
       for (node in path) if (node == entry.id + "/powerIn") used = true;
       if (!used || entry.id == instance) continue;
-      final module = entry.component;
       if (module.spec.key() != spec.key()
         || module.spec.pins != spec.pins) throw "Tool service path has incompatible electrical contracts";
       if (module.outlets != 1) throw "Nested branched tool junctions need an explicit branch load model";

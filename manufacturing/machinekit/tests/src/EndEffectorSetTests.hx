@@ -1,6 +1,7 @@
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.robotics.BayonetChangerMaster;
@@ -29,7 +30,7 @@ private class TestChangerMaster extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 private class CoupledMaster extends MachineComponent {
@@ -44,7 +45,7 @@ private class CoupledMaster extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 private class CoupledPlate extends MachineComponent {
@@ -57,7 +58,7 @@ private class CoupledPlate extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 private class TestChangerPlate extends MachineComponent {
@@ -74,7 +75,7 @@ private class TestChangerPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 private class TestChangerCup extends MachineComponent {
@@ -88,7 +89,7 @@ private class TestChangerCup extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(2, 2, 2);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(2, 2, 2);
 }
 
 class EndEffectorSetTests {

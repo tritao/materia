@@ -715,8 +715,9 @@ class InsertAnchorTests {
       var normal = new cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
       var plane = new cadkit.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
       sketch = cadkit.modeling.Sketch.face(wire, [], plane);
-      cylinder = cadkit.modeling.Part.cylinderSpan(1, 0, 1);
-      hex = cadkit.modeling.Part.prism(cadkit.modeling.Polygon.regular(6, 4), 0, 1);
+      cylinder = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(1, 0, 1));
+      hex = machinekit.component.PartRecordings.evaluate(b -> b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
+        4)), 1));
       var face:materia.casting.InsertAnchorage.AnchorFace = {
         normal: target.normal,
         edges: [for (i in 0...target.points.length) {
@@ -753,10 +754,9 @@ class InsertAnchorTests {
     defer {
       for (part in owned) part.close();
     }
-    var body = keep(cadkit.modeling.Part.box(400, 400, 400));
-    var cylinder = keep(cadkit.modeling.Part.cylinderSpan(10, 0, 400));
-    var cut = keep(machinekit.assembly.PosedParts.moved(cylinder, F.translation(150, 150, 0)));
-    var drilled = keep(body.subtract(cut));
+    var body = keep(machinekit.component.PartRecordings.evaluate(b -> b.block(400, 400, 400)));
+    var drilled = keep(machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.block(400, 400, 400),
+      b.cylinderZ(10, 0, 400, 150, 150))));
     check(drilled.volume() < body.volume() - 100000, "control casting contains a real remote cylindrical opening");
     var pose = F.translation(0, 0, 380);
     var plain = InsertAnchorGeometry.derive("plain-window", source, rule, Casting(body, pose, null), 0);

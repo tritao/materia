@@ -4,6 +4,51 @@
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 
+## Check a change
+
+Run this after every edit. It reads the house file directly, so it needs no 3D export and cannot use an old one.
+
+```sh
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house"
+```
+
+It reports service clashes, steel connections, the Portuguese rules and the cost. Add a second house file to list what changed in the cost. To compare with the last commit, save the old file first:
+
+```sh
+old=$(mktemp --suffix=.hxon)
+git show HEAD:aec/framingkit/examples/housing-t2-m3.hxon > "$old"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house" "$old"
+```
+
+The command fails when a run hits something, a connection is wrong or a rule is not met. Rules the model cannot settle are listed to decide and do not fail it. Steel strength is not checked. That needs the engineer. The clash check counts each part as a full box, so holes and notches do not count as free space. It skips rivets, door and window handles and outside shades.
+
+## Change a room
+
+One number is enough. Each room starts where its neighbour ends, and the living room is as wide as the three rooms behind it. Walls, services, the kitchen run, the bedroom furniture and the beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) follow.
+
+| To change | Edit |
+| --- | --- |
+| Living room depth | `depth` of `a1` |
+| Bedroom 1 or 2 width | `width` of `a2` or `a6` |
+| Depth of the back of the house | `depth` of `a2` |
+| Hall | `width` and `depth` of `a3` |
+| Bathroom width, taken from the laundry | `width` of `a4` |
+
+To move a socket, change `along` on the socket and its conduit follows. Run the check afterwards. An edit is refused when furniture no longer fits or a beam or purlin would span too far. A beam can also land on a cable, which the check reports.
+
+## The one-bedroom house
+
+[Casa Pátio T1](examples/housing-t1.hxon) is the T2 without bedroom 2: 7.2 by 8.4 m between wall centres, with 56 m² usable. The file builds on the T2 and holds only the differences, so the walls, roof, doors, kitchen, bathroom and laundry are described once. A change to them in the T2 file changes both houses. Check both after an edit.
+
+| Different in the T1 | Why |
+| --- | --- |
+| No east windows | The television, data outlets and air conditioning use that wall |
+| Living room window and garden door moved | The south wall is 3.6 m shorter |
+| Water heater on an outside wall | The laundry is now at the end of the house |
+
+Fixed allowances in the price list, such as plumbing setup, are still the T2's. The T1 cost is therefore probably a little high. It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-one-bedroom-house) and the [Z purlin roof](HOUSING-M3-Z-ROOF.md#the-one-bedroom-house), alone or together.
+
 ## Make the package
 
 Run from the Materia root. PDF export needs `uv`.

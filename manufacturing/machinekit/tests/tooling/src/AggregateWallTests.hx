@@ -1,6 +1,7 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingWallReview;
 import machinekit.tooling.CastingWallReview.WallObstacle;
 import materia.casting.CastingFeature.CastingFeatureKind;
@@ -45,7 +46,7 @@ class AggregateWallTests {
     var scope = new Scope();
     {
       defer scope.close();
-      var slab = scope.own(Part.box(100, 80, 20));
+      var slab = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 20)));
       var slabGaps = CastingWallReview.measure("slab", slab, [], limits(), scope);
       check(slabGaps.length == 1 && Math.abs(slabGaps[0].measuredMm - 20) < 1e-6,
         "a solid slab has one real 20 mm opposing-plane wall");
@@ -53,11 +54,8 @@ class AggregateWallTests {
         limits(), slabGaps);
       check(assessed.failures.length == 1 && assessed.failures[0].requiredMm == 40,
         "8 mm aggregate requires the declared 5x wall");
-      var supportLocal = scope.own(Part.box(20, 20, 10)),
-        support = scope.own(supportLocal.translated(new Vector(0,
-          0,
-          -10)));
-      var mixedSlab = scope.own(Part.box(100, 80, 30));
+      var support = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(20, 20, 10), 0, 0, -10)));
+      var mixedSlab = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 30)));
       var mixed = CastingWallReview.measure("mixed-owner",
         mixedSlab,
         [obstacle("local-steel-contact", support, true)],
@@ -94,11 +92,10 @@ class AggregateWallTests {
         "finished rounded cavity has the exact 18 mm roof");
       check(gaps.filter(gap -> gap.measuredMm < 18 - 1e-6).length == 0,
         "corner arcs do not invent thin material partitions");
-      var body = scope.own(Part.box(120, 100, 80)), voids:Array<Part> = [];
+      var body = scope.own(PartRecordings.evaluate(b -> b.block(120, 100, 80))), voids:Array<Part> = [];
       for (item in [{id: "left",
         x: -30.0, w: 40.0}, {id: "bridge", x: 0.0, w: 20.0}, {id: "right", x: 30.0, w: 40.0}]) {
-        var local = scope.own(Part.box(item.w, 40, 40));
-        voids.push(scope.own(local.translated(new Vector(item.x, 0, 20))));
+        voids.push(scope.own(PartRecordings.evaluate(b -> b.translate(b.block(item.w, 40, 40), item.x, 0, 20))));
       }
       var network = scope.own(body.subtractAll(voids));
       var networkGaps = CastingWallReview.measure("network",
@@ -110,16 +107,16 @@ class AggregateWallTests {
         && gap.region.y >= -20 - 1e-6 && gap.region.y + gap.region.depth <= 20 + 1e-6
         && gap.region.z >= 20 - 1e-6 && gap.region.z + gap.region.height <= 60 + 1e-6).length == 0,
         "a 20 mm air bridge between two cavities is not reported as a material wall");
-      var slabWithBubble = scope.own(Part.box(100, 80, 30)), bubbleLocal = scope.own(Part.box(20, 20, 5));
-      var bubble = scope.own(bubbleLocal.translated(new Vector(0,
-        0, 12))),
+      var slabWithBubble = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 30)));
+      var bubble = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(20, 20, 5), 0, 0, 12))),
         bubbleSource = scope.own(slabWithBubble.subtract(bubble));
       var bubbleGaps = CastingWallReview.measure("bubble", bubbleSource, [obstacle("bubble", bubble)], limits(), scope);
       check(bubbleGaps.filter(gap -> Math.abs(gap.measuredMm - 12) < 1e-6).length > 0
         && bubbleGaps.filter(gap -> Math.abs(gap.measuredMm - 13) < 1e-6).length > 0,
         "intervening voids retain their real 12 and 13 mm walls without inventing partition thicknesses");
-      var insertBody = scope.own(Part.box(100, 80, 60)), local = scope.own(Part.cylinderSpan(4, 40, 60));
-      var insert = scope.own(local.translated(new Vector(40, 0, 0))), resin = scope.own(insertBody.subtract(insert));
+      var insertBody = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 60)));
+      var insert = scope.own(PartRecordings.evaluate(b -> b.cylinderZ(4, 40, 60, 40, 0))),
+        resin = scope.own(insertBody.subtract(insert));
       var insertGaps = CastingWallReview.measure("insert-case",
         resin,
         [obstacle("source-insert", insert, true)],
@@ -167,7 +164,7 @@ class AggregateWallTests {
         check(signature(localGaps) == signature(sample.expected),
           "local distributive Booleans preserve complete-source findings: " + sample.id);
       }
-      var loftBody = scope.own(Part.box(80, 80, 30));
+      var loftBody = scope.own(PartRecordings.evaluate(b -> b.block(80, 80, 30)));
       var socketLocal =
         scope.own(machinekit.structural.InsertBodies
         .part(materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 10),
@@ -189,13 +186,9 @@ class AggregateWallTests {
         "unsupported loft shadows name their owner without stopping independent wall checks");
       check(loftGaps.filter(row -> Math.abs(row.measuredMm - 5) < 1e-6).length > 0,
         "known roof and floor gaps survive a separate loft-shadow capability gap");
-      var assemblyBody = scope.own(Part.box(100, 80, 60));
-      var plateLocal = scope.own(Part.box(40, 40, 5)), headLocal = scope.own(Part.box(20, 20, 3));
-      var plate = scope.own(plateLocal.translated(new Vector(0,
-        0, 20))),
-        head = scope.own(headLocal.translated(new Vector(0,
-          0,
-          27.2)));
+      var assemblyBody = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 60)));
+      var plate = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(40, 40, 5), 0, 0, 20))),
+        head = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(20, 20, 3), 0, 0, 27.2)));
       var assemblyResin = scope.own(assemblyBody.subtractAll([plate, head]));
       var same = CastingWallReview.measure("assembly",
         assemblyResin,
@@ -235,7 +228,7 @@ class AggregateWallTests {
         == materia.tooling.process.AggregateGate.AggregateGapKind.SteelSpacing);
       check(spacing.length == 1 && spacing[0].requiredMm == 13 && spacing[0].status == "fail",
         "the same physical gap between separate insert assemblies fails the 13 mm steel spacing rule");
-      var touchingHead = scope.own(headLocal.translated(new Vector(0, 0, 25)));
+      var touchingHead = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(20, 20, 3), 0, 0, 25)));
       var touchingResin = scope.own(assemblyBody.subtractAll([plate, touchingHead]));
       var touchingGaps = CastingWallReview.measure("assembly",
         touchingResin,
@@ -268,7 +261,8 @@ class AggregateWallTests {
       check(trapped.trappedPockets.length > 0 && trappedReport.groups.filter(group -> group.kind
         == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly)[0].status == "fail",
         "an owner-attributed narrow dead-end recess remains a failure under the matrix-fines exemption");
-      var left = scope.own(Part.box(10, 10, 10)), right = scope.own(left.translated(new Vector(17, 0, 0)));
+      var left = scope.own(PartRecordings.evaluate(b -> b.block(10, 10, 10))),
+        right = scope.own(left.translated(new Vector(17, 0, 0)));
       var witness = left.shape.distanceWitness(right.shape);
       check(Math.abs(witness.get_distance() - 7) < 1e-9 && witness.get_count() > 0,
         "distance witness preserves the native scalar distance");

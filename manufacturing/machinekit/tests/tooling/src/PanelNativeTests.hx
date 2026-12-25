@@ -1,7 +1,6 @@
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
@@ -181,17 +180,18 @@ class PanelNativeTests {
     };
     rejects(() -> PanelCodec.encode(floor), "Unknown operation access pocket");
     // Include the physical pins; panel-only pairs cannot test pin blocking.
+    var panelCache = new machinekit.assembly.PosedParts();
+    defer panelCache.close();
     for (zeroClearance in [false, true]) {
       var pair = PanelJoints.pinBolt("physical-pins", stock);
       var localLower = ToolingPanel.fromPlan(pair.fixed).geometry();
-      var localUpper = ToolingPanel.fromPlan(pair.moving).geometry();
-      var upper = machinekit.assembly.PosedParts.moved(localUpper, PanelJoints.movingPose(pair.joint, F.identity()));
-      localUpper.close();
+      var upper = panelCache.posed(ToolingPanel.fromPlan(pair.moving),
+        PanelJoints.movingPose(pair.joint, F.identity()));
       var diameter = zeroClearance ? 6.15 : 6.0;
-      var pinStock = Part.cylinderSpan(diameter / 2, 0, 2 * stock.measuredThickness);
-      var primary = pinStock.translated(new Vector(40, 35, 0));
-      var secondary = pinStock.translated(new Vector(140, 35, 0));
-      pinStock.close();
+      var primary = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(diameter / 2, 0,
+        2 * stock.measuredThickness, 40, 35));
+      var secondary = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(diameter / 2, 0,
+        2 * stock.measuredThickness, 140, 35));
       var members:Array<machinekit.tooling.SweptRemoval.RemovalMember> = [
         {id: pair.fixed.id, part: localLower, direction: new Vector(0, 0, -1)},
         {id: pair.moving.id, part: upper, direction: Vector.X()},
@@ -211,8 +211,8 @@ class PanelNativeTests {
       primary.close();
       secondary.close();
     }
-    var a = Part.box(10, 10, 10), base = Part.box(10, 10, 10), b = base.translated(new Vector(50, 0, 0));
-    base.close();
+    var a = machinekit.component.PartRecordings.evaluate(b -> b.block(10, 10, 10)),
+      b = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(10, 10, 10), 50, 0, 0));
     var endpoint = a.translated(new Vector(100, 0, 0)), hit = endpoint.intersect(b);
     near(hit.volume(), 0, "endpoint-only check misses middle obstacle");
     hit.close();
@@ -234,15 +234,14 @@ class PanelNativeTests {
       "A, B");
     a.close();
     b.close();
-    var cylinder = Part.cylinder(5, 8), sweep = SweptRemoval.sweep(cylinder, new Vector(20, 0, 0));
+    var cylinder = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinder(5, 8)),
+      sweep = SweptRemoval.sweep(cylinder, new Vector(20, 0, 0));
     near(sweep.volume(), (Math.PI * 25 + 200) * 8, "exact cylinder translation sweep");
     sweep.close();
     cylinder.close();
-    var outer = Part.cylinder(10, 10), bore = Part.cylinder(4, 10), tube = outer.subtractAll([bore]);
-    outer.close();
-    bore.close();
-    var pinBase = Part.cylinder(3, 10), pin = pinBase.translated(new Vector(0, 0, -20));
-    pinBase.close();
+    var tube = machinekit.component.PartRecordings.evaluate(doc -> doc.subtract(doc.cylinder(10, 10),
+      doc.cylinder(4, 10)));
+    var pin = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(3, -20, -10));
     var pinSweep = SweptRemoval.sweep(pin, new Vector(0, 0, 50)), clearance = pinSweep.intersect(tube);
     near(clearance.volume(), 0, "exact sweep preserves an open bore that a bounding box would block");
     clearance.close();
@@ -266,11 +265,12 @@ class PanelNativeTests {
     };
     rejects(() -> PanelKit.check(reversed), "Initial overlap");
     var pinPlan = PanelAssemblyPlan.pair(pairs[2]);
-    var driver = Part.cylinderSpan(5, 2 * stock.measuredThickness + 10, 2 * stock.measuredThickness + 70, 90, 65);
+    var driver = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(5, 2 * stock.measuredThickness + 10,
+      2 * stock.measuredThickness + 70, 90, 65));
     PanelKit.checkToolAccess(pinPlan, [{id: "bolt-driver", clearance: driver}]);
     driver.close();
-    var tool = Part.box(20, 20, 10), blocked = tool.translated(new Vector(60, 30, stock.measuredThickness + 2));
-    tool.close();
+    var blocked = machinekit.component.PartRecordings.evaluate(doc -> doc.translate(doc.block(20, 20, 10), 60, 30,
+      stock.measuredThickness + 2));
     rejects(() -> PanelKit.checkToolAccess(pinPlan, [{id: "blocked-driver", clearance: blocked}]),
       "Blocked tool access");
     blocked.close();
@@ -299,7 +299,7 @@ class PanelNativeTests {
       accessVia: po1.accessVia
     };
     var back = ToolingPanel.fromPlan(pocket).geometry(),
-      probe = Part.cylinderSpan(3, 0.1, 3.9, 30, 30),
+      probe = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(3, 0.1, 3.9, 30, 30)),
       bottom = back.intersect(probe);
     near(bottom.volume(), 0, "negative-side pocket opens on the bottom face");
     bottom.close();

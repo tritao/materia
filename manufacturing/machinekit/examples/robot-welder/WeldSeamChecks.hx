@@ -15,7 +15,10 @@ import materia.assembly.AssemblyFrames;
  * framed on the faces' bisector, kept as the members are edited, and missing (reported) when they don't touch.
  */
 class WeldSeamChecks {
-  static final PLATE_SEAMS = ["work/basePlate:box.+z|work/upright:box.+y", "work/basePlate:box.+z|work/upright:box.-y"];
+  static final PLATE_SEAMS = [
+    "work/basePlate:block:box.+z|work/upright:block:box.+y",
+    "work/basePlate:block:box.+z|work/upright:block:box.-y"
+  ];
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-6):Void {
     if (!(Math.abs(actual - expected) <= tolerance)) throw '$message: expected $expected, got $actual';
@@ -56,7 +59,7 @@ class WeldSeamChecks {
       near(seam.length(), WeldingWorkpiece.PLATE_LENGTH, "seam length matches the plate", 1e-6);
       near(seam.normalAngle(), Math.PI / 2, "the T-joint's faces are square");
       // The seam runs the length of the plate along the upright's face, on the plate's top.
-      var side = seam.b.face == "box.-y" ? -1.0 : 1.0;
+      var side = seam.b.face == "block:box.-y" ? -1.0 : 1.0;
       var half = WeldingWorkpiece.PLATE_LENGTH / 2, y = side * WeldingWorkpiece.UPRIGHT_THICKNESS / 2;
       // The direction of travel follows the faces (plate normal x upright normal), so the two sides run opposite ways.
       var run = -side;
@@ -154,7 +157,7 @@ class WeldSeamChecks {
     }
     // The upright no longer ends flush with the plate, so its ends now have seams of their own.
     var ends = [for (seam in edited) if (seam.b.member == "upright"
-      && (seam.b.face == "box.+x" || seam.b.face == "box.-x")) seam];
+      && (seam.b.face == "block:box.+x" || seam.b.face == "block:box.-x")) seam];
     if (ends.length != 2) throw 'A shorter upright should gain a seam at each end, got ${ends.length}';
     for (seam in ends) near(seam.length(), WeldingWorkpiece.UPRIGHT_THICKNESS, "end seam", 1e-6);
   }

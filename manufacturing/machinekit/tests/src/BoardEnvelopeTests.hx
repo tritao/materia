@@ -1,8 +1,5 @@
-import cadkit.modeling.Align;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
+import machinekit.component.PartRecordings;
 import machinekit.electrical.BoardEnvelope;
 import machinekit.hmi.PanelSolid;
 import machinekit.pendant.*;
@@ -11,30 +8,15 @@ import machinekit.pendant.*;
 class BoardEnvelopeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
 
-  static function box(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Part {
-    var at = Part.box(x1 - x0, y1 - y0, z1 - z0, Min, Min, Min);
-    var moved = at.placed(Location.translation(new Vector(x0, y0, z0)));
-    at.close();
-    return moved;
-  }
-
   /** A 40 x 30 board, 1.6 thick, with a 2.7 hole at (10, 10); a wall over its right half 4.4 above it. */
   static function sample(interiorCut:Bool):MachineAssembly {
     var assembly = new MachineAssembly();
-    assembly.addComponent("board", new PanelSolid("TEST-BOARD", "board", () -> {
-      var plate = box(0, 0, 0, 40, 30, 1.6);
-      var hole = Part.cylinderSpan(1.35, -1, 3, 10, 10);
-      var cut = plate.subtract(hole);
-      plate.close();
-      hole.close();
-      if (!interiorCut) return cut;
-      var square = box(25, 10, -1, 30, 15, 3);
-      var holed = cut.subtract(square);
-      cut.close();
-      square.close();
-      return holed;
-    }));
-    assembly.addComponent("wall", new PanelSolid("TEST-WALL", "wall", () -> box(20, -5, 6.0, 45, 35, 8.0)));
+    assembly.addComponent("board", new PanelSolid("TEST-BOARD", "board", () -> PartRecordings.evaluate(b -> {
+      var cut = b.subtract(b.boxBetween(0, 40, 0, 30, 0, 1.6), b.cylinderZ(1.35, -1, 3, 10, 10));
+      return interiorCut ? b.subtract(cut, b.boxBetween(25, 30, 10, 15, -1, 3)) : cut;
+    })));
+    assembly.addComponent("wall", new PanelSolid("TEST-WALL", "wall",
+      () -> PartRecordings.evaluate(b -> b.boxBetween(20, 45, -5, 35, 6.0, 8.0))));
     return assembly;
   }
 

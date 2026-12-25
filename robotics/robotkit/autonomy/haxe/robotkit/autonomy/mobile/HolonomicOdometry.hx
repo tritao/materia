@@ -62,13 +62,14 @@ class HolonomicOdometry {
     var timestampRegressed = previousTimestamp != null && Int64.compare(snapshot.sourceTimestampNs,
       previousTimestamp) <= 0;
     if (timestampRegressed && !clockChanged) return pose;
-    if (previousPositions == null || clockChanged) {
+    var prevPositions = previousPositions;
+    if (prevPositions == null || clockChanged) {
       setBaseline(snapshot, current);
       return pose;
     }
     var forwardSum = 0.0, lateralSum = 0.0, yawSum = 0.0;
     for (i in 0...3) {
-      var wheelDistance = (current[i] - previousPositions[i]) * wheelRadius;
+      var wheelDistance = (current[i] - prevPositions[i]) * wheelRadius;
       forwardSum += -Math.sin(wheelAngles[i]) * wheelDistance;
       lateralSum += Math.cos(wheelAngles[i]) * wheelDistance;
       yawSum += wheelDistance;

@@ -5,6 +5,7 @@ import bimkit.core.PurlinSpec;
 import bimkit.core.Roof;
 import bimkit.core.RoofSurface.RoofVertex;
 import bimkit.core.Storey;
+import bimkit.core.Wall;
 import std.text.StringBuilder;
 
 /** One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis. */
@@ -19,6 +20,16 @@ struct RoofSteelPart {
   public final length:Float;
 
   public function kg():Float return section.kgM * length / 1000;
+}
+
+/** A beam where its walls put it: its place along the ridge, then its two ends across it. */
+private struct Beam {
+  public final id:String;
+  public final label:String;
+  public final profile:String;
+  public final at:Int;
+  public final start:Int;
+  public final end:Int;
 }
 
 /** Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.
@@ -38,6 +49,7 @@ class PurlinRoof {
   public private(set) var bay = 0.0;
 
   final storey:Storey;
+  final beams:Array<Beam> = [];
   final section:RoofSection;
   final alongX:Bool;
 
@@ -78,12 +90,27 @@ class PurlinRoof {
     final last = faces[0].width - RIDGE_EDGE;
     for (i in 0...spec.lines) rows.push(first + (last - first) * i / (spec.lines - 1));
     final plate = storey.elevation * 1.0 + storey.clearHeight;
-    for (g in spec.girders) girder(g, plate);
+    for (g in spec.girders) beams.push(beam(g));
+    for (g in beams) girder(g, plate);
     for (face in faces) for (i in 0...rows.length) line(face, i, west, east, plate);
     carriers(south, north, west, east, plate);
   }
 
-  function girder(g:RoofGirder, plate:Float):Void {
+  function beam(g:RoofGirder):Beam {
+    final line = support(g.line, true), start = support(g.start, false), end = support(g.end, false);
+    return new Beam(g.id, g.label, g.profile, alongX ? line.x : line.y,
+      (alongX ? start.y : start.x) - g.startOverhang, (alongX ? end.y : end.x) + g.endOverhang);
+  }
+
+  /** A steel wall that runs across the ridge or along it. */
+  function support(id:String, across:Bool):Wall {
+    final wall = storey.walls.find(w -> w.id == id);
+    if (wall == null || wall.vertical != (across == alongX) || wall.assembly.wallContribution != SteelFraming.ID)
+      throw new Exception('Purlins #${spec.id}: #$id is not a steel wall ${across ? "across" : "along"} the ridge');
+    return wall;
+  }
+
+  function girder(g:Beam, plate:Float):Void {
     final steel = find(RoofSection.girders, g.profile);
     if (g.end <= g.start || g.end - g.start > steel.reach) fail('beam #${g.id} is outside the ${steel.profile} span');
     for (end in [g.start + 50, g.end - 50]) {
@@ -102,7 +129,7 @@ class PurlinRoof {
     final key = '${face.id}/$row';
     final cuts:Array<Float> = [];
     final supports = [west, east];
-    for (g in spec.girders) if (across > g.start && across < g.end) {
+    for (g in beams) if (across > g.start && across < g.end) {
       if (row == 0) cuts.push(g.at);
       else {
         supports.push(g.at);
@@ -110,9 +137,7 @@ class PurlinRoof {
       }
     }
     if (row > 0) for (id in spec.walls) {
-      final w = storey.walls.find(w -> w.id == id);
-      if (w == null || w.vertical != alongX || w.assembly.wallContribution != SteelFraming.ID)
-        throw new Exception('Purlins #${spec.id}: #$id is not a steel wall across the ridge');
+      final w = support(id, true);
       final low = alongX ? w.bottom() : w.left(), high = alongX ? w.top() : w.right();
       if (across < low || across > high) continue;
       final at = alongX ? w.x : w.y;
@@ -165,16 +190,22 @@ class PurlinRoof {
     final slope = roof.spec.pitch / 100, factor = faces[0].normal.z;
     final needed = plate + spec.carrierRise + steel.depth + PACKER - roof.low - roof.spec.thickness / factor;
     final end = Math.max(70, needed / slope - (south - roof.start()));
-    final count = Math.ceil((east - west) / spec.carrierSpacing), middle = (south + north) / 2;
-    for (i in 1...count) {
-      final at = west + (east - west) * i / count;
-      // Beams and the walls beneath them already hold this strip.
-      if (spec.girders.exists(g -> Math.abs(g.at - at) < 150)) continue;
-      for (half in 0...2) {
-        final a = half == 0 ? south + end : middle + 5, b = half == 0 ? middle - 5 : north - end;
-        parts.push(new RoofSteelPart('${spec.id}/carrier/$i/${half + 1}', "Ceiling carrier", "carrier", steel,
-          vertex(at, a, plate + spec.carrierRise), sideways(), vertex(0, 1, 0), b - a));
+    final middle = (south + north) / 2;
+    // A beam and the wall beneath it hold their own line, so each bay between them is divided by itself.
+    final lines = [west].concat([for (g in beams) g.at * 1.0]).concat([east]);
+    lines.sort((a, b) -> std.Comparison.compare(a, b));
+    var index = 0;
+    for (bay in 1...lines.length) {
+      final from = lines[bay - 1], width = lines[bay] - from, count = Math.ceil(width / spec.carrierSpacing);
+      for (i in 1...count) {
+        index++;
+        for (half in 0...2) {
+          final a = half == 0 ? south + end : middle + 5, b = half == 0 ? middle - 5 : north - end;
+          parts.push(new RoofSteelPart('${spec.id}/carrier/$index/${half + 1}', "Ceiling carrier", "carrier", steel,
+            vertex(from + width * i / count, a, plate + spec.carrierRise), sideways(), vertex(0, 1, 0), b - a));
+        }
       }
+      index++;
     }
   }
 

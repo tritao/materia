@@ -14,7 +14,9 @@ add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/scene_sync.cpp
     ${NKSIM_PHYSICS_BACKEND_SOURCES}
     src/host.cpp
-    src/session.cpp)
+    src/session.cpp
+    src/session_entities.cpp
+    src/session_c_api.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 if(NOT MSVC)
     target_compile_options(nativekit_sim_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)

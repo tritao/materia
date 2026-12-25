@@ -2,7 +2,6 @@ import hobber.*;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
 import materia.casting.CastingPatterns;
@@ -197,7 +196,8 @@ class FoundationToolingTests {
     {
       defer solid.close();
       check(solid.valid() && solid.solidCount() == 1, "nominal purchased socket remains one valid steel solid");
-      var cap = Part.cylinderSpan(6.2 / 2, 40 - 25 - hole.limits.minBack, 40 - 25);
+      var cap = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6.2 / 2, 40 - 25 - hole.limits.minBack,
+        40 - 25));
       defer cap.close();
       var missing = cap.subtractAll([solid]);
       defer missing.close();
@@ -359,12 +359,7 @@ class FoundationToolingTests {
     }
     near(box.volume(), 20 * 30 * 40, "neutral box body CAD volume");
     near(cylinder.volume(), Math.PI * 4 * 4 * 40, "neutral cylinder body CAD volume");
-    var blank = Part.box(1, 1, 10);
-    var corner:Part;
-    {
-      defer blank.close();
-      corner = blank.translated(new Vector(3.5, 3.5, 10));
-    }
+    var corner = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(1, 1, 10), 3.5, 3.5, 10));
     defer corner.close();
     var common = new Part(cylinder.shape.common(corner.shape));
     defer common.close();

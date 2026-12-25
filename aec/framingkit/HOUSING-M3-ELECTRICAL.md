@@ -89,6 +89,6 @@ An earlier version of this page said the drops ran inside the walls. They were d
 
 - Loads, cable sizes, protection, earth and contracted power.
 - The telecom cabinet product, the street connection and the roof entry through the panels.
-- Power and position of the outdoor air conditioning unit.
+- Power and position of the outdoor air conditioning unit. The [heating loads](HOUSING-M3-HEATING.md) give the size each room needs.
 - Which switches control the outside lights.
 - Doorbell and smoke alarms.

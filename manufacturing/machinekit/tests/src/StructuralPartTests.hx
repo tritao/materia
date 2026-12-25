@@ -15,7 +15,6 @@ import machinekit.assembly.InstancePath;
 import machinekit.assembly.LinearAxis;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameterType;
-import machinekit.component.Solids;
 import machinekit.document.MachineKitRecipes;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewHand;
@@ -224,7 +223,10 @@ class StructuralPartTests {
       analyticCornerVolume,
       "two 20 mm mitred tubes preserve analytic stock volume");
     checkOverlap(horizontalMiter, verticalMiter, 0, "L-corner mitres meet without overlap");
-    var miterUnion = Solids.union([mitreCorner.geometry("horizontal"), mitreCorner.geometry("vertical")]);
+    var miterH = mitreCorner.geometry("horizontal"), miterV = mitreCorner.geometry("vertical");
+    var miterUnion = cadkit.modeling.Part.fuseAll([miterH, miterV]);
+    miterH.close();
+    miterV.close();
     near(miterUnion.volume(), analyticCornerVolume, "mitred L-corner union matches analytic stock volume");
     miterUnion.close();
     near(mitreCorner.cutList()[0].totalLength, 220, "mitred corner cut list uses long points");

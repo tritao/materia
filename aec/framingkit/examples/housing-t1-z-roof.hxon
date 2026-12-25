@@ -1,0 +1,10 @@
+variant "Z purlin roof" {
+  base = "housing-t1.hxon"
+  overlays = ["housing-z-roof.hxon"]
+  set "ed161" {
+    path = ["ec134", "ec155", "ff12", "ff13", "ff14", "ec158", "ec160", "ec162", "ec177", "ec164", "ec179", "ec166", "ec168", "ec170"]
+  }
+  set "ed175" {
+    path = ["ec214", "ff20", "ff21", "ff22", "ff23", "ec223", "ec224", "ec226", "ec227", "ec228"]
+  }
+}

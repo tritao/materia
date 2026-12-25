@@ -1,126 +1,56 @@
 variant "Z purlin roof" {
   base = "housing-t2-m3.hxon"
-  set "f9" { thickness = 150mm cassettePattern = "" }
-  add "f9" {
-    purlins "Z purlins" #ff1 {
-      profile = "Z150-2.0"
-      lines = 3
-      walls = ["b14", "b16"]
-      carrierSpacing = 1200mm
-      carrierRise = 115mm
-      girder "West beam" #ff2 {
-        profile = "IPE160"
-        at = 3600mm
-        start = -50mm
-        end = 4300mm
-      }
-      girder "East beam" #ff3 {
-        profile = "IPE160"
-        at = 7200mm
-        start = -50mm
-        end = 4300mm
-      }
+  overlays = ["housing-z-roof.hxon"]
+  set "ff1" { walls = ["b14", "b16"] }
+  add "ff1" {
+    girder "East beam" #ff3 {
+      profile = "IPE160"
+      line = "b15"
+      start = "b1"
+      end = "b12"
+      endOverhang = 100mm
     }
   }
-  // The kitchen pipes pass south of the post on the bedroom 1 wall.
-  add "1" {
-    servicePoint "Kitchen cold bend" #ff10 {
-      level = "10"
-      x = 3740mm
-      y = 6100mm
-      z = 3160mm
-    }
-    servicePoint "Kitchen hot bend" #ff11 {
-      level = "10"
-      x = 3685mm
-      y = 6100mm
-      z = 3160mm
-    }
-  }
-  set "ae08" { path = ["ad109", "ad115", "ff10", "ad117", "af118", "ad118", "ad120"] }
-  set "ae12" { path = ["ad126", "ad130", "ff11", "ad132", "af133", "ad133", "ad135"] }
   // Bedroom 2 telecom runs beside the east beam posts.
-  set "ec257" { x = 7100mm }
-  set "ec264" { x = 7100mm }
-  // Both living room trunks bridge the beams.
+  set "ec257" { x = space.id_a6.x - 100mm }
+  set "ec264" { dx = -120mm }
+  // Both living room trunks bridge the east beam as well.
   add "1" {
-    servicePoint "Junction" #ff12 {
-      level = "10"
-      x = 3440mm
-      y = 3050mm
-      z = 3200mm
-    }
-    servicePoint "Junction" #ff13 {
-      level = "10"
-      x = 3740mm
-      y = 3050mm
-      z = 3200mm
-    }
-    servicePoint "Junction" #ff14 {
-      level = "10"
-      x = 3740mm
-      y = 3050mm
-      z = 3030mm
-    }
     servicePoint "Junction" #ff15 {
-      level = "10"
-      x = 6990mm
+      space = "a1"
+      x = space.id_a6.x - 210mm
       y = 3050mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff16 {
-      level = "10"
-      x = 7360mm
+      space = "a1"
+      x = space.id_a6.x + 160mm
       y = 3050mm
-      z = 3200mm
-    }
-    servicePoint "Junction" #ff20 {
-      level = "10"
-      x = 3440mm
-      y = 3250mm
-      z = 3100mm
-    }
-    servicePoint "Junction" #ff21 {
-      level = "10"
-      x = 3440mm
-      y = 3250mm
-      z = 3200mm
-    }
-    servicePoint "Junction" #ff22 {
-      level = "10"
-      x = 3740mm
-      y = 3250mm
-      z = 3200mm
-    }
-    servicePoint "Junction" #ff23 {
-      level = "10"
-      x = 3740mm
-      y = 3250mm
-      z = 3100mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff24 {
-      level = "10"
-      x = 6990mm
+      space = "a1"
+      x = space.id_a6.x - 210mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
     servicePoint "Junction" #ff25 {
-      level = "10"
-      x = 6990mm
+      space = "a1"
+      x = space.id_a6.x - 210mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff26 {
-      level = "10"
-      x = 7360mm
+      space = "a1"
+      x = space.id_a6.x + 160mm
       y = 3250mm
-      z = 3200mm
+      drop = -400mm
     }
     servicePoint "Junction" #ff27 {
-      level = "10"
-      x = 7360mm
+      space = "a1"
+      x = space.id_a6.x + 160mm
       y = 3250mm
-      z = 3100mm
+      drop = -300mm
     }
   }
   set "ed161" {

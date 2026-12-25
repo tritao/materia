@@ -32,6 +32,7 @@ struct AllowanceComparison {
 class HousingSupplies implements SupplyMeasures {
   static final counts = [
     "wall_base_m",
+    "wall_height_mm",
     "fixture_sink",
     "fixture_hob",
     "fixture_dishwasher",
@@ -50,9 +51,7 @@ class HousingSupplies implements SupplyMeasures {
     "light_inside",
     "light_outside",
     "wall_boxes",
-    "circuit_socket",
-    "circuit_light",
-    "circuit_appliance",
+    "residual_switches",
     "water_outlets",
     "water_tees",
     "extract_runs",
@@ -60,22 +59,37 @@ class HousingSupplies implements SupplyMeasures {
     "room_bedroom",
     "room_bath"
   ];
-  static final purchases = ["window_", "door_", "internal_door_", "fixture_", "device_", "light_"];
-  static final openingPattern =
-    "^(window_(fixed|sliding|casement|tilt_and_turn)|(internal_)?door_(single|double|sliding))_[0-9]+x[0-9]+$";
+  static final purchases = [
+    "window_",
+    "door_",
+    "internal_door_",
+    "fixture_",
+    "device_",
+    "light_",
+    "run_",
+    "cable_",
+    "breaker_",
+    "rcbo_",
+    "residual_"
+  ];
+  /** Measures with a size in their name, so that a size this design lacks counts as none. */
+  static final sizedPattern =
+    "^((window_(fixed|sliding|casement|tilt_and_turn)|(internal_)?door_(single|double|sliding))_[0-9]+x[0-9]+"
+    + "|run_(water|waste|rain|extract|electrical|telecom)_[0-9]+_m|cable_[0-9]+(_[0-9]+)?_m|(breaker|rcbo)_[0-9]+a)$";
 
   public final cost:HousingCost;
-  final openingKey:Regex;
+  final sizedKey:Regex;
   final values:Map<String, Float> = [for (key in counts) key => 0];
 
-  function new(cost:HousingCost, openingKey:Regex) {
+  function new(cost:HousingCost, sizedKey:Regex) {
     this.cost = cost;
-    this.openingKey = openingKey;
+    this.sizedKey = sizedKey;
   }
 
   public static function read(plan:Plan, cost:HousingCost):Result<HousingSupplies, String> {
-    final house = new HousingSupplies(cost, try Regex.compile(openingPattern).mapErr(error -> '$error'));
+    final house = new HousingSupplies(cost, try Regex.compile(sizedPattern).mapErr(error -> '$error'));
     for (level in plan.building.storeys) {
+      house.values.set("wall_height_mm", Math.max(house.values.get("wall_height_mm") ?? 0, level.clearHeight));
       for (wall in level.walls) {
         house.add("wall_base_m", wall.length / 1000);
         for (opening in wall.openings) house.add(openingName(opening, wall.neighbor != ""));
@@ -100,7 +114,7 @@ class HousingSupplies implements SupplyMeasures {
     final routes = try ServiceLayout.routes(plan);
     final heaters = new HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
-    final circuits:Array<String> = [], outlets:Array<String> = [], extracts:Array<String> = [];
+    final outlets:Array<String> = [], extracts:Array<String> = [];
     final ends:Map<String, Int> = [];
     for (point in routes.points) {
       if (point.device == "") continue;
@@ -114,11 +128,10 @@ class HousingSupplies implements SupplyMeasures {
         add("device_" + device.replace("-", "_"));
         if (["socket", "switch", "appliance", "outlet"].contains(device)) add("wall_boxes");
       }
-      final circuit = point.device + "/" + point.circuit;
-      if (["socket", "light", "appliance"].contains(point.device) && !circuits.contains(circuit)) {
-        circuits.push(circuit);
-        add("circuit_" + point.device);
-      }
+    }
+    for (segment in routes.segments) if (!ServiceLayout.inSkirting(plan.building, segment)) {
+      final system = segment.system == "cold" || segment.system == "hot" ? "water" : segment.system;
+      add('run_${system}_${segment.diameter}_m', segment.length() / 1000);
     }
     for (segment in routes.segments) switch segment.system {
       case "cold", "hot":
@@ -137,6 +150,14 @@ class HousingSupplies implements SupplyMeasures {
       default:
     }
     for (count in ends) if (count > 2) add("water_tees");
+    final board = try BoardSchedule.resolve(plan);
+    if (board == null) return Ok();
+    add("residual_switches", board.groups.length);
+    for (circuit in board.circuits) {
+      // A circuit outside every group has a breaker that also detects residual current.
+      add('${circuit.group == "" ? "rcbo" : "breaker"}_${circuit.type.breaker}a');
+      add('cable_${'${circuit.type.cable}'.replace(".", "_")}_m', circuit.cable);
+    }
     return Ok();
   }
 
@@ -148,7 +169,7 @@ class HousingSupplies implements SupplyMeasures {
     // A budget line names measures that a house without them does not have.
     final known = cost.measures.keys.contains(key) || cost.prices.rows.exists(row -> row.measure == key);
     if (known) return cost.measures.get(key);
-    return openingKey.isMatch(key) ? 0 : null;
+    return sizedKey.isMatch(key) ? 0 : null;
   }
 
   public function counted():Array<String>

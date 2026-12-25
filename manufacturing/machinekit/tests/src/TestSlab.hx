@@ -1,9 +1,8 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A box between two corners that states its bolted faces, optionally with a vertical bore; for tests of covers and removals. */
 class TestSlab extends MachineComponent {
@@ -27,13 +26,10 @@ class TestSlab extends MachineComponent {
   override public function fasteningFaces():Array<BoltedFace> return faces;
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var box = Part.box(max[0] - min[0], max[1] - min[1], max[2] - min[2]),
-      moved = box.translated(new Vector((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]));
-    box.close();
-    var body = Solids.named(moved, "body");
-    if (bore != null) body = Solids.cut(body,
-      [Part.cylinderSpan(bore.diameter / 2, min[2] - 1, max[2] + 1, bore.x, bore.y)]);
-    return machined(body);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body:Feature = b.label(b.boxBetween(min[0], max[0], min[1], max[1], min[2], max[2]), "body");
+    final cut = bore;
+    if (cut != null) body = b.subtract(body, b.cylinderZ(cut.diameter / 2, min[2] - 1, max[2] + 1, cut.x, cut.y));
+    return body;
   }
 }

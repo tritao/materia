@@ -106,19 +106,16 @@ class RackMountTravelChecks {
             hinge = j.child;
           }
         }
-        var local:Null<Part> = null,
-          owned = false,
+        var posed:Null<Part> = null,
           pivotEnclosed = false,
           rotary = [for (j in ancestry) if (j.type == Continuous) j];
         // A chain's Envelope contains every routed position, including overtravel.
         // It is deliberately conservative and does not rely on interpolation of CAD.
         for (binding in machine.cableChainBindings) if (binding.member == m.id) {
-          local = binding.chain.geometry(Envelope);
-          owned = true;
+          posed = cache.posed(binding.chain, machine.zeroPose(m.id), Envelope);
         }
-        if (local == null) {
+        if (posed == null) {
           if (rotary.length > 0) {
-            owned = true;
             // All translational gantry rotary members are coaxial with their local Z.
             // Verify that fact from joint frames before using the enclosing cylinder.
             var own = cache.box(m.component, F.identity()), radius = 0.0;
@@ -128,11 +125,13 @@ class RackMountTravelChecks {
               var pinion = cast(m.component, machinekit.transmission.HelicalPinion);
               // The diagonal of a gear's square bounding box is not its tip
               // radius. Prove containment of the actual lofted teeth instead.
-              local = Part.cylinder(pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05,
-                pinion.n("faceWidth"));
+              var gearRadius = pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05;
+              var faceWidth = pinion.n("faceWidth");
+              var local = machinekit.component.PartRecordings.evaluate(b -> b.cylinder(gearRadius, faceWidth));
               var outside = cache.local(m.component).subtract(local);
               var escapedVolume = outside.volume();
               outside.close();
+              local.close();
               if (!Math.isFinite(escapedVolume)
                 || escapedVolume > 1e-6) throw "Pinion rotation envelope does not contain its native teeth: " + m.id;
               if (hinge != null) {
@@ -163,29 +162,28 @@ class RackMountTravelChecks {
                   reach = Math.sqrt(h.x * h.x + h.y * h.y),
                   extra = 2 * reach * Math.sin((high - low) / 4) + 0.001,
                   cx = h.x - Math.cos(mid) * h.x + Math.sin(mid) * h.y,
-                  cy = h.y - Math.sin(mid) * h.x - Math.cos(mid) * h.y,
-                  gearRadius = pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05;
+                  cy = h.y - Math.sin(mid) * h.x - Math.cos(mid) * h.y;
                 // Every centre on the pivot arc lies within this chord-radius
                 // disk about its midpoint. The rotor disk is invariant about Z;
                 // their Minkowski sum encloses the complete passive stroke.
-                local.close();
-                var raw = Part.cylinder(gearRadius + extra, pinion.n("faceWidth") + 0.002);
-                local = raw.translated(new cadkit.modeling.Vector(cx, cy, -0.001));
-                raw.close();
-                var envelope = PosedParts.moved(local, machine.zeroPose(m.id));
+                var envelope = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(gearRadius
+                  + extra, -0.001, faceWidth + 0.001, cx, cy), machine.zeroPose(m.id)));
                 for (angle in [low, 0.0, high]) {
                   state.setJoint(joint.id, angle);
                   state.forwardKinematics();
-                  var moved = PosedParts.moved(cache.local(m.component), state.worldPose(m.id));
+                  var moved = cache.posed(m.component, state.worldPose(m.id));
                   var escaped = moved.subtract(envelope), volume = escaped.volume();
                   escaped.close();
                   moved.close();
                   if (!Math.isFinite(volume)
-                    || volume > 1e-6) throw "Native pinion escapes its analytic pivot envelope";
+                    || volume > 1e-6) {
+                    envelope.close();
+                    throw "Native pinion escapes its analytic pivot envelope";
+                  }
                 }
                 state.setJoint(joint.id, 0);
                 state.forwardKinematics();
-                envelope.close();
+                posed = envelope;
                 pinionSweeps.push(materia.project.CanonicalJson.toJsonValue({
                   id: m.id,
                   lowRad: low,
@@ -198,20 +196,25 @@ class RackMountTravelChecks {
                   qualification: "whole-arc chord bound; native tooth containment and FK endpoint regressions"
                 }));
                 pivotEnclosed = true;
+              } else {
+                posed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinder(gearRadius,
+                  faceWidth), machine.zeroPose(m.id)));
               }
             } else if ((m.component is machinekit.motion.SteppedShaft)) {
               // Preserve actual shoulders; a single max-radius cylinder would fill
               // the gearbox's smaller bore with an imaginary shaft collar.
-              var shaft = cast(m.component, machinekit.motion.SteppedShaft), segments:Array<Part> = [], z0 = 0.0;
-              for (section in shaft.sections) {
-                segments.push(Part.cylinderSpan(section.diameter / 2, z0, z0 + section.length));
-                z0 += section.length;
-              }
-              local = machinekit.component.Solids.union(segments);
+              var shaft = cast(m.component, machinekit.motion.SteppedShaft);
+              posed = machinekit.component.PartRecordings.evaluate(b -> {
+                var segments:Array<cadkit.parametric.Feature> = [], z0 = 0.0;
+                for (section in shaft.sections) {
+                  segments.push(b.cylinderZ(section.diameter / 2, z0, z0 + section.length));
+                  z0 += section.length;
+                }
+                b.placeFrame(b.unionAll(segments), machine.zeroPose(m.id));
+              });
             } else {
-              var raw = Part.cylinder(radius, own.maxZ - own.minZ);
-              local = raw.translated(new cadkit.modeling.Vector(0, 0, own.minZ));
-              raw.close();
+              posed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(radius, own.minZ,
+                own.maxZ), machine.zeroPose(m.id)));
             }
             // Refuse a silently off-axis envelope if the joint's shaft is elsewhere.
             var shaft = machine.zeroPose(rotary[0].child),
@@ -219,12 +222,13 @@ class RackMountTravelChecks {
                 machine.zeroPose(m.id));
             var z = F.transformVector(relative, 0, 0, 1);
             if (Math.abs(relative.x) + Math.abs(relative.y) > 1e-6
-              || Math.abs(z.x) + Math.abs(z.y) > 1e-6) throw "Noncoaxial rotary member needs a sweep: " + m.id;
-          } else local = cache.local(m.component);
+              || Math.abs(z.x) + Math.abs(z.y) > 1e-6) {
+              if (posed != null) posed.close();
+              throw "Noncoaxial rotary member needs a sweep: " + m.id;
+            }
+          } else posed = cache.posed(m.component, machine.zeroPose(m.id));
         }
-        if (local == null) throw 'Missing local shape for ${m.id}';
-        var posed = PosedParts.moved(local, machine.zeroPose(m.id));
-        if (owned) local.close();
+        if (posed == null) throw 'Missing local shape for ${m.id}';
         var radius = 0.0;
         if (hinge != null && !pivotEnclosed) {
           var relative = F.compose(F.inverse(machine.zeroPose(hinge)), machine.zeroPose(m.id));

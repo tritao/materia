@@ -52,10 +52,11 @@ class AssemblyToolPartition {
     for (part in armOccurrences) definitions.set(part.definition, true);
     var armDefinitions = [for (part in arm.definitions) if (definitions.exists(part.id)) part];
     var armCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
-    if (arm.couplings != null) {
-      for (coupling in arm.couplings) if (joints.exists(coupling.source) != joints.exists(coupling.target))
+    var couplings = arm.couplings;
+    if (couplings != null) {
+      for (coupling in couplings) if (joints.exists(coupling.source) != joints.exists(coupling.target))
         throw 'Coupling "${coupling.id}" crosses a removable tool boundary';
-      armCouplings = [for (coupling in arm.couplings) if (joints.exists(coupling.source)) coupling];
+      armCouplings = [for (coupling in couplings) if (joints.exists(coupling.source)) coupling];
     }
     var armActuators = arm.actuators == null ? null
       : [for (entry in arm.actuators) if (joints.exists(entry.joint)) entry];
@@ -64,11 +65,12 @@ class AssemblyToolPartition {
     var armSensors = arm.sensors == null ? null : [for (entry in arm.sensors) if ((entry.joint != null
       && joints.exists(entry.joint)) || (entry.occurrence != null && !removed.exists(entry.occurrence))) entry];
     var armSwitches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>> = null;
-    if (arm.switches != null) {
-      for (entry in arm.switches) if (joints.exists(entry.joint)
+    var switches = arm.switches;
+    if (switches != null) {
+      for (entry in switches) if (joints.exists(entry.joint)
         && (removed.exists(entry.part) || removed.exists(entry.trigger)))
         throw 'Switch "${entry.id}" crosses a removable tool boundary';
-      armSwitches = [for (entry in arm.switches) if (joints.exists(entry.joint)) entry];
+      armSwitches = [for (entry in switches) if (joints.exists(entry.joint)) entry];
     }
     var armExposedConnectors = arm.exposedConnectors == null ? null
       : [for (entry in arm.exposedConnectors) if (!removed.exists(entry.occurrence)) entry];

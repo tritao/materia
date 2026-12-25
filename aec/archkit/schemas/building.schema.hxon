@@ -43,6 +43,7 @@ schema "Building" {
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" required = false }
     field "along" { type = "quantity:length" required = false }
+    field "fromEnd" { type = "quantity:length" required = false }
     field "offset" { type = "quantity:length" required = false }
     field "height" { type = "quantity:length" required = false }
     field "drop" { type = "quantity:length" required = false }
@@ -61,22 +62,29 @@ schema "Building" {
   }
   block "serviceFrame" {
     labels = 1
-    field "level" { type = "reference:level" }
-    field "x" { type = "quantity:length" }
-    field "y" { type = "quantity:length" }
+    field "wall" { type = "reference:wall" }
+    field "space" {
+      type = "Null<reference:space>"
+      required = false
+      description = "The room, when it is not the owner of the wall."
+    }
+    field "along" { type = "quantity:length" }
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
-    field "face" { type = "String" values = ["east", "west", "north", "south"] }
     field "profile" { type = "String" default = "C90S41" }
     field "spacing" { type = "quantity:length" default = 600mm }
     field "rails" { type = "List<quantity:length>" default = [] }
   }
   block "serviceBox" {
     labels = 1
-    field "level" { type = "reference:level" }
-    field "x" { type = "quantity:length" }
-    field "y" { type = "quantity:length" }
+    field "wall" { type = "reference:wall" }
+    field "space" {
+      type = "Null<reference:space>"
+      required = false
+      description = "The room, when it is not the owner of the wall."
+    }
+    field "along" { type = "quantity:length" }
     field "z" { type = "quantity:length" }
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
@@ -371,9 +379,11 @@ schema "Building" {
   block "girder" {
     labels = 1
     field "profile" { type = "String" }
-    field "at" { type = "quantity:length" }
-    field "start" { type = "quantity:length" }
-    field "end" { type = "quantity:length" }
+    field "line" { type = "reference:wall" }
+    field "start" { type = "reference:wall" }
+    field "end" { type = "reference:wall" }
+    field "startOverhang" { type = "quantity:length" default = 50mm }
+    field "endOverhang" { type = "quantity:length" default = 50mm }
   }
   block "schedule" {
     labels = 1

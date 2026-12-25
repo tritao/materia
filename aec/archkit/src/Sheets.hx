@@ -213,8 +213,12 @@ class Sheets {
           north = Math.max(north, y);
         }
       }
+      // A tag that someone placed by hand does not push the dimensions out.
+      final tags = OpeningTag.layout(plan, level, 0, 0, 1.0 / v.scale, 2.0, true).filter(t -> !t.leader);
+      final eastRow = SheetDimensions.firstRow([for (t in tags) t.x + t.width / 2 - east / v.scale]);
+      final southRow = SheetDimensions.firstRow([for (t in tags) t.y + t.height / 2 + south / v.scale]);
       view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
-        west, south, east, north, 22, 16);
+        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near);
       // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
       if (level.walls.length > 0) {
         final house = PlanDrawing.bounds([level], plan.building.columns, false);
@@ -229,7 +233,7 @@ class Sheets {
           top = Math.max(top, w.top());
         }
       }
-      SheetDimensions.draw(view, level, left, bottom, right, top, east, south);
+      SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow);
     } else view = frame(v, minX, minY, maxX, maxY);
     if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
       view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#749768", 0.16));

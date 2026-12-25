@@ -9,10 +9,10 @@ import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.Sense;
 import machinekit.assembly.Transmission;
 import machinekit.gantry.GantryParts.GantryPlate;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LeadshineServo;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
@@ -531,13 +531,8 @@ class ShaftHolePlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([], owned -> {
-    var block = Part.box(100, 100, 8);
-    owned.push(block);
-    var hole = Part.cylinderSpan(7, -1, 9);
-    owned.push(hole);
-    return Solids.cut(block, [hole]);
-  });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.subtract(b.block(100, 100, 8), b.cylinderZ(7, -1, 9));
 }
 
 /** A box of steel that may carry a journal (a bearing or a motor), for the journal rule's test. */
@@ -559,8 +554,8 @@ class JournalBox extends MachineComponent {
 
   override public function carriesJournal():Bool return journal;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(Part.box(w, d, h),
-    "box");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.block(w, d, h), "box");
 }
 
 /** Standalone run. */

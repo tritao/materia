@@ -1,7 +1,7 @@
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
 import machinekit.structural.*;
 import materia.assembly.AssemblyFrames as F;
 
@@ -29,12 +29,13 @@ class LinearMountAccessTests {
     assembly.addComponent("cover", cover, coverPose);
     var reloaded = machinekit.assembly.MachineAssembly.decode(assembly.encode());
     check(reloaded.encode() == assembly.encode(), "cassette and drilled cover survive assembly reload");
-    var parts:Array<Part> = [];
+    var parts:Array<Part> = [], cache = new PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
     }
-    function placed(p:Part, pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(PosedParts.moved(p,
+    function placed(c:MachineComponent,
+        pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(cache.posed(c,
       pose));
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
@@ -46,15 +47,14 @@ class LinearMountAccessTests {
     {
       defer {
         for (p in parts) p.close();
+        cache.close();
       }
-      var cutters:Array<Part> = [];
-      for (c in element.connectors) {
-        var p = F.compose(railPose, c.frame);
-        cutters.push(Part.cylinderSpan(3.5, -6.1, 0.1, p.x, p.y));
-      }
-      var hollow = Solids.cut(Part.box(100, 540, 100).translated(new Vector(0, 0, -100)),
-        [Part.box(88, 542, 88).translated(new Vector(0, 0, -94))]);
-      var host = own(Solids.cut(hollow, cutters));
+      var holePositions = [for (c in element.connectors) F.compose(railPose, c.frame)];
+      var host = own(PartRecordings.evaluate(b -> {
+        var hollow = b.subtract(b.translate(b.block(100, 540, 100), 0, 0, -100),
+          b.translate(b.block(88, 542, 88), 0, 0, -94));
+        return b.cutAll(hollow, [for (p in holePositions) b.cylinderZ(3.5, -6.1, 0.1, p.x, p.y)]);
+      }));
       var pad = new machinekit.structural.SeatedPlate("TEST-WELDED-HOST-PAD", 100, 440, 8,
         "welded host pad", [{name: "rail", frame: F.identity(), holes: element.connectors.map(c -> {
           var p = F.compose(railPose,
@@ -62,14 +62,10 @@ class LinearMountAccessTests {
           return {x: p.x, y: p.y, diameter: 7.0};
         })}], null, "steel");
       var padBody = own(pad.geometry());
-      var compoundTools:Array<Part> = [];
-      for (c in element.connectors) {
-        var p = F.compose(railPose, c.frame);
-        compoundTools.push(Part.cylinderSpan(3.5, 7.9, 12.1, p.x, p.y));
-      }
-      var compound = own(Solids.cut(Part.box(40, 440, 4).translated(new Vector(0, 0, 8)), compoundTools));
-      var railBody = placed(own(rail.geometry()), railPose);
-      var cageBody = placed(own(cage.geometry()), cagePose), coverBody = placed(own(cover.geometry()), coverPose);
+      var compound = own(PartRecordings.evaluate(b -> b.cutAll(b.translate(b.block(40, 440, 4), 0, 0, 8),
+        [for (p in holePositions) b.cylinderZ(3.5, 7.9, 12.1, p.x, p.y)])));
+      var railBody = placed(rail, railPose);
+      var cageBody = placed(cage, cagePose), coverBody = placed(cover, coverPose);
       check(host.valid() && host.solidCount() == 1 && cageBody.valid() && cageBody.solidCount() == 1,
         "opened host and captive cage are connected native solids");
       check(padBody.distance(host) < 1e-6 && compound.distance(padBody) < 1e-6 && railBody.distance(compound) < 1e-6,
@@ -78,18 +74,18 @@ class LinearMountAccessTests {
       for (c in element.connectors) {
         var p = F.compose(railPose, c.frame), seat = F.compose(p, F.translation(0, -element.bore.counterboreDepth, 0));
         var bolt = MountThroughBolts.select(c.name, element, seat, F.axial(p.x, p.y, -6), [30, 35, 40, 45, 50]);
-        var washerBody = placed(own(bolt.washer.geometry()), bolt.washerPose),
-          nutBody = placed(own(bolt.nut.geometry()),
-            bolt.nutPose);
+        var washerBody = placed(bolt.washer, bolt.washerPose),
+          nutBody = placed(bolt.nut, bolt.nutPose);
         clear(nutBody, cageBody, "nut fits its real hex capture pocket");
         clear(washerBody, cageBody, "washer fits its mouth without cutting the cage");
-        var screwBody = placed(own(bolt.screw.geometry()), bolt.screwPose);
+        var screwBody = placed(bolt.screw, bolt.screwPose);
         clear(screwBody, host, "bolt passes the drilled tube wall");
         clear(screwBody, coverBody, "bolt tip clears the cover bore");
-        var keyBody = placed(own(Part.prism(cadkit.modeling.Polygon.regular(6, 4.9),
-          bolt.screw.spec.headHeight - bolt.screw.spec.socketDepth + 0.1,
-          bolt.screw.spec.headHeight + 80)),
-          bolt.screwPose);
+        var z0 = bolt.screw.spec.headHeight - bolt.screw.spec.socketDepth + 0.1,
+          z1 = bolt.screw.spec.headHeight + 80;
+        var keyBody =
+          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
+          4.9), cadkit.modeling.Plane.XY().offset(z0)), z1 - z0), bolt.screwPose)));
         clear(keyBody, screwBody, "5 mm hex key enters the head socket from above");
         clear(keyBody, railBody, "key reaches head through the rail counterbore");
         assembly.addComponent(c.name + "-nut", bolt.nut, bolt.nutPose);
@@ -118,7 +114,7 @@ class LinearMountAccessTests {
           end * (cage.length / 2 - 8),
           -18.5,
           [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-        var body = placed(own(bolt.geometry()), pose);
+        var body = placed(bolt, pose);
         check(bolt.length - 2 >= 3.9 && 10 - (bolt.length - 2) >= 1.5,
           "cover screws engage C45 while preserving back wall");
         clear(body, coverBody, "cover screws pass the cover clearance holes");
@@ -138,14 +134,14 @@ class LinearMountAccessTests {
         "cassette, cover and every real fastener enter FEM mass exactly once");
       for (step in 0...16) {
         var offset = -step * 50.0;
-        var body = placed(own(cage.geometry()), F.translation(0, offset, -16.5));
+        var body = placed(cage, F.translation(0, offset, -16.5));
         check(body.distance(host) > 0.01,
           "cassette can withdraw through the existing open tube end without a side window");
       }
       var pull = machinekit.standard.SocketHeadCapScrew.metric("M3", 16, Steel88);
       // Five mm engagement, 11 mm free grip for hooking; remove before operation.
       var pullPose = F.fromRotationMatrix(0, -cage.length / 2 - 11, -11.5, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-      var pullBody = placed(own(pull.geometry()), pullPose);
+      var pullBody = placed(pull, pullPose);
       clear(pullBody, host, "service pull screw is accessible through the open tube end");
       check(5 >= 3.9 && 6 - 5 >= 0.5, "M3 service pull screw has engagement and blind-tip reserve");
       check(cage.serviceThreads().filter(h -> h.id == "pull-front" || h.id == "pull-back").length == 2,

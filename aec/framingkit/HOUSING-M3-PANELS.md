@@ -1,21 +1,21 @@
 # Casa Pátio · Walls made in the workshop
 
-[Variant file](examples/housing-t2-m3-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
+[Panel house](examples/housing-t2-m3-panels.hxon) · [Settings for both houses](examples/housing-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
 
-**The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 805 kg.** The rooms do not change. The extra steel costs about €375 if the team assembles the frame, or €495 with a hired crew. Workshop space, racks and lifting are not priced. An engineer has not checked it.
+**The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 800 kg.** The rooms do not change. The extra steel costs about €370 if the team assembles the frame, or €490 with a hired crew. Workshop space, racks and lifting are not priced. An engineer has not checked it.
 
-**Build one trial panel before committing to the plasterboard.** Even with everything fitted, 53 of the 107 m² of board inside the outside walls must wait for the site, because the crew needs to reach the fixings.
+**Build one trial panel before committing to the plasterboard.** Even with everything fitted, 53 of the 105 m² of board inside the outside walls must wait for the site, because the crew needs to reach the fixings.
 
 ## The panels
 
 | Walls | Panels | Largest | Heaviest |
 | --- | ---: | --- | ---: |
-| Front | 2 | 6.08 × 3.0 m | 805 kg |
+| Front | 2 | 6.08 × 3.0 m | 797 kg |
 | Two sides | 8 | 2.7 × 3.87 m | 393 kg |
 | Back | 4 | 3.68 × 3.0 m | 474 kg |
 | Inside, steel and cables | 9 | 3.57 × 3.0 m | 66 kg |
 
-- All 23 weigh 5.39 t: 1.62 t steel, 3.44 t layers and 0.32 t windows and entrance door. Doors and windows use 40 kg/m² until the supplier gives real weights. Cables and boxes are not included.
+- All 23 weigh 5.39 t: 1.62 t steel, 3.39 t layers and 0.39 t windows and entrance door. Doors and windows use 40 kg/m² until the supplier gives real weights. Cables and boxes are not included.
 - The four side walls had to split. Each was about 4.2 m wide and 3.9 m tall, which no lorry position allows within 2.55 m width and 4.0 m height.
 - Panels 3.0 m tall lean about 21° on a rack. The side panels travel on end. These positions assume a 1.1 m deck, so the haulier must confirm the vehicle and rack.
 
@@ -24,9 +24,9 @@
 | Part | Workshop | Site |
 | --- | --- | --- |
 | Outside board, EPS and finish | Whole panel | Joint strips and corners, 29.8 m² over all layers |
-| Windows and entrance door | All six, sealed and locked shut | Garden door, because it is heavy and twists easily |
-| Wool | 48.9 m² | 45.3 m² in the open strips |
-| Plasterboard, outside walls | 54.1 m² | 52.9 m² in the open strips |
+| Windows and entrance door | All seven, sealed and locked shut | Garden door, because it is heavy and twists easily |
+| Wool | 47.1 m² | 45.3 m² in the open strips |
+| Plasterboard, outside walls | 52.4 m² | 52.9 m² in the open strips |
 | Plasterboard, inside walls | None | Both sides, after the services are tested |
 | Cables, conduit and boxes | In every panel | Pull the cables to the board and between devices |
 
@@ -99,10 +99,22 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €132,342 | €132,717 | **€130,587** |
-| Hired crew | €135,453 | €135,947 | **€130,053** |
+| Self-assembled frame | €132,858 | €133,229 | **€131,099** |
+| Hired crew | €135,995 | €136,484 | **€130,590** |
 
 [All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
+
+## The one-bedroom house
+
+The [T1](examples/housing-t1-panels.hxon) uses the [same settings](examples/housing-panels.hxon): what the workshop fits, the open strips, the side wall joints and both water frames. Each house file adds only its own windows and the joint in its front wall.
+
+| | T2 | T1 |
+| --- | ---: | ---: |
+| Panels | 23 | 19 |
+| Heaviest | 797 kg | 474 kg |
+| Extra cost, team assembles the frame | €370 | €290 |
+
+The T1 front splits between the telecom cabinet and the living room window. In one piece it would weigh 847 kg and save about €37. The trial panel below is the same in both houses.
 
 ## Trial panel
 

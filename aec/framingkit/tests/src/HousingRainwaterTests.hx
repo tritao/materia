@@ -43,13 +43,13 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   Expect.equal(status(close, "f9/1", "downpipe"), "REVIEW");
   Expect.equal(status(close, "af206/2", "drain"), "REVIEW");
   // Shallow under a garden, then deep enough to undermine the raft edge.
-  final shallow = review(source.replace("y = 8715mm\n    z = -505mm", "y = 8715mm\n    z = -480mm"));
+  final shallow = review(source.replace("height = -505mm", "height = -480mm"));
   Expect.equal(status(shallow, "af207/2", "drain"), "REVIEW");
-  final deep = review(source.replace("y = -315mm\n    z = -569mm", "y = -315mm\n    z = -600mm"));
+  final deep = review(source.replace("height = -569mm", "height = -600mm"));
   Expect.equal(status(deep, "af206/1", "gully"), "REVIEW");
-  final flat = review(source.replace("y = 9400mm\n    z = -519mm", "y = 9400mm\n    z = -600mm"));
+  final flat = review(source.replace("height = -519mm", "height = -600mm"));
   Expect.equal(status(flat, "af207/3", "drain"), "REVIEW");
-  final under = review(source.replace("x = -1000mm\n    y = 9400mm", "x = 1000mm\n    y = 9400mm"));
+  final under = review(source.replace("dx = -1176mm\n    dy = 685mm", "dx = 824mm\n    dy = 685mm"));
   Expect.equal(status(under, "af207/3", "drain"), "REVIEW");
   final narrow = review(source.replace('system = "rain"\n    diameter = 110mm\n    path = ["af200"',
     'system = "rain"\n    diameter = 90mm\n    path = ["af200"'));
@@ -59,7 +59,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 @:test function rainDrainsDescendAndGapsStayOutside():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
   Expect.that(Plan.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
-  final uphill = Plan.load(source.replace("y = 9400mm\n    z = -519mm", "y = 9400mm\n    z = -500mm"));
+  final uphill = Plan.load(source.replace("height = -519mm", "height = -500mm"));
   Expect.that(uphill.isErr() || HousingMeasures.read(uphill.unwrap()).isErr());
 }
 
@@ -69,7 +69,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(m, rates).get("self_house"), 132341.76);
+  Expect.equal(new HousingCost(m, rates).get("self_house"), 132858.47);
   final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

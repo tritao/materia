@@ -150,15 +150,13 @@ class LinearMountAssemblyTests {
     assembly.addComponent("pad", pad, padPose);
     assembly.addComponent("replication", layer, layerPose);
     assembly.addComponent("rail", rail, railPose);
-    var parts:Array<Part> = [];
+    var parts:Array<Part> = [], cache = new machinekit.assembly.PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
     }
     function placed(c:MachineComponent,
-        p:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(machinekit.assembly.PosedParts
-      .moved(own(c.geometry()),
-      p));
+        p:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(cache.posed(c, p));
     function clear(a:Part, b:Part, text:String):Void {
       var common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
@@ -169,6 +167,7 @@ class LinearMountAssemblyTests {
     {
       defer {
         for (p in parts) p.close();
+        cache.close();
       }
       var receiverBody = placed(member,
         F.identity()),
@@ -239,16 +238,17 @@ class LinearMountAssemblyTests {
         check(Math.abs(tip.x + 8) < 1e-8, "adjuster tip sets the actual rack back rather than a fixed lip");
         check(body.distance(rackBody) < 1e-6, "real adjuster reaches the rack back");
         assembly.addComponent('adjuster${i+1}', screw, pose);
-        var key = own(Part.prism(cadkit.modeling.Polygon.regular(6, 1.9), 0, 80));
         var keyPose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
-        var keyBody = own(machinekit.assembly.PosedParts.moved(key, keyPose));
+        var keyBody =
+          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
+          1.9)), 80), keyPose)));
         clear(keyBody, padBody, "adjuster key passes the real outboard pad opening");
         clear(keyBody, layerBody, "adjuster key passes the replicated datum opening");
       }
-      var pinionRaw = own(pinion.geometry(Envelope));
       for (i in 0...9) {
-        var gear = own(machinekit.assembly.PosedParts.moved(pinionRaw,
-          F.translation(rack.spec.pitchHeightMm - rack.spec.holeHeightMm + radius, -225 + i * 56.25, pinionFaceStart)));
+        var gear = own(cache.posed(pinion,
+          F.translation(rack.spec.pitchHeightMm - rack.spec.holeHeightMm + radius, -225 + i * 56.25, pinionFaceStart),
+          Envelope));
         check(gear.distance(receiverBody) >= 1.0, "pinion envelope clears complete receiver/foot");
       }
       var block = machinekit.motion.LinearRailBlock.metric("HGH25CA", machinekit.motion.LinearRailBlock.NOMINAL);

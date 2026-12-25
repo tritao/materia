@@ -134,8 +134,9 @@ class CastingTests {
     var poses = foundation.solvedPoses(), body = foundation.body.geometry();
     var seatPose = poses.get("seat");
     if (seatPose == null) throw "Missing seat pose";
-    var localSteel = insert.geometry(), steel = PosedParts.moved(localSteel, seatPose);
-    localSteel.close();
+    var posed = new PosedParts();
+    var steel = posed.posed(insert, seatPose);
+    posed.close();
     var common = body.intersect(steel);
     near(common.volume(), 0, 1e-5, "insert has a matching recess, no double-counted volume");
     near(body.volume(), 200 * 180 * 100 - 120 * 100 * 60 - 40 * 30 * 10, 1e-5, "only embedded steel displaces casting");

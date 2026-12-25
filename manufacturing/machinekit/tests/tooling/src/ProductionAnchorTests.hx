@@ -50,8 +50,10 @@ class ProductionAnchorTests {
     defer {
       for (part in parts) part.close();
     }
-    var local = own(machinekit.structural.InsertBodies.part(row.part.insertSpec().body));
-    var placed = own(machinekit.assembly.PosedParts.moved(local, row.pose));
+    var placed = own(machinekit.structural.CastingRegionCad.part(materia.casting.CastingRegion.Placed({
+      solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(row.part.insertSpec().body),
+      pose: row.pose
+    })));
     var features = foundation.body.castingFeatures(),
       minimum = Math.POSITIVE_INFINITY,
       nearest = "",

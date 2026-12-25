@@ -2439,6 +2439,90 @@
      ]
     },
     {
+     "name": "OrientedBox",
+     "kind": "class",
+     "file": "aec/framingkit/src/OrientedBox.hx",
+     "doc": "The box around one part, turned with it, in building coordinates. Notches, lips and holes count as solid.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "centre",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<RoofVertex>",
+       "final": true,
+       "doc": "Unit axes, with half the size of the box along each."
+      },
+      {
+       "name": "half",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, centre:RoofVertex, axes:Array<RoofVertex>, half:Array<Float>)"
+      },
+      {
+       "name": "aligned",
+       "kind": "method",
+       "signature": "(id:String, low:Array<Float>, size:Array<Float>):OrientedBox",
+       "static": true
+      },
+      {
+       "name": "square",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Float",
+       "doc": "The squared distance to a point, or zero inside."
+      },
+      {
+       "name": "reach",
+       "kind": "method",
+       "signature": "():RoofVertex",
+       "doc": "Half the size of the upright box around this one."
+      },
+      {
+       "name": "steel",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Array<OrientedBox>",
+       "static": true,
+       "doc": "Every member of the walls, floors, ceilings and roofs."
+      },
+      {
+       "name": "openings",
+       "kind": "method",
+       "signature": "(building:Building):Array<OrientedBox>",
+       "static": true,
+       "doc": "The clear opening of each door and window, through the whole wall."
+      },
+      {
+       "name": "roofing",
+       "kind": "method",
+       "signature": "(building:Building):Array<OrientedBox>",
+       "static": true,
+       "doc": "The roof panels and the boards that close their edges. Ends cut plumb count as cut square."
+      },
+      {
+       "name": "anchors",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Array<OrientedBox>",
+       "static": true,
+       "doc": "The bolts that hold the walls down to the raft."
+      }
+     ]
+    },
+    {
      "name": "PanelConnections",
      "kind": "class",
      "file": "aec/framingkit/src/PanelConnections.hx",

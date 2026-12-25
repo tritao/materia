@@ -1,6 +1,6 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
-import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ReleasePlan;
 import materia.tooling.ReleaseSystem;
@@ -30,8 +30,7 @@ class ToolingReleaseTests {
       defer scope.close();
       var blank = scope.own(box(0, 0, 0, 10, 10, 10));
       var insert = scope.own(box(4, 4, -1, 2, 2, 5));
-      var cylinder = scope.own(Part.cylinder(0.5, 4));
-      var anchor = scope.own(cylinder.translated(new Vector(5, 5, 4)));
+      var anchor = scope.own(PartRecordings.evaluate(b -> b.cylinderZ(0.5, 4, 8, 5, 5)));
       var eps = scope.own(box(1, 1, 4, 2, 2, 2));
       var resin = scope.own(blank.subtractAll([insert, anchor, eps]));
       var bedBlank = scope.own(box(0, 0, -2, 10, 10, 2)), bed = scope.own(bedBlank.subtractAll([insert]));

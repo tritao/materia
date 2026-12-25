@@ -6,13 +6,26 @@ import drawingkit.Sheet.Viewport;
 
 /** Project jambs and wall axes separately. All offsets and pen widths are paper mm. */
 class SheetDimensions {
-  public static function draw(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float,
-      east:Float, south:Float):Void {
-    axis(view, level, false, left, right, view.py(south));
-    axis(view, level, true, bottom, top, view.px(east));
+  /** Rows start this far from the drawing unless something is in the way. */
+  public static inline final near = 8.0;
+  /** From a row to the far side of the figures above it, with a little air. */
+  static inline final figures = 4.0;
+
+  /** Dimensions go outside the opening tags. `reaches` are the far sides of the tags, measured from the edge. */
+  public static function firstRow(reaches:Array<Float>):Float {
+    var row = near;
+    for (reach in reaches) row = Math.max(row, reach + figures);
+    return row;
   }
 
-  static function axis(view:Viewport, level:Storey, vertical:Bool, low:Float, high:Float, edge:Float):Void {
+  public static function draw(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float,
+      east:Float, south:Float, eastRow:Float, southRow:Float):Void {
+    axis(view, level, false, left, right, view.py(south), southRow);
+    axis(view, level, true, bottom, top, view.px(east), eastRow);
+  }
+
+  static function axis(view:Viewport, level:Storey, vertical:Bool, low:Float, high:Float, edge:Float,
+      first:Float):Void {
     if (high <= low) return;
     final jambs = [low, high], axes = [low, high];
     function insert(points:Array<Float>, at:Float):Void {
@@ -39,7 +52,7 @@ class SheetDimensions {
     function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
       view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));
     }
-    var row = edge + 8;
+    var row = edge + first;
     function chain(points:Array<Float>, overall:Bool):Void {
       var upperEnd = Math.NEGATIVE_INFINITY, lowerEnd = Math.NEGATIVE_INFINITY;
       points.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
@@ -47,7 +60,7 @@ class SheetDimensions {
       for (i in 0...points.length) {
         final at = paper(points[i]);
         final end = i == 0 || i == points.length - 1;
-        if (!end || overall) line(at, end || row == edge + 8 ? edge + 1 : row - 5, at, row + 1.3, 0.12);
+        if (!end || overall) line(at, end || row == edge + first ? edge + 1 : row - 5, at, row + 1.3, 0.12);
         line(at - 0.85, row + 0.85, at + 0.85, row - 0.85, 0.28);
         if (i == 0) continue;
         final distance = points[i] - points[i - 1];

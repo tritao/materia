@@ -1,6 +1,8 @@
 import archkit.DeviceTag;
 import archkit.ElectricalLayout;
+import archkit.OpeningTag;
 import archkit.Plan;
+import archkit.SheetDimensions;
 import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.SheetSvg;
@@ -22,6 +24,33 @@ function labels(view:Viewport):Array<String> {
     Expect.equal(page.problem(), "");
     Expect.that(SheetSvg.render(page).isOk());
   }
+}
+
+@:test function openingTagsLeaveDimensionsReadable():Void {
+  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
+  final view = Sheets.compose(plan, "a11").unwrap().views[0];
+  final tags = OpeningTag.layout(plan, plan.levels[0], view.px(0), view.py(0), 1.0 / view.scale, 2.0, true);
+  final names = [for (t in tags) t.text];
+  Expect.that(names.contains("W06") && names.contains("D01"));
+  var figures = 0;
+  for (m in view.marks) {
+    final box = switch m {
+      case Label(x, y, text, size, _): {x: x, y: y, text: text, w: text.length * size * 0.6, h: size};
+      case VerticalLabel(x, y, text, size, _): {x: x, y: y, text: text, w: size, h: text.length * size * 0.6};
+      default: continue;
+    };
+    if (box.text.charCodeAt(0) < "0".code || box.text.charCodeAt(0) > "9".code) continue;
+    figures++;
+    for (t in tags) Expect.that(Math.abs(t.x - box.x) >= (t.width + box.w) / 2
+      || Math.abs(t.y - box.y) >= (t.height + box.h) / 2, '${t.text} covers ${box.text}');
+  }
+  Expect.that(figures > 20);
+}
+
+@:test function dimensionsMoveOnlyForTagsInTheWay():Void {
+  Expect.equal(SheetDimensions.firstRow([]), SheetDimensions.near);
+  Expect.equal(SheetDimensions.firstRow([-20, 3]), SheetDimensions.near);
+  Expect.equal(SheetDimensions.firstRow([-20, 7, 6]), 11.0);
 }
 
 @:test function edgeDetailsNameBuiltThicknesses():Void {

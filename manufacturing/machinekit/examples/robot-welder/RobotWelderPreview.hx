@@ -41,7 +41,7 @@ class RobotWelderPreview {
     (cell, scene) -> mission(cell, scene.metresPerUnit).require());
 
   /** The seam the single-seam cell welds by default: the plate's T-joint with the upright, on the upright's +Y side. */
-  public static inline var WELD_SEAM:String = "work/basePlate:box.+z|work/upright:box.+y";
+  public static inline var WELD_SEAM:String = "work/basePlate:block:box.+z|work/upright:block:box.+y";
 
   /** The cell with a mission of one weld, of the seam `WELD_SEAM`: for tests that look at one bead. */
   public static function seamCell():Bytes return encode(new WeldingCell(),

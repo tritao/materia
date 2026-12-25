@@ -81,7 +81,7 @@ class MemoTests {
     var built = 0;
     function box():Part return solids.get("box", () -> {
       built++;
-      return Part.box(10, 20, 30);
+      return machinekit.component.PartRecordings.evaluate(b -> b.block(10, 20, 30));
     });
     var first = box(), second = box();
     check(built == 1, "the solid is built once");
@@ -135,8 +135,8 @@ class MemoTests {
     var volumes = Parallel.all([for (t in 0...8)() -> {
       var total = 0.0;
       for (_ in 0...20) {
-        var block = solids.get("block", () -> Part.box(40, 40, 40));
-        var hole = Part.cylinderSpan(5 + t, -1, 41);
+        var block = solids.get("block", () -> machinekit.component.PartRecordings.evaluate(b -> b.block(40, 40, 40)));
+        var hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(5 + t, -1, 41));
         var cut = block.subtract(hole);
         cut.shape.tessellate(1, 0.5);
         total += cut.volume();

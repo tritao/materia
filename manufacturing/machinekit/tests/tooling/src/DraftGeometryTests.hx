@@ -1,7 +1,7 @@
 import cadkit.modeling.Model;
-import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingDraftSections;
 import materia.casting.CastingFeature;
@@ -65,7 +65,8 @@ class DraftGeometryTests {
       var expected = 60 * (40 * 30 - (40 + 30) * offset + 4 * offset * offset / 3);
       check(former.valid() && Math.abs(former.volume() - expected) < 1e-6,
         "drafted rectangular former has analytic wall-slope volume");
-      var envelope = scope.own(Part.box(120, 100, 80)), resin = scope.own(envelope.subtractAll([former]));
+      var envelope = scope.own(PartRecordings.evaluate(b -> b.block(120, 100, 80))),
+        resin = scope.own(envelope.subtractAll([former]));
       var sweep = scope.own(machinekit.tooling.SweptRemoval.sweep(former, new Vector(0, 0, 100)));
       var overlap = scope.own(new Model(sweep.shape.common(resin.shape)));
       check(overlap.shape.volume() < 1e-7, "exact continuous sweep clears resin toward the declared opening");
@@ -111,20 +112,21 @@ class DraftGeometryTests {
       return rounded;
     }).close();
     Scope.run(scope -> {
-      var lower =
-        scope.own(machinekit.structural.CastingProfileCad.wire(materia.casting.CastingProfiles.rectangle(
-        -20,
-        -15,
-        40,
-        30)));
-      var upper = scope.own(cadkit.modeling.Curve.polyline([
-        new Vector(-19, -15, 60),
-        new Vector(20, -15, 60),
-        new Vector(20, 15, 60),
-        new Vector(-20, 15, 60)
-      ],
-        true));
-      var twisted = scope.own(Part.loft([lower, upper], true)), nonplanar = 0;
+      var twisted = scope.own(PartRecordings.evaluate(b -> b.loft([
+        b.polyline([
+          new Vector(-20, -15, 0),
+          new Vector(20, -15, 0),
+          new Vector(20, 15, 0),
+          new Vector(-20, 15, 0)
+        ], true),
+        b.polyline([
+          new Vector(-19, -15, 60),
+          new Vector(20, -15, 60),
+          new Vector(20, 15, 60),
+          new Vector(-20, 15, 60)
+        ], true)
+      ], true))),
+        nonplanar = 0;
       for (index in 0...twisted.shape.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = twisted.shape.subshape(CadKit.ShapeKind.Face, index);
         if (face.surfaceKind() == CadKit.SurfaceKind.BSpline) nonplanar++;

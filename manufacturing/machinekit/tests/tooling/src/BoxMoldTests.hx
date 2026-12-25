@@ -47,27 +47,29 @@ class BoxMoldTests {
       entryFace: baseCutting.entryFace,
       exitFace: baseCutting.exitFace
     };
-    var scope = new cadkit.modeling.Scope();
-    defer scope.close();
-    var actual = scope.own(machinekit.tooling.ToolingVolume.fromCoreCutting("circular-core", cutting).geometry());
-    var world = scope.own(PosedParts.moved(actual, cutting.stockToMold));
-    var cylinder = scope.own(cadkit.modeling.Part.cylinder(8, 20));
-    var expected = scope.own(cylinder.translated(new cadkit.modeling.Vector(3, 27, 4)));
+    var scope = new cadkit.modeling.Scope(), cache = new PosedParts();
+    defer {
+      scope.close();
+      cache.close();
+    }
+    var world = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("circular-core", cutting),
+      cutting.stockToMold));
+    var expected = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(8, 4, 24, 3, 27)));
     var missing = scope.own(expected.subtractAll([world]));
     var excess = scope.own(world.subtractAll([expected]));
     check(missing.volume() + excess.volume() < 1e-7,
       "finished circular foam follows its stock frame and never becomes its rectangular cutting blank");
     var sourcePose = F.fromRotationMatrix(3, 27, 4, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
-    var posedCylinder = scope.own(PosedParts.moved(cylinder, sourcePose));
+    var posedCylinder = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinder(8, 20),
+      sourcePose)));
     for (axis in [
       materia.tooling.ToolingRecipe.CoreWireAxis.X,
       materia.tooling.ToolingRecipe.CoreWireAxis.Y,
       materia.tooling.ToolingRecipe.CoreWireAxis.Z
     ]) {
       var record = CoreSupports.prismCutting(materia.casting.CastingProfiles.circle(0, 0, 8), 20, sourcePose, axis);
-      var local = scope.own(machinekit.tooling.ToolingVolume.fromCoreCutting("posed-circular-core",
-        record).geometry());
-      var posed = scope.own(PosedParts.moved(local, record.stockToMold));
+      var posed = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("posed-circular-core",
+        record), record.stockToMold));
       var absent = scope.own(posedCylinder.subtractAll([posed]));
       var added = scope.own(posed.subtractAll([posedCylinder]));
       check(absent.volume() + added.volume() < 1e-7,
@@ -89,22 +91,22 @@ class BoxMoldTests {
     var shape = plug.geometry();
     check(shape.shape.threadedFaces().length == 1, "plug CAD retains its external thread attribute");
     // The flat point, at z = -length in the screw's frame (socket at the origin), must stay solid.
-    var end = cadkit.modeling.Part.cylinderSpan(1, -plug.length, -plug.length + plug.thread.pitch / 2);
+    var end = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(1, -plug.length,
+      -plug.length + plug.thread.pitch / 2));
     var leak = end.subtract(shape);
     var leakVolume = leak.volume();
     leak.close();
     end.close();
     shape.close();
     check(leakVolume < 1e-7, "driving socket leaves a solid resin-sealing end");
+    var foundationCache = new PosedParts();
+    defer foundationCache.close();
     for (t in [18.0, 17.8]) for (rotated in [false, true]) for (bed in [false, true]) {
       var d = SinglePocketSetup.document(t,
         rotated, bed),
         p = CastingMoldPlanner.planSinglePocket(d),
         report = CastingMoldCad.review(p);
-      var local = SinglePocketSetup.foundation(bed).body.geometry(),
-        original = PosedParts.moved(local,
-          d.setup.sourceToMold);
-      local.close();
+      var original = foundationCache.posed(SinglePocketSetup.foundation(bed).body, d.setup.sourceToMold);
       var actual = CastingMoldCad.reconstructed(p),
         missing = original.subtractAll([actual]),
         excess = actual.subtractAll([original]);

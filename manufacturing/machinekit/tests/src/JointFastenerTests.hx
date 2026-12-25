@@ -14,9 +14,9 @@ import machinekit.component.BoltedFace.ThreadMaterial;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRail;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 private typedef Vec = {x:Float, y:Float, z:Float}
@@ -38,10 +38,9 @@ class FaceBlock extends MachineComponent {
   override public function fasteningFaces():Array<BoltedFace> return faces;
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return thickness > 0;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (!(thickness > 0)) throw new machinekit.component.NoGeometry(designation);
-    return machined(Solids.named(Part.box(100, 100, thickness).translated(new cadkit.modeling.Vector(0, 0, low)),
-      "body"));
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (!(thickness > 0)) return null;
+    return b.label(b.translate(b.block(100, 100, thickness), 0, 0, low), "body");
   }
 }
 
@@ -62,9 +61,8 @@ class PinBlock extends MachineComponent {
   override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> return faces;
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return machined(Solids.named(Part.box(100, 100, thickness).translated(new cadkit.modeling.Vector(0, 0, low)),
-      "body"));
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.translate(b.block(100, 100, thickness), 0, 0, low), "body");
 }
 
 /** A part that states faces but does not cut holes. */

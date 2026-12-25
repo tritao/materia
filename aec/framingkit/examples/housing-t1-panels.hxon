@@ -1,0 +1,10 @@
+variant "Workshop wall panels" {
+  base = "housing-t1.hxon"
+  overlays = ["housing-panels.hxon"]
+  // The front splits between the telecom cabinet and the living room window.
+  add "b1" {
+    panelBreak "Garden panel" #fd1 { along = 3340mm }
+  }
+  // The outside wall beside the laundry is thicker than the partition in the T2.
+  set "fd11" { width = 1352mm }
+}

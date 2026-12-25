@@ -21,6 +21,8 @@ if(RK_BUILD_VIRTUAL_DEVICE)
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/schema/weld_contract.rs
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/schema/screwdriver_contract.rs
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/scheduled_core.rs
+            ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/scheduled_core/queue.rs
+            ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/scheduled_core/execution.rs
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/device_events.rs
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/virtual_board.rs
             ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/Cargo.toml
@@ -36,6 +38,7 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/validation.cpp
     src/runtime.cpp
     src/runtime_control.cpp
+    src/runtime_control_motion.cpp
     src/runtime_plan.cpp
     src/runtime_c_api.cpp
     src/recording.cpp

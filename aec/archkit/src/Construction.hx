@@ -154,12 +154,12 @@ internal class Construction {
   static function serviceBoxes(building:Building, input:BuildingInput):Result<Void, String> {
     for (b in input.serviceBox) {
       final id = try Plan.identity(b.header);
-      final level = building.storeys.find(l -> l.id == b.level);
-      if (level == null) return Err('Unknown level for service box #$id');
+      // The front is flush with the face, so the box fills the wall behind it.
+      final at = try WallFace.footprint(building.storeys, id, b.wall, b.space, try Plan.mm(b.along, id),
+        try Plan.mm(b.width, id, true), -(try Plan.mm(b.depth, id, true)), 0);
       if (b.spaces < 0) return Err('Service box #$id has negative spaces');
-      building.serviceBoxes.push(new bimkit.core.ServiceBox(id, b.header.labels[0], level.id, try Plan.mm(b.x, id),
-        try Plan.mm(b.y, id), level.elevation + (try Plan.mm(b.z, id)), try Plan.mm(b.width, id, true),
-        try Plan.mm(b.depth, id, true), try Plan.mm(b.height, id, true), b.spaces));
+      building.serviceBoxes.push(new bimkit.core.ServiceBox(id, b.header.labels[0], at.level.id, at.x, at.y,
+        at.level.elevation + (try Plan.mm(b.z, id)), at.width, at.depth, try Plan.mm(b.height, id, true), b.spaces));
     }
     return Ok();
   }
@@ -167,20 +167,14 @@ internal class Construction {
   static function serviceFrames(building:Building, input:BuildingInput):Result<Void, String> {
     for (f in input.serviceFrame) {
       final id = try Plan.identity(f.header);
-      final level = building.storeys.find(l -> l.id == f.level);
-      if (level == null) return Err('Unknown level for service frame #$id');
-      final face:bimkit.core.Boundary.Face = switch f.face {
-        case "north": North;
-        case "south": South;
-        case "east": East;
-        default: West;
-      };
+      final at = try WallFace.footprint(building.storeys, id, f.wall, f.space, try Plan.mm(f.along, id),
+        try Plan.mm(f.width, id, true), 0, try Plan.mm(f.depth, id, true));
+      final level = at.level;
       final height = try Plan.mm(f.height, id, true);
       if (height > level.clearHeight) return Err('Service frame #$id is taller than its storey');
       final rails = [for (z in f.rails) try Plan.mm(z, id, true)];
-      building.serviceFrames.push(new bimkit.core.ServiceFrame(id, f.header.labels[0], level.id, try Plan.mm(f.x, id),
-        try Plan.mm(f.y, id), try Plan.mm(f.width, id, true), try Plan.mm(f.depth, id, true), height, level.elevation,
-        face, f.profile, try Plan.mm(f.spacing, id, true), rails));
+      building.serviceFrames.push(new bimkit.core.ServiceFrame(id, f.header.labels[0], level.id, at.x, at.y,
+        at.width, at.depth, height, level.elevation, at.face, f.profile, try Plan.mm(f.spacing, id, true), rails));
     }
     return framingkit.ServiceFrameSteel.check(building);
   }
@@ -682,15 +676,17 @@ internal class Construction {
       if (r.purlins.length > 1) return Err('Roof #$key needs one purlins block');
       var purlins:Null<bimkit.core.PurlinSpec> = null;
       for (p in r.purlins) {
+        function wall(reference:String):String return wallIds.get(reference) ?? reference;
         final girders:Array<bimkit.core.PurlinSpec.RoofGirder> = [];
         for (g in p.girder) {
           final girderId = try Plan.identity(g.header);
           girders.push(new bimkit.core.PurlinSpec.RoofGirder(girderId, g.header.labels[0], g.profile,
-            try Plan.mm(g.at, girderId), try Plan.mm(g.start, girderId), try Plan.mm(g.end, girderId)));
+            wall(g.line), wall(g.start), wall(g.end), try Plan.mm(g.startOverhang, girderId),
+            try Plan.mm(g.endOverhang, girderId)));
         }
         final purlinId = try Plan.identity(p.header);
         purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines,
-          [for (wallId in p.walls) wallIds.get(wallId) ?? wallId], girders,
+          p.walls.map(wall), girders,
           try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
       }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,

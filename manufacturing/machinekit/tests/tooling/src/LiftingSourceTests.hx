@@ -75,9 +75,9 @@ class LiftingSourceTests {
     }
     var p = machinekit.tooling.CastingMoldCad.plan(MillMoldSetup.document(frame), MillMoldSetup.options(frame));
     var bed = p.panels.members.filter(member -> member.panel.id == "bed")[0];
-    var local = machinekit.tooling.ToolingPanel.fromPlan(bed.panel).geometry();
-    var world = machinekit.assembly.PosedParts.moved(local, bed.pose);
-    local.close();
+    var panelCache = new machinekit.assembly.PosedParts();
+    var world = panelCache.posed(machinekit.tooling.ToolingPanel.fromPlan(bed.panel), bed.pose);
+    panelCache.close();
     {
       defer world.close();
       for (fixture in p.fixtures) if (fixture.insertId.indexOf("lift") == 0) {

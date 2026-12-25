@@ -613,8 +613,10 @@ import materia.tooling.casting.MoldRegions;
   static function transverseBore():Void {
     var scope = new cadkit.modeling.Scope();
     defer scope.close();
-    var outer = scope.own(cadkit.modeling.Part.cylinder(5, 8)), hole = scope.own(cadkit.modeling.Part.cylinder(3, 8));
-    var tube = scope.own(outer.subtractAll([hole])), delta = new cadkit.modeling.Vector(20, 0, 0);
+    var outer = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinder(5, 8)));
+    var tube = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.cylinder(5, 8),
+      b.cylinder(3, 8)))),
+      delta = new cadkit.modeling.Vector(20, 0, 0);
     var swept = scope.own(machinekit.tooling.SweptRemoval.sweep(tube, delta));
     var expected = scope.own(machinekit.tooling.SweptRemoval.sweep(outer, delta));
     var missing = scope.own(expected.subtractAll([swept])), excess = scope.own(swept.subtractAll([expected]));
@@ -648,14 +650,12 @@ import materia.tooling.casting.MoldRegions;
     var scope = new cadkit.modeling.Scope();
     {
       defer scope.close();
-      var bed = scope.own(cadkit.modeling.Part.box(100, 100, 18));
-      bed = scope.own(bed.translated(new cadkit.modeling.Vector(0, 0, -18)));
-      var datum = scope.own(cadkit.modeling.Part.box(40, 40, 40));
-      var blank = scope.own(cadkit.modeling.Part.box(60, 60, 20));
-      var bore = scope.own(cadkit.modeling.Part.cylinder(4, 20));
-      var steel = scope.own(blank.subtract(bore));
-      steel = scope.own(steel.translated(new cadkit.modeling.Vector(0, 0, 40)));
-      var mask = scope.own(bore.translated(new cadkit.modeling.Vector(0, 0, 40)));
+      var bed = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(100, 100, 18), 0, 0,
+        -18)));
+      var datum = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.block(40, 40, 40)));
+      var steel = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.translate(b.subtract(b.block(60, 60,
+        20), b.cylinder(4, 20)), 0, 0, 40)));
+      var mask = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(4, 40, 60)));
       var members:Array<machinekit.tooling.SweptRemoval.RemovalMember> = [
         {id: "bed", part: bed, direction: new cadkit.modeling.Vector(0, 0, 1)},
         {id: "datum", part: datum, direction: new cadkit.modeling.Vector(0, 0, 1)},

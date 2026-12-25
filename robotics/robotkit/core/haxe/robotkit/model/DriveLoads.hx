@@ -200,8 +200,9 @@ class DriveLoads {
       if (index < 0) throw 'Rapid axis "$id" has no motor load';
       var load = loads[index], displacement = load.backlash + load.stepResolution(), hold = 0.0;
       var holdForce = forces[index], acceleration = model.coupledLimits(load.axis, steady).requireAcceleration();
-      if (load.elastic != null) for (column in 0...loads.length) displacement += gain
-        * Math.abs(load.elastic.compliance[index][column]) * forces[column];
+      var elastic = load.elastic;
+      if (elastic != null) for (column in 0...loads.length) displacement += gain
+        * Math.abs(elastic.compliance[index][column]) * forces[column];
       for (motor in load.motors) {
         var spring = holds.get(motor.actuator.id);
         if (spring == null) continue;

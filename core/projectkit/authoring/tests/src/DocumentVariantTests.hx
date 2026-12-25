@@ -35,6 +35,24 @@ function rejects(text:String, reason:String):Void switch change(text) {
   Expect.that(text.contains('note = "a \\"b\\""'));
 }
 
+@:test function aDesignOfItsOwnTakesItsOwnTitle():Void {
+  function title(file:String):String {
+    final files = [
+      "lug.hxon" => base,
+      "hook.hxon" => 'variant "Hook" { base = "lug.hxon" title = "Hook 10" set "1" { size = 12mm } }',
+      "long.hxon" => 'variant "Long" { base = "hook.hxon" set "2" { width = 4mm } }',
+      "blank.hxon" => 'variant "Blank" { base = "lug.hxon" title = " " }'
+    ];
+    return switch DocumentVariant.load(file, path -> Ok(files.get(path) ?? "")) {
+      case Ok(variant): Document.parse(variant?.source ?? "").unwrap().roots[0].labels[0];
+      case Err(error): error;
+    };
+  }
+  Expect.equal(title("hook.hxon"), "Hook 10");
+  Expect.equal(title("long.hxon"), "Hook 10 · Long");
+  Expect.that(title("blank.hxon").contains("Expected title as text"));
+}
+
 @:test function staleOrAmbiguousChangesStop():Void {
   rejects('set "9" { x = 1mm }', "The base has no such block");
   rejects('remove "9" {}', "The base has no such block");

@@ -24,9 +24,9 @@ import std.test.Expect;
   final m = HousingMeasures.read(after).unwrap();
   final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   Expect.equal(cost.get("services_package"), 24215.69);
-  Expect.equal(cost.get("self_house"), 132341.76);
+  Expect.equal(cost.get("self_house"), 132858.47);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
-  Expect.that(Math.abs(delta - 0.134304) < 0.00001);
+  Expect.that(Math.abs(delta - 1.975287) < 0.00001);
 }
 
 @:test function m3PowersEveryRoomAndFan():Void {
@@ -115,7 +115,7 @@ import std.test.Expect;
     Expect.equal(cut.sill + cut.height, o.sill + o.height + gap);
     if (gap > 0) count++;
   }
-  Expect.equal(count, 7);
+  Expect.equal(count, 8);
   for (value in ["-1mm", "140mm"])
     Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = " + value)).isErr());
 }
