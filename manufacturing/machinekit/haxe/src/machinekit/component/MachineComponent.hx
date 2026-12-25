@@ -371,8 +371,8 @@ class MachineComponent {
     }
   }
 
-  static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 64);
-  static final recordedHistories = new machinekit.cache.Memo<RecordedHistory>("recorded-history", 64);
+  static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 512);
+  static final recordedHistories = new machinekit.cache.Memo<RecordedHistory>("recorded-history", 512);
 
   /** What this part records by detail (`PartRecordings.content`), until its machining or material changes. */
   var recordedContents = new Map<String, PartRecordings.RecordedContent>();
@@ -406,7 +406,10 @@ class MachineComponent {
     return recordedSolids.get(recordingKey(detail), () -> {
       var document = recording(detail);
       if (document == null) throw new NoGeometry(designation);
-      PartRecordings.solid(document);
+      // Evaluating the recording is most of the work of its history, so a part that is built keeps that too.
+      final evaluated = document;
+      _ = recordedHistories.get(recordingKey(detail), () -> historyOf(evaluated));
+      PartRecordings.solid(evaluated);
     });
   }
 
@@ -432,10 +435,15 @@ class MachineComponent {
     return recordedHistories.get(recordingKey(detail), () -> {
       var document = recording(detail);
       if (document == null) throw new NoGeometry(designation);
-      var steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
-        {id: row.id, label: row.group == "" ? row.label : row.group + " · " + row.label, faces: row.faces}];
-      ({document: PartRecordings.encoded(document), steps: steps}:RecordedHistory);
+      defer document.close();
+      historyOf(document);
     });
+  }
+
+  static function historyOf(document:cadkit.parametric.Document):RecordedHistory {
+    var steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
+      {id: row.id, label: row.group == "" ? row.label : row.group + " · " + row.label, faces: row.faces}];
+    return {document: cadkit.parametric.DocumentCodec.encode(document), steps: steps};
   }
 
   /** The revision with the derived holes in it: the same part drilled differently is another revision. */
