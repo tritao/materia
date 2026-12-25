@@ -87,3 +87,11 @@ The [pin and plate regression](../../tests/src/app/MatesAndPressBrakeProjectTest
 - [ProjectAssemblyController](../../src/ProjectAssemblyController.hx) checks the suspended joint coordinates and dependent choices against the saved joints and the generator. The ordinary state codec checks the remaining state. Unknown coordinates still fail validation.
 - A failed refresh leaves the accepted scene and its history in place. Restoring the connector reference in the re-saved fixture and reopening recovers the joint, its dependent choice and its initial angle of 0.35 radians. The live jog to 0.8 radians stays transient.
 - A separate face test supplies an empty set of plate faces, checks the diagnostic and retained mate, then restores the faces in a different order. Missing descriptor data skips geometric matching, so omitting the plate entry would exercise a different path.
+
+### Resume point for nested assembly editing
+
+Direct linked parts preserve their world pose when mounted or detached (`8ceeab2ca`). Handles and the inspector edit their parent-local offsets (`2e61febf1`). The 11 selected host test groups passed. A desktop check of tilted-axis Ctrl snapping and the refusal of G/P alignment on mounted parts is still open.
+
+Resume with a rotated linked assembly inside another rotated assembly. Use [NestedAssemblyTests](../../tests/src/tests/NestedAssemblyTests.hx) and [the mounted handle fixture](../../tests/src/tests/DesignProjectTests.hx) to compare preview, committed CAD pose and published state. Edit the enclosing occurrence in its owning document. Verify one undo, save and reopen, formula protection and unchanged child source. Keep flattened descendants read-only. Reuse the authored frame API and gizmo rather than adding a second placement model.
+
+The [provider work](../../../core/componentkit/ROADMAP.md#consolidation-implementation-plan) can proceed independently. Keep the lug pair working without requiring a catalog selection.
