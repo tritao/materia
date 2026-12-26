@@ -52,10 +52,7 @@ class FeatureGraphLowerer {
   /** Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.
       Returns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline. */
   public static function tryLowerSource(source:String):Result<Null<LoweredFeatureGraph>, String> {
-    final hxon = switch DocumentHxonSchema.open(source, Units.metricMm()) {
-      case Ok(doc): doc;
-      case Err(error): return Err(error);
-    };
+    final hxon = try DocumentHxonSchema.open(source, Units.metricMm());
     return Ok(tryLowerDocument(hxon));
   }
 

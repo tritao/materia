@@ -2032,8 +2032,9 @@ assembly "Locked Drive Cell" {
   }
 }
 ';
-    final session = new BlueprintAssemblySession();
-    try {
+    {
+      final session = new BlueprintAssemblySession();
+      defer session.close();
       session.open(source, reg).unwrap();
       // 1. Identical duplicate occurrences compile ONCE and share the CompiledBlueprint handle.
       check(session.compileCount == 1, 'duplicate occurrences must compile once (got ${session.compileCount})');
@@ -2079,11 +2080,6 @@ assembly "Locked Drive Cell" {
         'external reload of unchanged self-contained assembly compiles 0 times (got ${session.compileCount})');
       check(session.compiled("srv1") == srv1Initial && session.compiled("srv2") == srv1Initial,
         "external reload retained self-contained handles");
-
-      session.close();
-    } catch (e:Exception) {
-      session.close();
-      throw e;
     }
     final after = CadKit.resourceCountsGetChecked();
     check(after.get_shapeCount() == baseline.get_shapeCount() && after.get_meshCount() == baseline.get_meshCount()

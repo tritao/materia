@@ -1341,7 +1341,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   /** Materialized CadKit solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null. */
-  public function compiled(occurrenceId:String):Null<CompiledBlueprint> {
+  @:borrowed public function compiled(occurrenceId:String):Null<CompiledBlueprint> {
     _ = revision;
     return compiledById.get(occurrenceId);
   }

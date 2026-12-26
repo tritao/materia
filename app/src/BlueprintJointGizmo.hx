@@ -34,17 +34,31 @@ typedef JointGizmoHandle = {
   final isActive:Bool;
 }
 
-private typedef ActiveJointDrag = {
-  final jointKey:String;
-  final kind:String;
-  final pivot:Array<Float>;
-  final axis:Array<Float>;
-  final tangentU:Array<Float>;
-  final tangentV:Array<Float>;
-  final startValue:Float;
-  final startCoord:Float;
-  var previousAngleDeg:Float;
-  var accumulatedDeltaDeg:Float;
+private class ActiveJointDrag {
+  public final jointKey:String;
+  public final kind:String;
+  public final pivot:Array<Float>;
+  public final axis:Array<Float>;
+  public final tangentU:Array<Float>;
+  public final tangentV:Array<Float>;
+  public final startValue:Float;
+  public final startCoord:Float;
+  public var previousAngleDeg:Float;
+  public var accumulatedDeltaDeg:Float;
+
+  public function new(jointKey:String, kind:String, pivot:Array<Float>, axis:Array<Float>, tangentU:Array<Float>,
+      tangentV:Array<Float>, startValue:Float, startCoord:Float) {
+    this.jointKey = jointKey;
+    this.kind = kind;
+    this.pivot = pivot;
+    this.axis = axis;
+    this.tangentU = tangentU;
+    this.tangentV = tangentV;
+    this.startValue = startValue;
+    this.startCoord = startCoord;
+    this.previousAngleDeg = startCoord;
+    this.accumulatedDeltaDeg = 0.0;
+  }
 }
 
 /**
@@ -143,18 +157,8 @@ class BlueprintJointGizmo {
       handle.tangentV, rayOrigin, dir);
     if (startCoord == null) return Err('Pointer ray is parallel to joint "${handle.jointKey}" drag constraint');
 
-    activeDrag = {
-      jointKey: handle.jointKey,
-      kind: handle.kind,
-      pivot: handle.pivot.copy(),
-      axis: handle.axis.copy(),
-      tangentU: handle.tangentU.copy(),
-      tangentV: handle.tangentV.copy(),
-      startValue: handle.previewValue,
-      startCoord: startCoord,
-      previousAngleDeg: startCoord,
-      accumulatedDeltaDeg: 0.0
-    };
+    activeDrag = new ActiveJointDrag(handle.jointKey, handle.kind, handle.pivot.copy(), handle.axis.copy(),
+      handle.tangentU.copy(), handle.tangentV.copy(), handle.previewValue, startCoord);
     touch();
     return Ok(handle);
   }

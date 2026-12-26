@@ -453,16 +453,16 @@ class Sheets {
         final halfH = 3.8;
         final candidatesX = [x, leftX + halfW + 1.0, rightX - halfW - 1.0];
         var placed = false;
-        for (cx in candidatesX) {
-          if (cx - halfW < leftX || cx + halfW > rightX) continue;
-          final cy = NoteBox.clearY(obstacles, cx, centre, halfW, halfH, topY, bottomY, 0.8);
-          final clear = cy - halfH >= topY && cy + halfH <= bottomY
-            && !obstacles.exists(b -> Math.abs(b.x - cx) < b.halfWidth + halfW + 0.6
-            && Math.abs(b.y - cy) < b.halfHeight + halfH + 0.6);
+        for (candX in candidatesX) {
+          if (candX - halfW < leftX || candX + halfW > rightX) continue;
+          final candY = NoteBox.clearY(obstacles, candX, centre, halfW, halfH, topY, bottomY, 0.8);
+          final clear = candY - halfH >= topY && candY + halfH <= bottomY
+            && !obstacles.exists(b -> Math.abs(b.x - candX) < b.halfWidth + halfW + 0.6
+            && Math.abs(b.y - candY) < b.halfHeight + halfH + 0.6);
           if (clear) {
-            final maxW = Math.min(limit, 2 * Math.min(cx - leftX, rightX - cx));
-            view.label(cx, cy - 1.8, roomTitle, 2.8, maxW);
-            view.label(cx, cy + 1.8, Numbers.fixed(s.areaM2(), 1) + " m²", 2.4, maxW, Sheet.accent);
+            final maxW = Math.min(limit, 2 * Math.min(candX - leftX, rightX - candX));
+            view.label(candX, candY - 1.8, roomTitle, 2.8, maxW);
+            view.label(candX, candY + 1.8, Numbers.fixed(s.areaM2(), 1) + " m²", 2.4, maxW, Sheet.accent);
             placed = true;
             break;
           }

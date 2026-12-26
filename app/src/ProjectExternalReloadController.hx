@@ -4,7 +4,6 @@ package app;
  * External `.hxon` OS file-watcher management and disk hot-reload orchestration extracted from
  * `ProjectDocumentSession`.
  */
-@:access(app.ProjectDocumentSession)
 class ProjectExternalReloadController {
   public static function startFileWatch(session:ProjectDocumentSession, ?onWake:Void->Void):Bool {
     if (session.fileWatcher == null) session.fileWatcher = new HxonFileWatcher(onWake);
@@ -87,7 +86,7 @@ class ProjectExternalReloadController {
       if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
         session.document.markSaved();
         session.scene.markSaved();
-        session.externalChangeNotice = null;
+        session.setExternalChangeNotice(null);
         return true;
       }
       return false;
@@ -104,7 +103,7 @@ class ProjectExternalReloadController {
           session.savedSource = diskText;
           session.document.markSaved();
           session.scene.markSaved();
-          session.externalChangeNotice = null;
+          session.setExternalChangeNotice(null);
           _ = syncFileWatch(session);
           return true;
         case Err(_):
@@ -121,7 +120,7 @@ class ProjectExternalReloadController {
     }
     if (session.scene.part != null) {
       session.open(currentPath);
-      session.externalChangeNotice = null;
+      session.setExternalChangeNotice(null);
       return true;
     }
     return false;
@@ -140,11 +139,11 @@ class ProjectExternalReloadController {
     final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
       : currentPath;
     if (editing.reloadExternal(nextSource, nextImportBase).isErr()) return false;
-    session.variant = nextVariant;
+    session.setVariant(nextVariant);
     session.savedSource = nextVariant == null ? nextSource : null;
     session.document.markSaved();
     session.scene.markSaved();
-    session.externalChangeNotice = null;
+    session.setExternalChangeNotice(null);
     return true;
   }
 
@@ -189,14 +188,14 @@ class ProjectExternalReloadController {
               if (ProjectBlueprintController.buildBlueprintRegistry(currentPath, session.designProject,
                 diskText) is Ok(built)) {
                 if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
-                  session.externalChangeNotice = null;
+                  session.setExternalChangeNotice(null);
                   return true;
                 }
               }
             } else {
               final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
               if (session.externalChangeNotice != notice) {
-                session.externalChangeNotice = notice;
+                session.setExternalChangeNotice(notice);
                 updated = true;
               }
             }
@@ -224,7 +223,7 @@ class ProjectExternalReloadController {
       if (session.isDirty()) {
         final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
         if (session.externalChangeNotice != notice) {
-          session.externalChangeNotice = notice;
+          session.setExternalChangeNotice(notice);
           return true;
         }
         return false;
@@ -239,7 +238,7 @@ class ProjectExternalReloadController {
           session.savedSource = diskText;
           session.document.markSaved();
           session.scene.markSaved();
-          session.externalChangeNotice = null;
+          session.setExternalChangeNotice(null);
           true;
         case Err(_):
           false;
@@ -295,7 +294,7 @@ class ProjectExternalReloadController {
       if (session.isDirty() || editing.hasUnappliedDraft()) {
         final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
         if (session.externalChangeNotice != notice) {
-          session.externalChangeNotice = notice;
+          session.setExternalChangeNotice(notice);
           return true;
         }
         return false;
@@ -304,11 +303,11 @@ class ProjectExternalReloadController {
       final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
         : currentPath;
       if (editing.reloadExternal(nextSource, nextImportBase).isOk()) {
-        session.variant = nextVariant;
+        session.setVariant(nextVariant);
         session.savedSource = nextVariant == null ? nextSource : null;
         session.document.markSaved();
         session.scene.markSaved();
-        session.externalChangeNotice = null;
+        session.setExternalChangeNotice(null);
         return true;
       }
       return false;
@@ -322,7 +321,7 @@ class ProjectExternalReloadController {
           if (!session.isDirty()) {
             try {
               session.open(currentPath);
-              session.externalChangeNotice = null;
+              session.setExternalChangeNotice(null);
               return true;
             } catch (_:Exception) {
               return false;
@@ -330,7 +329,7 @@ class ProjectExternalReloadController {
           }
           final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
           if (session.externalChangeNotice != notice) {
-            session.externalChangeNotice = notice;
+            session.setExternalChangeNotice(notice);
             return true;
           }
         default:

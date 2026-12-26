@@ -72,8 +72,9 @@ class WebExampleExport {
           var record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
-        case DocumentProject(_):
-          // Modular ADR-006 HXON projects are loaded from their document tree rather than a single .mtrg blob.
+        case DocumentProject(_) | DesignFile(_):
+          // Modular ADR-006 HXON projects and multi-file design documents are loaded from their document tree rather
+          // than a single .mtrg blob.
           continue;
         case Script(_):
         // This setup is already compiled into the guest and needs no downloads.

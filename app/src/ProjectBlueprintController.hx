@@ -9,7 +9,6 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
  * Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection
  * extracted from `ProjectDocumentSession`.
  */
-@:access(app.ProjectDocumentSession)
 class ProjectBlueprintController {
   public static function openBlueprintAssembly(session:ProjectDocumentSession, absolute:Null<String>, source:String,
       ?owner:DesignProject):Void {
@@ -34,7 +33,7 @@ class ProjectBlueprintController {
       nextSensors = new SensorConfiguration(null, ownerDoc);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, ownerDoc);
-      session.blueprintAssembly = bpSession;
+      session.setBlueprintAssembly(bpSession);
       installBlueprintAssembly(session, prepared, next);
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(session, bpSession, targetScene);
@@ -55,17 +54,17 @@ class ProjectBlueprintController {
 
   public static function installBlueprintAssembly(session:ProjectDocumentSession,
       prepared:BlueprintSimulationBridge.PreparedBlueprintScene, target:EditorScene):Void {
-    session.blueprintSimModel = prepared.simModel;
+    session.setBlueprintSimModel(prepared.simModel);
     final definition = prepared.assemblyDefinition;
     final physical = prepared.physical;
     if (definition != null && physical != null) {
-      session.projectPhysical = physical;
+      session.setProjectPhysical(physical);
       ProjectAssemblyController.configureAssembly(session, target, definition);
       ProjectAssemblyController.installAssemblyRuntime(session, definition,
         new AssemblyState(definition, prepared.assemblyState), prepared.localCentersByDefinition,
         prepared.metresPerUnit);
     } else {
-      session.projectPhysical = null;
+      session.setProjectPhysical(null);
       ProjectAssemblyController.configureAssembly(session, target, null);
       ProjectAssemblyController.installAssemblyRuntime(session, null, null, null, prepared.metresPerUnit);
     }

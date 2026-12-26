@@ -189,6 +189,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     projectAssemblyDefinition = value;
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
+  internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void blueprintAssembly = value;
+  internal function setBlueprintSimModel(value:Null<simkit.assembly.AssemblySimModel>):Void blueprintSimModel = value;
+  internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
   internal function setAssemblyMates(value:ProjectAssemblyMates):Void assemblyMates = value;
   internal function setAssemblyMateResult(value:Null<AssemblyMateSolveResult>):Void assemblyMateResult = value;
   internal function setAssemblyMateProblem(value:Null<String>):Void assemblyMateProblem = value;
@@ -285,7 +288,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public private(set) var architecture:Null<ArchitectureSession>;
   public private(set) var site:Null<SiteSession> = null;
-  @:unobservable var fileWatcher:Null<HxonFileWatcher> = null;
+  @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
 
@@ -328,7 +331,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Reads a design with the files it builds on. Null for a complete document. */
-  static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String> {
+  internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String> {
     return DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
       final reason = 'Could not read $path: ${error.describe()}';
       if (path == absolute) return reason;
@@ -422,7 +425,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var mechanical:Null<RecipeProject>;
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
-  @:unobservable var blueprintSceneRevision:Int = 0;
+  @:unobservable internal var blueprintSceneRevision:Int = 0;
   public var insertion:Null<PartInsertion>;
   public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
 

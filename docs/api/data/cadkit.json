@@ -721,6 +721,13 @@
        "static": true
       },
       {
+       "name": "fromNativeHandle",
+       "kind": "method",
+       "signature": "(native:MeshHandle, linearDeflection:Float = 0.0):Mesh",
+       "static": true,
+       "doc": "Copy bulk vertex, normal, index, edge, and face-range streams out of an existing native `cad_mesh` handle."
+      },
+      {
        "name": "toBytes",
        "kind": "method",
        "signature": "():Bytes",
@@ -7512,6 +7519,13 @@
        "doc": "Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames."
       },
       {
+       "name": "compileFastPreviewMesh",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, circularSegments:Int = 0, strictBrepOps:Bool = false):Result<FastPreviewMesh, String>",
+       "static": true,
+       "doc": "Compile a `FeatureGraph` or lowerable `HxonPart` `Blueprint` directly into a watertight\npreview `Mesh` via the Manifold native backend in a single FFI call (zero OCCT shape\nallocations).\n\n`circularSegments`: segment count for cylinders, holes, and spheres (`0` uses default 64).\n`strictBrepOps`: when `true`, fails on B-Rep-only ops (`fillet`/`chamfer`); when `false`\n(default), skips them in fast-preview mode and reports the count in `skippedBrepOps`."
+      },
+      {
        "name": "compileWithRegistry",
        "kind": "method",
        "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
@@ -11009,6 +11023,74 @@
        "name": "source",
        "kind": "var",
        "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "FastPreviewMesh",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintCompiler.hx",
+     "doc": "Fast-preview watertight triangle mesh and summary produced by the Manifold\nFeatureGraph backend in one native call with zero OCCT shape allocations.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintHash",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mesh",
+       "kind": "var",
+       "signature": ":Mesh",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Bounds",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skippedBrepOps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "watertight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, version:String, blueprintHash:String, mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, skippedBrepOps:Int, watertight:Bool)",
+       "doc": "Fast-preview watertight triangle mesh and summary produced by the Manifold\nFeatureGraph backend in one native call with zero OCCT shape allocations."
       }
      ]
     },
